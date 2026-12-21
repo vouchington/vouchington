@@ -1,12 +1,8 @@
+import { createTestUser } from './statement-actor.mts'
 import { insertTopicRecommendationForRetention } from '../history-retention-seeds.mts'
 import { encodeCursor } from '@modules/pagination'
 import { topHashtagsCursorScope } from '../../services/topics/top-hashtags.mts'
-import {
-  insertTestPost,
-  createRandomString,
-  createTestPost,
-  createTestUser,
-} from '@voucha/test-helpers'
+import { insertTestPost, createRandomString, createTestPost } from '@voucha/test-helpers'
 import {
   createTopHashtagAliasForTest,
   createTopHashtagPostSourceForTest,

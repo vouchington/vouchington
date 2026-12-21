@@ -1,10 +1,10 @@
+import { createTestUser } from './statement-actor.mts'
 import { v7 as uuidv7 } from 'uuid'
 import { buildReportPageInfo } from '../../services/moderation-reports/pagination.mts'
 import { reportCursorScope } from '../../services/moderation-reports/cursor.mts'
 import { copyrightPaths } from './statement-copyright.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
 import {
-  createTestUser,
   insertTestModerationAppeal,
   insertTestModerationReport,
   insertTestPost,

@@ -1,3 +1,4 @@
+import { getColdRequest } from '@data-stores/valkey/cache'
 import { read } from '@data-stores/psql'
 import {
   PUBLISHER_TYPES,
@@ -14,7 +15,7 @@ export type PublisherTypeTopic = { id: string; slug: PublisherTypeSlug; label: s
 let cachedPublisherTypeTopics: PublisherTypeTopic[] | null = null
 
 export async function getPublisherTypeTopics(): Promise<PublisherTypeTopic[]> {
-  if (cachedPublisherTypeTopics) return cachedPublisherTypeTopics
+  if (!getColdRequest() && cachedPublisherTypeTopics) return cachedPublisherTypeTopics
   const { rows } = await read(sql`/* getPublisherTypeTopics */
     SELECT id, slug
     FROM topics

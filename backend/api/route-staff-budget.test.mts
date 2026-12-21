@@ -1,26 +1,22 @@
 import {
+  assertSerialBudget,
+  checkBudget,
+  createTestUser,
+  prepareStatementActor,
+} from '@voucha/test-helpers/api/statement-actor'
+import {
   seedGlobalTransparency,
   seedConfigHistory,
 } from '@voucha/test-helpers/api/statement-global'
 import type { ModeratorWorkloadMetrics } from '@services/moderation-analytics/types'
 import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
-import { caches } from '@services/entity-cache/caches'
-import {
-  allowStatementActorCacheFill,
-  expectWarmStatementActor,
-} from '@voucha/test-helpers/api/statement-actor'
 import {
   insertTestModeratorAction,
   deleteTestModeratorActions,
 } from '@voucha/test-helpers/entities/moderator-actions'
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
-import { beforeAll, onTestFinished, describe, it, expect, vi } from 'vitest'
+import { beforeEach, beforeAll, onTestFinished, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser } from '@voucha/test-helpers'
-import {
-  assertStatementBudget,
-  measureRequest,
-} from '@voucha/test-helpers/api/request-query-profile'
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import {
@@ -45,7 +41,6 @@ function expectResultIds(body: unknown, ids: readonly string[]) {
 function expectModeratorWorkload({ moderators, users }: ModeratorWorkloadMetrics) {
   expect(moderators.length).toBeGreaterThan(0)
   for (const [id, user] of Object.entries(users)) expect(user).toMatchObject({ id })
-  return moderators.map(moderator => moderator.actor_user_id)
 }
 
 type ModlogFixture = { id: string; actorId: string }
@@ -102,19 +97,19 @@ describe.each([
       paths['/api/v1/report-integrity/penalties/review-due'] = await penaltyReviewPath(penaltyId)
       await agent.authenticateAsMfa(user)
     } else await agent.authenticateAs(user)
-    await allowStatementActorCacheFill(actorId)
-    await agent.get('/api/v1/auth/me').expect(200)
+    await prepareStatementActor(agent)
   })
   beforeAll(async () => {
     await seedStaffReports(actorId, report.ids)
   })
+  beforeEach(assertSerialBudget)
   it('accounts for every registered GET', () => {
     expect(Object.keys(inventory).toSorted()).toEqual(
       listRegisteredRoutes().filter(route => route.startsWith('GET ')),
     )
   })
   const cases = Object.entries(inventory).flatMap(([route, budget]) => {
-    if (typeof budget !== 'number') {
+    if (typeof budget === 'string') {
       if (!budget.trim()) throw new Error(`Missing exemption for ${route}`)
       return []
     }
@@ -123,7 +118,12 @@ describe.each([
     // Severity pagination also checks the anchor's current sort keys.
     return [
       primary,
-      { route, budget: 7, name: `${route} with default severity sort`, url: report.defaultUrl },
+      {
+        route,
+        budget: { cold: 8, warm: 7 },
+        name: `${route} with default severity sort`,
+        url: report.defaultUrl,
+      },
     ]
   })
   it.each(cases)('$name', async ({ route, budget, url: override }) => {
@@ -158,36 +158,26 @@ describe.each([
       const action = await insertTestModeratorAction({ actorId, actionType: 'approve' })
       onTestFinished(() => deleteTestModeratorActions([action.id]))
     }
-    async function get(id?: string) {
+    async function get(id: string) {
       const close = registerEmailQueueBudget(url, actorId)
       try {
         const request = agent.get(url)
-        if (id) request.set('x-test-profile', id)
+        request.set('x-test-profile', id)
         const response = await request.expect(200)
-        if (id && template === '/api/v1/reports') {
+        if (template === '/api/v1/reports') {
           expectResultIds(response.body, report.ids)
-        } else if (id && template === '/api/v1/report-integrity/penalties/review-due') {
+        } else if (template === '/api/v1/report-integrity/penalties/review-due') {
           expectResultIds(response.body, [penaltyId])
         }
-        if (id) {
-          checkBucket?.(response.body)
-          history?.check(response.body)
-        }
-        if (id && modlog) expectModlog(response.body, modlog)
-        if (id) expectSeededPage(template, response.body, { categoryRelationId, matchingImageId })
-        return workload ? expectModeratorWorkload(response.body.moderator_workload) : []
+        checkBucket?.(response.body)
+        history?.check(response.body)
+        if (modlog) expectModlog(response.body, modlog)
+        expectSeededPage(template, response.body, { categoryRelationId, matchingImageId })
+        if (workload) expectModeratorWorkload(response.body.moderator_workload)
       } finally {
         close?.()
       }
     }
-    await get()
-    const rankedActorIds = await get()
-    await expectWarmStatementActor(actorId)
-    // Other actors can fill the leaderboard and displace the owned approval.
-    if (workload) await caches.users_public.delete(...rankedActorIds)
-    if (modlog) await caches.users_public.delete(modlog.actorId)
-    const result = await measureRequest(get)
-    expect(result.route).toBe(route)
-    assertStatementBudget(result, budget)
+    await checkBudget(actorId, route, budget, get)
   })
 })

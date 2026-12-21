@@ -1,3 +1,4 @@
+import { createTestUser } from './statement-actor.mts'
 import { v7 } from 'uuid'
 import { addAdditionalHostname } from '../../services/topics/additional-hostnames.mts'
 import { insertTestTopicClaim } from '../entities/topic-claims.mts'
@@ -18,7 +19,6 @@ import {
   createRandomString,
   WEB_PROVENANCE,
   createReferralProgramFixture,
-  createTestUser,
   insertTestTopic,
   insertTestUrlHostname,
 } from '@voucha/test-helpers'

@@ -64,7 +64,17 @@ describe('GET /ap/users/:userId', () => {
     const user = await createFederatedUser()
     const request = createRequest()
     using generate = vi.spyOn(signatures, 'generateRsaSha256KeyPair')
-    const first = await request.get(`/ap/users/${user.id}`).expect(200)
+    enableQueryCapture()
+    let first
+    let initialQueries
+    try {
+      first = await request.get(`/ap/users/${user.id}`).expect(200)
+    } finally {
+      initialQueries = stopTestQueryCapture()
+    }
+    expect(
+      initialQueries.filter(query => query.text.includes('/* getOrCreateActorKeyPair */')),
+    ).toHaveLength(1)
     expect(generate).toHaveBeenCalledTimes(1)
     generate.mockClear()
 
