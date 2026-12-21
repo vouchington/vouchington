@@ -63,7 +63,7 @@ describe('analytics batches', () => {
     )
   })
 
-  it('bounds the backlog and resumes in order when a stalled fetch times out', async () => {
+  it('coalesces clicks beyond eight flushes in order after a stalled fetch times out', async () => {
     const controller = new AbortController()
     const timeoutError = new DOMException('Request timed out', 'TimeoutError')
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(controller.signal)
@@ -76,28 +76,61 @@ describe('analytics batches', () => {
     )
     const visit = (id: string) => {
       trackRssFeedView(id)
-      document.dispatchEvent(new KeyboardEvent('keydown'))
+      document.dispatchEvent(new MouseEvent('click'))
     }
     visit('stalled')
-    for (let i = 0; i < 10; i++) visit(String(i))
+    const ids = Array.from({ length: 10 }, (_, i) => String(i))
+    for (const id of ids) visit(id)
     expect(timeout).toHaveBeenCalledExactlyOnceWith(10_000)
     expect(send).toHaveBeenCalledTimes(1)
 
-    const waiting = Array.from({ length: 8 }, () => Promise.withResolvers<Response>())
-    for (const batch of waiting) send.mockReturnValueOnce(batch.promise)
     controller.abort(timeoutError)
     await expect(send.mock.results[0]?.value).rejects.toBe(timeoutError)
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls[1]?.[1]?.body).toBe(
+      JSON.stringify({
+        events: ids.map(page_id => ({ type: 'page_view', page_kind: 'rss_feed', page_id })),
+      }),
+    )
+  })
+
+  it('splits a coalesced backlog at the event limit', async () => {
+    const first = Promise.withResolvers<Response>()
+    const second = Promise.withResolvers<Response>()
+    send.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    trackRssFeedView('stalled')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    for (let i = 0; i < 100; i++) trackRssFeedItemView(String(i))
+    trackRssFeedView('last')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    first.resolve(new Response())
+    await first.promise
+    expect(send.mock.calls[1]?.[1]?.body).toContain('"page_id":"99"')
+    expect(send.mock.calls[1]?.[1]?.body).not.toContain('last')
+    second.resolve(new Response())
+    await second.promise
+    expect(send.mock.calls[2]?.[1]?.body).toContain('last')
+  })
+
+  it('drops only events that exceed the pending byte budget and frees space on dispatch', async () => {
+    const first = Promise.withResolvers<Response>()
+    send.mockReturnValueOnce(first.promise)
+    trackRssFeedView('stalled')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    for (let i = 0; i < 9; i++) trackLandingPageVisit(String(i), { referrer: '🌍'.repeat(8000) })
+    trackRssFeedView('fits')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    const waiting = Array.from({ length: 8 }, () => Promise.withResolvers<Response>())
+    for (const batch of waiting) send.mockReturnValueOnce(batch.promise)
+    first.resolve(new Response())
+    await first.promise
     for (const [index, batch] of waiting.entries()) {
-      expect(send).toHaveBeenCalledTimes(index + 2)
+      expect(send.mock.calls[index + 1]?.[1]?.body).toContain(`"page_id":"${index}"`)
       batch.resolve(new Response())
       await batch.promise
     }
-    visit('resumed')
-    expect(send.mock.calls.slice(1).map(([, options]) => options?.body)).toEqual(
-      ['0', '1', '2', '3', '4', '5', '6', '7', 'resumed'].map(page_id =>
-        JSON.stringify({ events: [{ type: 'page_view', page_kind: 'rss_feed', page_id }] }),
-      ),
-    )
+    expect(send.mock.calls[8]?.[1]?.body).toContain('fits')
+    expect(send).toHaveBeenCalledTimes(9)
   })
 
   it('flushes when hidden and ignores visible transitions', () => {
