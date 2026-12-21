@@ -1,20 +1,28 @@
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
 function Table({
+  scrollLabel,
   className,
   ref,
   ...props
-}: React.HTMLAttributes<HTMLTableElement> & { ref?: React.Ref<HTMLTableElement> }) {
+}: React.HTMLAttributes<HTMLTableElement> & {
+  scrollLabel: string
+  ref?: React.Ref<HTMLTableElement>
+}) {
   return (
-    <div className='relative w-full overflow-auto'>
+    <TableScrollRegion
+      aria-label={scrollLabel}
+      className='relative w-full'
+    >
       <table
         ref={ref}
         className={cn('w-full caption-bottom text-sm', className)}
         {...props}
       />
-    </div>
+    </TableScrollRegion>
   )
 }
 

@@ -46,7 +46,7 @@ export function History({ model }: { model: Model }) {
       {selection.history.results.length === 0 ? (
         <p>{t('evals.noRunsYet')}</p>
       ) : (
-        <Table>
+        <Table scrollLabel={t('evals.runHistory')}>
           <TableHeader>
             <TableRow>
               <TableHead>{t('evals.run')}</TableHead>

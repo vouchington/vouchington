@@ -64,7 +64,7 @@ export function ReviewQueueTable({
   const t = useTranslations()
   return (
     <div className='overflow-hidden rounded-lg bg-card shadow-sm dark:shadow-none'>
-      <Table>
+      <Table scrollLabel={t('extracted.reviewQueue.reviewQueueHeader.reviewQueue_83c3c922')}>
         <TableHeader className='bg-muted/50'>
           <TableRow>
             <TableHead>{t('extracted.reviewQueue.reviewQueueTable.post_a5554622')}</TableHead>

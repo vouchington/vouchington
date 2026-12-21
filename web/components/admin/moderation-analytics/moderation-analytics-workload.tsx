@@ -1,5 +1,6 @@
 'use client'
 
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
@@ -10,18 +11,17 @@ import { formatLabel } from './moderation-analytics-format'
 
 export function ModerationAnalyticsWorkload({ metrics }: { metrics: ModerationAnalytics }) {
   const t = useTranslations()
+  const tableTitle = t(
+    'extracted.moderationAnalytics.moderationAnalyticsDashboard.moderatorWorkload_8d9381df',
+  )
   const uiLocale = useUiLocale()
   return (
     <Card data-pw='moderation-analytics-workload'>
       <CardHeader>
-        <CardTitle>
-          {t(
-            'extracted.moderationAnalytics.moderationAnalyticsDashboard.moderatorWorkload_8d9381df',
-          )}
-        </CardTitle>
+        <CardTitle>{tableTitle}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className='overflow-x-auto'>
+        <TableScrollRegion aria-label={tableTitle}>
           <table className='min-w-full divide-y divide-border text-sm'>
             <thead>
               <tr className='text-left text-xs uppercase text-muted-foreground'>
@@ -82,7 +82,7 @@ export function ModerationAnalyticsWorkload({ metrics }: { metrics: ModerationAn
               })}
             </tbody>
           </table>
-        </div>
+        </TableScrollRegion>
       </CardContent>
     </Card>
   )

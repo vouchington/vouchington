@@ -79,7 +79,9 @@ export function TopicRecommendationsTable({ data, isAdmin, hideDownCount = false
         data-pw='topic-recommendations-table'
         className='overflow-hidden rounded-md border bg-background'
       >
-        <Table>
+        <Table
+          scrollLabel={t('extracted.topicRecommendations.page.newTopicRecommendations_a28b10d9')}
+        >
           <TableHeader>
             <TableRow>
               <TableHead>

@@ -36,7 +36,7 @@ export function CaseTable({ model }: { model: Model }) {
       {!selection.examples.results.length ? (
         <p className='px-4 pb-6 text-muted-foreground'>{t('evals.noCasesYet')}</p>
       ) : (
-        <Table>
+        <Table scrollLabel={t('evals.cases')}>
           <TableHeader>
             <TableRow>
               <TableHead>{t('evals.example')}</TableHead>

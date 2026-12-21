@@ -1,5 +1,6 @@
 'use client'
 
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ReportIntegrityFlagRow } from './report-integrity-flag-row'
@@ -30,7 +31,9 @@ export function ReportIntegrityFlagsTable(props: ReportIntegrityFlagsTableProps)
       }
     >
       <div className='overflow-hidden rounded-lg bg-card shadow-sm dark:shadow-none'>
-        <div className='overflow-x-auto'>
+        <TableScrollRegion
+          aria-label={t('extracted.flags.reportIntegrityFlagsHeader.reportIntegrityFlags_b3271a57')}
+        >
           <table className='w-full'>
             <ReportIntegrityFlagsTableHead />
             <tbody className='divide-y'>
@@ -43,7 +46,7 @@ export function ReportIntegrityFlagsTable(props: ReportIntegrityFlagsTableProps)
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScrollRegion>
       </div>
     </InfiniteScroll>
   )

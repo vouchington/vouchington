@@ -1,5 +1,6 @@
 'use client'
 
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { useRef, useState, useTransition } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -108,12 +109,9 @@ export function CommunityModeratorStatsPanel({ communitySlug, initialData }: Pro
             )}
           </p>
         ) : (
-          <section
+          <TableScrollRegion
             aria-labelledby='community-moderator-stats-heading'
-            className='overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring'
             data-pw='moderator-stats-table'
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG 2.1.1 requires keyboard access to the scrollable region itself.
-            tabIndex={0}
           >
             <table className='w-full text-sm'>
               <thead>
@@ -147,7 +145,7 @@ export function CommunityModeratorStatsPanel({ communitySlug, initialData }: Pro
                 ))}
               </tbody>
             </table>
-          </section>
+          </TableScrollRegion>
         )}
       </CardContent>
     </Card>

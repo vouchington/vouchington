@@ -125,6 +125,7 @@ describe('PlanComparisonTable', () => {
   it('renders the section heading', () => {
     renderTable()
     expect(screen.getByRole('heading', { name: 'Compare Plans' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Compare Plans' })).toHaveAttribute('tabindex', '0')
   })
 
   it('renders all three plan columns', () => {

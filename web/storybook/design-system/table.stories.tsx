@@ -26,8 +26,9 @@ const invoices = [
 ]
 
 export const InvoiceTable: Story = {
-  render: () => (
-    <Table>
+  args: { scrollLabel: 'Invoices' },
+  render: ({ scrollLabel }) => (
+    <Table scrollLabel={scrollLabel}>
       <TableHeader>
         <TableRow>
           <TableHead className='w-28'>Invoice</TableHead>
