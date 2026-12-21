@@ -46,6 +46,9 @@ export const invalidate = {
   entity_relation_elections: wrap(async (...keys: EntityRelationElectionCacheKey[]) => {
     await deleteFromCachesInChunks([{ cache: caches.entity_relation_elections, keys }])
   }),
+  community_list_item_counts: wrap(async (...ids: string[]) => {
+    await deleteFromCachesInChunks([{ cache: caches.community_list_item_counts, keys: ids }])
+  }),
   // Pass every identity the write touched (id, previous slug, new slug) after the commit; no read.
   communities: wrap(async (...keys: unknown[]): Promise<void> => {
     const { ids, slugs } = getCacheKeys(keys)

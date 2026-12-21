@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { ValkeyCache } from '@data-stores/valkey/cache'
+import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
+import { describe, expect, it, vi } from 'vitest'
 import {
   beginTransaction,
   createTestUser,
@@ -13,6 +15,37 @@ import { removeCommunityListItem } from './remove.mts'
 import { getCommunityListItemCountsCached } from './get.mts'
 
 describe('community list count cache', () => {
+  it('reports eviction failures without rejecting committed additions or removals', async () => {
+    const owner = await createTestUser()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    const topic = await insertTestTopic({
+      createdById: owner.id,
+      name: community.slug,
+      slug: community.slug,
+    })
+    const failure = new Error('Community counts unavailable')
+    const original = ValkeyCache.deleteFromCaches
+    const spy = vi.spyOn(ValkeyCache, 'deleteFromCaches').mockImplementation(groups => {
+      if (
+        groups.some(
+          group =>
+            group.cache === caches.community_list_item_counts && group.keys.includes(community.id),
+        )
+      )
+        return Promise.reject(failure)
+      return original.call(ValkeyCache, groups)
+    })
+    try {
+      const item = await addCommunityListItem(owner.id, community.id, 'topic', topic)
+      await removeCommunityListItem(owner.id, community.id, item.id, 'topic')
+      expect(
+        sentryCaptureExceptionMock.mock.calls.filter(([error]) => error === failure),
+      ).toHaveLength(2)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it.each(['add', 'remove'] as const)(
     'evicts only the counts after a committed %s',
     async action => {
