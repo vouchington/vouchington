@@ -3,15 +3,24 @@ import { detachedBackgroundWork } from '@modules/utils/detached-background-work'
 import { ValkeyCache as BaseValkeyCache, multiCacheGetByAnyBatch } from 'valkyries/cache'
 import type { ValkeyCacheOptions } from 'valkyries'
 
-// Report misses at the read boundary so normal loaders and cache fills still run.
-let coldRequest: symbol | undefined
-export function getColdRequest() {
-  return coldRequest
+export type EntityCacheEntry = {
+  value: string | Buffer | Record<string, unknown> | null
+  ttlSecondsRemaining: number | null
+  bloomMiss: boolean
 }
-export const setTestCacheReadBypass =
+
+// Each cold request gets its own identity so process-local memoization can
+// reuse values loaded during that request. Production has no test controls.
+let coldRequest: symbol | undefined
+export const testCacheReads =
   process.env.NODE_ENV === 'test'
-    ? (enabled: boolean) => {
-        coldRequest = enabled ? Symbol('cold request') : undefined
+    ? {
+        get coldRequest() {
+          return coldRequest
+        },
+        setBypass(enabled: boolean) {
+          coldRequest = enabled ? Symbol('cold request') : undefined
+        },
       }
     : undefined
 
@@ -26,12 +35,12 @@ export class ValkeyCache<K = string> extends BaseValkeyCache<K> {
     super({ runBackgroundRefresh: detachedBackgroundWork.run, ...options })
   }
 
-  protected override getValueWithTtl(key: string) {
-    if (coldRequest) return Promise.resolve(miss())
+  protected override getValueWithTtl(key: string): Promise<EntityCacheEntry> {
+    if (testCacheReads?.coldRequest) return Promise.resolve(miss())
     return super.getValueWithTtl(key)
   }
-  protected override getValuesWithTtl(keys: string[]) {
-    if (coldRequest) return Promise.resolve(keys.map(miss))
+  protected override getValuesWithTtl(keys: string[]): Promise<EntityCacheEntry[]> {
+    if (testCacheReads?.coldRequest) return Promise.resolve(keys.map(miss))
     return super.getValuesWithTtl(keys)
   }
 }

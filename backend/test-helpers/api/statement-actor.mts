@@ -1,4 +1,4 @@
-import { setTestCacheReadBypass } from '../../data-stores/valkey/cache.mts'
+import { testCacheReads } from '../../data-stores/valkey/cache.mts'
 import { caches } from '../../services/entity-cache/caches.mts'
 import { createTestUser as createUser } from '@voucha/test-helpers'
 import { measureRequest, assertStatementBudget } from './request-query-profile.mts'
@@ -45,13 +45,13 @@ export async function checkBudget(
   send: (id: string) => Promise<unknown>,
 ) {
   await clearFixtureMarkers()
-  if (!setTestCacheReadBypass) throw new Error('Test only')
+  if (!testCacheReads) throw new Error('Test only')
   let cold
-  setTestCacheReadBypass(true)
+  testCacheReads.setBypass(true)
   try {
     cold = await measureRequest(send)
   } finally {
-    setTestCacheReadBypass(false)
+    testCacheReads.setBypass(false)
   }
 
   expect(cold.route).toBe(route)
