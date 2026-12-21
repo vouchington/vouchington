@@ -1,10 +1,8 @@
 import { entityReconciliationConfig } from '@services/entity-listener-reconciliation/work-limits'
 import { referralCrawlDispatchConfig } from '@services/crawler-referral-links/work-limits'
 import { referralUnfurlDispatchConfig } from '@services/referral-link-unfurl/work-limits'
-import {
-  FRIEND_SYNC_PROVIDERS,
-  friendsDispatchConfig,
-} from '@services/friend-recommendations/work-limits'
+import { FRIEND_SYNC_PROVIDERS } from '@voucha/config/friend-sync'
+import { friendsDispatchConfig } from '@services/friend-recommendations/work-limits'
 import { crawlDispatchConfig, crawlWorkMaxValues } from '@services/crawls/work-limits'
 import { crawlerRefreshRegistryEntry } from './registry-crawler-refresh.mts'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'

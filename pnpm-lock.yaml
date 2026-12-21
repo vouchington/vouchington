@@ -7780,6 +7780,9 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../users
+      '@voucha/config':
+        specifier: workspace:^
+        version: link:../../config
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types

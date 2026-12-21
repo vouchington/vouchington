@@ -29,6 +29,7 @@
     "@modules/utils": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/users": "workspace:^",
+    "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
     "valkyries": "^0.16.0"
   },
