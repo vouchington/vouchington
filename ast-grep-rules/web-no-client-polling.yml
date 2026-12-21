@@ -21,22 +21,10 @@ ignores:
   - web/components/comments/use-comment-reply-preview.ts
   # The visible clock schedules local display updates and makes no requests.
   - web/hooks/visible-clock.ts
-  # Sole standing poll (#8805). At least 30s apart, cancelled on hide.
-  - web/components/notifications/unread-poll.ts
-  # After each 60s result deadline, request one final refresh with no duration limit.
-  - web/hooks/use-pending-ai-refresh.ts
-  # RERUN_POLL_ATTEMPTS caps reconciliation at 20 attempts.
-  - web/lib/api/client/appeals.ts
-  # Image processing has a 60s default deadline and two read retries.
-  - web/lib/api/client/progress-reads.ts
   # Six delays in LANDING_PAGE_ANALYTICS_POLL_DELAYS_MS.
   - web/components/my/use-landing-page-analytics-polling.ts
-  # MAX_AUTOMATIC_REFUND_RETRIES caps automatic retries at three.
-  - 'web/app/[(]user[)]/user/\[idOrUsername\]/admin/use-membership-refund-submission.ts'
   # RETRY_LIMIT caps download link retries at three.
   - web/app/[(]my[)]/my/data/data-request-download-link-retry.ts
-  # The opener in lib/auth/oauth-broker.ts closes the popup at authorization.expires_at.
-  - web/app/auth/callback/broker/page.tsx
 # Relative sibling resolution needs https://github.com/jongleberry/no-mistakes/issues/8352
 utils:
   client-import:
@@ -178,9 +166,6 @@ examples:
   - code: 'setTimeout(() => router.refresh(), 2000)'
     file: web/components/my/use-landing-page-analytics-polling.ts
     isValid: true
-  - code: 'setTimeout(() => fetch(url), 300)'
-    file: web/app/(user)/user/[idOrUsername]/admin/use-membership-refund-submission.ts
-    isValid: true
   - code: 'function tick() { setTimeout(() => { update(); tick() }, 500) }'
     file: web/hooks/use-feed.ts
     isValid: false
@@ -189,21 +174,6 @@ examples:
     isValid: true
   - code: 'setTimeout(() => fetch(url), 500)'
     file: web/app/(my)/my/data/data-request-download-link-retry.ts
-    isValid: true
-  - code: 'setTimeout(() => fetch(url), 500)'
-    file: web/components/notifications/unread-poll.ts
-    isValid: true
-  - code: 'setTimeout(() => fetch(url), 500)'
-    file: web/hooks/use-pending-ai-refresh.ts
-    isValid: true
-  - code: 'setTimeout(() => fetch(url), 500)'
-    file: web/lib/api/client/appeals.ts
-    isValid: true
-  - code: 'setTimeout(() => fetch(url), 500)'
-    file: web/lib/api/client/progress-reads.ts
-    isValid: true
-  - code: 'setTimeout(() => fetch(url), 500)'
-    file: web/app/auth/callback/broker/page.tsx
     isValid: true
   - code: 'setTimeout(() => fetch(url), 500)'
     file: web/components/feed.stories.tsx
