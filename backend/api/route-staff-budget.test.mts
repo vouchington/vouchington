@@ -1,3 +1,8 @@
+import { seedStatementNeighbors } from '@voucha/test-helpers/api/statement-neighbors'
+import {
+  validatedStatementRoutes,
+  statementCases,
+} from '@voucha/test-helpers/api/statement-inventory'
 import {
   assertSerialBudget,
   checkBudget,
@@ -46,6 +51,7 @@ function expectModeratorWorkload({ moderators, users }: ModeratorWorkloadMetrics
 type ModlogFixture = { id: string; actorId: string }
 
 function expectModlog(body: unknown, { id, actorId }: ModlogFixture) {
+  // budget-owned: Modlog filters by the fixture actor ID.
   expect(body).toMatchObject({
     results: [{ id }],
     moderator_actions: { [id]: { actor_user_id: actorId } },
@@ -65,7 +71,7 @@ describe.each([
   let matchingImageId: string
   let actorId: string
   let user: Awaited<ReturnType<typeof createTestUser>>
-  let categoryRelationId: string
+  let fixtures: Awaited<ReturnType<typeof requestPaths>>
   let paths: Record<string, string>
   beforeAll(async () => {
     user = await createTestUser({
@@ -73,8 +79,7 @@ describe.each([
       extraRoles: ['moderator', 'developer', 'investor'],
     })
     actorId = user.id
-    const fixtures = await requestPaths(user)
-    categoryRelationId = fixtures.categoryRelationId
+    fixtures = await requestPaths(user)
     paths = fixtures.paths
   })
   beforeAll(async () => {
@@ -102,17 +107,14 @@ describe.each([
   beforeAll(async () => {
     await seedStaffReports(actorId, report.ids)
   })
+  beforeAll(seedStatementNeighbors)
   beforeEach(assertSerialBudget)
   it('accounts for every registered GET', () => {
-    expect(Object.keys(inventory).toSorted()).toEqual(
+    expect(validatedStatementRoutes(inventory)).toEqual(
       listRegisteredRoutes().filter(route => route.startsWith('GET ')),
     )
   })
-  const cases = Object.entries(inventory).flatMap(([route, budget]) => {
-    if (typeof budget === 'string') {
-      if (!budget.trim()) throw new Error(`Missing exemption for ${route}`)
-      return []
-    }
+  const cases = statementCases(inventory).flatMap(({ route, budget }) => {
     const primary = { route, budget, name: route, url: undefined }
     if (route !== 'GET /api/v1/reports') return [primary]
     // Severity pagination also checks the anchor's current sort keys.
@@ -172,7 +174,7 @@ describe.each([
         checkBucket?.(response.body)
         history?.check(response.body)
         if (modlog) expectModlog(response.body, modlog)
-        expectSeededPage(template, response.body, { categoryRelationId, matchingImageId })
+        expectSeededPage(template, response.body, { ...fixtures, matchingImageId })
         if (workload) expectModeratorWorkload(response.body.moderator_workload)
       } finally {
         close?.()

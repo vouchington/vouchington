@@ -69,3 +69,30 @@ export async function checkBudget(
   assertStatementBudget(warm, budget.warm)
   expect(warm.statements).toBeLessThanOrEqual(cold.statements)
 }
+
+export type StatementProfiles = { ownerId: string; followedId: string }
+
+export function expectStatementProfiles(
+  template: string,
+  body: unknown,
+  profiles: StatementProfiles,
+) {
+  if (template === '/api/v1/users/:idOrSlug/users/:listType')
+    expect(body).toHaveProperty(
+      'results',
+      expect.arrayContaining([expect.objectContaining({ id: profiles.followedId })]),
+    )
+  if (template === '/api/v1/communities/:idOrSlug/moderation-analytics')
+    expect(body).toHaveProperty(
+      ['moderator_workload', 'users', profiles.ownerId, 'id'],
+      profiles.ownerId,
+    )
+  if (
+    [
+      '/api/v1/communities/:idOrSlug/members',
+      '/api/v1/communities/:idOrSlug/moderator-stats',
+      '/api/v1/communities/:idOrSlug/modlog',
+    ].includes(template)
+  )
+    expect(body).toHaveProperty(['users', profiles.ownerId, 'id'], profiles.ownerId)
+}

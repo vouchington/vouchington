@@ -22,9 +22,7 @@ import {
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
 
-export async function userPaths(
-  owner?: Awaited<ReturnType<typeof createTestUser>>,
-): Promise<Record<string, string>> {
+export async function userPaths(owner?: Awaited<ReturnType<typeof createTestUser>>) {
   const user = owner ?? (await createTestUser())
   await updateUserFields(user.id, {
     is_fediverse_federation_enabled: true,
@@ -38,7 +36,8 @@ export async function userPaths(
   const page = await createMyLandingPage(user.id, { title: 'Public links', slug: 'public-links' })
   const community = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
   await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'owner' })
-  await seedLists(user, community.id)
+  const followedId = await seedLists(user, community.id)
+  const profiles = { ownerId: user.id, followedId }
 
   const profile = `/api/v1/users/${user.username}`
   const paths: Record<string, string> = {
@@ -79,7 +78,7 @@ export async function userPaths(
     paths[`/api/v1/communities/:idOrSlug${suffix}`] =
       `/api/v1/communities/${community.slug}${suffix}`
   }
-  if (!owner) return paths
+  if (!owner) return { paths, profiles }
 
   const peer = await createTestUser()
   await seedProfileLists(user.id, peer)
@@ -148,28 +147,31 @@ export async function userPaths(
   }
   const base = `/api/v1/communities/${community.slug}`
   return {
-    '/api/v1/admin/warnings': `/api/v1/admin/warnings?userId=${user.id}`,
-    // A peer without a subscription avoids a live Stripe invoice lookup.
-    '/api/v1/memberships/refundable-charges': `/api/v1/memberships/refundable-charges?user_id=${peer.id}`,
-    '/api/v1/users/:userId/mod-notes': `/api/v1/users/${peer.id}/mod-notes`,
-    '/api/v1/users/:userId/moderation-context': `/api/v1/users/${peer.id}/moderation-context`,
-    ...paths,
-    '/api/v1/communities/:idOrSlug/agent-prompts/:promptId': `${base}/agent-prompts/${promptId}`,
-    '/api/v1/communities/:idOrSlug/applications/:id': `${base}/applications/${application.id}`,
-    '/api/v1/communities/:idOrSlug/bans/:banId': `${base}/bans/${ban.id}`,
-    '/api/v1/communities/:idOrSlug/bans/users/:userId': `${base}/bans/users/${banned.id}`,
-    '/api/v1/communities/:idOrSlug/modmail/:conversationId': `${base}/modmail/${modmail.id}`,
-    '/api/v1/communities/:idOrSlug/modmail/:conversationId/messages': `${base}/modmail/${modmail.id}/messages`,
-    '/api/v1/communities/:idOrSlug/posts/:postId/moderation-results': `${base}/posts/${postId}/moderation-results`,
-    '/api/v1/my/conversations/:conversationId/messages': `/api/v1/my/conversations/${chat.id}/messages`,
-    '/api/v1/my/messages/:conversationId': `/api/v1/my/messages/${direct.id}`,
-    '/api/v1/my/messages/:conversationId/messages': `/api/v1/my/messages/${direct.id}/messages`,
-    '/api/v1/my/messages/:conversationId/participants': `/api/v1/my/messages/${direct.id}/participants`,
-    '/api/v1/my/landing-pages/:pageId': `/api/v1/my/landing-pages/${page.id}`,
-    '/api/v1/my/landing-pages/:pageId/analytics': `/api/v1/my/landing-pages/${page.id}/analytics`,
-    '/api/v1/admin/landing-pages/:pageId': `/api/v1/admin/landing-pages/${page.id}`,
-    '/api/v1/admin/users/:userId/landing-pages': `/api/v1/admin/users/${user.id}/landing-pages`,
-    '/api/v1/admin/users/:username/landing-pages/:slug/analytics': `/api/v1/admin/users/${user.username}/landing-pages/${page.slug}/analytics`,
-    '/api/v1/memberships/history/:userId': `/api/v1/memberships/history/${user.id}`,
+    profiles,
+    paths: {
+      '/api/v1/admin/warnings': `/api/v1/admin/warnings?userId=${user.id}`,
+      // A peer without a subscription avoids a live Stripe invoice lookup.
+      '/api/v1/memberships/refundable-charges': `/api/v1/memberships/refundable-charges?user_id=${peer.id}`,
+      '/api/v1/users/:userId/mod-notes': `/api/v1/users/${peer.id}/mod-notes`,
+      '/api/v1/users/:userId/moderation-context': `/api/v1/users/${peer.id}/moderation-context`,
+      ...paths,
+      '/api/v1/communities/:idOrSlug/agent-prompts/:promptId': `${base}/agent-prompts/${promptId}`,
+      '/api/v1/communities/:idOrSlug/applications/:id': `${base}/applications/${application.id}`,
+      '/api/v1/communities/:idOrSlug/bans/:banId': `${base}/bans/${ban.id}`,
+      '/api/v1/communities/:idOrSlug/bans/users/:userId': `${base}/bans/users/${banned.id}`,
+      '/api/v1/communities/:idOrSlug/modmail/:conversationId': `${base}/modmail/${modmail.id}`,
+      '/api/v1/communities/:idOrSlug/modmail/:conversationId/messages': `${base}/modmail/${modmail.id}/messages`,
+      '/api/v1/communities/:idOrSlug/posts/:postId/moderation-results': `${base}/posts/${postId}/moderation-results`,
+      '/api/v1/my/conversations/:conversationId/messages': `/api/v1/my/conversations/${chat.id}/messages`,
+      '/api/v1/my/messages/:conversationId': `/api/v1/my/messages/${direct.id}`,
+      '/api/v1/my/messages/:conversationId/messages': `/api/v1/my/messages/${direct.id}/messages`,
+      '/api/v1/my/messages/:conversationId/participants': `/api/v1/my/messages/${direct.id}/participants`,
+      '/api/v1/my/landing-pages/:pageId': `/api/v1/my/landing-pages/${page.id}`,
+      '/api/v1/my/landing-pages/:pageId/analytics': `/api/v1/my/landing-pages/${page.id}/analytics`,
+      '/api/v1/admin/landing-pages/:pageId': `/api/v1/admin/landing-pages/${page.id}`,
+      '/api/v1/admin/users/:userId/landing-pages': `/api/v1/admin/users/${user.id}/landing-pages`,
+      '/api/v1/admin/users/:username/landing-pages/:slug/analytics': `/api/v1/admin/users/${user.username}/landing-pages/${page.slug}/analytics`,
+      '/api/v1/memberships/history/:userId': `/api/v1/memberships/history/${user.id}`,
+    },
   }
 }

@@ -9,9 +9,10 @@ export async function requestPaths(user?: PrivateUser) {
     contentPaths(),
   ])
   return {
+    profiles: users.profiles,
     categoryRelationId: topics.categoryRelationId,
     paths: {
-      ...users,
+      ...users.paths,
       ...content,
       ...topics.paths,
       '/api/v1/embedding-calibration': '/api/v1/embedding-calibration?field=topic_distance',
