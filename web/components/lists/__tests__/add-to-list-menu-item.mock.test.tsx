@@ -1,3 +1,5 @@
+import { MenuDialogHost } from '@/components/ui/menu-dialog'
+import { renderMenuItem } from '@/test-helpers/render-menu-item'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { mergeMessages } from '@/lib/i18n/use-translations'
@@ -151,7 +153,7 @@ describe('AddToListMenuItem', () => {
   })
 
   it('renders the menu item with data-pw', () => {
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='rss_feed_item'
         entityId='item-1'
@@ -161,7 +163,7 @@ describe('AddToListMenuItem', () => {
   })
 
   it('opens dialog on click', async () => {
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='rss_feed_item'
         entityId='item-1'
@@ -173,7 +175,7 @@ describe('AddToListMenuItem', () => {
   })
 
   it('renders a screen-reader description for the dialog - post', async () => {
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='post'
         entityId='post-1'
@@ -184,7 +186,7 @@ describe('AddToListMenuItem', () => {
   })
 
   it('renders a screen-reader description for the dialog - feed item', async () => {
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='rss_feed_item'
         entityId='item-1'
@@ -200,10 +202,12 @@ describe('AddToListMenuItem', () => {
     mockSearchMyLists.mockResolvedValue(oneList)
     mergeMessages('es', await loadJsonMessages('es'))
     const menu = (
-      <AddToListMenuItem
-        itemType='post'
-        entityId='post-1'
-      />
+      <MenuDialogHost>
+        <AddToListMenuItem
+          itemType='post'
+          entityId='post-1'
+        />
+      </MenuDialogHost>
     )
     const { rerender } = render(<LocaleProvider locale='en'>{menu}</LocaleProvider>)
     fireEvent.click(screen.getByTestId('dropdown-menu-item'))
@@ -220,7 +224,7 @@ describe('AddToListMenuItem', () => {
   it('shows list names with checkboxes after loading', async () => {
     mockSearchMyLists.mockResolvedValue(oneList)
     mockGetListsContaining.mockResolvedValue({ list_ids: [] })
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='rss_feed_item'
         entityId='item-1'
@@ -234,7 +238,7 @@ describe('AddToListMenuItem', () => {
   it('renders checked state for lists that already contain the item', async () => {
     mockSearchMyLists.mockResolvedValue(oneList)
     mockGetListsContaining.mockResolvedValue({ list_ids: ['list-1'] })
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='rss_feed_item'
         entityId='item-1'
@@ -250,7 +254,7 @@ describe('AddToListMenuItem', () => {
     mockSearchMyLists.mockResolvedValue(oneList)
     mockGetListsContaining.mockResolvedValue({ list_ids: [] })
     mockAddListRssFeedItem.mockResolvedValue(undefined)
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='rss_feed_item'
         entityId='item-1'
@@ -266,7 +270,7 @@ describe('AddToListMenuItem', () => {
     mockSearchMyLists.mockResolvedValue(oneList)
     mockGetListsContaining.mockResolvedValue({ list_ids: [] })
     mockAddListPost.mockResolvedValue(undefined)
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='post'
         entityId='post-1'
@@ -279,7 +283,7 @@ describe('AddToListMenuItem', () => {
   })
 
   it('shows empty state when user has no lists', async () => {
-    render(
+    renderMenuItem(
       <AddToListMenuItem
         itemType='rss_feed_item'
         entityId='item-1'

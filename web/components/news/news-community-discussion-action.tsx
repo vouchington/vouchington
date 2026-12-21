@@ -1,5 +1,6 @@
 'use client'
 
+import { useMenuDialog } from '@/components/ui/menu-dialog'
 import { Button } from '@/components/ui/button'
 import * as Sentry from '@sentry/nextjs'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -21,13 +22,48 @@ interface NewsCommunityDiscussionActionProps {
   variant: 'button' | 'menu-item'
 }
 
-export function NewsCommunityDiscussionAction({
+export function NewsCommunityDiscussionAction(props: NewsCommunityDiscussionActionProps) {
+  return props.variant === 'menu-item' ? (
+    <DiscussionMenuItem {...props} />
+  ) : (
+    <DiscussionAction {...props} />
+  )
+}
+
+function DiscussionMenuItem(props: NewsCommunityDiscussionActionProps) {
+  const { fixedCommunity } = props
+  const t = useTranslations()
+  const menu = useMenuDialog()
+  const StartDiscussionIcon = EntityActionIcons.startDiscussion
+  return (
+    <DropdownMenuItem
+      data-pw='news-community-discuss-menu-item'
+      onSelect={() =>
+        menu.open(
+          <DiscussionAction
+            {...props}
+            onClose={menu.handleClose}
+          />,
+        )
+      }
+    >
+      <StartDiscussionIcon />
+      {fixedCommunity
+        ? t('extracted.news.newsCommunityDiscussionAction.discussInName_6ac54cae', {
+            name: fixedCommunity.name,
+          })
+        : t('extracted.news.newsCommunityDiscussionAction.discussWithCommunity_72bb9e29')}
+    </DropdownMenuItem>
+  )
+}
+
+function DiscussionAction({
   fixedCommunity,
   itemTitle,
   onCreated,
   relatedUrls,
-  variant,
-}: NewsCommunityDiscussionActionProps) {
+  onClose,
+}: NewsCommunityDiscussionActionProps & { onClose?: () => void }) {
   const t = useTranslations()
   const {
     open,
@@ -45,7 +81,13 @@ export function NewsCommunityDiscussionAction({
     handleUsernameSet,
     handleUsernameClose,
     submit,
-  } = useNewsCommunityDiscussionAction({ fixedCommunity, itemTitle, onCreated, relatedUrls })
+  } = useNewsCommunityDiscussionAction({
+    fixedCommunity,
+    itemTitle,
+    onCreated,
+    relatedUrls,
+    onClose,
+  })
   const StartDiscussionIcon = EntityActionIcons.startDiscussion
 
   const usernameDialog = (
@@ -69,34 +111,20 @@ export function NewsCommunityDiscussionAction({
       isSubmitting={isSubmitting}
       quotaError={quotaError}
       turnstile={turnstile}
+      onOpenAutoFocus={onClose ? openDialog : undefined}
       onOpenChange={handleOpenChange}
       onCommunitySlugChange={setCommunitySlug}
       onSubmit={() => submit().catch(Sentry.captureException)}
     />
   )
 
-  if (variant === 'menu-item') {
+  if (onClose)
     return (
       <>
-        <DropdownMenuItem
-          data-pw='news-community-discuss-menu-item'
-          onSelect={event => {
-            event.preventDefault()
-            openDialog()
-          }}
-        >
-          <StartDiscussionIcon />
-          {fixedCommunity
-            ? t('extracted.news.newsCommunityDiscussionAction.discussInName_6ac54cae', {
-                name: fixedCommunity.name,
-              })
-            : t('extracted.news.newsCommunityDiscussionAction.discussWithCommunity_72bb9e29')}
-        </DropdownMenuItem>
         {dialog}
         {usernameDialog}
       </>
     )
-  }
 
   return (
     <>

@@ -33,6 +33,13 @@ test.describe('Post Delete', () => {
     // Dialog should open
     await expect(page.getByRole('alertdialog')).toBeVisible()
 
+    await page.keyboard.press('Escape')
+    const trigger = page.getByTestId('post-detail-overflow-trigger')
+    await expect(trigger).toBeFocused()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await trigger.click()
+    await deleteButton.click()
+
     // Confirm deletion
     await page.getByTestId('post-delete-confirm').click()
 

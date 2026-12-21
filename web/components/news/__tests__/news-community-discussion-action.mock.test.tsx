@@ -1,6 +1,7 @@
+import { renderMenuItem } from '@/test-helpers/render-menu-item'
 import type { ReactNode } from 'react'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
 import onError from '@/lib/on-error'
@@ -140,7 +141,7 @@ const rewards = {
 }
 
 function openDiscussion(itemTitle?: string) {
-  render(
+  renderMenuItem(
     <NewsCommunityDiscussionAction
       itemTitle={itemTitle}
       relatedUrls={relatedUrls}
@@ -199,7 +200,7 @@ describe('NewsCommunityDiscussionAction', () => {
     })
   })
   it('creates fixed private-community discussions from the menu item variant', async () => {
-    render(
+    renderMenuItem(
       <NewsCommunityDiscussionAction
         fixedCommunity={{
           ...rewards,
@@ -253,7 +254,7 @@ describe('NewsCommunityDiscussionAction', () => {
         unpublished_at: null,
       },
     })
-    render(
+    renderMenuItem(
       <NewsCommunityDiscussionAction
         fixedCommunity={{ ...rewards, slug: 'raid-rewards' }}
         relatedUrls={relatedUrls}

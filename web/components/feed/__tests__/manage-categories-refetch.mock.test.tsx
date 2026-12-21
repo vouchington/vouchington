@@ -1,7 +1,8 @@
+import { renderMenuItem } from '@/test-helpers/render-menu-item'
 import React, { act, type ReactNode } from 'react'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
 import type { EntityRelation, EntityRelationsResponse } from '@/lib/api/entity-relations'
 
 const { mockFetchEntityRelations } = vi.hoisted(() => ({
@@ -192,7 +193,7 @@ describe('ManageCategoriesMenuItem — refetch after add form reports a new tag'
   })
 
   it('shows newly added tag immediately in the list without a page reload', async () => {
-    render(<ManageCategoriesMenuItem entityId='item-1' />)
+    renderMenuItem(<ManageCategoriesMenuItem entityId='item-1' />)
 
     // Open the dialog — triggers fetch #1; await act to flush use(relationsPromise) suspension
     await act(async () => {

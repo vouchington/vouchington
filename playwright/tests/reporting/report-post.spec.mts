@@ -29,6 +29,49 @@ test.beforeAll(async () => {
 test.describe('Report post — full flow', () => {
   test.use({ storageState: AUTH_STATE })
 
+  test('report survives a bot challenge from the post menu', async ({ page }) => {
+    const postId = await insertTestPost({
+      title: 'Report challenge',
+      slug: `challenge-${randomSuffix()}`,
+      createdById: targetUserId,
+      markdown: 'Report challenge',
+    })
+    await page.route(
+      '**/api/v1/reports',
+      route =>
+        route.fulfill({
+          status: 403,
+          json: { code: 'BOT_CHALLENGE_REQUIRED', action: 'bot-challenge.mutation' },
+        }),
+      { times: 1 },
+    )
+    await navigateTo(page, `/discussion/${postId}`)
+    const trigger = page.getByTestId('post-detail-overflow-trigger')
+    await trigger.click()
+    await page.getByTestId('report-menu-item').click()
+    const dialog = page.getByTestId('report-dialog')
+    await dialog.getByTestId('report-reason-vote-manipulation').click()
+    const first = page.waitForResponse('**/api/v1/reports')
+    const retry = page.waitForResponse(
+      response => response.url().endsWith('/api/v1/reports') && response.status() === 201,
+    )
+    await dialog.getByTestId('report-submit').click()
+    expect((await first).status()).toBe(403)
+    await retry
+    await expect(dialog.getByTestId('report-success-message')).toBeVisible()
+  })
+
+  test('Escape returns focus to the report menu button', async ({ page }) => {
+    await navigateTo(page, `/discussion/${postSlug}`)
+    const trigger = page.getByTestId('post-detail-overflow-trigger')
+    await trigger.click()
+    await page.getByTestId('report-menu-item').click()
+    await expect(page.getByTestId('report-dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
   test('signed-in non-owner can report a post via the kebab menu using vote_manipulation reason', async ({
     page,
   }) => {

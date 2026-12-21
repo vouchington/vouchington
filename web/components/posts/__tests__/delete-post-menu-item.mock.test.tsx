@@ -1,6 +1,7 @@
+import { renderMenuItem } from '@/test-helpers/render-menu-item'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { configure, render, screen, fireEvent } from '@testing-library/react'
+import { configure, screen, fireEvent } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 configure({ testIdAttribute: 'data-pw' })
@@ -104,31 +105,31 @@ describe('DeletePostMenuItem', () => {
   })
 
   it('renders a delete menu item with trash icon', () => {
-    render(<DeletePostMenuItem postIdOrSlug='post-1' />)
+    renderMenuItem(<DeletePostMenuItem postIdOrSlug='post-1' />)
     expect(screen.getByRole('menuitem')).toBeInTheDocument()
     expect(screen.getByTestId('trash-icon')).toBeInTheDocument()
   })
 
   it('dialog is initially closed', () => {
-    render(<DeletePostMenuItem postIdOrSlug='post-1' />)
+    renderMenuItem(<DeletePostMenuItem postIdOrSlug='post-1' />)
     expect(screen.queryByTestId('delete-alert-dialog')).toBeNull()
   })
 
   it('clicking the menu item opens the confirm dialog', () => {
-    render(<DeletePostMenuItem postIdOrSlug='post-1' />)
+    renderMenuItem(<DeletePostMenuItem postIdOrSlug='post-1' />)
     fireEvent.click(screen.getByRole('menuitem'))
     expect(screen.getByTestId('delete-alert-dialog')).toBeInTheDocument()
   })
 
   it('confirm button is rendered inside the dialog with data-pw', () => {
-    render(<DeletePostMenuItem postIdOrSlug='post-1' />)
+    renderMenuItem(<DeletePostMenuItem postIdOrSlug='post-1' />)
     fireEvent.click(screen.getByRole('menuitem'))
     const confirmButton = screen.getByTestId('post-delete-confirm')
     expect(confirmButton).toBeInTheDocument()
   })
 
   it('clicking confirm calls handleDelete', () => {
-    render(<DeletePostMenuItem postIdOrSlug='post-1' />)
+    renderMenuItem(<DeletePostMenuItem postIdOrSlug='post-1' />)
     fireEvent.click(screen.getByRole('menuitem'))
     fireEvent.click(screen.getByTestId('post-delete-confirm'))
     expect(mockHandleDelete).toHaveBeenCalledOnce()

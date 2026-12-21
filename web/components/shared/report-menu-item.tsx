@@ -1,4 +1,5 @@
 'use client'
+import { useMenuDialog } from '@/components/ui/menu-dialog'
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -21,34 +22,32 @@ interface ItemProps {
 
 export function ReportMenuItem({ entityType, entityId }: ItemProps) {
   const t = useTranslations()
-  const [open, setOpen] = useState(false)
   const { canFlagForProof, canReportOrdinary } = useAvailableReportReasons(entityType, entityId)
   const reported = !canFlagForProof && !canReportOrdinary
   /* c8 ignore next -- icon alias is covered by Vitest; selected browser coverage does not visit report menu */
   const ReportIcon = EntityActionIcons.report
 
+  const menu = useMenuDialog()
   return (
-    <>
-      <DropdownMenuItem
-        onSelect={(e: Event) => {
-          e.preventDefault()
-          setOpen(true)
-        }}
-        disabled={reported}
-        data-pw='report-menu-item'
-      >
-        <ReportIcon />
-        {reported
-          ? t('extracted.shared.reportMenuItem.reported_34540bb7')
-          : t('extracted.shared.reportMenuItem.report_b6ce788d')}
-      </DropdownMenuItem>
-      <ReportDialog
-        entityType={entityType}
-        entityId={entityId}
-        open={open}
-        onOpenChange={setOpen}
-      />
-    </>
+    <DropdownMenuItem
+      onSelect={() =>
+        menu.open(
+          <ReportDialog
+            entityType={entityType}
+            entityId={entityId}
+            open
+            onOpenChange={menu.handleClose}
+          />,
+        )
+      }
+      disabled={reported}
+      data-pw='report-menu-item'
+    >
+      <ReportIcon />
+      {reported
+        ? t('extracted.shared.reportMenuItem.reported_34540bb7')
+        : t('extracted.shared.reportMenuItem.report_b6ce788d')}
+    </DropdownMenuItem>
   )
 }
 

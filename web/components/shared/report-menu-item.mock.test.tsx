@@ -1,6 +1,7 @@
+import { renderMenuItem } from '@/test-helpers/render-menu-item'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { screen, fireEvent, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 vi.mock(
@@ -83,7 +84,7 @@ describe('ReportMenuItem', () => {
   })
 
   it('renders with "Report" label', () => {
-    render(
+    renderMenuItem(
       <ReportMenuItem
         entityType='post'
         entityId='post-1'
@@ -93,7 +94,7 @@ describe('ReportMenuItem', () => {
   })
 
   it('renders with flag icon', () => {
-    render(
+    renderMenuItem(
       <ReportMenuItem
         entityType='post'
         entityId='post-1'
@@ -103,7 +104,7 @@ describe('ReportMenuItem', () => {
   })
 
   it('clicking the menu item opens the dialog (sets open state)', () => {
-    render(
+    renderMenuItem(
       <ReportMenuItem
         entityType='post'
         entityId='post-1'
@@ -115,7 +116,7 @@ describe('ReportMenuItem', () => {
   })
 
   it('updates when a same-tab report event is dispatched', async () => {
-    render(
+    renderMenuItem(
       <ReportMenuItem
         entityType='post'
         entityId='post-1'
@@ -132,7 +133,7 @@ describe('ReportMenuItem', () => {
 
   it('shows "Reported" label when sessionStorage flag is set', () => {
     sessionStorage.setItem('report:post:post-1', 'submitted')
-    render(
+    renderMenuItem(
       <ReportMenuItem
         entityType='post'
         entityId='post-1'
@@ -149,7 +150,7 @@ describe('ReportMenuKebab', () => {
   })
 
   it('renders the MoreHorizontal trigger button with a report-specific name', () => {
-    render(
+    renderMenuItem(
       <ReportMenuKebab
         entityType='post'
         entityId='post-1'
@@ -160,7 +161,7 @@ describe('ReportMenuKebab', () => {
   })
 
   it('renders a Report menu item inside', () => {
-    render(
+    renderMenuItem(
       <ReportMenuKebab
         entityType='comment'
         entityId='comment-1'
@@ -177,7 +178,7 @@ describe('ReportInlineButton', () => {
   })
 
   it('does not render for signed-out users', () => {
-    render(
+    renderMenuItem(
       <ReportInlineButton
         entityType='post'
         entityId='post-1'
@@ -188,7 +189,7 @@ describe('ReportInlineButton', () => {
   })
 
   it('renders for signed-in users', () => {
-    render(
+    renderMenuItem(
       <ReportInlineButton
         entityType='post'
         entityId='post-1'
