@@ -7,6 +7,7 @@ import { MembershipStatus } from '@/components/memberships/membership-status'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { fetchMembership } from '@/lib/api/client/memberships'
+import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { EffectiveMembership, MembershipProviderManagement } from '@/types/api-responses'
 import { isEntitledMembership } from './is-entitled-membership'
@@ -43,6 +44,7 @@ export function MembershipActivationStatus() {
         router.replace('/login')
         return
       }
+      onError(err, { fallback: t('settings.membership.activation.errorDescription') })
       setError(err)
     } finally {
       request.current = null

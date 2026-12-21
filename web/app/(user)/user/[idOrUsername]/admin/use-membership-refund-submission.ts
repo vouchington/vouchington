@@ -24,7 +24,7 @@ export function useMembershipRefundSubmission(options: {
   formState: MembershipRefundFormState
   reconciliationRetryAt: number | null
   attemptRef: RefObject<MembershipRefundAttempt | null>
-  setReconciliationRetryAt: (value: number | null) => void
+  setPendingAttempt: (value: MembershipRefundAttempt | null) => void
   resetForm: () => void
   onReload: () => void
 }) {
@@ -35,7 +35,7 @@ export function useMembershipRefundSubmission(options: {
     formState,
     reconciliationRetryAt,
     attemptRef,
-    setReconciliationRetryAt,
+    setPendingAttempt,
     resetForm,
     onReload,
   } = options
@@ -47,11 +47,11 @@ export function useMembershipRefundSubmission(options: {
   const finishTerminalRefundAttempt = useCallback(() => {
     clearMembershipRefundAttempt({ actorUserId, targetUserId: userId })
     attemptRef.current = null
-    setReconciliationRetryAt(null)
+    setPendingAttempt(null)
     resetForm()
     startTransition(() => refresh())
     onReload()
-  }, [actorUserId, attemptRef, onReload, refresh, resetForm, setReconciliationRetryAt, userId])
+  }, [actorUserId, attemptRef, onReload, refresh, resetForm, setPendingAttempt, userId])
 
   const submitAttempt = useCallback(
     async (attempt: MembershipRefundAttempt) => {
@@ -65,7 +65,7 @@ export function useMembershipRefundSubmission(options: {
             response.retry_after_seconds,
           )
           attemptRef.current = pendingAttempt
-          setReconciliationRetryAt(pendingAttempt.reconciliationRetryAt)
+          setPendingAttempt(pendingAttempt)
           if (reconciliationRetryAt === null) {
             toast.warning(t('extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2'))
           }
@@ -79,7 +79,7 @@ export function useMembershipRefundSubmission(options: {
               300,
             )
             attemptRef.current = pendingAttempt
-            setReconciliationRetryAt(pendingAttempt.reconciliationRetryAt)
+            setPendingAttempt(pendingAttempt)
             if (reconciliationRetryAt === null) {
               toast.warning(t('extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2'))
             }
@@ -108,7 +108,7 @@ export function useMembershipRefundSubmission(options: {
             300,
           )
           attemptRef.current = pendingAttempt
-          setReconciliationRetryAt(pendingAttempt.reconciliationRetryAt)
+          setPendingAttempt(pendingAttempt)
         }
         toast.error(
           err instanceof ApiError && err.code === 'MEMBERSHIP_REFUND_LIMIT_REACHED'
@@ -126,7 +126,7 @@ export function useMembershipRefundSubmission(options: {
       actorUserId,
       finishTerminalRefundAttempt,
       reconciliationRetryAt,
-      setReconciliationRetryAt,
+      setPendingAttempt,
       t,
       userId,
     ],

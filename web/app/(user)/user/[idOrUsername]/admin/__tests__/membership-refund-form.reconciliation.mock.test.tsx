@@ -219,6 +219,8 @@ describe('MembershipRefundForm reconciliation', () => {
 
     firstRender.unmount()
     renderRefundForm([replacementCharge])
+    expect(screen.getByText('ch_reconciliation')).toBeVisible()
+    expect(screen.queryByText(/Replacement membership/)).toBeNull()
 
     expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
     expect(screen.getByPlaceholderText(/For example, 5\.00/)).toBeDisabled()

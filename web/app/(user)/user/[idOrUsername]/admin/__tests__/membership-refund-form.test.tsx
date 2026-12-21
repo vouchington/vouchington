@@ -154,7 +154,9 @@ describe('MembershipRefundForm', () => {
     fireEvent.change(screen.getByPlaceholderText(/For example, 5\.00/), {
       target: { value: '500' },
     })
-    fireEvent.submit(container.querySelector('form')!)
+    const submit = screen.getByRole('button', { name: 'Issue Refund' })
+    await waitFor(() => expect(submit).toBeEnabled())
+    fireEvent.click(submit)
     await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2))
 
     expect(mockCreateMembershipRefund.mock.calls[1]![0].idempotency_key).not.toBe(
@@ -167,7 +169,9 @@ describe('MembershipRefundForm', () => {
 
     fireEvent.submit(container.querySelector('form')!)
     await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(1))
-    fireEvent.submit(container.querySelector('form')!)
+    const submit = screen.getByRole('button', { name: 'Issue Refund' })
+    await waitFor(() => expect(submit).toBeEnabled())
+    fireEvent.click(submit)
     await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2))
 
     expect(mockCreateMembershipRefund.mock.calls[1]![0].idempotency_key).not.toBe(
@@ -198,7 +202,9 @@ describe('MembershipRefundForm', () => {
     expect(onReload).toHaveBeenCalledOnce()
     expect(mockRefresh).toHaveBeenCalledOnce()
 
-    fireEvent.submit(container.querySelector('form')!)
+    const submit = screen.getByRole('button', { name: 'Issue Refund' })
+    await waitFor(() => expect(submit).toBeEnabled())
+    fireEvent.click(submit)
     await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2))
 
     expect(mockCreateMembershipRefund.mock.calls[1]![0].idempotency_key).not.toBe(
