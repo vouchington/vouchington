@@ -24,6 +24,7 @@ import { getStripeObjectId } from '@vouchington/stripe'
 import { getStripeSubscriptionMembershipValues } from './membership-sync/subscription-values.mts'
 import { recordStripeMembershipProviderFacts } from './membership-provider-facts.mts'
 import { MissingStripeMembershipFactContextError } from './membership-provider-facts/context.mts'
+export { syncMembershipFromStripeSubscription } from './membership-sync/sync-existing.mts'
 
 export async function ensureMembershipFromStripeSubscription(
   eventId: string,
@@ -112,22 +113,17 @@ export async function ensureMembershipFromStripeSubscription(
         if (!(err instanceof MissingStripeMembershipFactContextError)) throw err
       }
     }
-    await using transaction = await beginTransaction()
-    await syncOrCreateStripeMembershipInTransaction(
-      {
-        activationOnly,
-        eventId,
-        userId,
-        subscriptionId,
-        customerId,
-        sourceIdentity,
-        values,
-        subscription,
-        observedAt,
-      },
-      transaction,
-    )
-    await transaction.commit()
+    await applyStripeMembership({
+      activationOnly,
+      eventId,
+      userId,
+      subscriptionId,
+      customerId,
+      sourceIdentity,
+      values,
+      subscription,
+      observedAt,
+    })
   } catch (err) {
     if (err instanceof DuplicateStripeMembershipEventError) return
     if (
@@ -176,24 +172,29 @@ export async function confirmMembershipCheckout(
   if (session.payment_status !== 'paid' || subscription.status !== 'active') return true
   const sourceIdentity = getStripeMembershipSourceIdentity(subscription.id, session.livemode)
   const values = await getStripeSubscriptionMembershipValues(subscription, sourceIdentity)
-  await using transaction = await beginTransaction()
-  await syncOrCreateStripeMembershipInTransaction(
-    {
-      activationOnly: true,
-      checkoutReturn: true,
-      eventId: session.id,
-      userId: currentUserId,
-      subscriptionId: subscription.id,
-      customerId: customer.id,
-      sourceIdentity,
-      values,
-      subscription,
-      observedAt,
-    },
-    transaction,
-  )
-  await transaction.commit()
+  await applyStripeMembership({
+    activationOnly: true,
+    checkoutReturn: true,
+    eventId: session.id,
+    userId: currentUserId,
+    subscriptionId: subscription.id,
+    customerId: customer.id,
+    sourceIdentity,
+    values,
+    subscription,
+    observedAt,
+  })
   return true
 }
 
-export { syncMembershipFromStripeSubscription } from './membership-sync/sync-existing.mts'
+async function applyStripeMembership(
+  options: Parameters<typeof syncOrCreateStripeMembershipInTransaction>[0],
+): Promise<void> {
+  try {
+    await using transaction = await beginTransaction()
+    await syncOrCreateStripeMembershipInTransaction(options, transaction)
+    await transaction.commit()
+  } catch (err) {
+    if (!(err instanceof DuplicateStripeMembershipEventError)) throw err
+  }
+}
