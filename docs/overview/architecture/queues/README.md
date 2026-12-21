@@ -20,6 +20,8 @@ flowchart LR
   S --> V[(Valkey derived state)]
 ```
 
+- [Vote aggregation recovery](../../../../backend/workers/background/README.md#vote-aggregation-recovery)
+  wakes an idle ordered group after a burst of debounce replacements.
 - The shared `background` queue serves many small domains. A job is `<domain>.<name>`, a registry
   maps each to a handler, and ordering keys and concurrency are per domain or per job-family lane;
   pause remains per domain.
