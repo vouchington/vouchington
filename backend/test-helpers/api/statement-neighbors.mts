@@ -7,12 +7,12 @@ import {
 import { createTestUsersDirect } from '../entities/users-direct-batches.mts'
 import { softDeleteUser } from '../entities/users-lifecycle.mts'
 
-// Register once per persona. The workload ranks actors by action count, including
-// future actions. Eleven actors outrank a single approval and the highest-ranked
-// actor has no public profile. System user reports exercise ban-evasion hydration.
+// Eleven actors outrank a single approval, and the busiest of them has no public
+// profile. System user reports exercise ban-evasion hydration.
 export async function seedStatementNeighbors() {
   const actors = await createTestUsersDirect(11)
-  const occurredAt = new Date('3003-01-01T00:00:00Z')
+  // Other tests page the shared modlog by descending UUIDv7, so use current time.
+  const occurredAt = new Date()
   const actions: string[] = []
   const reports: string[] = []
   async function cleanup() {
