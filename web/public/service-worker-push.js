@@ -12,6 +12,8 @@ self.addEventListener('message', event => {
       try {
         const state = await handlePushMessage(event.data)
         port.postMessage({ type: 'voucha:web-push', version: 1, ok: true, state })
+        if (event.data.action === 'bind' || event.data.action === 'clear')
+          await self.notifyTabs({ type: 'voucha:push-enabled', enabled: state.status === 'bound' })
       } catch (err) {
         port.postMessage({
           type: 'voucha:web-push',
@@ -65,23 +67,13 @@ async function handlePushMessage(message) {
     await writePushState(state)
     return state
   }
-  if (message.action === 'begin-reconciliation') {
+  if (message.action === 'begin-reconciliation' || message.action === 'clear') {
     const binding = current?.binding
     const revision = crypto.randomUUID()
-    const state = binding
-      ? { status: 'reconciling', binding, revision }
-      : { status: 'reconciling', revision }
+    const status = message.action === 'clear' ? 'disabled' : 'reconciling'
+    const state = binding ? { status, binding, revision } : { status, revision }
     await writePushState(state)
-    return state
-  }
-  if (message.action === 'clear') {
-    const binding = current?.binding
-    const revision = crypto.randomUUID()
-    const state = binding
-      ? { status: 'disabled', binding, revision }
-      : { status: 'disabled', revision }
-    await writePushState(state)
-    await closeBoundNotificationsBestEffort(binding)
+    if (status === 'disabled') await closeBoundNotificationsBestEffort(binding)
     return state
   }
   throw new Error('Unsupported push binding action.')
@@ -114,8 +106,8 @@ async function showBoundPushNotification(data) {
       web_push_subscription_id: state.binding.subscription_id,
     },
   })
+  await self.broadcastUnreadCount(data)
 }
-
 function getPushUrl(data) {
   if (data.target_intent === 'notifications_inbox') return '/my/notifications'
   if (data.target_entity?.__entity_type === 'household') return '/my/household'

@@ -3,8 +3,13 @@
 ## Inbox
 
 - Logged-in users have a top-right inbox button in the top bar
-- The inbox shows the unread count, exact up to a configured cap (`unread_count_capped` marks a larger backlog)
-- That visible badge is part of the button's accessible name, including the `9+` cap, so screen readers hear the same count the badge shows
+- The badge and accessible name show the viewer's exact unread count.
+- Unread notifications are the only browser poll. One visible signed-in tab holds a Web Lock and
+  shares counts over BroadcastChannel. Without Web Locks each visible tab polls independently.
+  Returning to a visible tab refreshes once. Each request has a ten-second timeout.
+- The summary returns `poll_interval_seconds` from `notifications-work-config.unread_poll_interval_seconds`
+  (default 60 seconds, minimum 30). The next delay starts after the request settles. With push enabled
+  the worker sends counts directly and the delay increases fivefold.
 - The inbox dropdown previews the newest unread notifications
 - The dropdown includes `Mark all as read`
 - Mark all as read reports how many notifications the request changed and whether older unread

@@ -197,6 +197,21 @@ describe('registered background work limits', () => {
     }
   })
 
+  it('defaults inbox polling to one minute and enforces a 30 second floor', () => {
+    const field = 'unread_poll_interval_seconds'
+    const entry = dynamicConfigRegistry.get('notifications-work-config')!
+    expect(entry.fields[field]?.minValue).toBe(30)
+    expect(owner0.notificationsWorkConfig.defaultFields[field]).toBe(60)
+    const restore = overrideDynamicConfigFieldsForTest(owner0.notificationsWorkConfig, {
+      [field]: 1,
+    })
+    try {
+      expect(owner0.getNotificationsWorkLimit(field)).toBe(30)
+    } finally {
+      restore()
+    }
+  })
+
   it('floors the unread count cap at the unread summary page size', () => {
     const floor = owner0.UNREAD_SUMMARY_MAX_PAGE_SIZE
     const entry = dynamicConfigRegistry.get('notifications-work-config')!

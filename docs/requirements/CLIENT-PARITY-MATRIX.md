@@ -366,15 +366,13 @@ result and optimistically present read state. Background continuation usually co
 mark-all intent, but a lost or terminally failed job leaves unread rows; another mark-all request
 resumes them. Their current clients do not automatically retry that case.
 
-## Notification unread count cap
+## Notification unread count
 
-`GET /api/v1/my/notifications/unread` and MCP `read_my_notifications` (option `unread`) count at
-most `notifications-work-config.unread_count_cap` unread rows (default 99, never below the summary's
-page maximum) and add `unread_count_capped`. Past the cap, `unread_count` is the cap and
-`unread_count_capped` is true, so the count is a lower bound and the backlog holds unread rows past
-the page. Web shows `9+` past 9, shows `N+` for a capped count below 10, and keeps a capped count
-when it removes one row optimistically. Swift and .NET ignore the new field and show the capped
-number. Adopting the flag is pending (`pending: true`).
+`GET /api/v1/my/notifications/unread` returns the viewer's exact `unread_count` with
+`unread_count_capped` false. Web shows the full count and uses `poll_interval_seconds` to refresh
+the visible inbox badge. Swift and .NET adoption of the interval is pending (`pending: true`).
+MCP `read_my_notifications` (option `unread`) still limits the count to
+`notifications-work-config.unread_count_cap` and marks larger backlogs with `unread_count_capped`.
 
 ## Notification text by kind
 

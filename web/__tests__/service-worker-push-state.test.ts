@@ -7,6 +7,17 @@ import {
 } from '../test-helpers/service-worker'
 
 describe('service-worker push state', () => {
+  it('announces durable clear and bind transitions to open tabs', async () => {
+    const self = loadSW()
+    const postMessage = vi.fn<VitestLooseMock>()
+    self.clients.matchAll.mockResolvedValue([{ postMessage }])
+    await bindPush(self)
+    expect(postMessage.mock.calls).toEqual([
+      [{ type: 'voucha:push-enabled', enabled: false }, []],
+      [{ type: 'voucha:push-enabled', enabled: true }, []],
+    ])
+  })
+
   it('suppresses pushes until an exact binding is initialized', async () => {
     const self = loadSW()
     const generation = makePushEvent({

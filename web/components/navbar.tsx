@@ -134,7 +134,7 @@ export function Navbar({
                   </Link>
                 </Button>
                 <SignedInActions
-                  inbox={<InboxButton />}
+                  inbox={<InboxButton userId={currentUser.id} />}
                   profile={
                     <ProfileMenu
                       user={profileMenuUser}

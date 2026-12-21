@@ -8,8 +8,12 @@ import type {
   WebPushSubscriptionsResponseBody,
 } from '@/types/api-responses'
 
-export function getMyUnreadNotificationsSummaryClient(): Promise<NotificationsUnreadSummaryResponseBody> {
-  return clientApi.get<NotificationsUnreadSummaryResponseBody>('/api/v1/my/notifications/unread')
+export function getMyUnreadNotificationsSummaryClient(
+  signal?: AbortSignal,
+): Promise<NotificationsUnreadSummaryResponseBody> {
+  return clientApi.get<NotificationsUnreadSummaryResponseBody>('/api/v1/my/notifications/unread', {
+    signal: signal ?? AbortSignal.timeout(10000),
+  })
 }
 export function markMyNotificationRead(notificationId: string): Promise<void> {
   return clientApi.patch(`/api/v1/my/notifications/${notificationId}`, { is_read: true })

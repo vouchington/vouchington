@@ -62,3 +62,18 @@ self.addEventListener('notificationclick', event => {
     }),
   )
 })
+
+self.broadcastUnreadCount = async function ({ user_id: userId, unread_count: count }) {
+  if (typeof userId !== 'string' || !userId || !Number.isSafeInteger(count) || count < 0) return
+  await self.notifyTabs({ type: 'voucha:unread', userId, count })
+}
+
+self.notifyTabs = async function (message) {
+  try {
+    const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const tab of tabs) tab.postMessage(message, [])
+  } catch (err) {
+    // The binding is durable even when tab delivery fails.
+    console.error(err)
+  }
+}

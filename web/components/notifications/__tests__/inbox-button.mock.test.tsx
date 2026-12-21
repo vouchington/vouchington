@@ -79,27 +79,26 @@ describe('InboxButton (stub)', () => {
   })
 
   it('renders the inbox button without notifications', () => {
-    render(<InboxButton />)
+    render(<InboxButton userId='row-viewer' />)
     expect(screen.getByRole('button', { name: 'Open inbox' })).toBeInTheDocument()
     expect(screen.queryByTestId('notification-row')).not.toBeInTheDocument()
   })
 
-  it('marks a capped count below 10 as a lower bound', async () => {
+  it('shows the exact count when the preview is empty', async () => {
     mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue({
       ...emptySummary,
       unread_count: 3,
-      unread_count_capped: true,
     })
-    render(<InboxButton />)
+    render(<InboxButton userId='row-viewer' />)
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Open inbox, 3+ unread' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Open inbox, 3 unread' })).toBeInTheDocument()
     })
   })
 
   it('renders NotificationRow stubs when notifications are present', async () => {
     mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
-    render(<InboxButton />)
+    render(<InboxButton userId='row-viewer' />)
 
     await waitFor(() => {
       expect(screen.getByTestId('notification-row')).toBeInTheDocument()

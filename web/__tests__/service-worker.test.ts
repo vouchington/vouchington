@@ -75,23 +75,38 @@ describe('service-worker push handler', () => {
     self.fire('message', bind)
     await Promise.all(bind._promises)
 
+    self.clients.matchAll.mockClear()
     const mismatched = makePushEvent({
       title: 'Do not display',
+      user_id: 'viewer',
+      unread_count: 7,
       web_push_endpoint: binding.endpoint,
       web_push_subscription_id: '018f95dd-2abd-7c66-9cdd-563a7fa44d8e',
     })
     self.fire('push', mismatched)
     await Promise.all(mismatched._promises)
+    expect(self.clients.matchAll).not.toHaveBeenCalled()
 
     expect(self.registration.showNotification).not.toHaveBeenCalled()
   })
 
-  it('shows notification with full payload', async () => {
+  it('shows the notification and posts the viewer and count to every open window', async () => {
     const self = loadSW()
     const binding = await bindPush(self)
-    const event = makePushEvent({ title: 'Hello', body: 'World', url: '/page', ...binding })
+    const tabs = [vi.fn<VitestLooseMock>(), vi.fn<VitestLooseMock>()]
+    self.clients.matchAll.mockResolvedValue(tabs.map(postMessage => ({ postMessage })))
+    const event = makePushEvent({
+      title: 'Hello',
+      body: 'World',
+      url: '/page',
+      ...binding,
+      user_id: 'viewer',
+      unread_count: 123,
+    })
     self.fire('push', event)
     await Promise.all(event._promises)
+    const message = { type: 'voucha:unread', userId: 'viewer', count: 123 }
+    for (const post of tabs) expect(post).toHaveBeenCalledWith(message, [])
     expect(self.registration.showNotification).toHaveBeenCalledWith('Hello', {
       body: 'World',
       data: expect.objectContaining({ url: '/page' }),

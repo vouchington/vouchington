@@ -103,6 +103,9 @@ async function getEligibleNotification(
       n.copyright_notice_delivery_work_item_id, n.target_path,
       fn_notification_target_entity(n.entity_type, n.community_id, n.household_id) AS target_entity,
       n.target_intent, recipient.ui_locale,
+      (SELECT COUNT(*)::int FROM notifications unread
+        WHERE unread.user_id = n.user_id AND unread.deleted_at IS NULL
+          AND unread.read_at IS NULL) AS unread_count,
       (SELECT c.slug FROM communities c WHERE c.id = n.community_id AND c.deleted_at IS NULL
         AND (c.visibility = 'public' OR EXISTS (SELECT 1 FROM community_members cm
           WHERE cm.community_id = c.id AND cm.user_id = n.user_id AND cm.removed_at IS NULL

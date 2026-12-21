@@ -5,9 +5,12 @@ describe('buildNotificationPushPayload', () => {
   it('includes the exact endpoint and activation generation', () => {
     const endpoint = 'https://push.example.test/subscription'
     const subscriptionId = crypto.randomUUID()
+    const userId = crypto.randomUUID()
     const payload = buildNotificationPushPayload(
       {
         id: crypto.randomUUID(),
+        user_id: userId,
+        unread_count: 123,
         entity_type: 'follow',
         title: 'A notification',
         body: 'Body',
@@ -20,15 +23,20 @@ describe('buildNotificationPushPayload', () => {
     )
 
     expect(JSON.parse(payload)).toMatchObject({
+      user_id: userId,
+      unread_count: 123,
       web_push_endpoint: endpoint,
       web_push_subscription_id: subscriptionId,
     })
   })
 
   it('uses the neutral fallback URL for unsupported structured targets', () => {
+    const userId = crypto.randomUUID()
     const payload = buildNotificationPushPayload(
       {
         id: crypto.randomUUID(),
+        user_id: userId,
+        unread_count: 123,
         entity_type: 'follow',
         title: 'A notification',
         body: 'Body',
@@ -48,9 +56,12 @@ describe('buildNotificationPushPayload', () => {
 
   it('opens the household page for household invitation targets', () => {
     const householdId = crypto.randomUUID()
+    const userId = crypto.randomUUID()
     const payload = buildNotificationPushPayload(
       {
         id: crypto.randomUUID(),
+        user_id: userId,
+        unread_count: 123,
         entity_type: 'household_invitation',
         title: 'Invitation',
         body: 'Body',

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import onError from '@/lib/on-error'
@@ -15,7 +15,10 @@ import { hasErrorCode } from '@vouchington/api-client'
 import { resolveNotificationTarget } from './utils'
 import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 
+import { startUnreadPoll } from './unread-poll'
+
 const EMPTY_SUMMARY: NotificationsUnreadSummaryResponseBody = {
+  poll_interval_seconds: 60,
   unread_count: 0,
   unread_count_capped: false,
   results: [],
@@ -28,30 +31,26 @@ interface InboxSnapshot {
   summary: NotificationsUnreadSummaryResponseBody
 }
 
-let requestId = 0
-let initialized = false
-let snapshot: InboxSnapshot = { loading: false, summary: EMPTY_SUMMARY }
-const listeners = new Set<() => void>()
-
-export function useInboxButton() {
+export function useInboxButton(userId: string) {
+  const store = useMemo(() => createInboxStore(userId), [userId])
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const { loading, summary } = useSyncExternalStore(
-    subscribeInboxStore,
-    getInboxSnapshot,
-    getInboxSnapshot,
+    store.subscribeInboxStore,
+    store.getInboxSnapshot,
+    store.getInboxSnapshot,
   )
 
   async function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen)
-    if (nextOpen) await refreshInboxStore()
+    if (nextOpen) await store.refreshInboxStore()
   }
 
   async function handleMarkAllRead() {
     try {
       await markAllMyNotificationsRead()
-      invalidateInflightRequests()
-      await refreshInboxStore()
+      store.invalidateInflightRequests()
+      await store.refreshInboxStore()
     } catch (err) {
       onError(err, { fallback: 'Failed to mark notifications as read.' })
     }
@@ -70,8 +69,11 @@ export function useInboxButton() {
       }
     }
 
-    if (readRecorded) removeFromInbox(notification.id)
-    const safeTarget = resolveNotificationTarget(notification, snapshot.summary.communities)
+    if (readRecorded) store.removeFromInbox(notification.id)
+    const safeTarget = resolveNotificationTarget(
+      notification,
+      store.getInboxSnapshot().summary.communities,
+    )
     if (!safeTarget) {
       toast.error('Invalid notification target.')
       return
@@ -82,7 +84,7 @@ export function useInboxButton() {
   async function handleDeleteNotification(notificationId: string) {
     try {
       await deleteMyNotification(notificationId)
-      removeFromInbox(notificationId)
+      store.removeFromInbox(notificationId)
     } catch (err) {
       onError(err, { fallback: 'Failed to delete notification.' })
     }
@@ -100,55 +102,83 @@ export function useInboxButton() {
   }
 }
 
-function subscribeInboxStore(listener: () => void) {
-  listeners.add(listener)
-  if (!initialized) {
-    initialized = true
-    void refreshInboxStore({ showError: false })
+function createInboxStore(userId: string) {
+  let requestId = 0
+  let poll: ReturnType<typeof startUnreadPoll> | undefined
+  let snapshot: InboxSnapshot = { loading: false, summary: EMPTY_SUMMARY }
+  const listeners = new Set<() => void>()
+
+  function subscribeInboxStore(listener: () => void) {
+    listeners.add(listener)
+    if (!poll) {
+      poll = startUnreadPoll({
+        userId,
+        intervalSeconds: () => snapshot.summary.poll_interval_seconds,
+        refresh: async signal => {
+          if (!snapshot.loading) await refreshInboxStore(signal)
+        },
+        receive(count) {
+          invalidateInflightRequests()
+          setInboxSnapshot({ summary: { ...snapshot.summary, unread_count: count } })
+        },
+      })
+    }
+    return () => {
+      listeners.delete(listener)
+      if (listeners.size === 0) {
+        poll?.stop()
+        poll = undefined
+        invalidateInflightRequests()
+      }
+    }
   }
-  return () => {
-    listeners.delete(listener)
-    if (listeners.size === 0) initialized = false
+
+  function getInboxSnapshot() {
+    return snapshot
   }
-}
 
-function getInboxSnapshot() {
-  return snapshot
-}
+  function setInboxSnapshot(next: Partial<InboxSnapshot>) {
+    snapshot = { ...snapshot, ...next }
+    for (const listener of listeners) listener()
+  }
 
-function setInboxSnapshot(next: Partial<InboxSnapshot>) {
-  snapshot = { ...snapshot, ...next }
-  for (const listener of listeners) listener()
-}
+  function invalidateInflightRequests() {
+    requestId += 1
+    // The invalidated request skips its own cleanup, so clear its loading state here.
+    if (snapshot.loading) setInboxSnapshot({ loading: false })
+  }
 
-function invalidateInflightRequests() {
-  requestId += 1
-  // The invalidated request skips its own cleanup, so clear its loading state here.
-  if (snapshot.loading) setInboxSnapshot({ loading: false })
-}
+  // No refetch here: the unread summary reads a replica that may not have the mark-read yet, and a
+  // delete is queued, so either could bring the row back. Reopening the inbox refetches the count.
+  function removeFromInbox(notificationId: string) {
+    invalidateInflightRequests()
+    setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
+    poll?.publish(snapshot.summary.unread_count)
+  }
 
-// No refetch here: the unread summary reads a replica that may not have the mark-read yet, and a
-// delete is queued, so either could bring the row back. Reopening the inbox refetches the count.
-function removeFromInbox(notificationId: string) {
-  invalidateInflightRequests()
-  setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
-}
+  async function refreshInboxStore(signal?: AbortSignal) {
+    const nextRequestId = requestId + 1
+    requestId = nextRequestId
+    if (!signal) setInboxSnapshot({ loading: true })
+    try {
+      const summary = await getMyUnreadNotificationsSummaryClient(signal)
+      if (nextRequestId !== requestId || signal?.aborted) return
+      setInboxSnapshot({ summary })
+      poll?.publish(summary.unread_count)
+    } catch (err) {
+      if (!signal && nextRequestId === requestId)
+        onError(err, { fallback: 'Failed to load notifications.' })
+    } finally {
+      if (nextRequestId === requestId) setInboxSnapshot({ loading: false })
+    }
+  }
 
-async function refreshInboxStore({ showError = true }: { showError?: boolean } = {}) {
-  const nextRequestId = requestId + 1
-  requestId = nextRequestId
-  setInboxSnapshot({ loading: true })
-  try {
-    const summary = await getMyUnreadNotificationsSummaryClient()
-    if (nextRequestId !== requestId) return false
-    setInboxSnapshot({ summary })
-    return true
-  } catch (err) {
-    if (showError && nextRequestId === requestId)
-      onError(err, { fallback: 'Failed to load notifications.' })
-    return false
-  } finally {
-    if (nextRequestId === requestId) setInboxSnapshot({ loading: false })
+  return {
+    subscribeInboxStore,
+    getInboxSnapshot,
+    refreshInboxStore,
+    invalidateInflightRequests,
+    removeFromInbox,
   }
 }
 
@@ -159,23 +189,10 @@ function removeNotification(
   const results = summary.results.filter(result => result.id !== notificationId)
   return {
     ...summary,
-    ...countAfterRemoval(summary, results.length),
+    unread_count: Math.max(0, summary.unread_count - 1),
     results,
     notifications: Object.fromEntries(
       Object.entries(summary.notifications).filter(([id]) => id !== notificationId),
     ),
   }
-}
-
-/**
- * A capped count of N means more than N unread, so after one removal more than N - 1 remain. The
- * listed page need not cover the backlog, so a capped count stays capped: it never drops below the
- * rows still listed or to zero. Reopening the inbox refetches the server's count.
- */
-function countAfterRemoval(
-  { unread_count: count, unread_count_capped: capped }: NotificationsUnreadSummaryResponseBody,
-  listed: number,
-): Pick<NotificationsUnreadSummaryResponseBody, 'unread_count' | 'unread_count_capped'> {
-  if (!capped) return { unread_count: Math.max(count - 1, 0), unread_count_capped: false }
-  return { unread_count: Math.max(count - 1, listed, 1), unread_count_capped: true }
 }

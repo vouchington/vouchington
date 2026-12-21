@@ -97,13 +97,12 @@ export async function listNotifications(
 export async function getUnreadNotificationsSummary(
   userId: string,
   limit = 10,
-  options: QueryOptions = {},
+  { exactCount, ...options }: QueryOptions & { exactCount?: boolean } = {},
 ): Promise<NotificationsUnreadSummaryResponseBody> {
   const safeLimit = Math.min(Math.max(limit, 1), UNREAD_SUMMARY_MAX_PAGE_SIZE)
-  const cap = getNotificationsWorkLimit('unread_count_cap')
-  // The count is an uncorrelated subquery, so it runs once and shares the page's snapshot. It reads
-  // at most cap + 1 unread rows: one past the cap proves the count is capped, and the read stays
-  // bounded however large the backlog grows. With no unread rows the page is empty and the count 0.
+  // The viewer's badge needs an exact count (LIMIT NULL). MCP reads one past its cap to
+  // detect overflow. Both use one uncorrelated count sharing the page's snapshot.
+  const cap = exactCount ? null : getNotificationsWorkLimit('unread_count_cap')
   const { rows } = await read(
     sql`/* getUnreadNotificationsSummary */
     SELECT
@@ -115,8 +114,8 @@ export async function getUnreadNotificationsSummary(
           WHERE user_id = ${userId}
             AND deleted_at IS NULL
             AND read_at IS NULL
-          LIMIT ${cap + 1}
-        ) AS bounded_unread
+          LIMIT ${cap === null ? null : cap + 1}
+        ) AS unread
       )::int AS unread_count,
       id,
       user_id,
@@ -166,8 +165,9 @@ export async function getUnreadNotificationsSummary(
   const rawCount = (rows[0]?.unread_count as number | undefined) ?? 0
 
   return {
-    unread_count: Math.min(rawCount, cap),
-    unread_count_capped: rawCount > cap,
+    poll_interval_seconds: getNotificationsWorkLimit('unread_poll_interval_seconds'),
+    unread_count: cap === null ? rawCount : Math.min(rawCount, cap),
+    unread_count_capped: cap !== null && rawCount > cap,
     results: rows.map(row => ({
       __entity_type: 'notification',
       id: row.id as string,

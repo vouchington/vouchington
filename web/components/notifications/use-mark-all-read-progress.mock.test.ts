@@ -27,6 +27,7 @@ const page: NotificationsResponseBody = {
 }
 const summary = (unread_count: number): NotificationsUnreadSummaryResponseBody => ({
   unread_count,
+  poll_interval_seconds: 60,
   unread_count_capped: false,
   results: [],
   notifications: {},

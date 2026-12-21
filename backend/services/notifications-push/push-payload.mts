@@ -3,6 +3,8 @@ import type { PushSubscriptionRow } from './push-intent-results.mts'
 
 export type PushPayloadNotification = {
   id: string
+  user_id: string
+  unread_count: number
   entity_type: Parameters<typeof getNotificationTargetPath>[1]
   title: string
   body: string
@@ -34,6 +36,8 @@ export function buildNotificationPushPayload(
     title: notification.title,
     body: notification.body,
     notification_id: notification.id,
+    user_id: notification.user_id,
+    unread_count: notification.unread_count,
     target_intent: targetIntent,
     ...(targetEntity ? { target_entity: targetEntity } : {}),
     url,
