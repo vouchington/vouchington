@@ -12,7 +12,6 @@ interface UseCommentCollapseOptions {
   currentUserId: string | null
   rootPostId: string
   mergedPostsMap: Record<string, Post>
-  postIdsKey: string
   serverHidden: (id: string) => boolean
   onExpand: (id: string) => void
 }
@@ -28,7 +27,6 @@ export function useCommentCollapse({
   currentUserId,
   rootPostId,
   mergedPostsMap,
-  postIdsKey,
   serverHidden,
   onExpand,
 }: UseCommentCollapseOptions) {
@@ -47,13 +45,7 @@ export function useCommentCollapse({
   }, [scopeKey])
   const overrides = overrideState.scope === scopeKey ? overrideState.values : {}
   const storageKey = `comments-collapsed:${rootPostId}`
-  useHydrateLocalCollapse(
-    currentUserId === null,
-    storageKey,
-    postIdsKey,
-    mergedPostsMap,
-    setLocalIds,
-  )
+  useHydrateLocalCollapse(currentUserId === null, storageKey, setLocalIds)
 
   const isCollapsed = (id: string) =>
     currentUserId === null ? localIds.has(id) : (overrides[id] ?? serverHidden(id))
@@ -68,8 +60,9 @@ export function useCommentCollapse({
         const next = new Set(prev)
         if (collapsing) next.add(id)
         else next.delete(id)
-        setPreference(storageKey, JSON.stringify(retainedIds([...next], mergedPostsMap)))
-        return next
+        const recent = recentIds([...next])
+        setPreference(storageKey, JSON.stringify(recent))
+        return new Set(recent)
       })
       return
     }
@@ -130,34 +123,30 @@ export function useCommentCollapse({
   return { collapsedIds, toggle }
 }
 
-// useLayoutEffect deps are not compiled by the React Compiler, so postIdsKey must stay stable.
+const MAX_COLLAPSED_IDS = 500
+
+// Set iteration keeps collapse order. Expanding and collapsing again moves
+// an ID to the end, regardless of which comments this tab has loaded.
+function recentIds(ids: string[]) {
+  return ids.slice(-MAX_COLLAPSED_IDS)
+}
+
 function useHydrateLocalCollapse(
   enabled: boolean,
   storageKey: string,
-  postIdsKey: string,
-  mergedPostsMap: Record<string, Post>,
   setIds: (value: Set<string>) => void,
 ) {
   useLayoutEffect(() => {
     if (!enabled) return
     const stored = parseStoredIds(getPreference(storageKey)) ?? []
-    const retained = retainedIds(stored, mergedPostsMap)
-    setIds(new Set(retained))
-    if (retained.length !== stored.length) setPreference(storageKey, JSON.stringify(retained))
+    const recent = recentIds(stored)
+    setIds(new Set(recent))
+    if (recent.length !== stored.length) setPreference(storageKey, JSON.stringify(recent))
     return subscribePreference(storageKey, value => {
       const ids = parseStoredIds(value)
-      if (ids) setIds(new Set(retainedIds(ids, mergedPostsMap)))
+      if (ids) setIds(new Set(recentIds(ids)))
     })
-  }, [enabled, mergedPostsMap, postIdsKey, setIds, storageKey])
-}
-
-// Other tabs may have loaded more replies. Only explicit deletions justify
-// removing a collapse from the shared list.
-function retainedIds(ids: string[], posts: Record<string, Post>) {
-  return ids.filter(id => {
-    const post = posts[id]
-    return !post?.deleted_at && post?.placeholder_state !== 'deleted'
-  })
+  }, [enabled, setIds, storageKey])
 }
 
 function parseStoredIds(stored: string | null | undefined): string[] | undefined {

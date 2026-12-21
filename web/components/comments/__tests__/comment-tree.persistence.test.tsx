@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   makeComment,
@@ -12,6 +12,8 @@ import type { PostsResponseBody } from '@/types/api-responses'
 describe('comment-tree', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(getPreference).mockReset()
+    vi.mocked(setPreference).mockReset()
     localStorage.clear()
   })
 
@@ -93,24 +95,22 @@ describe('comment-tree', () => {
       )
     })
 
-    it('keeps unloaded collapses and drops only deleted comments on hydration and toggles', async () => {
+    it('syncs a collapsed deleted placeholder with replies and restores it after reload', () => {
       const key = 'comments-collapsed:root-1'
-      vi.mocked(getPreference).mockReturnValue(
-        JSON.stringify(['unloaded', 'deleted', 'placeholder']),
+      vi.mocked(getPreference).mockImplementation(name => localStorage.getItem(name) ?? undefined)
+      vi.mocked(setPreference).mockImplementation((name, value) =>
+        localStorage.setItem(name, value),
       )
-      const comments = [makeComment('1', 'root-1', 'alice')]
-      const data = makeData(comments)
-      data.posts.deleted = {
-        ...makeComment('deleted', 'root-1'),
-        deleted_at: '2026-12-01T00:00:00Z',
-      }
-      data.posts.placeholder = {
-        ...makeComment('placeholder', 'root-1'),
-        placeholder_state: 'deleted',
-      }
-
-      await act(async () => {
-        renderWithAuth(
+      const data = makeData([
+        {
+          ...makeComment('1', 'root-1'),
+          placeholder_state: 'deleted',
+          deleted_at: '2026-12-01T00:00:00Z',
+        },
+        makeComment('2', '1', 'bob'),
+      ])
+      function openTab() {
+        return renderWithAuth(
           <CommentTree
             data={data}
             rootPostId='root-1'
@@ -120,22 +120,56 @@ describe('comment-tree', () => {
             hideDownCount={false}
           />,
         )
-      })
+      }
 
-      expect(setPreference).toHaveBeenLastCalledWith(key, JSON.stringify(['unloaded']))
-      fireEvent.click(screen.getByRole('button', { name: 'Collapse comment thread' }))
-      expect(setPreference).toHaveBeenLastCalledWith(key, JSON.stringify(['unloaded', '1']))
-
+      const source = within(openTab().container)
+      const other = openTab()
+      const peer = within(other.container)
+      const reply = '<p>Comment 2</p>'
+      expect(source.getByText(reply)).toBeVisible()
+      expect(peer.getByText(reply)).toBeVisible()
+      fireEvent.click(source.getAllByRole('button', { name: 'Collapse comment thread' })[0]!)
+      expect(source.queryByText(reply)).toBeNull()
+      expect(peer.getByText(reply)).toBeVisible()
+      const newValue = localStorage.getItem(key)
+      expect(newValue).toBe('["1"]')
       act(() => {
-        window.dispatchEvent(
-          new StorageEvent('storage', {
-            key,
-            newValue: JSON.stringify(['1', 'other-page', 'deleted', 'placeholder']),
-          }),
-        )
+        window.dispatchEvent(new StorageEvent('storage', { key, newValue }))
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Expand comment thread' }))
-      expect(setPreference).toHaveBeenLastCalledWith(key, JSON.stringify(['other-page']))
+      const expand = { name: 'Expand comment thread' }
+      expect(peer.getByRole('button', expand)).toBeVisible()
+      expect(peer.queryByText(reply)).toBeNull()
+      other.unmount()
+      const reloaded = within(openTab().container)
+      expect(reloaded.getByRole('button', expand)).toBeVisible()
+      expect(reloaded.queryByText(reply)).toBeNull()
+    })
+
+    it('keeps the 500 most recent collapses including unloaded replies', () => {
+      const key = 'comments-collapsed:root-1'
+      const ids = Array.from({ length: 501 }, (_, index) => `unloaded-${index}`)
+      vi.mocked(getPreference).mockReturnValue(JSON.stringify(ids))
+      renderWithAuth(
+        <CommentTree
+          data={makeData([makeComment('1', 'root-1', 'alice')])}
+          rootPostId='root-1'
+          rootPostType='discussion'
+          rootLockedAt={null}
+          isAdmin={false}
+          hideDownCount={false}
+        />,
+      )
+      expect(setPreference).toHaveBeenLastCalledWith(key, JSON.stringify(ids.slice(1)))
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse comment thread' }))
+      expect(setPreference).toHaveBeenLastCalledWith(key, JSON.stringify([...ids.slice(2), '1']))
+
+      vi.mocked(setPreference).mockClear()
+      act(() => {
+        const newValue = JSON.stringify(['1', ...ids.slice(1)])
+        window.dispatchEvent(new StorageEvent('storage', { key, newValue }))
+      })
+      expect(screen.getByRole('button', { name: 'Collapse comment thread' })).toBeVisible()
+      expect(setPreference).not.toHaveBeenCalled()
     })
   })
 })

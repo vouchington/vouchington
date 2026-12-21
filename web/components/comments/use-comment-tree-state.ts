@@ -58,10 +58,6 @@ export function useCommentTreeState({
     ),
   ]
 
-  // useMemo is required here: mergedPostsMap and postIdsKey are in a
-  // useLayoutEffect dep array (useCommentCollapse). Without stable
-  // references the effect fires on every render, causing an infinite setState loop.
-  // The React Compiler does not transform useEffect/useLayoutEffect deps.
   const mergedPostsMap = useMemo(
     () => ({
       ...postsMap,
@@ -70,10 +66,6 @@ export function useCommentTreeState({
     [extraComments, postsMap],
   )
 
-  const postIdsKey = useMemo(
-    () => Object.keys(mergedPostsMap).toSorted().join(','),
-    [mergedPostsMap],
-  )
   const { bookmarks, posts_metrics: metrics } = merged
 
   async function loadReplies(id: string, after?: string) {
@@ -101,7 +93,6 @@ export function useCommentTreeState({
     currentUserId,
     rootPostId,
     mergedPostsMap,
-    postIdsKey,
     serverHidden: id => bookmarks[id]?.hide === true,
     onExpand: id => {
       // The server walk stops at a comment the viewer hid, so its replies load when it opens.
