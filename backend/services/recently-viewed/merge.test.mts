@@ -66,7 +66,7 @@ describe('mergeRecentlyViewed', () => {
     const second = crypto.randomUUID()
     const id = crypto.randomUUID()
     const marker = `recently-viewed:transfer:${sessionId}`
-    const before = performance.timeOrigin + performance.now() - 1000
+    const before = 100
     try {
       await mergeRecentlyViewed(first, sessionId, before + 1)
       await mergeRecentlyViewed(second, sessionId)
