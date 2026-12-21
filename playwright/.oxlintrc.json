@@ -18,6 +18,20 @@
     "node"
   ],
   "rules": {
+    // Navigation, interaction and voided-locator checks cannot follow the shared test fixture (#8897).
+    "no-mistakes/playwright-assert-after-navigation": "error",
+    "no-mistakes/playwright-no-meta-chord": [
+      "error",
+      {
+        "registrationPackages": [
+          "@playwright/test",
+          "../helpers/test.mts",
+          "../../helpers/test.mts"
+        ]
+      }
+    ],
+    "no-mistakes/playwright-no-voided-locator": "error",
+    "no-mistakes/playwright-require-interaction": "error",
     // Matches the 30,000 ms Playwright test cap enforced by config/test-timeout.mts.
     "no-mistakes/playwright-test-timeout-cap": ["error", { "max": 30000, "banOverrides": true }],
     "no-mistakes/playwright-no-swallowed-visibility": "error",
