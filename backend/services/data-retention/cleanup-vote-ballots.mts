@@ -4,8 +4,9 @@ import { MINIMUM_TERMINAL_IDENTITY_RETENTION_DAYS } from '@services/ap-inbox-act
 import {
   POST_VOTE_RETENTION_TALLY_SQL,
   listVoteBallotSupersederCandidates,
+  listOlderVoteBallots,
+  voteTables,
 } from './cleanup-vote-ballot-candidates.mts'
-import { voteTables } from './vote-ballot-tables.mts'
 import {
   checkpointVoteBallotCleanupCursor,
   readVoteBallotCleanupCursor,
@@ -77,7 +78,6 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   const { candidateLimit, olderLimit } = ballotPageLimits(batchSize, voteIds)
   const config = voteTables.find(candidate => candidate.table === voteTable)
   if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
-  // Election and relation schemas generate the ballot table and its matching entity column together.
   const { table, entityColumn } = config
   const cutoffId = getMinUuidv7ForDate(new Date(now.getTime() - BALLOT_RETENTION_DAYS * DAY_MS))
   const replayCutoffId = getMinUuidv7ForDate(new Date(now.getTime() - REPLAY_RETENTION_MS))
@@ -88,7 +88,6 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   const candidates = await listVoteBallotSupersederCandidates(
     query,
     table,
-    entityColumn,
     sweepCutoffId,
     voteIds,
     cursor?.cursor_vote_id ?? null,
@@ -111,30 +110,13 @@ async function cleanupOrdinarySupersededVoteBallotTable(
     if (ownedQuery) await ownedQuery.commit()
     return { voteTable, scanned: candidatePage.length, deleted: 0, hasMore }
   }
-  const olderArguments: (string | number)[] = [
-    superseder.entity_id,
-    superseder.user_id,
-    superseder.id,
+  const olderCandidates = await listOlderVoteBallots(
+    query,
+    table,
+    superseder,
     sweepCutoffId,
-    olderLimit + 1,
-  ]
-  if (voteTable === 'post_votes') olderArguments.push(replayCutoffId)
-  const { rows: olderCandidates } = await query<{ id: string; protected_source: boolean }>(
-    `/* listOlderVoteBallotsForSuperseder */
-     SELECT old.id, ${
-       voteTable === 'post_votes'
-         ? `COALESCE((
-       old.id >= $6::uuid AND old.outbound_activitypub_distributed_at IS NULL
-       AND (old.outbound_activitypub_like_activity_id IS NOT NULL
-         OR old.outbound_activitypub_original_like_activity_id IS NOT NULL)
-     ), FALSE)`
-         : 'FALSE'
-     } AS protected_source FROM ${table} old
-     WHERE old.${entityColumn} = $1::uuid AND old.user_id = $2::uuid
-       AND old.id < $3::uuid AND old.id < $4::uuid
-       ${voteTable === 'post_votes' ? 'AND old.ballot_retention_deferred_at IS NULL' : ''}
-     ORDER BY old.id LIMIT $5`,
-    olderArguments,
+    olderLimit,
+    replayCutoffId,
   )
   const page = olderCandidates.slice(0, olderLimit)
   if (voteTable === 'post_votes') {

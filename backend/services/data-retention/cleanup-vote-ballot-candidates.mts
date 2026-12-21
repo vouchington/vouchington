@@ -1,5 +1,55 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import type { VoteBallotEntityColumn, VoteBallotTable } from './vote-ballot-tables.mts'
+import type {
+  VoteBallotEntityColumn,
+  VoteBallotTable,
+} from '@data-stores/psql/config-driven/utils/election-schema-config'
+
+// Keep the sweep in schema order. The registry test checks each table and its matching column.
+const TABLES = [
+  { table: 'post_votes', entityColumn: 'post_id' },
+  { table: 'topic_votes', entityColumn: 'topic_id' },
+  { table: 'hostname_votes', entityColumn: 'hostname_id' },
+  { table: 'rss_feed_item_votes', entityColumn: 'rss_feed_item_id' },
+  { table: 'agent_moderation_votes', entityColumn: 'agent_moderation_id' },
+  { table: 'user_vouch_votes', entityColumn: 'target_user_id' },
+  { table: 'relation__user__category__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__post__category__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__post__category__topic_alias__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__post__related__post__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__post__related__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__related__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__category__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__publisher_type__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__faq__post__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__related__post__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__related__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__faq__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__guide__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__landing_page__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__terms_of_service__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__rss_feed_item__category__topic__votes', entityColumn: 'entity_relation_id' },
+  {
+    table: 'relation__rss_feed_item__category__topic_alias__votes',
+    entityColumn: 'entity_relation_id',
+  },
+] as const satisfies readonly { table: VoteBallotTable; entityColumn: VoteBallotEntityColumn }[]
+export const voteTables = [
+  ...TABLES.map(entry => ({ table: entry.table, entityColumn: entry.entityColumn })),
+]
+const CANDIDATE_SCANS = TABLES.flatMap(entry => [
+  {
+    key: entry.table,
+    table: entry.table,
+    entityColumn: entry.entityColumn,
+    predicate: 'vote.id > $2::uuid',
+  },
+  {
+    key: `${entry.table}:scoped`,
+    table: entry.table,
+    entityColumn: entry.entityColumn,
+    predicate: 'vote.id = ANY($2::uuid[])',
+  },
+])
 
 export const POST_VOTE_RETENTION_TALLY_SQL = `, tallied AS (
   INSERT INTO post_vote_retained_daily_counts (day, count)
@@ -22,20 +72,20 @@ export type VoteBallotSupersederCandidate = {
 
 export async function listVoteBallotSupersederCandidates(
   query: TransactionQuery,
-  table: VoteBallotTable,
-  entityColumn: VoteBallotEntityColumn,
+  voteTable: VoteBallotTable,
   cutoffId: string,
   voteIds: readonly string[] | undefined,
   cursorVoteId: string | null,
   limit: number,
 ): Promise<VoteBallotSupersederCandidate[]> {
-  // The same generated ballot table and entity column must drive both sides of the older-vote probe.
-  const selection = voteIds
-    ? { predicate: 'vote.id = ANY($2::uuid[])', arguments: [cutoffId, voteIds, limit] }
-    : {
-        predicate: 'vote.id > $2::uuid',
-        arguments: [cutoffId, cursorVoteId ?? '00000000-0000-7000-8000-000000000000', limit],
-      }
+  const key = voteIds ? `${voteTable}:scoped` : voteTable
+  const config = CANDIDATE_SCANS.find(candidate => candidate.key === key)
+  if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
+  const { table, entityColumn } = config
+  // Scoped and cursor scans bind different values at position two.
+  const parameters = voteIds
+    ? [cutoffId, voteIds, limit]
+    : [cutoffId, cursorVoteId ?? '00000000-0000-7000-8000-000000000000', limit]
   const { rows } = await query<VoteBallotSupersederCandidate>(
     `/* listVoteBallotCleanupCandidates */
      SELECT vote.id, vote.${entityColumn} AS entity_id, vote.user_id,
@@ -48,9 +98,44 @@ export async function listVoteBallotSupersederCandidates(
        ) AS has_older
      FROM ${table} vote
      WHERE vote.id < $1::uuid
-       AND ${selection.predicate}
+       AND ${config.predicate}
      ORDER BY vote.id LIMIT $3`,
-    selection.arguments,
+    parameters,
   )
   return rows
+}
+
+export async function listOlderVoteBallots(
+  query: TransactionQuery,
+  voteTable: VoteBallotTable,
+  superseder: VoteBallotSupersederCandidate,
+  sweepCutoffId: string,
+  olderLimit: number,
+  replayCutoffId: string,
+): Promise<{ id: string; protected_source: boolean }[]> {
+  const config = TABLES.find(candidate => candidate.table === voteTable)
+  if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
+  const { table, entityColumn } = config
+  const olderArguments: (string | number)[] = [
+    superseder.entity_id,
+    superseder.user_id,
+    superseder.id,
+    sweepCutoffId,
+    olderLimit + 1,
+  ]
+  if (voteTable === 'post_votes') olderArguments.push(replayCutoffId)
+  const { rows: olderCandidates } = await query<{ id: string; protected_source: boolean }>(
+    `/* listOlderVoteBallotsForSuperseder */
+     SELECT old.id, ${
+       table === 'post_votes'
+         ? 'COALESCE((\n       old.id >= $6::uuid AND old.outbound_activitypub_distributed_at IS NULL\n       AND (old.outbound_activitypub_like_activity_id IS NOT NULL\n         OR old.outbound_activitypub_original_like_activity_id IS NOT NULL)\n     ), FALSE)'
+         : 'FALSE'
+     } AS protected_source FROM ${table} old
+     WHERE old.${entityColumn} = $1::uuid AND old.user_id = $2::uuid
+       AND old.id < $3::uuid AND old.id < $4::uuid
+       ${table === 'post_votes' ? 'AND old.ballot_retention_deferred_at IS NULL' : ''}
+     ORDER BY old.id LIMIT $5`,
+    olderArguments,
+  )
+  return olderCandidates
 }
