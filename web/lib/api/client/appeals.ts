@@ -1,5 +1,6 @@
 'use client'
 
+import { readUntilAborted } from './progress-reads'
 import { clientApi } from './instance'
 import type { ModerationAppeal, ModerationAppealSummary } from '@/types/appeals'
 
@@ -109,8 +110,12 @@ async function pollForUpdatedAppealDraft(
   signal?: AbortSignal,
   attempt = 0,
 ): Promise<ModerationAppeal> {
-  signal?.throwIfAborted()
-  const refreshed = await getAuthoritativeModerationAppealClient(appeal.id, signal)
+  const refreshed = signal
+    ? await readUntilAborted(
+        requestSignal => getAuthoritativeModerationAppealClient(appeal.id, requestSignal),
+        signal,
+      )
+    : await getAuthoritativeModerationAppealClient(appeal.id)
   signal?.throwIfAborted()
   if (isAppealDraftReconciliationComplete(refreshed)) return refreshed
   if (attempt + 1 === RERUN_POLL_ATTEMPTS) {

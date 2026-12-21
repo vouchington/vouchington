@@ -42,10 +42,7 @@ describe('appeals client api helpers', () => {
 
   describe('listModerationAppealsClient', () => {
     it('forwards the continuation cursor and filters', async () => {
-      const page = {
-        appeals: [],
-        page_info: { has_next_page: false, end_cursor: null },
-      }
+      const page = { appeals: [], page_info: { has_next_page: false, end_cursor: null } }
       mockGet.mockResolvedValueOnce(page)
 
       const result = await listModerationAppealsClient({
@@ -215,16 +212,18 @@ describe('appeals client api helpers', () => {
       expect(mockGet).toHaveBeenCalledTimes(2)
     })
 
-    it('cancels the next appeal read when the detail closes', async () => {
+    it.each(['read', 'delay'])('aborts the appeal %s on close', async phase => {
       vi.useFakeTimers()
       const before = makeAppeal({ ai_draft_run_id: null })
-      mockGet.mockResolvedValueOnce({ appeal: before })
+      if (phase === 'read') mockGet.mockReturnValueOnce(new Promise(() => {}))
+      else mockGet.mockResolvedValueOnce({ appeal: before })
       const controller = new AbortController()
-      const wait = reconcileAppealAIDraft(before, controller.signal).catch((err: unknown) => err)
+      const rejected = vi.fn<(err: unknown) => void>()
+      void reconcileAppealAIDraft(before, controller.signal).catch(rejected)
       await vi.advanceTimersByTimeAsync(0)
       controller.abort()
-      await expect(wait).resolves.toMatchObject({ name: 'AbortError' })
       await vi.advanceTimersByTimeAsync(3000)
+      expect(rejected).toHaveBeenCalledWith(expect.objectContaining({ name: 'AbortError' }))
       expect(mockGet).toHaveBeenCalledTimes(1)
     })
 
