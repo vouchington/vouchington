@@ -7,6 +7,8 @@ import {
   getTestBatchSummary,
   insertTestEmbeddingsBatch,
 } from '@voucha/test-helpers/entities/gemini-embeddings-batches'
+import type { lifecycleColumnForVertexState } from '../../derive-status.mts'
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { processBatch as actualProcessBatch } from '../poll.mts'
 
 let fixture: ReturnType<typeof createVertexHttpFixture>
@@ -39,6 +41,35 @@ describe('processBatch', () => {
     createdBatchIds = [...createdBatchIds, id]
     return id
   }
+
+  type PollTransitionColumn = Exclude<
+    ReturnType<typeof lifecycleColumnForVertexState>,
+    'completed_at' | null
+  >
+  const statesByColumn = {
+    submitted_at: 'JOB_STATE_QUEUED',
+    in_progress_at: 'JOB_STATE_RUNNING',
+    failed_at: 'JOB_STATE_FAILED',
+    cancelled_at: 'JOB_STATE_CANCELLED',
+  } satisfies Record<PollTransitionColumn, string>
+
+  it.each(Object.entries(statesByColumn))(
+    'updates only %s with the provider receipt',
+    async (column, state) => {
+      const id = batchId()
+      const jobName = `projects/123456/locations/us/batchPredictionJobs/${id}`
+      await insertTestEmbeddingsBatch({ id, vertexState: 'JOB_STATE_PENDING', jobName })
+      replyState(state)
+
+      const queries = await captureScopedTestQueries(() => processBatch(id))
+      const updates = queries.filter(query =>
+        query.text.includes('UPDATE gemini_embedding_batches'),
+      )
+      expect(updates).toHaveLength(1)
+      expect(updates[0]!.text).toContain(`${column} = COALESCE(${column}, CURRENT_TIMESTAMP)`)
+      expect(updates[0]!.values).toEqual([id, JSON.stringify({ state }), jobName])
+    },
+  )
 
   it('keeps an unresolved remote submission pollable while listing finds no match', async () => {
     const id = batchId()
