@@ -40,8 +40,8 @@ describe('referral feed latest eligible link', () => {
       after: encodeCursor({ id: createTestUserReferralProgramLinkIdAt(new Date(instant + 3)) }),
     })
     expect(page.results.map(row => row.id)).toEqual([ids[1]])
-    expect(page.page_info.has_next_page).toBe(true)
-    expect(page.page_info.end_cursor).toBe(encodeCursor({ id: ids[1]! }))
+    expect(page.page_info.has_next_page).toBe(false)
+    expect(page.page_info.end_cursor).toBeNull()
   })
 
   it('ignores newer hidden children and deleted links when choosing the representative', async () => {

@@ -24,7 +24,6 @@ export async function getReferralLinksFeed(
   page_info: PageInfo
 }> {
   const limit = clampLimit(options.limit)
-  const inspectionLimit = limit * 10
 
   let cursorId: string | undefined
   if (options.after) {
@@ -32,27 +31,18 @@ export async function getReferralLinksFeed(
     cursorId = cursor.id
   }
 
-  const query = buildReferralLinksFeedQuery(currentUser.id, feedType, inspectionLimit, cursorId)
+  const query = buildReferralLinksFeedQuery(currentUser.id, feedType, limit + 1, cursorId)
   type MatchedRow = ReferralLinkFeedRow & Omit<ReferralLinkFeedUserRow, 'id'>
-  type InspectedRow = { id: string; eligible_id: null } | (MatchedRow & { eligible_id: string })
   const rows: MatchedRow[] = []
-  let inspected = 0
-  let lastInspected: string | undefined
-  let hasNextPage = false
-  // The SQL LIMIT is strict: maxRows would add a lookahead row to the cursor wrapper.
-  for await (const row of createAsyncGeneratorFromCursor<InspectedRow>(
+  for await (const row of createAsyncGeneratorFromCursor<MatchedRow>(
     `/* getReferralLinksFeed */ ${query.text}`,
     query.values,
-    resolveCursorOptionsFromQueryOptions(options, limit),
+    resolveCursorOptionsFromQueryOptions(options, limit + 1),
   )) {
-    inspected++
-    lastInspected = row.id
-    if (row.eligible_id !== null) rows.push(row)
-    if (rows.length === limit || inspected === inspectionLimit) {
-      hasNextPage = true
-      break
-    }
+    rows.push(row)
   }
+  const hasNextPage = rows.length > limit
+  if (hasNextPage) rows.pop()
 
   const results: ReferralLinkFeedRow[] = rows.map(row => ({
     id: row.id,
@@ -82,7 +72,7 @@ export async function getReferralLinksFeed(
     users,
     page_info: {
       has_next_page: hasNextPage,
-      end_cursor: hasNextPage && lastInspected ? encodeCursor({ id: lastInspected }) : null,
+      end_cursor: hasNextPage ? encodeCursor({ id: rows[limit - 1]!.id }) : null,
       start_cursor: results.length > 0 ? encodeCursor({ id: results[0]!.id }) : null,
     },
   }

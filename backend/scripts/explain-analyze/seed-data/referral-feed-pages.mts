@@ -10,7 +10,7 @@ export const referralFeedPageId = (index: number) =>
   seedUuidAtTimestamp(BASE + COUNT - index, 200_000 + index)
 export const REFERRAL_FEED_PAGE_START = seedUuidAtTimestamp(BASE + COUNT + 1, 0)
 
-/** The 1000-row maximum inspection window has one older visible row beyond its tail. */
+/** Separate three visible links with long runs of unrelated links. */
 export async function seedReferralFeedPages(transaction: TransactionQuery): Promise<void> {
   await transaction(
     `/* seedReferralFeedPageHostname */ INSERT INTO url_hostnames (id, hostname)

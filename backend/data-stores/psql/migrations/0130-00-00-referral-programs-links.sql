@@ -249,7 +249,7 @@ CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__url_id__foreign_key
   WHERE url_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__user_id__foreign_key
-  ON user_referral_program_links (user_id)
+  ON user_referral_program_links (user_id, id DESC)
   WHERE user_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__user_id__list
