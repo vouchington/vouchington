@@ -14,7 +14,7 @@ export type PlaybackPositionResponse = {
  */
 export async function reportPlaybackPosition(
   episodeId: string,
-  body: { position_seconds: number; completed?: boolean },
+  body: { observed_at_ms: number; position_seconds: number; completed?: boolean },
 ): Promise<void> {
   const response = await authRecoveryFetch(
     `/api/v1/podcast-episodes/${encodeURIComponent(episodeId)}/playback-position`,

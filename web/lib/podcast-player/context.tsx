@@ -23,6 +23,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
     isAuthenticatedRef.current = isAuthenticated
   }, [isAuthenticated])
 
+  const lastObservationRef = useRef(0)
   const reportsRef = useRef(new Map<string, EpisodeReports>())
   const resumePositionRef = useRef<number | null>(null)
   const queueRef = useRef<PodcastEpisode[]>([])
@@ -34,6 +35,9 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
       delivery: 'ordered' | 'immediate' = 'ordered',
     ) => {
       if (!isAuthenticatedRef.current) return
+      // Stamp before queueing and keep successive events distinct within one clock tick.
+      const observedAtMs = Math.max(Date.now(), lastObservationRef.current + 1)
+      lastObservationRef.current = observedAtMs
       const reports = reportsRef.current
       const state: EpisodeReports = reports.get(episodeId) ?? { inFlight: 0 }
       reports.set(episodeId, state)
@@ -43,6 +47,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
         try {
           if (isAuthenticatedRef.current) {
             await reportPlaybackPosition(episodeId, {
+              observed_at_ms: observedAtMs,
               position_seconds: positionSeconds,
               completed,
             })

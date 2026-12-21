@@ -128,7 +128,7 @@ describe('PodcastPlayerProvider (authenticated)', () => {
 
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith(
       'ep-pause',
-      expect.objectContaining({ completed: false }),
+      expect.objectContaining({ completed: false, observed_at_ms: expect.any(Number) }),
     )
   })
 
@@ -153,7 +153,7 @@ describe('PodcastPlayerProvider (authenticated)', () => {
 
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith(
       'ep-ended',
-      expect.objectContaining({ completed: true }),
+      expect.objectContaining({ completed: true, observed_at_ms: expect.any(Number) }),
     )
   })
 
@@ -181,6 +181,7 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     await play('second')
 
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith('first', {
+      observed_at_ms: expect.any(Number),
       position_seconds: 73,
       completed: false,
     })
@@ -208,7 +209,10 @@ describe('PodcastPlayerProvider (authenticated)', () => {
         window.dispatchEvent(new Event(event))
       }
       expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2)
+      const [first, dismissal] = mockReportPlaybackPosition.mock.calls
+      expect(dismissal![1].observed_at_ms).toBeGreaterThan(first![1].observed_at_ms)
       expect(mockReportPlaybackPosition).toHaveBeenLastCalledWith('playing', {
+        observed_at_ms: expect.any(Number),
         position_seconds: 30,
         completed: false,
       })
@@ -229,7 +233,7 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     await waitFor(() => expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2))
     expect(mockReportPlaybackPosition).toHaveBeenLastCalledWith(
       'ep-ended-after-progress',
-      expect.objectContaining({ completed: true }),
+      expect.objectContaining({ completed: true, observed_at_ms: expect.any(Number) }),
     )
   })
 
@@ -287,7 +291,7 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(3)
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith(
       'ep-hide',
-      expect.objectContaining({ completed: false }),
+      expect.objectContaining({ completed: false, observed_at_ms: expect.any(Number) }),
     )
   })
 })

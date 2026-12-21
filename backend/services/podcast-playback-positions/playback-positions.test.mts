@@ -38,6 +38,7 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
+        observedAtMs: 1000,
         positionSeconds: 42.5,
         completed: false,
       })
@@ -52,10 +53,12 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
+        observedAtMs: 1001,
         positionSeconds: 10,
         completed: false,
       })
       await upsertPlaybackPosition(user.id, episodeId, {
+        observedAtMs: 1002,
         positionSeconds: 120,
         completed: false,
       })
@@ -69,6 +72,7 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
+        observedAtMs: 1003,
         positionSeconds: 3600,
         completed: true,
       })
@@ -82,6 +86,7 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
+        observedAtMs: 1004,
         positionSeconds: 3600,
         completed: true,
       })
@@ -89,6 +94,7 @@ describe('podcast-playback-positions', () => {
       const completedAt = afterComplete!.completed_at
 
       await upsertPlaybackPosition(user.id, episodeId, {
+        observedAtMs: 1005,
         positionSeconds: 5,
         completed: false,
       })
@@ -103,10 +109,12 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
+        observedAtMs: 1006,
         positionSeconds: 100,
         completed: false,
       })
       await upsertPlaybackPosition(otherUser.id, episodeId, {
+        observedAtMs: 1007,
         positionSeconds: 200,
         completed: false,
       })

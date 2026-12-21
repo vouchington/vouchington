@@ -50,7 +50,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
 
       await request
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send({ position_seconds: 77.3 })
+        .send({ observed_at_ms: Date.now(), position_seconds: 77.3 })
         .expect(204)
 
       const res = await request
@@ -70,7 +70,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
       await req1.authenticateAs(user)
       await req1
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send({ position_seconds: 50 })
+        .send({ observed_at_ms: Date.now(), position_seconds: 50 })
         .expect(204)
 
       const req2 = createRequest()
@@ -89,7 +89,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
       await request.authenticateAs(user)
       await request
         .put('/api/v1/podcast-episodes/not-a-uuid/playback-position')
-        .send({ position_seconds: 10 })
+        .send({ observed_at_ms: Date.now(), position_seconds: 10 })
         .expect(422)
     })
 
@@ -107,7 +107,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
     it('returns 401 without a validation diagnostic for a malformed anonymous call', async () => {
       const response = await createRequest()
         .put('/api/v1/podcast-episodes/not-a-uuid/playback-position')
-        .send({ position_seconds: 'abc', extra: true })
+        .send({ observed_at_ms: Date.now(), position_seconds: 'abc', extra: true })
         .expect(401)
       expect(response.body.message).toBe('Unauthorized')
     })
@@ -124,7 +124,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
       await request.authenticateAs(user)
       await request
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send(body)
+        .send({ ...body, observed_at_ms: Date.now() })
         .expect(422)
       const saved = await request
         .get(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
@@ -138,7 +138,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
       await request.authenticateAs(user)
       await request
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send({ position_seconds: 1_000_000 })
+        .send({ observed_at_ms: Date.now(), position_seconds: 1_000_000 })
         .expect(400)
     })
 
@@ -148,8 +148,44 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
       await request.authenticateAs(user)
       await request
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send({ position_seconds: -1 })
+        .send({ observed_at_ms: Date.now(), position_seconds: -1 })
         .expect(400)
+    })
+
+    it.each([
+      ['missing', {}, 422],
+      ['fractional', { observed_at_ms: 1.5 }, 422],
+      ['negative', { observed_at_ms: -1 }, 422],
+      ['far in the future', { observed_at_ms: Date.now() + 86_400_000 }, 400],
+    ] as const)('rejects a %s observation time', async (_name, fields, status) => {
+      const { id } = await createTestRssFeedItemWithUrl(rssFeedId)
+      const request = createRequest()
+      await request.authenticateAs(user)
+      await request
+        .put(`/api/v1/podcast-episodes/${id}/playback-position`)
+        .send({ position_seconds: 10, ...fields })
+        .expect(status)
+    })
+
+    it.each([1, 0])('ignores progress trailing completion by %i ms', async lag => {
+      const { id } = await createTestRssFeedItemWithUrl(rssFeedId)
+      const request = createRequest()
+      await request.authenticateAs(user)
+      const path = `/api/v1/podcast-episodes/${id}/playback-position`
+      const now = Date.now()
+      await request
+        .put(path)
+        .send({ observed_at_ms: now, position_seconds: 3600, completed: true })
+        .expect(204)
+      await request
+        .put(path)
+        .send({ observed_at_ms: now - lag, position_seconds: 10 })
+        .expect(204)
+      const res = await request.get(path).expect(200)
+      expect(res.body.playback_position).toEqual({
+        position_seconds: 3600,
+        completed_at: expect.any(String),
+      })
     })
 
     it('returns 204 on a valid write', async () => {
@@ -158,7 +194,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
       await request.authenticateAs(user)
       await request
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send({ position_seconds: 30 })
+        .send({ observed_at_ms: Date.now(), position_seconds: 30 })
         .expect(204)
     })
 
@@ -169,7 +205,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
 
       await request
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send({ position_seconds: 3600, completed: true })
+        .send({ observed_at_ms: Date.now() - 1, position_seconds: 3600, completed: true })
         .expect(204)
 
       const res = await request
@@ -186,12 +222,12 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
 
       await request
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send({ position_seconds: 3600, completed: true })
+        .send({ observed_at_ms: Date.now() - 1, position_seconds: 3600, completed: true })
         .expect(204)
 
       await request
         .put(`/api/v1/podcast-episodes/${episodeId}/playback-position`)
-        .send({ position_seconds: 42.5, completed: false })
+        .send({ observed_at_ms: Date.now(), position_seconds: 42.5, completed: false })
         .expect(204)
 
       const res = await request
@@ -209,7 +245,7 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
       await request.authenticateAs(user)
       await request
         .put(`/api/v1/podcast-episodes/01970000-0000-7000-8000-000000000000/playback-position`)
-        .send({ position_seconds: 10 })
+        .send({ observed_at_ms: Date.now(), position_seconds: 10 })
         .expect(404)
     })
   })

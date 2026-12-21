@@ -1220,3 +1220,10 @@ GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites s
 
 GET `/api/v1/embedding-calibration` and POST to its `samples`, `labels` and `applied-thresholds` resources are restricted to administrators with admin evals enabled.
 Web supports sampling, labelling and applying a suggestion. Swift and .NET claims are pending.
+
+## Podcast playback position
+
+Web sends the required `observed_at_ms` (Unix milliseconds when playback was sampled) on
+`PUT /api/v1/podcast-episodes/:id/playback-position`. Older and equal observations return
+204 without changing progress or completion. Times more than one minute ahead return 400.
+Swift (`pending: true`) and .NET (`pending: true`) still need to send this field.

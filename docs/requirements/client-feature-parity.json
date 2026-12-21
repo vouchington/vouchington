@@ -2649,7 +2649,7 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET adoption of mp4_url for approved MP4 playback is pending.",
+        "summary": "Swift and .NET adoption of mp4_url for approved MP4 playback and observed_at_ms for podcast position saves is pending.",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/928"
       }
     },

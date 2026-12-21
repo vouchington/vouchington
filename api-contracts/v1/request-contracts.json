@@ -38026,11 +38026,15 @@
         "completed": {
           "type": "boolean"
         },
+        "observed_at_ms": {
+          "minimum": 0,
+          "type": "integer"
+        },
         "position_seconds": {
           "type": "number"
         }
       },
-      "required": ["position_seconds"],
+      "required": ["observed_at_ms", "position_seconds"],
       "type": "object"
     },
     "UpsertReferralProgramCrawlerRequest": {

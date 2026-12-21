@@ -9,34 +9,36 @@ export type PlaybackPositionRow = {
 /**
  * Upserts a user's playback position for a podcast episode.
  * Called on every periodic position update from the web or Swift client.
- * completed_at reflects the latest write: set when `completed` is true, cleared otherwise.
+ * completed_at reflects the latest observation: set when `completed` is true, cleared otherwise.
  */
 export async function upsertPlaybackPosition(
   currentUserId: string,
   rssFeedItemId: string,
   {
+    observedAtMs,
     positionSeconds,
     completed,
   }: {
+    observedAtMs: number
     positionSeconds: number
     completed: boolean
   },
 ): Promise<void> {
   await write(
     sql`/* upsertPlaybackPosition */
-      INSERT INTO podcast_playback_positions (user_id, rss_feed_item_id, position_seconds, completed_at)
+      INSERT INTO podcast_playback_positions (user_id, rss_feed_item_id, observed_at_ms, position_seconds, completed_at)
       VALUES (
         ${currentUserId},
         ${rssFeedItemId},
+        ${observedAtMs},
         ${positionSeconds},
         CASE WHEN ${completed}::boolean THEN CURRENT_TIMESTAMP ELSE NULL END
       )
       ON CONFLICT (user_id, rss_feed_item_id) DO UPDATE SET
         position_seconds = EXCLUDED.position_seconds,
-        completed_at = CASE
-          WHEN ${completed}::boolean THEN CURRENT_TIMESTAMP
-          ELSE NULL
-        END
+        observed_at_ms = EXCLUDED.observed_at_ms,
+        completed_at = EXCLUDED.completed_at
+      WHERE EXCLUDED.observed_at_ms > podcast_playback_positions.observed_at_ms
     `,
   )
 }
