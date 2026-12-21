@@ -1,3 +1,4 @@
+import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 import assert from 'http-assert'
 import { beginTransaction, read } from '@data-stores/psql'
 import onError from '@modules/on-error'
@@ -29,12 +30,14 @@ export async function updateClearanceStatus(
 ): Promise<void> {
   await using transaction = await beginTransaction()
   const { rows: beforeRows } = await transaction<{
+    system_rejection: boolean
     rejected_at: Date | null
     in_review_at: Date | null
     automated_moderation_signal: boolean
   }>(
     `/* updateClearanceStatus:previousState */
       SELECT rejected_at, in_review_at,
+        EXISTS (SELECT 1 FROM users WHERE id = posts.clearance_changed_by_id AND username = $2) AS system_rejection,
         EXISTS (
           SELECT 1
           FROM post_moderation_versions pmv
@@ -52,7 +55,7 @@ export async function updateClearanceStatus(
       FROM posts
       WHERE id = $1
       LIMIT 1`,
-    [postId],
+    [postId, MODERATION_SYSTEM_USERNAME],
   )
   const previousState = beforeRows[0]
   if (decision.reportId) {
@@ -105,9 +108,17 @@ export async function updateClearanceStatus(
       communityId,
       reportId: decision.reportId ?? null,
     })
-    if (status === 'rejected' && authorUserId) {
+    // A system rejection can precede the first staff decision without notifying the author.
+    if (
+      status === 'rejected' &&
+      authorUserId &&
+      change &&
+      (!previousState?.rejected_at || previousState.system_rejection)
+    ) {
       await import('@services/notifications/create-post-removed-notification')
-        .then(module => module.createPostRemovedNotification(authorUserId, postId))
+        .then(module =>
+          module.createPostRemovedNotification(authorUserId, postId, { changeId: change.id }),
+        )
         .catch(onError)
     }
   }

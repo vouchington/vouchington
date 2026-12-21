@@ -1,4 +1,5 @@
 import {
+  hydratedCommunityName,
   hydratedUsername,
   type NotificationText,
   type NotificationTextInput,
@@ -97,8 +98,11 @@ export function postManualSend(input: NotificationTextInput): NotificationText {
   return { title: manualSendTitle(input), body: post(input)?.snippet ?? '' }
 }
 
-export function postRemoved({ t }: NotificationTextInput): NotificationText {
-  return { title: t('notifications.kind.post_removed.title'), body: '' }
+export function postRemoved(input: NotificationTextInput): NotificationText {
+  return {
+    title: input.t('notifications.kind.post_removed.title'),
+    body: input.notification.community_id ? hydratedCommunityName(input) : '',
+  }
 }
 
 export function postProofRequested({ t }: NotificationTextInput): NotificationText {

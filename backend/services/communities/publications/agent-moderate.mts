@@ -1,3 +1,4 @@
+import { recordPublicationReviewChange } from './review-change.mts'
 import { read, beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { recordModeratorAction } from '@services/moderator-actions'
@@ -93,15 +94,12 @@ async function unpublishInTransaction(
   )
   if ((rowCount ?? 0) === 0) return 'already-removed'
   // ast-grep-ignore: no-three-sequential-awaits -- persist unpublish review history before publication capture, then record moderator audit after both unpublish effects complete
-  await write(
-    sql`/* recordAgentPublicationReviewChange */
-      INSERT INTO community_post_review_changes (
-        community_id, post_id, changed_by_id, change_type, is_platform_override
-      ) VALUES (
-        ${communityId}, ${postId}, ${moderationSystemUserId}, 'unpublish', false
-      )`,
-    { query },
-  )
+  await recordPublicationReviewChange(query, {
+    communityId,
+    postId,
+    actorUserId: moderationSystemUserId,
+    action: 'unpublish',
+  })
   await recordPostPublicationChange(query, {
     scope: { type: 'post', postId },
     reason: 'community_publication_changed',

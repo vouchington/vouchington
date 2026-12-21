@@ -1,3 +1,4 @@
+import { listNotifications } from '@services/notifications/list'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { getModerationSystemUserId } from '@services/users/system-users'
@@ -166,6 +167,7 @@ describe('unpublishPostForAutomodFlag', () => {
     const { result, moderationSystemUserId } = await unpublish(post)
 
     expect(result).toBe('removed')
+    expect((await listNotifications(post.author.id)).results).toHaveLength(1)
     expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toMatchObject({
       unpublished_at: expect.any(Date),
       unpublished_by_id: moderationSystemUserId,
@@ -198,9 +200,11 @@ describe('unpublishPostForAutomodFlag', () => {
       await expect(
         unpublishPostForAutomodFlag(query, { ...post, moderationSystemUserId }),
       ).resolves.toBe('removed')
+      expect((await listNotifications(post.author.id)).results).toHaveLength(0)
       await query.rollback()
     }
 
+    expect((await listNotifications(post.author.id)).results).toHaveLength(0)
     expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toMatchObject({
       unpublished_at: null,
     })
