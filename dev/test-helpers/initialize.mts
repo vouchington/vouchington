@@ -13,6 +13,24 @@ const worktreeResourceEnvPath = fileURLToPath(
   new URL('../lib/worktree-resource-env.sh', import.meta.url),
 )
 
+// replace_busy_ports probes saved ports via stdin. Keep real Node for fresh allocations.
+export function stubBusyPorts(...ports: number[]) {
+  return `
+    node() {
+      if [[ "$1" != - ]]; then
+        command node "$@"
+        return
+      fi
+      shift
+      for port in "$@"; do
+        if [[ " ${ports.join(' ')} " == *" $port "* ]]; then
+          echo "$port"
+        fi
+      done
+    }
+  `
+}
+
 export function initializeBashArgs(script: string, args: string[] = []): string[] {
   return sourceBashArgs(
     initializePath,

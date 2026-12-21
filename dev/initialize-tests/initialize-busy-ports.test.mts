@@ -1,26 +1,12 @@
 import { execFile } from 'node:child_process'
-import { once } from 'node:events'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:net'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { initializeBashArgs, makeWorktreeDir } from '../test-helpers/initialize.mts'
+import { stubBusyPorts, initializeBashArgs, makeWorktreeDir } from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
-
-async function listen() {
-  const server = createServer()
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  onTestFinished(() => {
-    server.close()
-  })
-  const address = server.address()
-  if (!address || typeof address === 'string') throw new Error('Expected a TCP listener')
-  return address.port
-}
 
 describe('initialize busy ports', () => {
   it('passes no saved ports on fresh initialization under nounset', async () => {
@@ -38,12 +24,13 @@ describe('initialize busy ports', () => {
 
   it.each(['saved', 'partial', 'adopted'])('rejects a busy %s main Valkey port', async source => {
     const cwd = await makeWorktreeDir('main-valkey')
-    const port = await listen()
+    const port = 57968
     if (source !== 'adopted') {
       const core = source === 'saved' ? 'PORT=3900\nNEXT_PORT=3901\nIMAGE_LAMBDA_PORT=3903\n' : ''
       await writeFile(join(cwd, '.env'), `${core}VALKEY_URL=redis://localhost:${port}\n`)
     }
     const script = `
+      ${stubBusyPorts(port)}
       IS_MAIN=true
       WORKTREE_DIR=main
       VALKEY_CONTAINER=voucha-valkey
@@ -57,8 +44,17 @@ describe('initialize busy ports', () => {
   })
 
   it('keeps a dev server listening in this checkout', async () => {
-    const port = await listen()
+    const port = 3900
     const script = `
+      ${stubBusyPorts(port)}
+      # Report this shell as the listener so the real checkout ownership check runs.
+      lsof() {
+        case "$*" in
+          *-iTCP:${port}*) echo "$$" ;;
+          *"-p $$ -d cwd"*) echo "n$(pwd -P)" ;;
+          *) return 1 ;;
+        esac
+      }
       BACKEND_PORT=${port}
       INSPECTOR_PORT=3904
       STORYBOOK_PORT=6006
@@ -71,8 +67,8 @@ describe('initialize busy ports', () => {
 
   it('replaces a busy Worker port in generated origins and keeps the owned Valkey mapping', async () => {
     const cwd = await makeWorktreeDir('busy-worker')
-    const worker = await listen()
-    const valkey = await listen()
+    const worker = 3902
+    const valkey = 6388
     await mkdir(join(cwd, 'dev/certs'), { recursive: true })
     for (const file of ['localhost.pem', 'localhost-key.pem']) {
       await writeFile(join(cwd, 'dev/certs', file), 'cert')
@@ -87,6 +83,8 @@ export IMAGE_LAMBDA_PORT=3903
 `,
     )
     const script = `
+    ${stubBusyPorts(worker, valkey)}
+    lsof() { return 1; }
     IS_MAIN=false
     WORKTREE_DIR=busy-worker
     DB_NAME=voucha-busy-worker
@@ -123,9 +121,11 @@ export IMAGE_LAMBDA_PORT=3903
 
   it('replaces a busy Valkey port when the owned container publishes a different port', async () => {
     const cwd = await makeWorktreeDir('busy-valkey')
-    const valkey = await listen()
-    const inspector = await listen()
+    const valkey = 6388
+    const inspector = 3904
     const script = `
+    ${stubBusyPorts(valkey, inspector)}
+    lsof() { return 1; }
     docker() { echo 6379; }
     VALKEY_CONTAINER=voucha-valkey-test
     VALKEY_PORT=${valkey}

@@ -5,6 +5,7 @@ import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
 import {
+  stubBusyPorts,
   makeWorktreeDir,
   initializeBashArgs,
   runInitializeHelperStatus,
@@ -200,6 +201,7 @@ describe('initialize Valkey container helpers', () => {
         *) return 1 ;;
       esac
     }
+    ${stubBusyPorts(57967)}
     assign_worktree_ports >/dev/null
     printf '%s' "$VALKEY_PORT"
     `,
@@ -223,6 +225,7 @@ describe('initialize Valkey container helpers', () => {
         *) return 0 ;;
       esac
     }
+    ${stubBusyPorts()}
     assign_worktree_ports >/dev/null
     printf '%s' "$VALKEY_PORT"
     `,
