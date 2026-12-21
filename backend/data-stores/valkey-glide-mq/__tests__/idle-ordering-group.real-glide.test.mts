@@ -27,7 +27,9 @@ describe('idle ordering group recovery', () => {
     const queue = new Queue(name, { connection: workerQueueConnection, prefix })
     const add = (jobName: string) =>
       queue.add(jobName, {}, { priority: 10, ordering: { key, concurrency: 10 } })
-    const child = fork(new URL('./killable-worker.mts', import.meta.url), { execArgv: [] })
+    const child = fork(new URL('./test-helpers/killable-worker.mts', import.meta.url), {
+      execArgv: [],
+    })
     const release = Promise.withResolvers<void>()
     let worker: Worker | undefined
     try {
