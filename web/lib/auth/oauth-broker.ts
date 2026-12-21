@@ -108,10 +108,10 @@ export function waitForOAuthBrokerPopup(
   >((resolve, reject) => {
     let settled = false
     window.addEventListener('message', handleMessage)
-    // timer-allow: Detect a closed OAuth popup locally.
-    const checkClosed = window.setInterval(() => {
+    window.addEventListener('focus', checkClosed)
+    function checkClosed() {
       if (popup.closed) finish(() => reject(new OAuthCancelledError('OAuth')))
-    }, 500)
+    }
     // timer-allow: Expire the pending OAuth popup handoff.
     const expirationTimer = window.setTimeout(
       () => finish(() => reject(new OAuthCancelledError('OAuth', 'Authorization expired'))),
@@ -120,7 +120,7 @@ export function waitForOAuthBrokerPopup(
     function finish(callback: () => void) {
       if (settled) return
       settled = true
-      window.clearInterval(checkClosed)
+      window.removeEventListener('focus', checkClosed)
       window.clearTimeout(expirationTimer)
       window.removeEventListener('message', handleMessage)
       callback()

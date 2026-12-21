@@ -104,7 +104,7 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     expect(titleEl?.textContent).toBe(ep.title)
   })
 
-  it('reports position on pause and clears the timer', async () => {
+  it('reports position on pause', async () => {
     let context: ReturnType<typeof usePodcastPlayer> | null = null
     const { container } = render(
       <AuthedWrapper>
@@ -204,7 +204,7 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     expect(mockFetchPlaybackPosition).toHaveBeenCalledWith('ep-err')
   })
 
-  it('reports position on pagehide when audio is playing', async () => {
+  it('saves on seek, hidden and pagehide, skipping visible transitions', async () => {
     let context: ReturnType<typeof usePodcastPlayer> | null = null
     const { container } = render(
       <AuthedWrapper>
@@ -220,11 +220,25 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     const audio = container.querySelector('audio')!
     Object.defineProperty(audio, 'paused', { get: () => false, configurable: true })
 
+    await act(async () => fireEvent.seeked(audio))
+    expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(1)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2)
+    hidden.mockReturnValue(false)
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    hidden.mockRestore()
+    expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2)
     await act(async () => {
       window.dispatchEvent(new Event('pagehide'))
     })
     await act(async () => {})
 
+    expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(3)
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith(
       'ep-hide',
       expect.objectContaining({ completed: false }),

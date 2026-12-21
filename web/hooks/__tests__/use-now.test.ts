@@ -34,21 +34,26 @@ describe('useNow', () => {
     expect(hook2.result.current).toBe(mockTime)
 
     act(() => {
-      vi.advanceTimersByTime(30_000)
+      vi.advanceTimersByTime(20_000)
     })
 
-    expect(hook1.result.current).toBe(mockTime + 30_000)
-    expect(hook2.result.current).toBe(mockTime + 30_000)
+    expect(hook1.result.current).toBe(mockTime + 20_000)
+    expect(hook2.result.current).toBe(mockTime + 20_000)
   })
 
-  it('clears interval when no subscribers', () => {
-    const clearIntervalSpy = vi.spyOn(global, 'clearInterval')
-
+  it('stops while hidden, catches up on return and stops on unmount', () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
     const hook = renderHook(() => useNow())
-
+    expect(vi.getTimerCount()).toBe(0)
+    vi.advanceTimersByTime(90_000)
+    hidden.mockReturnValue(false)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(hook.result.current).toBe(Date.now())
+    expect(vi.getTimerCount()).toBe(1)
     hook.unmount()
-
-    expect(clearIntervalSpy).toHaveBeenCalled()
-    clearIntervalSpy.mockRestore()
+    expect(vi.getTimerCount()).toBe(0)
+    hidden.mockRestore()
   })
 })

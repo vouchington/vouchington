@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCountdown } from '@/hooks/use-countdown'
 import {
   Dialog,
   DialogContent,
@@ -32,23 +32,8 @@ export function ExposureCooldownModal({
   countCapped,
   onDismiss,
 }: ExposureCooldownModalProps) {
-  // Store the current timestamp as state so `secondsLeft` can be derived purely at render time
-  // without calling Date.now() directly (impure). The interval updates nowMs every second,
-  // causing a re-render that recalculates the countdown from the latest stored timestamp.
   const t = useTranslations()
-  const [nowMs, setNowMs] = useState(Date.now)
-
-  useEffect(() => {
-    if (!open || !cooldownEndsAt) return undefined
-    // timer-allow: Display the local cooldown countdown.
-    const id = setInterval(() => setNowMs(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [open, cooldownEndsAt])
-
-  const secondsLeft =
-    open && cooldownEndsAt
-      ? Math.max(0, Math.ceil((new Date(cooldownEndsAt).getTime() - nowMs) / 1000))
-      : null
+  const secondsLeft = useCountdown(open && cooldownEndsAt ? Date.parse(cooldownEndsAt) : null)
 
   const minutes = secondsLeft !== null ? Math.floor(secondsLeft / 60) : null
   const seconds = secondsLeft !== null ? secondsLeft % 60 : null
