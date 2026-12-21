@@ -2,6 +2,11 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 
 const NIL_UUID = '00000000-0000-0000-0000-000000000000'
 
+export const TOPIC_TEXT_CATEGORY_SOURCES = [
+  { relation: 'rss_feed_item_categories', table: 'rss_feed_items', key: 'rss_feed_item_id' },
+  { relation: 'rss_feed_categories', table: 'rss_feeds', key: 'rss_feed_id' },
+] as const
+
 export type TopicTextCategoryCursor = {
   phase: 0 | 1 | 2
   name: string
@@ -21,13 +26,15 @@ export type TopicTextCategoryPage = {
 export async function readTopicTextCategoryRawPage(
   query: TransactionQuery,
   topicId: string,
-  relation: 'rss_feed_item_categories' | 'rss_feed_categories',
+  relation: (typeof TOPIC_TEXT_CATEGORY_SOURCES)[number]['relation'],
   cursor: TopicTextCategoryCursor | null,
   pageSize: number,
 ): Promise<TopicTextCategoryPage> {
   if (!Number.isSafeInteger(pageSize) || pageSize < 1)
     throw new RangeError('Invalid category page size')
   if (cursor?.phase === 2) return { rows: [], cursor, hasMore: false, sourcePhase: null }
+  const source = TOPIC_TEXT_CATEGORY_SOURCES.find(candidate => candidate.relation === relation)
+  if (!source) throw new RangeError('Invalid category relation')
   let sweep = cursor
   if (!sweep) {
     const { rows: topics } = await query<{ name: string; slug: string }>(
@@ -39,11 +46,9 @@ export async function readTopicTextCategoryRawPage(
     const topic = topics[0]
     if (!topic) return { rows: [], cursor: null, hasMore: false, sourcePhase: null }
     const { rows: upperRows } = await query<{ id: string }>(
-      relation === 'rss_feed_item_categories'
-        ? `/* readTopicTextCategoryRawPage upper */
-       SELECT id FROM rss_feed_items WHERE id > '${NIL_UUID}'::uuid ORDER BY id DESC LIMIT 1`
-        : `/* readTopicTextCategoryRawPage upper */
-       SELECT id FROM rss_feeds WHERE id > '${NIL_UUID}'::uuid ORDER BY id DESC LIMIT 1`,
+      `/* readTopicTextCategoryRawPage upper */
+       SELECT id FROM ${source.table} WHERE id > $1::uuid ORDER BY id DESC LIMIT 1`,
+      [NIL_UUID],
     )
     sweep = {
       phase: 0,
@@ -54,24 +59,14 @@ export async function readTopicTextCategoryRawPage(
     }
   }
   const { rows } = await query<{ category_identity_id: string; content_id: string }>(
-    relation === 'rss_feed_item_categories'
-      ? `/* readTopicTextCategoryRawPage rows */
-     SELECT category.category_identity_id, category.rss_feed_item_id AS content_id
+    `/* readTopicTextCategoryRawPage rows */
+     SELECT category.category_identity_id, category.${source.key} AS content_id
      FROM rss_category_identities identity
-     JOIN rss_feed_item_categories category ON category.category_identity_id = identity.id
+     JOIN ${source.relation} category ON category.category_identity_id = identity.id
      WHERE identity.category_text = $1::text
-       AND category.rss_feed_item_id > $2::uuid
-       AND category.rss_feed_item_id <= $3::uuid
-     ORDER BY category.rss_feed_item_id
-     LIMIT $4::integer`
-      : `/* readTopicTextCategoryRawPage rows */
-     SELECT category.category_identity_id, category.rss_feed_id AS content_id
-     FROM rss_category_identities identity
-     JOIN rss_feed_categories category ON category.category_identity_id = identity.id
-     WHERE identity.category_text = $1::text
-       AND category.rss_feed_id > $2::uuid
-       AND category.rss_feed_id <= $3::uuid
-     ORDER BY category.rss_feed_id
+       AND category.${source.key} > $2::uuid
+       AND category.${source.key} <= $3::uuid
+     ORDER BY category.${source.key}
      LIMIT $4::integer`,
     [
       sweep.phase === 0 ? sweep.name : sweep.slug,
