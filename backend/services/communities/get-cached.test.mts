@@ -2,12 +2,16 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { createTestUser, insertTestCommunity } from '@voucha/test-helpers'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import type { PrivateUser } from '@services/users/types'
-import { getCommunityByAnyCached, getCommunityByAnyCachedBatch } from './get-cached.mts'
+import { getCachedCommunityWithCounts, getCommunityByAnyCachedBatch } from './get-cached.mts'
 import { loadCommunityForViewer } from './get.mts'
 import { updateCommunity } from './update.mts'
 import { deleteCommunity } from './delete.mts'
 import { updateUserFields } from '@services/users/update-fields'
 import { deleteUser } from '@services/users/delete'
+
+async function getCommunityByAnyCached(identifier: string) {
+  return (await getCachedCommunityWithCounts(identifier))?.community ?? null
+}
 
 const FETCH_MARKER = '/* getCommunitiesByAny'
 
