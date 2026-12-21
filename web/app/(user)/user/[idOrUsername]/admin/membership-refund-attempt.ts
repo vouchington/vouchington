@@ -138,6 +138,8 @@ function parseMembershipRefundAttempt(
 ): MembershipRefundAttempt | null {
   try {
     const value: unknown = JSON.parse(storedValue ?? 'null')
+    // Existing v2 refunds must replay with the saved request and idempotency key.
+    if (isObject(value) && !Object.hasOwn(value, 'automaticRetries')) value.automaticRetries = 0
     return isMembershipRefundAttempt(value, scope) ? value : null
   } catch {
     return null

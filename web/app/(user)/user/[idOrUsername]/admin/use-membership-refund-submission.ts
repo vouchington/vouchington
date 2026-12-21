@@ -146,7 +146,7 @@ export function useMembershipRefundSubmission(options: {
     const schedule = () => {
       window.clearTimeout(timer)
       if (document.hidden) return
-      // timer-allow: Reconcile a pending refund at the server retry time.
+      // timer-allow: Reconcile at the server retry time or after the local 300-second fallback.
       timer = window.setTimeout(
         () => {
           if (document.hidden || attemptRef.current !== attempt) return
