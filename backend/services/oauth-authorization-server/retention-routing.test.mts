@@ -35,13 +35,11 @@ describe('OAuth retention routing', () => {
     expect(artifacts).toEqual(
       [16, 64].flatMap(limit => tables.map(table => [table, table, [now, lowerBoundDate, limit]])),
     )
-    const deletes = record.mock.calls.flatMap(([text]) => text.match(/DELETE FROM \w+/u)?.[0] ?? [])
+    const deletes = record.mock.calls.flatMap(
+      ([text]) => text.match(/DELETE FROM (\w+)/u)?.[1] ?? [],
+    )
     // The first pass reserves a share per phase. The second redistributes unused capacity.
-    const pass = [
-      ...tables.map(table => `DELETE FROM ${table}`),
-      'DELETE FROM oauth_access_tokens',
-      'DELETE FROM oauth_refresh_tokens',
-    ]
+    const pass = [...tables, 'oauth_access_tokens', 'oauth_refresh_tokens']
     expect(deletes).toEqual([...pass, ...pass])
   })
 })
