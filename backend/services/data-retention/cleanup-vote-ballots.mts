@@ -2,7 +2,7 @@ import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { MINIMUM_TERMINAL_IDENTITY_RETENTION_DAYS } from '@services/ap-inbox-activities/config'
 import {
-  POST_VOTE_RETENTION_TALLY_SQL,
+  deleteSupersededVoteBallots,
   listVoteBallotSupersederCandidates,
   listOlderVoteBallots,
   voteTables,
@@ -78,7 +78,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   const { candidateLimit, olderLimit } = ballotPageLimits(batchSize, voteIds)
   const config = voteTables.find(candidate => candidate.table === voteTable)
   if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
-  const { table, entityColumn } = config
+  const { table } = config
   const cutoffId = getMinUuidv7ForDate(new Date(now.getTime() - BALLOT_RETENTION_DAYS * DAY_MS))
   const replayCutoffId = getMinUuidv7ForDate(new Date(now.getTime() - REPLAY_RETENTION_MS))
   await using ownedQuery = borrowedQuery ? undefined : await beginTransaction()
@@ -129,25 +129,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
         [superseder.entity_id, superseder.user_id, protectedIds, now],
       )
   }
-  const tallySql = voteTable === 'post_votes' ? POST_VOTE_RETENTION_TALLY_SQL : ''
-  const { rows: deletedRows } = await query<{ deleted: number }>(
-    `/* deleteSupersededVoteBallots */
-     WITH deleted AS (
-       DELETE FROM ${table} old
-       WHERE old.${entityColumn} = $1::uuid AND old.user_id = $2::uuid
-         AND old.id = ANY($3::uuid[])
-         AND EXISTS (SELECT 1 FROM ${table} newer WHERE newer.id = $4::uuid
-           AND newer.${entityColumn} = old.${entityColumn} AND newer.user_id = old.user_id)
-       RETURNING old.id${voteTable === 'post_votes' ? ', old.score' : ''}
-     )${tallySql}
-     SELECT COUNT(*)::int AS deleted FROM deleted`,
-    [
-      superseder.entity_id,
-      superseder.user_id,
-      page.flatMap(row => (row.protected_source ? [] : [row.id])),
-      superseder.id,
-    ],
-  )
+  const deleted = await deleteSupersededVoteBallots(query, table, superseder, page)
   const olderHasMore = olderCandidates.length > olderLimit
   const hasMore = olderHasMore || candidates.length > supersederIndex + 1
   if (cursor)
@@ -165,7 +147,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   return {
     voteTable,
     scanned: candidatePage.length + page.length,
-    deleted: deletedRows[0]?.deleted ?? 0,
+    deleted,
     hasMore,
   }
 }

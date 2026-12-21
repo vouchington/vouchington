@@ -615,7 +615,6 @@
 {"file":"backend/services/topic-recommendations/find-topic-recommendation-duplicates.mts","key":"93605c8a37539423d4ca1113a7194949#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9360639c6c3f2d1f148d841b784de230#1","file":"backend/services/oauth-authorization-server/retention-tokens.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/counter-notice-reviews.mts","key":"93ba96d86adcef1e15ae60206d0aceff#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/data-retention/cleanup-vote-ballots.mts","key":"93d891d6e409329a425384de0df85236#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"93e723cdbdbf8cd58c4dc49473cd5aa9#1","file":"backend/services/data-retention/cleanup-user-agent-strings.mts","category":"for-update"}
 {"file":"backend/services/topics/relation-previews.mts","key":"94597281ed89185057e829dcbbee5cad#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/referral-program-link-validations/validations.mts","key":"94a41fe1191bdf102bf439e3644e89ee#1","reason":"executor SQL could not be resolved","count":1}
