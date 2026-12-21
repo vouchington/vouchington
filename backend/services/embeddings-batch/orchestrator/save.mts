@@ -54,17 +54,6 @@ export async function applyBatchUpdates(
     [entityIds],
   )
 
-  await query(
-    `/* applyBatchUpdates */ INSERT INTO gemini_embedding_2_embeddings (content_sha256, embedding, input_token_count)
-      SELECT DISTINCT ON (content_sha256) content_sha256, embedding, input_token_count
-      FROM temp_embedding_updates
-      ORDER BY content_sha256, input_token_count NULLS LAST
-      ON CONFLICT (content_sha256) DO UPDATE
-        SET input_token_count = EXCLUDED.input_token_count
-        WHERE gemini_embedding_2_embeddings.input_token_count IS NULL
-          AND EXCLUDED.input_token_count IS NOT NULL`,
-  )
-
   const rows = await updateBatchEmbeddings(tableName, entityIds, { query })
   const updatedIds = rows.map(row => row.id)
 
