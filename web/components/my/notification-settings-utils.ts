@@ -51,3 +51,19 @@ function getTimeZones(): string[] {
   const supported = Intl.supportedValuesOf?.('timeZone') ?? []
   return [...new Set([...supported, DEFAULT_MODERATION_EMAIL_TIMEZONE, 'UTC'])].toSorted()
 }
+
+export function notificationFieldsToApply(
+  loaded: NotificationSettingsState,
+  dirty: ReadonlySet<NotificationSettingsField>,
+  shouldApply: (field: NotificationSettingsField) => boolean,
+) {
+  const saved: Partial<NotificationSettingsState> = {}
+  const rendered: Partial<NotificationSettingsState> = {}
+  for (const field of Object.keys(loaded) as NotificationSettingsField[]) {
+    if (!shouldApply(field)) continue
+    const update = { [field]: loaded[field] }
+    Object.assign(saved, update)
+    if (!dirty.has(field)) Object.assign(rendered, update)
+  }
+  return [saved, rendered] as const
+}

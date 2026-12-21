@@ -44,6 +44,29 @@ describe('useNotificationSettings', () => {
     vi.clearAllMocks()
   })
 
+  it('applies refreshed email settings without refetching or replacing a draft', async () => {
+    const initial = { ...preferences, moderation_email_timezone: 'America/Los_Angeles' }
+    vi.mocked(getMyEmailPreferences).mockResolvedValue({ email_preferences: initial })
+    const { result, rerender } = renderHook(useNotificationSettings, { initialProps: initial })
+    await waitFor(() => expect(getMyEmailPreferences).toHaveBeenCalledTimes(1))
+    act(() => {
+      result.current.markNotificationSettingDirty('moderation_email_time_of_day')
+      result.current.setCurrentSettings(current => ({
+        ...current,
+        moderation_email_time_of_day: '12:00',
+      }))
+    })
+    rerender({
+      ...initial,
+      is_engagement_emails_enabled: false,
+      moderation_email_time_of_day: '11:00',
+    })
+    expect(result.current.settings.is_engagement_emails_enabled).toBe(false)
+    expect(result.current.settings.moderation_email_time_of_day).toBe('12:00')
+    expect(getMyEmailPreferences).toHaveBeenCalledTimes(1)
+    expect(updateMyEmailPreferences).not.toHaveBeenCalled()
+  })
+
   it('persists sorted unique weekdays and keeps the last selected day', async () => {
     const initialSettings = {
       ...preferences,

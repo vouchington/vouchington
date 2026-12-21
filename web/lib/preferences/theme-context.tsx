@@ -1,5 +1,6 @@
 'use client'
 
+import { usePreferenceEvents } from '@/lib/preferences/cross-tab'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { THEME_COOKIE, DEFAULT_THEME, isValidTheme, type Theme } from './shared'
 import { getPreference, setPreference } from './storage'
@@ -11,6 +12,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const stored = getPreference(THEME_COOKIE)
     return stored && isValidTheme(stored) ? stored : DEFAULT_THEME
   })
+
+  usePreferenceEvents(THEME_COOKIE, isValidTheme, setThemeValue)
 
   // useCallback with [] is required: setTheme must be stable so it can appear in
   // the useMemo dep array below without causing the context value to update every render.

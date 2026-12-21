@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Label } from '@/components/ui/label'
 import {
@@ -26,6 +27,16 @@ export interface LanguageFormInitialUser {
 }
 
 export function LanguageForm({ initialUser }: { initialUser: LanguageFormInitialUser }) {
+  return (
+    <LanguageFields
+      key={JSON.stringify(initialUser)}
+      initialUser={initialUser}
+    />
+  )
+}
+
+function LanguageFields({ initialUser }: { initialUser: LanguageFormInitialUser }) {
+  const router = useRouter()
   const t = useTranslations()
   const [pending, setPending] = useState(false)
   const [optimisticCountry, setOptimisticCountry] = useState<string | null>(null)
@@ -63,6 +74,7 @@ export function LanguageForm({ initialUser }: { initialUser: LanguageFormInitial
     setPending(true)
     try {
       await updateMyUser(currentUserId, { ui_locale: newUiLocale })
+      router.refresh()
       onSuccess(t('settings.language.saveSuccess'))
     } catch (err) {
       setOptimisticUiLocale(optimisticUiLocale)

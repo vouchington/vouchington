@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { subscribePreference } from '@/lib/preferences/cross-tab'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -47,6 +48,15 @@ export function CommunityOnboardingChecklist({
 
   const isDismissed = localDismissed || storedState === 'dismissed'
   const allDone = hasRules && automodConfigured && orientationAcked
+
+  useEffect(
+    () =>
+      subscribePreference(prefKey(communitySlug), value => {
+        if (value === 'dismissed') setLocalDismissed(true)
+        if (value === 'orientation') setLocalOrientationAcked(true)
+      }),
+    [communitySlug],
+  )
 
   if (isDismissed || allDone) return null
 

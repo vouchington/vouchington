@@ -1,5 +1,6 @@
 'use client'
 
+import { broadcastChange } from '@/lib/preferences/cross-tab'
 import { beginOAuthAuthorization, type OAuthBrokerPurpose } from '@/lib/api/client'
 import type { BrokerOAuthProvider } from './oauth-broker-provider'
 import { OAuthCancelledError } from '@vouchington/utils/oauth-popup'
@@ -70,6 +71,7 @@ export async function startOAuthBrokerAuthorization(
           reloadPage()
           return
         }
+        broadcastChange('auth')
         window.location.assign(returnTo)
       },
     )

@@ -33,6 +33,15 @@ type PrivacyFormInitialUser = Pick<
 >
 
 export function PrivacyForm({ initialUser }: { initialUser: PrivacyFormInitialUser }) {
+  return (
+    <PrivacyFields
+      key={JSON.stringify(initialUser)}
+      initialUser={initialUser}
+    />
+  )
+}
+
+function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser }) {
   const t = useTranslations()
   const userId = initialUser.id
 

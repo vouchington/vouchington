@@ -6,6 +6,7 @@ import {
   updateMyEmailPreferences,
   type EmailPreferenceUpdate,
 } from '@/lib/api/client/email-preferences'
+import { broadcastChange } from '@/lib/preferences/cross-tab'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type {
@@ -16,6 +17,7 @@ import type {
 import { autoResolveModerationTimezone } from './notification-settings-timezone-initialization'
 import {
   getTimeZoneOptions,
+  notificationFieldsToApply,
   hasSavedTimeZone,
   settingsValueEquals,
   toNotificationSettings,
@@ -76,6 +78,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
       const response = await updateMyEmailPreferences({
         [field]: value,
       } as unknown as EmailPreferenceUpdate)
+      broadcastChange('settings')
       if (generations.current[field] !== generation) return false
 
       const serverValue = toNotificationSettings(response.email_preferences)[field]
@@ -103,14 +106,6 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
       }
     }
   }
-  const resolveModerationTimezone = () => {
-    autoResolveModerationTimezone({
-      resolved: autoResolvedModerationTimezone,
-      resolving: autoResolvingModerationTimezone,
-      updateNotificationSetting,
-    })
-  }
-
   async function loadSettings() {
     const generation = loadGeneration.current + 1
     loadGeneration.current = generation
@@ -121,23 +116,11 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
       const response = await getMyEmailPreferences()
       if (loadGeneration.current !== generation) return
       const loaded = toNotificationSettings(response.email_preferences)
-      const [savedFieldsToLoad, renderedFieldsToLoad] = (
-        Object.keys(loaded) as NotificationSettingsField[]
-      ).reduce<[Partial<NotificationSettingsState>, Partial<NotificationSettingsState>]>(
-        ([saved, rendered], field) => {
-          if (
-            fieldsPendingAtLoad.has(field) ||
-            generations.current[field] !== fieldGenerations[field]
-          ) {
-            return [saved, rendered]
-          }
-          const update = { [field]: loaded[field] }
-          return [
-            { ...saved, ...update },
-            dirtyDraftFields.current.has(field) ? rendered : { ...rendered, ...update },
-          ]
-        },
-        [{}, {}],
+      const [savedFieldsToLoad, renderedFieldsToLoad] = notificationFieldsToApply(
+        loaded,
+        dirtyDraftFields.current,
+        field =>
+          !fieldsPendingAtLoad.has(field) && generations.current[field] === fieldGenerations[field],
       )
       savedSettings.current = { ...savedSettings.current, ...savedFieldsToLoad }
       setCurrentSettings(current => ({ ...current, ...renderedFieldsToLoad }))
@@ -150,7 +133,11 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
       ) {
         return
       }
-      resolveModerationTimezone()
+      autoResolveModerationTimezone({
+        resolved: autoResolvedModerationTimezone,
+        resolving: autoResolvingModerationTimezone,
+        updateNotificationSetting,
+      })
     } catch (err) {
       if (loadGeneration.current !== generation) return
       setLoadError(true)
@@ -163,8 +150,27 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     }
   }
 
-  const loadSettingsFromEffect = useEffectEvent(loadSettings)
+  // A router refresh supplies the saved fields. Preserve pending edits and
+  // prevent an older initial load from replacing a newer server value.
+  const applyRefresh = useEffectEvent(() => {
+    const [saved, rendered] = notificationFieldsToApply(
+      initialSettings,
+      dirtyDraftFields.current,
+      field =>
+        !pendingFields.current.has(field) &&
+        !settingsValueEquals(savedSettings.current[field], initialSettings[field]),
+    )
+    const changed = Object.keys(saved) as NotificationSettingsField[]
+    if (!changed.length) return
+    for (const field of changed) generations.current[field] += 1
+    savedSettings.current = { ...savedSettings.current, ...saved }
+    setCurrentSettings(current => ({ ...current, ...rendered }))
+  })
+  useEffect(() => {
+    applyRefresh()
+  }, [initialSettings])
 
+  const loadSettingsFromEffect = useEffectEvent(loadSettings)
   useEffect(() => {
     void Promise.resolve().then(loadSettingsFromEffect)
   }, [])

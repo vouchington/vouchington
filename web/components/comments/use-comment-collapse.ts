@@ -1,5 +1,6 @@
 'use client'
 
+import { subscribePreference } from '@/lib/preferences/cross-tab'
 import { useLayoutEffect, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
@@ -11,7 +12,6 @@ interface UseCommentCollapseOptions {
   currentUserId: string | null
   rootPostId: string
   mergedPostsMap: Record<string, Post>
-  postIdsKey: string
   serverHidden: (id: string) => boolean
   onExpand: (id: string) => void
 }
@@ -27,7 +27,6 @@ export function useCommentCollapse({
   currentUserId,
   rootPostId,
   mergedPostsMap,
-  postIdsKey,
   serverHidden,
   onExpand,
 }: UseCommentCollapseOptions) {
@@ -46,13 +45,7 @@ export function useCommentCollapse({
   }, [scopeKey])
   const overrides = overrideState.scope === scopeKey ? overrideState.values : {}
   const storageKey = `comments-collapsed:${rootPostId}`
-  useHydrateLocalCollapse(
-    currentUserId === null,
-    storageKey,
-    postIdsKey,
-    mergedPostsMap,
-    setLocalIds,
-  )
+  useHydrateLocalCollapse(currentUserId === null, storageKey, setLocalIds)
 
   const isCollapsed = (id: string) =>
     currentUserId === null ? localIds.has(id) : (overrides[id] ?? serverHidden(id))
@@ -67,8 +60,9 @@ export function useCommentCollapse({
         const next = new Set(prev)
         if (collapsing) next.add(id)
         else next.delete(id)
-        setPreference(storageKey, JSON.stringify([...next]))
-        return next
+        const recent = recentIds([...next])
+        setPreference(storageKey, JSON.stringify(recent))
+        return new Set(recent)
       })
       return
     }
@@ -129,28 +123,38 @@ export function useCommentCollapse({
   return { collapsedIds, toggle }
 }
 
-// useLayoutEffect deps are not compiled by the React Compiler, so postIdsKey must stay stable.
+const MAX_COLLAPSED_IDS = 500
+
+// Set iteration keeps collapse order. Expanding and collapsing again moves
+// an ID to the end, regardless of which comments this tab has loaded.
+function recentIds(ids: string[]) {
+  return ids.slice(-MAX_COLLAPSED_IDS)
+}
+
 function useHydrateLocalCollapse(
   enabled: boolean,
   storageKey: string,
-  postIdsKey: string,
-  mergedPostsMap: Record<string, Post>,
   setIds: (value: Set<string>) => void,
 ) {
   useLayoutEffect(() => {
     if (!enabled) return
-    const pruned = parseStoredIds(getPreference(storageKey)).filter(id => id in mergedPostsMap)
-    setIds(new Set(pruned))
-    setPreference(storageKey, JSON.stringify(pruned))
-  }, [enabled, mergedPostsMap, postIdsKey, setIds, storageKey])
+    const stored = parseStoredIds(getPreference(storageKey)) ?? []
+    const recent = recentIds(stored)
+    setIds(new Set(recent))
+    if (recent.length !== stored.length) setPreference(storageKey, JSON.stringify(recent))
+    return subscribePreference(storageKey, value => {
+      const ids = parseStoredIds(value)
+      if (ids) setIds(new Set(recentIds(ids)))
+    })
+  }, [enabled, setIds, storageKey])
 }
 
-function parseStoredIds(stored: string | null | undefined): string[] {
-  if (!stored) return []
+function parseStoredIds(stored: string | null | undefined): string[] | undefined {
+  if (!stored) return undefined
   try {
     const ids: unknown = JSON.parse(stored)
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
+    return Array.isArray(ids) && ids.every(id => typeof id === 'string') ? ids : undefined
   } catch {
-    return []
+    return undefined
   }
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { broadcastChange } from '@/lib/preferences/cross-tab'
 import { postLogout } from '@/lib/api/client'
 import { admissionIdempotency } from '@/lib/api/client/admission-idempotency'
 import { clearPushBinding } from '@/lib/push-service-worker'
@@ -22,6 +23,7 @@ export async function logout(
     admissionIdempotency.resume()
     throw err
   }
+  broadcastChange('auth')
   reloadPage()
 }
 

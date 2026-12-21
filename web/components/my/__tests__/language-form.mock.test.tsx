@@ -1,3 +1,4 @@
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '@/types/user'
@@ -5,6 +6,9 @@ import { updateMyUser } from '@/lib/api/client/users'
 import { createTranslator, type MessageKey } from '@ts-shared/ui-messages'
 import { LanguageForm } from '../language-form'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+
+const mockNav = createNavMock()
+vi.mock(import('next/navigation'), () => navMockModule)
 
 const defaultUser = { id: 'user-1', country: 'US', ui_locale: 'en' } as User
 
@@ -82,6 +86,7 @@ describe('LanguageForm', () => {
   })
 
   beforeEach(() => {
+    mockNav.reset()
     vi.clearAllMocks()
     vi.mocked(updateMyUser).mockResolvedValue({
       user: { account_type: null, id: 'user-1', roles: [] },
@@ -123,6 +128,7 @@ describe('LanguageForm', () => {
     })
 
     await waitFor(() => expect(updateMyUser).toHaveBeenCalledWith('user-1', { ui_locale: 'en' }))
+    expect(mockNav.refresh).toHaveBeenCalledTimes(1)
     expect(mockOnSuccess).toHaveBeenCalledWith(
       'Interface language saved. Reload the page to apply the new language.',
     )

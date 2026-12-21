@@ -3,6 +3,19 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { DismissibleAside } from './dismissible-aside'
 
 describe('DismissibleAside', () => {
+  it('applies only a valid remote dismissal for its key', () => {
+    render(<DismissibleAside dismissKey='aside-sync'>Sync content</DismissibleAside>)
+    function receive(newValue: string) {
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: 'aside-sync', newValue }))
+      })
+    }
+    receive('invalid')
+    expect(screen.getByText('Sync content')).toBeVisible()
+    receive('dismissed')
+    expect(screen.queryByText('Sync content')).toBeNull()
+  })
+
   it('renders content and an accessible dismiss button, then hides and saves dismissal', () => {
     render(
       <DismissibleAside dismissKey='test-aside-1'>

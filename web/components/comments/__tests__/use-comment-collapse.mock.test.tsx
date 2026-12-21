@@ -19,7 +19,6 @@ function renderCollapse(viewer = 'viewer-1') {
         currentUserId: currentViewer,
         rootPostId: 'root-1',
         mergedPostsMap: { '1': comment },
-        postIdsKey: '1',
         serverHidden: () => currentViewer === 'viewer-2',
         onExpand: () => undefined,
       }),

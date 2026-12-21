@@ -1,5 +1,6 @@
 'use client'
 
+import { broadcastChange } from '@/lib/preferences/cross-tab'
 import { clientApi } from './instance'
 import { authRecoveryFetch } from './auth-recovery-fetch'
 import {
@@ -66,7 +67,12 @@ export function updateMyUser(
   body: Partial<UpdateUserBody>,
 ): Promise<UserResponseBody> {
   const safeId = assertPathIdentifier(userId)
-  return clientApi.patch<UserResponseBody>(`/api/v1/users/${encodeURIComponent(safeId)}`, body)
+  return clientApi
+    .patch<UserResponseBody>(`/api/v1/users/${encodeURIComponent(safeId)}`, body)
+    .then(user => {
+      broadcastChange('settings')
+      return user
+    })
 }
 
 export function deleteUser(userId: string): Promise<{ logout: boolean }> {
