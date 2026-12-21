@@ -151,6 +151,7 @@ export function ComparePage({
         <CompareDataInsights
           topicA={topicA}
           topicB={topicB}
+          countsAreMinimum={countsAreMinimum}
           insightsA={insightsA}
           insightsB={insightsB}
           uiLocale={uiLocale}

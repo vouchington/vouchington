@@ -92,18 +92,17 @@ describe('ComparePage', () => {
     ])
   })
 
-  it('shows unavailable data insight values when nullable values are absent', () => {
+  it('shows both public experience totals as localized minimums when signed in', () => {
     render(
-      <CompareDataInsights
+      <ComparePage
         topicA={makeTopic({ id: 'topic-a', name: 'Alpha', slug: 'alpha' })}
         topicB={makeTopic({ id: 'topic-b', name: 'Beta', slug: 'beta' })}
-        insightsA={makeInsights({
-          total_count: 1,
-          approval_rate: null,
-          median_credit_limits: [],
-        })}
+        topicAPath='/topic/alpha'
+        topicBPath='/topic/beta'
+        countsAreMinimum
+        insightsA={makeInsights({ total_count: 12, approval_rate: null, median_credit_limits: [] })}
         insightsB={makeInsights({
-          total_count: 2,
+          total_count: 1_234,
           approval_rate: null,
           median_credit_limits: [],
         })}
@@ -112,6 +111,31 @@ describe('ComparePage', () => {
       />,
     )
 
+    expect(rowValues('Total Experiences')).toEqual(['12+', '1.234+'])
+  })
+
+  it('shows unavailable data insight values when nullable values are absent', () => {
+    render(
+      <CompareDataInsights
+        countsAreMinimum
+        topicA={makeTopic({ id: 'topic-a', name: 'Alpha', slug: 'alpha' })}
+        topicB={makeTopic({ id: 'topic-b', name: 'Beta', slug: 'beta' })}
+        insightsA={makeInsights({
+          total_count: 1,
+          approval_rate: null,
+          median_credit_limits: [],
+        })}
+        insightsB={makeInsights({
+          total_count: 0,
+          approval_rate: null,
+          median_credit_limits: [],
+        })}
+        uiLocale='de-DE'
+        t={t}
+      />,
+    )
+
+    expect(rowValues('Total Experiences')).toEqual(['1+', '0'])
     expect(rowValues('Approval Rate')).toEqual(['N/A', 'N/A'])
     expect(rowValues('Median Credit Limit')).toEqual(['N/A', 'N/A'])
   })

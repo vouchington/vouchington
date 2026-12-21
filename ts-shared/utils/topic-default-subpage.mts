@@ -4,8 +4,8 @@ type TopicMetrics = {
 }
 
 /**
- * Returns the first non-empty topic subpage path to use as the default redirect
- * when navigating to /:topic-type/:id without a subpage.
+ * Chooses the default topic tab from public counts. The selected tab may be
+ * empty for a viewer.
  * Matches the visibility logic in TopicDetailTabs. The 'posts' fallback relies on
  * the direct-URL escape hatch in TopicDetailTabs to keep the Posts tab visible
  * when all counts are zero.
