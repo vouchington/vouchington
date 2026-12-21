@@ -23,7 +23,7 @@ export async function reconcileAliasedHackerNewsTotals(urlIds: string[]): Promis
   const removedIds = rows.map(row => row.url_id)
   if (removedIds.length)
     registerPostCommitAction(query, () => invalidateHackerNewsState(removedIds))
-  if (removedIds.length > 0) await removeSourceItems(removedIds, { query })
+  if (removedIds.length > 0) await removeSourceItems(removedIds, query)
   await query.commit()
 }
 
@@ -38,49 +38,34 @@ export async function removeSourceHackerNewsReferences(
     [sourceIds],
   )
   registerPostCommitAction(query, () => invalidateHackerNewsState(sourceIds))
-  await removeSourceItems(sourceIds, { query })
+  await removeSourceItems(sourceIds, query)
 }
 
-async function removeSourceItems(
-  sourceIds: string[],
-  { query }: { query: TransactionQuery },
-): Promise<void> {
-  await removeItems('url_hacker_news_stories', hackerNewsReferenceMaxValues.stories_per_url)
-  await removeItems('url_hacker_news_comments', hackerNewsReferenceMaxValues.comments_per_url)
+const limitFields = {
+  url_hacker_news_stories: 'stories_per_url',
+  url_hacker_news_comments: 'comments_per_url',
+} as const
 
-  async function removeItems(
-    table: 'url_hacker_news_stories' | 'url_hacker_news_comments',
-    limit: number,
-  ) {
+async function removeSourceItems(sourceIds: string[], query: TransactionQuery): Promise<void> {
+  await removeItems('url_hacker_news_stories')
+  await removeItems('url_hacker_news_comments')
+
+  async function removeItems(table: 'url_hacker_news_stories' | 'url_hacker_news_comments') {
     await query(
-      table === 'url_hacker_news_stories'
-        ? `/* removeCanonicalSourceHackerNewsReferences */
+      `/* removeCanonicalSourceHackerNewsReferences */
       WITH candidates AS (
         SELECT item.url_id, item.hacker_news_item_id
         FROM unnest($1::uuid[]) AS source(url_id)
         CROSS JOIN LATERAL (
-          SELECT url_id, hacker_news_item_id FROM url_hacker_news_stories
+          SELECT url_id, hacker_news_item_id FROM ${table}
           WHERE url_id = source.url_id ORDER BY hacker_news_item_id LIMIT $2
         ) AS item
       )
-      DELETE FROM url_hacker_news_stories AS removed
-      USING candidates
-      WHERE removed.url_id = candidates.url_id
-        AND removed.hacker_news_item_id = candidates.hacker_news_item_id`
-        : `/* removeCanonicalSourceHackerNewsReferences */
-      WITH candidates AS (
-        SELECT item.url_id, item.hacker_news_item_id
-        FROM unnest($1::uuid[]) AS source(url_id)
-        CROSS JOIN LATERAL (
-          SELECT url_id, hacker_news_item_id FROM url_hacker_news_comments
-          WHERE url_id = source.url_id ORDER BY hacker_news_item_id LIMIT $2
-        ) AS item
-      )
-      DELETE FROM url_hacker_news_comments AS removed
+      DELETE FROM ${table} AS removed
       USING candidates
       WHERE removed.url_id = candidates.url_id
         AND removed.hacker_news_item_id = candidates.hacker_news_item_id`,
-      [sourceIds, limit],
+      [sourceIds, hackerNewsReferenceMaxValues[limitFields[table]]],
     )
   }
 }
