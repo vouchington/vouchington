@@ -583,6 +583,7 @@
 {"id":"copy.extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2","value":"Reconciliando reembolso"},
 {"id":"copy.extracted.admin.membershipRefundForm.refundIssuedAndAccessRevoked_7d3e9a41","value":"Reembolso emitido e acesso revogado"},
 {"id":"copy.extracted.admin.membershipRefundForm.refundIssuedButAccessCouldNot_0b772f31","value":"Reembolso emitido, mas não foi possível revogar o acesso."},
+{"id":"copy.extracted.admin.membershipRefundForm.refundRecheck","value":"Verificar novamente"},
 {"id":"copy.extracted.admin.membershipRefundForm.refundReconciliationIsContinuingAutomatically_c4dc814d","value":"A reconciliação do reembolso continua automaticamente."},
 {"id":"copy.extracted.admin.membershipRefundForm.refundRevokeAccess_4c8a2f19","value":"Reembolso e revogar acesso"},
 {"id":"copy.extracted.admin.membershipRefundForm.requestedByCustomer_50db9996","value":"Solicitado pelo cliente"},

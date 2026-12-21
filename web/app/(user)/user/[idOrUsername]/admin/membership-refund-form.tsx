@@ -59,9 +59,8 @@ function MembershipRefundFormStateful({
   const revokeId = useId()
   const refundAttemptRef = useRef(restored?.attempt ?? null)
   const [selectedChargeKey, setSelectedChargeKey] = useState(restored?.selectedChargeKey ?? null)
-  const [reconciliationRetryAt, setReconciliationRetryAt] = useState(
-    restored?.reconciliationRetryAt ?? null,
-  )
+  const [pendingAttempt, setPendingAttempt] = useState(restored?.attempt ?? null)
+  const reconciliationRetryAt = pendingAttempt?.reconciliationRetryAt ?? null
   const [formState, setFormState] = useState<MembershipRefundFormState>(
     restored?.formState ?? { reason: 'goodwill', cancel: false, amountStr: '', note: '' },
   )
@@ -76,13 +75,14 @@ function MembershipRefundFormStateful({
     formState,
     reconciliationRetryAt,
     attemptRef: refundAttemptRef,
-    setReconciliationRetryAt,
+    setPendingAttempt,
     resetForm: () => {
       setSelectedChargeKey(null)
       setFormState({ reason: 'goodwill', cancel: false, amountStr: '', note: '' })
     },
     onReload,
   })
+  const savedPayment = reconciliationRetryAt !== null ? pendingAttempt?.request : null
   const intentLocked = isBusy || reconciliationRetryAt !== null
   return (
     <form
@@ -92,17 +92,21 @@ function MembershipRefundFormStateful({
     >
       <div className='flex flex-col gap-2'>
         <Label>{t('extracted.admin.membershipRefundForm.chargeToRefund_00c4f85b')}</Label>
-        <MembershipRefundChargeList
-          charges={charges}
-          selectedCharge={selectedCharge}
-          onSelect={charge => {
-            const nextChargeKey = chargeKey(charge)
-            if (nextChargeKey === chargeKey(selectedCharge)) return
-            setSelectedChargeKey(nextChargeKey)
-            updateForm({ amountStr: '' })
-          }}
-          disabled={intentLocked}
-        />
+        {savedPayment ? (
+          <span>{chargeKey(savedPayment)}</span>
+        ) : (
+          <MembershipRefundChargeList
+            charges={charges}
+            selectedCharge={selectedCharge}
+            onSelect={charge => {
+              const nextChargeKey = chargeKey(charge)
+              if (nextChargeKey === chargeKey(selectedCharge)) return
+              setSelectedChargeKey(nextChargeKey)
+              updateForm({ amountStr: '' })
+            }}
+            disabled={intentLocked}
+          />
+        )}
       </div>
       <div className='flex flex-col gap-2'>
         <Label htmlFor={reasonId}>
@@ -188,8 +192,8 @@ function MembershipRefundFormStateful({
       </div>
       <MembershipRefundSubmitButton
         cancel={formState.cancel}
-        reconciliationPending={reconciliationRetryAt !== null}
-        disabled={intentLocked || !selectedCharge}
+        pendingAttempt={pendingAttempt}
+        disabled={isBusy || !selectedCharge}
       />
     </form>
   )
