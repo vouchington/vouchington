@@ -14,6 +14,9 @@ vi.mock(import('../post-proof-controls'), () => ({
 }))
 
 import { render, screen } from '@testing-library/react'
+import { PostDetailWithViewer } from '../post-detail-with-viewer'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { catalogTreeForLocale } from '@ts-shared/ui-messages/load-catalog-json'
 import { PostDetailView as PostDetail } from '../post-detail-view'
 
 import type { Post } from '@/types/posts'
@@ -23,6 +26,20 @@ import type { User } from '@/types/user'
 describe('PostDetail rendering', () => {
   beforeEach(() => {
     resetPostDetailRenderingMocks()
+  })
+  it('renders the discussion badge from the request catalog', () => {
+    render(
+      <PostDetailWithViewer
+        post={basePost}
+        html=''
+        currentUser={null}
+        initialSaved={false}
+        initialHidden={false}
+        hideDownCount
+        t={createTranslator('pt', catalogTreeForLocale('pt'))}
+      />,
+    )
+    expect(screen.getByTestId('post-detail-type-badge-discussion')).toHaveTextContent('Discussão')
   })
   it('omits proof controls when embedded in tag management', () => {
     const { rerender } = render(

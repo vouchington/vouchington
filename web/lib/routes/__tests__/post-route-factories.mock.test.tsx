@@ -22,7 +22,6 @@ vi.mock(import('@/lib/api/server'), () => ({
   getPostDescendants: mockGetPostDescendants,
 }))
 vi.mock(import('@/lib/post-helpers'), () => ({
-  getPostCollectionLabel: vi.fn<VitestLooseMock>(() => 'Reviews'),
   getPostCollectionPath: vi.fn<VitestLooseMock>(() => '/reviews'),
   getPostPath: vi.fn<VitestLooseMock>(
     (_slug: string, post: { slug?: string; id: string }) => `/${_slug}/${post.slug ?? post.id}`,

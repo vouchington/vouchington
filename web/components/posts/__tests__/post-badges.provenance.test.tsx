@@ -6,6 +6,7 @@ import { PostCardBadges } from '../post-card/post-card-badges'
 import { PostDetailBadges, type PostDetailBadgeLabels } from '../post-detail-badges'
 
 const labels: PostDetailBadgeLabels = {
+  postType: 'Discussion',
   private: 'Private',
   locked: 'Locked',
   followers: 'Followers',

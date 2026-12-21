@@ -38,7 +38,7 @@ export const Review: Story = {
               ]
             : [],
         )}
-        labels={badgeLabels}
+        labels={{ ...badgeLabels, postType: 'Review' }}
       />
     </StoryFrame>
   ),
@@ -55,7 +55,7 @@ export const PrivateDiscussion: Story = {
         locked
         reviewRatings={[]}
         community={creditCardCommunity}
-        labels={badgeLabels}
+        labels={{ ...badgeLabels, postType: 'Discussion' }}
       />
     </StoryFrame>
   ),

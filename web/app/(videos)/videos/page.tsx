@@ -23,7 +23,7 @@ export default async function VideosPage({
     searchParams,
     mediaType: 'video',
     path: '/videos',
-    title: 'Videos',
+    titleKey: 'extracted.shared.browsePageHeader.videos_c9a96394',
     description: 'Latest videos from the channels you follow.',
     routeKey: 'videos',
     headerActions: async () => {

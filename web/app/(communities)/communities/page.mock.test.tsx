@@ -1,3 +1,4 @@
+import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import type { ReactNode } from 'react'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
@@ -163,6 +164,12 @@ describe('CommunitiesPage', () => {
     const ui = await CommunitiesPage({ searchParams: Promise.resolve({}) })
     render(ui)
     expect(screen.queryByRole('link', { name: 'Create Community' })).toBeNull()
+    expect(createBreadcrumbSchema).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { nameKey: 'extracted.intents.productSocial.communities_c864f329', path: '/communities' },
+      ]),
+      expect.any(Function),
+    )
     expect(screen.getByRole('heading', { name: 'Communities', level: 1 })).toBeInTheDocument()
   })
 

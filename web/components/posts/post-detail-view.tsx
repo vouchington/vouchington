@@ -1,3 +1,4 @@
+import { humanizePostType } from '@ts-shared/utils/format'
 import { Card } from '@/components/ui/card'
 import { ProofVerifiedBadge } from './proof-verified-badge'
 import type { Post, PostElection, PostCommunity } from '@/types/posts'
@@ -40,19 +41,22 @@ export interface PostDetailViewProps {
   hideProofControls?: boolean
 }
 
-const DEFAULT_POST_DETAIL_LABELS: NonNullable<PostDetailViewProps['labels']> = {
-  underReview: 'Under review',
-  badges: {
-    private: 'Private',
-    locked: 'Locked',
-    followers: 'Followers',
-    signedIn: 'Signed In',
-    mutual: 'Mutual',
-  },
-  ratingAriaLabel: (name, rating) => `${name}: ${rating} out of 5 stars`,
-  postedBy: authorName => `Posted by ${authorName}`,
-  metadataSeparator: '•',
-  experience: { creditCard: 'Credit card experience', bankAccount: 'Bank account experience' },
+function defaultPostDetailLabels(post: Post): NonNullable<PostDetailViewProps['labels']> {
+  return {
+    underReview: 'Under review',
+    badges: {
+      postType: humanizePostType(post.post_type),
+      private: 'Private',
+      locked: 'Locked',
+      followers: 'Followers',
+      signedIn: 'Signed In',
+      mutual: 'Mutual',
+    },
+    ratingAriaLabel: (name, rating) => `${name}: ${rating} out of 5 stars`,
+    postedBy: authorName => `Posted by ${authorName}`,
+    metadataSeparator: '•',
+    experience: { creditCard: 'Credit card experience', bankAccount: 'Bank account experience' },
+  }
 }
 
 export function PostDetailView({
@@ -73,7 +77,7 @@ export function PostDetailView({
   linkEmbed,
   hideProofControls = false,
   currentUserId = null,
-  labels = DEFAULT_POST_DETAIL_LABELS,
+  labels = defaultPostDetailLabels(post),
 }: PostDetailViewProps) {
   const authorName =
     post.created_by?.display_account?.name ||

@@ -110,7 +110,7 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
     tail: [
-      { name: 'Communities', path: '/communities' },
+      { nameKey: 'extracted.intents.productSocial.communities_c864f329', path: '/communities' },
       { name: community.name, path: communityHref(community) },
     ],
   })

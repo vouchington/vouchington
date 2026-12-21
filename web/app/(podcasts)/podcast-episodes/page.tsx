@@ -20,7 +20,7 @@ export default async function PodcastEpisodesPage({
     searchParams,
     mediaType: 'audio',
     path: '/podcast-episodes',
-    title: 'Podcast Episodes',
+    titleKey: 'extracted.shared.browsePageHeader.podcastEpisodes_093bc80f',
     description: 'Latest podcast episodes from the sources you follow.',
     routeKey: 'podcast-episodes',
     headerActions: () => <AddSourceButton kind='podcast' />,

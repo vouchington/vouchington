@@ -98,7 +98,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
     tail: [
-      { name: 'Communities', path: '/communities' },
+      { nameKey: 'extracted.intents.productSocial.communities_c864f329', path: '/communities' },
       { name: community.name, path: communityHref(community) },
     ],
   })

@@ -101,7 +101,9 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
   const breadcrumbItems = buildBreadcrumbsForPath('/communities', {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: 'Communities', path: '/communities' }],
+    tail: [
+      { nameKey: 'extracted.intents.productSocial.communities_c864f329', path: '/communities' },
+    ],
   })
 
   const communityItemListItems = buildCommunityItemListItems(data)
