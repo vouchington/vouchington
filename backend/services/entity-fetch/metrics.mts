@@ -21,21 +21,33 @@ type GetUserMetricsOptions = QueryOptions & {
   currentUser?: PrivateUser
 }
 
-type UserMetricsRow = CollectionSettings & { id: string }
+type UserMetricsRow = CollectionSettings & { id: string; deleted_at: Date | null }
 
 async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}) {
   const row = await getUserMetricsRowByAny(idOrUsername, options)
   if (!row) return null
+  if (row.deleted_at) throw createError(404, 'User not found')
   const [bookmarkCounts, postTypeFacets, communitiesMemberCount] = await Promise.all([
     getUserBookmarkCounts(row.id),
     getUserPostTypeFacets(row.id),
     countUserMemberCommunities(row.id, options),
   ])
+  const zero = { count: 0, capped: false }
+  const { bookmarks, bookmarkers } = bookmarkCounts
+  const capped = {
+    reviews: postTypeFacets.review,
+    discussions: postTypeFacets.discussion,
+    comments: postTypeFacets.comment,
+    communities_member: communitiesMemberCount,
+    users_following: bookmarks.users.follow ?? zero,
+    users_followers: bookmarkers.follow ?? zero,
+    topics_following: bookmarks.topics.follow ?? zero,
+    rss_feeds_following: bookmarks.rss_feeds.follow ?? zero,
+  }
   return {
     id: row.id,
-    bookmarkCounts,
-    postTypeFacets,
-    communitiesMemberCount,
+    count: mapCappedCounts(capped, value => value.count),
+    count_capped: mapCappedCounts(capped, value => value.capped),
     anonymousVisibility: await getMetricsCollectionVisibility(undefined, row.id, row),
   }
 }
@@ -95,31 +107,22 @@ async function buildUserMetrics(
   visibility: Awaited<ReturnType<typeof getMetricsCollectionVisibility>> | undefined,
   queryOptions: QueryOptions | undefined,
 ): Promise<UserMetrics> {
-  const { id, bookmarkCounts, postTypeFacets, communitiesMemberCount } = shared
+  const { id } = shared
   const privileged = currentUserCanAccessUser(currentUser ?? null, id)
   const collectionVisibility = privileged
     ? { follows: true, followers: true, topicFollows: true, rssFeedFollows: true }
     : (visibility ?? shared.anonymousVisibility)
-  const hidden: CappedCount = { count: 0, capped: false }
-  const bookmarks = bookmarkCounts.bookmarks
-  const cappedCounts: Record<keyof UserMetrics['count'], CappedCount> = {
-    reviews: postTypeFacets.review,
-    discussions: postTypeFacets.discussion,
-    comments: postTypeFacets.comment,
-    users_following: collectionVisibility.follows ? (bookmarks.users.follow ?? hidden) : hidden,
-    users_followers: collectionVisibility.followers
-      ? (bookmarkCounts.bookmarkers.follow ?? hidden)
-      : hidden,
-    topics_following: collectionVisibility.topicFollows
-      ? (bookmarks.topics.follow ?? hidden)
-      : hidden,
-    rss_feeds_following: collectionVisibility.rssFeedFollows
-      ? (bookmarks.rss_feeds.follow ?? hidden)
-      : hidden,
-    communities_member: communitiesMemberCount,
+  // Mask copies so a restricted response never mutates another audience's cache entry.
+  const counts = { ...shared.count }
+  const countsCapped = { ...shared.count_capped }
+  function hide(key: keyof UserMetrics['count']) {
+    counts[key] = 0
+    countsCapped[key] = false
   }
-  const counts = mapCappedCounts(cappedCounts, capped => capped.count)
-  const countsCapped = mapCappedCounts(cappedCounts, capped => capped.capped)
+  if (!collectionVisibility.follows) hide('users_following')
+  if (!collectionVisibility.followers) hide('users_followers')
+  if (!collectionVisibility.topicFollows) hide('topics_following')
+  if (!collectionVisibility.rssFeedFollows) hide('rss_feeds_following')
 
   const privateCounts =
     privileged && queryOptions ? await getPrivateCounts(id, queryOptions) : undefined
@@ -157,14 +160,14 @@ async function getUserMetricsRowByAny(
   const { rows } = isId
     ? await read<UserMetricsRow>(
         `/* getUserMetricsRowByAny */
-        SELECT id, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility
+        SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility
         FROM users WHERE id = $1 LIMIT 1`,
         [idOrUsername],
         options,
       )
     : await read<UserMetricsRow>(
         `/* getUserMetricsRowByAny */
-        SELECT id, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility
+        SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility
         FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
         [idOrUsername],
         options,
