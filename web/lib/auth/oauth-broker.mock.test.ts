@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { startOAuthBrokerAuthorization } from './oauth-broker'
+import { startOAuthBrokerAuthorization, waitForOAuthBrokerPopup } from './oauth-broker'
 import { OAuthCancelledError } from '@vouchington/utils/oauth-popup'
 
 const mockBeginOAuthAuthorization = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -17,6 +17,26 @@ describe('OAuth broker popup', () => {
     window.history.replaceState(null, '', '/')
     vi.restoreAllMocks()
     vi.useRealTimers()
+  })
+
+  it('checks for closure only when the opener regains focus', async () => {
+    vi.useFakeTimers()
+    const popup = makePopup()
+    const closed = vi.fn<() => boolean>().mockReturnValueOnce(false).mockReturnValue(true)
+    Object.defineProperty(popup, 'closed', { get: closed })
+    const wait = waitForOAuthBrokerPopup(
+      popup as unknown as Window,
+      'flow',
+      new Date(Date.now() + 60000).toISOString(),
+    )
+    vi.advanceTimersByTime(1000)
+    expect(closed).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('focus'))
+    expect(closed).toHaveBeenCalledTimes(1)
+    window.dispatchEvent(new Event('focus'))
+    await expect(wait.result).rejects.toBeInstanceOf(OAuthCancelledError)
+    window.dispatchEvent(new Event('focus'))
+    expect(closed).toHaveBeenCalledTimes(2)
   })
 
   it('opens a blank popup before beginning and relays only an opaque result', async () => {

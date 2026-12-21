@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { getRetryAfterSeconds } from '@vouchington/api-client'
+import { useCountdown } from './use-countdown'
 
 /** Seconds the server asks clients to wait before another email code, or 0 when absent. */
 export function readResendAfterSeconds(response: unknown): number {
@@ -15,24 +16,19 @@ export function readResendAfterSeconds(response: unknown): number {
  * enforces the interval; this only keeps the resend control disabled until it ends.
  */
 export function useResendCooldown() {
-  const [secondsLeft, setSecondsLeft] = useState(0)
-
-  useEffect(() => {
-    if (secondsLeft <= 0) return
-    // timer-allow: Count down locally until resend is enabled.
-    const timer = setTimeout(() => setSecondsLeft(current => current - 1), 1000)
-    return () => clearTimeout(timer)
-  }, [secondsLeft])
+  const [deadline, setDeadline] = useState<number | null>(null)
+  const secondsLeft = useCountdown(deadline) ?? 0
 
   const startFromResponse = useCallback((response: unknown) => {
-    setSecondsLeft(readResendAfterSeconds(response))
+    const seconds = readResendAfterSeconds(response)
+    setDeadline(seconds > 0 ? Date.now() + seconds * 1000 : null)
   }, [])
   const startFromError = useCallback((error: unknown) => {
     const seconds = getRetryAfterSeconds(error)
-    if (seconds > 0) setSecondsLeft(seconds)
+    if (seconds > 0) setDeadline(Date.now() + seconds * 1000)
   }, [])
 
-  const reset = useCallback(() => setSecondsLeft(0), [])
+  const reset = useCallback(() => setDeadline(null), [])
 
   return { secondsLeft, reset, startFromError, startFromResponse }
 }

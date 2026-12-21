@@ -8,11 +8,9 @@ import { PodcastMiniPlayer } from './mini-player'
 import { PodcastPlayerContext } from './use-podcast-player'
 import type { PodcastEpisode } from './types'
 
-const POSITION_REPORT_INTERVAL_MS = 12_000
-
-function schedulePlaybackPositionReport(callback: () => void) {
-  // timer-allow: Save playback position while a podcast plays.
-  return setTimeout(callback, POSITION_REPORT_INTERVAL_MS)
+type EpisodeReports = {
+  inFlight: number
+  pending?: () => Promise<void>
 }
 
 export function PodcastPlayerProvider({ children }: { children: React.ReactNode }) {
@@ -25,34 +23,50 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
     isAuthenticatedRef.current = isAuthenticated
   }, [isAuthenticated])
 
-  const reportTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const reportChainRef = useRef(Promise.resolve())
+  const reportsRef = useRef(new Map<string, EpisodeReports>())
   const resumePositionRef = useRef<number | null>(null)
   const queueRef = useRef<PodcastEpisode[]>([])
-  const clearTimer = useCallback(() => {
-    if (reportTimerRef.current !== null) {
-      clearTimeout(reportTimerRef.current)
-      reportTimerRef.current = null
-    }
-  }, [])
-
   const doReport = useCallback(
-    (episode: PodcastEpisode, positionSeconds: number, completed = false) => {
-      const report = () =>
-        isAuthenticatedRef.current
-          ? reportPlaybackPosition(episode.episodeId, {
+    (
+      { episodeId }: PodcastEpisode,
+      positionSeconds: number,
+      completed = false,
+      delivery: 'ordered' | 'immediate' = 'ordered',
+    ) => {
+      if (!isAuthenticatedRef.current) return
+      const reports = reportsRef.current
+      const state: EpisodeReports = reports.get(episodeId) ?? { inFlight: 0 }
+      reports.set(episodeId, state)
+
+      async function send() {
+        state.inFlight++
+        try {
+          if (isAuthenticatedRef.current) {
+            await reportPlaybackPosition(episodeId, {
               position_seconds: positionSeconds,
               completed,
-            }).catch((err: unknown) => {
-              Sentry.captureException(err)
             })
-          : Promise.resolve()
-      // oxlint-disable-next-line promise/prefer-catch -- Run each report once after either prior outcome; catch would retry a failed report.
-      const nextReport = reportChainRef.current.then(report, report)
-      reportChainRef.current = nextReport.catch((err: unknown) => {
-        Sentry.captureException(err)
-      })
-      return nextReport
+          }
+        } catch (err) {
+          Sentry.captureException(err)
+        } finally {
+          state.inFlight--
+          if (state.inFlight === 0) {
+            const pending = state.pending
+            state.pending = undefined
+            if (pending) void pending()
+            else reports.delete(episodeId)
+          }
+        }
+      }
+
+      // Only the latest unsent position matters. Dismissal cannot wait for a response.
+      if (state.inFlight && delivery === 'ordered') {
+        state.pending = send
+      } else {
+        state.pending = undefined
+        void send()
+      }
     },
     [],
   )
@@ -78,17 +92,16 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
   const clearEpisode = useCallback(() => {
     const audio = audioRef.current
     if (audio && currentEpisode && !audio.paused) {
-      void doReport(currentEpisode, audio.currentTime)
+      doReport(currentEpisode, audio.currentTime)
     }
     if (audio) {
       audio.pause()
       audio.src = ''
     }
-    clearTimer()
     setCurrentEpisode(null)
     setMiniPlayerHeight(null)
     resumePositionRef.current = null
-  }, [clearTimer, currentEpisode, doReport])
+  }, [currentEpisode, doReport])
   useEffect(() => {
     if (!currentEpisode || !isAuthenticatedRef.current) return undefined
     const lifetime = new AbortController()
@@ -115,34 +128,21 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
     const audio = audioRef.current
     if (!audio || !currentEpisode) return undefined
 
-    function scheduleReport(episode: PodcastEpisode) {
-      clearTimer()
-      reportTimerRef.current = schedulePlaybackPositionReport(async () => {
-        if (!audio!.paused) {
-          await reportFromEffect(episode, audio!.currentTime)
-          scheduleReport(episode)
-        }
-      })
-    }
-
-    function handleLoadedMetadata() {
+    const handleLoadedMetadata = () => {
       if (resumePositionRef.current !== null && resumePositionRef.current > 0) {
-        const duration = Number.isFinite(audio!.duration) ? audio!.duration : Infinity
-        audio!.currentTime = Math.min(resumePositionRef.current, Math.max(0, duration - 1))
+        const duration = Number.isFinite(audio.duration) ? audio.duration : Infinity
+        audio.currentTime = Math.min(resumePositionRef.current, Math.max(0, duration - 1))
         resumePositionRef.current = null
       }
     }
-    function handlePlay() {
-      scheduleReport(currentEpisode!)
+    const savePosition = () => reportFromEffect(currentEpisode, audio.currentTime, audio.ended)
+    const saveOnDismissal = () =>
+      reportFromEffect(currentEpisode, audio.currentTime, audio.ended, 'immediate')
+    function handleVisibilityChange() {
+      if (document.hidden) saveOnDismissal()
     }
-    function handlePause() {
-      clearTimer()
-      void reportFromEffect(currentEpisode!, audio!.currentTime)
-    }
-    function handleEnded() {
-      if (!audio || !currentEpisode) return
-      clearTimer()
-      void reportFromEffect(currentEpisode, audio.currentTime, true)
+    const handleEnded = () => {
+      reportFromEffect(currentEpisode, audio.currentTime, true)
       const queue = queueRef.current
       const idx = queue.findIndex(e => e.episodeId === currentEpisode.episodeId)
       const next = idx !== -1 ? queue[idx + 1] : undefined
@@ -151,28 +151,25 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
         resumePositionRef.current = null
       }
     }
-    function handlePageHide() {
-      if (!audio!.paused) void reportFromEffect(currentEpisode!, audio!.currentTime)
-    }
-
     audio.addEventListener('loadedmetadata', handleLoadedMetadata)
-    audio.addEventListener('play', handlePlay)
-    audio.addEventListener('pause', handlePause)
+    audio.addEventListener('seeked', savePosition)
+    audio.addEventListener('pause', savePosition)
     audio.addEventListener('ended', handleEnded)
-    window.addEventListener('pagehide', handlePageHide)
-
-    if (!audio.paused) scheduleReport(currentEpisode)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('pagehide', saveOnDismissal)
 
     return () => {
+      // The browser dispatches pause after these listeners have been removed.
+      if (!audio.paused) savePosition()
       audio.pause()
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata)
-      audio.removeEventListener('play', handlePlay)
-      audio.removeEventListener('pause', handlePause)
+      audio.removeEventListener('seeked', savePosition)
+      audio.removeEventListener('pause', savePosition)
       audio.removeEventListener('ended', handleEnded)
-      window.removeEventListener('pagehide', handlePageHide)
-      clearTimer()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('pagehide', saveOnDismissal)
     }
-  }, [currentEpisode, clearTimer])
+  }, [currentEpisode])
   const value = useMemo(
     () => ({ currentEpisode, miniPlayerHeight, playEpisode, clearEpisode, setQueue }),
     [currentEpisode, miniPlayerHeight, playEpisode, clearEpisode, setQueue],

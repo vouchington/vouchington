@@ -47,6 +47,28 @@ describe('useResendCooldown', () => {
     expect(result.current.secondsLeft).toBe(0)
   })
 
+  it('resumes at the next remaining second after time spent hidden', () => {
+    const { result } = renderHook(() => useResendCooldown())
+    act(() => result.current.startFromResponse({ resend_after_seconds: 3 }))
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(vi.getTimerCount()).toBe(0)
+    vi.advanceTimersByTime(2500)
+    hidden.mockReturnValue(false)
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(result.current.secondsLeft).toBe(1)
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(result.current.secondsLeft).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+    hidden.mockRestore()
+  })
+
   it('starts from retry_after on a 429 and ignores other errors', () => {
     const { result } = renderHook(() => useResendCooldown())
     act(() => result.current.startFromError(new ApiError('Bad', 500, { retry_after: 9 })))

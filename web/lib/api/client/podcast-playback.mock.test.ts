@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reportPlaybackPosition, fetchPlaybackPosition } from './podcast-playback'
 
-const { mockPut, mockGet } = vi.hoisted(() => ({
-  mockPut: vi.fn<VitestLooseMock>(),
+const { mockFetch, mockGet } = vi.hoisted(() => ({
+  mockFetch: vi.fn<VitestLooseMock>(),
   mockGet: vi.fn<VitestLooseMock>(),
 }))
+
+vi.mock(import('./auth-recovery-fetch'), () => ({ authRecoveryFetch: mockFetch }))
 
 vi.mock(
   import('./instance'),
   () =>
     ({
       clientApi: {
-        put: mockPut,
         get: mockGet,
       },
     }) as unknown as typeof import('./instance'),
@@ -19,35 +20,30 @@ vi.mock(
 
 describe('podcast-playback client api helpers', () => {
   beforeEach(() => {
-    mockPut.mockReset()
+    mockFetch.mockReset()
     mockGet.mockReset()
-    mockPut.mockResolvedValue(undefined)
+    mockFetch.mockResolvedValue(new Response())
     mockGet.mockResolvedValue({ playback_position: null })
   })
 
   describe('reportPlaybackPosition', () => {
-    it('calls PUT /api/v1/podcast-episodes/:id/playback-position with body', async () => {
-      await reportPlaybackPosition('episode-uuid-1', { position_seconds: 42.5 })
-      expect(mockPut).toHaveBeenCalledWith(
-        '/api/v1/podcast-episodes/episode-uuid-1/playback-position',
-        { position_seconds: 42.5 },
-      )
-    })
-
-    it('encodes the episode id in the URL', async () => {
-      await reportPlaybackPosition('uuid/with/slashes', { position_seconds: 10 })
-      expect(mockPut).toHaveBeenCalledWith(
+    it('sends the encoded episode position as a keepalive PUT', async () => {
+      const body = { position_seconds: 42.5, completed: true }
+      await reportPlaybackPosition('uuid/with/slashes', body)
+      expect(mockFetch).toHaveBeenCalledWith(
         '/api/v1/podcast-episodes/uuid%2Fwith%2Fslashes/playback-position',
-        { position_seconds: 10 },
+        expect.objectContaining({
+          method: 'PUT',
+          keepalive: true,
+          signal: expect.any(AbortSignal),
+          body: JSON.stringify(body),
+        }),
       )
     })
 
-    it('passes completed flag when provided', async () => {
-      await reportPlaybackPosition('ep-1', { position_seconds: 3600, completed: true })
-      expect(mockPut).toHaveBeenCalledWith('/api/v1/podcast-episodes/ep-1/playback-position', {
-        position_seconds: 3600,
-        completed: true,
-      })
+    it('rejects unsuccessful writes', async () => {
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 500 }))
+      await expect(reportPlaybackPosition('ep', { position_seconds: 1 })).rejects.toThrow('500')
     })
   })
 

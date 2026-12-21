@@ -126,7 +126,7 @@ describe('OAuth broker callback page', () => {
     expect(window.close).not.toHaveBeenCalled()
   })
 
-  it('stops waiting when its opener closes without acknowledging', async () => {
+  it('waits for the receipt timeout even if the opener closes', async () => {
     vi.useFakeTimers()
     const closingOpener = { closed: false, postMessage: vi.fn<VitestLooseMock>() }
     Object.defineProperty(window, 'opener', {
@@ -139,7 +139,9 @@ describe('OAuth broker callback page', () => {
     await settleFakeTimers()
     expect(closingOpener.postMessage).toHaveBeenCalled()
     closingOpener.closed = true
-    await settleFakeTimers(250)
+    await settleFakeTimers(9999)
+    expect(screen.queryByText('Unable to connect. Please try again.')).toBeNull()
+    await settleFakeTimers(1)
 
     expect(screen.getByText('Unable to connect. Please try again.')).toBeVisible()
     expect(mockAcknowledgeOAuthAuthorization).not.toHaveBeenCalled()

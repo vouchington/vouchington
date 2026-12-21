@@ -1,5 +1,6 @@
 'use client'
 
+import { authRecoveryFetch } from './auth-recovery-fetch'
 import { clientApi } from './instance'
 
 export type PlaybackPositionResponse = {
@@ -9,17 +10,24 @@ export type PlaybackPositionResponse = {
 
 /**
  * Reports the current playback position to the server.
- * Called on a ~10–15s throttle while playing, and flushed on pause / ended / pagehide.
  * Only called when the user is authenticated.
  */
 export async function reportPlaybackPosition(
   episodeId: string,
   body: { position_seconds: number; completed?: boolean },
 ): Promise<void> {
-  await clientApi.put(
+  const response = await authRecoveryFetch(
     `/api/v1/podcast-episodes/${encodeURIComponent(episodeId)}/playback-position`,
-    body,
+    {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      keepalive: true,
+      signal: AbortSignal.timeout(10_000),
+    },
   )
+  if (!response.ok) throw new Error(`Playback position save failed (${response.status})`)
 }
 
 /**
