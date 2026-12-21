@@ -1,6 +1,7 @@
-import { readUuidEntity } from './read-uuid-entity'
+import { isUUID } from '@ts-shared/utils/validation-core'
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   DirectConversation,
   DirectConversationsResponse,
@@ -22,6 +23,7 @@ export const getConversationParticipants = cache(
     results: DirectMessageParticipant[]
     page_info: { has_next_page: boolean; end_cursor: string | null }
   } | null> => {
+    if (!isUUID(conversationId)) return null
     const requestOptions =
       options?.after !== undefined || options?.limit !== undefined
         ? {
@@ -29,7 +31,7 @@ export const getConversationParticipants = cache(
             searchParams: { after: options.after, limit: options.limit },
           }
         : options
-    return readUuidEntity(conversationId, () =>
+    return returnNullForMissingEntity(
       serverApi.get<{
         results: DirectMessageParticipant[]
         page_info: { has_next_page: boolean; end_cursor: string | null }
@@ -43,7 +45,8 @@ export const getConversation = cache(
     conversationId: string,
     options?: { headers?: Record<string, string> },
   ): Promise<DirectConversation | null> => {
-    return readUuidEntity(conversationId, () =>
+    if (!isUUID(conversationId)) return null
+    return returnNullForMissingEntity(
       serverApi
         .get<{ conversation: DirectConversation }>(`/api/v1/my/messages/${conversationId}`, options)
         .then(r => r.conversation),
@@ -56,7 +59,8 @@ export const getMyMessageThread = cache(
     conversationId: string,
     options?: { headers?: Record<string, string> },
   ): Promise<DirectMessagesResponse | null> => {
-    return readUuidEntity(conversationId, () =>
+    if (!isUUID(conversationId)) return null
+    return returnNullForMissingEntity(
       serverApi.get<DirectMessagesResponse>(
         `/api/v1/my/messages/${conversationId}/messages`,
         options,

@@ -1,6 +1,7 @@
-import { readUuidEntity } from './read-uuid-entity'
+import { isUUID } from '@ts-shared/utils/validation-core'
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   ModmailInboxResponseBody,
   ModmailMessagesResponseBody,
@@ -25,7 +26,8 @@ export const getModmailThreadServer = cache(
     threadId: string,
     options?: { headers?: Record<string, string> },
   ): Promise<{ thread: ModmailThread } | null> => {
-    return readUuidEntity(threadId, () =>
+    if (!isUUID(threadId)) return null
+    return returnNullForMissingEntity(
       serverApi.get(
         `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${threadId}`,
         options,
@@ -40,7 +42,8 @@ export const getModmailThreadMessagesServer = cache(
     threadId: string,
     options?: { headers?: Record<string, string> },
   ): Promise<ModmailMessagesResponseBody | null> => {
-    return readUuidEntity(threadId, () =>
+    if (!isUUID(threadId)) return null
+    return returnNullForMissingEntity(
       serverApi.get<ModmailMessagesResponseBody>(
         `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${threadId}/messages`,
         options,

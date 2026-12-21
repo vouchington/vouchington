@@ -1,6 +1,7 @@
-import { readUuidEntity } from './read-uuid-entity'
+import { isUUID } from '@ts-shared/utils/validation-core'
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type { AdminReviewQueueResponse } from '@/types/admin-review-queue'
 
 type Crawler = {
@@ -31,7 +32,8 @@ export const getCrawlers = cache(
 
 export const getCrawler = cache(
   async <T>(id: string, options?: { headers?: Record<string, string> }): Promise<T | null> => {
-    return readUuidEntity(id, () => serverApi.get<T>(`/api/v1/crawlers/${id}`, options))
+    if (!isUUID(id)) return null
+    return returnNullForMissingEntity(serverApi.get<T>(`/api/v1/crawlers/${id}`, options))
   },
 )
 
