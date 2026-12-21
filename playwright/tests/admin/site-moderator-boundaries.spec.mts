@@ -148,6 +148,7 @@ test.describe('site moderator — /admin/modlog access denied', () => {
     // no longer on the modlog and that the modlog heading is gone, rather
     // than coupling to the home page's authenticated redirect target.
     await expect(page).not.toHaveURL(/\/admin\/modlog/)
+    await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
     await expect(page.getByTestId('admin-modlog-heading')).toBeHidden()
   })
 })

@@ -67,6 +67,7 @@ test.describe('Source settings tab — persona boundary', () => {
       await navigateTo(page, `/source/${sourceTopicId}/settings/source`)
 
       await expect(page).toHaveURL('/feed/news')
+      await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
       await expect(page.getByTestId('topic-settings-source')).toBeHidden()
     },
   )

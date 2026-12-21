@@ -43,6 +43,7 @@ test.describe('Post Save', () => {
   test('signed-out user sees no Save button on post card or post detail', async ({ page }) => {
     await navigateTo(page, `/discussion/${postId}`)
 
+    await expect(page.getByTestId('post-detail-heading')).toBeVisible()
     await expect(page.getByTestId('post-save-button')).toHaveCount(0)
   })
 

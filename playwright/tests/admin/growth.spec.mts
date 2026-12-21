@@ -39,6 +39,7 @@ test.describe('Growth Dashboard - unauthorized', () => {
   test('does not show growth metrics to an unauthenticated user', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/growth')
+    await expect(page.getByTestId('landing-hero-heading')).toBeVisible()
     await expect(page.getByTestId('growth-dashboard-heading')).toHaveCount(0)
     await expect(page.getByTestId('kpi-card')).toHaveCount(0)
   })

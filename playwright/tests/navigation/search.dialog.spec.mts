@@ -232,6 +232,7 @@ test.describe('Pages tab', () => {
     await input.pressSequentially('a')
 
     // API result group headings should not appear in the Pages tab
+    await expect(page.getByTestId('search-tab-pages')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByTestId('search-group-topics')).toBeHidden()
     await expect(page.getByTestId('search-group-posts')).toBeHidden()
     await expect(page.getByTestId('search-group-news')).toBeHidden()
@@ -265,6 +266,7 @@ test.describe('Admin page shortcuts', () => {
     await input.pressSequentially('queues')
 
     // Should NOT have admin page shortcuts
+    await expect(input).toHaveValue('queues')
     await expect(page.getByTestId('search-page-shortcut-admin-queues')).toBeHidden()
   })
 })

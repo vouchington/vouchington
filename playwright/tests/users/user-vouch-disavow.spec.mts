@@ -123,6 +123,7 @@ test.describe('User vouch/disavow asides', () => {
 
     const aside = page.getByRole('complementary')
 
+    await expect(page.getByTestId('user-profile-header')).toBeVisible()
     await expect(aside.getByTestId('user-vouch-election-card')).toHaveCount(0)
     await expect(aside.getByTestId('user-tags-aside')).toHaveCount(0)
   })
@@ -132,6 +133,7 @@ test.describe('User vouch/disavow asides', () => {
     await navigateTo(page, `/user/${targetUsername}`)
 
     const aside = page.getByRole('complementary')
+    await expect(page.getByTestId('user-profile-header')).toBeVisible()
     await expect(aside.getByTestId('user-vouch-election-card')).toHaveCount(0)
     await expect(aside.getByTestId('user-tags-aside')).toHaveCount(0)
   })

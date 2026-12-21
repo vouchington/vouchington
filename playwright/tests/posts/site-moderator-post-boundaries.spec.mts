@@ -76,6 +76,7 @@ test.describe('Site Moderator Post Boundaries', () => {
       await navigateTo(page, `/discussion/${otherPostId}/edit`)
 
       await expect(page).toHaveURL(`/discussion/${otherPostId}`)
+      await expect(page.getByTestId('post-detail-heading')).toBeVisible()
       await expect(page.getByTestId('post-form')).toHaveCount(0)
       await expect(page.getByTestId('post-archive-button')).toHaveCount(0)
     },
@@ -89,6 +90,7 @@ test.describe('Site Moderator Post Boundaries', () => {
       await navigateTo(page, '/articles/create')
 
       await expect(page).not.toHaveURL(/\/articles\/create/)
+      await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
       await expect(page.getByTestId('post-form')).toHaveCount(0)
     },
   )
@@ -101,6 +103,7 @@ test.describe('Site Moderator Post Boundaries', () => {
       await navigateTo(page, '/blog/create')
 
       await expect(page).not.toHaveURL(/\/blog\/create/)
+      await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
       await expect(page.getByTestId('post-form')).toHaveCount(0)
     },
   )

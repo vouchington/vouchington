@@ -226,6 +226,7 @@ test.describe('Tag Pages', () => {
     await navigateTo(page, `/card/${CHASE_TOPIC_ID}/posts`)
 
     // Manage Tags dropdown should not be visible for anonymous users
+    await expect(page.getByTestId('topic-detail-header')).toBeVisible()
     await expect(page.getByTestId('topic-detail-tab-manage-tags')).toBeHidden()
   })
 

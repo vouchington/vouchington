@@ -40,6 +40,7 @@ test.describe('Communities Sidebar Navigation', () => {
 
     test('unauthenticated sidebar does not show Create Community link', async ({ page }) => {
       await navigateTo(page, '/communities')
+      await expect(sidebar.getByTestId('sidebar-nav-explore')).toBeVisible()
       await expect(sidebar.getByTestId('sidebar-create-community-link')).toBeHidden()
     })
   })
@@ -92,6 +93,7 @@ test.describe('Communities Sidebar Navigation', () => {
       // Static Browse group is suppressed when authenticated on the communities intent
       // to avoid the duplicate Explore link (#5798)
       await navigateTo(page, '/communities')
+      await expect(sidebar.getByTestId('sidebar-explore-communities-link')).toBeVisible()
       await expect(sidebar.getByTestId('sidebar-nav-explore')).toBeHidden()
     })
   })

@@ -94,6 +94,9 @@ test.describe('Comment Edit', () => {
     await loginAsUser(page, otherUserId)
     await navigateTo(page, `/discussion/${rootPostId}`)
 
+    await expect(
+      page.getByTestId('comment-node').first().getByTestId('comment-node-content'),
+    ).toBeVisible()
     await expect(page.getByTestId('comment-edit-button')).toHaveCount(0)
   })
 })

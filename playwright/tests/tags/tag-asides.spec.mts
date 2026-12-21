@@ -100,6 +100,7 @@ test.describe('Tag Asides', () => {
     await page.setViewportSize({ width: 1280, height: 720 })
 
     // Manage button should NOT be visible when logged out
+    await expect(page.getByTestId('post-related-topics-aside')).toBeVisible()
     await expect(
       page.getByTestId('post-related-topics-aside').getByRole('button', { name: 'Manage' }),
     ).toBeHidden()
@@ -170,6 +171,7 @@ test.describe('Tag Asides', () => {
     await page.setViewportSize({ width: 1280, height: 720 })
 
     // Should NOT show Categories aside if there are no relations
+    await expect(page.getByTestId('post-detail-heading')).toBeVisible()
     await expect(page.getByTestId('post-related-topics-heading')).toBeHidden()
   })
 
@@ -188,6 +190,7 @@ test.describe('Tag Asides', () => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await waitForBelowFoldHydration(page)
 
+    await expect(page.getByTestId('post-related-topics-aside')).toBeVisible()
     await expect(voteBinaryChoice(page, 'tag-vote', 'confirm')).toHaveCount(0)
     await expect(voteBinaryChoice(page, 'tag-vote', 'dispute')).toHaveCount(0)
   })

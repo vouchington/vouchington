@@ -124,6 +124,7 @@ test.describe('Modmail — member side', () => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}`)
 
+    await expect(page.getByTestId('community-header')).toBeVisible()
     await expect(page.getByTestId('message-mods-button')).toBeHidden()
   })
 })
@@ -191,6 +192,7 @@ test.describe('Modmail — mod side', () => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation`)
 
+    await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
     await expect(page.getByTestId('send-modmail-button')).toBeHidden()
   })
 })

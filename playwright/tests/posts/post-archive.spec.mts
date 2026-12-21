@@ -158,6 +158,7 @@ test.describe('Post Archive', () => {
     await navigateTo(page, `/discussion/${postId}/edit`)
 
     await expect(page).toHaveURL(`/discussion/${postId}`)
+    await expect(page.getByTestId('post-detail-heading')).toBeVisible()
     await expect(page.getByTestId('post-archive-button')).toHaveCount(0)
   })
 })

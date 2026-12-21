@@ -21,6 +21,7 @@ test.describe('Domain Detail Page', () => {
     await navigateTo(page, `/domain/${SEEDED_HOSTNAME}`)
 
     // Anonymous users see no domain Menubar — admin items only appear for administrators
+    await expect(page.getByTestId('domain-detail-heading')).toBeVisible()
     await expect(page.getByTestId('domain-tab-overview')).toHaveCount(0)
   })
 
