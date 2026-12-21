@@ -10,8 +10,30 @@ import { addUserDeletionRelationEffects } from '@services/user-deletions/externa
 import type { EntityRelationVoteTarget } from './delete-entity-relation-votes.mts'
 import { getElectedRelationMetadata } from './relation-impact-targets.mts'
 
-type RetainedRelationTable = `retained_${ElectedRelationTable}`
-type ImpactTargetColumn = `${ElectedRelationTable}_id`
+const relationTables = [
+  'relation__user__category__topic',
+  'relation__post__category__topic',
+  'relation__post__category__topic_alias',
+  'relation__post__related__post',
+  'relation__post__related__url',
+  'relation__topic__related__topic',
+  'relation__topic__category__topic',
+  'relation__topic__publisher_type__topic',
+  'relation__topic__faq__post',
+  'relation__topic__related__post',
+  'relation__topic__related__url',
+  'relation__topic__faq__url',
+  'relation__topic__guide__url',
+  'relation__topic__landing_page__url',
+  'relation__topic__terms_of_service__url',
+  'relation__rss_feed_item__category__topic',
+  'relation__rss_feed_item__category__topic_alias',
+] as const satisfies readonly ElectedRelationTable[]
+const impactTables = relationTables.map(table => ({
+  table,
+  retained: `retained_${table}`,
+  column: `${table}_id`,
+}))
 
 async function ensureDeletedRelationSubjectRoots(
   query: TransactionQuery,
@@ -99,12 +121,13 @@ export async function recordDeletedRelationImpacts(
 async function recordRelationTableImpacts(
   query: TransactionQuery,
   requestId: string,
-  relationTable: ElectedRelationTable,
+  relationTable: (typeof relationTables)[number],
   targets: readonly EntityRelationVoteTarget[],
 ): Promise<void> {
-  const metadata = getElectedRelationMetadata(relationTable)
-  const retained = `retained_${metadata.table_name}` as RetainedRelationTable
-  const column = getEntityRelationIntegrityTargetColumn(metadata) as ImpactTargetColumn
+  const entry = impactTables.find(row => row.table === relationTable)
+  if (!entry) throw new Error(`Unknown elected relation table: ${relationTable}`)
+  const { retained } = entry
+  const column = getEntityRelationIntegrityTargetColumn(getElectedRelationMetadata(relationTable))
   const unique = [
     ...new Map(
       targets.map(target => [`${target.subjectId}:${target.entityRelationId}`, target]),
@@ -131,7 +154,7 @@ async function recordRelationTableImpacts(
     `/* findDeletedRelationImpacts */
      SELECT impact.id FROM user_deletion_relation_impacts impact
      JOIN UNNEST($2::uuid[], $3::uuid[]) AS target(subject_id, relation_id)
-       ON impact.subject_id = target.subject_id AND impact.${column} = target.relation_id
+       ON impact.subject_id = target.subject_id AND impact.${entry.column} = target.relation_id
      WHERE impact.request_id = $1::uuid ORDER BY impact.id`,
     [requestId, subjects, relations],
   )

@@ -221,7 +221,6 @@
 {"file":"backend/services/copyright-notices/email-correspondence-admission.mts","key":"37605975ae49c693d98fea7c1cddfcd4#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restrictions.mts","key":"37741c2700981c997a0ac23e1102e7ae#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/apple/process-verification.mts","key":"37d77ea343974ce53366b2fbddcd30ce#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/users/record-deleted-relation-impacts.mts","key":"37f7ca47e5aef5bd7b5bea2681a0aec8#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"384f9207c0f18b94e34c2ddaf5b772f3#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"skip-locked"}
 {"file":"backend/services/users/update-username-publication.mts","key":"386244df7b1150a61dbbffa3904961c7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/contribution-gating/publish-finalized-response.mts","key":"3867fb6e08213271105fa0281e4ffa72#1","reason":"executor SQL could not be resolved","count":1}
@@ -298,7 +297,6 @@
 {"file":"backend/services/communities/load-with-viewer.mts","key":"4994bae1b956ccf0c421d0042a925ca0#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/google/process-verification.mts","key":"49df882fe74758afebc744bda355ffd6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/entity-relation/vote-stats.mts","key":"4a3ce4107c61699882f8608225093fa1#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/users/record-deleted-relation-impacts.mts","key":"4a5a55c8f8f3c275eeb573060b31df2f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/report-integrity/detect.mts","key":"4abac99d9146cb8167be56a7775afea3#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls-hostnames/social.mts","key":"4abd527581d4227eb008f5c1eabad0d6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-post-moderation-ledger-page.mts","key":"4ac193a460cb1a3a8d59607ec0662020#1","reason":"executor SQL could not be resolved","count":1}
