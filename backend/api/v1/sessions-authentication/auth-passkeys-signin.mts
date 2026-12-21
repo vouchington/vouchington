@@ -1,4 +1,4 @@
-import { advertiseDbscRegistration } from './dbsc-registration-helpers.mts'
+import { completeSignIn } from './complete-sign-in.mts'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
@@ -66,7 +66,7 @@ app.route('/api/v1/auth/passkeys/authentication/verify').post(async (ctx: Contex
     deviceContext: getDeviceContext(ctx),
     fetchUser: (userId, query) => getPrivateUserByAny(userId, { query }),
   })
-  await advertiseDbscRegistration(ctx, login.deviceToken)
+  await completeSignIn(ctx, login, sessionData)
 
   /* v8 ignore start — success path requires a real WebAuthn ceremony (covered by Playwright) */
   setAuthenticationCookies(ctx, {

@@ -22,6 +22,7 @@ export type LoginAttempt = {
   userId: string
   deviceId: string
   sessionId: string
+  mergeAnonymousHistory?: boolean
   deviceClass?: DeviceClass
   authOrigin?: 'web' | 'native'
 }

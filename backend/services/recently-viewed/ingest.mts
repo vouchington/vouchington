@@ -20,6 +20,7 @@ export async function ingestEvents(
   sessionId: string,
   userId: string | null,
   events: readonly AnalyticsEvent[],
+  requestStartedAt: number,
 ): Promise<void> {
   const viewer = { sessionId, userId: userId ?? undefined }
   const views = new Map<PageView['page_kind'], string[]>()
@@ -47,6 +48,8 @@ export async function ingestEvents(
 
   // Emit every observation before the independent Valkey write, one script per page kind.
   await Promise.all(
-    Array.from(views, ([kind, ids]) => addRecentlyViewed(sessionId, userId, kind, ids)),
+    Array.from(views, ([kind, ids]) =>
+      addRecentlyViewed(sessionId, userId, kind, ids, requestStartedAt),
+    ),
   )
 }

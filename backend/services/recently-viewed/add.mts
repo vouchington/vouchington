@@ -8,6 +8,7 @@ export const addRecentlyViewed = async (
   userId: string | null,
   entityType: RecentlyViewedEntityType,
   entityId: string | readonly string[],
+  requestStartedAt?: number,
 ) => {
   assert(isUUID(sessionId), 400, 'Invalid session ID')
   assert(!userId || isUUID(userId), 400, 'Invalid user ID')
@@ -18,5 +19,6 @@ export const addRecentlyViewed = async (
     'Invalid entity UUID',
   )
   const viewed = entityType === 'user' ? ids.filter(id => id !== userId) : ids
-  if (viewed.length) await upsertRecentlyViewed(entityType, viewed, sessionId, userId)
+  if (viewed.length)
+    await upsertRecentlyViewed(entityType, viewed, sessionId, userId, requestStartedAt)
 }

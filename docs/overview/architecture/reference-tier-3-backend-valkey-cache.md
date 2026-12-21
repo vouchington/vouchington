@@ -93,3 +93,17 @@ public projection change has committed and before the intent outcome commits, so
 is the eviction receipt and a failure leaves the intent owed. User deletion runs the same
 surfaces from its durable legal-removal work row, which recovery retries until it succeeds.
 Retired snapshots expire naturally without a key scan.
+
+#### Recently viewed
+
+The viewed collections under `/api/v1/users/me/` use the verified anonymous session or
+the signed-in account. Clients cannot select another session. The Worker bypasses shared
+caching and the API sends private, no-store responses. Counts come directly from the
+owner's sorted sets and stay exact. Global Privacy Control blocks these reads, page-view
+updates and the transfer at sign-in.
+
+Successful sign-in consumes the anonymous sets once. Valkey keeps the latest score per
+entity and the newest 1,000 entries per kind for 30 days. The first transfer claims the
+session so an in-flight anonymous write cannot repopulate it for another account.
+If Valkey remains unavailable, the API reports the failure and preserves the completed
+sign-in. There is no durable copy of the history outside Valkey for request serving.

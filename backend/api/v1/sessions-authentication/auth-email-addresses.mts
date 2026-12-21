@@ -1,4 +1,5 @@
-import { advertiseDbscRegistration } from './dbsc-registration-helpers.mts'
+import { hasGlobalPrivacyControlHeaders } from '@modules/utils'
+import { completeSignIn } from './complete-sign-in.mts'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import app from '../../app.mts'
 import {
@@ -130,6 +131,7 @@ async function loginWithEmailToken(ctx: Context, routeKey: string, native: boole
     ip: ctx.ip,
     deviceId: sessionData.did,
     sessionId: sessionData.sid,
+    mergeAnonymousHistory: !sessionData.uid && !hasGlobalPrivacyControlHeaders(ctx.req.headers),
     deviceClass,
     deviceContext: getDeviceContext(ctx),
     authOrigin: native ? 'native' : 'web',
@@ -145,7 +147,7 @@ async function loginWithEmailToken(ctx: Context, routeKey: string, native: boole
     st: result.sessionToken.token,
     deviceClass: result.deviceToken.payload.dc,
   })
-  await advertiseDbscRegistration(ctx, result.deviceToken)
+  await completeSignIn(ctx, result, sessionData)
 
   ctx.json({
     user: result.user,

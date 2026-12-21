@@ -13,6 +13,7 @@ import { ANALYTICS_BATCH_LIMIT, type AnalyticsEvent } from '@ts-shared/utils/ana
 const operation = 'POST:/api/v1/events'
 
 app.route('/api/v1/events').post(async (ctx: Context) => {
+  const requestStartedAt = performance.timeOrigin + performance.now()
   ctx.assert(ctx.request.is('json'), 415, 'Invalid Content-Type')
   const body = await parseJsonBody<{ events?: unknown }>(ctx, '64kb')
   const { events } = body
@@ -70,7 +71,7 @@ app.route('/api/v1/events').post(async (ctx: Context) => {
   )
   if (valid.length) {
     try {
-      await ingestEvents(sid, uid ?? null, valid)
+      await ingestEvents(sid, uid ?? null, valid, requestStartedAt)
     } catch (err) {
       onError(err instanceof Error ? err : new Error(String(err)))
     }

@@ -1,4 +1,4 @@
-import { advertiseDbscRegistration } from './dbsc-registration-helpers.mts'
+import { completeSignIn } from './complete-sign-in.mts'
 import app from '../../app.mts'
 import {
   getOptionalProtocolAuthAndRateLimit,
@@ -107,7 +107,7 @@ app.route('/api/v1/auth/oauth/authorizations/:flowId/complete').post(async (ctx:
     st: result.sessionToken.token,
     deviceClass: result.deviceToken.payload.dc,
   })
-  await advertiseDbscRegistration(ctx, result.deviceToken)
+  await completeSignIn(ctx, result, sessionData)
   ctx.json(
     apiResponse('POST:/api/v1/auth/oauth/authorizations/:flowId/complete#authenticated', {
       user: {

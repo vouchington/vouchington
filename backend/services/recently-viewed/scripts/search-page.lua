@@ -1,5 +1,5 @@
 -- Return one stable reverse-score page from a single recently-viewed ZSET.
--- KEYS[1] = user recently-viewed key
+-- KEYS[1] = user or session recently-viewed key
 -- ARGV[1] = maximum rows to return
 -- ARGV[2] = maximum stored rows to inspect
 -- ARGV[3] = optional cursor score

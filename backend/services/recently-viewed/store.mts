@@ -1,11 +1,12 @@
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
 import { loadScript, registerScript } from '@data-stores/valkey/scripts'
-import type { RecentlyViewedEntityType } from './types.mts'
+import { recentlyViewedEntityTypes, type RecentlyViewedEntityType } from './types.mts'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 
 const NAMESPACE = 'recently-viewed'
 const TTL_SECONDS = 60 * 60 * 24 * 30 // 30 days
 export const RECENTLY_VIEWED_ZSET_LIMIT = 1000
+const mergeRecentlyViewedScript = registerScript(loadScript('merge.lua', import.meta.url))
 const upsertRecentlyViewedScript = registerScript(loadScript('upsert.lua', import.meta.url))
 const searchRecentlyViewedScript = registerScript(loadScript('search.lua', import.meta.url))
 const searchRecentlyViewedPageScript = registerScript(
@@ -22,6 +23,33 @@ function getUserKey(entityType: RecentlyViewedEntityType, userId: string): strin
   return `${NAMESPACE}:user:${entityType}:${userId}`
 }
 
+export type RecentlyViewedOwner = string | { sessionId: string }
+
+function getOwnerKey(entityType: RecentlyViewedEntityType, owner: RecentlyViewedOwner): string {
+  return typeof owner === 'string'
+    ? getUserKey(entityType, owner)
+    : getSessionKey(entityType, owner.sessionId)
+}
+
+function getTransferKey(sessionId: string): string {
+  return `${NAMESPACE}:transfer:${sessionId}`
+}
+
+export async function mergeRecentlyViewed(
+  userId: string,
+  sessionId: string,
+  cutoff = performance.timeOrigin + performance.now(),
+): Promise<void> {
+  const keys = recentlyViewedEntityTypes.flatMap(type => [
+    getSessionKey(type, sessionId),
+    getUserKey(type, userId),
+  ])
+  await cacheValkeyClient.invokeScript(mergeRecentlyViewedScript, {
+    keys: [getTransferKey(sessionId), ...keys],
+    args: [String(TTL_SECONDS), String(RECENTLY_VIEWED_ZSET_LIMIT), userId, String(cutoff)],
+  })
+}
+
 /**
  * Add an entity to the recently-viewed ZSET for the given session (and optionally user).
  * Score is the current epoch milliseconds so higher score = more recent.
@@ -32,6 +60,7 @@ export async function upsertRecentlyViewed(
   entityId: string | readonly string[],
   sessionId: string | null,
   userId: string | null,
+  requestStartedAt = performance.timeOrigin + performance.now(),
 ): Promise<void> {
   const keys: string[] = []
 
@@ -47,9 +76,16 @@ export async function upsertRecentlyViewed(
 
   const ids = typeof entityId === 'string' ? [entityId] : entityId
   if (!ids.length) return
+  if (sessionId && !userId) keys.push(getTransferKey(sessionId))
   await cacheValkeyClient.invokeScript(upsertRecentlyViewedScript, {
     keys,
-    args: [String(TTL_SECONDS), String(RECENTLY_VIEWED_ZSET_LIMIT), ...ids],
+    args: [
+      String(TTL_SECONDS),
+      String(RECENTLY_VIEWED_ZSET_LIMIT),
+      sessionId && !userId ? String(requestStartedAt) : '',
+      getUserKey(entityType, ''),
+      ...ids,
+    ],
   })
 }
 
@@ -87,12 +123,12 @@ export async function searchRecentlyViewed(
 
 export async function searchRecentlyViewedPage(
   entityType: RecentlyViewedEntityType,
-  userId: string,
+  owner: RecentlyViewedOwner,
   limit: number,
   after?: RecentlyViewedPageRow,
 ): Promise<RecentlyViewedPageRow[]> {
   const results = await cacheValkeyClient.invokeScript(searchRecentlyViewedPageScript, {
-    keys: [getUserKey(entityType, userId)],
+    keys: [getOwnerKey(entityType, owner)],
     args: [
       String(Math.min(limit, RECENTLY_VIEWED_ZSET_LIMIT)),
       String(RECENTLY_VIEWED_ZSET_LIMIT),
@@ -110,14 +146,13 @@ export async function searchRecentlyViewedPage(
 }
 
 /**
- * Return the exact count of distinct entities a user has viewed.
+ * Return the exact count of distinct entities the viewer has viewed.
  * Uses ZCARD rather than fetching all IDs so the result is accurate
  * even when the set has been trimmed to RECENTLY_VIEWED_ZSET_LIMIT.
  */
 export async function countRecentlyViewed(
   entityType: RecentlyViewedEntityType,
-  userId: string,
+  owner: RecentlyViewedOwner,
 ): Promise<number> {
-  const userKey = getUserKey(entityType, userId)
-  return cacheValkeyClient.zcard(userKey)
+  return cacheValkeyClient.zcard(getOwnerKey(entityType, owner))
 }
