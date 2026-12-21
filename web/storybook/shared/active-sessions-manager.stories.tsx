@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { ActiveSessionRow } from '@/components/my/active-session-row'
 import { ActiveSessionsManager } from '@/components/my/active-sessions-manager'
 import type { AuthSession } from '@/types/my'

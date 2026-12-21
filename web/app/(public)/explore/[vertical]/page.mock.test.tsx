@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
-import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { describe, expect, it, vi } from 'vitest'
 import ExperiencesPage from '../../../(posts)/experiences/page'
 import ExperienceLandingPage, { generateMetadata } from './page'

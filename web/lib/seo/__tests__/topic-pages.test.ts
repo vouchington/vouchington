@@ -1,4 +1,4 @@
-import { defaultTranslator as t } from '@ts-shared/ui-messages/default-translator'
+import { defaultTranslator as t } from '@/test-helpers/i18n/default-translator'
 import { describe, expect, it } from 'vitest'
 import {
   computeRatingStats,

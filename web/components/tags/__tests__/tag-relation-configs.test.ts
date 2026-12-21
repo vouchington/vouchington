@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import {
   getTopicTagTabsForTopicType,
   isTopicTagSegment,

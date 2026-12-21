@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import '@/test-helpers/lib/routes/post-route-seo.mock-support'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import type { MessageKey } from '@ts-shared/ui-messages'
 
 const {
