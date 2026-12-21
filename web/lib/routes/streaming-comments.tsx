@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/nextjs'
 import type { ComponentProps, ReactNode } from 'react'
 import { getPostDescendants } from '@/lib/api/server'
-import { PostComments } from './post-comments'
+import { PostComments } from '@/components/posts/post-comments'
 type CommentsProps = Omit<ComponentProps<typeof PostComments>, 'data'>
 
 export async function StreamingComments({

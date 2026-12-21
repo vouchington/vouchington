@@ -56,6 +56,7 @@ vi.mock(import('@/lib/links/entity-href'), () => ({
 vi.mock(import('@/lib/permissions/can-see-downvotes'), () => ({
   canCurrentUserSeeDownvotes: vi.fn<VitestLooseMock>(() => true),
 }))
+vi.mock(import('@/components/posts/post-comments'), () => ({ PostComments: () => <div /> }))
 vi.mock(import('@/components/comments/comment-permalink'), () => ({
   CommentPermalink: () => <div data-testid='comment-permalink' />,
 }))
@@ -130,11 +131,23 @@ describe('createCommentPermalinkPage', () => {
     ).rejects.toThrow('notFound')
   })
 
-  it('renders CommentPermalink when ancestors exist with matching post type', async () => {
+  it('rejects a missing linked comment before fetching replies', async () => {
     vi.mocked(getPostAncestors).mockResolvedValue({
       ...emptyDescendants,
       results: [{ id: 'post-1' }],
       posts: { 'post-1': basePost },
+    } as never)
+    await expect(
+      CommentPage({ params: Promise.resolve({ id: 'post-1', commentId: 'missing' }) }),
+    ).rejects.toThrow('notFound')
+    expect(getPostDescendants).not.toHaveBeenCalled()
+  })
+
+  it('renders CommentPermalink when ancestors exist with matching post type', async () => {
+    vi.mocked(getPostAncestors).mockResolvedValue({
+      ...emptyDescendants,
+      results: [{ id: 'post-1' }],
+      posts: { 'post-1': basePost, 'c-1': { ...basePost, id: 'c-1', post_type: 'comment' } },
     } as never)
     const result = await CommentPage({
       params: Promise.resolve({ id: 'post-1', commentId: 'c-1' }),

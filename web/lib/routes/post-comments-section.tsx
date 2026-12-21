@@ -1,4 +1,4 @@
-import { StreamingComments } from '@/components/posts/streaming-comments'
+import { StreamingComments } from './streaming-comments'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
 import type { User } from '@/types/user'
 import type { Post } from '@/types/posts'

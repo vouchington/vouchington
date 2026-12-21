@@ -44,11 +44,8 @@ export function CommentPermalink({
   hideDownCount,
   t,
 }: CommentPermalinkProps) {
-  const targetPost = ancestors.posts?.[targetCommentId] ?? descendants?.posts?.[targetCommentId]
-  const targetHtml =
-    ancestors.markdown_to_html?.[targetCommentId] ??
-    descendants?.markdown_to_html?.[targetCommentId] ??
-    ''
+  const targetPost = ancestors.posts?.[targetCommentId]
+  const targetHtml = ancestors.markdown_to_html?.[targetCommentId] ?? ''
   const rootPostPathId = rootPost.slug || rootPost.id
   const rootPostTitleText = rootPost.title || rootPost.markdown.slice(0, 80)
   const hasAuthoredTitle = Boolean(rootPostTitleText.trim())
