@@ -1223,8 +1223,9 @@ Web supports sampling, labelling and applying a suggestion. Swift and .NET claim
 
 ## Podcast playback position
 
-Web sends the required `observed_at_ms` (Unix milliseconds when playback was sampled) on
-`PUT /api/v1/podcast-episodes/:id/playback-position`. The server caps future timestamps at
-the current server time so fast clocks can still save. Older or equal observations after
-capping return 204 without changing progress or completion.
-Swift (`pending: true`) and .NET (`pending: true`) still need to send this field.
+Web sends a required `playback_session_id` (a random UUID held in memory for one player
+mount) and `sequence` (a non-negative integer incremented before queueing each report)
+on `PUT /api/v1/podcast-episodes/:id/playback-position`. Within the last saved session,
+older and equal sequences return 204 without changing progress or completion. Saves from
+different players apply in arrival order. Swift (`pending: true`) and .NET (`pending: true`)
+still need to send both fields.

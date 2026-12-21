@@ -28,7 +28,12 @@ describe('podcast-playback client api helpers', () => {
 
   describe('reportPlaybackPosition', () => {
     it('sends the encoded episode position as a keepalive PUT', async () => {
-      const body = { observed_at_ms: Date.now(), position_seconds: 42.5, completed: true }
+      const body = {
+        playback_session_id: crypto.randomUUID(),
+        sequence: 1,
+        position_seconds: 42.5,
+        completed: true,
+      }
       await reportPlaybackPosition('uuid/with/slashes', body)
       expect(mockFetch).toHaveBeenCalledWith(
         '/api/v1/podcast-episodes/uuid%2Fwith%2Fslashes/playback-position',
@@ -44,7 +49,11 @@ describe('podcast-playback client api helpers', () => {
     it('rejects unsuccessful writes', async () => {
       mockFetch.mockResolvedValueOnce(new Response(null, { status: 500 }))
       await expect(
-        reportPlaybackPosition('ep', { observed_at_ms: Date.now(), position_seconds: 1 }),
+        reportPlaybackPosition('ep', {
+          playback_session_id: crypto.randomUUID(),
+          sequence: 1,
+          position_seconds: 1,
+        }),
       ).rejects.toThrow('500')
     })
   })

@@ -9,6 +9,7 @@ import type { PrivateUser } from '@services/users/types'
 import { upsertPlaybackPosition, getPlaybackPosition } from './playback-positions.mts'
 
 describe('podcast-playback-positions', () => {
+  const playbackSessionId = crypto.randomUUID()
   let user: PrivateUser
   let otherUser: PrivateUser
   let rssFeedId: string
@@ -38,7 +39,8 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
-        observedAtMs: 1000,
+        playbackSessionId,
+        sequence: 0,
         positionSeconds: 42.5,
         completed: false,
       })
@@ -53,12 +55,14 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
-        observedAtMs: 1001,
+        playbackSessionId,
+        sequence: 1,
         positionSeconds: 10,
         completed: false,
       })
       await upsertPlaybackPosition(user.id, episodeId, {
-        observedAtMs: 1002,
+        playbackSessionId,
+        sequence: 2,
         positionSeconds: 120,
         completed: false,
       })
@@ -72,7 +76,8 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
-        observedAtMs: 1003,
+        playbackSessionId,
+        sequence: 3,
         positionSeconds: 3600,
         completed: true,
       })
@@ -86,7 +91,8 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
-        observedAtMs: 1004,
+        playbackSessionId,
+        sequence: 4,
         positionSeconds: 3600,
         completed: true,
       })
@@ -94,7 +100,8 @@ describe('podcast-playback-positions', () => {
       const completedAt = afterComplete!.completed_at
 
       await upsertPlaybackPosition(user.id, episodeId, {
-        observedAtMs: 1005,
+        playbackSessionId,
+        sequence: 5,
         positionSeconds: 5,
         completed: false,
       })
@@ -109,12 +116,14 @@ describe('podcast-playback-positions', () => {
       const { id: episodeId } = await createTestRssFeedItemWithUrl(rssFeedId)
 
       await upsertPlaybackPosition(user.id, episodeId, {
-        observedAtMs: 1006,
+        playbackSessionId,
+        sequence: 6,
         positionSeconds: 100,
         completed: false,
       })
       await upsertPlaybackPosition(otherUser.id, episodeId, {
-        observedAtMs: 1007,
+        playbackSessionId,
+        sequence: 7,
         positionSeconds: 200,
         completed: false,
       })
