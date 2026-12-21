@@ -1,8 +1,6 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
-
-export const FRIEND_SYNC_PROVIDERS = ['facebook', 'x', 'github'] as const
-export type FriendSyncProvider = (typeof FRIEND_SYNC_PROVIDERS)[number]
+import type { FriendSyncProvider } from '@voucha/config/friend-sync'
 
 /** Each provider's dispatch job has its own page size and row cap. */
 export const friendsDispatchConfig = new DynamicConfig({
