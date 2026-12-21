@@ -1,4 +1,4 @@
-import { navigateTo } from '../hydration.mts'
+import { navigateAndCheckServerRequests } from './navigate.mts'
 import { test } from '../test.mts'
 import {
   expect,
@@ -57,7 +57,7 @@ async function assertSingleRoute(
   buffers.loadApiRequests.arm()
 
   await page.setViewportSize(DESKTOP_VIEWPORT)
-  await navigateTo(page, route.path)
+  await navigateAndCheckServerRequests(page, persona, route.path)
 
   await expect(
     page.locator('main'),

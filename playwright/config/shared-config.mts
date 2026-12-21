@@ -26,6 +26,7 @@ import { playwrightWebPublicEnv } from './web-public-env.mts'
 
 const __dirname = fileURLToPath(new URL('../..', import.meta.url))
 
+const serverRecorder = new URL('../helpers/route-sweep/preload.mts', import.meta.url)
 const WEB_PORT = process.env.NEXT_PORT || process.env.WEB_PORT || '3000'
 const BACKEND_PORT = process.env.PORT || '2900'
 const WORKER_PORT = process.env.WORKER_PORT || '8787'
@@ -139,7 +140,7 @@ export function createVouchaPlaywrightConfig({
       {
         command: loggedShellCommand({
           name: 'web',
-          command: 'node server.js',
+          command: `node --import ${serverRecorder.href} server.js`,
           logDir: webServerLogDir,
         }),
         name: 'web',
