@@ -61,6 +61,12 @@ describe('CommunityHeader', () => {
     mockJoinButton.mockReset()
   })
 
+  it('wraps an unbroken name at the length limit', () => {
+    const name = 'a'.repeat(100)
+    render(<CommunityHeader community={{ ...community, name }} />)
+    expect(screen.getByRole('heading', { name, level: 1 })).toHaveClass('wrap-anywhere')
+  })
+
   it('renders the canonical proxy bookmark control without viewer props', () => {
     communityProxyBookmarkButton.mockImplementation((props: { kind: string }) => (
       <button type='button'>{props.kind}</button>

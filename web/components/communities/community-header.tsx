@@ -83,7 +83,7 @@ export function CommunityHeader({
           <div>
             <div className='flex flex-wrap items-center gap-2'>
               <h1
-                className='text-2xl font-bold'
+                className='text-2xl font-bold wrap-anywhere'
                 data-pw='community-header-name'
               >
                 <Link

@@ -102,6 +102,12 @@ function makeTopic(overrides: Partial<Topic> = {}): Topic {
 }
 
 describe('TopicDetailHeader', () => {
+  it('wraps an unbroken name at the length limit', () => {
+    const name = 'a'.repeat(255)
+    render(<TopicDetailHeader topic={makeTopic({ topic_type: 'card', name })} />)
+    expect(screen.getByRole('heading', { name, level: 1 })).toHaveClass('wrap-anywhere')
+  })
+
   it('renders the type badge AFTER the h1 in DOM order for a source topic', async () => {
     captureFollowButtonProps.mockClear()
     const { container } = render(

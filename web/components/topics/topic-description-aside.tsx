@@ -27,7 +27,7 @@ export function TopicDescriptionAside({
   if (!html && !contentUpdate) return null
   return (
     <Card className='p-4 space-y-2'>
-      <h3 className='text-sm font-semibold'>
+      <h3 className='text-sm font-semibold wrap-anywhere'>
         {t('extracted.topics.topicDescriptionAside.aboutTopicname_568ddb3c', { topicName })}
       </h3>
       {html && (

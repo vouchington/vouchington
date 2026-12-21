@@ -23,7 +23,14 @@ export function PostDetailMetadata({
   bylineLabel: string
   separatorLabel: string
 }) {
-  const byline = <span data-pw='post-detail-byline'>{bylineLabel}</span>
+  const byline = (
+    <span
+      className='wrap-anywhere'
+      data-pw='post-detail-byline'
+    >
+      {bylineLabel}
+    </span>
+  )
   return (
     <div className='flex items-center gap-2 text-sm text-muted-foreground'>
       {author ? (
