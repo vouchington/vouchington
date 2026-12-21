@@ -5,6 +5,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import CuratedAsidesPage from '../curated-asides-client'
 
 import {
@@ -98,6 +101,21 @@ describe('CuratedAsidesPage tab and drag behavior', () => {
     await waitFor(() => {
       expect(mockList).toHaveBeenCalledWith('community')
     })
+  })
+
+  it('does not reload the list when translations change on the same tab', async () => {
+    mergeMessages('es', esMessages)
+    const page = (locale: string) => (
+      <UiLocaleProvider uiLocale={locale}>
+        <CuratedAsidesPage activeAsideType='topic' />
+      </UiLocaleProvider>
+    )
+    const { rerender } = render(page('en'))
+    await screen.findByText('Premium Travel Cards')
+
+    rerender(page('es'))
+
+    expect(mockList).toHaveBeenCalledTimes(1)
   })
 
   it('loads a tab once when the active URL tab changes', async () => {

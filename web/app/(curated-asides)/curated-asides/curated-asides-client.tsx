@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -49,6 +49,16 @@ export default function CuratedAsidesPage({ activeAsideType }: CuratedAsidesPage
   const [reordering, setReordering] = useState<TabLoading>({})
   const reorderingTabs = useRef(new Set<CuratedAsideType>())
 
+  // Loading more translations must not refetch stale rows over an optimistic reorder.
+  const reportLoadError = useEffectEvent((err: unknown) => {
+    onError(err, {
+      fallback: t(
+        'extracted.curatedAsides.curatedAsidesClient.failedToLoadActiveasidetypeCuratedAsides_72554671',
+        { activeAsideType },
+      ),
+    })
+  })
+
   useEffect(() => {
     let cancelled = false
     adminListCuratedAsides(activeAsideType)
@@ -58,12 +68,7 @@ export default function CuratedAsidesPage({ activeAsideType }: CuratedAsidesPage
       })
       .catch((err: unknown) => {
         if (cancelled) return
-        onError(err, {
-          fallback: t(
-            'extracted.curatedAsides.curatedAsidesClient.failedToLoadActiveasidetypeCuratedAsides_72554671',
-            { activeAsideType },
-          ),
-        })
+        reportLoadError(err)
       })
       .finally(() => {
         if (cancelled) return
@@ -73,7 +78,7 @@ export default function CuratedAsidesPage({ activeAsideType }: CuratedAsidesPage
     return () => {
       cancelled = true
     }
-  }, [activeAsideType, t])
+  }, [activeAsideType])
 
   function handleAdd(tabValue: CuratedAsideType) {
     return (item: CuratedAsideItem) => {
@@ -104,20 +109,13 @@ export default function CuratedAsidesPage({ activeAsideType }: CuratedAsidesPage
   async function handleReorder(tabValue: CuratedAsideType, fromIndex: number, toIndex: number) {
     if (reorderingTabs.current.has(tabValue)) return
     const current = items[tabValue] ?? []
-    if (
-      fromIndex < 0 ||
-      fromIndex >= current.length ||
-      toIndex < 0 ||
-      toIndex >= current.length ||
-      fromIndex === toIndex
-    ) {
-      return
-    }
+    const moved = current[fromIndex]
+    if (!moved || !current[toIndex] || fromIndex === toIndex) return
     reorderingTabs.current.add(tabValue)
     setReordering(prev => ({ ...prev, [tabValue]: true }))
     const reordered = [...current]
-    const [moved] = reordered.splice(fromIndex, 1)
-    reordered.splice(toIndex, 0, moved!)
+    reordered.splice(fromIndex, 1)
+    reordered.splice(toIndex, 0, moved)
     const updated = reordered.map((item, i) => ({ ...item, position: i }))
     setItems(prev => ({ ...prev, [tabValue]: updated }))
     try {
