@@ -28,8 +28,10 @@ in each package.
 ### pnpm install retries
 
 The setup deadline covers Node.js and pnpm downloads and installation. Output, network
-bytes or disk writes reset the 15-second idle timer. A progressing install can use the
-remaining deadline, leaving too little time for a retry.
+bytes or disk writes reset the idle timer (15 seconds by default). Static type checks,
+Oxlint, Storybook and the backend test jobs with two-minute setup steps allow 90 seconds
+for setup. This leaves 30 seconds for the action to exit before the step times out.
+A progressing install can use the remaining deadline, leaving too little time for a retry.
 
 After a stall or transient network error, setup-node-pnpm v7 requires room for a typical
 20-second install. With a 45-second deadline, an initially silent install leaves room for

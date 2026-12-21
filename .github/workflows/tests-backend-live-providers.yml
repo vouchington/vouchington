@@ -115,7 +115,7 @@ jobs:
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 2
         with:
-          deadline-seconds: '60'
+          deadline-seconds: '90'
       - name: Set service ports
         timeout-minutes: 1
         run: |
@@ -239,7 +239,7 @@ jobs:
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 2
         with:
-          deadline-seconds: '60'
+          deadline-seconds: '90'
       - name: Set service ports
         timeout-minutes: 1
         run: |

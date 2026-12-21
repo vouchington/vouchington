@@ -47,7 +47,7 @@ jobs:
         timeout-minutes: 2
         with:
           install-filters: '{./backend/**}...'
-          deadline-seconds: '60'
+          deadline-seconds: '90'
       - uses: ./.github/actions/cache-fake-gcs-server
         timeout-minutes: 4
       - name: Run backend module tests

@@ -24,7 +24,7 @@ jobs:
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
-          deadline-seconds: '60'
+          deadline-seconds: '90'
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
@@ -98,7 +98,7 @@ jobs:
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
-          deadline-seconds: '60'
+          deadline-seconds: '90'
           install-attempt-timeout-seconds: '23'
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.

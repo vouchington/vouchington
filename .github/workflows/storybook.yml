@@ -135,7 +135,7 @@ jobs:
         timeout-minutes: 2
         with:
           install-filters: 'web...'
-          deadline-seconds: '60'
+          deadline-seconds: '90'
       - name: Run Storybook snapshots
         shell: bash
         if: inputs.node_test_selection != '[]'
@@ -222,7 +222,7 @@ jobs:
         timeout-minutes: 2
         with:
           install-filters: 'web...'
-          deadline-seconds: '60'
+          deadline-seconds: '90'
       - name: Install Playwright Chromium
         if: inputs.browser_test_selection != '[]'
         uses: ./.github/actions/setup-chromium
