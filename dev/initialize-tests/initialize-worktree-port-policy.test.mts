@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
-import { makeInitializeTempDir } from '../test-helpers/initialize.mts'
+import { stubBusyPorts, makeInitializeTempDir } from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
 const initializePath = fileURLToPath(new URL('../initialize', import.meta.url))
@@ -23,6 +23,7 @@ async function run(script: string, env = '') {
 }
 
 const setup = `
+${stubBusyPorts()}
 WORKTREE_DIR=$(worktree_dir_from_path "$PWD")
 SANITIZED_DIR=$(sanitize_worktree_dir "$WORKTREE_DIR")
 DB_NAME="voucha"

@@ -4,12 +4,12 @@ import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
-import { makeWorktreeDir, initializeBashArgs } from '../test-helpers/initialize.mts'
+import { stubBusyPorts, makeWorktreeDir, initializeBashArgs } from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
 
 async function runHelper({ cwd, script, home }: { cwd: string; script: string; home?: string }) {
-  const result = await execFileAsync('bash', initializeBashArgs(script), {
+  const result = await execFileAsync('bash', initializeBashArgs(`${stubBusyPorts()}${script}`), {
     cwd,
     env: {
       ...process.env,
