@@ -265,8 +265,13 @@
         }
       # Chunk loop of RSS_FEED_ITEM_SQL_BATCH_SIZE items (upsert.mts:120), one statement per chunk.
       - { file: backend/services/rss-feed-items/upsert.mts, callee: 'upsertRssFeedItemContent' }
-      # Chunk loop of RSS_FEED_CATEGORY_SQL_BATCH_SIZE categories (categories.mts:38), one statement per chunk.
-      - { file: backend/services/rss-feeds/categories.mts, callee: 'upsertRssFeedCategoriesChunk' }
+      # Process normalized categories in batches capped by category_sql_batch_size.
+      # Run batches sequentially to avoid competing for locks on the same feed.
+      - {
+          file: backend/services/rss-feeds/categories.mts,
+          callee: 'upsertRssFeedCategoriesChunk',
+          line: 41,
+        }
       # Best-effort lease per refund operation recorded for this one event; the operation ids derive from the same single refund page as recordMembershipRefundEvent (event-charge-handlers.mts:79).
       - {
           file: backend/services/stripe/event-charge-handlers.mts,
