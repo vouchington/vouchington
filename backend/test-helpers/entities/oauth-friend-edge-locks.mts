@@ -1,38 +1,5 @@
 import { beginTransaction, read, type OwnedTransaction } from '@data-stores/psql'
-
-type FriendProvider = 'facebook' | 'github' | 'x'
-
-function accountShareLockStatement(provider: FriendProvider): string {
-  switch (provider) {
-    case 'facebook':
-      return `/* holdTestOAuthAccountRow */ SELECT id FROM facebook_accounts
-       WHERE id = $1::uuid FOR SHARE`
-    case 'github':
-      return `/* holdTestOAuthAccountRow */ SELECT id FROM github_accounts
-       WHERE id = $1::uuid FOR SHARE`
-    case 'x':
-      return `/* holdTestOAuthAccountRow */ SELECT id FROM x_accounts
-       WHERE id = $1::uuid FOR SHARE`
-    default:
-      throw new Error('Invalid OAuth provider')
-  }
-}
-
-function accountUpdateLockStatement(provider: FriendProvider): string {
-  switch (provider) {
-    case 'facebook':
-      return `/* holdTestOAuthAccountRow */ SELECT id FROM facebook_accounts
-       WHERE id = $1::uuid FOR UPDATE`
-    case 'github':
-      return `/* holdTestOAuthAccountRow */ SELECT id FROM github_accounts
-       WHERE id = $1::uuid FOR UPDATE`
-    case 'x':
-      return `/* holdTestOAuthAccountRow */ SELECT id FROM x_accounts
-       WHERE id = $1::uuid FOR UPDATE`
-    default:
-      throw new Error('Invalid OAuth provider')
-  }
-}
+import { assertFriendSyncProvider, type FriendSyncProvider } from '@voucha/config/friend-sync'
 
 export async function getTestFriendSyncStartTime(): Promise<string> {
   const { rows } = await read<{ now: string }>(
@@ -43,14 +10,16 @@ export async function getTestFriendSyncStartTime(): Promise<string> {
 }
 
 export async function holdTestOAuthAccountRow(
-  provider: FriendProvider,
+  provider: FriendSyncProvider,
   accountId: string,
   mode: 'SHARE' | 'UPDATE',
 ): Promise<{ query: OwnedTransaction; release: () => Promise<void> }> {
   const query = await beginTransaction()
   try {
+    assertFriendSyncProvider(provider)
     const { rows } = await query(
-      mode === 'SHARE' ? accountShareLockStatement(provider) : accountUpdateLockStatement(provider),
+      `/* holdTestOAuthAccountRow */ SELECT id FROM ${provider}_accounts
+       WHERE id = $1::uuid FOR ${mode === 'SHARE' ? 'SHARE' : 'UPDATE'}`,
       [accountId],
     )
     if (!rows[0]) throw new Error('OAuth account row to lock is missing')
