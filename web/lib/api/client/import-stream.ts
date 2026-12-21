@@ -78,7 +78,8 @@ export async function streamImportProgress(
             (err.status === 404 || err.status === 429 || err.status >= 500))
         if (!transient) throw err
         transientErrors += 1
-        if (transientErrors >= IMPORT_MAX_TRANSIENT_ERRORS) throw err
+        if (transientErrors < IMPORT_MAX_TRANSIENT_ERRORS) return
+        throw err
       }
     },
     accept(progress) {
