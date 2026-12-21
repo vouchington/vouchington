@@ -203,7 +203,7 @@
     overflow-wrap: anywhere;
   }
 
-  .post-body table {
+  .markdown-content table {
     display: block;
     max-width: 100%;
     overflow-x: auto;

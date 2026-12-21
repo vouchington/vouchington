@@ -42,11 +42,12 @@ export function MarkdownContent({
       : undefined
 
   if (contentHtml) {
+    const htmlClassName = className ? `markdown-content ${className}` : 'markdown-content'
     if (features?.code || features?.images || features?.eagerFirstImage || features?.utm) {
       return (
         <MarkdownContentEnhancer
           html={contentHtml}
-          className={className}
+          className={htmlClassName}
           features={features}
           lang={htmlLang}
         />
@@ -56,7 +57,7 @@ export function MarkdownContent({
     const htmlContent = renderHtmlFragment(contentHtml)
     return (
       <div
-        className={className}
+        className={htmlClassName}
         lang={htmlLang}
         dir={getContentLanguageDir(lang)}
       >

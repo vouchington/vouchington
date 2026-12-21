@@ -11,28 +11,7 @@ import {
   ptMessages,
 } from '@ts-shared/test-helpers/locale-catalogs.mts'
 
-vi.mock(
-  import('@/components/shared/markdown-content'),
-  () =>
-    ({
-      MarkdownContent: ({
-        html,
-        features,
-        lang,
-      }: {
-        html: string
-        features?: unknown
-        lang?: string
-      }) => (
-        <div
-          data-testid='markdown-content'
-          data-html={html}
-          data-features={features !== undefined ? JSON.stringify(features) : ''}
-          data-lang={lang ?? ''}
-        />
-      ),
-    }) as unknown as typeof import('@/components/shared/markdown-content'),
-)
+import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 
 vi.mock(
   import('next/link'),
@@ -64,15 +43,16 @@ describe('TopicDescriptionAside', () => {
       <TopicDescriptionAside
         t={t}
         uiLocale='en'
-        html='<p>About content</p>'
-        topicName='Trade'
+        html='<table><tbody><tr><td><a href="https://example.org/">Wide</a></td></tr></tbody></table>'
+        topicName={'a'.repeat(255)}
       />,
     )
 
-    expect(screen.getByText('About Trade')).toBeInTheDocument()
-    const content = screen.getByTestId('markdown-content')
-    expect(content).toHaveAttribute('data-html', '<p>About content</p>')
-    expect(content).toHaveAttribute('data-features', '{"utm":true}')
+    expect(screen.getByRole('heading', { name: `About ${'a'.repeat(255)}` })).toHaveClass(
+      'wrap-anywhere',
+    )
+    expect(screen.getByRole('table').parentElement).toHaveClass('markdown-content')
+    expect(screen.getByRole('link', { name: 'Wide' }).getAttribute('href')).toContain('utm_source=')
   })
 
   it('renders the updated-by line alongside the description', () => {
@@ -87,7 +67,7 @@ describe('TopicDescriptionAside', () => {
     )
 
     expect(screen.getByText('About Trade')).toBeInTheDocument()
-    expect(screen.getByTestId('markdown-content')).toBeInTheDocument()
+    expect(screen.getByText('About content')).toBeInTheDocument()
     expect(screen.getByText(/Updated on May 5, 2026 by/)).toBeInTheDocument()
     const link = screen.getByRole('link', { name: 'jong' })
     expect(link).toHaveAttribute('href', '/user/jong')
@@ -104,7 +84,7 @@ describe('TopicDescriptionAside', () => {
       />,
     )
 
-    expect(screen.getByTestId('markdown-content')).toHaveAttribute('data-lang', 'fr')
+    expect(screen.getByText('A propos').parentElement).toHaveAttribute('lang', 'fr')
   })
 
   it('prefers display_account.name over username for the updater link', () => {
@@ -141,7 +121,7 @@ describe('TopicDescriptionAside', () => {
     )
 
     expect(screen.getByText('About Trade')).toBeInTheDocument()
-    expect(screen.queryByTestId('markdown-content')).not.toBeInTheDocument()
+    expect(document.querySelector('.markdown-content')).not.toBeInTheDocument()
     expect(screen.getByText(/Updated on May 5, 2026 by/)).toBeInTheDocument()
   })
 

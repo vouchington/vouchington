@@ -5,6 +5,16 @@ import { MARKDOWN_CONTENT_FEATURES_UTM } from '@/components/shared/markdown-cont
 import { UserBioCopy } from '../user-bio-copy'
 
 describe('UserBioCopy', () => {
+  it('applies the shared Markdown table styles', () => {
+    const { getByRole } = render(
+      <UserBioCopy
+        html='<table><tbody><tr><td>Wide</td></tr></tbody></table>'
+        detectedLanguage='en'
+      />,
+    )
+    expect(getByRole('table').parentElement).toHaveClass('markdown-content')
+  })
+
   it('sets lang and dir from the detected bio language', () => {
     const { container } = render(
       <UserBioCopy

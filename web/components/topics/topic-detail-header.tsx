@@ -81,7 +81,7 @@ export function TopicDetailHeader({
           </div>
         )}
         <div>
-          <h1 className='text-xl font-bold sm:text-2xl md:text-3xl'>
+          <h1 className='text-xl font-bold wrap-anywhere sm:text-2xl md:text-3xl'>
             <Link
               href={topicHref(topic)}
               prefetch={false}

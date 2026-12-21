@@ -193,6 +193,7 @@ describe('PostDetail byline and layout', () => {
   })
 
   it('renders byline author name as a link to user profile', () => {
+    const username = 'a'.repeat(50)
     const post: Post = {
       ...basePost,
       title: 'Linked author',
@@ -201,7 +202,7 @@ describe('PostDetail byline and layout', () => {
         account_type: null,
         __entity_type: 'user' as const,
         id: 'user-abc',
-        username: 'story-teller',
+        username,
         profile_image_id: null,
       },
     }
@@ -211,9 +212,10 @@ describe('PostDetail byline and layout', () => {
         html=''
       />,
     )
-    const link = screen.getByRole('link', { name: /Posted by story-teller/i })
+    const link = screen.getByRole('link', { name: new RegExp(`Posted by ${username}`, 'i') })
     expect(link).toBeInTheDocument()
-    expect((link as HTMLAnchorElement).href).toContain('/user/story-teller')
+    expect(link).toHaveAttribute('href', `/user/${username}`)
+    expect(screen.getByText(`Posted by ${username}`)).toHaveClass('wrap-anywhere')
   })
 
   it('renders anonymous byline as plain text without a link', () => {
