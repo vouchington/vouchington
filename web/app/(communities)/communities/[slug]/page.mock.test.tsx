@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToReadableStream } from 'react-dom/server.node'
 import { render, screen } from '@testing-library/react'
 import CommunityPage, { generateMetadata } from './page'
+import { captureException } from '@sentry/nextjs'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { ApiError } from '@vouchington/api-client'
+
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 
 const { mockGetCommunity, mockGetCommunityPosts, mockCommunityFeed, mockViewer, mockContribution } =
   vi.hoisted(() => ({
@@ -87,6 +91,7 @@ const postsData = { results: [], page_info: { has_next_page: false }, posts: {},
 
 describe('CommunityPage', () => {
   beforeEach(() => {
+    vi.mocked(captureException).mockClear()
     mockViewer.mockReset().mockResolvedValue(null)
     mockContribution.mockReset().mockResolvedValue(null)
     mockGetCommunity.mockReset()
@@ -172,8 +177,30 @@ describe('CommunityPage', () => {
     await started.promise
     posts.reject(failure)
     expect(await result).toBe(failure)
+    expect(captureException).not.toHaveBeenCalled()
     expect(mockContribution).not.toHaveBeenCalled()
   })
+
+  it.each(['posts', 'contribution'])(
+    'reports a failed %s read once and keeps the filters',
+    async section => {
+      mockViewer.mockResolvedValue({ id: 'member', roles: [] })
+      const failure = new Error('Unavailable')
+      const read = section === 'posts' ? mockGetCommunityPosts : mockContribution
+      read.mockRejectedValueOnce(failure)
+      const page = await CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
+      const stream = await renderToReadableStream(page)
+      await stream.allReady
+      const html = await new Response(stream).text()
+      const t = await getTranslations()
+      expect(html).toContain('post filters')
+      expect(html).toContain(t('extracted.app.error.somethingWentWrong_ab827e3f'))
+      expect(html.includes('community posts')).toBe(section === 'contribution')
+      expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
+        tags: { context: `community-${section}` },
+      })
+    },
+  )
 
   it('starts posts and contribution status together for an active private member', async () => {
     mockViewer.mockResolvedValue({ id: 'member', roles: [] })

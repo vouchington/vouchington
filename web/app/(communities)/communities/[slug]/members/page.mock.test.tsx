@@ -6,14 +6,14 @@ vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
   getResolvedUiLocale: vi.fn<VitestLooseMock>(async () => 'en'),
 }))
 
-vi.mock(import('@/lib/auth/get-current-user'), () => ({
-  getCurrentUser: mockGetCurrentUser,
-}))
-
 const { mockGetCommunity, mockGetCommunityMembers, mockGetCurrentUser } = vi.hoisted(() => ({
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetCommunityMembers: vi.fn<VitestLooseMock>(),
+}))
+
+vi.mock(import('@/lib/auth/get-current-user'), () => ({
+  getCurrentUser: mockGetCurrentUser,
 }))
 
 vi.mock(
