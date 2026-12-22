@@ -1,3 +1,4 @@
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { describe, expect, it } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
 import {
@@ -128,4 +129,40 @@ describe('applyTopicFactRelations (real PG)', () => {
       readActiveSubjectTopicRelationsForTest('not_a_relation_table', uuidv7(), [uuidv7()]),
     ).rejects.toThrow('Invalid entityRelationTable')
   })
+})
+
+describe('classifier subject topic reads', () => {
+  it.each(['relation__post__category__topic', 'relation__rss_feed_item__category__topic'])(
+    'reads all and live classifier relations from %s with the same subject and topics',
+    async table => {
+      const subjectId = uuidv7()
+      const topicIds = [uuidv7(), uuidv7()]
+      const queries = await captureScopedTestQueries(async () => {
+        await readRelatedSubjectTopicIdsForTest(table, subjectId, topicIds)
+        await readActiveSubjectTopicRelationsForTest(table, subjectId, topicIds)
+      })
+      expect(queries).toMatchObject([
+        {
+          text: `/* readRelatedClassifierSubjectTopics */
+        SELECT DISTINCT relation.object_id AS topic_id
+        FROM ${table} relation
+        WHERE relation.subject_id = $1::uuid
+          AND relation.object_id = ANY($2::uuid[])
+      `,
+          values: [subjectId, topicIds],
+        },
+        {
+          text: `/* readActiveClassifierSubjectTopicRelations */
+        SELECT relation.id, relation.object_id AS topic_id, relation.votes_score_net AS net_score
+        FROM ${table} relation
+        WHERE relation.subject_id = $1::uuid
+          AND relation.object_id = ANY($2::uuid[])
+          AND relation.deleted_at IS NULL
+        ORDER BY relation.id
+      `,
+          values: [subjectId, topicIds],
+        },
+      ])
+    },
+  )
 })
