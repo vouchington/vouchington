@@ -41,7 +41,7 @@ describe('topics', () => {
         expect(response.headers['cache-control']).toBe('public')
       })
 
-      it('keeps an empty native topic search private while adapting the streamed response', async () => {
+      it('allows public caching for an empty anonymous native topic search', async () => {
         const request = createRequest()
         request.setClientInfo({
           'x-voucha-client': 'swift',
@@ -55,7 +55,7 @@ describe('topics', () => {
 
         expect(response.body.results).toEqual([])
         expect(response.body.topics).toEqual({})
-        expect(response.headers['cache-control']).toBe('private, no-store')
+        expect(response.headers['cache-control']).toBe('public')
       })
 
       it('should return topics as objects (streaming pattern)', async () => {
