@@ -64,7 +64,12 @@ test.beforeAll(async () => {
     postId,
     unpublishedAt: flaggedAt,
   })
-  await setTestCommunityPostReviewAutomodFlag({ postId, action: 'unpublish', flaggedAt })
+  await setTestCommunityPostReviewAutomodFlag({
+    postId,
+    action: 'unpublish',
+    flaggedAt,
+    ruleId: agentPrompt.id,
+  })
   await insertTestAgentModeration({
     postId,
     agentId: agentPrompt.agent_id,
@@ -145,7 +150,12 @@ test.describe('Community automod review panel', () => {
       postId,
       unpublishedAt: flaggedAt,
     })
-    await setTestCommunityPostReviewAutomodFlag({ postId, action: 'unpublish', flaggedAt })
+    await setTestCommunityPostReviewAutomodFlag({
+      postId,
+      action: 'unpublish',
+      flaggedAt,
+      ruleId: agentPrompt.id,
+    })
     await insertTestAgentModeration({
       postId,
       agentId: agentPrompt.agent_id,
