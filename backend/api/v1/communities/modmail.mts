@@ -1,3 +1,4 @@
+import { withModmailNames } from './modmail-thread-response.mts'
 import {
   loadModmailOpeningAccess,
   openAuthorizedModmailThread,
@@ -61,7 +62,7 @@ app.route('/api/v1/communities/:idOrSlug/modmail').get(async (ctx: Context) => {
   const cursorRows = threads.slice(0, limit)
   const results = cursorRows.map(({ cursor_timestamp: _, ...thread }) => thread)
   ctx.json({
-    results,
+    results: await withModmailNames(results, community.name),
     page_info: buildPageInfo(cursorRows, {
       hasNextPage: hasMore,
       getCursor: thread => ({ timestamp: thread.cursor_timestamp, id: thread.id }),
@@ -86,7 +87,7 @@ app.route('/api/v1/communities/:idOrSlug/modmail').post(async (ctx: Context) => 
   const thread = await openAuthorizedModmailThread(currentUser, access, body.subject_user_id)
 
   ctx.setStatus(201)
-  ctx.json({ thread })
+  ctx.json({ thread: (await withModmailNames([thread], access.community.name))[0] })
 })
 
 // GET /api/v1/communities/:idOrSlug/modmail/:conversationId
@@ -109,7 +110,7 @@ app.route('/api/v1/communities/:idOrSlug/modmail/:conversationId').get(async (ct
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/modmail/:conversationId', {
     path: ctx.params,
   })
-  ctx.json({ thread })
+  ctx.json({ thread: (await withModmailNames([thread], community.name))[0] })
 })
 
 // PATCH /api/v1/communities/:idOrSlug/modmail/:conversationId
@@ -166,5 +167,5 @@ app.route('/api/v1/communities/:idOrSlug/modmail/:conversationId').patch(async (
     updated = await unresolveModmailThread(conversationId)
   }
 
-  ctx.json({ thread: updated })
+  ctx.json({ thread: updated && (await withModmailNames([updated], community.name))[0] })
 })

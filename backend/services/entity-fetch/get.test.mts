@@ -10,10 +10,13 @@ import {
 import { caches } from '@services/entity-cache/caches'
 import {
   createTestUser,
+  safeUsername,
   enableQueryCapture,
   stopTestQueryCapture,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
+import { updateUserFields } from '@services/users/update-fields'
+import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { deleteUser } from '@services/users/delete'
 import { getUserMetricsByAnyCached } from './metrics.mts'
 import { createTopic } from '@services/topics/create'
@@ -95,6 +98,20 @@ describe('get', () => {
     expect(await getUserPublicByAnyCachedBatch([user.id, username])).toEqual([null, null])
     await expect(getUserMetricsByAnyCached(user.id)).rejects.toMatchObject({ status: 404 })
     expect(await getUserMetricsByAnyCached(username)).toBeNull()
+  })
+
+  it('refreshes the public batch by ID after a username change', async () => {
+    const user = await createTestUser()
+    const ids = [user.id]
+    const before = await getPublicUsersByAnyBatch(ids)
+    await getUserPublicByAnyCachedBatch(ids)
+    expect(await getUserPublicByAnyCachedBatch(ids)).toMatchObject([
+      { id: user.id, username: before[0]?.username },
+    ])
+    const username = safeUsername('renamed')
+    await updateUserFields(user.id, { username }, user)
+    expect(await getUserPublicByAnyCachedBatch(ids)).toMatchObject([{ id: user.id, username }])
+    expect(await getUserPublicByAnyCachedBatch([user.username!])).toEqual([null])
   })
 
   it('serves a cached user hit without running a query', async () => {

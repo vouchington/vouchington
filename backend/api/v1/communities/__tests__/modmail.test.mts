@@ -1,4 +1,7 @@
+import { deleteUser } from '@services/users/delete'
+import { openModmailThread } from '@services/modmail'
 import { describe, it, expect, beforeAll } from 'vitest'
+import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
@@ -82,19 +85,53 @@ describe('modmail API', () => {
     it('includes a subject thread before the moderator becomes a participant', async () => {
       const subject = await createTestUser()
       await insertTestCommunityMember({ communityId: community.id, userId: subject.id })
-      const threadId = await openMemberModmailThread(subject, community.slug)
+      const { id: threadId } = await openModmailThread(subject.id, community.id, subject.id)
 
       expect(await getTestConversationParticipants(threadId)).toEqual([
         expect.objectContaining({ user_id: subject.id, role: 'member' }),
       ])
 
+      const { id: otherThreadId } = await openModmailThread(member.id, community.id, member.id)
       const request = createRequest()
       await request.authenticateAs(mod)
-      const response = await request
-        .get(`/api/v1/communities/${community.slug}/modmail`)
-        .expect(200)
+      const loadInbox = () =>
+        measureRequest(async id =>
+          request
+            .get(`/api/v1/communities/${community.slug}/modmail`)
+            .set('x-test-profile', id)
+            .expect(200)
+            .expect(response => {
+              expect(response.body.results).toEqual(
+                expect.arrayContaining([
+                  expect.objectContaining({ id: threadId, subject_username: subject.username }),
+                  expect.objectContaining({ id: otherThreadId, subject_username: member.username }),
+                ]),
+              )
+            }),
+        )
+      const cold = await loadInbox()
+      const warm = await loadInbox()
+      expect(cold.annotations.filter(name => name === 'getPublicUsersByAnyBatch')).toHaveLength(1)
+      expect(warm.annotations).not.toContain('getPublicUsersByAnyBatch')
+    })
 
-      expect(response.body.results.map((thread: { id: string }) => thread.id)).toContain(threadId)
+    it('distinguishes an unnamed member from a deleted one', async () => {
+      const subject = await createTestUser({ noUsername: true })
+      await insertTestCommunityMember({ communityId: community.id, userId: subject.id })
+      const { id } = await openModmailThread(subject.id, community.id, subject.id)
+      const active = await readModmail(community.slug, id, 'thread', mod)
+      expect(active.body.thread).toMatchObject({
+        subject_user_id: subject.id,
+        subject_username: null,
+        subject_deleted: false,
+      })
+      await deleteUser(subject, subject)
+      const deleted = await readModmail(community.slug, id, 'thread', mod)
+      expect(deleted.body.thread).toMatchObject({
+        subject_user_id: subject.id,
+        subject_username: null,
+        subject_deleted: true,
+      })
     })
 
     it('returns member own threads for a regular member', async () => {

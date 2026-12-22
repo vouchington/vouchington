@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { ModmailInboxRow } from '../../components/communities/modmail-inbox-row'
 import { ModmailInbox } from '../../components/communities/modmail-inbox'
 import type { ModmailInboxResponseBody, ModmailThread } from '@/lib/api/client/modmail'
 import { communities } from '@/storybook/entities/fixtures/communities'
@@ -19,6 +20,11 @@ const openThread: ModmailThread = {
   channel_type: 'modmail',
   title: 'Question about a removed Sapphire Reserve referral',
   community_id: communities[0]!.id,
+  community_name: 'Community name',
+  subject_username: 'alex',
+  assigned_moderator_username: null,
+  subject_deleted: false,
+  assigned_moderator_deleted: false,
   subject_user_id: publicUsers[0]!.id,
   assigned_moderator_user_id: storyCurrentUser.id,
   assigned_at: '2026-05-21T15:00:00.000Z',
@@ -53,6 +59,18 @@ export const Empty: Story = {
   render: args => (
     <StoryFrame>
       <ModmailInbox {...args} />
+    </StoryFrame>
+  ),
+}
+
+export const UnnamedMemberAndDeletedModerator: Story = {
+  args: { communitySlug: communities[0]!.slug, initialData: null },
+  render: ({ communitySlug }) => (
+    <StoryFrame>
+      <ModmailInboxRow
+        communitySlug={communitySlug}
+        thread={{ ...openThread, subject_username: null, assigned_moderator_deleted: true }}
+      />
     </StoryFrame>
   ),
 }

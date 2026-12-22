@@ -42,13 +42,14 @@ describe('ModmailThreadClient — actions and error handling', () => {
     })
   })
 
-  it('displays subject_user_id and assigned_moderator_user_id when set', () => {
+  it('links the member and assigned moderator by username', () => {
     render(
       <ModmailThreadClient
         communitySlug='test-community'
         thread={makeThread({
           subject_user_id: 'subject-user',
           assigned_moderator_user_id: 'mod-user',
+          assigned_moderator_username: 'sam',
         })}
         initialMessages={[]}
         initialHasMore={false}
@@ -56,8 +57,40 @@ describe('ModmailThreadClient — actions and error handling', () => {
         isMod
       />,
     )
-    expect(screen.getByText('Member: subject-user')).toBeInTheDocument()
-    expect(screen.getByText('Assigned to: mod-user')).toBeInTheDocument()
+    expect(screen.getByText('Member: alex')).toHaveAttribute('href', '/user/alex')
+    expect(screen.getByText('Assigned to: sam')).toHaveAttribute('href', '/user/sam')
+  })
+
+  function renderUnnamedThread(deleted: boolean) {
+    render(
+      <ModmailThreadClient
+        communitySlug='test-community'
+        thread={makeThread({
+          subject_user_id: 'subject-user',
+          assigned_moderator_user_id: 'mod-user',
+          subject_username: null,
+          subject_deleted: deleted,
+          assigned_moderator_username: null,
+          assigned_moderator_deleted: deleted,
+        })}
+        initialMessages={[]}
+        initialHasMore={false}
+        initialEndCursor={null}
+        isMod
+      />,
+    )
+  }
+
+  it('links unnamed active members and moderators by ID', () => {
+    renderUnnamedThread(false)
+    expect(screen.getByText('Member')).toHaveAttribute('href', '/user/subject-user')
+    expect(screen.getByText('Assigned to: Member')).toHaveAttribute('href', '/user/mod-user')
+  })
+
+  it('shows deleted accounts without profile links', () => {
+    renderUnnamedThread(true)
+    expect(screen.getByText('Member: Deleted user').closest('a')).toBeNull()
+    expect(screen.getByText('Assigned to: Deleted user').closest('a')).toBeNull()
   })
 
   it('renders message with null created_by_id as System', () => {
@@ -78,6 +111,8 @@ describe('ModmailThreadClient — actions and error handling', () => {
         isMod={false}
       />,
     )
+    expect(screen.getByText('Community name')).toBeInTheDocument()
+    expect(screen.queryByText('Member: alex')).toBeNull()
     expect(screen.getByText('Member')).toBeInTheDocument()
   })
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { ModmailProfileLabel } from '@/components/communities/modmail-profile-label'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TimeAgo } from '@/components/shared/time-ago'
@@ -34,18 +35,37 @@ export function ModmailThreadHeader({
   return (
     <div className='flex items-center justify-between gap-4 rounded-lg border bg-card p-4'>
       <div className='space-y-1 text-sm text-muted-foreground'>
-        {thread.subject_user_id && (
-          <p>
-            {t('extracted.threadid.modmailThreadClient.memberSubjectuserid_d67b2b8c', {
-              subjectUserId: thread.subject_user_id,
-            })}
-          </p>
-        )}
+        <p className='font-medium'>
+          {!isMod ? (
+            thread.community_name
+          ) : thread.subject_user_id ? (
+            <ModmailProfileLabel
+              subject
+              userId={thread.subject_user_id}
+              username={thread.subject_username}
+              deleted={thread.subject_deleted}
+              formatName={name =>
+                t('extracted.threadid.modmailThreadClient.memberSubjectuserid_d67b2b8c', {
+                  subjectUserId: name,
+                })
+              }
+            />
+          ) : (
+            t('extracted.communities.modmailInbox.anonymousRequest_66f732e1')
+          )}
+        </p>
         {thread.assigned_moderator_user_id && (
           <p>
-            {t('extracted.threadid.modmailThreadClient.assignedToAssignedmodid_3baaa2ab', {
-              assignedModId: thread.assigned_moderator_user_id,
-            })}
+            <ModmailProfileLabel
+              userId={thread.assigned_moderator_user_id}
+              username={thread.assigned_moderator_username}
+              deleted={thread.assigned_moderator_deleted}
+              formatName={name =>
+                t('extracted.threadid.modmailThreadClient.assignedToAssignedmodid_3baaa2ab', {
+                  assignedModId: name,
+                })
+              }
+            />
           </p>
         )}
         <p>

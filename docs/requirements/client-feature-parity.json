@@ -2,6 +2,44 @@
   "version": 1,
   "features": [
     {
+      "id": "community-modmail-names",
+      "title": "Community modmail names and account links",
+      "domain": "Community",
+      "intents": ["communities"],
+      "requirements": ["docs/requirements/CLIENT-PARITY-MATRIX.md"],
+      "matrixRows": [],
+      "clients": {
+        "web": {
+          "status": "full",
+          "uiEvidence": [
+            "web/components/communities/modmail-inbox-row.tsx",
+            "web/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/modmail-thread-header.tsx"
+          ],
+          "apiEvidence": ["web/types/api-responses/community-modmail.ts"],
+          "behaviorTests": [
+            "web/components/communities/__tests__/modmail-inbox.mock.test.tsx",
+            "web/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/__tests__/modmail-thread-client-actions.test.tsx"
+          ]
+        },
+        "swift": {
+          "status": "none",
+          "pending": true,
+          "uiEvidence": [],
+          "behaviorTests": []
+        },
+        "dotnet": {
+          "status": "none",
+          "pending": true,
+          "uiEvidence": [],
+          "behaviorTests": []
+        }
+      },
+      "gap": {
+        "summary": "Swift and .NET adoption of community_name, subject_username, subject_deleted, assigned_moderator_username and assigned_moderator_deleted is pending. Link active accounts by username or ID and leave deleted accounts unlinked.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/938"
+      }
+    },
+    {
       "id": "community-agent-prompt-pagination",
       "title": "Community agent prompt pagination and creation limits",
       "domain": "Community",

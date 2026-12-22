@@ -204,6 +204,8 @@ describe('modmail thread API', () => {
         .send({ assigned_moderator_user_id: mod.id })
         .expect(200)
       expect(response.body.thread.assigned_moderator_user_id).toBe(mod.id)
+      expect(response.body.thread.assigned_moderator_username).toBe(mod.username)
+      expect(response.body.thread.subject_username).toBe(member.username)
     })
 
     it('allows mod to resolve the thread', async () => {

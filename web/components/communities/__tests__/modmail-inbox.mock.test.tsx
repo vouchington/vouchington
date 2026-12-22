@@ -89,6 +89,11 @@ function makeThread(overrides: Partial<ModmailThread> = {}): ModmailThread {
     id: 'thread-1',
     channel_type: 'modmail',
     title: 'Thread subject',
+    community_name: 'Community name',
+    subject_username: 'alex',
+    assigned_moderator_username: null,
+    subject_deleted: false,
+    assigned_moderator_deleted: false,
     subject_user_id: 'user-1',
     resolved_at: null,
     created_at: '2026-01-01T00:00:00Z',
@@ -132,7 +137,7 @@ describe('ModmailInbox', () => {
     )
     await waitFor(() => {
       expect(screen.getByTestId !== undefined).toBe(true)
-      expect(screen.getByText(/user-1/i)).toBeInTheDocument()
+      expect(screen.getByText(/alex/i)).toBeInTheDocument()
     })
   })
 
@@ -242,9 +247,30 @@ describe('ModmailInbox', () => {
     })
   })
 
-  it('renders anonymous thread when subject_user_id is null', async () => {
+  it('distinguishes anonymous and deleted members and shows the assignee name', async () => {
     const initialData = {
-      results: [makeThread({ subject_user_id: null })],
+      results: [
+        makeThread({ subject_user_id: null, subject_username: null }),
+        makeThread({
+          id: 'active',
+          subject_username: null,
+          assigned_moderator_user_id: 'mod-id',
+        }),
+        makeThread({
+          id: 'deleted',
+          subject_user_id: 'gone',
+          assigned_moderator_user_id: 'gone-mod',
+          assigned_moderator_deleted: true,
+          subject_username: null,
+          subject_deleted: true,
+        }),
+        makeThread({
+          id: 'named',
+
+          assigned_moderator_user_id: 'mod-id',
+          assigned_moderator_username: 'sam',
+        }),
+      ],
       page_info: { has_next_page: false, start_cursor: 'start-1', end_cursor: null },
     }
     render(
@@ -255,6 +281,11 @@ describe('ModmailInbox', () => {
     )
     await waitFor(() => {
       expect(screen.getByText('Anonymous request')).toBeInTheDocument()
+      expect(screen.getByText('User: Deleted user').closest('a')).toBeNull()
+      expect(screen.getByText(/Assigned to Deleted user/).closest('a')).toBeNull()
+      expect(screen.getByText('Member')).toHaveAttribute('href', '/user/user-1')
+      expect(screen.getByText(/Assigned to Member/)).toHaveAttribute('href', '/user/mod-id')
+      expect(screen.getByText(/sam/)).toBeInTheDocument()
     })
   })
 })
