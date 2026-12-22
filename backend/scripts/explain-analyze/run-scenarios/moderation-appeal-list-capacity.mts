@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import { MODERATION_APPEAL_HISTORY_RETENTION_MONTHS } from '@services/moderation-appeals/config'
 import { listModerationAppealPage } from '@services/moderation-appeals/list-page'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -17,26 +18,44 @@ export async function runModerationAppealListCapacity(): Promise<void> {
     await using transaction = await beginTransaction()
     const fixture = await seedAppeals(transaction)
     await transaction('/* analyzeModerationAppealListCapacity */ ANALYZE moderation_appeals')
-    await captureAppealPages(transaction, 'moderation-appeals-staff-at-cap', fixture.pendingIds)
-    await captureAppealPages(
+    await capturePendingPages(transaction, 'moderation-appeals-staff-at-cap', fixture.pendingIds)
+    await capturePendingPages(
       transaction,
       'moderation-appeals-appellant-at-cap',
       fixture.appellantPendingIds,
       fixture.appellantId,
     )
+    const history = 'moderation-appeals-appellant-history-at-cap'
+    // Of 331 rows for this member, 65 have expired. Custom plans can bitmap-scan
+    // all 331 on page one and the 204 below its cursor on page two. Generic plans
+    // walk the index in order and skip at most 28 expired decisions per page.
+    registerScenarioContract(history, {
+      seededRows: { moderation_appeals: APPEAL_COUNT },
+      expectations: [
+        { kind: 'usesIndexes', indexes: ['idx_moderation_appeals__appellant'], maxRows: 331 },
+        ...[331, 204].map((max, captureIndex) => ({
+          kind: 'maxProcessedRows' as const,
+          relation: 'moderation_appeals',
+          max,
+          captureIndex,
+          maxByPlanCacheMode: { force_generic_plan: PAGE_SIZE + 1 + 28 },
+        })),
+      ],
+    })
+    await capturePages(transaction, history, fixture.historyIds, {
+      appellantUserId: fixture.appellantId,
+    })
   } finally {
     await write('/* restoreModerationAppealListStats */ ANALYZE moderation_appeals')
   }
 }
 
-async function captureAppealPages(
+async function capturePendingPages(
   transaction: TransactionQuery,
   scenario: string,
   expectedIds: string[],
   appellantUserId?: string,
 ) {
-  const name = 'listModerationAppeals'
-  const args = { status: 'pending' as const, appellantUserId, limit: PAGE_SIZE, query: transaction }
   // The compact 2,401-row fixture puts all 201 of the user's pending rows on ~40 heap pages, so
   // forced custom plans can bitmap-scan and sort those 201 indexed pending rows on page 1 instead
   // of 101 random heap fetches; continuation and forced generic plans stay at PAGE_SIZE + 1 (101).
@@ -52,34 +71,34 @@ async function captureAppealPages(
         max,
         captureIndex,
       })),
-      ...(appellantUserId
-        ? [
-            {
-              kind: 'usesIndexes' as const,
-              indexes: ['idx_moderation_appeals__appellant_pending'],
-            },
-            {
-              kind: 'maxInputRows' as const,
-              nodeType: 'Sort' as const,
-              captureIndex: 0,
-              max: APPELLANT_PENDING,
-            },
-            {
-              kind: 'maxInputRows' as const,
-              nodeType: 'Sort' as const,
-              captureIndex: 1,
-              max: PAGE_SIZE + 1,
-            },
-          ]
-        : [
-            {
-              kind: 'usesIndexes' as const,
-              indexes: ['idx_moderation_appeals__status_created'],
-              noSort: true,
-            },
-          ]),
+      {
+        kind: 'usesIndexes',
+        indexes: [
+          appellantUserId
+            ? 'idx_moderation_appeals__appellant_pending'
+            : 'idx_moderation_appeals__status_created',
+        ],
+        noSort: !appellantUserId,
+      },
+      ...rowBounds.map((max, captureIndex) => ({
+        kind: 'maxInputRows' as const,
+        nodeType: 'Sort' as const,
+        max,
+        captureIndex,
+      })),
     ],
   })
+  await capturePages(transaction, scenario, expectedIds, { status: 'pending', appellantUserId })
+}
+
+async function capturePages(
+  transaction: TransactionQuery,
+  scenario: string,
+  expectedIds: string[],
+  filter: { status?: 'pending'; appellantUserId?: string },
+) {
+  const name = 'listModerationAppeals'
+  const args = { ...filter, limit: PAGE_SIZE, query: transaction }
   let continuation: string | null = null
   await runAndCapture(
     scenario,
@@ -101,7 +120,7 @@ async function captureAppealPages(
       exactCapturedNames: [name, name],
       transaction,
       afterCapture: async () => {
-        if (!appellantUserId) return
+        if (!filter.appellantUserId) return
         assert.ok(continuation)
         const last = await listModerationAppealPage({ ...args, after: continuation })
         assert.deepEqual(
@@ -139,6 +158,7 @@ async function seedAppeals(query: TransactionQuery) {
     id: string
     appellant_user_id: string
     pending: boolean
+    expired: boolean
   }>(sql`
     /* seedModerationAppealListRows */
     WITH cases AS (
@@ -153,18 +173,28 @@ async function seedAppeals(query: TransactionQuery) {
       (created_via, appellant_user_id, post_id, post_removal_kind, appeal_reason, case_id,
         resolved_at, resolution_action)
     SELECT 'api', created_by_id, id, 'platform', 'EXPLAIN capacity fixture', case_id,
-      CASE WHEN n > ${APPELLANT_PENDING} AND (n % 17 = 0 OR n % 4 <> 0) THEN CURRENT_TIMESTAMP END,
-      CASE WHEN n > ${APPELLANT_PENDING} AND (n % 17 = 0 OR n % 4 <> 0)
-        THEN 'deny'::moderation_appeal_actions END
+      CASE
+        WHEN n > ${APPELLANT_PENDING} AND n % 34 = 0
+          THEN CURRENT_TIMESTAMP - make_interval(months => ${MODERATION_APPEAL_HISTORY_RETENTION_MONTHS + 1})
+        WHEN n > ${APPELLANT_PENDING} AND (n % 17 = 0 OR n % 4 <> 0)
+          THEN CURRENT_TIMESTAMP - make_interval(months => ${MODERATION_APPEAL_HISTORY_RETENTION_MONTHS - 1})
+      END,
+      CASE WHEN n > ${APPELLANT_PENDING} AND n % 17 = 0 THEN 'accept'::moderation_appeal_actions
+        WHEN n > ${APPELLANT_PENDING} AND n % 4 <> 0 THEN 'deny'::moderation_appeal_actions END
     FROM targets
     ORDER BY n % 11, n
-    RETURNING id, appellant_user_id, resolved_at IS NULL AS pending`)
-  const pending = appeals.filter(row => row.pending).toSorted((a, b) => b.id.localeCompare(a.id))
+    RETURNING id, appellant_user_id, resolved_at IS NULL AS pending,
+      COALESCE(resolved_at < CURRENT_TIMESTAMP - make_interval(months => ${MODERATION_APPEAL_HISTORY_RETENTION_MONTHS}), false) AS expired`)
+  const ordered = appeals.toSorted((a, b) => b.id.localeCompare(a.id))
+  const pending = ordered.filter(row => row.pending)
+  const own = ordered.filter(row => row.appellant_user_id === appellantId)
+  assert.equal(own.length, 331)
+  assert.equal(own.filter(row => row.expired).length, 65)
+  assert.equal(own.filter(row => !row.pending && !row.expired).length, 65)
   return {
     appellantId,
+    historyIds: own.filter(row => !row.expired).map(row => row.id),
     pendingIds: pending.map(row => row.id),
-    appellantPendingIds: pending
-      .filter(row => row.appellant_user_id === appellantId)
-      .map(row => row.id),
+    appellantPendingIds: own.filter(row => row.pending).map(row => row.id),
   }
 }

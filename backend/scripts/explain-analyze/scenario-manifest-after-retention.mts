@@ -18,6 +18,7 @@ export const AFTER_RETENTION_SCENARIO_IDS: readonly string[] = [
   'api-key-expiry-reminder-claim',
   'moderation-appeals-staff-at-cap',
   'moderation-appeals-appellant-at-cap',
+  'moderation-appeals-appellant-history-at-cap',
   'text-embedding-retention-at-cap',
   'ai-usage-retention-candidate-page',
   'ai-usage-retention-monthly-fold',
