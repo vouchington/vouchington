@@ -102,8 +102,11 @@ case "${1:-}" in
     # Autovacuum stays on, as on the seeded server: scenario fixtures bulk-load tables whose
     # insert triggers rely on autoanalyze between batches. With it off, the agent moderation
     # retention load kept the seed's row estimate and timed out (run 42961618382).
+    # The server is discarded with the job, so it skips fsync. CREATE DATABASE ... STRATEGY
+    # FILE_COPY otherwise syncs each of the seed's ~5,000 files, and a slow runner disk pushed
+    # that copy past its 90s statement timeout (run 50937197641).
     docker run -d --name explain-postgres -p 127.0.0.1::5432 -v "explain-pgdata:$data_root" \
-      "$PG_IMAGE" >/dev/null
+      "$PG_IMAGE" postgres -c fsync=off >/dev/null
     # $0 expands inside the bounded readiness command.
     # shellcheck disable=SC2016
     readiness_command='until docker exec "$0" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 0.5; done'
