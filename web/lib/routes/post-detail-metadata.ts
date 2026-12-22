@@ -1,8 +1,10 @@
+import { getPostTitle } from '@/lib/post-title'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import type { Metadata } from 'next'
 
 import { getPost } from '@/lib/api/server'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
-import { getPostPath, getPostTitle, getVoteScoreNet } from '@/lib/post-helpers'
+import { getPostPath, getVoteScoreNet } from '@/lib/post-helpers'
 import { isIndexableForSeo } from '@/lib/seo/indexability'
 import { createNoIndexMetadata, createPageMetadata } from '@/lib/seo/metadata'
 import { buildPlacementImagePath } from '@/lib/utils/image-url'
@@ -19,7 +21,7 @@ export async function buildPostDetailMetadata({
   slug: string
 }): Promise<Metadata> {
   try {
-    const postResponse = await getPost(id)
+    const [postResponse, t] = await Promise.all([getPost(id), getTranslations()])
     if (!postResponse) return createNoIndexMetadata()
     const post = postResponse.post
     if (post.post_type !== postType) return createNoIndexMetadata()
@@ -33,7 +35,7 @@ export async function buildPostDetailMetadata({
     const canonicalPath = getPostPath(slug, post)
     const authorName = post.created_by?.display_account?.name || post.created_by?.username
     return createPageMetadata({
-      title: getPostTitle(post),
+      title: getPostTitle(post, t),
       description: createExcerpt(postResponse.html ?? post.markdown),
       path: canonicalPath,
       noIndex,

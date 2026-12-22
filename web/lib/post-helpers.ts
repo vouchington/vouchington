@@ -34,16 +34,6 @@ export function getPostPath(slug: string, post: Post): string {
   return `/${slug}/${getPostPathSegment(post)}`
 }
 
-export function getPostTitle(post: Post): string {
-  if (post.title) return post.title
-
-  if (post.post_type === 'review') return 'Untitled Review'
-  if (post.post_type === 'experience') return 'Untitled Experience'
-  if (post.post_type === 'comment') return 'Untitled Comment'
-  if (post.post_type === 'link') return 'Untitled Link'
-  return 'Untitled Discussion'
-}
-
 export function getPostCollectionPath(slug: string): string {
   switch (slug) {
     case 'review': {

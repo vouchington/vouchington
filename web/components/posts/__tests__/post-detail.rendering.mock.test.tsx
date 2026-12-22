@@ -70,17 +70,24 @@ describe('PostDetail rendering', () => {
     expect(screen.getByText('Proof verified')).toBeInTheDocument()
   })
   it('renders a fallback h1 for untitled posts', () => {
+    const viewer = {
+      currentUser: null,
+      initialSaved: false,
+      initialHidden: false,
+      hideDownCount: true,
+      t: createTranslator('es', catalogTreeForLocale('es')),
+    }
     const { rerender } = render(
-      <PostDetail
+      <PostDetailWithViewer
+        {...viewer}
         post={basePost}
         html=''
       />,
     )
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Untitled Discussion' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Debate sin título' })).toBeInTheDocument()
     rerender(
-      <PostDetail
+      <PostDetailWithViewer
+        {...viewer}
         post={{
           ...basePost,
           title: '   ',
@@ -90,7 +97,7 @@ describe('PostDetail rendering', () => {
         html=''
       />,
     )
-    const heading = screen.getByRole('heading', { level: 1, name: 'Untitled Discussion' })
+    const heading = screen.getByRole('heading', { level: 1, name: 'Debate sin título' })
     expect(heading).not.toHaveAttribute('lang')
   })
   it('renders anonymous author labels for masked anonymous posts', () => {

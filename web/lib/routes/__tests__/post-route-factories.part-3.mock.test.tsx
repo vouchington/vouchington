@@ -27,7 +27,6 @@ vi.mock(import('@/lib/post-helpers'), () => ({
     (_slug: string, post: { slug?: string; id: string }) => `/${_slug}/${post.slug ?? post.id}`,
   ),
   getPostSchemaKind: vi.fn<VitestLooseMock>(() => 'review'),
-  getPostTitle: vi.fn<VitestLooseMock>((post: { title?: string }) => post.title ?? 'Untitled'),
   getVoteScoreNet: vi.fn<VitestLooseMock>(() => 5),
 }))
 vi.mock(import('@/lib/links/entity-href'), () => ({
