@@ -31,7 +31,8 @@ function ProvenanceBadge({
   return (
     <Badge
       variant={variant}
-      className='whitespace-nowrap text-xs'
+      // App names reach 120 characters, so wrap at the row's width. Never shrink beside siblings.
+      className='max-w-full shrink-0 text-xs wrap-anywhere'
       // oxlint-disable-next-line no-mistakes/playwright-literals, no-mistakes/playwright-defaults -- ids come from a literal table keyed by the finite prefix union; a default would add a ghost selector
       data-pw={testId}
     >

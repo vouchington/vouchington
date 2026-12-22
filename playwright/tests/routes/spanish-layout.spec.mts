@@ -9,6 +9,11 @@ import {
   insertTestTopic,
   setUserMarkdown,
 } from '../../../backend/test-helpers/index.mts'
+import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
+import {
+  renameTestOAuthClient,
+  setTestOAuthClientVerified,
+} from '../../../backend/test-helpers/entities/oauth-client-management.mts'
 import { USERNAME_MAX_LENGTH } from '../../../ts-shared/utils/validation-core.mts'
 
 import { createTranslator } from '../../../ts-shared/ui-messages/index.mts'
@@ -26,7 +31,16 @@ async function seed() {
   const community = suffix.padStart(100, 'W')
   const topic = suffix.padStart(255, 'W')
   const slug = `wide-${suffix}`
-  await insertTestCommunity({ name: community, slug, createdById: user.id })
+  const appName = suffix.padStart(120, 'W') // The longest name validateClientName accepts.
+  const oauthClientId = await insertContentProvenanceOAuthClient()
+  await renameTestOAuthClient(oauthClientId, appName)
+  await setTestOAuthClientVerified(oauthClientId, user.id)
+  await insertTestCommunity({
+    name: community,
+    slug,
+    createdById: user.id,
+    provenance: { createdVia: 'mcp', oauthClientId },
+  })
   await insertTestTopic({ name: topic, slug, createdById: user.id })
   const table = (label: string) =>
     `| ${label} | Value |\n| --- | --- |\n| Row | ${'W'.repeat(180)} |`
@@ -48,7 +62,7 @@ async function seed() {
     rootId,
     parentId: rootId,
   })
-  return { username, userId: user.id, community, topic, slug, title }
+  return { username, userId: user.id, community, topic, slug, title, appName }
 }
 
 // Shrink only. Pin the full English title so a translation forces removal of its exception.
@@ -173,8 +187,21 @@ test('topic', async ({ page }) => {
   )
 })
 
+// Search for the seeded card: the open directory only shows whatever other specs left on page one.
+test('community search', async ({ page }) => {
+  const path = `/communities?q=${encodeURIComponent(data.community)}`
+  await assertPage(page, path, englishTitles['/communities'], async () => {
+    const card = page
+      .getByTestId('community-card')
+      .filter({ has: page.getByTestId(`community-card-link-${data.slug}`) })
+    await expect(card.getByTestId('community-provenance-badge')).toContainText(data.appName)
+  })
+})
+
 test('community', async ({ page }) => {
   await assertPage(page, `/communities/${data.slug}`, `${data.community} | Voucha`, async () => {
+    const header = page.getByTestId('community-header')
+    await expect(header.getByTestId('community-provenance-badge')).toContainText(data.appName)
     await expect(page.getByTestId('community-header-name')).toHaveText(data.community)
     await expect(page.getByTestId('breadcrumb-nav')).toContainText(es(headings['/communities']))
   })
