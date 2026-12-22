@@ -112,6 +112,11 @@ export async function getUserRssFeedsCollection(
     return { results: [], page_info }
   }
 
-  const rssFeeds = await getRssFeedByIdCachedBatch(pageRows.map(r => r.object_id))
+  const feedIds = pageRows.map(r => r.object_id)
+  // A caller's transaction can hold rows the shared cache cannot see.
+  const rssFeeds =
+    options.query || options.client
+      ? await getRssFeedsByIdBatch(feedIds, options)
+      : await getRssFeedByIdCachedBatch(feedIds)
   return { results: compactResults(rssFeeds), page_info }
 }

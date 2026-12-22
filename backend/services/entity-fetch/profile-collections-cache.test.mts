@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
+  beginTransaction,
   createTestPost,
   createTestRssFeedItemWithUrl,
   createTestTopic,
@@ -83,6 +84,25 @@ describe('cached profile collections', () => {
     await deleteUser(leaving, leaving)
     const after = await read()
     expect(after.results.map(user => user.id)).not.toContain(leaving.id)
+  })
+
+  it('reads rows only the caller transaction can see', async () => {
+    const user = await createTestUser()
+    const post = await createTestPost({ user })
+    await using query = await beginTransaction()
+    await query(
+      `/* saveUncommittedPost */ INSERT INTO relation__user__save__post (subject_id, object_id)
+       VALUES ($1, $2)`,
+      [user.id, post.id],
+    )
+    await query(`/* retitleUncommittedPost */ UPDATE posts SET title = $2 WHERE id = $1`, [
+      post.id,
+      'Uncommitted title',
+    ])
+
+    const saved = await getUserPostsCollection(user, user.id, 'saved', {}, { query })
+
+    expect(saved.results.map(result => result.title)).toEqual(['Uncommitted title'])
   })
 
   it('serves the merge destination for a cached topic in collections and hierarchy', async () => {
