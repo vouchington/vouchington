@@ -6,10 +6,10 @@ import type { PrivateUser } from '@services/users/types'
 import {
   getUrlSummariesByIdCachedBatch,
   getRssFeedByIdCachedBatch,
+  getTopicByAnyWithRedirectCachedBatch,
   getUrlHostnameByAnyCachedBatch,
 } from '@services/entity-fetch'
 import { getBookmarkPostVisibility } from '@services/posts/comment-read-state'
-import { getTopicsByAnyWithRedirectBatch } from '@services/topics/get-with-redirect-batch'
 import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
 import { queryCachedCommunitiesWithViewer } from '@services/communities/load-with-viewer'
 import { currentUserCanViewCommunity } from '@services/communities/authorization'
@@ -64,7 +64,7 @@ export function resolveBookmarkTargets<T extends Target>(currentUser: PrivateUse
     allowed(ids, await getBookmarkPostVisibility(currentUser, group)),
   )
   resolve('topic', async ids =>
-    (await getTopicsByAnyWithRedirectBatch(ids)).map(t => t?.topic.id ?? null),
+    (await getTopicByAnyWithRedirectCachedBatch(ids)).map(t => t?.topic.id ?? null),
   )
   resolve('user', async ids => {
     const active = await getActiveUserIds(ids)
