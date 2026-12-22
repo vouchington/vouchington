@@ -22,6 +22,6 @@
   "dependencies": {
     "@modules/api-egress-proxy": "workspace:^",
     "@modules/aws": "workspace:^",
-    "google-auth-library": "^11.4.0"
+    "google-auth-library": "^11.4.1"
   }
 }
