@@ -42,6 +42,9 @@ vi.mock(import('@/components/shared/entity-bookmark-button'), () => ({
     </button>
   ),
 }))
+vi.mock(import('@/components/shared/follow-button'), () => ({
+  FollowButton: () => <span hidden />,
+}))
 vi.mock(import('@/components/sources/rss-feed-list-item'), () => ({
   RssFeedListItem: ({ feed, action }) => (
     <>
