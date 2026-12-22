@@ -1,0 +1,73 @@
+import { MOBILE_VIEWPORTS, randomSuffix } from 'vouchington-tooling/playwright'
+import {
+  createTestRssFeedItemWithUrl,
+  insertTestRssFeed,
+  insertTestTopic,
+} from '../../../backend/test-helpers/index.mts'
+import { withCleanUser } from '../../helpers/auth.mts'
+import { navigateTo } from '../../helpers/hydration.mts'
+import { test, expect } from '../../helpers/test.mts'
+
+test.describe('Managing a list', () => {
+  test('a member creates, renames and deletes a list', async ({ page }) => {
+    await withCleanUser(page)
+    const name = `PW Created ${randomSuffix()}`
+
+    await navigateTo(page, '/my/lists')
+    await expect(page.getByTestId('my-lists-empty')).toBeVisible()
+    await page.getByTestId('create-list-button').click()
+    await expect(page.getByTestId('list-form-dialog')).toBeVisible()
+    await page.getByTestId('list-form-name').fill(name)
+    await page.getByTestId('list-form-submit').click()
+
+    await expect(page.getByTestId('list-name')).toHaveText(name)
+    await expect(page.getByTestId('list-empty')).toBeVisible()
+    const sidebar = page.getByTestId('sidebar-group-lists')
+    await expect(sidebar.getByRole('link', { name })).toBeVisible()
+
+    await page.getByTestId('list-edit').click()
+    await page.getByTestId('list-form-name').fill(`${name} again`)
+    await page.getByTestId('list-form-submit').click()
+    await expect(page.getByTestId('list-name')).toHaveText(`${name} again`)
+    await expect(sidebar.getByRole('link', { name: `${name} again` })).toBeVisible()
+
+    await page.getByTestId('list-delete').click()
+    await page.getByTestId('list-delete-confirm').click()
+    await expect(page.getByTestId('my-lists-empty')).toBeVisible()
+    await expect(sidebar.getByRole('link', { name })).toHaveCount(0)
+  })
+
+  test('the sidebar button opens the form on any page', async ({ page }) => {
+    await withCleanUser(page)
+    await navigateTo(page, '/my/posts/saved')
+    await page.getByTestId('sidebar-create-list').click()
+    await expect(page.getByTestId('list-form-dialog')).toBeVisible()
+  })
+})
+
+test.describe('Creating a list from a news item', () => {
+  test.use({ viewport: MOBILE_VIEWPORTS['iphone-se'] })
+
+  test('the new list contains the item', async ({ page }) => {
+    const user = await withCleanUser(page)
+    const suffix = randomSuffix()
+    const topicId = await insertTestTopic({
+      name: `PW Quick List Topic ${suffix}`,
+      slug: `pw-quick-list-topic-${suffix}`,
+      createdById: user.id,
+    })
+    const feedId = await insertTestRssFeed({ topicId, title: `PW Quick List Feed ${suffix}` })
+    await createTestRssFeedItemWithUrl(feedId)
+
+    await navigateTo(page, '/news')
+    await page.getByTestId('news-item-show-more-link').first().click()
+    await page.getByTestId('rss-feed-item-modal-more-actions-button').click()
+    await page.getByTestId('add-to-list-menu-item').click()
+    await page.getByTestId('quick-create-list-name').fill(`PW Quick ${suffix}`)
+    await page.getByTestId('quick-create-list-submit').click()
+
+    await expect(
+      page.getByTestId('add-to-list-checklist').getByRole('checkbox', { name: suffix }),
+    ).toBeChecked()
+  })
+})

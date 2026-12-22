@@ -5,18 +5,21 @@ import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { ListImportCommunityDialog } from '@/components/lists/list-import-community-dialog'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { DeleteListButton } from '@/components/lists/delete-list-button'
+import { EditListButton } from '@/components/lists/edit-list-button'
+import type { List } from '@/types/api-responses'
 
 interface ListPageActionsProps {
-  listId: string
+  list: Pick<List, 'id' | 'name' | 'description' | 'visibility'>
 }
 
-export function ListPageActions({ listId }: ListPageActionsProps) {
+export function ListPageActions({ list }: ListPageActionsProps) {
   const t = useTranslations()
   const router = useRouter()
   const [importOpen, setImportOpen] = useState(false)
 
   function copyLink() {
-    const url = `${window.location.origin}/list/${listId}`
+    const url = `${window.location.origin}/list/${list.id}`
     void navigator.clipboard
       .writeText(url)
       .then(() => toast.success(t('extracted.actions.linkCopied_d12860c2')))
@@ -24,7 +27,7 @@ export function ListPageActions({ listId }: ListPageActionsProps) {
 
   return (
     <div
-      className='flex shrink-0 items-center gap-2'
+      className='flex flex-wrap items-center gap-2'
       data-pw='list-page-actions'
     >
       <Button
@@ -43,8 +46,10 @@ export function ListPageActions({ listId }: ListPageActionsProps) {
       >
         {t('extracted.id.listPageActions.importFromCommunity_2da21151')}
       </Button>
+      <EditListButton list={list} />
+      <DeleteListButton listId={list.id} />
       <ListImportCommunityDialog
-        listId={listId}
+        listId={list.id}
         open={importOpen}
         onOpenChange={setImportOpen}
         onImported={() => router.refresh()}

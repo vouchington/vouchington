@@ -11,6 +11,10 @@ and avoids three schemas for what is functionally one UI pattern.
 
 ## Visibility
 
+A new list is private. Its owner can make it unlisted (anyone with the link) or public (search engines
+may index it) when creating or editing it. A list created from "Add to list" on a post or news item is
+private and starts with that item.
+
 Adding a post, and importing posts from a community list, keeps only posts the caller can see.
 A post the caller cannot see gets the same response as a post that is not there, so the response
 does not reveal that it exists. Reading a list leaves out posts that are no longer visible to

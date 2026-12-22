@@ -23,6 +23,7 @@ import {
 } from '@/lib/api/client/lists'
 import type { List as ListType } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { QuickCreateList } from './quick-create-list'
 
 type AddToListItemType = 'rss_feed_item' | 'post'
 
@@ -176,6 +177,14 @@ function AddToListDialog({
               </li>
             ))}
           </ul>
+        )}
+        {lists !== null && (
+          <QuickCreateList
+            onCreated={list => {
+              setLists(prev => [list, ...(prev ?? [])])
+              void toggle(list.id, true)
+            }}
+          />
         )}
       </DialogContent>
     </Dialog>

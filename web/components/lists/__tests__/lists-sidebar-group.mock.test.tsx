@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import { announceListChange } from '@/lib/lists/list-changes'
 import { ListsSidebarGroup } from '../lists-sidebar-group'
 import { SidebarContent, SidebarProvider } from '@/components/ui/sidebar'
 import type { List, ListsSearchResponseBody } from '@/types/api-responses'
@@ -9,9 +10,14 @@ let mockPathname = '/my/lists'
 
 const mockSearchMyLists = vi.fn<() => Promise<ListsSearchResponseBody>>()
 
-vi.mock(import('next/navigation'), () => ({
-  usePathname: () => mockPathname,
-}))
+vi.mock(
+  import('next/navigation'),
+  () =>
+    ({
+      usePathname: () => mockPathname,
+      useRouter: () => ({ push: vi.fn<VitestLooseMock>() }),
+    }) as unknown as typeof import('next/navigation'),
+)
 
 vi.mock(
   import('next/link'),
@@ -102,12 +108,12 @@ describe('ListsSidebarGroup', () => {
     })
   })
 
-  it('prepends a new list to the sidebar when lists:created event fires', async () => {
+  it('prepends a new list to the sidebar when a list is created', async () => {
     renderGroup()
     await screen.findByRole('link', { name: /my reading list/i })
 
     const newList = makeList({ id: 'list-new', name: 'Newly Created List' })
-    window.dispatchEvent(new CustomEvent('lists:created', { detail: newList }))
+    act(() => announceListChange({ type: 'created', list: newList }))
 
     await waitFor(() => {
       expect(screen.getByRole('link', { name: /newly created list/i })).toBeInTheDocument()
@@ -125,7 +131,7 @@ describe('ListsSidebarGroup', () => {
     renderGroup()
 
     const newList = makeList({ id: 'list-new', name: 'Newly Created List' })
-    window.dispatchEvent(new CustomEvent('lists:created', { detail: newList }))
+    act(() => announceListChange({ type: 'created', list: newList }))
 
     const existingList = makeList({ id: 'list-existing', name: 'Existing List' })
     resolveSearch(makeSearchResponse([existingList]))
@@ -134,5 +140,16 @@ describe('ListsSidebarGroup', () => {
       expect(screen.getByRole('link', { name: /newly created list/i })).toBeInTheDocument()
       expect(screen.getByRole('link', { name: /existing list/i })).toBeInTheDocument()
     })
+  })
+
+  it('follows a rename and a deletion', async () => {
+    renderGroup()
+    await screen.findByRole('link', { name: /my reading list/i })
+
+    act(() => announceListChange({ type: 'updated', list: makeList({ name: 'Renamed' }) }))
+    expect(screen.getByRole('link', { name: 'Renamed' })).toBeInTheDocument()
+
+    act(() => announceListChange({ type: 'deleted', listId: 'list-1' }))
+    expect(screen.queryByRole('link', { name: 'Renamed' })).not.toBeInTheDocument()
   })
 })

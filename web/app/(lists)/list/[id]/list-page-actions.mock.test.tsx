@@ -46,6 +46,13 @@ vi.mock(
 
 import { ListPageActions } from './list-page-actions'
 
+const makeList = (id: string) => ({
+  id,
+  name: 'Reading',
+  description: null,
+  visibility: 'private' as const,
+})
+
 describe('ListPageActions', () => {
   beforeEach(() => {
     mockToastSuccess.mockReset()
@@ -60,12 +67,12 @@ describe('ListPageActions', () => {
   })
 
   it('renders data-pw container', () => {
-    render(<ListPageActions listId='list-1' />)
+    render(<ListPageActions list={makeList('list-1')} />)
     expect(document.querySelector('[data-pw="list-page-actions"]')).not.toBeNull()
   })
 
   it('renders copy link and import buttons', () => {
-    render(<ListPageActions listId='list-1' />)
+    render(<ListPageActions list={makeList('list-1')} />)
     expect(document.querySelector('[data-pw="list-copy-link"]')).not.toBeNull()
     expect(document.querySelector('[data-pw="list-import-community"]')).not.toBeNull()
   })
@@ -75,7 +82,7 @@ describe('ListPageActions', () => {
     mockToastSuccess.mockImplementation(message => {
       if (message === 'Link copied') copied.resolve()
     })
-    render(<ListPageActions listId='list-abc' />)
+    render(<ListPageActions list={makeList('list-abc')} />)
     fireEvent.click(document.querySelector('[data-pw="list-copy-link"]')!)
     await copied.promise
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://example.com/list/list-abc')
@@ -83,14 +90,14 @@ describe('ListPageActions', () => {
   })
 
   it('opens import dialog when import button clicked', () => {
-    render(<ListPageActions listId='list-1' />)
+    render(<ListPageActions list={makeList('list-1')} />)
     expect(screen.queryByTestId('import-dialog')).toBeNull()
     fireEvent.click(document.querySelector('[data-pw="list-import-community"]')!)
     expect(screen.getByTestId('import-dialog')).toBeInTheDocument()
   })
 
   it('calls router.refresh after import completes', () => {
-    render(<ListPageActions listId='list-1' />)
+    render(<ListPageActions list={makeList('list-1')} />)
     fireEvent.click(document.querySelector('[data-pw="list-import-community"]')!)
     fireEvent.click(screen.getByTestId('trigger-imported'))
     expect(mockRouterRefresh).toHaveBeenCalledOnce()
