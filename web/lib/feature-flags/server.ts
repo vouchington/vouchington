@@ -9,6 +9,7 @@ import {
   type FeatureFlags,
 } from '@vouchington/utils/feature-flags'
 import { getFeatureFlags } from '@/lib/api/server/feature-flags'
+import { createSharedRead } from '@/lib/shared-read'
 import { featureFlagCookieMaxLengthFromEnv } from './cookie-max-length'
 import { mergeFeatureFlagOverrides } from './shared'
 
@@ -34,46 +35,29 @@ async function getEffectiveServerFeatureFlags(): Promise<FeatureFlags> {
   return mergeFeatureFlagOverrides(await getGlobalServerFeatureFlags(), overrides)
 }
 
-interface GlobalFeatureFlagsFetchSuccess {
-  ok: true
-  flags: FeatureFlags
-}
-
-interface GlobalFeatureFlagsFetchFailure {
-  ok: false
-  error: unknown
-}
-
-type GlobalFeatureFlagsFetchResult = GlobalFeatureFlagsFetchSuccess | GlobalFeatureFlagsFetchFailure
-
 /**
- * Reads the cookie-less (global) flag set and reports success or failure as a discriminated
- * union instead of coercing a failed fetch into an empty flag set. A rejected fetch — a non-2xx,
- * a mid-deploy restart, a network blip, a timeout — is structurally distinct from "the backend
- * returned zero enabled flags", so callers are forced to name which case they are in rather than
- * silently treating "unreadable" as "off".
+ * The cookie-less (global) flag set, shared by every render in this process. The empty `Cookie`
+ * header keeps one viewer's `ff` override out of the shared entry, and only `flags` is kept.
  */
-async function fetchGlobalServerFeatureFlags(): Promise<GlobalFeatureFlagsFetchResult> {
-  try {
-    const response = await getFeatureFlags({
-      headers: { Cookie: '', 'x-voucha-request-kind': GLOBAL_FEATURE_FLAGS_REQUEST_KIND },
-    })
-    return { ok: true, flags: response.flags }
-  } catch (err) {
-    return { ok: false, error: err }
-  }
-}
+const readGlobalFeatureFlags = createSharedRead(async (): Promise<FeatureFlags> => {
+  const response = await getFeatureFlags({
+    headers: { Cookie: '', 'x-voucha-request-kind': GLOBAL_FEATURE_FLAGS_REQUEST_KIND },
+  })
+  return response.flags
+})
 
 export async function getGlobalServerFeatureFlags(): Promise<FeatureFlags> {
-  const result = await fetchGlobalServerFeatureFlags()
-  if (!result.ok) {
+  try {
+    // A copy, so a caller that edits its flags cannot change what later renders get.
+    return { ...(await readGlobalFeatureFlags()) }
+  } catch (err) {
     // Pages must keep rendering with flags reading as "off" rather than 500ing, so this is not
     // rethrown — but a swallowed failure with no trace is exactly the bug this replaces, so it is
-    // logged once, here, at the only place the distinction is discarded.
-    console.error('getGlobalServerFeatureFlags: failed to read global feature flags', result.error)
+    // logged once, here, at the only place the distinction between "unreadable" and "off" is
+    // discarded. A rejected read is not cached, so the next render reads again.
+    console.error('getGlobalServerFeatureFlags: failed to read global feature flags', err)
     return {}
   }
-  return result.flags
 }
 
 export async function getEffectiveServerFeatureFlag(name: string): Promise<boolean> {
