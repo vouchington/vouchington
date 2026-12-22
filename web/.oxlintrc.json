@@ -62,7 +62,9 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
-      "files": ["app/(user)/user/[[]idOrUsername[]]/admin/use-membership-refund-submission.ts"],
+      // The glob preserves the literal route brackets. Only the top-level app directory qualifies.
+      "files": ["**/app/(user)/user/[[]idOrUsername[]]/admin/use-membership-refund-submission.ts"],
+      "excludeFiles": ["**/*/app/**"],
       "rules": {
         // Keep the refund attempt available for retries and clear it after completion.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["attemptRef"] }]

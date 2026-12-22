@@ -1,0 +1,93 @@
+{
+  "$schema": "https://oxc.rs/schema/oxlintrc.json",
+  "extends": ["../.oxlintrc.json"],
+  // "extends" does not inherit the root "plugins" array — keep this in exact sync with it. See
+  // docs/development/quality/static-code-analysis/README.md nested .oxlintrc.json section for why.
+  "plugins": [
+    "react",
+    "nextjs",
+    "jsx-a11y",
+    "react-perf",
+    "vitest",
+    "jest",
+    "promise",
+    "oxc",
+    "typescript",
+    "unicorn",
+    "import",
+    "node"
+  ],
+  "rules": {
+    "no-mistakes/vitest-timeout-cap": [
+      "error",
+      {
+        "defaultMax": 5000,
+        "overrideMax": 30000,
+        "unknownValues": "finding",
+        "requireReason": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      // Bare filenames also match descendants. Keep these allowances at the dev root.
+      "files": ["fake-vertex-google.mts"],
+      "excludeFiles": ["**/*/*"],
+      "rules": {
+        // Expose cancellation through the fake job registry to later polls.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["job"] }]
+      }
+    },
+    {
+      "files": ["fake-vertex.mts"],
+      "excludeFiles": ["**/*/*"],
+      "rules": {
+        // Install and restore the local Vertex environment and transport hooks.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["env", "federationCredentialsProvider", "apiEgressProxyTransport"] }
+        ]
+      }
+    },
+    {
+      "files": ["herdr-servers.mts"],
+      "excludeFiles": ["**/*/*"],
+      "rules": {
+        // Persist live tab and pane IDs as each server starts.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["state"] }]
+      }
+    },
+    {
+      "files": [
+        "test-helpers/initialize*.mts",
+        "{agent-issue-labels,check-db-backed-test-setup,hooks}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "{initialize-tests,lib,localization}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "__tests__/{benchmark-topic-metrics,cleanup-*,db-clean*,rebase-onto-main,shell-cli-contract,stop-services-ownership,teardown-db-host}.test.mts",
+        "check-db-backed-test-setup/*.test.mts",
+        "localization/*.test.mts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
+        "initialize*.test.mts",
+        "{check-fresh-base,deferred-herdr-close,herdr-servers,launch-lock,launch-services,orphan-scan*,planning-impact-dir,refuse-on-main,worktree-resource-*}.test.mts"
+      ],
+      "excludeFiles": ["**/*/*"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/*.{ts,mts,tsx}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
+      "rules": { "no-mistakes/no-object-assign-error": "error" }
+    }
+  ]
+}
