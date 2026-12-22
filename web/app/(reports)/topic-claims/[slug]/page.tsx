@@ -1,6 +1,5 @@
-import type { Metadata } from 'next'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTopic, getTopicClaims } from '@/lib/api/server'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -11,7 +10,9 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { isUUID } from '@ts-shared/utils/validation-core'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Claim Topic')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.topicid.page.claimThisTopic_513ea018',
+)
 
 interface Props {
   params: Promise<{ slug: string }>

@@ -2,14 +2,15 @@ import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostForm } from '@/components/posts/post-form'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('New Blog Post')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.create.page.newBlogPost_8dad9dbc',
+)
 
 export default async function CreateBlogPostPage() {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])

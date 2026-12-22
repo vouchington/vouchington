@@ -69,13 +69,9 @@ async function seed() {
 // Only metadata is exempt. Headings and navigation must still be Spanish.
 const englishTitles = {
   '/': 'The Social Trust Network', // Landing metadata hardcodes the English tagline.
-  '/login': 'Sign in or create account | Voucha', // Login uses a static no-index title.
   '/news': 'News | Voucha', // News metadata predates the localized browse header.
   '/plans': 'Plans | Voucha', // Pricing metadata uses a literal plan directory title.
   '/communities': 'Communities | Voucha', // Directory metadata uses the English section name.
-  '/my/privacy': 'Privacy Settings', // Settings metadata hardcodes the English page name.
-  '/my/notification-settings': 'Notification Settings', // Both metadata and heading are English literals.
-  '/messages': 'Messages', // The messages shell supplies an English no-index title.
   '/topic': ' Posts | Voucha', // Topic metadata appends the English tab name.
 } as const
 
@@ -83,7 +79,7 @@ let data: Awaited<ReturnType<typeof seed>>
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
-  expect(Object.keys(englishTitles).length).toBeLessThanOrEqual(9)
+  expect(Object.keys(englishTitles).length).toBeLessThanOrEqual(5)
   data = await seed()
 })
 
@@ -124,8 +120,14 @@ const headings = {
 
 async function assertSection(page: Page, path: keyof typeof headings) {
   if (path.startsWith('/my/') || path === '/messages') await loginAsUser(page, data.userId)
-  await assertPage(page, path, englishTitles[path], async () => {
-    const name = es(headings[path])
+  const name = es(headings[path])
+  const title = {
+    ...englishTitles,
+    '/login': `${name} | Voucha`,
+    '/my/privacy': name,
+    '/messages': name,
+  }[path]
+  await assertPage(page, path, title, async () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
     if (path === '/login')
       await expect(page.getByTestId('localization-smoke-login-page')).toContainText(
@@ -145,7 +147,8 @@ for (const path of Object.keys(headings) as (keyof typeof headings)[]) {
 test('/my/notification-settings', async ({ page }) => {
   await loginAsUser(page, data.userId)
   const path = '/my/notification-settings'
-  await assertPage(page, path, englishTitles[path], async () => {
+  const title = es('shared.pageTitle.notificationSettings')
+  await assertPage(page, path, title, async () => {
     await expect(page.getByTestId('settings-nav-preferences-tab')).toHaveText(
       es('extracted.my.settingsRoutes.preferences_66962f72'),
     )

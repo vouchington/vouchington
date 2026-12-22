@@ -96,8 +96,6 @@ Neither app has played a real video. Non-blocking follow-ups are in
 [vouchington-clients#954](https://github.com/vouchington/vouchington-clients/issues/954): on .NET a
 failed video offers Play again after going back, and on Swift Play does nothing after a video ends
 and a podcast that is still loading can start under a video.
-[vouchington#8960](https://github.com/vouchington/vouchington/issues/8960) stays open for the
-[podcast playback position](#podcast-playback-position) fields.
 
 ## Community rule actions
 
@@ -1324,6 +1322,12 @@ Web sends a required `playback_session_id` (a random UUID held in memory for one
 mount) and `sequence` (a non-negative integer incremented before queueing each report)
 on `PUT /api/v1/podcast-episodes/:id/playback-position`. Within the last saved session,
 older and equal sequences return 204 without changing progress or completion. Saves from
-different players apply in arrival order. Swift (`pending: true`) and .NET (`pending: true`)
-still need to send both fields. The API requires them, so it rejects the position saves these apps
-send today.
+different players apply in arrival order. Swift and .NET send both fields, with one in-memory
+session per player
+([vouchington-clients#990](https://github.com/vouchington/vouchington-clients/pull/990)).
+Evidence: `swift-clients/core/Tests/VouchaCoreTests/EndpointAdditionalTests.swift`,
+`swift-clients/ui/Tests/VouchaUITests/PodcastPlaybackControllerConcurrencyTests.swift`,
+`dotnet-clients/tests/Voucha.Client.Core.Tests/Api/VouchaApiClientRssAndPostsTests.cs` and, as a
+source audit of the player page,
+`dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/MediaPlaybackPageSourceTests.cs`.
+Neither app has saved a position against a running API.

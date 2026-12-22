@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { expireSharedReads } from '@/test-helpers/shared-reads'
 import { encodeFeatureFlagCookie, FF_COOKIE } from './shared'
 import { getEffectiveServerFeatureFlag, getGlobalServerFeatureFlags } from './server'
 
@@ -22,6 +23,11 @@ describe('server feature flag behavior', () => {
     mockGetFeatureFlags.mockReset()
     mockCookies.mockResolvedValue({ get: () => undefined })
     mockGetFeatureFlags.mockResolvedValue({ flags: {} })
+    expireSharedReads()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('returns empty overrides when the feature flag cookie is missing', async () => {
@@ -97,6 +103,7 @@ describe('server feature flag behavior', () => {
     await expect(getEffectiveServerFeatureFlag('memberships')).resolves.toBe(true)
     await expect(getEffectiveServerFeatureFlag('fediverse')).resolves.toBe(true)
 
+    expireSharedReads()
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     mockGetFeatureFlags.mockRejectedValueOnce(new Error('offline'))
     await expect(getEffectiveServerFeatureFlag('fediverse')).resolves.toBe(true)

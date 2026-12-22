@@ -3,15 +3,14 @@ export const dynamic = 'force-dynamic'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { InviteRedemption } from '@/components/communities/invite-redemption'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
-import type { Metadata } from 'next'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
 
 interface PageProps {
   params: Promise<{ code: string }>
 }
 
-export const metadata: Metadata = createNoIndexMetadata('Join Community')
+export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.joinCommunity')
 
 export default async function InviteRedemptionPage({ params }: PageProps) {
   const { code } = await params

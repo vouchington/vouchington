@@ -1,15 +1,16 @@
 import { LoginForm } from '@/components/auth/login-form'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { redirect } from 'next/navigation'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { VouchaLogo } from '@/components/brand/voucha-logo'
 import { LoginUrlCleanup } from './login-url-cleanup'
 import { sanitizeLoginNext } from '@/lib/auth/login-url'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Sign in or create account')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.login.page.signInOrCreateAccount_c29dcc85',
+)
 
 interface LoginPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>

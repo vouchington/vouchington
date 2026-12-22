@@ -3,10 +3,11 @@ import { getUserRssFeedsCollection } from '@/lib/api/server'
 import { PaginatedUserRssFeedList } from '@/components/users/paginated-user-rss-feed-list'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { AddSourceButton } from '@/components/sources/add-source-button'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata = createNoIndexMetadata('My Channels')
+export const generateMetadata = translatedNoIndexMetadata(bookmarkRouteConfigData['channels'].title)
 
 export const dynamic = 'force-dynamic'
 

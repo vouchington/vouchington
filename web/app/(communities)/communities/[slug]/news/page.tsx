@@ -2,11 +2,10 @@ import {
   COMMUNITY_NEWS_ALL_FILTER,
   CommunityNewsPage,
 } from '@/components/communities/community-news-page'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
-import type { Metadata } from 'next'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Community News')
+export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.communityNews')
 
 interface PageProps {
   params: Promise<{ slug: string }>

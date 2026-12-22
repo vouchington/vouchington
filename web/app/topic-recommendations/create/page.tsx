@@ -1,9 +1,8 @@
 import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
-import type { Metadata } from 'next'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getMyContributionStatus } from '@/lib/api/server'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { TopicRecommendationForm } from '@/components/topic-recommendations/topic-recommendation-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
@@ -12,7 +11,9 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Create Topic Recommendation')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.create.page.suggestATopic_65a2fcd5',
+)
 
 export default async function CreateTopicRecommendationPage({
   searchParams,

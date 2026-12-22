@@ -6,13 +6,14 @@
 import { getPosts } from '@/lib/api/server'
 import { PostDetail } from '@/components/posts/post-detail'
 import { Card } from '@/components/ui/card'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Markdown HTML Rendering Test')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.testMarkdownHtml.page.markdownHtmlRenderingTest_9454ecaa',
+)
 
 export default async function TestMarkdownHtmlPage() {
   // Fetch posts from paginated endpoint (includes markdown_to_html)

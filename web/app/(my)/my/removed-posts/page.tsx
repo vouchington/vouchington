@@ -1,13 +1,14 @@
-import type { Metadata } from 'next'
 import { getMyRemovedPosts } from '@/lib/api/server'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { MyRemovedPostsClient } from './my-removed-posts-client'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Removed Posts')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.removedPosts.page.myRemovedPosts_37fc0c8c',
+)
 
 export default async function MyRemovedPostsPage() {
   const [t] = await Promise.all([getTranslations(), requireCurrentUser()])

@@ -1,14 +1,13 @@
-import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getMyBans } from '@/lib/api/server'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { MyBansClient } from './my-bans-client'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Bans')
+export const generateMetadata = translatedNoIndexMetadata('extracted.bans.page.myBans_7f1d40d7')
 
 export default async function MyBansPage() {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])

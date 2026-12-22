@@ -1,18 +1,19 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { PageHeader } from '@/components/shared/page-header'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Button } from '@/components/ui/button'
 import { getMyMessages } from '@/lib/api/server/messages'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { MessagesInboxClient } from './messages-inbox-client'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Messages')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.messages.page.messages_04d7b483',
+)
 
 export default async function MessagesPage() {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])

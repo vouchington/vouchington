@@ -1,12 +1,11 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { NotificationSettingsForm } from '@/components/my/notification-settings-form'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 
-export const metadata: Metadata = createNoIndexMetadata('Notification Settings')
+export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.notificationSettings')
 
 export default async function NotificationSettingsPage() {
   const currentUser = await requireCurrentUser()

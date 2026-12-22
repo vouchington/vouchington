@@ -13,8 +13,7 @@ import { PostForm } from '@/components/posts/post-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
 import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
 import { toExperienceTopic } from '@/components/posts/post-form/initial-state'
@@ -23,7 +22,9 @@ import { isPlatformAccount } from '@/lib/auth/account-type'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('New Experience')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.navbar.writeDialog.newExperience_e87814dd',
+)
 
 interface CreateExperiencePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>

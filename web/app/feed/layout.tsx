@@ -2,8 +2,7 @@ import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { FollowTopicsAside } from '@/components/asides/follow-topics-aside'
 import { FindPeopleAside } from '@/components/asides/find-people-aside'
 import { ConnectSocialAside } from '@/components/asides/connect-social-aside'
@@ -13,7 +12,7 @@ import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-su
 import { PageWithAside } from '@/components/page-with-aside'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Your Feed')
+export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.yourFeed')
 
 function FeedAside() {
   return (

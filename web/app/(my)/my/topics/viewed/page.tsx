@@ -1,12 +1,14 @@
-import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getUserTopicsCollection } from '@/lib/api/server'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { PaginatedUserTopicList } from '@/components/users/paginated-user-topic-list'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Recently Viewed Topics')
+export const generateMetadata = translatedNoIndexMetadata(
+  bookmarkRouteConfigData['topics/viewed'].title,
+)
 
 export default async function MyTopicsViewedPage() {
   const currentUser = await requireCurrentUser()

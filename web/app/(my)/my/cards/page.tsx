@@ -1,10 +1,9 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getMyCards } from '@/lib/api/server'
 
-export const metadata: Metadata = createNoIndexMetadata('Cards')
+export const generateMetadata = translatedNoIndexMetadata('extracted.cards.page.cards_a52fcbbc')
 import { CardsManager } from '@/components/my/cards-manager'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'

@@ -6,14 +6,15 @@ import { SubmitLinkForm } from '@/components/posts/submit-link-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
 import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Submit a Link')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.create.page.submitALink_633b60d7',
+)
 
 export default async function CreateLinkPage() {
   const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
