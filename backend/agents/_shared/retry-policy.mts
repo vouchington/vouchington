@@ -6,26 +6,12 @@
  * may consume that budget; an ambiguous potentially billed failure stops this request-level
  * retry loop. Once this budget is spent (or flex
  * capacity is reported as a streamed failure) a flex request is resent once on the default tier
- * outside the budget (`@modules/openai-utils/flex-fallback`). Two workload shapes still need a
- * budget different from the default 2 because free capacity failures affect their latency
- * differently:
- *
- * - A user is waiting on this request synchronously (no queue behind it): fewer retries, because
- *   a slow failure is worse than a fast one.
- * - Everything dispatched through glide-mq is retried at the queue level too, so the request-level
- *   free-capacity budget is set explicitly to the former SDK default rather than left implicit.
+ * outside the budget (`@modules/openai-utils/flex-fallback`).
  */
 
 interface RetryPolicy {
   maxRetries: number
   rationale: string
-}
-
-/** Requests made on a synchronous, user-waiting request path with no queue behind them. */
-export const SYNCHRONOUS_REQUEST_RETRY_POLICY: RetryPolicy = {
-  maxRetries: 1,
-  rationale:
-    'A user is waiting on this request synchronously; a slow failure after several retries is worse than a fast one.',
 }
 
 /** Requests dispatched through a glide-mq queue worker, which also retries the whole job. */

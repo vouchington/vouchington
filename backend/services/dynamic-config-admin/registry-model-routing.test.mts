@@ -50,8 +50,8 @@ describe('ai-model-routing registry entry', () => {
   it('accepts switching a service to a priced OpenAI model', () => {
     const fields = {
       ...defaults(),
-      [providerFieldName('chat-generate-title')]: 'openai',
-      [modelFieldName('chat-generate-title')]: 'gpt-6-luna',
+      [providerFieldName('copyright-email-intake')]: 'openai',
+      [modelFieldName('copyright-email-intake')]: 'gpt-6-luna',
     }
     expect(() => entry().validate?.(fields)).not.toThrow()
   })

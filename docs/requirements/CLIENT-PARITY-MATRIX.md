@@ -775,6 +775,12 @@ localized labels. Native agent server selection and credential-picker adoption r
 client work under [the MCP audience split](https://github.com/vouchington/vouchington/issues/3179).
 The producer lands first; audience routing does not change tool arguments or results.
 
+## Native conversation titles
+
+Native clients generate conversation titles and save them through
+`PATCH /api/v1/my/conversations/:conversationId`. Both Swift and .NET use this route for generated and edited
+titles. The server no longer offers a separate title generation endpoint.
+
 ## Native in-app MCP session
 
 First-party native chat uses the signed-in native session to mint a user-MCP bearer token without a

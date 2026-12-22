@@ -10,5 +10,4 @@ and measurement, and [AI agents](../ai-agents.md) links the surrounding pipeline
   scores content belongs in a classifier instead.
 - Agents that judge people or legal claims are advisory: drafts for disputes, appeals, reports and
   copyright intake never change state or reach a user without human approval. Agents whose output
-  is low-stakes and reversible apply it directly: story-post summaries, conversation titles and the
-  add-only autotagger topics.
+  is low-stakes and reversible apply it directly: story-post summaries and add-only autotagger topics.

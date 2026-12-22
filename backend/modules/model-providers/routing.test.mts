@@ -46,6 +46,6 @@ describe('service field names', () => {
     ])
     for (const slug of PROMPT_SERVICE_SLUGS) names.push(promptOverrideFieldName(slug))
     expect(new Set(names).size).toBe(MODEL_SERVICE_SLUGS.length + DIRECT_SERVICE_SLUGS.length)
-    expect(providerFieldName('chat-generate-title')).toBe('chat_generate_title_provider')
+    expect(providerFieldName('copyright-email-intake')).toBe('copyright_email_intake_provider')
   })
 })
