@@ -351,13 +351,13 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/modmail": {
-    "cold": 4,
-    "warm": 2,
+    "cold": 5,
+    "warm": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/modmail/:conversationId": {
-    "cold": 4,
-    "warm": 2,
+    "cold": 5,
+    "warm": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/modmail/:conversationId/messages": {

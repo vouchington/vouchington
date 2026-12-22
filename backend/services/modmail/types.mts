@@ -3,8 +3,6 @@ export interface ModmailThread {
   channel_type: 'modmail'
   title: string
   community_id: string
-  subject_username: string | null
-  assigned_moderator_username: string | null
   subject_user_id: string
   assigned_moderator_user_id: string | null
   assigned_at: Date | null

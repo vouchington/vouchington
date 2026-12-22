@@ -1,4 +1,3 @@
-import { modmailThreadOutput } from './my-message-tool.mts'
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
 import {
@@ -52,7 +51,7 @@ export const updateModmailThread: CommunityModerationHandler = async (user, args
     updated = await unresolveModmailThread(conversationId)
   }
 
-  return { thread: updated && modmailThreadOutput(updated) }
+  return { thread: updated }
 }
 
 export const updateCommunityPostTypeSettings: CommunityModerationHandler = async (user, args) => {

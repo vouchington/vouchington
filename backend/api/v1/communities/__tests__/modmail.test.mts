@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest'
+import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
@@ -88,13 +89,26 @@ describe('modmail API', () => {
         expect.objectContaining({ user_id: subject.id, role: 'member' }),
       ])
 
+      const otherThreadId = await openMemberModmailThread(member, community.slug)
       const request = createRequest()
       await request.authenticateAs(mod)
-      const response = await request
-        .get(`/api/v1/communities/${community.slug}/modmail`)
-        .expect(200)
-
-      expect(response.body.results.map((thread: { id: string }) => thread.id)).toContain(threadId)
+      const profile = await measureRequest(async id =>
+        request
+          .get(`/api/v1/communities/${community.slug}/modmail`)
+          .set('x-test-profile', id)
+          .expect(200)
+          .expect(response => {
+            expect(response.body.results).toEqual(
+              expect.arrayContaining([
+                expect.objectContaining({ id: threadId, subject_username: subject.username }),
+                expect.objectContaining({ id: otherThreadId, subject_username: member.username }),
+              ]),
+            )
+          }),
+      )
+      expect(profile.annotations.filter(name => name === 'getPublicUsersByAnyBatch')).toHaveLength(
+        1,
+      )
     })
 
     it('returns member own threads for a regular member', async () => {

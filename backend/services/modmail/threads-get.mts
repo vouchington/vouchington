@@ -1,4 +1,3 @@
-import { MODMAIL_THREAD_COLUMNS } from './thread-names.mts'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -12,13 +11,16 @@ export async function getCommunityModmailInbox(
 ): Promise<Array<ModmailThread & { cursor_timestamp: string }>> {
   const limit = Math.max(1, Math.min(options?.limit ?? 50, 100))
   const query = sql`/* getCommunityModmailInbox */
-    SELECT`.append(MODMAIL_THREAD_COLUMNS).append(sql`,
+    SELECT
+      id, channel_type, title, community_id, subject_user_id,
+      assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
+      created_by_id, created_at, updated_at,
       to_char(last_activity_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_timestamp
     FROM conversations
     WHERE channel_type = 'modmail'
       AND community_id = ${communityId}
       AND deleted_at IS NULL
-  `)
+  `
   if (options?.after) {
     query.append(
       sql` AND (last_activity_at, id) < (${options.after.timestamp}::timestamptz, ${options.after.id})`,
@@ -36,13 +38,16 @@ export async function getMyModmailThreads(
 ): Promise<Array<ModmailThread & { cursor_timestamp: string }>> {
   const limit = Math.max(1, Math.min(options?.limit ?? 50, 100))
   const query = sql`/* getMyModmailThreads */
-    SELECT`.append(MODMAIL_THREAD_COLUMNS).append(sql`,
+    SELECT
+      id, channel_type, title, community_id, subject_user_id,
+      assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
+      created_by_id, created_at, updated_at,
       to_char(last_activity_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_timestamp
     FROM conversations
     WHERE channel_type = 'modmail'
       AND subject_user_id = ${userId}
       AND deleted_at IS NULL
-  `)
+  `
   if (options?.communityId) {
     query.append(sql` AND community_id = ${options.communityId}`)
   }
@@ -83,13 +88,16 @@ export async function getModmailThread(
 ): Promise<ModmailThread | null> {
   const { rows } = await read<ModmailThread>(
     sql`/* getModmailThread */
-    SELECT`.append(MODMAIL_THREAD_COLUMNS).append(sql`
+    SELECT
+      id, channel_type, title, community_id, subject_user_id,
+      assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
+      created_by_id, created_at, updated_at
     FROM conversations
     WHERE id = ${conversationId}
       AND channel_type = 'modmail'
       AND deleted_at IS NULL
     LIMIT 1
-  `),
+  `,
     options,
   )
   return rows[0] ?? null

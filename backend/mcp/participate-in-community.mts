@@ -14,7 +14,7 @@ import { adminOutputSchema, wrapAdminOutput } from './untrusted-output.mts'
 import { requireActiveToolUser } from './private-user.mts'
 import { communityReferenceSchema, userReferenceSchema } from './entity-reference-schema.mts'
 import { entityIdOrMissing } from '@services/entity-references'
-import { modmailThreadOutput, readMessageBody } from './my-message-tool.mts'
+import { readMessageBody } from './my-message-tool.mts'
 
 type Option = 'join' | 'open_modmail' | 'reply_modmail'
 type Args = {
@@ -102,9 +102,7 @@ function source(option: Option): MergedToolSource<Args> {
           ? await entityIdOrMissing('user', args.subject_user_id)
           : undefined
         return wrapAdminOutput({
-          thread: modmailThreadOutput(
-            await openAuthorizedModmailThread(user, access, subjectUserId),
-          ),
+          thread: await openAuthorizedModmailThread(user, access, subjectUserId),
         })
       }
       return wrapAdminOutput({
