@@ -4,7 +4,21 @@ import { getRetentionCutoffDate, normalizeRetentionDays } from './cleanup-option
 import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 
-type ModerationOperation = 'claims' | 'reveals'
+const operations = [
+  {
+    table: 'moderation_queue_claims',
+    activity: 'claimed_at',
+    cursors: 'moderation_queue_claim_cleanup_cursors',
+    column: 'cursor_claim_id',
+  },
+  {
+    table: 'moderation_media_reveals',
+    activity: 'revealed_at',
+    cursors: 'moderation_media_reveal_cleanup_cursors',
+    column: 'cursor_reveal_id',
+  },
+] as const
+type ModerationOperation = (typeof operations)[number]['table']
 
 type CleanupOptions = {
   retentionDays?: number
@@ -21,11 +35,11 @@ type CleanupResult = {
 }
 
 export function cleanupOldModerationQueueClaims(options: CleanupOptions): Promise<CleanupResult> {
-  return cleanupModerationOperation('claims', options)
+  return cleanupModerationOperation('moderation_queue_claims', options)
 }
 
 export function cleanupOldModerationMediaReveals(options: CleanupOptions): Promise<CleanupResult> {
-  return cleanupModerationOperation('reveals', options)
+  return cleanupModerationOperation('moderation_media_reveals', options)
 }
 
 async function cleanupModerationOperation(
@@ -34,7 +48,7 @@ async function cleanupModerationOperation(
 ): Promise<CleanupResult> {
   const retentionDays = normalizeRetentionDays(
     options.retentionDays,
-    operation === 'claims' ? 1 : 7,
+    operation === 'moderation_queue_claims' ? 1 : 7,
   )
   const requestedCutoffDate = getRetentionCutoffDate(retentionDays, options.now)
   const lowerBoundId = options.lowerBoundDate
@@ -69,24 +83,19 @@ async function deleteModerationOperationBatch(
   batchSize: number,
   lowerBoundId?: string,
 ): Promise<CleanupResult> {
+  const plan = operations.find(candidate => candidate.table === operation)
+  if (!plan) throw new Error(`Unknown moderation operation: ${operation}`)
   await using query = await beginTransaction()
   await query(
-    operation === 'claims'
-      ? `/* ensureModerationOperationCleanupCursor */
-     INSERT INTO moderation_queue_claim_cleanup_cursors (is_singleton) VALUES (TRUE) ON CONFLICT DO NOTHING`
-      : `/* ensureModerationOperationCleanupCursor */
-     INSERT INTO moderation_media_reveal_cleanup_cursors (is_singleton) VALUES (TRUE) ON CONFLICT DO NOTHING`,
+    `/* ensureModerationOperationCleanupCursor */
+     INSERT INTO ${plan.cursors} (is_singleton) VALUES (TRUE) ON CONFLICT DO NOTHING`,
   )
   const { rows: cursorRows } = await query<{
     cursor_id: string | null
     sweep_cutoff_at: Date | null
   }>(
-    operation === 'claims'
-      ? `/* readModerationOperationCleanupCursor */
-     SELECT cursor_claim_id AS cursor_id, sweep_cutoff_at FROM moderation_queue_claim_cleanup_cursors
-     WHERE is_singleton`
-      : `/* readModerationOperationCleanupCursor */
-     SELECT cursor_reveal_id AS cursor_id, sweep_cutoff_at FROM moderation_media_reveal_cleanup_cursors
+    `/* readModerationOperationCleanupCursor */
+     SELECT ${plan.column} AS cursor_id, sweep_cutoff_at FROM ${plan.cursors}
      WHERE is_singleton`,
   )
   const cursorId = cursorRows[0]?.cursor_id ?? null
@@ -105,26 +114,17 @@ async function deleteModerationOperationBatch(
   // A claim can be renewed on its original id; a reveal may carry a later revealed_at.
   // Recheck the mutable activity time in the DELETE.
   const { rowCount } = await query(
-    operation === 'claims'
-      ? `/* deleteOldModerationOperationPage */
-     DELETE FROM moderation_queue_claims
-     WHERE id = ANY($1::uuid[]) AND claimed_at < $2::timestamptz`
-      : `/* deleteOldModerationOperationPage */
-     DELETE FROM moderation_media_reveals
-     WHERE id = ANY($1::uuid[]) AND revealed_at < $2::timestamptz`,
+    `/* deleteOldModerationOperationPage */
+     DELETE FROM ${plan.table}
+     WHERE id = ANY($1::uuid[]) AND ${plan.activity} < $2::timestamptz`,
     [pageIds, cutoffDate],
   )
   const hasMore = candidates.length > batchSize
   const nextCursorId = hasMore ? page.at(-1)!.id : null
   await query(
-    operation === 'claims'
-      ? `/* checkpointModerationOperationCleanup */
-     UPDATE moderation_queue_claim_cleanup_cursors
-     SET cursor_claim_id = $1::uuid, sweep_cutoff_at = $2::timestamptz
-     WHERE is_singleton`
-      : `/* checkpointModerationOperationCleanup */
-     UPDATE moderation_media_reveal_cleanup_cursors
-     SET cursor_reveal_id = $1::uuid, sweep_cutoff_at = $2::timestamptz
+    `/* checkpointModerationOperationCleanup */
+     UPDATE ${plan.cursors}
+     SET ${plan.column} = $1::uuid, sweep_cutoff_at = $2::timestamptz
      WHERE is_singleton`,
     [nextCursorId, hasMore ? cutoffDate : null],
   )
@@ -134,7 +134,7 @@ async function deleteModerationOperationBatch(
 
 async function listCandidates(
   query: TransactionQuery,
-  operation: ModerationOperation,
+  table: 'moderation_queue_claims' | 'moderation_media_reveals',
   cutoffId: string,
   batchSize: number,
   cursorId?: string | null,
@@ -145,36 +145,20 @@ async function listCandidates(
   if (lowerBoundId) parameters.push(lowerBoundId)
   parameters.push(batchSize + 1)
   const { rows } = await query<{ id: string }>(
-    operation === 'claims'
-      ? cursorId
-        ? lowerBoundId
-          ? `/* listModerationOperationCleanupCandidates */
-     SELECT id FROM moderation_queue_claims WHERE id < $1::uuid AND id > $2::uuid AND id >= $3::uuid
+    cursorId
+      ? lowerBoundId
+        ? `/* listModerationOperationCleanupCandidates */
+     SELECT id FROM ${table} WHERE id < $1::uuid AND id > $2::uuid AND id >= $3::uuid
      ORDER BY id LIMIT $4`
-          : `/* listModerationOperationCleanupCandidates */
-     SELECT id FROM moderation_queue_claims WHERE id < $1::uuid AND id > $2::uuid
+        : `/* listModerationOperationCleanupCandidates */
+     SELECT id FROM ${table} WHERE id < $1::uuid AND id > $2::uuid
      ORDER BY id LIMIT $3`
-        : lowerBoundId
-          ? `/* listModerationOperationCleanupCandidates */
-     SELECT id FROM moderation_queue_claims WHERE id < $1::uuid AND id >= $2::uuid
+      : lowerBoundId
+        ? `/* listModerationOperationCleanupCandidates */
+     SELECT id FROM ${table} WHERE id < $1::uuid AND id >= $2::uuid
      ORDER BY id LIMIT $3`
-          : `/* listModerationOperationCleanupCandidates */
-     SELECT id FROM moderation_queue_claims WHERE id < $1::uuid
-     ORDER BY id LIMIT $2`
-      : cursorId
-        ? lowerBoundId
-          ? `/* listModerationOperationCleanupCandidates */
-     SELECT id FROM moderation_media_reveals WHERE id < $1::uuid AND id > $2::uuid AND id >= $3::uuid
-     ORDER BY id LIMIT $4`
-          : `/* listModerationOperationCleanupCandidates */
-     SELECT id FROM moderation_media_reveals WHERE id < $1::uuid AND id > $2::uuid
-     ORDER BY id LIMIT $3`
-        : lowerBoundId
-          ? `/* listModerationOperationCleanupCandidates */
-     SELECT id FROM moderation_media_reveals WHERE id < $1::uuid AND id >= $2::uuid
-     ORDER BY id LIMIT $3`
-          : `/* listModerationOperationCleanupCandidates */
-     SELECT id FROM moderation_media_reveals WHERE id < $1::uuid
+        : `/* listModerationOperationCleanupCandidates */
+     SELECT id FROM ${table} WHERE id < $1::uuid
      ORDER BY id LIMIT $2`,
     parameters,
   )

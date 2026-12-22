@@ -63,3 +63,22 @@ export async function setTestModerationRetentionActivity(
     [id, at],
   )
 }
+
+export async function setTestModerationRetentionCursor(
+  kind: 'claim' | 'reveal',
+  id: string | null,
+  cutoff: Date | null,
+): Promise<void> {
+  const table =
+    kind === 'claim'
+      ? 'moderation_queue_claim_cleanup_cursors'
+      : 'moderation_media_reveal_cleanup_cursors'
+  const column = kind === 'claim' ? 'cursor_claim_id' : 'cursor_reveal_id'
+  await write(
+    `/* setTestModerationRetentionCursor */
+     INSERT INTO ${table} (is_singleton, ${column}, sweep_cutoff_at)
+     VALUES (TRUE, $1::uuid, $2::timestamptz)
+     ON CONFLICT (is_singleton) DO UPDATE SET ${column} = EXCLUDED.${column}, sweep_cutoff_at = EXCLUDED.sweep_cutoff_at`,
+    [id, cutoff],
+  )
+}
