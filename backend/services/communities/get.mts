@@ -41,21 +41,22 @@ export async function loadCommunityForViewer(
   return loaded
 }
 
-// Only for the community detail route — applicants can view the community page without being members
-export async function loadCommunityForViewerOrApplicant(
+export async function loadCommunityDetail(
   currentUser: PrivateUser | null,
   idOrSlug: string,
   options?: QueryOptions,
-): Promise<LoadedCommunity> {
+) {
   const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
     includePendingApplication: true,
     includeActiveBan: !currentUser?.roles.includes('administrator'),
   })
   const { community, membership, hasPendingApplication, hasActiveBan } = loaded
-  const canView = currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)
-  const isApplicant = !canView && community.visibility === 'private' && hasPendingApplication
-  assert(canView || isApplicant, 404, 'Community not found')
-  return { ...loaded, membership: canView ? membership : null, hasPendingApplication: isApplicant }
+  if (currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)) {
+    return { ...loaded, applicationOnly: false, hasPendingApplication: false }
+  }
+  assert(currentUser && !hasActiveBan, 404, 'Community not found')
+  assert(!community.archived_at || hasPendingApplication, 404, 'Community not found')
+  return { ...loaded, applicationOnly: !hasPendingApplication, membership: null }
 }
 
 export async function loadCommunityForModerator(

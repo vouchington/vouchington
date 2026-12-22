@@ -29,16 +29,25 @@ interface GetOptions {
   headers?: Record<string, string>
 }
 
-export const getCommunity = cache(
+type CommunityDetail =
+  | CommunityResponseBody
+  | { application: { name: string; markdown: string | null } }
+
+export const getCommunityDetail = cache(
   async (
     idOrSlug: string,
     options?: { headers?: Record<string, string> },
-  ): Promise<CommunityResponseBody | null> => {
+  ): Promise<CommunityDetail | null> => {
     return returnNullForMissingEntity(
-      serverApi.get<CommunityResponseBody>(`/api/v1/communities/${idOrSlug}`, options),
+      serverApi.get<CommunityDetail>(`/api/v1/communities/${idOrSlug}`, options),
     )
   },
 )
+
+export async function getCommunity(idOrSlug: string, options?: GetOptions) {
+  const data = await getCommunityDetail(idOrSlug, options)
+  return data && 'application' in data ? null : data
+}
 
 export const getCommunities = cache(
   async (options: GetOptions = {}): Promise<CommunitiesSearchResponseBody> => {

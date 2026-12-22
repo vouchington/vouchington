@@ -2,8 +2,6 @@ import type { PrivateUser } from '@services/users/types'
 import { isAdminUser, isModerationStaff } from '@services/users'
 import { createCodedError } from '@vouchington/sentry'
 import { IDENTITY_REQUIRED } from '@modules/on-error/error-codes'
-import { getActiveCommunityBan } from './bans/get.mts'
-import { getPendingApplicationForUser } from './applications/pending.mts'
 import type { Community, CommunityMember } from './types.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
@@ -128,25 +126,4 @@ export function noActiveCommunityViewerBanSql(viewerId: string): SQLStatement {
       AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
     ORDER BY COALESCE(ban.expires_at, 'infinity'::timestamptz), ban.id
     LIMIT 1) IS NOT TRUE`
-}
-
-/** Questions also serve prospective applicants accepted by createApplication. */
-export async function currentUserCanViewCommunityApplicationQuestions(
-  currentUser: PrivateUser | null,
-  community: Community,
-  membership?: CommunityMember | null,
-): Promise<boolean> {
-  if (community.visibility === 'public' || currentUser?.roles.includes('administrator')) return true
-  if (!currentUser || community.visibility !== 'private') return false
-  const [ban, pending] = await Promise.all([
-    getActiveCommunityBan(community.id, currentUser.id, { readOnly: false }),
-    getPendingApplicationForUser(community.id, currentUser.id),
-  ])
-  // Pending applicants can already view the detail page, including after eligibility changes.
-  if (pending) return true
-  return (
-    !ban &&
-    (currentUserCanViewCommunity(currentUser, community, membership, false) ||
-      (!community.archived_at && !membership))
-  )
 }

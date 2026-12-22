@@ -1008,6 +1008,12 @@ The invite list returns a `users` map with each recipient's `id` and `username`.
 Web links the username and shows Deleted user for a missing account.
 Swift and .NET support is pending (`pending: true`).
 
+## Private community applications
+
+The community detail response for prospective applicants contains only
+`application.name` and `application.markdown`. Web opens the application form.
+Swift and .NET support is pending (`pending: true`).
+
 ## Community application review rows
 
 `GET /api/v1/communities/:idOrSlug/applications` and MCP `list_applications` return summary rows

@@ -72,7 +72,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/channels", selectorId: "web.route.8d58830b786c14ee.5d6456fdbc1d3336", hasMembership: true },
   { pattern: "/communities", selectorId: "web.route.cdc3229a82e4d82b.106693e23edaba9f", hasMembership: true },
   { pattern: "/communities/[slug]", selectorId: "web.route.ad335debd5c79789.cf960eeeae1361ab", hasMembership: true },
-  { pattern: "/communities/[slug]/apply", selectorId: "web.route.4cdd4f0dcf4df49a.3221bb272c9099c0", hasMembership: true },
+  { pattern: "/communities/[slug]/apply", selectorId: "web.route.4cdd4f0dcf4df49a.f822474cc9178c4e", hasMembership: true },
   { pattern: "/communities/[slug]/lists", selectorId: "web.route.92b4b662bd1782c7.14783a3ff64e00a3", hasMembership: true },
   { pattern: "/communities/[slug]/lists/[itemType]", selectorId: "web.route.923d1b662084cbed.cefce38e29ef9690", hasMembership: true },
   { pattern: "/communities/[slug]/members", selectorId: "web.route.016c355eb18e910d.ba03a8ab7b7c02b4", hasMembership: true },

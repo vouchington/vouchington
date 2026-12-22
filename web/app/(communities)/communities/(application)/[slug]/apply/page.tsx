@@ -1,9 +1,12 @@
 export const dynamic = 'force-dynamic'
 
+import { returnNullForMissingEntity } from '@vouchington/api-client'
 import { notFound, redirect } from 'next/navigation'
-import { getCommunity, getCommunityApplicationQuestions } from '@/lib/api/server'
+import { getCommunityDetail, getCommunityApplicationQuestions } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { ApplicationForm } from '@/components/communities/application-form'
+import { Breadcrumbs } from '@/components/ui/breadcrumb'
+import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { Button } from '@/components/ui/button'
 import { communityHref } from '@/lib/links/entity-href'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -16,9 +19,15 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const data = await getCommunity(slug)
+  if (!(await getCurrentUser())) return {}
+  const data = await getCommunityDetail(slug)
   if (!data) return {}
-  return createNoIndexMetadata(`Apply: ${data.community.name}`)
+  const t = await getTranslations()
+  return createNoIndexMetadata(
+    t('extracted.apply.page.applyToJoinCommunityname_bb70bc63', {
+      communityName: 'application' in data ? data.application.name : data.community.name,
+    }),
+  )
 }
 
 export default async function CommunityApplyPage({ params }: PageProps) {
@@ -27,30 +36,52 @@ export default async function CommunityApplyPage({ params }: PageProps) {
   const currentUser = await getCurrentUser()
 
   if (!currentUser) {
-    redirect('/login')
+    redirect(`/login?next=${encodeURIComponent(`${communityHref({ slug })}/apply`)}`)
   }
 
   const [communityData, questionsData] = await Promise.all([
-    getCommunity(slug),
-    getCommunityApplicationQuestions(slug),
+    getCommunityDetail(slug),
+    returnNullForMissingEntity(getCommunityApplicationQuestions(slug)),
   ])
 
-  if (!communityData) {
+  if (!communityData || !questionsData) {
     notFound()
   }
 
-  const { community, membership } = communityData
-  const hasPendingApplication = communityData.has_pending_application ?? false
+  const preview = 'application' in communityData
+  const community = preview ? communityData.application : communityData.community
+  const membership = preview ? null : communityData.membership
+  const hasPendingApplication = !preview && (communityData.has_pending_application ?? false)
 
   // Already a member
   if (membership && !membership.removed_at) {
     redirect(communityHref({ slug }))
   }
 
+  const path = communityHref({ slug })
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={buildBreadcrumbsForPath(path, {
+        isAuthenticated: true,
+        userRoles: currentUser.roles,
+        tail: [
+          { name: community.name, path },
+          {
+            name: t('extracted.apply.page.applyToJoinCommunityname_bb70bc63', {
+              communityName: community.name,
+            }),
+            path: `${path}/apply`,
+          },
+        ],
+      })}
+    />
+  )
+
   // Already has a pending application
   if (hasPendingApplication) {
     return (
       <div className='max-w-xl space-y-4'>
+        {breadcrumbs}
         <div>
           <h1 className='text-2xl font-bold'>{community.name}</h1>
           <p className='mt-1 text-muted-foreground'>
@@ -71,18 +102,27 @@ export default async function CommunityApplyPage({ params }: PageProps) {
 
   return (
     <div className='max-w-xl space-y-4'>
+      {breadcrumbs}
       <div>
         <h1 className='text-2xl font-bold'>
           {t('extracted.apply.page.applyToJoinCommunityname_bb70bc63', {
             communityName: community.name,
           })}
         </h1>
+        {preview && community.markdown && (
+          <p
+            lang=''
+            dir='auto'
+          >
+            {community.markdown}
+          </p>
+        )}
         <p className='text-sm text-muted-foreground'>
           {t('extracted.apply.page.completeTheFormBelowToSubmit_b8b71ef9')}
         </p>
       </div>
       <ApplicationForm
-        communitySlug={community.slug}
+        communitySlug={slug}
         questions={questionsData?.questions ?? []}
       />
     </div>

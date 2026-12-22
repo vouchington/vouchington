@@ -5,8 +5,8 @@ import { CommunityNavSkeleton } from '@/components/communities/community-nav-ske
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 export const dynamic = 'force-dynamic'
 
-import { notFound } from 'next/navigation'
-import { getCommunity, getCommunityListItemCounts } from '@/lib/api/server'
+import { notFound, redirect } from 'next/navigation'
+import { getCommunityDetail, getCommunityListItemCounts } from '@/lib/api/server'
 import { CommunityAside } from './community-aside'
 import { loadStreamingRoster } from './load-community-role-members'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
@@ -75,17 +75,17 @@ async function CommunityTabs({
 export default async function CommunityLayout({ params, children }: LayoutProps) {
   const { slug } = await params
   const [communityData, uiLocale, currentUser, requestHeaders] = await Promise.all([
-    getCommunity(slug),
+    getCommunityDetail(slug),
     getResolvedUiLocale(),
     getCurrentUser(),
     headers(),
   ])
 
-  if (!communityData) {
+  if (!communityData || 'application' in communityData) {
     if (isModerationStaff(currentUser)) {
       return <PageWithAside>{children}</PageWithAside>
     }
-
+    if (communityData) redirect(`${communityHref({ slug })}/apply`)
     notFound()
   }
 

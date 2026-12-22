@@ -1,5 +1,5 @@
 import { test, expect } from '../../helpers/test.mts'
-import { loginAsMfaUser, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
+import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import {
@@ -32,10 +32,8 @@ test('applies to a private community with a question and owner approves the appl
   })
   await insertQuestion(community.id)
 
-  // Staff can view a private community before applying (GET /api/v1/communities/:slug returns
-  // 404 to non-member non-applicants; mirrors community-test-ids.spec.mts).
-  const staffApplicant = await withCleanUser(page, { administrator: true })
-  await loginAsMfaUser(page, staffApplicant.id)
+  const applicant = await withCleanUser(page)
+  await loginAsUser(page, applicant.id)
   await navigateTo(page, `/communities/${community.slug}/apply`)
 
   const questionInput = page.getByLabel('Question')

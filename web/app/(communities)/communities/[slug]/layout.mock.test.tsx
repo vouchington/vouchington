@@ -42,7 +42,7 @@ vi.mock(import('next/navigation'), () => ({
 
 vi.mock(import('@/lib/api/server'), () => ({
   getCommunityPosts: mockPosts,
-  getCommunity: mockGetCommunity,
+  getCommunityDetail: mockGetCommunity,
   getCommunityListItemCounts: mockGetCommunityListItemCounts,
   getCommunityMembers: mockGetCommunityMembers,
 }))
@@ -244,17 +244,20 @@ describe('CommunityLayout', () => {
     expect(mockGetCommunityMembers).not.toHaveBeenCalled()
   })
 
-  it('allows site moderators through when a private community is hidden from the public API', async () => {
-    mockGetCommunity.mockResolvedValueOnce(null)
-    mockGetCurrentUser.mockResolvedValueOnce({ id: 'staff-1', roles: ['moderator'] })
+  it.each([null, { application: { name: 'Private', markdown: null } }])(
+    'keeps the staff shell when full detail is unavailable (%j)',
+    async detail => {
+      mockGetCommunity.mockResolvedValueOnce(detail)
+      mockGetCurrentUser.mockResolvedValueOnce({ id: 'staff-1', roles: ['moderator'] })
 
-    const result = await CommunityLayout({
-      params: Promise.resolve({ slug: 'private-rewards' }),
-      children: <div>analytics child</div>,
-    })
+      const result = await CommunityLayout({
+        params: Promise.resolve({ slug: 'private-rewards' }),
+        children: <div>analytics child</div>,
+      })
 
-    expect(result).toBeDefined()
-    expect(mockGetCommunityListItemCounts).not.toHaveBeenCalled()
-    expect(mockGetCommunityMembers).not.toHaveBeenCalled()
-  })
+      expect(result).toBeDefined()
+      expect(mockGetCommunityListItemCounts).not.toHaveBeenCalled()
+      expect(mockGetCommunityMembers).not.toHaveBeenCalled()
+    },
+  )
 })

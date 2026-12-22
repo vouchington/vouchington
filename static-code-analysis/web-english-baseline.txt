@@ -1,4 +1,3 @@
-web/app/(communities)/communities/[slug]/apply/page.tsx `Apply: ${data.community.name}`
 web/app/(communities)/communities/[slug]/lists/[itemType]/page.tsx `${config.label}: ${data.community.name} List`
 web/app/(communities)/communities/[slug]/lists/page.ts 'Community Lists'
 web/app/(communities)/communities/[slug]/members/page.tsx `Members: ${data.community.name}`

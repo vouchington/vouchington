@@ -12,6 +12,7 @@ import communitiesNewsDefault from '../../../../api-fixtures/v1/responses/web.co
 import communitiesPinnedPostsDefault from '../../../../api-fixtures/v1/responses/web.communities.pinned-posts.default.json'
 import communitiesPostsDefault from '../../../../api-fixtures/v1/responses/web.communities.posts.default.json'
 import communitiesSearchDefault from '../../../../api-fixtures/v1/responses/web.communities.search.default.json'
+import communitiesShowApplication from '../../../../api-fixtures/v1/responses/web.communities.show.application.json'
 import communitiesShowDefault from '../../../../api-fixtures/v1/responses/web.communities.show.default.json'
 import type { CommunityAgentPromptHistoryEntry } from '@/lib/api/client/community-agent-prompts'
 import type {
@@ -102,6 +103,14 @@ export const COMMUNITIES_CORE_DECLARATIONS = [
     'web.communities.show.default',
     communitiesShowDefault,
     context => context.server.communities.getCommunity('test-community'),
+  ),
+  defineWebApiFixture<{ application: { name: string; markdown: string | null } }>()(
+    'web.communities.show.application',
+    communitiesShowApplication,
+    async context => {
+      const detail = await context.server.communities.getCommunityDetail('private-community')
+      return detail && 'application' in detail ? detail : null
+    },
   ),
   defineWebApiFixture<CommunityInvitesResponseBody>()(
     'web.communities.invites.default',
