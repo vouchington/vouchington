@@ -1443,37 +1443,37 @@
   },
   "GET /api/v1/users/:idOrSlug/domains/:listType": {
     "cold": 3,
-    "warm": 2,
+    "warm": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/posts/:listType": {
     "cold": 5,
-    "warm": 3,
+    "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/rss-feed-items/:listType": {
     "cold": 6,
-    "warm": 3,
+    "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/rss-feeds/:listType": {
     "cold": 7,
-    "warm": 4,
+    "warm": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {
     "cold": 5,
-    "warm": 2,
+    "warm": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/urls/:listType": {
-    "cold": 3,
-    "warm": 2,
+    "cold": 4,
+    "warm": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/users/:listType": {
     "cold": 4,
-    "warm": 3,
+    "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:userId/mod-notes": {

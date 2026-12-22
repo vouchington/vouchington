@@ -11,10 +11,8 @@ import {
   searchRecentlyViewedPage,
   type RecentlyViewedOwner,
 } from '@services/recently-viewed'
-import {
-  filterRssFeedItemIdsByMediaType,
-  getRssFeedItemsByIdBatch,
-} from '@services/rss-feed-items/get-batch'
+import { getRssFeedItemByIdCachedBatch } from './get.mts'
+import { filterRssFeedItemIdsByMediaType } from '@services/rss-feed-items/get-batch'
 import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
 import {
   RSS_FEED_ITEM_LIST_TABLES,
@@ -55,10 +53,7 @@ async function getUserRssFeedItemRelationCollection(
   })
   if (pageRows.length === 0) return { results: [], page_info }
 
-  const items = await getRssFeedItemsByIdBatch(
-    pageRows.map(row => row.entity_id),
-    options,
-  )
+  const items = await getRssFeedItemByIdCachedBatch(pageRows.map(row => row.entity_id))
   return { results: compactResults(items), page_info }
 }
 
@@ -85,12 +80,7 @@ async function getUserViewedRssFeedItemsCollection(
     })
     if (pageRows.length === 0) return { results: [], page_info }
     return {
-      results: compactResults(
-        await getRssFeedItemsByIdBatch(
-          pageRows.map(row => row.id),
-          options,
-        ),
-      ),
+      results: compactResults(await getRssFeedItemByIdCachedBatch(pageRows.map(row => row.id))),
       page_info,
     }
   }
@@ -119,12 +109,7 @@ async function getUserViewedRssFeedItemsCollection(
   })
   if (pageRows.length === 0) return { results: [], page_info }
   return {
-    results: compactResults(
-      await getRssFeedItemsByIdBatch(
-        pageRows.map(row => row.id),
-        options,
-      ),
-    ),
+    results: compactResults(await getRssFeedItemByIdCachedBatch(pageRows.map(row => row.id))),
     page_info,
   }
 }

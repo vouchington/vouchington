@@ -8,7 +8,7 @@ import {
 import { getPaginationLimits } from '@services/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import sql from 'sql-template-strings'
-import { getTopicsByAnyBatch } from './get-batch.mts'
+import { getTopicByAnyCachedBatch } from './get-cached.mts'
 import type { Topic } from './types.mts'
 
 export const topicHierarchyPaginationParser = createPaginationParser({
@@ -86,7 +86,7 @@ async function getHierarchyPage(
     read<{ total: string }>(count, undefined, options),
   ])
   const ids = rows.slice(0, limit).map(row => row.id)
-  const topics = ids.length ? await getTopicsByAnyBatch(ids, options) : []
+  const topics = ids.length ? await getTopicByAnyCachedBatch(ids) : []
   const hasNextPage = rows.length > limit
   return {
     results: topics.filter((topic): topic is Topic => topic != null),

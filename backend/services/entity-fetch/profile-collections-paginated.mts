@@ -10,7 +10,7 @@ import { getCommunitiesByIdBatch } from '@services/communities/get-batch'
 import type { CommunityWithOwner } from '@services/communities/get'
 import { listUserMemberCommunities } from '@services/communities/members/member-communities'
 import { searchRecentlyViewedPage, type RecentlyViewedOwner } from '@services/recently-viewed'
-import { getTopicsByAnyBatch } from '@services/topics/get-batch'
+import { getTopicByAnyCachedBatch } from '@services/topics/get-cached'
 import type { Topic } from '@services/topics/types'
 import { compactResults } from '@services/users/profile-collection-ids'
 import { TOPIC_LIST_TABLES, type TopicListType } from '@services/users/profile-collection-tables'
@@ -44,17 +44,13 @@ async function getUserTopicRelationCollection(
   })
   if (pageRows.length === 0) return { results: [], page_info }
 
-  const topics = await getTopicsByAnyBatch(
-    pageRows.map(row => row.entity_id),
-    options,
-  )
+  const topics = await getTopicByAnyCachedBatch(pageRows.map(row => row.entity_id))
   return { results: compactResults(topics), page_info }
 }
 
 async function getUserViewedTopicsCollection(
   owner: RecentlyViewedOwner,
   pagination: { limit: number; after?: string },
-  options: QueryOptions = {},
 ): Promise<{ results: Topic[]; page_info: PageInfo }> {
   const scope = `${viewedScope(owner)}:topics:viewed`
   const after = pagination.after
@@ -63,12 +59,7 @@ async function getUserViewedTopicsCollection(
   const rows = await searchRecentlyViewedPage('topic', owner, pagination.limit + 1, after)
   const pageRows = rows.slice(0, pagination.limit)
   return {
-    results: compactResults(
-      await getTopicsByAnyBatch(
-        pageRows.map(row => row.id),
-        options,
-      ),
-    ),
+    results: compactResults(await getTopicByAnyCachedBatch(pageRows.map(row => row.id))),
     page_info: buildPageInfo(pageRows, {
       hasNextPage: rows.length > pagination.limit,
       getCursor: row => ({ score: row.score, id: row.id, scope }),
@@ -84,7 +75,7 @@ export async function getUserTopicsCollectionPage(
 ): Promise<{ results: Topic[]; page_info: PageInfo }> {
   const boundedPagination = { limit: pagination.limit ?? DEFAULT_LIMIT, after: pagination.after }
   if (listType === 'viewed') {
-    return getUserViewedTopicsCollection(owner, boundedPagination, options)
+    return getUserViewedTopicsCollection(owner, boundedPagination)
   }
   if (typeof owner !== 'string') throw new Error('Relation collections require a user')
   return getUserTopicRelationCollection(owner, listType, boundedPagination, options)

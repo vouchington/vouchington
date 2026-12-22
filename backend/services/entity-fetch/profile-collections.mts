@@ -2,13 +2,10 @@ import type { QueryOptions } from '@data-stores/psql/types'
 import { buildPageInfo, decodeScopedTimestampUuidCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import type { PrivateUser } from '@services/users/types'
-import { getPostsByAnyBatch } from '@services/posts/get-batch'
 import { getVisiblePostCollectionRows } from '@services/posts/get-visible-collection-rows'
 import { PRIVATE_POST_COLLECTION_CURSOR_ORDER_SCOPE } from '@services/posts/private-collection-pagination'
 import type { Post } from '@services/posts/types'
-import { getUrlsByIdBatch } from '@services/urls/get-batch'
 import type { ViewUrl } from '@services/urls/types'
-import { getUrlHostnamesByAnyBatch } from '@services/urls-hostnames/get-batch'
 import type { ViewHostname } from '@services/urls-hostnames/types'
 import { getCommunitiesByIdBatch } from '@services/communities/get-batch'
 import type { CommunityWithOwner } from '@services/communities/get'
@@ -24,6 +21,11 @@ import {
 } from '@services/users/profile-collection-tables'
 import { compactResults } from '@services/users/profile-collection-ids'
 import { getRelationObjectRows } from '@services/users/profile-collection-relation-rows'
+import {
+  getPostByAnyCachedBatch,
+  getUrlHostnameByAnyCachedBatch,
+  getUrlsByIdCachedBatch,
+} from './get.mts'
 import { filterViewableCommunities } from './profile-collection-filters.mts'
 
 const DEFAULT_LIMIT = 100
@@ -54,10 +56,7 @@ export async function getUserPostsCollection(
   })
   if (page.rows.length === 0) return { results: [], page_info }
 
-  const posts = await getPostsByAnyBatch(
-    page.rows.map(row => row.entity_id),
-    options,
-  )
+  const posts = await getPostByAnyCachedBatch(page.rows.map(row => row.entity_id))
   const postsById = new Map(
     posts.filter((post): post is Post => post !== null).map(post => [post.id, post]),
   )
@@ -100,10 +99,7 @@ export async function getUserUrlsCollection(
   })
   if (pageRows.length === 0) return { results: [], page_info }
 
-  const urls = await getUrlsByIdBatch(
-    pageRows.map(row => row.entity_id),
-    options,
-  )
+  const urls = await getUrlsByIdCachedBatch(pageRows.map(row => row.entity_id))
   return { results: compactResults(urls), page_info }
 }
 
@@ -133,10 +129,7 @@ export async function getUserHostnamesCollection(
   })
   if (pageRows.length === 0) return { results: [], page_info }
 
-  const hostnames = await getUrlHostnamesByAnyBatch(
-    pageRows.map(row => row.entity_id),
-    options,
-  )
+  const hostnames = await getUrlHostnameByAnyCachedBatch(pageRows.map(row => row.entity_id))
   return { results: compactResults(hostnames), page_info }
 }
 
