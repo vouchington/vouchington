@@ -10,6 +10,15 @@ const getCommunityModlogMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const notFoundMock = vi.hoisted(() => vi.fn<() => never>())
 const redirectMock = vi.hoisted(() => vi.fn<(path: string) => never>())
 
+vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () =>
+        new Headers({ 'x-pathname': '/communities/test-community/settings/modlog' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: getCurrentUserMock,
 }))
@@ -124,6 +133,9 @@ describe('CommunityModlogPage', () => {
     await expect(
       CommunityModlogPage({ params: Promise.resolve({ slug: 'test-community' }) }),
     ).rejects.toThrow('redirect')
+    expect(redirectMock).toHaveBeenCalledWith(
+      '/login?next=%2Fcommunities%2Ftest-community%2Fsettings%2Fmodlog',
+    )
   })
 
   it('calls notFound for non-members', async () => {

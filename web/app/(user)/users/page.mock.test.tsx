@@ -4,6 +4,14 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getUsersSearchResults } from '@/lib/api/server'
 import UsersPage from './page'
 
+vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/users', 'x-search': 'q=alice' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: vi.fn<VitestLooseMock>() }))
 vi.mock(import('@/lib/api/server'), () => ({ getUsersSearchResults: vi.fn<VitestLooseMock>() }))
 
