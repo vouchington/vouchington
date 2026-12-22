@@ -1436,7 +1436,7 @@
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/topics/top-hashtags": {
-    "cold": 4,
+    "cold": 5,
     "warm": 1,
     "isolation": { "global": "Unique fixture tag and cursor into three-contributor rows" }
   },
@@ -1516,7 +1516,7 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {
-    "cold": 4,
+    "cold": 5,
     "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },

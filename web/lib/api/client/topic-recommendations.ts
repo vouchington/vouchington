@@ -2,6 +2,7 @@
 
 import { clientApi } from './instance'
 import { admissionIdempotency } from './admission-idempotency'
+import type { Topic } from '@/types/topics'
 import type { Post } from '@/types/posts'
 import type { PostMutationResponseBody, PostResponseBody } from '@/types/api-responses'
 
@@ -23,7 +24,16 @@ export interface TopHashtagsResponseBody {
     start_cursor: string | null
     end_cursor: string | null
   }
-  topics: Record<string, { id: string; name: string; slug: string; topic_type: string }>
+  topics: Record<
+    string,
+    {
+      id: string
+      name: string
+      slug: string
+      topic_type: string
+      default_subpage: NonNullable<Topic['default_subpage']>
+    }
+  >
 }
 
 export interface TopicRecommendationMutationInput {

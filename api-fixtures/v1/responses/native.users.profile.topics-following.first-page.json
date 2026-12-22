@@ -16,6 +16,7 @@
         "roles": [],
         "username": "testuser"
       },
+      "default_subpage": "posts",
       "hero_image_id": null,
       "homepage_url_id": null,
       "hostname": null,

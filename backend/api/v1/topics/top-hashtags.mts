@@ -2,7 +2,7 @@ import type { Context } from '@jongleberry/api-server'
 import { defineQueryContract, queryEnum, queryString } from '@vouchington/pagination'
 import { createPaginationParser, decodeCursor, encodeCursor } from '@modules/pagination'
 import { indexById, isUUID } from '@modules/utils'
-import { attachTopicProvenance } from '@services/content-provenance'
+import { topicListData } from '../../topic-list-response.mts'
 import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import {
   searchTopHashtags,
@@ -49,9 +49,8 @@ app.route('/api/v1/topics/top-hashtags').get(async (ctx: Context) => {
     limit: pagination.limit,
   })
   const topicIds = results.flatMap(result => (result.topic_id ? [result.topic_id] : []))
-  const topics = await getTopicByAnyCachedBatch(topicIds).then(found =>
-    attachTopicProvenance(found, currentUser),
-  )
+  const list = topicListData(currentUser, topicIds, getTopicByAnyCachedBatch(topicIds))
+  const topics = await list.topics
   const publicResults: TopHashtag[] = results.map(
     ({ latest_content_at: _latestContentAt, ...result }) => result,
   )

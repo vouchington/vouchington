@@ -59,7 +59,13 @@ const initialData = {
     },
   ],
   topics: {
-    'topic-1': { id: 'topic-1', name: 'Travel', slug: 'travel', topic_type: 'topic' },
+    'topic-1': {
+      id: 'topic-1',
+      name: 'Travel',
+      slug: 'travel',
+      topic_type: 'topic',
+      default_subpage: 'posts' as const,
+    },
   },
   page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
 }
@@ -98,7 +104,7 @@ describe('TopHashtags errors', () => {
 
     const linkedTopic = screen.getByRole('link', { name: 'Travel' })
     const unlink = screen.getByRole('button', { name: 'Unlink' })
-    expect(linkedTopic).toHaveAttribute('href', '/topic/travel')
+    expect(linkedTopic).toHaveAttribute('href', '/topic/travel/posts')
     expect(linkedTopic.parentElement).toContainElement(unlink)
   })
 
@@ -110,7 +116,10 @@ describe('TopHashtags errors', () => {
       />,
     )
 
-    expect(screen.getByRole('link', { name: 'Travel' })).toHaveAttribute('href', '/topic/travel')
+    expect(screen.getByRole('link', { name: 'Travel' })).toHaveAttribute(
+      'href',
+      '/topic/travel/posts',
+    )
     expect(screen.queryByRole('button', { name: 'Unlink' })).not.toBeInTheDocument()
   })
 

@@ -60034,7 +60034,7 @@
     },
     "GET:/api/v1/topics/top-hashtags": {
       "bodyKind": "content",
-      "hash": "263611951610d7217e488757e488ecebdaa5e67f086f51a39056ea30a1d0e089",
+      "hash": "3ae10ac12894b399cec74c6c6398054ccfcb9a8061e492d312df41a045caac74",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -60650,6 +60650,34 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "default_subpage": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "literal",
+                      "value": "experiences"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "latest"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "news"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "posts"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "referral-links"
+                    }
+                  ]
                 }
               },
               "hero_image_id": {
@@ -75749,7 +75777,7 @@
     },
     "GET:/api/v1/users/:idOrSlug/topics/:listType": {
       "bodyKind": "content",
-      "hash": "4440faefabfedfd6407ae5e1034f7f4ee1f99c717dbd6845b925516dd976f6d6",
+      "hash": "e5ff125ccf3342099c309051201ba57362586c3da76ff3ead18979616ae8e3c4",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -76306,6 +76334,34 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "default_subpage": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "literal",
+                      "value": "experiences"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "latest"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "news"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "posts"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "referral-links"
+                    }
+                  ]
                 }
               },
               "hero_image_id": {
@@ -108521,7 +108577,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "73f0eb0efb75b5b0bf2aa6b36400740a6330ede2e18a4f2a1d71c7312f8ed226",
+        "hash": "2ce5046e6823e49e9fad3e87b6f3169334e3090c63885afa5b37542f1ca6a45f",
         "key": "native.bookmarks.topics.muted.default"
       },
       "route": {
@@ -108552,7 +108608,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "73f0eb0efb75b5b0bf2aa6b36400740a6330ede2e18a4f2a1d71c7312f8ed226",
+        "hash": "2ce5046e6823e49e9fad3e87b6f3169334e3090c63885afa5b37542f1ca6a45f",
         "key": "native.bookmarks.topics.viewed.default"
       },
       "route": {
@@ -113744,7 +113800,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "9e6d156df7b75ebb05399201a7128c186f7625ecea00d460528538222818cd1a",
+        "hash": "ebe38313b105305a19b867d1b4485358cd19ebec1c241377fb31f2d379407ccd",
         "key": "native.users.profile.topics-following.first-page"
       },
       "route": {

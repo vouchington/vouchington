@@ -33,9 +33,10 @@ pending (`pending: true` for both). The four individual beacon routes are remove
 
 ## Topic list destinations
 
-Topic entries in topic search, trending, recommendations, comparison, community lists and
-fediverse instance lists include `default_subpage`. Web links directly to that tab unless a
-caller requests a specific tab. Swift (`pending: true`) and .NET (`pending: true`) still need
+Topic entries in topic search, trending, recommendations, comparison, community lists,
+fediverse instance lists, user topic collections and linked top hashtags include
+`default_subpage`. Web links directly to that tab unless a caller requests a specific tab.
+Swift (`pending: true`) and .NET (`pending: true`) still need
 to consume the field for list navigation.
 
 ## Playable Videos lists
