@@ -18,7 +18,7 @@ export function SearchTabs({ activeTab, onTabChange, onKeyDown, tabsRef, tabs }:
   return (
     <fieldset
       ref={tabsRef}
-      className='flex gap-1 border-b px-3 py-2'
+      className='flex flex-wrap gap-1 border-b px-3 py-2'
     >
       <legend className='sr-only'>
         {t('extracted.commandSearch.searchTabs.filterByType_51035b5b')}

@@ -2,8 +2,8 @@ import type * as Api from './shared'
 
 type PageInfo = Api.PageInfo
 
-/** The community's `automod_action` setting: what a flagged post's community prompt does. */
-export type CommunityAutomodActionSetting = Api.Serialized<Api.BackendCommunity>['automod_action']
+/** The rule's `automod_action` setting: what a flagged post's community prompt does. */
+export type CommunityAutomodActionSetting = 'record_only' | 'review_queue' | 'unpublish'
 
 interface BufferJSON {
   type: 'Buffer'
@@ -82,6 +82,7 @@ export interface CommunityAutomodAction {
   is_flagged: boolean
   categories: string[]
   model_output: unknown
+  automod_action: CommunityAutomodActionSetting | null
   current_state: CommunityAutomodActionCurrentState
   feedback_label: CommunityAutomodTrainingLabel | null
 }

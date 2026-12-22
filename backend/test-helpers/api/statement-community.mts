@@ -67,13 +67,18 @@ export async function seedCommunityModeration(
     postId: removed,
     unpublishedAt: flaggedAt,
   })
-  await setTestCommunityPostReviewAutomodFlag({ postId: removed, action: 'unpublish', flaggedAt })
   await insertTestAgentModeration({
     postId: removed,
     agentId: prompt.agent_id,
     promptId: prompt.id,
     flagged: true,
     results: { flagged: true },
+  })
+  await setTestCommunityPostReviewAutomodFlag({
+    postId: removed,
+    action: 'unpublish',
+    flaggedAt,
+    ruleId: prompt.id,
   })
   return prompt.id
 }

@@ -1,4 +1,12 @@
 import { type ApiError, isRateLimitError } from '@vouchington/api-client'
+import type { Translator } from '@ts-shared/ui-messages'
+
+let translate: Translator | null = null
+
+/** Error handlers run outside React, so the page shell hands them its translator. */
+export function setRateLimitTranslator(translator: Translator | null): void {
+  translate = translator
+}
 
 function readWaitSeconds(error: ApiError): number | null {
   const data = error.data as Record<string, unknown> | null | undefined
@@ -9,15 +17,12 @@ function readWaitSeconds(error: ApiError): number | null {
   return null
 }
 
-function formatWait(seconds: number): string {
-  return `Please wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'} and try again.`
-}
-
 export function getRateLimitMessage(error: ApiError): string {
-  const wait = readWaitSeconds(error)
-  return wait === null
-    ? 'Too many requests. Please try again later.'
-    : `Too many requests. ${formatWait(wait)}`
+  if (translate === null) return error.message
+  const seconds = readWaitSeconds(error)
+  return seconds === null
+    ? translate('shared.rateLimit.retryLater')
+    : translate('shared.rateLimit.retryAfter', { seconds })
 }
 
 /**
@@ -26,8 +31,10 @@ export function getRateLimitMessage(error: ApiError): string {
  */
 export function getCodedRateLimitMessage(error: ApiError): string | null {
   if (error.code === undefined || error.message.length === 0) return null
-  const wait = readWaitSeconds(error)
-  return wait === null ? error.message : `${error.message} ${formatWait(wait)}`
+  const seconds = readWaitSeconds(error)
+  return seconds === null || translate === null
+    ? error.message
+    : `${error.message} ${translate('shared.rateLimit.wait', { seconds })}`
 }
 
 /** The server already sent a code inside the minimum interval, so one is waiting in the inbox. */

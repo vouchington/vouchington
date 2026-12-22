@@ -40,12 +40,12 @@ describe('POST /api/v1/communities/:slug/automod/simulate community action', () 
         userId: owner.id,
         role: 'owner',
       })
-      await setTestCommunityAutomodAction(community.id, 'unpublish')
       const prompt = await insertTestCommunityAgentPrompt({
         communityId: community.id,
         createdById: owner.id,
         slotAllocated: false,
       })
+      await setTestCommunityAutomodAction(community.id, 'unpublish')
       for (const index of [1, 2, 3]) {
         const postId = await insertTestPost({
           title: `Automod simulation sample ${index} ${createRandomString(8)}`,
@@ -74,7 +74,7 @@ describe('POST /api/v1/communities/:slug/automod/simulate community action', () 
       expect(res.body.simulation).toMatchObject({
         sample_count: 3,
         would_flag_count: 1,
-        community_automod_action: 'unpublish',
+        automod_action: 'unpublish',
       })
       expect(res.body.simulation).not.toHaveProperty('would_unpublish_count')
       expect(res.body.results).toHaveLength(3)

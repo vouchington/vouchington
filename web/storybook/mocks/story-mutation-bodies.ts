@@ -112,6 +112,8 @@ export function communityAgentPrompt(body: unknown): unknown {
       prompt: storyText(body, 'prompt'),
       model_name: 'gpt-4.1-mini',
       model_provider: 'openai',
+      automod_action: 'record_only',
+      can_edit_text: true,
       is_slot_allocated: false,
       activated_at: null,
       deactivated_at: null,
@@ -169,7 +171,7 @@ export function automodSimulation(body: unknown): unknown {
       time_window_hours: 24,
       sample_count: 1,
       would_flag_count: 1,
-      community_automod_action: 'record_only',
+      automod_action: 'record_only',
       false_positive_estimate: null,
     },
     results: [

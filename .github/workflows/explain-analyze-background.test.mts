@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { closeSync, mkdtempSync, openSync, rmSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -12,6 +12,7 @@ function run(...args: string[]) {
   return spawnSync('bash', [SCRIPT, ...args], {
     env: { ...process.env, RUNNER_TEMP: runnerTemp },
     encoding: 'utf8',
+    timeout: 3000,
   })
 }
 
@@ -32,6 +33,48 @@ describe('explain-analyze background steps', () => {
       status: 0,
       stdout: 'finished-after-begin\n',
     })
+  })
+
+  it('prints the partial log while the command is still blocked', async () => {
+    const gate = join(runnerTemp, 'release')
+    const ready = join(runnerTemp, 'ready')
+    execFileSync('mkfifo', [gate, ready])
+    const readyFd = openSync(ready, 'r+')
+    const fd = openSync(gate, 'r+')
+    try {
+      const begin = run(
+        'begin',
+        'postgres',
+        'bash',
+        '-c',
+        'echo unpacking; cat "$RUNNER_TEMP/explain-background/postgres.log" > "$RUNNER_TEMP/ready"; read -r _ < "$RUNNER_TEMP/release"',
+      )
+      expect(begin.status).toBe(0)
+      const line = execFileSync('head', ['-n', '1'], {
+        stdio: [readyFd, 'pipe', 'pipe'],
+        encoding: 'utf8',
+        timeout: 2000,
+      })
+      expect(line).toBe('unpacking\n')
+      const partial = run('log', 'postgres')
+      expect(partial.status).toBe(0)
+      expect(partial.stdout).toContain('still running')
+      expect(partial.stdout).toContain('unpacking\n')
+    } finally {
+      writeSync(fd, 'release\n')
+      const finish = run('finish', 'postgres')
+      closeSync(readyFd)
+      closeSync(fd)
+      expect(finish.status).toBe(0)
+    }
+  })
+
+  it('reports the exit status without repeating a finished log', () => {
+    run('begin', 'done', 'bash', '-c', 'echo reason; exit 3')
+    expect(run('finish', 'done').stdout).toContain('reason')
+    const log = run('log', 'done')
+    expect(log.status).toBe(0)
+    expect(log.stdout).toBe('Background command done finished with status 3\n')
   })
 
   it('fails finish when the command failed and still prints what it wrote', () => {

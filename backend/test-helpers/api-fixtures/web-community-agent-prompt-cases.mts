@@ -85,6 +85,8 @@ export const webCommunityAgentPromptApiFixtureCases: ApiFixtureCase[] = [
           id: 'prompt-1',
           community_id: community.id,
           created_by_id: 'user-1',
+          automod_action: 'record_only',
+          can_edit_text: true,
           is_slot_allocated: true,
           activated_at: timestamp,
           deactivated_at: null,

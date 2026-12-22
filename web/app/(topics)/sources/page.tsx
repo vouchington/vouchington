@@ -29,13 +29,13 @@ interface PageProps {
 }
 
 export default async function SourcesPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const q = typeof params.q === 'string' ? params.q : undefined
   const publisherType =
     typeof params.publisher_type === 'string' ? params.publisher_type : undefined
 
-  const [currentUser, feedsResult] = await Promise.all([
+  const [t, currentUser, feedsResult] = await Promise.all([
+    getTranslations(),
     getCurrentUser(),
     getRssFeeds({
       searchParams: {

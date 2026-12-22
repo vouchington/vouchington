@@ -1,4 +1,5 @@
 /* oxlint-disable no-await-in-loop -- each partition DDL step depends on the prior step on one transaction connection. */
+import type { ClassifierResultTable } from '../config-driven/utils/partition-config.mts'
 import { assertPartitionMinimum } from '../partition-sizes.mts'
 import { beginBoundedTransaction } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
@@ -15,7 +16,6 @@ import {
   assertEveryDefaultAttached,
   CLASSIFIER_RESULT_TABLES as TABLES,
   readClassifierChildren,
-  type ClassifierResultTable,
 } from './classifier-partition-catalog.mts'
 
 const CONNECTION_TIMEOUT_MS = 5_000

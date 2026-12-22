@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -77,5 +78,15 @@ describe('CrawlerDetailPage', () => {
       'NEXT_NOT_FOUND',
     )
     expect(mockNotFound).toHaveBeenCalled()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the crawler read before translations resolve', async () => {
+    await renderWhileTranslationsPend(mockGetCrawler, () =>
+      Page({ params: Promise.resolve({ id: 'crawler-1' }) }),
+    )
+
+    expect(mockGetCrawler).toHaveBeenCalled()
   })
 })

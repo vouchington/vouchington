@@ -1,7 +1,10 @@
 import * as Sentry from '@sentry/nextjs'
 import { toast } from 'sonner'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { setRateLimitTranslator } from '@/lib/api/rate-limit-error'
 import onError from '../on-error'
 
 type SonnerModule = typeof import('sonner')
@@ -23,7 +26,11 @@ const mockedToast = vi.mocked(toast)
 const mockedCapture = vi.mocked(Sentry.captureException)
 
 describe('onError', () => {
+  beforeEach(() => {
+    setRateLimitTranslator(createTranslator('en', enMessages))
+  })
   afterEach(() => {
+    setRateLimitTranslator(null)
     vi.clearAllMocks()
   })
 

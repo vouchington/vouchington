@@ -51,12 +51,13 @@ export async function dismissCommunityAutomodFlag(options: {
  */
 export async function flagPostForAutomodReview(
   query: TransactionQuery,
-  input: { communityId: string; postId: string; contentSha256: Buffer },
+  input: { communityId: string; postId: string; contentSha256: Buffer; ruleId: string },
 ): Promise<boolean> {
   const { rowCount } = await write(
     sql`/* flagPostForAutomodReview */
     UPDATE community_post_reviews
     SET automod_action = 'review_queue',
+        automod_community_agent_prompt_id = ${input.ruleId},
         automod_flagged_at = CURRENT_TIMESTAMP,
         automod_flagged_content_sha256 = ${input.contentSha256},
         automod_dismissed_at = NULL,

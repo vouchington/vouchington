@@ -18864,6 +18864,17 @@
                           "authored_title": {
                             "$ref": "#/$defs/S3"
                           },
+                          "automod_action": {
+                            "anyOf": [
+                              {
+                                "enum": ["record_only", "review_queue", "unpublish"],
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "categories": {
                             "$ref": "#/$defs/S12"
                           },
@@ -18958,6 +18969,7 @@
                           "action_at",
                           "agent_moderation_id",
                           "authored_title",
+                          "automod_action",
                           "categories",
                           "community_id",
                           "confidence_score",
@@ -23143,10 +23155,6 @@
                         "archived_by_id": {
                           "$ref": "#/$defs/S1"
                         },
-                        "automod_action": {
-                          "enum": ["record_only", "review_queue", "unpublish"],
-                          "type": "string"
-                        },
                         "banner_image_id": {
                           "$ref": "#/$defs/S1"
                         },
@@ -23337,7 +23345,6 @@
                       "required": [
                         "archived_at",
                         "archived_by_id",
-                        "automod_action",
                         "banner_image_id",
                         "created_at",
                         "created_by_id",

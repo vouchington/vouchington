@@ -373,7 +373,6 @@
 {"file":"backend/services/recommended-topics/get-recommendations.mts","key":"5b4359722203f6adc78d72da55e77772#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"5b984528d091330004bfe350a704056f#1","file":"backend/services/media-delivery-safety/delivery-registry-reconciliation.mts","category":"for-update"}
 {"file":"backend/services/moderation-reports/resolve-transactions.mts","key":"5bda472eb032f8df3a722118c085f05a#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/communities/automod-settings.mts","key":"5bf99edd7e55591bcb0819c282aa702e#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"5c27be273fc0f02a864e0c3145c57196#1","file":"backend/services/copyright-notices/operational-retention-guest-capabilities.mts","category":"for-key-share"}
 {"file":"backend/services/stripe/membership-sync/detect-ineligible-purchase.mts","key":"5c2811a85150182066479ef230d17273#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/query.mts","key":"5c3ddceba6ad27fb848974f8ad4d3042#1","reason":"executor SQL could not be resolved","count":1}

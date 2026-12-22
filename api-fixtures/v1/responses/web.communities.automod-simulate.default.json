@@ -1,7 +1,7 @@
 {
   "results": [],
   "simulation": {
-    "community_automod_action": "record_only",
+    "automod_action": "record_only",
     "false_positive_estimate": {
       "rate": null,
       "sampled_approved_count": 0,

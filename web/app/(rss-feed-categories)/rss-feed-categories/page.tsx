@@ -23,14 +23,14 @@ export default async function RssFeedCategoriesPage({
 }: {
   searchParams: Promise<{ status?: string; after?: string }>
 }) {
-  const t = await getTranslations()
   const params = await searchParams
   const status: UnmappedCategoryStatus =
     params.status && VALID_STATUSES.has(params.status as UnmappedCategoryStatus)
       ? (params.status as UnmappedCategoryStatus)
       : 'pending'
 
-  const [data, uiLocale] = await Promise.all([
+  const [t, data, uiLocale] = await Promise.all([
+    getTranslations(),
     getAdminRssFeedCategories({
       searchParams: { status, after: params.after, limit: 25 },
     }),

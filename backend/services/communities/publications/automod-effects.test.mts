@@ -7,6 +7,7 @@ import {
   createTestUser,
   getCommunityPostReviewAutomodState,
   getCommunityPostReviewStatus,
+  insertTestCommunityAgentPrompt,
   insertTestCommunity,
   insertTestCommunityPostReview,
   insertTestPost,
@@ -40,7 +41,11 @@ async function publishedPost() {
   })
   const contentSha256 = randomBytes(32)
   await setPostLLMModerationContentSha256(postId, contentSha256)
-  return { author, communityId: community.id, postId, contentSha256 }
+  const rule = await insertTestCommunityAgentPrompt({
+    communityId: community.id,
+    createdById: author.id,
+  })
+  return { author, communityId: community.id, postId, contentSha256, ruleId: rule.id }
 }
 
 describe('stale moderation verdicts', () => {
@@ -89,6 +94,7 @@ describe('flagPostForAutomodReview', () => {
 
     const state = await getCommunityPostReviewAutomodState(post.postId)
     expect(state?.automod_action).toBe('review_queue')
+    expect(state?.automod_community_agent_prompt_id).toBe(post.ruleId)
     expect(state?.automod_flagged_content_sha256?.equals(post.contentSha256)).toBe(true)
     expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toMatchObject({
       unpublished_at: null,
@@ -174,6 +180,7 @@ describe('unpublishPostForAutomodFlag', () => {
     })
     const state = await getCommunityPostReviewAutomodState(post.postId)
     expect(state?.automod_action).toBe('unpublish')
+    expect(state?.automod_community_agent_prompt_id).toBe(post.ruleId)
     expect(state?.automod_flagged_content_sha256?.equals(post.contentSha256)).toBe(true)
     expect(await readTestCommunityPostReviewHistory(post.postId)).toEqual([
       { action: 'unpublish', actor_user_id: moderationSystemUserId, is_platform_override: false },

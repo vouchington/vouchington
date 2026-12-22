@@ -47,7 +47,6 @@ describe('get', () => {
       const expectedKeys = [
         'archived_at',
         'archived_by_id',
-        'automod_action',
         'banner_image_id',
         'banner_image_placement',
         'created_at',

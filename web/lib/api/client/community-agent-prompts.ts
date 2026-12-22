@@ -38,7 +38,7 @@ export interface CommunityAutomodSimulation {
     time_window_hours: number
     sample_count: number
     would_flag_count: number
-    community_automod_action: CommunityAutomodActionSetting
+    automod_action: CommunityAutomodActionSetting
     false_positive_estimate: {
       sampled_flagged_count: number
       sampled_approved_count: number
@@ -62,7 +62,12 @@ export function fetchCommunityAgentPrompts(
 
 export function createCommunityAgentPrompt(
   slug: string,
-  body: { prompt: string; model_name?: string; model_provider?: string },
+  body: {
+    automod_action?: CommunityAutomodActionSetting
+    prompt: string
+    model_name?: string
+    model_provider?: string
+  },
 ): Promise<{ community_agent_prompt: CommunityAgentPrompt }> {
   return clientApi.post(`/api/v1/communities/${encodeURIComponent(slug)}/agent-prompts`, body)
 }
@@ -70,7 +75,7 @@ export function createCommunityAgentPrompt(
 export function updateCommunityAgentPrompt(
   slug: string,
   promptId: string,
-  body: { prompt?: string },
+  body: { automod_action?: CommunityAutomodActionSetting; prompt?: string },
 ): Promise<{ community_agent_prompt: CommunityAgentPrompt }> {
   return clientApi.patch(
     `/api/v1/communities/${encodeURIComponent(slug)}/agent-prompts/${encodeURIComponent(promptId)}`,

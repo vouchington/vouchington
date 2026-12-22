@@ -2,6 +2,9 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ListResponse, UserReferralLinkSummary } from '@/types/api-responses'
 
+const mockGetTranslations = vi.hoisted(() =>
+  vi.fn<VitestLooseMock>(async () => (key: string) => key),
+)
 const { mockGetCurrentUser, mockGetUserProfile, mockGetUserReferralLinksList, mockNotFound } =
   vi.hoisted(() => ({
     mockGetCurrentUser: vi.fn<VitestLooseMock>(),
@@ -33,7 +36,7 @@ vi.mock(
     }) as unknown as typeof import('@/lib/api/server/referral-links'),
 )
 vi.mock(import('@/lib/i18n/get-translations'), () => ({
-  getTranslations: async () => (key: string) => key,
+  getTranslations: mockGetTranslations,
 }))
 vi.mock(import('@/lib/seo/metadata'), () => ({
   createNoIndexMetadata: vi.fn<VitestLooseMock>(() => ({})),
@@ -139,5 +142,24 @@ describe('UserReferralLinksRoute', () => {
     expect(screen.getByText('user-alex')).toBeInTheDocument()
     expect(screen.getByText('Chase Sapphire')).toBeInTheDocument()
     expect(screen.getByText(/noReferralLinksFound/)).toBeInTheDocument()
+  })
+
+  it('starts the profile read before translations resolve', async () => {
+    const translations = Promise.withResolvers<(key: string) => string>()
+    const started = Promise.withResolvers<void>()
+    mockGetTranslations.mockReturnValueOnce(translations.promise)
+    mockGetCurrentUser.mockResolvedValueOnce(null)
+    mockGetUserProfile.mockImplementationOnce(async () => {
+      started.resolve()
+      return { user: { id: 'user-alex' } }
+    })
+    mockGetUserReferralLinksList.mockResolvedValueOnce(links)
+    const page = UserReferralLinksRoute({ params: Promise.resolve({ idOrUsername: 'alex' }) })
+
+    await started.promise
+    translations.resolve(key => key)
+    await page
+
+    expect(mockGetUserProfile).toHaveBeenCalledWith('alex')
   })
 })

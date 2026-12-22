@@ -17,9 +17,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function UserMemberCommunitiesRoute({ params }: PageProps) {
-  const t = await getTranslations()
   const { idOrUsername } = await params
-  const communitiesData = await getUserCommunitiesCollection(idOrUsername, 'member')
+  const [t, communitiesData] = await Promise.all([
+    getTranslations(),
+    getUserCommunitiesCollection(idOrUsername, 'member'),
+  ])
   if (!communitiesData) notFound()
 
   return (

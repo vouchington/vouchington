@@ -314,7 +314,6 @@ web/components/comments/comment-node.tsx See
 web/components/comments/comment-node.tsx more
 web/components/communities/community-agent-prompt-item-actions.tsx 'Allocate'
 web/components/communities/community-agent-prompt-item-actions.tsx 'Deallocate'
-web/components/communities/community-agent-prompt-test-results.tsx 'Community action'
 web/components/communities/community-agent-prompt-test-results.tsx 'Flags'
 web/components/communities/community-agent-prompt-test-results.tsx 'Historical FP'
 web/components/communities/community-agent-prompt-test-results.tsx 'Sample'

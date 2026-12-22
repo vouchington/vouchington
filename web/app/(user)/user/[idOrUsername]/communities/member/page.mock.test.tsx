@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -84,5 +85,15 @@ describe('UserMemberCommunitiesRoute', () => {
     expect(screen.getByText('/api/v1/users/alice%2Fexample/communities/member')).toBeInTheDocument()
     expect(screen.getByText('c1')).toBeInTheDocument()
     expect(screen.getByText('c2')).toBeInTheDocument()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the community list read before translations resolve', async () => {
+    await renderWhileTranslationsPend(mockGetUserCommunitiesCollection, () =>
+      UserMemberCommunitiesRoute({ params: Promise.resolve({ idOrUsername: 'sam' }) }),
+    )
+
+    expect(mockGetUserCommunitiesCollection).toHaveBeenCalled()
   })
 })

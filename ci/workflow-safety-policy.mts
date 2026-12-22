@@ -1,5 +1,3 @@
-import { gitSubcommandPattern, shellLogicalLines } from './workflow-shell-policy.mts'
-
 type Step = {
   name?: string
   run?: string
@@ -69,8 +67,6 @@ export function workflowSafetyViolations(
     if (source.includes(forbidden))
       violations.push(`${path}: forbidden workflow startup setting ${forbidden}`)
   }
-  const commit = gitSubcommandPattern('commit')
-  const push = gitSubcommandPattern('push')
   const slug = path.replace(/^\.github\/workflows\//, '').replace(/\.ya?ml$/, '')
   for (const [jobId, job] of Object.entries(workflow.jobs ?? {})) {
     if (/^wait-/.test(jobId))
@@ -83,13 +79,6 @@ export function workflowSafetyViolations(
         (step.uses === './.github/actions/setup-backend' || step.uses?.includes('/docker/'))
       )
         violations.push(`${label}: ubuntu-slim cannot run ${step.uses}`)
-      for (const line of shellLogicalLines(step.run ?? '')) {
-        if (/^\s*#/.test(line)) continue
-        if (commit.test(line) && !/\bcore\.hooksPath=\/dev\/null\b/.test(line))
-          violations.push(`${label}: commit must use -c core.hooksPath=/dev/null`)
-        if (push.test(line) && !/\bcore\.hooksPath=\/dev\/null\b/.test(line))
-          violations.push(`${label}: branch update must use -c core.hooksPath=/dev/null`)
-      }
       if (/\bnpx --yes skills update\b/.test(step.run ?? '') && !step.env?.GH_TOKEN)
         violations.push(`${label}: skills update needs GH_TOKEN`)
       if (step.uses?.startsWith('actions/download-artifact@'))

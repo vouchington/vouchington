@@ -13551,9 +13551,6 @@
             }
           ]
         },
-        "automod_action": {
-          "$ref": "#/components/schemas/CommunityAutomodAction"
-        },
         "banner_image_id": {
           "anyOf": [
             {
@@ -13738,7 +13735,6 @@
         "__entity_type",
         "archived_at",
         "archived_by_id",
-        "automod_action",
         "banner_image_id",
         "created_at",
         "created_by_id",
@@ -13799,6 +13795,12 @@
         },
         "agent_id": {
           "type": "string"
+        },
+        "automod_action": {
+          "$ref": "#/components/schemas/CommunityAutomodAction"
+        },
+        "can_edit_text": {
+          "type": "boolean"
         },
         "community_id": {
           "type": "string"
@@ -13868,6 +13870,8 @@
       "required": [
         "activated_at",
         "agent_id",
+        "automod_action",
+        "can_edit_text",
         "community_id",
         "created_at",
         "created_by_id",
@@ -31811,6 +31815,16 @@
             }
           ]
         },
+        "automod_action": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/CommunityAutomodAction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "categories": {
           "items": {
             "type": "string"
@@ -31928,6 +31942,7 @@
         "action_at",
         "agent_moderation_id",
         "authored_title",
+        "automod_action",
         "categories",
         "community_id",
         "confidence_score",
@@ -37141,16 +37156,6 @@
           ]
         }
       },
-      "type": "object"
-    },
-    "UpdateCommunityAutomodSettingsInput": {
-      "additionalProperties": false,
-      "properties": {
-        "automod_action": {
-          "$ref": "#/components/schemas/CommunityAutomodAction"
-        }
-      },
-      "required": ["automod_action"],
       "type": "object"
     },
     "UpdateCommunityModmailRequest": {
@@ -48551,6 +48556,9 @@
       "body": {
         "additionalProperties": false,
         "properties": {
+          "automod_action": {
+            "$ref": "#/components/schemas/CommunityAutomodAction"
+          },
           "prompt": {
             "type": "string"
           }
@@ -48595,20 +48603,6 @@
           }
         },
         "required": ["idOrSlug", "id"],
-        "type": "object"
-      }
-    },
-    "PATCH:/api/v1/communities/:idOrSlug/automod-settings": {
-      "body": {
-        "$ref": "#/components/schemas/UpdateCommunityAutomodSettingsInput"
-      },
-      "path": {
-        "properties": {
-          "idOrSlug": {
-            "type": "string"
-          }
-        },
-        "required": ["idOrSlug"],
         "type": "object"
       }
     },
@@ -49856,6 +49850,9 @@
       "body": {
         "additionalProperties": false,
         "properties": {
+          "automod_action": {
+            "$ref": "#/components/schemas/CommunityAutomodAction"
+          },
           "model_name": {
             "type": "string"
           },

@@ -6,11 +6,7 @@ import {
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
-import {
-  isSupportedMonthlyPartitionParent,
-  lockMonthlyPartitionParent,
-  UnsupportedMonthlyPartitionLockError,
-} from './lock-monthly-partition-parent.mts'
+import { lockMonthlyPartitionParent } from './lock-monthly-partition-parent.mts'
 import {
   getPartitionDropRefusal,
   type PartitionDropCandidate,
@@ -45,19 +41,6 @@ export async function guardAndRetireMonthlyPartition(
   return null
 }
 
-async function lockParentAndChild(
-  transaction: QueryExecutor,
-  table: string,
-  partition: string,
-): Promise<void> {
-  // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
-  // to avoid a lock-upgrade deadlock with concurrent readers and writers.
-  await lockMonthlyPartitionParent(transaction, table)
-  await transaction(
-    `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
-  )
-}
-
 async function lockMonthlyPartitionForRetirement(
   transaction: QueryExecutor,
   candidate: PartitionDropCandidate,
@@ -68,12 +51,10 @@ async function lockMonthlyPartitionForRetirement(
   }
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
-  if (!isSupportedMonthlyPartitionParent(table)) {
-    throw new UnsupportedMonthlyPartitionLockError(table)
-  }
+  // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
+  // to avoid a lock-upgrade deadlock with concurrent readers and writers.
+  await lockMonthlyPartitionParent(transaction, table, lockTimeoutMs)
   await transaction(
-    "/* cleanupPartitions:lockBudget */ SELECT set_config('lock_timeout', $1, true)",
-    [`${lockTimeoutMs}ms`],
+    `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
   )
-  await lockParentAndChild(transaction, table, partition)
 }

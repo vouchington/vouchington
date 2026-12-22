@@ -2,7 +2,6 @@ import { PersonalEvals } from '@/components/communities/personal-evals'
 import { CommunityClassifierSlotPanel } from '@/components/communities/community-classifier-slot-panel'
 import type { ReactNode } from 'react'
 import { CommunityAgentPromptHistory } from '@/components/communities/community-agent-prompt-history'
-import { CommunityAutomodActionForm } from '@/components/communities/community-automod-action-form'
 import { CommunityAutomodFlagsPanel } from '@/components/communities/community-automod-flags-panel'
 import { CommunityAutomodReviewPanel } from '@/components/communities/community-automod-review-panel'
 import type { getTranslations } from '@/lib/i18n/get-translations'
@@ -44,10 +43,6 @@ export function CommunityModerationAutomodSections({
           slug={community.slug}
         />
       )}
-      <CommunityAutomodActionForm
-        key={`automod-action:${community.slug}:${community.automod_action}`}
-        community={community}
-      />
       {agentPromptHistory ? (
         <CommunityAgentPromptHistory
           key={`prompt-history:${community.slug}:${agentPromptHistory.entries[0]?.id ?? 'empty'}`}

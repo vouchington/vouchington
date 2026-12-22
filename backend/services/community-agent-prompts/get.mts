@@ -1,11 +1,13 @@
 import { buildPageInfo, decodeScopedUuidCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { CommunityAgentPrompt } from './types.mts'
 
 export async function getCommunityAgentPrompt(
   promptId: string,
+  options?: QueryOptions,
 ): Promise<CommunityAgentPrompt | null> {
   const { rows } = await read(
     sql`/* getCommunityAgentPrompt */
@@ -13,7 +15,7 @@ export async function getCommunityAgentPrompt(
       cap.id,
       cap.community_id,
       cap.created_by_id,
-      cap.is_slot_allocated,
+      cap.automod_action, cap.is_slot_allocated,
       cap.activated_at,
       cap.deactivated_at,
       cap.deleted_at,
@@ -31,6 +33,7 @@ export async function getCommunityAgentPrompt(
       AND ap.deleted_at IS NULL
     LIMIT 1
     `,
+    options,
   )
   return (rows[0] as CommunityAgentPrompt) ?? null
 }
@@ -51,7 +54,7 @@ export async function searchCommunityAgentPrompts(
       cap.id,
       cap.community_id,
       cap.created_by_id,
-      cap.is_slot_allocated,
+      cap.automod_action, cap.is_slot_allocated,
       cap.activated_at,
       cap.deactivated_at,
       cap.deleted_at,

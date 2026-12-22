@@ -33,4 +33,12 @@ export const engineeringEndpointRegistry: Record<string, ManifestEndpoint> = {
     path: '/api/v1/dynamic-config/namespaces/feature-flags',
     requestBody: { config: { fediverse: false }, expected: { fediverse: true } },
   },
+  'native.dynamic-config.update.conflict-related-settings': {
+    method: 'PATCH',
+    path: '/api/v1/dynamic-config/namespaces/vote-weight-config',
+    requestBody: {
+      config: { threshold_30_days_ms: 1_296_000_000 },
+      expected: { threshold_30_days_ms: 2_592_000_000 },
+    },
+  },
 }

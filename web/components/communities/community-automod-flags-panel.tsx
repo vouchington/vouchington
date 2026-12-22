@@ -17,7 +17,7 @@ interface CommunityAutomodFlagsPanelProps {
 }
 
 /**
- * Posts the community's automod flagged for review (the community's `review_queue` setting).
+ * Posts flagged for review by an automod rule with the `review_queue` action.
  * A flag stays open until a moderator dismisses it or the post's content changes.
  */
 export function CommunityAutomodFlagsPanel({

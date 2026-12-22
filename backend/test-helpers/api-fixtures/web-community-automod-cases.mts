@@ -42,7 +42,7 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
         time_window_hours: 24,
         sample_count: 0,
         would_flag_count: 0,
-        community_automod_action: 'record_only',
+        automod_action: 'record_only',
         false_positive_estimate: {
           sampled_flagged_count: 0,
           sampled_approved_count: 0,
@@ -53,21 +53,6 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
     },
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/communities/automod.mts'],
-  },
-  {
-    id: 'web.communities.automod-settings.update.default',
-    method: 'PATCH',
-    path: `/api/v1/communities/${community.slug}/automod-settings`,
-    requestBody: { automod_action: 'review_queue' },
-    route: {
-      routeTemplate: '/api/v1/communities/:communitySlug/automod-settings',
-      pathParams: { communitySlug: community.slug },
-    },
-    auth: 'fixture-user',
-    status: 200,
-    body: { community: { ...community, automod_action: 'review_queue' } },
-    consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
-    migratedFrom: ['backend/api/v1/communities/automod-settings.mts'],
   },
   {
     id: 'web.communities.automod-recent-actions.default',
@@ -102,6 +87,7 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
           is_flagged: true,
           categories: ['quality'],
           model_output: { flagged: true, confidence_score: 0.82 },
+          automod_action: null,
           current_state: 'rejected',
           feedback_label: null,
         },

@@ -1,4 +1,6 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
+import type { PostFeedRouteConfig } from '@/lib/feed-route-configs'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -118,5 +120,18 @@ describe('FeedPostListPage', () => {
         q: 'cash #cards',
       },
     })
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the post feed read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    await renderWhileTranslationsPend(mockGetPostFeed, () =>
+      FeedPostListPage({
+        config: { feedType: 'any', category: 'posts', path: '/feed/posts' } as PostFeedRouteConfig,
+      }),
+    )
+
+    expect(mockGetPostFeed).toHaveBeenCalled()
   })
 })

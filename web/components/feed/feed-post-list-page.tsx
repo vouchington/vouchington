@@ -24,24 +24,10 @@ interface FeedPostListPageProps {
 }
 
 export async function FeedPostListPage({ config, searchParams }: FeedPostListPageProps) {
-  const t = await getTranslations()
-  const feedSortOptions = [
-    {
-      label: t('extracted.feed.feedPostListPage.new_18fdd549'),
-      value: 'new',
-      description: t('extracted.feed.feedPostListPage.sortByMostRecent_20464d27'),
-    },
-    {
-      label: t('extracted.feed.feedPostListPage.hot_0ec53894'),
-      value: 'hot',
-      description: t('extracted.feed.feedPostListPage.sortByTrendingScore_f85080e3'),
-    },
-  ]
   const endpoint = `/api/v1/feeds/posts/${config.feedType}`
   const params = searchParams ? await searchParams : {}
   const sort = typeof params.sort === 'string' && params.sort === 'hot' ? 'hot' : 'new'
   const query = typeof params.q === 'string' ? params.q : undefined
-  const currentUser = await getCurrentUser()
   const queryParams = {
     limit: FEED_PAGE_LIMIT,
     // The Feed always shows the last 7 days, for every sort, and has no time dropdown.
@@ -57,7 +43,21 @@ export async function FeedPostListPage({ config, searchParams }: FeedPostListPag
     },
   )
 
-  if (currentUser) observeSectionRequest(request, 'feed/feed-post-list')
+  const viewer = getCurrentUser()
+  observeSectionRequest(request, 'feed/feed-post-list', viewer)
+  const [t, currentUser] = await Promise.all([getTranslations(), viewer])
+  const feedSortOptions = [
+    {
+      label: t('extracted.feed.feedPostListPage.new_18fdd549'),
+      value: 'new',
+      description: t('extracted.feed.feedPostListPage.sortByMostRecent_20464d27'),
+    },
+    {
+      label: t('extracted.feed.feedPostListPage.hot_0ec53894'),
+      value: 'hot',
+      description: t('extracted.feed.feedPostListPage.sortByTrendingScore_f85080e3'),
+    },
+  ]
 
   const emptyState = (
     <FeedPostEmptyState

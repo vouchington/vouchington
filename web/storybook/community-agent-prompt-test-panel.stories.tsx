@@ -10,6 +10,8 @@ const prompt = {
   prompt: 'Flag posts that repeatedly ask members to follow unrelated referral links.',
   model_name: 'gpt-5.4-nano',
   model_provider: 'openai',
+  automod_action: 'record_only',
+  can_edit_text: true,
   is_slot_allocated: true,
   activated_at: null,
   deactivated_at: null,

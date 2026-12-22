@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   makeComment,
@@ -7,6 +8,7 @@ import {
   type PostElection,
 } from '@/test-helpers/components/comment-tree-fixtures'
 import { CommentTree } from '../comment-tree'
+import { AuthProvider } from '@/lib/auth/auth-provider'
 import type { User } from '@/types/user'
 
 describe('comment-tree', () => {
@@ -35,6 +37,26 @@ describe('comment-tree', () => {
       expect(screen.getByLabelText('Sort comments')).toBeInTheDocument()
       expect(screen.getByRole('option', { name: 'Best' })).toBeInTheDocument()
       expect(screen.getByRole('option', { name: 'New' })).toBeInTheDocument()
+    })
+
+    it('marks itself interactive only after hydration', () => {
+      const tree = (
+        <CommentTree
+          data={makeData([makeComment('1', 'root-1', 'alice')])}
+          rootPostId='root-1'
+          rootPostType='discussion'
+          rootLockedAt={null}
+          isAdmin={false}
+          hideDownCount={false}
+        />
+      )
+
+      expect(renderToString(<AuthProvider initialUser={null}>{tree}</AuthProvider>)).toContain(
+        'data-hydrated="false"',
+      )
+
+      renderWithAuth(tree)
+      expect(screen.getByTestId('comment-tree')).toHaveAttribute('data-hydrated', 'true')
     })
 
     it('updates threaded comment order when sort dropdown changes', () => {
