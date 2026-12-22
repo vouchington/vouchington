@@ -4,6 +4,7 @@ import type { CreateTopicUpdates, Topic } from './types.mts'
 import { beginTransaction, write, withTransactionOptions } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { getTopicByAny } from './get.mts'
+import { ensureTopicTypeAttributes } from './ensure-type-attributes.mts'
 import assert from 'http-assert'
 import { currentUserCanUpdateTopic } from './authorization.mts'
 import { invalidate } from '@services/entity-cache'
@@ -92,6 +93,8 @@ export const updateTopic = async (
 
       updateQuery.append(sql` WHERE id = ${topic.id}`)
       await write(updateQuery, options)
+      if (changes.topic_type !== undefined)
+        await ensureTopicTypeAttributes(topic.id, changes.topic_type, options.query)
 
       if (changes.slug !== undefined) {
         claimedAliases = await createTopicAliases(topic.id, [topic.slug, changes.slug], {

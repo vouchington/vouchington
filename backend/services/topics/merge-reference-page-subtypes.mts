@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import { TOPIC_MERGE_SUBTYPE_TABLES } from './merge-reference-inventory.mts'
+import { fillUneditedTopicMergeDestination } from './merge-unedited-subtype.mts'
 
 const subtypeColumns: Record<(typeof TOPIC_MERGE_SUBTYPE_TABLES)[number], string[]> = {
   card_topics: [
@@ -79,6 +80,7 @@ export async function createTopicMergeDestinationSubtype(
     ON CONFLICT (topic_id) DO NOTHING`,
     [sourceId, destinationId],
   )
+  await fillUneditedTopicMergeDestination(query, table, sourceId, destinationId)
 }
 
 export async function deleteTopicMergeSourceSubtype(
