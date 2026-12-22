@@ -9,6 +9,7 @@ import {
   authenticateAdminWithVerifiedMfa,
   authenticateTestUserWithDirectSessionTokens,
   expectManualRedirectPath,
+  getManualRedirectLocation,
 } from '../helpers/routing-assertions.mts'
 
 const workerOrigin = process.env.WEB_INTEGRATION_WORKER_ORIGIN
@@ -80,12 +81,10 @@ describe('web route tests', () => {
     })
 
     it('post edit page redirects to login when unauthenticated', async () => {
-      await expectManualRedirectPath(
-        client,
-        workerOrigin,
-        `/review/${SEEDED_IDS.review}/edit`,
-        '/login',
-      )
+      const path = `/review/${SEEDED_IDS.review}/edit`
+      const login = new URL(await getManualRedirectLocation(client, path), workerOrigin)
+      expect(login.pathname).toBe('/login')
+      expect(login.search).toBe(`?next=${encodeURIComponent(path)}`)
     })
 
     it('invalid edit and tag routes enforce post-type routing', async () => {

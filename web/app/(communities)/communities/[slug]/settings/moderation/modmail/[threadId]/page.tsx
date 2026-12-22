@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -34,7 +35,7 @@ export default async function ModmailThreadPage({ params }: PageProps) {
   const currentUser = await getCurrentUser()
 
   if (!currentUser) {
-    redirect('/login')
+    redirect(await requestLoginHref())
   }
 
   // Load community and thread concurrently. Community may be null for non-members of

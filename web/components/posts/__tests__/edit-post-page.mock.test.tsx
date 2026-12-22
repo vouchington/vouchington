@@ -114,6 +114,16 @@ const bankTopic = {
   },
 }
 
+describe('EditPostPage signed-out redirects', () => {
+  it('returns signed-out authors to the experience editor', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(null)
+    mockHeaders.mockResolvedValue(new Headers({ 'x-pathname': '/experience/post-1/edit' }))
+    await expect(
+      EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' }),
+    ).rejects.toThrow('redirect:/login?next=%2Fexperience%2Fpost-1%2Fedit')
+  })
+})
+
 describe('EditPostPage — experience topic hydration', () => {
   beforeEach(() => {
     vi.clearAllMocks()

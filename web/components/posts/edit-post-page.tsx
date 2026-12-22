@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { getCommunity, getPost, getMyFinancialProfile, getTopic } from '@/lib/api/server'
 import { PostForm } from '@/components/posts/post-form'
 import { EditPostPageBody } from './edit-post-page-body'
@@ -16,7 +17,7 @@ interface Props {
 
 export async function EditPostPage({ id, postType, title }: Props) {
   const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!user) redirect('/login')
+  if (!user) redirect(await requestLoginHref())
 
   const postData = await getPost(id)
   if (!postData) notFound()

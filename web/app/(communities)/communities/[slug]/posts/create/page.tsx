@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getCommunity } from '@/lib/api/server'
@@ -14,7 +15,7 @@ interface PageProps {
 
 export default async function CreateCommunityPostPage({ params }: PageProps) {
   const user = await getCurrentUser()
-  if (!user) redirect('/login')
+  if (!user) redirect(await requestLoginHref())
 
   const { slug } = await params
   const communityData = await getCommunity(slug)

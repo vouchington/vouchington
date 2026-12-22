@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -27,7 +28,7 @@ export default async function CrawlDetailPage({
     getResolvedUiLocale(),
     getCurrentUser(),
   ])
-  if (!currentUser) redirect('/login')
+  if (!currentUser) redirect(await requestLoginHref())
 
   const { urlValue, crawlId } = await params
   let urlInput: string

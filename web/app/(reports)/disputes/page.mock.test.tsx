@@ -39,10 +39,14 @@ describe('ReviewDisputesPage', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it.each([
-    [null, '/login'],
+    [null, '/login?next=%2Fdisputes%3Fcursor%3Dabc123%26status%3Dpending'],
     [{ roles: [] }, '/my/disputes'],
   ] as const)('redirects %j to %s before loading the staff queue', async (user, target) => {
     mockGetCurrentUser.mockResolvedValue(user)
+    if (!user)
+      mockHeaders.mockResolvedValueOnce(
+        new Headers({ 'x-pathname': '/disputes', 'x-search': 'cursor=abc123&status=pending' }),
+      )
     await expect(
       ReviewDisputesPage({
         searchParams: Promise.resolve({ cursor: 'abc123', status: 'pending' }),

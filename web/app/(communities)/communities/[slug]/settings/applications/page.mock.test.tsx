@@ -11,6 +11,15 @@ const getCurrentUserMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const getCommunityMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const getCommunityApplicationsMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
+vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () =>
+        new Headers({ 'x-pathname': '/communities/test-community/settings/applications' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: getCurrentUserMock,
 }))
@@ -59,7 +68,9 @@ describe('CommunityApplicationsPage', () => {
   it('redirects a signed-out visitor to login without loading data', async () => {
     getCurrentUserMock.mockResolvedValue(null)
 
-    await expect(Page(params)).rejects.toThrow('redirect:/login')
+    await expect(Page(params)).rejects.toThrow(
+      'redirect:/login?next=%2Fcommunities%2Ftest-community%2Fsettings%2Fapplications',
+    )
     expect(getCommunityApplicationsMock).not.toHaveBeenCalled()
   })
 })

@@ -11,6 +11,14 @@ const { mockGetCurrentUser, mockGetMyContributionStatus, mockRedirect } = vi.hoi
   }),
 }))
 
+vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/topic-recommendations/create' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: mockGetCurrentUser,
 }))
@@ -72,7 +80,7 @@ describe('CreateTopicRecommendationPage', () => {
     await expect(
       CreateTopicRecommendationPage({ searchParams: Promise.resolve({}) }),
     ).rejects.toThrow('redirect')
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
+    expect(mockRedirect).toHaveBeenCalledWith('/login?next=%2Ftopic-recommendations%2Fcreate')
   })
 
   it('renders the topic recommendation form when allowed', async () => {

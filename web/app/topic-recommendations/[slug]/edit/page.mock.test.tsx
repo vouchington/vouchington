@@ -26,6 +26,14 @@ const {
 }))
 
 vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/topic-recommendations/test/edit' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
+vi.mock(
   import('next/navigation'),
   () =>
     ({
@@ -109,7 +117,7 @@ describe('EditTopicRecommendationPage', () => {
     getCurrentUserMock.mockResolvedValue(null)
 
     await expect(EditTopicRecommendationPage({ params })).rejects.toThrow('NEXT_REDIRECT')
-    expect(redirectMock).toHaveBeenCalledWith('/login')
+    expect(redirectMock).toHaveBeenCalledWith('/login?next=%2Ftopic-recommendations%2Ftest%2Fedit')
     expect(getTopicRecommendationMock).not.toHaveBeenCalled()
   })
 

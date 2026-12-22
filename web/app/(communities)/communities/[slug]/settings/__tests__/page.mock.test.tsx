@@ -83,7 +83,7 @@ describe('CommunitySettingsPage', () => {
     createCommunityPathnameMock.mockImplementation(
       (slug: string, path: string) => `/communities/${slug}${path}`,
     )
-    headersMock.mockResolvedValue({ get: () => null })
+    headersMock.mockResolvedValue(new Headers({ 'x-pathname': '/communities/test/settings' }))
   })
 
   it('titles the page with a colon, not an em-dash', async () => {
@@ -110,7 +110,7 @@ describe('CommunitySettingsPage', () => {
     await expect(
       CommunitySettingsPage({ params: Promise.resolve({ slug: 'test-community' }) }),
     ).rejects.toThrow('redirect:/login')
-    expect(redirectMock).toHaveBeenCalledWith('/login')
+    expect(redirectMock).toHaveBeenCalledWith('/login?next=%2Fcommunities%2Ftest%2Fsettings')
   })
 
   it('calls notFound when community is not found', async () => {

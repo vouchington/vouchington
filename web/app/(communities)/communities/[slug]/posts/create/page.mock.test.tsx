@@ -13,6 +13,15 @@ const { mockGetCurrentUser, mockGetCommunity, mockRedirect, mockNotFound } = vi.
 }))
 
 vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () =>
+        new Headers({ 'x-pathname': '/communities/test-community/posts/create' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
+vi.mock(
   import('next/navigation'),
   () =>
     ({
@@ -58,7 +67,7 @@ describe('CreateCommunityPostPage', () => {
   it('redirects to /login when unauthenticated', async () => {
     mockGetCurrentUser.mockResolvedValue(null)
     await expect(CreateCommunityPostPage({ params: makeParams() })).rejects.toThrow(
-      'redirect:/login',
+      'redirect:/login?next=%2Fcommunities%2Ftest-community%2Fposts%2Fcreate',
     )
   })
 

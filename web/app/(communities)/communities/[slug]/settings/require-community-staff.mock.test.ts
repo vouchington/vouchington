@@ -12,6 +12,14 @@ const getCommunityMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const notFoundMock = vi.hoisted(() => vi.fn<() => never>())
 const redirectMock = vi.hoisted(() => vi.fn<(path: string) => never>())
 
+vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/communities/test/settings' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: getCurrentUserMock,
 }))
@@ -50,7 +58,7 @@ describe('requireCommunityStaff', () => {
     getCurrentUserMock.mockResolvedValue(null)
 
     await expect(requireCommunityStaff('test-community')).rejects.toThrow('redirect:/login')
-    expect(redirectMock).toHaveBeenCalledWith('/login')
+    expect(redirectMock).toHaveBeenCalledWith('/login?next=%2Fcommunities%2Ftest%2Fsettings')
     expect(getCommunityMock).not.toHaveBeenCalled()
   })
 

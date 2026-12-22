@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { ClientSearchForm } from '@/components/shared/client-search-form'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -20,7 +21,7 @@ export default async function UrlsPage({
   searchParams: Promise<{ query?: string; hostnameId?: string }>
 }) {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!currentUser) redirect('/login')
+  if (!currentUser) redirect(await requestLoginHref())
 
   const params = await searchParams
   const data = await getUrls({

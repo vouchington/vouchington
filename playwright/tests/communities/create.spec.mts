@@ -11,7 +11,7 @@ import { randomSuffix } from 'vouchington-tooling/playwright'
 test.describe('Community Create Page', () => {
   test('unauthenticated user is redirected to login', async ({ page }) => {
     await navigateTo(page, '/communities/create')
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Fcommunities%2Fcreate')
   })
 
   test.describe('authenticated', () => {

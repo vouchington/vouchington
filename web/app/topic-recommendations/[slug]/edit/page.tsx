@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -18,7 +19,7 @@ export default async function EditTopicRecommendationPage({
   params: Promise<{ slug: string }>
 }) {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!currentUser) redirect('/login')
+  if (!currentUser) redirect(await requestLoginHref())
 
   const { slug } = await params
   const data = await getTopicRecommendation(slug)

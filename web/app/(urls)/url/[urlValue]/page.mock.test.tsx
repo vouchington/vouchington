@@ -27,6 +27,14 @@ const {
 }))
 
 vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/url/example.com' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
+vi.mock(
   import('next/navigation'),
   () =>
     ({
@@ -130,7 +138,7 @@ describe('UrlDetailPage', () => {
     getCurrentUserMock.mockResolvedValue(null)
 
     await expect(UrlDetailPage({ params })).rejects.toThrow('NEXT_REDIRECT')
-    expect(redirectMock).toHaveBeenCalledWith('/login')
+    expect(redirectMock).toHaveBeenCalledWith('/login?next=%2Furl%2Fexample.com')
     expect(getUrlMock).not.toHaveBeenCalled()
   })
 

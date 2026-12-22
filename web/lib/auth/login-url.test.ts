@@ -25,6 +25,12 @@ describe('login-url', () => {
     expect(sanitizeLoginNext('/%5C/example.com/path')).toBe('/')
   })
 
+  it('keeps encoded backslashes in search data through login', () => {
+    const next = '/users?q=foo%5Cbar'
+    const login = new URL(buildLoginHref({ next }), 'https://voucha.invalid')
+    expect(sanitizeLoginNext(login.searchParams.get('next') ?? undefined)).toBe(next)
+  })
+
   it('preserves query string encoding on valid URLs', () => {
     expect(sanitizeLoginNext('/search?query=apples%26oranges')).toBe(
       '/search?query=apples%26oranges',

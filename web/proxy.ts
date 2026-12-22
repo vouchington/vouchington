@@ -165,6 +165,7 @@ export const config = {
   matcher: [
     '/((?!_next/|favicon\\.ico$|storybook(?:/|$)|.*\\.(?:avif|bmp|css|gif|ico|jpe?g|js|json|map|mjs|png|svg|txt|webmanifest|webp|woff2?)$).*)',
     '/(api|infra|sitemaps)/:path*',
+    '/url/:path*',
     '/sitemap.xml',
   ],
 }

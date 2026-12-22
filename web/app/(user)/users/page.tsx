@@ -1,4 +1,5 @@
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -21,7 +22,7 @@ interface PageProps {
 
 export default async function UsersPage({ searchParams }: PageProps) {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!currentUser) redirect('/login')
+  if (!currentUser) redirect(await requestLoginHref())
 
   const params = await searchParams
   const query = typeof params.q === 'string' ? params.q.trim() : ''

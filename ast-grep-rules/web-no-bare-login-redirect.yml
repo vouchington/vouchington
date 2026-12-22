@@ -1,0 +1,39 @@
+id: web-no-bare-login-redirect
+language: Tsx
+severity: error
+message: Use redirect(await requestLoginHref()) to return to this page after sign-in.
+files:
+  - web/app/**/page.tsx
+  - web/components/**/*.tsx
+  - web/lib/routes/**/*.tsx
+ignores:
+  # Tests simulate redirects to exercise Next.js control flow.
+  - '**/*.test.tsx'
+  # The /my layout owns signed-out redirects and sends a bare /login (web/app/(my)/AGENTS.md).
+  - web/app/*/my/**
+  # Temporary (#9326): remove once the Apply page uses requestLoginHref().
+  - web/app/*/communities/*/apply/page.tsx
+rule:
+  any:
+    - pattern: redirect('/login')
+    - pattern: redirect("/login")
+    - pattern: redirect(`/login`)
+examples:
+  - code: redirect('/login')
+    file: web/app/posts/create/page.tsx
+    isValid: false
+  - code: redirect(await requestLoginHref())
+    file: web/app/posts/create/page.tsx
+    isValid: true
+  - code: redirect('/login')
+    file: web/app/(my)/my/privacy/page.tsx
+    isValid: true
+  - code: redirect('/login')
+    file: web/components/posts/edit-post-page.tsx
+    isValid: false
+  - code: redirect('/login')
+    file: web/lib/routes/post-edit-factories.tsx
+    isValid: false
+  - code: redirect('/login')
+    file: web/components/topics/__tests__/topic-stream.mock.test.tsx
+    isValid: true

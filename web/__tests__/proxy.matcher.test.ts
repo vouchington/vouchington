@@ -54,6 +54,14 @@ const PATHS = [
 ]
 
 describe('proxy config.matcher', () => {
+  it.each([
+    '/url/https%3A%2F%2Fexample.com%2Ffeed.json',
+    '/url/https%3A%2F%2Fexample.com%2Fimage.png',
+  ])('runs the proxy for the URL detail page %s', path => {
+    expect(unstable_doesMiddlewareMatch({ config, url: `http://localhost${path}` })).toBe(true)
+    expect(shouldBypassProxyPath(path)).toBe(false)
+  })
+
   it.each(PATHS)('matches %s exactly when the runtime bypass does not skip it', path => {
     expect(unstable_doesMiddlewareMatch({ config, url: `http://localhost${path}` })).toBe(
       !shouldBypassProxyPath(path),

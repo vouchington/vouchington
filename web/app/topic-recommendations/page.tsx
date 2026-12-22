@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import Link from 'next/link'
 import nextDynamic from 'next/dynamic'
 import { redirect } from 'next/navigation'
@@ -41,7 +42,7 @@ export default async function TopicRecommendationsPage({
   searchParams,
 }: TopicRecommendationsPageProps) {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!currentUser || !Array.isArray(currentUser.roles)) redirect('/login')
+  if (!currentUser || !Array.isArray(currentUser.roles)) redirect(await requestLoginHref())
   const params = await searchParams
   const q = typeof params.q === 'string' ? params.q : undefined
   const after = typeof params.after === 'string' ? params.after : undefined
