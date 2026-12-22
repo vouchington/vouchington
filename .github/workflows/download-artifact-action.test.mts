@@ -179,7 +179,7 @@ describe('download-artifact composite action', () => {
     expect(both.status).toBe(1)
   })
 
-  it('waits for the web runtime when the first listing omits it', () => {
+  it('waits for the web runtime, then resumes a stalled download', () => {
     const action = parse(readFileSync('.github/actions/build-web-targets/action.yml', 'utf8')) as {
       runs: { steps: Array<{ name: string; env?: Record<string, string> }> }
     }
@@ -187,15 +187,19 @@ describe('download-artifact composite action', () => {
       step => step.name === 'Restore shared web build runtime paths',
     )?.env
     const { root, bin } = setup([{ id: 60, name: 'web-runtime-static-web', content: 'runtime' }], 1)
+    writeFileSync(join(root, 'zip.statuses'), 'stall\n206\n')
     const result = run(root, bin, {
       ARTIFACT_NAME: env?.ARTIFACT_NAME ?? '',
       ARTIFACT_EXPECTED_NAMES: env?.ARTIFACT_EXPECTED_NAMES ?? '',
+      ARTIFACT_LIST_TIMEOUT_SECONDS: env?.ARTIFACT_LIST_TIMEOUT_SECONDS ?? '',
+      ARTIFACT_RESUME: env?.ARTIFACT_RESUME ?? '',
       ARTIFACT_POLL_INTERVAL_SECONDS: '0',
       ARTIFACT_WAIT_TIMEOUT_SECONDS: '2',
     })
     expect(result.status).toBe(0)
     expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('runtime')
     expect(readFileSync(join(root, 'list.count'), 'utf8').trim()).toBe('2')
+    expect(readFileSync(join(root, 'curl.log'), 'utf8')).toContain('--continue-at -')
   })
 
   it('re-reads a lagging listing until every expected artifact appears', () => {

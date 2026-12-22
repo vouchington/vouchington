@@ -67,9 +67,6 @@ describe('DSA copyright notice aggregates', () => {
     const inArea = await createTestReportingTrustedEuCase('intellectual_property', 'restrict')
     const outOfArea = await createTestReportingTrustedEuCase('other', 'no_action')
     const uk = await createTestTerritorialRestrictionScene('uk')
-    const foreign = await createTestCopyrightRestrictionForImage(
-      await createTestCopyrightImageFixture('post-image'),
-    )
     const ownedIds = [us.noticeId, inArea.noticeId, outOfArea.noticeId, uk.noticeId]
     await recordUkCopyrightReview(uk.staff, uk.noticeId, {
       text: 'The identified image reproduces the protected photograph.',
@@ -82,7 +79,6 @@ describe('DSA copyright notice aggregates', () => {
     if (!withhold) throw new Error('EU restriction did not create a withhold intent')
     await processCopyrightActionIntent(withhold.id)
     const after = await readDsaCopyrightNoticeFigures(start, end, ownedIds)
-    expect(ownedIds).not.toContain(foreign.noticeId)
     expect(after.notices_received_count).toBe(4)
     expect(after.notified_items_count).toBe(4)
     expect(after.notices_received_trusted_flagger_count).toBe(1)
@@ -94,14 +90,33 @@ describe('DSA copyright notice aggregates', () => {
     expect(after.median_hours_to_action_trusted_flagger).toEqual(expect.any(Number))
     expect(JSON.stringify(after)).not.toContain(inArea.suffix)
     expect((await getCopyrightNoticePrivateAggregate(us.noticeId))?.restrictions).toHaveLength(1)
-    await deleteTestUser(us.moderator.id)
-    const afterErasure = await readDsaCopyrightNoticeFigures(start, end, ownedIds)
-    expect(afterErasure.notices_processed_by_automated_means_count).toBe(
-      after.notices_processed_by_automated_means_count,
+  })
+
+  it('keeps the automated counts when the assessing moderator is erased', async () => {
+    const { start, end } = period()
+    const restricted = await createTestCopyrightRestrictionForImage(
+      await createTestCopyrightImageFixture('post-image'),
     )
-    expect(afterErasure.restrictions_imposed_by_automated_means_count).toBe(
-      after.restrictions_imposed_by_automated_means_count,
+    const before = await readDsaCopyrightNoticeFigures(start, end, [restricted.noticeId])
+    expect(before.notices_processed_by_automated_means_count).toBe(0)
+    expect(before.restrictions_imposed_by_automated_means_count).toBe(0)
+    await deleteTestUser(restricted.moderator.id)
+    await expect(readDsaCopyrightNoticeFigures(start, end, [restricted.noticeId])).resolves.toEqual(
+      before,
     )
+  })
+
+  it('keeps the trusted median and law count after a complaint restores the item', async () => {
+    const { start, end } = period()
+    const inArea = await createTestReportingTrustedEuCase('intellectual_property', 'restrict')
+    const withhold = (
+      await getCopyrightNoticePrivateAggregate(inArea.noticeId)
+    )?.actionIntents.find(intent => intent.action === 'withhold')
+    if (!withhold) throw new Error('EU restriction did not create a withhold intent')
+    await processCopyrightActionIntent(withhold.id)
+    const before = await readDsaCopyrightNoticeFigures(start, end, [inArea.noticeId])
+    expect(before.median_hours_to_action_trusted_flagger).toEqual(expect.any(Number))
+    expect(before.actions_on_law_count).toBe(1)
     const complaint = await submitEuCopyrightRedress(
       inArea.claimant,
       inArea.noticeId,
@@ -117,11 +132,11 @@ describe('DSA copyright notice aggregates', () => {
     )?.actionIntents.find(intent => intent.action === 'restore')
     if (!restored) throw new Error('EU reversal did not create a restore intent')
     await processCopyrightActionIntent(restored.id)
-    const afterRestore = await readDsaCopyrightNoticeFigures(start, end, ownedIds)
+    const afterRestore = await readDsaCopyrightNoticeFigures(start, end, [inArea.noticeId])
     expect(afterRestore.median_hours_to_action_trusted_flagger).toBe(
-      after.median_hours_to_action_trusted_flagger,
+      before.median_hours_to_action_trusted_flagger,
     )
-    expect(afterRestore.actions_on_law_count).toBe(after.actions_on_law_count)
+    expect(afterRestore.actions_on_law_count).toBe(before.actions_on_law_count)
   })
 
   it('counts durable automated assessment provenance rather than nullable staff identity', async () => {

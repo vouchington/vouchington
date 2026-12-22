@@ -32,6 +32,8 @@ runs:
         ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
         ARTIFACT_PATH: ${{ runner.temp }}/web-runtime
         ARTIFACT_REPOSITORY: ${{ github.repository }}
+        # A slow download is cut off after 20 seconds. Continue it instead of starting over.
+        ARTIFACT_RESUME: 'true'
         ARTIFACT_RUN_ID: ${{ github.run_id }}
         GH_TOKEN: ${{ github.token }}
       run: |
