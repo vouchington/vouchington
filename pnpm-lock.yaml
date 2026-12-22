@@ -15236,6 +15236,9 @@ importers:
         specifier: workspace:^
         version: link:../../types
     devDependencies:
+      '@services/communities':
+        specifier: workspace:^
+        version: link:../../services/communities
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers

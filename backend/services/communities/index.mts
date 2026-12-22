@@ -1,5 +1,6 @@
 export * from './types.mts'
 export * from './metrics.mts'
+export { getCommunityMetricsCached } from './metrics-cached.mts'
 export * from './search.mts'
 export * from './slugs.mts'
 export * from './authorization.mts'

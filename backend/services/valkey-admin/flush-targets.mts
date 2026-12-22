@@ -25,7 +25,10 @@ export const CACHE_GROUPS = [
       'experience_series_membership',
     ],
   },
-  { name: 'communities', prefixes: ['communities', 'community_list_item_counts'] },
+  {
+    name: 'communities',
+    prefixes: ['communities', 'community_list_item_counts', 'community_metrics'],
+  },
   {
     name: 'rss',
     prefixes: ['rss_feeds', 'canonical_rss_feeds', 'rss_feed_items', 'rss_feed_item_elections'],

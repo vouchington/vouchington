@@ -29,6 +29,7 @@
     "@voucha/types": "workspace:^"
   },
   "devDependencies": {
+    "@services/communities": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
     "vitest": "^5.1.2"
   }

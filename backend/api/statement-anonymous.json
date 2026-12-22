@@ -79,8 +79,7 @@
   },
   "GET /api/v1/communities/:idOrSlug": {
     "cold": 3,
-    "warm": 1,
-    "reason": "Uncached reads via getCommunityMetrics",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/application-questions": {
