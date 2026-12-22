@@ -12,7 +12,7 @@ import {
   getCommunityBySlugOnly,
   getCommunityOrThrow,
   loadCommunityForViewer,
-  loadCommunityForViewerOrApplicant,
+  loadCommunityDetail,
   loadCommunityForModerator,
 } from './get.mts'
 import { createApplication } from './applications/create.mts'
@@ -176,25 +176,23 @@ describe('get', () => {
     })
   })
 
-  describe('loadCommunityForViewerOrApplicant', () => {
+  describe('loadCommunityDetail', () => {
     it('allows an applicant to view a private community', async () => {
       const inserted = await insertTestCommunity({ createdById: owner.id, visibility: 'private' })
       await insertTestCommunityMember({ communityId: inserted.id, userId: owner.id, role: 'owner' })
       const applicant = await createTestUser()
       await createApplication(applicant.id, WEB_PROVENANCE, inserted.id, {})
-      const result = await loadCommunityForViewerOrApplicant(applicant, inserted.id)
+      const result = await loadCommunityDetail(applicant, inserted.id)
       expect(result.community.id).toBe(inserted.id)
       expect(result.membership).toBeNull()
       expect(result.hasPendingApplication).toBe(true)
     })
 
-    it('throws 404 for a stranger without a pending application', async () => {
+    it('limits a stranger without a pending application to the preview', async () => {
       const inserted = await insertTestCommunity({ createdById: owner.id, visibility: 'private' })
       const stranger = await createTestUser()
-      await expect(loadCommunityForViewerOrApplicant(stranger, inserted.id)).rejects.toMatchObject({
-        status: 404,
-        message: 'Community not found',
-      })
+      const detail = await loadCommunityDetail(stranger, inserted.id)
+      expect(detail.applicationOnly).toBe(true)
     })
   })
 

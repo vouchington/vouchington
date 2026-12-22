@@ -41,17 +41,6 @@ export async function loadCommunityForViewer(
   return loaded
 }
 
-// A preview alone does not authorize community bookmarks.
-export async function loadCommunityForViewerOrApplicant(
-  currentUser: PrivateUser | null,
-  idOrSlug: string,
-  options?: QueryOptions,
-): Promise<LoadedCommunity> {
-  const detail = await loadCommunityDetail(currentUser, idOrSlug, options)
-  assert(!detail.applicationOnly, 404, 'Community not found')
-  return detail
-}
-
 export async function loadCommunityDetail(
   currentUser: PrivateUser | null,
   idOrSlug: string,
