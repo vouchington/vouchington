@@ -2,8 +2,8 @@ import { ApiError } from '@vouchington/api-client'
 import { act, renderHook, waitFor, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import * as api from '@/lib/api/client/dynamic-config'
-import { useDynamicConfigState } from './dynamic-config-state'
-import { DynamicConfigNamespacePanel } from './namespace-panel'
+import { useDynamicConfigState } from '../dynamic-config-state'
+import { DynamicConfigNamespacePanel } from '../namespace-panel'
 
 vi.mock(import('@/lib/api/client/dynamic-config'))
 
