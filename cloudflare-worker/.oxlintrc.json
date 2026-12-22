@@ -21,6 +21,17 @@
     {
       "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "excludeFiles": [
+        "**/{__tests__,tests,integration-tests,test-helpers,fixtures,storybook,.storybook,scripts,dev,ci,build,static-code-analysis}/**",
+        "**/*.{test,spec,stories,story,fixture,fixtures,test-helper,test-helpers}.*",
+        "**/{build,dev,vitest.config,esbuild.config}.*"
+      ],
+      "rules": {
+        "no-mistakes/no-top-level-await": "error"
+      }
+    },
+    {
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
         "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
         "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**"
       ],

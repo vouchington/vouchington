@@ -1302,9 +1302,7 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
-      "files": [
-        "**/{backend,cloudflare-worker,lambdas,ts-shared,monitors}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
+      "files": ["**/{backend,lambdas,ts-shared,monitors}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "excludeFiles": [
         "**/{__tests__,tests,integration-tests,test-helpers,fixtures,storybook,.storybook,scripts,dev,ci,build,static-code-analysis}/**",
         "**/*.{test,spec,stories,story,fixture,fixtures,test-helper,test-helpers}.*",
