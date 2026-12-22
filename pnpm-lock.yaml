@@ -721,9 +721,6 @@ importers:
       '@modules/membership-helpers':
         specifier: workspace:^
         version: link:../modules/membership-helpers
-      '@modules/model-providers':
-        specifier: workspace:^
-        version: link:../modules/model-providers
       '@modules/on-error':
         specifier: workspace:^
         version: link:../modules/on-error
