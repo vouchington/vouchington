@@ -6,6 +6,7 @@ describe('DismissibleAside', () => {
   it('applies only a valid remote dismissal for its key', () => {
     render(<DismissibleAside dismissKey='aside-sync'>Sync content</DismissibleAside>)
     function receive(newValue: string) {
+      localStorage.setItem('aside-sync', newValue)
       act(() => {
         window.dispatchEvent(new StorageEvent('storage', { key: 'aside-sync', newValue }))
       })

@@ -32,6 +32,21 @@ describe('ThemeProvider', () => {
     mockRemoveEventListener.mockClear()
   })
 
+  it('keeps the local system choice when a late light event arrives', () => {
+    let captured!: ReturnType<typeof useTheme>
+    render(
+      <ThemeProvider>
+        <ThemeConsumer onRender={v => (captured = v)} />
+      </ThemeProvider>,
+    )
+    localStorage.setItem('theme', 'light')
+    act(() => captured.setTheme('system'))
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: 'light' }))
+    })
+    expect(captured.theme).toBe('system')
+  })
+
   it('applies a valid theme event after a local choice without writing back', () => {
     let captured!: ReturnType<typeof useTheme>
     render(
@@ -40,16 +55,20 @@ describe('ThemeProvider', () => {
       </ThemeProvider>,
     )
     act(() => captured.setTheme('dark'))
+    const write = vi.spyOn(localStorage, 'setItem')
     function receive(newValue: string) {
+      localStorage.setItem('theme', newValue)
+      write.mockClear()
       act(() => {
         window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue }))
       })
+      expect(write).not.toHaveBeenCalled()
     }
     receive('light')
     expect(captured.theme).toBe('light')
     receive('invalid')
     expect(captured.theme).toBe('light')
-    expect(localStorage.getItem('theme')).toBe('dark')
+    write.mockRestore()
   })
 
   it('initializes with default theme when localStorage is empty', () => {

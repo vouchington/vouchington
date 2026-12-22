@@ -2,12 +2,20 @@
 
 import { useEffect } from 'react'
 import { openBroadcastChannel } from '@/lib/broadcast-channel'
+import { getPreference } from './storage'
 
 export function subscribePreference(key: string, apply: (value: string) => void) {
   function receive(event: StorageEvent) {
     if (event.key !== key || event.newValue === null) return
-    if (event.storageArea && event.storageArea !== window.localStorage) return
-    apply(event.newValue)
+    try {
+      if (event.storageArea && event.storageArea !== window.localStorage) return
+    } catch {
+      // Restricted contexts can throw on access to window.localStorage itself.
+      return
+    }
+    // A later write or removal may have overtaken this queued event.
+    const value = getPreference(key)
+    if (value !== undefined) apply(value)
   }
   window.addEventListener('storage', receive)
   return () => window.removeEventListener('storage', receive)

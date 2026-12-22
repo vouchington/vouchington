@@ -12,14 +12,14 @@ import type { PostsResponseBody } from '@/types/api-responses'
 describe('comment-tree', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(getPreference).mockReset()
+    vi.mocked(getPreference).mockImplementation(name => localStorage.getItem(name) ?? undefined)
     vi.mocked(setPreference).mockReset()
     localStorage.clear()
   })
 
   describe('CommentTree', () => {
     it('hydrates collapsedIds from localStorage on mount', async () => {
-      vi.mocked(getPreference).mockReturnValue(JSON.stringify(['c1']))
+      localStorage.setItem('comments-collapsed:root-1', JSON.stringify(['c1']))
 
       const parent = makeComment('c1', 'root-1', 'alice')
       const child = makeComment('c2', 'c1', 'bob')
@@ -57,6 +57,7 @@ describe('comment-tree', () => {
       expect(markdowns.find(el => el.textContent === '<p>Parent</p>')).toBeUndefined()
       expect(markdowns.find(el => el.textContent === '<p>Child</p>')).toBeUndefined()
       function receive(newValue: string) {
+        localStorage.setItem('comments-collapsed:root-1', newValue)
         act(() => {
           window.dispatchEvent(
             new StorageEvent('storage', { key: 'comments-collapsed:root-1', newValue }),
@@ -70,8 +71,6 @@ describe('comment-tree', () => {
     })
 
     it('persists collapse toggle to localStorage', async () => {
-      vi.mocked(getPreference).mockReturnValue(undefined)
-
       const comments = [makeComment('1', 'root-1', 'alice')]
       const data = makeData(comments)
 
@@ -97,7 +96,6 @@ describe('comment-tree', () => {
 
     it('syncs a collapsed deleted placeholder with replies and restores it after reload', () => {
       const key = 'comments-collapsed:root-1'
-      vi.mocked(getPreference).mockImplementation(name => localStorage.getItem(name) ?? undefined)
       vi.mocked(setPreference).mockImplementation((name, value) =>
         localStorage.setItem(name, value),
       )
@@ -148,7 +146,7 @@ describe('comment-tree', () => {
     it('keeps the 500 most recent collapses including unloaded replies', () => {
       const key = 'comments-collapsed:root-1'
       const ids = Array.from({ length: 501 }, (_, index) => `unloaded-${index}`)
-      vi.mocked(getPreference).mockReturnValue(JSON.stringify(ids))
+      localStorage.setItem(key, JSON.stringify(ids))
       renderWithAuth(
         <CommentTree
           data={makeData([makeComment('1', 'root-1', 'alice')])}
@@ -166,6 +164,7 @@ describe('comment-tree', () => {
       vi.mocked(setPreference).mockClear()
       act(() => {
         const newValue = JSON.stringify(['1', ...ids.slice(1)])
+        localStorage.setItem(key, newValue)
         window.dispatchEvent(new StorageEvent('storage', { key, newValue }))
       })
       expect(screen.getByRole('button', { name: 'Collapse comment thread' })).toBeVisible()

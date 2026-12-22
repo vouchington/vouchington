@@ -49,6 +49,42 @@ test.describe('Preferences Page', () => {
     expect(navigations).toStrictEqual([])
   })
 
+  test('both tabs keep the later theme after a delayed storage event', async ({
+    page,
+    context,
+  }) => {
+    const other = await context.newPage()
+    await navigateTo(other, '/my/preferences')
+    const source = page.getByTestId('preferences-theme-trigger')
+    const peer = other.getByTestId('preferences-theme-trigger')
+    // Hold the browser's actual event until the receiving tab has made its own choice.
+    const pending = await other.evaluateHandle(() => {
+      const received = new Promise<StorageEvent>(resolve => {
+        function hold(event: StorageEvent) {
+          if (event.key !== 'theme' || event.newValue !== 'light') return
+          event.stopImmediatePropagation()
+          window.removeEventListener('storage', hold, true)
+          resolve(event)
+        }
+        window.addEventListener('storage', hold, true)
+      })
+      return { received }
+    })
+    await source.press(' ')
+    await page.getByTestId('preferences-theme-option-light').click()
+    await pending.evaluate(async ({ received }) => {
+      await received
+    })
+    await peer.press(' ')
+    await other.getByTestId('preferences-theme-option-dark').click()
+    await expect(source).toContainText('Dark')
+    await pending.evaluate(async ({ received }) => {
+      window.dispatchEvent(await received)
+    })
+    await expect(peer).toContainText('Dark')
+    expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark')
+  })
+
   test('renders theme and list style selects', async ({ page }) => {
     await expect(page.getByTestId('preferences-theme-trigger')).toBeVisible()
     await expect(page.getByTestId('preferences-list-style-trigger')).toBeVisible()
