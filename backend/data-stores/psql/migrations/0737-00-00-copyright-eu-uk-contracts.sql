@@ -158,22 +158,11 @@ CREATE INDEX idx_copyright_territorial_decisions__supersedes_page
   ON copyright_territorial_decisions(copyright_notice_id, id)
   WHERE supersedes_decision_id IS NOT NULL;
 
-CREATE TYPE copyright_notice_legal_retention_phases AS ENUM
-  ('claimant', 'submissions', 'incidents', 'targets', 'done');
 CREATE TABLE copyright_notice_operational_retention_cursors (
   kind copyright_notice_operational_retention_kinds PRIMARY KEY,
   cursor_record_id uuid,
   sweep_upper_bound_record_id uuid,
   cursor_child_id uuid,
-  cursor_legal_phase copyright_notice_legal_retention_phases,
-  cursor_legal_child_id uuid,
-  cursor_legal_hold_generation bigint,
-  cursor_case_party_generation bigint,
-  cursor_legal_latest_release_at timestamptz,
-  cursor_blocker_phase text,
-  cursor_blocker_child_id uuid,
-  cursor_blocker_assessment_id uuid REFERENCES copyright_notice_submission_assessments(id) ON DELETE SET NULL,
-  cursor_blocker_generation bigint,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TRIGGER trigger_copyright_operational_cursors_updated_at
@@ -184,20 +173,7 @@ COMMENT ON COLUMN copyright_notice_operational_retention_cursors.kind IS 'Finite
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_record_id IS 'Last scanned UUIDv7 record; scanned ineligible rows advance this position and a completed pass resets it.';
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.sweep_upper_bound_record_id IS 'Fixed exclusive UUIDv7 upper bound for the current pass; null between passes.';
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_child_id IS 'Last case-link position examined within the current thread-retention case; a traversal value, not an authorization reference.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_legal_phase IS 'Current bounded case-party source for legal preservation proof.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_legal_child_id IS 'Last raw party-source row inspected in the current legal phase; a traversal value, not a relation.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_legal_hold_generation IS 'Observed global preservation-hold generation for this paged proof.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_case_party_generation IS 'Observed case-party generation for this paged proof.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_legal_latest_release_at IS 'Latest release timestamp found across completed bounded party pages.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_blocker_phase IS 'Current bounded staff and business blocker proof phase.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_blocker_child_id IS 'Last raw blocker-source row inspected; an opaque traversal value, not a relationship.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_blocker_assessment_id IS 'Concrete submission assessment whose nested blocker children are being paged.';
-COMMENT ON COLUMN copyright_notice_operational_retention_cursors.cursor_blocker_generation IS 'Observed case blocker generation for the current paged proof.';
 COMMENT ON COLUMN copyright_notice_operational_retention_cursors.updated_at IS 'Last time this sweep position changed.';
-
-CREATE INDEX idx_cpyrght_ntc_oprtnl_rtntn_crsrs__assessment
-  ON copyright_notice_operational_retention_cursors (cursor_blocker_assessment_id)
-  WHERE cursor_blocker_assessment_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS copyright_territorial_redress_requests (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -721,14 +697,8 @@ CREATE INDEX IF NOT EXISTS idx_copyright_territorial_redress_requests__decision_
   ON copyright_territorial_redress_requests (copyright_territorial_decision_id, id);
 CREATE INDEX idx_copyright_territorial_redress_requests__notice_id
   ON copyright_territorial_redress_requests (copyright_notice_id, id);
-CREATE INDEX IF NOT EXISTS idx_copyright_territorial_redress_requests__submitter
-  ON copyright_territorial_redress_requests (submitted_by_id) WHERE submitted_by_id IS NOT NULL;
-CREATE INDEX idx_copyright_territorial_redress_decisions__request
-  ON copyright_territorial_redress_decisions(copyright_territorial_redress_request_id, id);
 CREATE INDEX IF NOT EXISTS idx_copyright_territorial_redress_decisions__decided_by
   ON copyright_territorial_redress_decisions (decided_by_id) WHERE decided_by_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_copyright_eu_supervised_complaints__recorded_by
-  ON copyright_eu_supervised_complaints (recorded_by_id) WHERE recorded_by_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_copyright_eu_dispute_settlement_referrals__notice
   ON copyright_eu_dispute_settlement_referrals (copyright_notice_id, jurisdiction);
 CREATE INDEX IF NOT EXISTS idx_copyright_eu_dispute_settlement_referrals__notice_page

@@ -12,13 +12,7 @@ EXCEPTION
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE conversation_message_kinds AS ENUM ('chat', 'email', 'note', 'message');
-EXCEPTION
-  WHEN duplicate_object THEN null;
-END $$;
-
-DO $$ BEGIN
-  CREATE TYPE conversation_message_directions AS ENUM ('inbound', 'outbound');
+  CREATE TYPE conversation_message_kinds AS ENUM ('chat', 'message');
 EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;
@@ -171,66 +165,18 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
   created_via_oauth_client_id UUID,
   CONSTRAINT conversation_messages_created_via_oauth_client_id_check CHECK (created_via_oauth_client_id IS NULL OR (created_via IS NOT NULL AND created_via IN ('api', 'mcp'))),
 
-  -- Chat messages use content JSONB; email messages use body_text/body_html
   kind conversation_message_kinds NOT NULL DEFAULT 'chat',
-  direction conversation_message_directions,
   content JSONB,
   body_text TEXT,
-  body_html TEXT,
-
-  -- Email transport metadata (populated for email-channel messages)
-  email_message_id TEXT,
-  email_subject TEXT,
-  email_from TEXT,
-  email_to TEXT,
-  delivered_at TIMESTAMPTZ,
-  bounced_at TIMESTAMPTZ,
-  received_at TIMESTAMPTZ,
-  discarded_at TIMESTAMPTZ,
-  ai_prompt TEXT,
-  ai_generated_at TIMESTAMPTZ,
-
-  -- AI draft lifecycle timestamps (no status column — derived from these)
-  -- draft = drafted_at IS NOT NULL AND sent_at IS NULL
-  -- sent  = sent_at IS NOT NULL
-  drafted_at TIMESTAMPTZ,
-  edited_at TIMESTAMPTZ,
-  edited_by_id UUID REFERENCES users ON DELETE SET NULL,
-  approved_at TIMESTAMPTZ,
-  approved_by_id UUID REFERENCES users ON DELETE SET NULL,
-  sent_at TIMESTAMPTZ,
-  CONSTRAINT chk_conversation_messages__edited
-    CHECK (
-      (edited_at IS NULL AND edited_by_id IS NULL) OR
-      (edited_at IS NOT NULL AND edited_by_id IS NOT NULL)
-    ),
-  CONSTRAINT chk_conversation_messages__approved
-    CHECK (
-      (approved_at IS NULL AND approved_by_id IS NULL) OR
-      (approved_at IS NOT NULL AND approved_by_id IS NOT NULL)
-    ),
   CONSTRAINT chk_conversation_messages__kind_content
     CHECK (
       (kind = 'chat' AND content IS NOT NULL) OR
-      (kind IN ('email', 'note') AND (body_text IS NOT NULL OR body_html IS NOT NULL)) OR
       (kind = 'message' AND body_text IS NOT NULL)
-    ),
-  CONSTRAINT chk_conversation_messages__direction
-    CHECK (
-      (kind = 'chat' AND direction IS NULL) OR
-      (kind IN ('email', 'note') AND direction IS NOT NULL) OR
-      (kind = 'message' AND direction IS NULL)
-    ),
-  CONSTRAINT chk_conversation_messages__discarded
-    CHECK (sent_at IS NULL OR discarded_at IS NULL)
+    )
 ) PARTITION BY RANGE (conversation_id);
 
-CREATE INDEX IF NOT EXISTS idx_conversation_messages__approved_by_id
-  ON conversation_messages (approved_by_id) WHERE approved_by_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_conversation_messages__deleted_by_id
   ON conversation_messages (deleted_by_id) WHERE deleted_by_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_conversation_messages__edited_by_id
-  ON conversation_messages (edited_by_id) WHERE edited_by_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_conversation_messages__updated_by_id
   ON conversation_messages (updated_by_id) WHERE updated_by_id IS NOT NULL;
 
@@ -243,40 +189,18 @@ CREATE INDEX IF NOT EXISTS idx_conversation_messages__created_by_id
 ON conversation_messages (created_by_id)
 WHERE created_by_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_conversation_messages__email_message_id
-ON conversation_messages (email_message_id)
-WHERE email_message_id IS NOT NULL;
-
 CREATE INDEX IF NOT EXISTS idx_conversation_messages__created_via_oauth_client_id
 ON conversation_messages (created_via_oauth_client_id)
 WHERE created_via_oauth_client_id IS NOT NULL;
 
-COMMENT ON TABLE conversation_messages IS 'Individual messages within a conversation, range-partitioned by conversation UUIDv7. Chat messages use content JSONB; email-channel messages use body_text/body_html.';
+COMMENT ON TABLE conversation_messages IS 'Individual messages within a conversation, range-partitioned by conversation UUIDv7.';
 COMMENT ON COLUMN conversation_messages.conversation_id IS 'The conversation this message belongs to; also the partition key.';
 COMMENT ON COLUMN conversation_messages.created_by_id IS 'The registered user who sent this message. NULL when the sender is unavailable.';
 COMMENT ON COLUMN conversation_messages.created_via IS 'Immutable channel of the request or job that wrote the message; system for platform-written messages.';
 COMMENT ON COLUMN conversation_messages.created_via_oauth_client_id IS 'Immutable OAuth client that wrote the message through the API or MCP; NULL for session, API-key, and system writes.';
-COMMENT ON COLUMN conversation_messages.kind IS 'Message kind: chat, email, or internal note.';
-COMMENT ON COLUMN conversation_messages.direction IS 'Email/note direction. inbound = external contact, outbound = internal/admin authored.';
+COMMENT ON COLUMN conversation_messages.kind IS 'Chat uses content and message uses body_text.';
 COMMENT ON COLUMN conversation_messages.content IS 'Message content stored as JSONB. Used for chat messages.';
-COMMENT ON COLUMN conversation_messages.body_text IS 'Plain text message body. Used for email-channel messages.';
-COMMENT ON COLUMN conversation_messages.body_html IS 'HTML message body. Used for email-channel messages.';
-COMMENT ON COLUMN conversation_messages.email_message_id IS 'Email Message-ID header for threading inbound replies.';
-COMMENT ON COLUMN conversation_messages.email_subject IS 'Subject line from the email.';
-COMMENT ON COLUMN conversation_messages.email_from IS 'Sender address from the email.';
-COMMENT ON COLUMN conversation_messages.email_to IS 'Recipient address from the email.';
-COMMENT ON COLUMN conversation_messages.delivered_at IS 'When delivery was confirmed by the provider.';
-COMMENT ON COLUMN conversation_messages.bounced_at IS 'When a bounce notification was received.';
-COMMENT ON COLUMN conversation_messages.received_at IS 'When an inbound message was received.';
-COMMENT ON COLUMN conversation_messages.discarded_at IS 'When a draft was discarded. Mutually exclusive with sent_at.';
-COMMENT ON COLUMN conversation_messages.ai_prompt IS 'The prompt used to generate this message draft, if AI-assisted.';
-COMMENT ON COLUMN conversation_messages.ai_generated_at IS 'When the AI draft was generated.';
-COMMENT ON COLUMN conversation_messages.drafted_at IS 'Set when message was AI-generated as a draft. NULL until admin approves and sends.';
-COMMENT ON COLUMN conversation_messages.edited_at IS 'When the draft was last edited by a human.';
-COMMENT ON COLUMN conversation_messages.edited_by_id IS 'The user who last edited the draft.';
-COMMENT ON COLUMN conversation_messages.approved_at IS 'Set when an admin approves the draft for sending.';
-COMMENT ON COLUMN conversation_messages.approved_by_id IS 'The admin who approved the draft.';
-COMMENT ON COLUMN conversation_messages.sent_at IS 'Set when the message is actually sent to the recipient.';
+COMMENT ON COLUMN conversation_messages.body_text IS 'Plain text message body. Used for direct messages and moderator conversations.';
 
 -- Participant roles for multi-party conversations
 DO $$ BEGIN
