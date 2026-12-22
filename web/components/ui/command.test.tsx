@@ -1,22 +1,26 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { createPortal } from 'react-dom'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { EntityAutocomplete } from '@/components/shared/entity-autocomplete'
+import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 
-function renderPicker() {
-  render(
-    <EntityAutocomplete<string>
-      search={() => Promise.resolve([])}
-      results={['Alpha', 'Beta']}
-      getKey={item => item}
-      renderItem={item => item}
-      onSelect={() => {}}
-      placeholder='Search'
-      ariaLabel='Topic'
-      emptyText='No matches'
-    />,
+function Picker({ open }: { open: boolean }) {
+  return (
+    <Command shouldFilter={false}>
+      <CommandInput aria-label='Topic' />
+      {open &&
+        createPortal(
+          <CommandList>
+            <CommandItem value='alpha'>Alpha</CommandItem>
+            <CommandItem value='beta'>Beta</CommandItem>
+          </CommandList>,
+          document.body,
+        )}
+    </Command>
   )
-  return screen.getByRole('combobox')
 }
+
+// The highlighted item is reported by a MutationObserver, which runs in a microtask.
+const flushObservers = () => act(async () => {})
 
 function expectClosed(input: HTMLElement) {
   expect(input).toHaveAttribute('aria-expanded', 'false')
@@ -24,35 +28,39 @@ function expectClosed(input: HTMLElement) {
   expect(input).not.toHaveAttribute('aria-activedescendant')
 }
 
+function expectOpenOn(input: HTMLElement, option: string) {
+  expect(input).toHaveAttribute('aria-expanded', 'true')
+  expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id)
+  expect(input).toHaveAttribute(
+    'aria-activedescendant',
+    screen.getByRole('option', { name: option }).id,
+  )
+}
+
 describe('CommandInput', () => {
   beforeAll(() => {
     Element.prototype.scrollIntoView ??= vi.fn<() => void>()
   })
 
-  it('reports the list and the highlighted match while the list is open', async () => {
-    const input = renderPicker()
+  it('reports the list and the highlighted item only while the list is open', async () => {
+    const { rerender } = render(<Picker open={false} />)
+    const input = screen.getByRole('combobox')
     expectClosed(input)
 
-    fireEvent.change(input, { target: { value: 'a' } })
-    const first = await screen.findByRole('option', { name: 'Alpha' })
-    expect(input).toHaveAttribute('aria-expanded', 'true')
-    expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id)
-    await vi.waitFor(() => expect(input).toHaveAttribute('aria-activedescendant', first.id))
+    rerender(<Picker open />)
+    await flushObservers()
+    expectOpenOn(input, 'Alpha')
 
     fireEvent.keyDown(input, { key: 'ArrowDown' })
-    await vi.waitFor(() =>
-      expect(input).toHaveAttribute(
-        'aria-activedescendant',
-        screen.getByRole('option', { name: 'Beta' }).id,
-      ),
-    )
+    await flushObservers()
+    expectOpenOn(input, 'Beta')
 
-    fireEvent.keyDown(input, { key: 'Escape' })
-    await vi.waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    rerender(<Picker open={false} />)
+    await flushObservers()
     expectClosed(input)
 
-    fireEvent.change(input, { target: { value: 'ab' } })
-    await screen.findByRole('option', { name: 'Alpha' })
+    rerender(<Picker open />)
+    await flushObservers()
     expect(input).toHaveAttribute('aria-expanded', 'true')
   })
 })
