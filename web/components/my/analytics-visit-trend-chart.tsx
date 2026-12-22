@@ -64,7 +64,7 @@ export function AnalyticsVisitTrendChart({ dailyStats }: Props) {
             <Area
               type='monotone'
               dataKey='visits'
-              name='Visits'
+              name={t('extracted.my.analyticsConversionFunnel.visits_f514c310')}
               stroke='#3b82f6'
               fill='#3b82f6'
               fillOpacity={0.1}
@@ -72,7 +72,7 @@ export function AnalyticsVisitTrendChart({ dailyStats }: Props) {
             <Area
               type='monotone'
               dataKey='unique_visitors'
-              name='Unique Visitors'
+              name={t('shared.landingAnalytics.uniqueVisitors')}
               stroke='#10b981'
               fill='#10b981'
               fillOpacity={0.1}

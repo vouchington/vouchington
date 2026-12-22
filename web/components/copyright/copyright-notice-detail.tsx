@@ -31,7 +31,7 @@ export function CopyrightNoticeDetailView({
   return (
     <section className='space-y-5'>
       <div>
-        <p className='text-sm text-muted-foreground'>{copyrightCaseLabel(notice)}</p>
+        <p className='text-sm text-muted-foreground'>{copyrightCaseLabel(notice, t)}</p>
         <h1 className='text-3xl font-bold'>Copyright notice</h1>
         <p className='text-sm text-muted-foreground'>
           Accepted {formatUtcDate(notice.accepted_at, uiLocale)}

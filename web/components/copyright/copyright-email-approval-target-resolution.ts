@@ -1,5 +1,6 @@
 'use client'
 
+import type { Translator } from '@ts-shared/ui-messages'
 import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { CopyrightTargetLookupError } from '@/lib/api/client/copyright-target-lookup-error'
@@ -18,7 +19,7 @@ export function useCopyrightEmailApprovalTargetResolution(
   onChange: (draft: CopyrightEmailApprovalDraft) => void,
 ) {
   const t = useTranslations()
-  const loadFailureMessage = useEffectEvent(() => t('shared.requestError.resolveUrl'))
+  const resolve = useEffectEvent((target: CopyrightEmailApprovalTarget) => resolveTarget(target, t))
   const [resolved, setResolved] = useState<Record<string, CopyrightNoticeResolvedTarget[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   useEffect(() => {
@@ -27,25 +28,23 @@ export function useCopyrightEmailApprovalTargetResolution(
     )
     if (pending.length === 0) return undefined
     let current = true
-    void Promise.all(pending.map(target => resolveTarget(target, loadFailureMessage()))).then(
-      results => {
-        if (!current) return
-        const failed = new Map(results.filter(isFailure))
-        setResolved(previous => ({
-          ...previous,
-          ...Object.fromEntries(results.filter(isResolved)),
-        }))
-        setErrors(previous => ({ ...previous, ...Object.fromEntries(failed) }))
-        onChange({
-          ...draft,
-          targets: draft.targets.map(target =>
-            results.some(([id]) => id === target.id)
-              ? { ...target, resolution_status: failed.has(target.id) ? 'failed' : 'resolved' }
-              : target,
-          ),
-        })
-      },
-    )
+    void Promise.all(pending.map(target => resolve(target))).then(results => {
+      if (!current) return
+      const failed = new Map(results.filter(isFailure))
+      setResolved(previous => ({
+        ...previous,
+        ...Object.fromEntries(results.filter(isResolved)),
+      }))
+      setErrors(previous => ({ ...previous, ...Object.fromEntries(failed) }))
+      onChange({
+        ...draft,
+        targets: draft.targets.map(target =>
+          results.some(([id]) => id === target.id)
+            ? { ...target, resolution_status: failed.has(target.id) ? 'failed' : 'resolved' }
+            : target,
+        ),
+      })
+    })
     return () => {
       current = false
     }
@@ -53,15 +52,15 @@ export function useCopyrightEmailApprovalTargetResolution(
   return { errors, resolved }
 }
 
-async function resolveTarget(target: CopyrightEmailApprovalTarget, fallback: string) {
+async function resolveTarget(target: CopyrightEmailApprovalTarget, t: Translator) {
   try {
-    return [target.id, await resolveCopyrightNoticeTargets(target.target_url.trim())] as const
+    return [target.id, await resolveCopyrightNoticeTargets(target.target_url.trim(), t)] as const
   } catch (err) {
     return [
       target.id,
       err instanceof CopyrightTargetLookupError
         ? err.message
-        : onError(err, { display: 'inline', fallback }),
+        : onError(err, { display: 'inline', fallback: t('shared.requestError.resolveUrl') }),
     ] as const
   }
 }

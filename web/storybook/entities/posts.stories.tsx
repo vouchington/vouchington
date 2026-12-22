@@ -3,6 +3,7 @@ import { createTranslator } from '@ts-shared/ui-messages'
 import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import { PostAuthorAside } from '@/components/posts/post-author-aside'
 import { PostDetail } from '@/components/posts/post-detail'
+import { getPostDetailLabels } from '@/components/posts/post-detail-labels'
 import { PostDetailView } from '@/components/posts/post-detail-view'
 import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
 import { PostFilters } from '@/components/posts/post-filters'
@@ -87,6 +88,7 @@ export const PostTypeVariations: Story = {
           >
             <PostDetailView
               post={post}
+              labels={getPostDetailLabels(post, t)}
               html={`<p>${post.markdown}</p>`}
               election={postsResponse.post_elections?.[post.id]}
             />

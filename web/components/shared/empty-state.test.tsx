@@ -3,8 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { EmptyState } from './empty-state'
 
 describe('EmptyState', () => {
-  it('renders default text with data-pw', () => {
-    const { container } = render(<EmptyState />)
+  it('renders its text and a decorative icon', () => {
+    const { container } = render(
+      <EmptyState
+        title='No results found'
+        description='Try another search'
+      />,
+    )
     expect(container.querySelector('[data-pw="empty-state"]')).not.toBeNull()
     const icon = container.querySelector('svg')
     expect(icon).toHaveAttribute('aria-hidden', 'true')
@@ -13,7 +18,10 @@ describe('EmptyState', () => {
 
   it('renders optional action', () => {
     render(
-      <EmptyState>
+      <EmptyState
+        title='No posts'
+        description='Create one'
+      >
         <button type='button'>Create</button>
       </EmptyState>,
     )

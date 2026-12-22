@@ -6,16 +6,16 @@ import { FileQuestion, Search, Inbox, MessageSquare, PenLine } from 'lucide-reac
 import { cn } from '@/lib/utils'
 
 interface EmptyStateProps {
-  title?: string
-  description?: string
+  title: string
+  description: string
   icon?: 'search' | 'inbox' | 'question' | 'message-square' | 'pen-line'
   className?: string
   children?: React.ReactNode
 }
 
 export function EmptyState({
-  title = 'No results found',
-  description = 'Try adjusting your search or filters',
+  title,
+  description,
   icon = 'search',
   className,
   children,

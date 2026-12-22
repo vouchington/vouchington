@@ -4,7 +4,7 @@ import {
   basePost,
   resetPostDetailRenderingMocks,
 } from '@/test-helpers/components/posts/post-detail-rendering.mock-support'
-import { PostDetailView } from '../post-detail-view'
+import { PostDetailInEnglish as PostDetailView } from '@/test-helpers/components/posts/post-detail-in-english'
 
 vi.mock(import('../post-detail-overflow-menu'), () => ({
   PostDetailOverflowMenu: () => <span hidden />,

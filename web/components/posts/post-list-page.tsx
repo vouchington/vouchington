@@ -137,7 +137,9 @@ export async function PostListPage({ config, searchParams, beforePosts }: PostLi
               ) : (
                 <ListSearchError
                   t={t}
-                  message={searchError ?? 'Search failed'}
+                  message={
+                    searchError ?? t('extracted.shared.listSearchError.searchFailed_01ee45e5')
+                  }
                 />
               )
             },

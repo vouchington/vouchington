@@ -1,6 +1,8 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import type { Translator } from '@ts-shared/ui-messages'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { copyrightJurisdictionLabel } from './copyright-case-label'
 import { EntityAutocomplete } from '@/components/shared/entity-autocomplete'
@@ -9,8 +11,8 @@ import {
   type CopyrightNoticeAssociationChoice,
 } from '@/lib/api/client/copyright-notice-association-search'
 
-function label(notice: CopyrightNoticeAssociationChoice) {
-  return `${copyrightJurisdictionLabel(notice.jurisdiction)} · ${notice.received_at.slice(0, 10)} · ${notice.claimant_display_name?.trim() || 'Claimant unavailable'} · ${notice.work_description.trim() || 'Work unavailable'}`
+function label(notice: CopyrightNoticeAssociationChoice, t: Translator) {
+  return `${copyrightJurisdictionLabel(notice.jurisdiction, t)} · ${notice.received_at.slice(0, 10)} · ${notice.claimant_display_name?.trim() || 'Claimant unavailable'} · ${notice.work_description.trim() || 'Work unavailable'}`
 }
 
 export function CopyrightEmailNoticeAssociation({
@@ -20,6 +22,7 @@ export function CopyrightEmailNoticeAssociation({
   loading: boolean
   onAssociateWithNotice: (noticeId: string) => void
 }) {
+  const t = useTranslations()
   const [noticeId, setNoticeId] = useState('')
   const [results, setResults] = useState<CopyrightNoticeAssociationChoice[]>([])
   const [after, setAfter] = useState<string | null>(null)
@@ -60,10 +63,10 @@ export function CopyrightEmailNoticeAssociation({
         onSearchError={() => setSearchFailed(true)}
         onSelect={(notice, { setQuery }) => {
           setNoticeId(notice.id)
-          setQuery(label(notice))
+          setQuery(label(notice, t))
         }}
         placeholder='Search claimant, work or received date'
-        renderItem={notice => <span>{label(notice)}</span>}
+        renderItem={notice => <span>{label(notice, t)}</span>}
         results={results}
         footer={
           after ? (

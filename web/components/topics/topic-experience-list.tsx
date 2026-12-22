@@ -43,7 +43,12 @@ export function TopicExperienceList({
       clearError={clearError}
       resetKey={resetKey}
       itemCount={rows.length}
-      emptyState={<EmptyState title={t('shared.topicExperiences.empty')} />}
+      emptyState={
+        <EmptyState
+          title={t('shared.topicExperiences.empty')}
+          description={t('extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2')}
+        />
+      }
     >
       {rows.length > 0 && <TopicExperienceTimeline rows={rows} />}
       <ul className='divide-y rounded-md border'>

@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 const meta = {
   title: 'Design System/Components/EmptyState',
   component: EmptyState,
+  args: { title: 'No results found', description: 'Try another search.' },
 } satisfies Meta<typeof EmptyState>
 
 export default meta

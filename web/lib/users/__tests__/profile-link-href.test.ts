@@ -68,10 +68,6 @@ describe('getProfileLinkLabel', () => {
       'https://example.com',
     )
   })
-
-  it('returns Profile link when all fields empty', () => {
-    expect(getProfileLinkLabel({ name: null, handle: null, url: null })).toBe('Profile link')
-  })
 })
 
 describe('resolveProfileLinkUrls', () => {

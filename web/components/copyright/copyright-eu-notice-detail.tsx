@@ -23,7 +23,7 @@ export function CopyrightEuNoticeDetail({
       data-pw='copyright-eu-notice-detail'
     >
       <div>
-        <p className='text-sm text-muted-foreground'>{copyrightCaseLabel(notice)}</p>
+        <p className='text-sm text-muted-foreground'>{copyrightCaseLabel(notice, t)}</p>
         <h1 className='text-3xl font-bold'>EU copyright notice</h1>
         <p>Received {formatUtcDate(notice.received_at, uiLocale)}</p>
       </div>

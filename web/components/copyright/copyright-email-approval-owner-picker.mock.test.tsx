@@ -163,7 +163,9 @@ describe('copyright approval manual owner paths', () => {
       } else fireEvent.click(screen.getByRole('button', { name: button }))
       const find = await screen.findByRole('button', { name: 'Find hosted material' })
       fireEvent.click(find)
-      await waitFor(() => expect(resolvedTargets).toHaveBeenCalledWith(ownerUrl))
+      await waitFor(() =>
+        expect(resolvedTargets).toHaveBeenCalledWith(ownerUrl, expect.any(Function)),
+      )
       fireEvent.click(await screen.findByRole('checkbox', { name: /Wrong owner image/ }))
       expect(latest.current.targets[0]?.image_id).toBe('')
       expect(

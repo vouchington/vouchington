@@ -1,5 +1,6 @@
 'use client'
 
+import type { Translator } from '@ts-shared/ui-messages'
 import { clientApi } from './instance'
 import { parseCopyrightHostedUseUrl } from './copyright-notice-hosted-use-url'
 import { CopyrightTargetLookupError, lookupErrorFor } from './copyright-target-lookup-error'
@@ -20,9 +21,10 @@ export type CopyrightNoticeResolvedTarget = CopyrightNoticeTargetInput & {
 /** Lists live image choices from the public page's API response. The notice service rechecks them. */
 export async function resolveCopyrightNoticeTargets(
   targetUrl: string,
+  t: Translator,
 ): Promise<CopyrightNoticeResolvedTarget[]> {
   try {
-    return await lookUpCopyrightNoticeTargets(targetUrl)
+    return await lookUpCopyrightNoticeTargets(targetUrl, t)
   } catch (err) {
     throw lookupErrorFor(err)
   }
@@ -30,6 +32,7 @@ export async function resolveCopyrightNoticeTargets(
 
 async function lookUpCopyrightNoticeTargets(
   targetUrl: string,
+  t: Translator,
 ): Promise<CopyrightNoticeResolvedTarget[]> {
   let hostedUse: ReturnType<typeof parseCopyrightHostedUseUrl>
   try {
@@ -70,7 +73,7 @@ async function lookUpCopyrightNoticeTargets(
           image_id: user.profile_image_placement.image_id,
           target_url: hostedUse.hostedUseUrl,
           order_index: targets.length,
-          caption: 'Profile image',
+          caption: t('shared.hostedImage.profile'),
         })
       }
       for (const link of links) {
@@ -81,7 +84,9 @@ async function lookUpCopyrightNoticeTargets(
           image_id: link.image_placement.image_id,
           target_url: hostedUse.hostedUseUrl,
           order_index: targets.length,
-          caption: link.name ? `Profile link image: ${link.name}` : 'Profile link image',
+          caption: link.name
+            ? t('shared.hostedImage.profileLinkNamed', { name: link.name })
+            : t('shared.hostedImage.profileLink'),
         })
       }
       break
@@ -98,7 +103,7 @@ async function lookUpCopyrightNoticeTargets(
           image_id: topic.logo_image_placement.image_id,
           target_url: hostedUse.hostedUseUrl,
           order_index: targets.length,
-          caption: 'Topic logo',
+          caption: t('shared.hostedImage.topicLogo'),
         })
       }
       if (topic.hero_image_placement) {
@@ -108,7 +113,7 @@ async function lookUpCopyrightNoticeTargets(
           image_id: topic.hero_image_placement.image_id,
           target_url: hostedUse.hostedUseUrl,
           order_index: targets.length,
-          caption: 'Topic hero image',
+          caption: t('shared.hostedImage.topicHero'),
         })
       }
       break
@@ -125,7 +130,7 @@ async function lookUpCopyrightNoticeTargets(
           image_id: community.profile_image_placement.image_id,
           target_url: hostedUse.hostedUseUrl,
           order_index: targets.length,
-          caption: 'Community profile image',
+          caption: t('shared.hostedImage.communityProfile'),
         })
       }
       if (community.banner_image_placement) {
@@ -135,7 +140,7 @@ async function lookUpCopyrightNoticeTargets(
           image_id: community.banner_image_placement.image_id,
           target_url: hostedUse.hostedUseUrl,
           order_index: targets.length,
-          caption: 'Community banner image',
+          caption: t('shared.hostedImage.communityBanner'),
         })
       }
       break
@@ -150,27 +155,21 @@ async function lookUpCopyrightNoticeTargets(
 }
 
 export function copyrightNoticeTargetKey(target: CopyrightNoticeTargetInput): string {
-  let ownerId: string
+  const key = (ownerId: string) => `${target.surface}:${ownerId}:${target.image_id}`
   switch (target.surface) {
     case 'post-image':
-      ownerId = target.post_id
-      break
+      return key(target.post_id)
     case 'user-profile-image':
-      ownerId = target.user_id
-      break
+      return key(target.user_id)
     case 'user-profile-link-image':
-      ownerId = target.user_profile_link_id
-      break
+      return key(target.user_profile_link_id)
     case 'topic-logo-image':
     case 'topic-hero-image':
-      ownerId = target.topic_id
-      break
+      return key(target.topic_id)
     case 'community-profile-image':
     case 'community-banner-image':
-      ownerId = target.community_id
-      break
+      return key(target.community_id)
   }
-  return `${target.surface}:${ownerId}:${target.image_id}`
 }
 
 export function copyrightNoticeTargetInput(
