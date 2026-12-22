@@ -23,6 +23,6 @@
     "glide-mq": "^0.20.0"
   },
   "devDependencies": {
-    "@valkey/valkey-glide": "^2.6.0"
+    "@valkey/valkey-glide": "^2.7.0"
   }
 }

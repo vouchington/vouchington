@@ -63,7 +63,7 @@
     "@services/reporting-daily-rollups": "workspace:^",
     "@ts-shared/money": "workspace:^",
     "@ts-shared/url-signing": "workspace:^",
-    "@valkey/valkey-glide": "^2.6.0",
+    "@valkey/valkey-glide": "^2.7.0",
     "@voucha/api-fixtures": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
