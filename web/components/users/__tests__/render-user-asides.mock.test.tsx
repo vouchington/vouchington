@@ -64,6 +64,33 @@ describe('profile sidebar requests', () => {
     })
   })
 
+  it('shares the vouch result and preserves the order of all four sections', async () => {
+    const data = { election_vote: null }
+    context.mockResolvedValueOnce(data)
+    tags.mockResolvedValueOnce(<div>Tags</div>)
+    communities.mockResolvedValueOnce(<div>Communities</div>)
+    const aside = renderUserAsides(
+      'alice',
+      'Alice',
+      { ...hidden, isVisible: true },
+      false,
+      await getTranslations(),
+    )
+    const [election, following, tagList, popular] = aside.props.children
+    const vote = await TopicSection(election.props)
+    const follow = await TopicSection(following.props)
+    expect(vote).toMatchObject({ props: { context: data, userId: 'alice' } })
+    expect(follow).toMatchObject({ props: { context: data } })
+    expect(context).toHaveBeenCalledOnce()
+    const { container } = render(
+      <>
+        {await TopicSection(tagList.props)}
+        {await TopicSection(popular.props)}
+      </>,
+    )
+    expect(container).toHaveTextContent('TagsCommunities')
+  })
+
   it('starts all sections together and reports one shared vouch failure', async () => {
     const failure = new Error('unavailable')
     const pending = Promise.withResolvers<null>()
