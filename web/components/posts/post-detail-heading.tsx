@@ -24,6 +24,7 @@ export function PostDetailHeading({
 }: {
   post: Post
   labels: {
+    untitled: string
     badges: PostDetailBadgeLabels
     ratingAriaLabel: (name: string, rating: number) => string
   }
@@ -36,7 +37,10 @@ export function PostDetailHeading({
   currentUserId: string | null
   children: ReactNode
 }) {
-  const { trimmedTitle, hasAuthoredTitle, heading, contentLanguage } = getPostDetailTitle(post)
+  const { trimmedTitle, hasAuthoredTitle, heading, contentLanguage } = getPostDetailTitle(
+    post,
+    labels.untitled,
+  )
   const isAuthenticated = currentUserId != null
   const reviewTopicIds = new Set((post.review_topic_ratings ?? []).map(r => r.topic_id))
   const categoryTopics = (post.post_related_topics ?? [])

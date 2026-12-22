@@ -96,7 +96,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               ]
             : []),
         { name: getPostCollectionLabel(slug, t), path: getPostCollectionPath(slug) },
-        { name: getPostTitle(post), path: getPostPath(slug, post) },
+        { name: getPostTitle(post, t), path: getPostPath(slug, post) },
       ],
     })
     return (
@@ -119,7 +119,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
           <AnonymousStructuredDataScript
             data={createPostSchema({
               kind: schemaKind,
-              title: getPostTitle(post),
+              title: getPostTitle(post, t),
               description: createExcerpt(postResponse.html ?? post.markdown),
               path: getPostPath(slug, post),
               createdAt: post.created_at,

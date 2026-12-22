@@ -1,3 +1,5 @@
+import type { Translator } from '@ts-shared/ui-messages'
+import { untitledPost } from '@/components/posts/post-card/untitled-post'
 import type { PostResponseBody } from '@/types/api-responses'
 import type { Post, PostType } from '@/types/posts'
 
@@ -34,14 +36,8 @@ export function getPostPath(slug: string, post: Post): string {
   return `/${slug}/${getPostPathSegment(post)}`
 }
 
-export function getPostTitle(post: Post): string {
-  if (post.title) return post.title
-
-  if (post.post_type === 'review') return 'Untitled Review'
-  if (post.post_type === 'experience') return 'Untitled Experience'
-  if (post.post_type === 'comment') return 'Untitled Comment'
-  if (post.post_type === 'link') return 'Untitled Link'
-  return 'Untitled Discussion'
+export function getPostTitle(post: Post, t: Translator): string {
+  return post.title?.trim() || t(untitledPost[post.post_type])
 }
 
 export function getPostCollectionPath(slug: string): string {

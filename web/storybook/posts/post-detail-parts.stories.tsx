@@ -1,3 +1,4 @@
+import { untitledPost } from '@/components/posts/post-card/untitled-post'
 import { expect } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { PostDetailBody } from '@/components/posts/post-detail-body'
@@ -18,6 +19,7 @@ type Story = StoryObj<typeof meta>
 const post = posts[0]!
 
 const labels = {
+  untitled: defaultTranslator(untitledPost[post.post_type]),
   underReview: 'Under review',
   badges: {
     postType: 'Discussion',

@@ -38,7 +38,7 @@ export function ManagePostTags({
   const breadcrumbItems = buildBreadcrumbsForPath(postPath, {
     isAuthenticated: true,
     tail: [
-      { name: getPostTitle(post), path: postPath },
+      { name: getPostTitle(post, t), path: postPath },
       { name: 'Tags', path: `${postPath}/manage-tags/${objectType}` },
     ],
     ...(postCommunity
