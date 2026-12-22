@@ -13,11 +13,32 @@ ignores:
 rule:
   kind: as_expression
   has:
-    kind: type_identifier
-    regex: '^MessageKey$'
+    any:
+      - kind: type_identifier
+        regex: '^MessageKey$'
+      - any:
+          - kind: array_type
+          - kind: union_type
+          - kind: readonly_type
+        has:
+          stopBy: end
+          kind: type_identifier
+          regex: '^MessageKey$'
 examples:
   - code: "const key = 'extracted.page.title' as MessageKey"
     isValid: false
+    file: 'web/lib/labels.ts'
+  - code: 'const keys = values as MessageKey[]'
+    isValid: false
+    file: 'web/lib/labels.ts'
+  - code: 'const keys = values as readonly MessageKey[]'
+    isValid: false
+    file: 'web/lib/labels.ts'
+  - code: 'const key = value as MessageKey | undefined'
+    isValid: false
+    file: 'web/lib/labels.ts'
+  - code: 'const labels = pick((key: MessageKey) => key) as Labels'
+    isValid: true
     file: 'web/lib/labels.ts'
   - code: "const key: MessageKey = 'extracted.page.title'"
     isValid: true

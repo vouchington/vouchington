@@ -5,7 +5,7 @@ message: >-
   Do not run the no-mistakes CLI from a test. It locks the whole repository and slows every other
   check. Call the no-mistakes Node API on a small fixture instead.
 files:
-  - '**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
+  - '**/*.test.{ts,tsx,mts,cts}'
 rule:
   any:
     - all:

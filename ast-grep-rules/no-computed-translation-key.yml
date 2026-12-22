@@ -15,7 +15,7 @@ rule:
   all:
     - has:
         field: function
-        regex: '^t$'
+        regex: '(?:^|\.)t$'
     - has:
         field: arguments
         has:
@@ -38,6 +38,12 @@ examples:
   - code: 't(prefix + id)'
     isValid: false
     file: 'web/app/page.tsx'
+  - code: 'input.t(`extracted.foo.${id}`)'
+    isValid: false
+    file: 'web/lib/text.ts'
+  - code: 'format(`extracted.foo.${id}`)'
+    isValid: true
+    file: 'web/lib/text.ts'
   - code: 't(label)'
     isValid: true
     file: 'web/app/page.tsx'
