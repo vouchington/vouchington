@@ -1,18 +1,22 @@
-import { observeTopicRequest, topicSectionError } from './topic-stream'
+import { topicSectionError } from './topic-stream'
 import { FollowContextCard } from '@/components/social/follow-context-card'
 import { getTopicFollowContext } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { TopicFollowerSection } from './topic-follower-section'
 
-export default async function TopicFollowContext({ id, stream }: { id: string; stream?: boolean }) {
+export default async function TopicFollowContext({
+  id,
+  request,
+}: {
+  id: string
+  request?: ReturnType<typeof getTopicFollowContext>
+}) {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) return null
 
-  const request = getTopicFollowContext(id)
-  if (stream) observeTopicRequest(request, 'topic-follow-context')
-  const context = stream ? await request.catch(() => null) : await request
-  if (stream && !context) return topicSectionError(t)
+  const context = request ? await request.catch(() => null) : await getTopicFollowContext(id)
+  if (request && !context) return topicSectionError(t)
   if (!context) return null
   const followers = context.following_topic_followers
   const totalIsExact = followers.total_is_exact !== false

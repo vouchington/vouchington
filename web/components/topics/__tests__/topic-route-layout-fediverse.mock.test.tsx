@@ -4,7 +4,7 @@ import { TopicRouteLayout } from '../topic-route-layout'
 import { makeTopic } from '@/test-helpers/api-responses/topics'
 import { makeAsideUser } from '@/test-helpers/aside-user'
 import { headers } from 'next/headers'
-import { getMembership, getTopic } from '@/lib/api/server'
+import { getMembership, getTopic, getTopicFollowContext } from '@/lib/api/server'
 import { getFediverseInstance } from '@/lib/api/server/fediverse'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getHostnames } from '@/lib/api/server/hostnames'
@@ -34,6 +34,7 @@ vi.mock(import('next/headers'), () => ({
 const captureDetailProps = vi.fn<(value: TopicDetailLayoutProps) => void>()
 
 vi.mock(import('@/lib/api/server'), () => ({
+  getTopicFollowContext: vi.fn<VitestLooseMock>().mockResolvedValue(null),
   getTopic: vi.fn<VitestLooseMock>(),
   getMembership: vi.fn<VitestLooseMock>(),
 }))
@@ -113,7 +114,7 @@ describe('TopicRouteLayout detail props', () => {
     ).rejects.toThrow('notFound')
     expect(getFediverseInstance).toHaveBeenCalledWith('topic-1')
   })
-  it('starts both feed reads and membership together and only waits for the own feed', async () => {
+  it('starts follow context, both feed reads and membership together and only waits for the own feed', async () => {
     vi.mocked(getCurrentUser, { partial: true }).mockResolvedValue(makeAsideUser())
     vi.mocked(headers).mockResolvedValueOnce(new Headers({ 'x-pathname': '/source/test/latest' }))
     vi.mocked(getTopic).mockResolvedValue(
@@ -132,6 +133,7 @@ describe('TopicRouteLayout detail props', () => {
     const [layout] = await Promise.all([
       page,
       started.promise.then(() => {
+        expect(getTopicFollowContext).toHaveBeenCalledWith('topic-1')
         expect(vi.mocked(getRssFeeds)).toHaveBeenCalledTimes(2)
         return own.resolve(makeRssFeed('video') as Awaited<ReturnType<typeof getRssFeeds>>)
       }),

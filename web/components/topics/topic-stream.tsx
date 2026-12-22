@@ -1,3 +1,4 @@
+import type { User } from '@/types/user'
 import { TopicSection } from './topic-section'
 import * as Sentry from '@sentry/nextjs'
 import type { ReactNode } from 'react'
@@ -9,9 +10,16 @@ export function streamsTopicLists(slug: string) {
   return slug === 'topic' || slug === 'card' || slug === 'source'
 }
 
-export function observeTopicRequest<T>(request: Promise<T>, context: string) {
+export function observeTopicRequest<T>(
+  request: Promise<T>,
+  context: string,
+  viewer?: Promise<User | null>,
+) {
   // A sibling access check can terminate the render before the section runs.
-  void request.catch((err: unknown) => {
+  void request.catch(async (err: unknown) => {
+    // Before auth resolves, handle early rejections without double-reporting
+    // errors that will propagate through the signed-out route.
+    if (viewer && !(await viewer.catch(() => null))) return
     Sentry.captureException(err, { tags: { context } })
   })
 }

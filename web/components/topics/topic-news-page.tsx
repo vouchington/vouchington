@@ -10,7 +10,7 @@ import { ListSearchError } from '@/components/shared/list-search-error'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export async function TopicNewsPage({
+export async function renderTopicNewsPage({
   stream,
   id,
   pathname,
@@ -30,8 +30,9 @@ export async function TopicNewsPage({
     return { error: message }
   })
 
-  if (stream) observeTopicRequest(request, 'topic-news')
-  const currentUser = stream ? await getCurrentUser() : null
+  const viewerRequest = stream ? getCurrentUser() : null
+  if (viewerRequest) observeTopicRequest(request, 'topic-news', viewerRequest)
+  const currentUser = await viewerRequest
   const modal = (
     <RssFeedItemModal
       pathname={pathname}

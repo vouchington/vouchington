@@ -16,7 +16,7 @@ import { TopicExperienceList } from './topic-experience-list'
 import { TopicExperienceSummary } from './topic-experience-summary'
 import { toTopicExperiencePage } from './topic-experience-rows'
 
-export async function TopicExperiencesPage({
+export async function renderTopicExperiencesPage({
   stream,
   hasExperiences,
   id,
@@ -45,14 +45,15 @@ export async function TopicExperiencesPage({
     return { error: message }
   })
   const summary = getTopicExperienceSummary(slug)
-  if (stream) {
-    observeTopicRequest(posts, 'topic-experiences')
-    observeTopicRequest(summary, 'topic-summary')
+  const viewerRequest = stream ? getCurrentUser() : null
+  if (viewerRequest) {
+    observeTopicRequest(posts, 'topic-experiences', viewerRequest)
+    observeTopicRequest(summary, 'topic-summary', viewerRequest)
   }
   const [t, locale, viewer] = await Promise.all([
     getTranslations(),
     getResolvedUiLocale(),
-    stream ? getCurrentUser() : null,
+    viewerRequest,
     stream ? null : posts,
     stream ? null : summary,
   ])

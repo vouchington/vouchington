@@ -9,6 +9,8 @@ import { createTopicReviewsPage, createTopicExperiencesPage } from '../topic-sub
 
 import { createTopicLatestPage, createTopicNewsPage } from '../topic-navigation-factories'
 
+import { renderTopicReviewsPage } from '@/components/topics/topic-reviews-page'
+import { renderTopicNewsPage } from '@/components/topics/topic-news-page'
 import { getTopic } from '@/lib/api/server'
 
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -57,6 +59,7 @@ describe('topic factory functions', () => {
         params: Promise.resolve({ id: 'topic-1' }),
         searchParams: Promise.resolve({}),
       })
+      expect(renderTopicReviewsPage).toHaveBeenCalledOnce()
       render(result)
       expect(screen.getByTestId('topic-reviews-page')).toBeInTheDocument()
     })
@@ -174,6 +177,7 @@ describe('topic factory functions', () => {
         params: Promise.resolve({ id: 'topic-1' }),
         searchParams: Promise.resolve({}),
       })
+      expect(renderTopicNewsPage).toHaveBeenCalledOnce()
       render(result)
       expect(screen.getByTestId('topic-news-page').getAttribute('data-pathname')).toBe(
         '/topic/topic-1/news',

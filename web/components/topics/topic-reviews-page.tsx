@@ -10,7 +10,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { postTimeRangeParams } from '@/lib/posts/time-range'
 import { getTopicPostSort, TOPIC_POST_SORT_OPTIONS } from './topic-post-sort'
 
-export async function TopicReviewsPage({
+export async function renderTopicReviewsPage({
   stream,
   id,
   searchParams,

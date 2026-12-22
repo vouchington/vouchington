@@ -16,7 +16,7 @@ interface TopicPostsPageProps {
   searchParams?: Record<string, string | string[] | undefined>
 }
 
-export async function TopicPostsPage({ stream, id, searchParams }: TopicPostsPageProps) {
+export async function renderTopicPostsPage({ stream, id, searchParams }: TopicPostsPageProps) {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   const sort = getTopicPostSort(searchParams?.sort, currentUser)
   const q = typeof searchParams?.q === 'string' ? searchParams.q : undefined

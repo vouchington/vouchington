@@ -7,7 +7,7 @@ import { getRssFeedItems } from '@/lib/api/server'
 import { NewsItemList } from '@/components/feed/news-item-list'
 import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
 
-export async function TopicLatestPage({
+export async function renderTopicLatestPage({
   stream,
   id,
   pathname,
@@ -23,7 +23,8 @@ export async function TopicLatestPage({
     searchParams: queryParams,
   })
 
-  if (stream) observeTopicRequest(request, 'topic-latest')
+  const viewerRequest = stream ? getCurrentUser() : null
+  if (viewerRequest) observeTopicRequest(request, 'topic-latest', viewerRequest)
   const renderList = (data: Awaited<typeof request>) => (
     <NewsItemList
       data={projectMediaListing(data)}
@@ -36,9 +37,7 @@ export async function TopicLatestPage({
       />
     </NewsItemList>
   )
-  const [viewer, t] = stream
-    ? await Promise.all([getCurrentUser(), getTranslations()])
-    : [null, null]
+  const [viewer, t] = stream ? await Promise.all([viewerRequest, getTranslations()]) : [null, null]
   const list =
     viewer && t ? await renderTopicList(true, request, t, renderList) : renderList(await request)
   return (

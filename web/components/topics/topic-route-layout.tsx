@@ -1,12 +1,12 @@
 import { SequentialSuspense } from '@/components/sequential-suspense'
-import { topicSectionError } from './topic-stream'
+import { observeTopicRequest, topicSectionError } from './topic-stream'
 import { loadTopicResources, shouldStreamTopicRoute } from './topic-route-resources'
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { headers } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { MessageKey } from '@ts-shared/ui-messages'
-import { getTopic } from '@/lib/api/server'
+import { getTopic, getTopicFollowContext } from '@/lib/api/server'
 import { createTopicPathname, topicHref } from '@/lib/links/entity-href'
 import { getTopicTypeSlug, topicTypes, type TopicTypes } from '@/types/topics'
 import { topicRouteConfigs } from '@/lib/route-configs'
@@ -69,6 +69,10 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
   // Topic detail omits the entire map when the viewer has no bookmarks.
   const isFollowing = currentUser ? topicData.bookmarks?.[topic.id]?.follow === true : undefined
   const stream = !!currentUser && shouldStreamTopicRoute(topic, requestHeaders.get('x-pathname'))
+  // A nonempty panel changes the list's vertical position. Start it alongside
+  // the feed reads so ordering the reveal costs as little as possible.
+  const followContext = stream ? getTopicFollowContext(topic.id) : undefined
+  if (followContext) observeTopicRequest(followContext, 'topic-follow-context')
   const {
     feeds,
     rssFeeds,
@@ -173,7 +177,7 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
             <SequentialSuspense>
               <TopicFollowContext
                 id={topic.id}
-                stream
+                request={followContext}
               />
               {children}
             </SequentialSuspense>

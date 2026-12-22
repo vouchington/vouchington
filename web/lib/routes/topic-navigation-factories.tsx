@@ -12,8 +12,8 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
-import { TopicLatestPage } from '@/components/topics/topic-latest-page'
-import { TopicNewsPage } from '@/components/topics/topic-news-page'
+import { renderTopicLatestPage } from '@/components/topics/topic-latest-page'
+import { renderTopicNewsPage } from '@/components/topics/topic-news-page'
 import { getTopic } from '@/lib/api/server'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -24,14 +24,14 @@ interface SubPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-type TopicSectionPageComponent = typeof TopicLatestPage
+type RenderTopicSection = typeof renderTopicLatestPage
 
 interface TopicSectionPageConfig {
   slug: string
   path: 'latest' | 'news'
   rssSearchParam: 'sources' | 'category_topic'
   label: (t: Awaited<ReturnType<typeof getTranslations>>) => string
-  Page: TopicSectionPageComponent
+  renderPage: RenderTopicSection
 }
 
 function createTopicSectionPage({
@@ -39,7 +39,7 @@ function createTopicSectionPage({
   path,
   rssSearchParam,
   label,
-  Page,
+  renderPage,
 }: TopicSectionPageConfig) {
   async function generateMetadata({
     params,
@@ -78,12 +78,12 @@ function createTopicSectionPage({
       <>
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
-        <Page
-          stream={streamsTopicLists(slug)}
-          id={id}
-          pathname={`/${slug}/${id}/${path}`}
-          searchParams={resolvedSearchParams}
-        />
+        {await renderPage({
+          stream: streamsTopicLists(slug),
+          id,
+          pathname: `/${slug}/${id}/${path}`,
+          searchParams: resolvedSearchParams,
+        })}
       </>
     )
   }
@@ -97,7 +97,7 @@ export function createTopicLatestPage(slug: string) {
     path: 'latest',
     rssSearchParam: 'sources',
     label: t => t('extracted.routes.topicNavigationFactories.latest_8730d3c2'),
-    Page: TopicLatestPage,
+    renderPage: renderTopicLatestPage,
   })
 
   async function TopicLatestRoutePage(props: SubPageProps) {
@@ -113,7 +113,7 @@ export function createTopicNewsPage(slug: string) {
     path: 'news',
     rssSearchParam: 'category_topic',
     label: t => t('extracted.routes.topicNavigationFactories.news_69752f23'),
-    Page: TopicNewsPage,
+    renderPage: renderTopicNewsPage,
   })
 
   async function TopicNewsRoutePage(props: SubPageProps) {

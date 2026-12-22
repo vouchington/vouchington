@@ -11,8 +11,8 @@ import { getPosts, getTopicExperienceSummary } from '@/lib/api/server'
 import { makeAsideUser } from '@/test-helpers/aside-user'
 import { makeTopic } from '@/test-helpers/api-responses/topics'
 import { TopicDetailHeader } from '../topic-detail-header'
-import { TopicPostsPage } from '../topic-posts-page'
-import { TopicExperiencesPage } from '../topic-experiences-page'
+import { renderTopicPostsPage } from '../topic-posts-page'
+import { renderTopicExperiencesPage } from '../topic-experiences-page'
 import { observeTopicRequest, topicSectionError } from '../topic-stream'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
@@ -44,7 +44,7 @@ describe('topic list streaming', () => {
     const posts = Promise.withResolvers<Awaited<ReturnType<typeof getPosts>>>()
     vi.mocked(getPosts).mockReturnValue(posts.promise)
     const topic = makeTopic({ name: 'Groceries' })
-    const list = await TopicPostsPage({ id: topic.id, stream: true })
+    const list = await renderTopicPostsPage({ id: topic.id, stream: true })
     const html = renderToString(
       <>
         <TopicDetailHeader topic={topic} />
@@ -66,7 +66,7 @@ describe('topic list streaming', () => {
       outcome_counts: {},
       free_form_count: 0,
     })
-    const page = TopicExperiencesPage({ id: 'canonical', slug: 'groceries', stream: true })
+    const page = renderTopicExperiencesPage({ id: 'canonical', slug: 'groceries', stream: true })
     expect(getPosts).toHaveBeenCalledWith({
       searchParams: expect.objectContaining({ experience_topic: 'canonical' }),
     })
@@ -83,7 +83,7 @@ describe('topic list streaming', () => {
       return posts.promise
     })
     const error = new Error('signed out')
-    const page = TopicPostsPage({ id: 'canonical', stream: true })
+    const page = renderTopicPostsPage({ id: 'canonical', stream: true })
     await Promise.all([
       expect(page).rejects.toBe(error),
       started.promise.then(() => posts.reject(error)),

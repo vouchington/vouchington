@@ -7,13 +7,13 @@ import {
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
-import { TopicPostsPage } from './topic-posts-page'
+import { renderTopicPostsPage } from './topic-posts-page'
 
-describe('TopicPostsPage', () => {
+describe('renderTopicPostsPage', () => {
   installTopicPostListPageDoubles()
 
   it('uses URL sort and query params for topic posts without post type filtering', async () => {
-    await TopicPostsPage({
+    await renderTopicPostsPage({
       id: 'topic-1',
       searchParams: { q: 'cashback #cards', sort: 'hot', post_types: 'review' },
     })
@@ -29,7 +29,7 @@ describe('TopicPostsPage', () => {
   })
 
   it('normalizes unsupported URL sorts for topic posts', async () => {
-    await TopicPostsPage({
+    await renderTopicPostsPage({
       id: 'topic-1',
       searchParams: { sort: 'unsupported' },
     })
@@ -48,7 +48,7 @@ describe('TopicPostsPage', () => {
       new ApiError('Bad Request', 400, { error: 'Topic #missing was not found' }),
     )
 
-    const ui = await TopicPostsPage({ id: 'topic-1', searchParams: { q: '#missing' } })
+    const ui = await renderTopicPostsPage({ id: 'topic-1', searchParams: { q: '#missing' } })
     render(ui)
 
     expect(screen.getByText('Topic #missing was not found')).toBeInTheDocument()
