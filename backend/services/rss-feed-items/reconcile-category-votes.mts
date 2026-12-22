@@ -53,16 +53,11 @@ export async function retractUnsupportedCategorizerVotes(
   const categorizer = await getSystemUserByUsername(RSS_FEED_CATEGORIZER_USERNAME)
   if (!categorizer) throw new Error(`Missing system user: ${RSS_FEED_CATEGORIZER_USERNAME}`)
   await Promise.all([
-    retractUnsupportedCategorizerVotesForKind(
-      categorizer.id,
-      [...topics.values()],
-      relationMetadata.topic,
-      query,
-    ),
+    retractUnsupportedCategorizerVotesForKind(categorizer.id, [...topics.values()], 'topic', query),
     retractUnsupportedCategorizerVotesForKind(
       categorizer.id,
       [...aliases.values()],
-      relationMetadata.topic_alias,
+      'topic_alias',
       query,
     ),
   ])
@@ -71,7 +66,7 @@ export async function retractUnsupportedCategorizerVotes(
 async function retractUnsupportedCategorizerVotesForKind(
   categorizerId: string,
   mappings: CategoryRelationMapping[],
-  metadata: EntityRelationMetadata,
+  kind: CategoryRelationKind,
   query: QueryExecutor,
 ): Promise<void> {
   if (mappings.length === 0) return
@@ -79,35 +74,22 @@ async function retractUnsupportedCategorizerVotesForKind(
     mappings.map(mapping => mapping.rss_feed_item_id),
     mappings.map(mapping => mapping.object_id),
   ]
-  const { rows } =
-    metadata.object_type === 'topic'
-      ? await query<{ id: string }>(
-          `/* reconcileRssFeedItemCategorySnapshots unsupportedRelations */
-      SELECT relation.id FROM relation__rss_feed_item__category__topic relation
+  const { rows } = await query<{ id: string }>(
+    `/* reconcileRssFeedItemCategorySnapshots unsupportedRelations */
+      SELECT relation.id FROM relation__rss_feed_item__category__${kind} relation
       JOIN unnest($1::uuid[], $2::uuid[]) AS mapping(rss_feed_item_id, object_id)
         ON relation.subject_id = mapping.rss_feed_item_id AND relation.object_id = mapping.object_id
       WHERE relation.deleted_at IS NULL AND NOT EXISTS (
         SELECT 1 FROM rss_feed_item_categories category
-        WHERE category.rss_feed_item_id = mapping.rss_feed_item_id AND category.topic_id = mapping.object_id)
+        WHERE category.rss_feed_item_id = mapping.rss_feed_item_id AND category.${kind}_id = mapping.object_id)
       ORDER BY relation.id`,
-          params,
-        )
-      : await query<{ id: string }>(
-          `/* reconcileRssFeedItemCategorySnapshots unsupportedRelations */
-      SELECT relation.id FROM relation__rss_feed_item__category__topic_alias relation
-      JOIN unnest($1::uuid[], $2::uuid[]) AS mapping(rss_feed_item_id, object_id)
-        ON relation.subject_id = mapping.rss_feed_item_id AND relation.object_id = mapping.object_id
-      WHERE relation.deleted_at IS NULL AND NOT EXISTS (
-        SELECT 1 FROM rss_feed_item_categories category
-        WHERE category.rss_feed_item_id = mapping.rss_feed_item_id AND category.topic_alias_id = mapping.object_id)
-      ORDER BY relation.id`,
-          params,
-        )
+    params,
+  )
   await upsertEntityRelationElectionVotes(
     categorizerId,
     rows.map(row => ({ entityId: row.id, score: 0 as const })),
     undefined,
-    metadata,
+    relationMetadata[kind],
     { query, enqueueVoteStats: false },
   )
 }
