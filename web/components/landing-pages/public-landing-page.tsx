@@ -36,7 +36,7 @@ export function PublicLandingPageView({ data, canonicalPath, t }: Props) {
           dateCreated: data.landing_page.created_at,
         })}
       />
-      <div className='mx-auto max-w-lg space-y-4 px-4 py-8'>
+      <div className='mx-auto max-w-lg space-y-4 px-4 py-8 wrap-anywhere'>
         <PublicLandingPageHeader
           canonicalHref={canonicalPath}
           displayName={displayName}
