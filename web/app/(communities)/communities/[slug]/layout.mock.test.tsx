@@ -1,5 +1,6 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderToReadableStream } from 'react-dom/server.node'
 import { notFound } from 'next/navigation'
 import { ApiError } from '@vouchington/api-client'
 import { CommunityRoster } from './community-roster'
@@ -16,6 +17,17 @@ const {
   mockGetCommunityMembers: vi.fn<VitestLooseMock>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
 }))
+
+vi.mock(import('next/headers'), () => ({
+  headers: async () => new Headers({ 'x-pathname': '/communities/rewards' }),
+}))
+
+vi.mock(import('@/components/news/news-history-slot'), () => ({
+  NewsHistoryProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  NewsHistorySlot: () => null,
+}))
+
+vi.mock(import('@/components/ui/breadcrumb'), () => ({ Breadcrumbs: () => null }))
 
 vi.mock(import('next/navigation'), () => ({
   notFound: vi.fn<() => never>(() => {
@@ -42,7 +54,7 @@ vi.mock(import('@/components/communities/community-header'), () => ({
 }))
 
 vi.mock(import('@/components/communities/community-nav'), () => ({
-  CommunityNav: () => <div>community nav</div>,
+  CommunityNav: ({ newsEnabled }) => <div>{newsEnabled ? 'News tab' : 'community nav'}</div>,
 }))
 
 vi.mock(import('@/components/page-with-aside'), () => ({
@@ -88,6 +100,42 @@ describe('CommunityLayout', () => {
         children: <div>child</div>,
       }),
     ).rejects.toBe(error)
+  })
+
+  it('sends the signed-in header and child while News availability is pending', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'member', roles: [] })
+    const counts = Promise.withResolvers<{ topic: number; rss_feed: number }>()
+    mockGetCommunityListItemCounts.mockReturnValue(counts.promise)
+    const layout = await CommunityLayout({
+      params: Promise.resolve({ slug: 'rewards' }),
+      children: <div>community content</div>,
+    })
+    expect(mockGetCommunityListItemCounts).toHaveBeenCalledWith('rewards')
+    const stream = await renderToReadableStream(layout)
+    const reader = stream.getReader()
+    const html = new TextDecoder().decode((await reader.read()).value)
+    expect(html).toContain('community header')
+    expect(html).toContain('community content')
+    expect(html).not.toContain('News tab')
+    counts.resolve({ topic: 1, rss_feed: 0 })
+    await stream.allReady
+    expect(new TextDecoder().decode((await reader.read()).value)).toContain('News tab')
+    expect(mockGetCommunityListItemCounts).toHaveBeenCalledOnce()
+  })
+
+  it('does not request counts or a roster for a pending applicant', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'applicant', roles: [] })
+    mockGetCommunity.mockResolvedValue({
+      ...communityData,
+      community: { ...communityData.community, visibility: 'restricted' },
+      has_pending_application: true,
+    })
+    await CommunityLayout({
+      params: Promise.resolve({ slug: 'rewards' }),
+      children: <div>pending</div>,
+    })
+    expect(mockGetCommunityListItemCounts).not.toHaveBeenCalled()
+    expect(mockGetCommunityMembers).not.toHaveBeenCalled()
   })
 
   it('renders the layout once the community exists', async () => {

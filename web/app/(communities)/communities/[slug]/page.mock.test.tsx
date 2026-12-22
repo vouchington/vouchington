@@ -1,5 +1,6 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderToReadableStream } from 'react-dom/server.node'
 import { render, screen } from '@testing-library/react'
 import CommunityPage, { generateMetadata } from './page'
 import { ApiError } from '@vouchington/api-client'
@@ -11,8 +12,17 @@ const { mockGetCommunity, mockGetCommunityPosts, mockCommunityFeed, mockViewer, 
     mockGetCommunity: vi.fn<VitestLooseMock>(),
     mockGetCommunityPosts: vi.fn<VitestLooseMock>(),
     mockCommunityFeed: vi.fn<VitestLooseMock>(
-      ({ nextPageParams }: { nextPageParams: Record<string, string | number> }) => (
-        <div>{JSON.stringify(nextPageParams)}</div>
+      ({
+        nextPageParams,
+        contributeActions,
+      }: {
+        nextPageParams: Record<string, string | number>
+        contributeActions?: React.ReactNode
+      }) => (
+        <div>
+          community posts{JSON.stringify(nextPageParams)}
+          {contributeActions}
+        </div>
       ),
     ),
   }))
@@ -37,6 +47,15 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockView
 
 vi.mock(import('@/components/communities/community-feed'), () => ({
   CommunityFeed: mockCommunityFeed,
+}))
+
+vi.mock(import('@/components/communities/community-contribute-actions'), () => ({
+  CommunityContributeActions: ({ allowReviewPosts, allowExperiencePosts }) => (
+    <div>
+      Start discussion{allowReviewPosts && ' or review'}
+      {allowExperiencePosts && ' or experience'}
+    </div>
+  ),
 }))
 
 vi.mock(import('@/components/posts/post-filters'), () => ({
@@ -106,9 +125,6 @@ describe('CommunityPage', () => {
     expect(mockCommunityFeed).toHaveBeenCalledWith(
       expect.objectContaining({
         communitySlug: 'rewards',
-        canCreatePost: true,
-        allowReviewPosts: true,
-        allowExperiencePosts: false,
       }),
       undefined,
     )
@@ -151,10 +167,11 @@ describe('CommunityPage', () => {
       return posts.promise
     })
     const page = CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
-    await started.promise
     const failure = new ApiError('upstream failed', 500)
+    const result = page.catch((err: unknown) => err)
+    await started.promise
     posts.reject(failure)
-    await expect(page).rejects.toBe(failure)
+    expect(await result).toBe(failure)
     expect(mockContribution).not.toHaveBeenCalled()
   })
 
@@ -175,6 +192,24 @@ describe('CommunityPage', () => {
     expect(mockContribution).toHaveBeenCalledWith({ action: 'discussion' })
     posts.resolve(postsData)
     await page
+  })
+
+  it('renders posts before contribution status resolves', async () => {
+    mockViewer.mockResolvedValue({ id: 'member', roles: [] })
+    const status = Promise.withResolvers<null>()
+    mockContribution.mockReturnValue(status.promise)
+    const page = await CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
+    const stream = await renderToReadableStream(page)
+    const reader = stream.getReader()
+    const html = new TextDecoder().decode((await reader.read()).value)
+    expect(html).toContain('community posts')
+    expect(html).toContain('Start discussion')
+    expect(html).toContain('or review')
+    expect(html).not.toContain('or experience')
+    status.resolve(null)
+    await stream.allReady
+    expect(mockContribution).toHaveBeenCalledOnce()
+    expect(mockGetCommunityPosts).toHaveBeenCalledOnce()
   })
 
   it('shows pending message and skips posts fetch when application is pending', async () => {
