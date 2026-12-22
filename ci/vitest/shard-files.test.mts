@@ -7,7 +7,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { encodeSelection } from '../test-plan/selection.mts'
-import { VITEST_MAX_SHARD_LIST_CHARS, planVitestShardFiles } from './shard-files.mts'
+import {
+  resolveShardFiles,
+  VITEST_MAX_SHARD_LIST_CHARS,
+  planVitestShardFiles,
+} from './shard-files.mts'
 
 const files = ['a/a.test.mts', 'b/b.test.mts', 'c/c.test.mts', 'd/d.test.mts']
 
@@ -26,6 +30,36 @@ function copyPlanner(path: string) {
     cpSync(join(root, source), join(path, source), { recursive: true })
   }
 }
+
+describe('backend query-profile evidence', () => {
+  it.each([
+    ['#9273 bookmark PUT', 4513, 4618],
+    ['#8921 signed-in requests', 4550, 4604],
+  ] as const)('runs every file for %s on the original 11 shards', async (_incident, count, total) => {
+    const suite = Array.from({ length: total }, (_, i) => `backend/${i}.test.mts`)
+    const plan = await resolveShardFiles(
+      'test-backend-unit',
+      suite.slice(0, count),
+      11,
+      'merge_group',
+      async () => suite,
+    )
+    expect(plan.fullSuite).toBe(true)
+    expect(plan.files).toEqual(suite)
+  })
+
+  it.each([
+    ['merge_group', 4400, 4618],
+    ['merge_group', 4513, 4621],
+    ['pull_request', 4513, 4618],
+  ] as const)('keeps %s selection of %i/%i partial', async (event, count, total) => {
+    const suite = Array.from({ length: total }, (_, i) => `backend/${i}.test.mts`)
+    const selected = suite.slice(0, count)
+    expect(
+      await resolveShardFiles('test-backend-unit', selected, 11, event, async () => suite),
+    ).toEqual({ files: selected, fullSuite: false })
+  })
+})
 
 describe('shard-files CLI', () => {
   it('sizes the matrix for the full suite and runs each file once when selected paths overlap', () => {
