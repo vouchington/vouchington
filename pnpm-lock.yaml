@@ -12991,9 +12991,6 @@ importers:
       '@services/post-publication':
         specifier: workspace:^
         version: link:../post-publication
-      '@services/recently-viewed':
-        specifier: workspace:^
-        version: link:../recently-viewed
       '@services/user-consents':
         specifier: workspace:^
         version: link:../user-consents
