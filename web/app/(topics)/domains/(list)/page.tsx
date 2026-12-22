@@ -64,9 +64,9 @@ export default async function DomainsPage({ searchParams }: PageProps) {
   const [t, currentUser, { filters, data }] = await Promise.all([
     getTranslations(),
     viewer,
-    filtersRequest.then(async filters => ({
-      filters,
-      data: await getHostnames({ searchParams: filters }),
+    filtersRequest.then(async requested => ({
+      filters: requested,
+      data: await getHostnames({ searchParams: requested }),
     })),
   ])
   const isAdmin = isAdministrator(currentUser)

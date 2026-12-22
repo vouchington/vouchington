@@ -2,7 +2,7 @@
  * Each page must start its independent read while translations are still pending. Translations stay
  * unresolved until the read is observed, so a page that awaits them first never gets there.
  */
-import { createTranslator } from '@ts-shared/ui-messages'
+import { createTranslator, type Translator } from '@ts-shared/ui-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CommunityMembersPage from '@/app/(communities)/communities/[slug]/members/page'
 import EditCrawlerPage from '@/app/(crawlers)/crawler/[id]/edit/page'
@@ -30,7 +30,6 @@ import { FeedPostListPage } from '@/components/feed/feed-post-list-page'
 import { FeedReferralLinksListPage } from '@/components/feed/feed-referral-links-list-page'
 import { TopicListPage } from '@/components/topics/topic-list-page'
 import { renderTopicNewsPage } from '@/components/topics/topic-news-page'
-import type { Translator } from '@ts-shared/ui-messages'
 import type { PostFeedRouteConfig, ReferralLinksFeedRouteConfig } from '@/lib/feed-route-configs'
 import type { TopicRouteConfig } from '@/lib/route-configs'
 
@@ -225,6 +224,7 @@ describe('server page read ordering', () => {
 
     await started.promise
 
+    expect(mocks.read.mock.calls.map(([called]) => called)).toContain(name)
     translations.resolve(createTranslator('en', {} as never))
     await page
   })

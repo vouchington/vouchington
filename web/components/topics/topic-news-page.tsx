@@ -31,9 +31,8 @@ export async function renderTopicNewsPage({
   })
 
   const viewerRequest = stream ? getCurrentUser() : null
-  if (viewerRequest) observeSectionRequest(request, 'topic-news', viewerRequest)
-  // The signed-out section awaits the request below; this only covers a failure before then.
-  else void request.catch(() => undefined)
+  // Also covers a failure before translations resolve; a signed-out section reports its own.
+  observeSectionRequest(request, 'topic-news', viewerRequest ?? Promise.resolve(null))
   const [t, currentUser] = await Promise.all([translations, viewerRequest])
   const modal = (
     <RssFeedItemModal
