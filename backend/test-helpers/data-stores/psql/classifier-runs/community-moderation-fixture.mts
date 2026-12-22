@@ -188,11 +188,12 @@ export async function setTestCommunityPostReviewPlatformOverride(
 }
 
 /** The per-prompt projection rows C8 wrote for a post, by prompt, with the digest they cover. */
-export async function readCommunityModerationProjection(postId: string) {
-  type Projection = { id: string; prompt_id: string; is_flagged: boolean; input_sha256: Buffer }
-  const { rows } = await read<Projection>(sql`
+export async function readCommunityModerationProjection(
+  postId: string,
+): Promise<Array<{ prompt_id: string; is_flagged: boolean; input_sha256: Buffer }>> {
+  const { rows } = await read<{ prompt_id: string; is_flagged: boolean; input_sha256: Buffer }>(sql`
     /* readCommunityModerationProjection */
-    SELECT id, prompt_id, is_flagged, input_sha256 FROM agent_moderations
+    SELECT prompt_id, is_flagged, input_sha256 FROM agent_moderations
     WHERE post_id = ${postId} ORDER BY prompt_id
   `)
   return rows

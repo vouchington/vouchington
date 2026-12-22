@@ -19,6 +19,7 @@ import { getModerationSystemUserId } from '@services/users/system-users'
 import {
   getCommunityPostReviewAutomodState,
   getCommunityPostReviewStatus,
+  insertTestAgentModeration,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
 import {
@@ -140,31 +141,31 @@ describe('C8 community actions applied in the completion transaction (real PG, m
   })
 
   it.each(['review_queue', 'unpublish'] as const)(
-    'credits the newest removing rule against %s',
+    'applies the winning rule against %s even with a soft-deleted moderation',
     async action => {
       const { fixture } = await flaggedFixture(action)
-      await updateCommunityAgentPrompt(fixture.creator, fixture.prompts[1]!, {
-        automod_action: 'unpublish',
+      const { creator, prompts, postId, inputSha256 } = fixture
+      const rule = prompts[1]!
+      await insertTestAgentModeration({
+        postId,
+        promptId: rule.id,
+        agentId: rule.agent_id,
+        inputSha256,
+        flagged: true,
+        deletedAt: new Date(),
       })
-      answerWith({ flagged: new Set(fixture.prompts.map(rule => rule.id)) })
-
+      await updateCommunityAgentPrompt(creator, rule, { automod_action: 'unpublish' })
+      const ids = prompts.map(prompt => prompt.id)
+      answerWith({ flagged: new Set(ids) })
       await processRun(await reserveCommunityModerationFixtureRun(fixture))
 
       const { review, flag } = await stateOf(fixture)
-      expect(review).toMatchObject({
-        unpublished_at: expect.any(Date),
-        unpublished_by_id: await getModerationSystemUserId(),
-      })
-      const matches = await readCommunityModerationProjection(fixture.postId)
-      expect(matches).toHaveLength(2)
-      const ids = matches.map(row => row.id)
-      const winner =
-        action === 'unpublish'
-          ? ids.toSorted().at(-1)
-          : matches.find(row => row.prompt_id === fixture.prompts[1]!.id)!.id
+      expect(review?.unpublished_at).toEqual(expect.any(Date))
+      expect(review?.unpublished_by_id).toBe(await getModerationSystemUserId())
+      const winner = action === 'unpublish' ? ids.toSorted()[0] : rule.id
       expect(flag).toMatchObject({
         automod_action: 'unpublish',
-        automod_agent_moderation_id: winner,
+        automod_community_agent_prompt_id: winner,
       })
     },
   )

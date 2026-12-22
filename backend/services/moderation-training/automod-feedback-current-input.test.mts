@@ -133,7 +133,7 @@ describe('automod feedback current input matching', () => {
       postId,
       action: 'unpublish',
       flaggedAt,
-      agentModerationId: currentModerationId,
+      ruleId: currentPrompt.id,
     })
 
     const actions = await searchRecentAutomodActions(community.id, {

@@ -440,9 +440,7 @@ CREATE TABLE IF NOT EXISTS community_post_reviews (
   -- Automod flag: the community moderation classifier's latest flag on this post, written with
   -- the same row-level shape as escalated_* (the flag is superseded by content, not lifted).
   automod_action community_automod_actions,
-  automod_agent_moderation_id UUID,
-  FOREIGN KEY (post_id, automod_agent_moderation_id)
-    REFERENCES agent_moderations (post_id, id) ON DELETE SET NULL (automod_agent_moderation_id),
+  automod_community_agent_prompt_id UUID,
   automod_flagged_at TIMESTAMPTZ,
   automod_flagged_content_sha256 BYTEA,
   automod_dismissed_at TIMESTAMPTZ,
@@ -536,7 +534,7 @@ COMMENT ON COLUMN community_post_reviews.unpublished_by_id IS 'User who removed 
 COMMENT ON COLUMN community_post_reviews.escalated_at IS 'When a moderator escalated this pending post review for senior-mod attention. NULL means not escalated.';
 COMMENT ON COLUMN community_post_reviews.escalated_by_id IS 'The moderator who escalated this pending post review.';
 COMMENT ON COLUMN community_post_reviews.automod_action IS 'What the community moderation classifier did when it last flagged this post: review_queue (queued for a moderator) or unpublish. NULL means never flagged. record_only flags are projected to agent_moderations only and never stored here. Flags written for new content must clear the dismissal columns in the same update.';
-COMMENT ON COLUMN community_post_reviews.automod_agent_moderation_id IS 'Winning rule moderation for the recorded action. Retention may erase attribution without undoing the action.';
+COMMENT ON COLUMN community_post_reviews.automod_community_agent_prompt_id IS 'Rule that supplied the recorded action. Soft deletion preserves attribution for moderator feedback.';
 COMMENT ON COLUMN community_post_reviews.automod_flagged_at IS 'When the classifier flag in automod_action was written.';
 COMMENT ON COLUMN community_post_reviews.automod_flagged_content_sha256 IS 'The post llm_moderation_content_sha256 the flag was computed for. The flag is current only while it equals the post''s digest, so an edit supersedes it without a write.';
 COMMENT ON COLUMN community_post_reviews.automod_dismissed_at IS 'When a moderator dismissed the review_queue flag as not needing action. NULL means not dismissed.';
@@ -602,6 +600,10 @@ CREATE TABLE IF NOT EXISTS community_agent_prompts (
     CHECK (NOT (activated_at IS NOT NULL AND deactivated_at IS NOT NULL)),
   CONSTRAINT uq_community_agent_prompts__id__community UNIQUE (id, community_id)
 );
+
+ALTER TABLE community_post_reviews
+  ADD CONSTRAINT fk_community_post_reviews__automod_community_agent_prompt_id
+  FOREIGN KEY (automod_community_agent_prompt_id) REFERENCES community_agent_prompts (id) ON DELETE SET NULL;
 
 CREATE INDEX IF NOT EXISTS idx_community_agent_prompts__deleted_by_id
   ON community_agent_prompts (deleted_by_id) WHERE deleted_by_id IS NOT NULL;

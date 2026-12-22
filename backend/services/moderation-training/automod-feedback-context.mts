@@ -32,8 +32,8 @@ export async function getAutomodFeedbackContext(
             AND cpr.automod_action = 'unpublish'
             AND cpr.automod_flagged_content_sha256 = p.llm_moderation_content_sha256
             AND cpr.unpublished_at = cpr.automod_flagged_at
-            AND cpr.automod_agent_moderation_id = am.id
-            AND cap.deleted_at IS NULL
+            AND am.prompt_id = cpr.automod_community_agent_prompt_id
+            AND am.input_sha256 = cpr.automod_flagged_content_sha256
           )
           OR (
             ${sourceType} = 'agent_moderation'

@@ -67,7 +67,7 @@ export async function seedCommunityModeration(
     postId: removed,
     unpublishedAt: flaggedAt,
   })
-  const agentModerationId = await insertTestAgentModeration({
+  await insertTestAgentModeration({
     postId: removed,
     agentId: prompt.agent_id,
     promptId: prompt.id,
@@ -78,7 +78,7 @@ export async function seedCommunityModeration(
     postId: removed,
     action: 'unpublish',
     flaggedAt,
-    agentModerationId,
+    ruleId: prompt.id,
   })
   return prompt.id
 }

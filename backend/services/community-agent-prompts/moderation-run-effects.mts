@@ -67,7 +67,7 @@ export async function applyCommunityModerationAction(
   if (!winner) return null
   const action = winner.automod_action
   const target = {
-    agentModerationId: winner.id,
+    ruleId: winner.id,
     communityId: input.communityId,
     postId: input.postId,
     contentSha256: input.inputSha256,
@@ -103,8 +103,8 @@ function readPromptResults(outcomes: ClassifierRunOutcomes<never>): PromptResult
 }
 
 /**
- * A rule edit can turn a prior non-match into a match for the same post digest. Keep the first
- * flagged result so the review can reference it without a replay overwriting its evidence.
+ * Keep the first result for each post, content digest and rule. A later rule edit can change
+ * the matched rules for this traversal without replacing the original moderation evidence.
  */
 async function recordAgentModerations(
   query: OwnedTransaction,
@@ -134,34 +134,29 @@ async function recordAgentModerations(
     JOIN agent_prompts prompt ON prompt.id = projected.prompt_id
     ORDER BY moderated.post_id ASC NULLS LAST, moderated.input_sha256 ASC NULLS LAST,
       projected.prompt_id ASC NULLS LAST
-    ON CONFLICT (post_id, input_sha256, prompt_id) DO UPDATE
-      SET is_flagged = EXCLUDED.is_flagged, results = EXCLUDED.results
-      WHERE EXCLUDED.is_flagged AND NOT agent_moderations.is_flagged
-        AND agent_moderations.deleted_at IS NULL
+    ON CONFLICT (post_id, input_sha256, prompt_id) DO NOTHING
     `,
     { query },
   )
 }
 
-type WinningModeration = { id: string; automod_action: CommunityAutomodAction }
+type WinningRule = { id: string; automod_action: CommunityAutomodAction }
 
 async function readCommunityAutomodAction(
   query: OwnedTransaction,
   communityId: string,
   requestId: string,
-): Promise<WinningModeration | null> {
-  const { rows } = await query<WinningModeration>(sql`
+): Promise<WinningRule | null> {
+  const { rows } = await query<WinningRule>(sql`
     /* readCommunityAutomodAction */
-    SELECT am.id, rule.automod_action
+    SELECT rule.id, rule.automod_action
     FROM classifier_run_requests request
     JOIN classifier_run_request_matches matched ON matched.request_id = request.id
       AND matched.traversal = request.community_prompt_traversal
     JOIN community_agent_prompts rule ON rule.id = matched.community_agent_prompt_id
-    JOIN agent_moderations am ON am.post_id = request.post_id AND am.prompt_id = rule.id
-      AND am.input_sha256 = request.input_sha256 AND am.is_flagged IS TRUE AND am.deleted_at IS NULL
     WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
       AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
-    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, am.id DESC
+    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, rule.id ASC
     LIMIT 1
   `)
   return rows[0] ?? null
