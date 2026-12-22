@@ -107,7 +107,7 @@ export default async function SourcesPage({ searchParams }: PageProps) {
             <EmptyState
               title={t('extracted.sources.page.noSourcesFound_183845bf')}
               description={
-                q
+                q || publisherType
                   ? t('extracted.sources.page.noSourcesMatchYourFiltersTry_bb4063ac')
                   : t('extracted.sources.page.noRssSourcesHaveBeenAdded_14f0c6db')
               }

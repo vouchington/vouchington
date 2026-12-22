@@ -7173,6 +7173,7 @@
 {"descriptor":null,"id":"copy.shared.reauthConfirmation.canceled"},
 {"descriptor":null,"id":"copy.shared.reauthConfirmation.chooseAnotherMethod"},
 {"descriptor":null,"id":"copy.shared.reauthConfirmation.expired"},
+{"descriptor":null,"id":"copy.shared.referralLinks.nobodyElseAdded"},
 {"descriptor":null,"id":"copy.shared.relationLimit.follow"},
 {"descriptor":null,"id":"copy.shared.relationLimit.importResult"},
 {"descriptor":null,"id":"copy.shared.relationLimit.importSkipped"},

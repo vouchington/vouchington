@@ -7167,6 +7167,7 @@
 {"id":"copy.shared.reauthConfirmation.canceled","value":"Confirmação cancelada. Sua conta não foi alterada."},
 {"id":"copy.shared.reauthConfirmation.chooseAnotherMethod","value":"Escolha outra forma de confirmar."},
 {"id":"copy.shared.reauthConfirmation.expired","value":"Esta confirmação não é mais válida. Confirme novamente para continuar."},
+{"id":"copy.shared.referralLinks.nobodyElseAdded","value":"Ninguém mais adicionou um link de referência ainda."},
 {"id":"copy.shared.relationLimit.follow","value":"Limite de contas seguidas atingido. Deixe de seguir outro item deste tipo para continuar."},
 {"id":"copy.shared.relationLimit.importResult","value":"Concluído. {completed} importados, {failed} com falha, {skipped} ignorados."},
 {"id":"copy.shared.relationLimit.importSkipped","value":"{count} ignorados porque o limite de itens seguidos foi atingido."},

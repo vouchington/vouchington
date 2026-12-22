@@ -9,6 +9,8 @@ import type {
 interface ReferralLinkListProps {
   t: Awaited<ReturnType<typeof getTranslations>>
   response: PrioritizedReferralLinksResponse
+  /** The list leaves out the viewer's own link, so an empty list can still follow one. */
+  viewerHasLink?: boolean
 }
 
 const GROUP_LABEL_KEYS: Record<number, MessageKey> = {
@@ -47,11 +49,13 @@ function ReferralLinkGroup({
   )
 }
 
-export function ReferralLinkList({ t, response }: ReferralLinkListProps) {
+export function ReferralLinkList({ t, response, viewerHasLink = false }: ReferralLinkListProps) {
   if (response.links.length === 0) {
     return (
       <p className='text-sm text-muted-foreground'>
-        {t('extracted.referralLinks.referralLinkList.noReferralLinksHaveBeenAdded_3487a2e7')}
+        {viewerHasLink
+          ? t('shared.referralLinks.nobodyElseAdded')
+          : t('extracted.referralLinks.referralLinkList.noReferralLinksHaveBeenAdded_3487a2e7')}
       </p>
     )
   }
