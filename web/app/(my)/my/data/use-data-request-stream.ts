@@ -24,13 +24,8 @@ export function useDataRequestStream({
   applyRequest,
   setError,
 }: UseDataRequestStreamOptions): void {
-  const t = useTranslations()
-  const exportFailed = useEffectEvent(() =>
-    t('extracted.actions.yourDataExportFailedPleaseTry_bb265bc6'),
-  )
-  const trackingFailed = useEffectEvent(() =>
-    t('extracted.actions.failedToTrackExportStatusPlease_62a74965'),
-  )
+  const translate = useTranslations()
+  const t = useEffectEvent(translate)
   const currentRequest = useEffectEvent(() => request)
   const matchesCurrentIdentity = useEffectEvent(
     (streamUserId: string, streamRequestId: string) =>
@@ -110,7 +105,8 @@ export function useDataRequestStream({
         status: data.status,
         download_url: data.download_url ?? latestRequest.download_url,
       })
-      if (data.status === 'failed') setCurrentError(exportFailed())
+      if (data.status === 'failed')
+        setCurrentError(t('extracted.actions.yourDataExportFailedPleaseTry_bb265bc6'))
       else setCurrentError(null)
     }
 
@@ -119,7 +115,7 @@ export function useDataRequestStream({
       if (!latestRequest) return
       if (data.status === 'failed') {
         applyCurrentRequest({ ...latestRequest, status: data.status })
-        setCurrentError(exportFailed())
+        setCurrentError(t('extracted.actions.yourDataExportFailedPleaseTry_bb265bc6'))
       } else if (data.status === 'ready' && !data.download_url) {
         downloadLinkRetry.schedule()
       } else {
@@ -169,7 +165,7 @@ export function useDataRequestStream({
             })
           )
             return
-          setCurrentError(trackingFailed())
+          setCurrentError(t('extracted.actions.failedToTrackExportStatusPlease_62a74965'))
           stream.close()
         })
         .finally(() => {
