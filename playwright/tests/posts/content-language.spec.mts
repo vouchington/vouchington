@@ -1,4 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
+import { waitForCommentTree } from '../../helpers/comments.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
@@ -154,6 +155,7 @@ test.describe('Content Language Rendering', () => {
     expect(computedDirection).toBe('rtl')
 
     const replyText = `رد تجريبي باللغة العربية ${suffix}`
+    await waitForCommentTree(page)
     await page.getByTestId('root-comment-textarea').fill(replyText)
 
     const replyPromise = page.waitForResponse(

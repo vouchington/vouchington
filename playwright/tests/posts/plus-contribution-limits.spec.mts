@@ -1,4 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
+import { waitForCommentTree } from '../../helpers/comments.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
@@ -123,6 +124,7 @@ test.describe('Plus member contribution limits', () => {
       await loginAsUser(page, plusUser.id)
       await navigateTo(page, `/discussion/${postId}`)
 
+      await waitForCommentTree(page)
       const textarea = page.getByTestId('root-comment-textarea')
       const commentForm = page.locator('form', { has: textarea })
       const submitButton = commentForm.getByTestId('comment-reply-submit')
