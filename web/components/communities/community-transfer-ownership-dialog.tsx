@@ -66,6 +66,14 @@ export function TransferOwnershipDialog({ community, member, state, username }: 
             )}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {state.dialogError && (
+          <p
+            role='alert'
+            className='text-sm text-destructive'
+          >
+            {state.dialogError}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={transferLoading}>
             {t('extracted.communities.communityTransferOwnershipDialog.cancel_19766ed6')}

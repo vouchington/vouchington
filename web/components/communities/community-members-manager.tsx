@@ -28,11 +28,6 @@ export function CommunityMembersManager({ community, currentUserMembership, data
           count: state.hasNextPage ? `${state.members.length}+` : state.members.length,
         })}
       </h2>
-      {state.error && (
-        <div className='rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive'>
-          {state.error}
-        </div>
-      )}
       <InfiniteScroll
         hasNextPage={state.hasNextPage}
         endCursor={state.endCursor}
