@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import {
   beforePartitionStatement,
   createOperatorPartitionRaceSchema,
@@ -7,6 +8,7 @@ import {
 } from '@voucha/test-helpers/operator-partition-creation-race'
 import {
   completePartitionRaceClassifierRun,
+  expectedClassifierDefaultStatements,
   createClassifierRangeRaceTables,
   editPartitionRaceTopic,
   invalidatePartitionRaceTopicReference,
@@ -38,13 +40,20 @@ describe('partition creation with concurrent writes', () => {
     await using producer = await begin()
     await editPartitionRaceTopic(producer, fromId)
     await using operator = await begin()
-    await guardAndCreateClassifierResultRange(
-      beforePartitionStatement(operator, 'createClassifierResultRange:detach', () =>
-        producer.commit(),
+    const statements = await captureScopedTestQueries(() =>
+      guardAndCreateClassifierResultRange(
+        beforePartitionStatement(operator, 'createClassifierResultRange:detach', () =>
+          producer.commit(),
+        ),
+        input,
+        referenceDate,
       ),
-      input,
-      referenceDate,
     )
+    expect(
+      statements.filter(statement =>
+        statement.text.includes('createClassifierResultRange:newDefault'),
+      ),
+    ).toMatchObject(expectedClassifierDefaultStatements(CLASSIFIER_RESULT_TABLES))
     await operator.commit()
 
     await using check = await begin()
