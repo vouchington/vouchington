@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import UnsubscribePage, { dynamic, generateMetadata } from './page'

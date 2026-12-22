@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { translatedNoIndexMetadata } from '../translated-metadata'
 
-vi.mock(import('@/lib/i18n/get-translations'))
+vi.mock(import('@/lib/i18n/get-translations'), () => ({
+  getTranslations: vi.fn<VitestLooseMock>(),
+}))
 
 describe('translatedNoIndexMetadata', () => {
   it('builds a no-index title in the language of the request', async () => {

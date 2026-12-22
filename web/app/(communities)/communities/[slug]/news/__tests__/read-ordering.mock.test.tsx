@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { describe, expect, it, vi } from 'vitest'
 import CommunityNewsAllPage from '../page'
