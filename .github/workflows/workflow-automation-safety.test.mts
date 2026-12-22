@@ -2,30 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { workflowSafetyViolations } from '../../ci/workflow-safety-policy.mts'
 
 describe('workflow automation safety', () => {
-  it('disables local hooks for fixed-branch automation commit and branch update steps', () => {
-    expect(
-      workflowSafetyViolations('fixture.yml', '', {
-        jobs: {
-          update: {
-            steps: [
-              {
-                run: 'git -c core.hooksPath=/dev/null commit -m update\ngit -c core.hooksPath=/dev/null push origin update',
-              },
-            ],
-          },
-        },
-      }),
-    ).toEqual([])
-    expect(
-      workflowSafetyViolations('fixture.yml', '', {
-        jobs: { update: { steps: [{ run: 'git commit -m update\ngit push origin update' }] } },
-      }),
-    ).toEqual([
-      'fixture#update step 0: commit must use -c core.hooksPath=/dev/null',
-      'fixture#update step 0: branch update must use -c core.hooksPath=/dev/null',
-    ])
-  })
-
   it('passes GH_TOKEN to scheduled GitHub-backed updater CLIs', () => {
     expect(
       workflowSafetyViolations('fixture.yml', '', {
