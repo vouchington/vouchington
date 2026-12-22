@@ -22,7 +22,7 @@ vi.mock(import('@/lib/api/server/users'), async importOriginal => {
   }
 })
 vi.mock(import('@/components/users/user-posts-page'), () => ({
-  UserPostsPage: async () => <div />,
+  renderUserPostsPage: async () => <div />,
 }))
 vi.mock(import('@/components/users/paginated-user-referral-link-list'), () => ({
   PaginatedUserReferralLinkList: () => <div />,

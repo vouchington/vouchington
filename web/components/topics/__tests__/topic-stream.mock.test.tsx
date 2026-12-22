@@ -1,3 +1,4 @@
+import { notFound, redirect } from 'next/navigation'
 import { RequestSection } from '@/components/shared/request-section'
 import '@/test-helpers/i18n/mock-json-messages'
 import { renderToString } from 'react-dom/server'
@@ -110,6 +111,19 @@ describe('topic list streaming', () => {
       tags: { context: 'topic-hostnames' },
     })
   })
+  it.each([notFound, () => redirect('/login')])(
+    'propagates Next routing signal %s without reporting it',
+    async interrupt => {
+      const request = Promise.resolve().then(() => interrupt())
+      observeSectionRequest(request, 'routing')
+      const signal = await request.catch((err: unknown) => err)
+      await expect(RequestSection({ request, render: () => null, error: 'failed' })).rejects.toBe(
+        signal,
+      )
+      expect(captureException).not.toHaveBeenCalled()
+    },
+  )
+
   it('reports a rejected request once and renders a translated alert', async () => {
     const error = new Error('unavailable')
     const request = Promise.reject(error)

@@ -31,15 +31,12 @@ const { mockGetCommunity, mockGetCommunityPosts, mockCommunityFeed, mockViewer, 
     ),
   }))
 
-vi.mock(
-  import('next/navigation'),
-  () =>
-    ({
-      notFound: vi.fn<VitestLooseMock>(() => {
-        throw new Error('notFound')
-      }),
-    }) as unknown as typeof import('next/navigation'),
-)
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  notFound: vi.fn<() => never>(() => {
+    throw new Error('notFound')
+  }),
+}))
 
 vi.mock(import('@/lib/api/server'), () => ({
   getMyContributionStatus: mockContribution,

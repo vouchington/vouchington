@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation'
 import type { User } from '@/types/user'
 import { RequestSection } from './request-section'
 import * as Sentry from '@sentry/nextjs'
@@ -16,6 +17,12 @@ export function observeSectionRequest<T>(
     // Before auth resolves, handle early rejections without double-reporting
     // errors that will propagate through the signed-out route.
     if (viewer && !(await viewer.catch(() => null))) return
+    // Only the rendering section should propagate Next's routing signals.
+    try {
+      unstable_rethrow(err)
+    } catch {
+      return
+    }
     Sentry.captureException(err, { tags: { context } })
   })
 }

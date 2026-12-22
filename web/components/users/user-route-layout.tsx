@@ -50,6 +50,7 @@ export async function UserRouteLayout({
         <AnonymousStructuredDataScript data={createBreadcrumbSchema(breadcrumbItems, t)} />
       )}
       <UserDetailLayout
+        t={t}
         user={user}
         deletedUserLabel={deletedUserLabel}
         metrics={profileData.user_metrics}

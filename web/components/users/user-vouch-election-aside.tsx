@@ -1,4 +1,4 @@
-import { getUserVouchContext } from '@/lib/api/server'
+import type { UserVouchContextResponseBody } from '@/types/api-responses'
 import { UserVouchElectionCard } from './user-vouch-election-card'
 
 function isSentimentChoice(
@@ -13,16 +13,17 @@ function isSentimentChoice(
   )
 }
 
-export async function UserVouchElectionAside({
+export function UserVouchElectionAside({
+  context,
   userId,
   displayName,
   canCreateTrustSignal,
 }: {
+  context: UserVouchContextResponseBody | null
   userId: string
   displayName: string
   canCreateTrustSignal: boolean
 }) {
-  const context = await getUserVouchContext(userId)
   const choice = context?.election_vote?.choice
   return (
     <UserVouchElectionCard

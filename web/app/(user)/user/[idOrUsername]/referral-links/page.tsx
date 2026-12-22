@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { isUUID } from '@ts-shared/utils/validation-core'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { notFound } from 'next/navigation'
 import { PaginatedUserReferralLinkList } from '@/components/users/paginated-user-referral-link-list'
 import { getUserReferralLinksList } from '@/lib/api/server/referral-links'
@@ -20,9 +22,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function UserReferralLinksRoute({ params }: PageProps) {
   const t = await getTranslations()
   const { idOrUsername } = await params
-  const profile = await getUserProfile(idOrUsername)
+  // The referral API takes a UUID. A username needs the profile first.
+  const [profile, earlyLinks] = await Promise.all([
+    getUserProfile(idOrUsername),
+    isUUID(idOrUsername)
+      ? getCurrentUser().then(viewer =>
+          viewer ? getUserReferralLinksList(idOrUsername) : undefined,
+        )
+      : undefined,
+  ])
   if (!profile) notFound()
-  const links = await getUserReferralLinksList(profile.user.id)
+  const links =
+    earlyLinks === undefined ? await getUserReferralLinksList(profile.user.id) : earlyLinks
   if (!links) notFound()
 
   return (

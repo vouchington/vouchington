@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
 vi.mock(import('@/components/users/user-posts-page'), () => ({
-  UserPostsPage: vi.fn<VitestLooseMock>(({ idOrUsername }: { idOrUsername: string }) => (
+  renderUserPostsPage: vi.fn<VitestLooseMock>(({ idOrUsername }: { idOrUsername: string }) => (
     <div data-testid='user-posts-page'>{idOrUsername}</div>
   )),
 }))
@@ -11,6 +11,10 @@ vi.mock(import('@/lib/seo/metadata'), () => ({
   createNoIndexMetadata: vi.fn<VitestLooseMock>(() => ({})),
 }))
 
+import { renderUserPostsPage } from '@/components/users/user-posts-page'
+import Comments from '../comments/page'
+import Discussions from '../discussions/page'
+import Reviews from '../reviews/page'
 import UserPostsAllRoute, { dynamic } from './page'
 
 describe('UserPostsAllRoute', () => {
@@ -18,7 +22,24 @@ describe('UserPostsAllRoute', () => {
     expect(dynamic).toBe('force-dynamic')
   })
 
-  it('renders UserPostsPage with idOrUsername from params', async () => {
+  it.each([
+    ['comment', Comments],
+    ['discussion', Discussions],
+    ['review', Reviews],
+  ] as const)('starts the %s list with the selected time range', async (postTypes, route) => {
+    vi.mocked(renderUserPostsPage).mockClear()
+    await route({
+      params: Promise.resolve({ idOrUsername: 'alice' }),
+      searchParams: Promise.resolve({ time_range: '1m' }),
+    })
+    expect(renderUserPostsPage).toHaveBeenCalledExactlyOnceWith({
+      idOrUsername: 'alice',
+      timeRange: '1m',
+      postTypes,
+    })
+  })
+
+  it('passes the route identifier to the posts renderer', async () => {
     const result = await UserPostsAllRoute({
       params: Promise.resolve({ idOrUsername: 'alice' }),
       searchParams: Promise.resolve({}),
