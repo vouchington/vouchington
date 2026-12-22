@@ -1,10 +1,12 @@
 'use client'
 import * as React from 'react'
+import { useComposedRefs } from '@radix-ui/react-compose-refs'
 import type { DialogProps } from '@radix-ui/react-dialog'
 import { Command as CommandPrimitive } from 'cmdk'
 import { Search } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { CommandListContext, useHighlightedItemId } from '@/components/ui/command-list-state'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 
 function Command({
@@ -14,15 +16,20 @@ function Command({
 }: React.ComponentPropsWithoutRef<typeof CommandPrimitive> & {
   ref?: React.Ref<React.ComponentRef<typeof CommandPrimitive>>
 }) {
+  const [list, setList] = React.useState<HTMLElement | null>(null)
+  const registration = React.useMemo(() => ({ list, setList }), [list])
+
   return (
-    <CommandPrimitive
-      ref={ref}
-      className={cn(
-        'flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground',
-        className,
-      )}
-      {...props}
-    />
+    <CommandListContext.Provider value={registration}>
+      <CommandPrimitive
+        ref={ref}
+        className={cn(
+          'flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground',
+          className,
+        )}
+        {...props}
+      />
+    </CommandListContext.Provider>
   )
 }
 
@@ -50,9 +57,12 @@ function CommandList({
 }: React.ComponentPropsWithoutRef<typeof CommandPrimitive.List> & {
   ref?: React.Ref<React.ComponentRef<typeof CommandPrimitive.List>>
 }) {
+  const registration = React.useContext(CommandListContext)
+  const listRef = useComposedRefs(ref, registration?.setList)
+
   return (
     <CommandPrimitive.List
-      ref={ref}
+      ref={listRef}
       className={cn('max-h-[300px] overflow-y-auto overflow-x-hidden', className)}
       {...props}
     />
@@ -112,56 +122,14 @@ function CommandItem({
   )
 }
 
-// CommandInput uses a callback ref to merge forwardedRef with a local inputRef — this is an intentional
-// React Compiler exception per web/AGENTS.md (callback refs need useCallback when they capture state).
+// cmdk always reports the list as open, and reports no highlighted item until a key is pressed.
+// `asChild` lets the child's attributes replace cmdk's, so they follow the list that is mounted.
 const CommandInput = React.forwardRef<
   React.ComponentRef<typeof CommandPrimitive.Input>,
-  React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
->(function CommandInput({ className, ...props }, forwardedRef) {
-  const inputRef = React.useRef<HTMLInputElement | null>(null)
-
-  React.useEffect(() => {
-    const input = inputRef.current
-    if (!input) return undefined
-
-    const removeStaleAriaReferences = () => {
-      const activeDescendant = input.getAttribute('aria-activedescendant')
-      if (activeDescendant && !document.getElementById(activeDescendant)) {
-        input.removeAttribute('aria-activedescendant')
-      }
-
-      const controls = input.getAttribute('aria-controls')
-      if (controls && !document.getElementById(controls)) {
-        input.removeAttribute('aria-controls')
-        input.setAttribute('aria-expanded', 'false')
-      }
-    }
-
-    removeStaleAriaReferences()
-    const observer = new MutationObserver(removeStaleAriaReferences)
-    observer.observe(input, {
-      attributes: true,
-      attributeFilter: ['aria-activedescendant', 'aria-controls'],
-    })
-    const commandRoot = input.closest('[cmdk-root]')
-    if (commandRoot) {
-      observer.observe(commandRoot, { childList: true, subtree: true })
-    }
-
-    return () => observer.disconnect()
-  }, [])
-
-  const setInputRef = React.useCallback(
-    (node: HTMLInputElement | null) => {
-      inputRef.current = node
-      if (typeof forwardedRef === 'function') {
-        forwardedRef(node)
-      } else if (forwardedRef) {
-        forwardedRef.current = node
-      }
-    },
-    [forwardedRef],
-  )
+  Omit<React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>, 'asChild' | 'children'>
+>(function CommandInput({ className, ...props }, ref) {
+  const list = React.useContext(CommandListContext)?.list ?? null
+  const highlightedItemId = useHighlightedItemId(list)
 
   return (
     <div
@@ -170,13 +138,21 @@ const CommandInput = React.forwardRef<
     >
       <Search className='mr-2 h-4 w-4 shrink-0 opacity-50' />
       <CommandPrimitive.Input
-        ref={setInputRef}
+        ref={ref}
+        asChild
         className={cn(
           'flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
           className,
         )}
         {...props}
-      />
+      >
+        <input
+          role='combobox'
+          aria-expanded={list !== null}
+          aria-controls={list?.id}
+          aria-activedescendant={highlightedItemId}
+        />
+      </CommandPrimitive.Input>
     </div>
   )
 })

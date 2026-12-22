@@ -28,12 +28,18 @@ test.describe('Experience create — credit card submit', () => {
     await navigateTo(page, '/experiences/create')
 
     const topicInput = page.getByRole('combobox', { name: 'Primary topic', exact: true })
+    await expect(topicInput).toHaveAttribute('aria-expanded', 'false')
     await topicInput.pressSequentially(SEEDED_CARD_SEARCH)
-    await page
+    const topicOption = page
       .getByTestId('topic-autocomplete-item')
       .filter({ hasText: 'Chase Sapphire Preferred' })
       .first()
-      .click()
+    await expect(topicOption).toBeVisible()
+    await expect(topicInput).toHaveAttribute('aria-expanded', 'true')
+    await expect(topicInput).toHaveAttribute('aria-controls', /.+/)
+    await expect(topicInput).toHaveAttribute('aria-activedescendant', /.+/)
+    await topicOption.click()
+    await expect(topicInput).toHaveAttribute('aria-expanded', 'false')
     await page.getByLabel('Attempt').selectOption('apply')
     await page.getByLabel('Outcome', { exact: true }).selectOption('approved')
     await page.getByLabel('Date', { exact: true }).fill('2026-11-08')
