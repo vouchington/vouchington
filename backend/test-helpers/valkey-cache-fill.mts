@@ -1,4 +1,5 @@
 import { valkeyEvents, type ValkeyCache } from 'valkyries'
+import { waitForRealGlideEvent } from './real-glide-terminal-deadline.mts'
 
 /**
  * Runs a read that misses, then joins the Valkey write that stores it. The read does not await that
@@ -18,7 +19,7 @@ export async function fillValkeyCache(
   valkeyEvents.on('cache:set', onSet)
   try {
     await read()
-    await stored.promise
+    await waitForRealGlideEvent(stored.promise, 'cache:set event')
   } finally {
     valkeyEvents.off('cache:set', onSet)
   }

@@ -1,5 +1,10 @@
 import type { TopicMergeBookmarkTableName } from './merge-bookmark-writes.mts'
-import { assertWhitelistedSqlIdentifier, type TransactionQuery } from '@data-stores/psql'
+import {
+  assertWhitelistedSqlIdentifier,
+  registerPostCommitAction,
+  type TransactionQuery,
+} from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import { topicMergeReferencePageColumns as columns } from './merge-reference-page-inventory.mts'
 import {
   processTopicMergeBookmarkReferencePage,
@@ -61,16 +66,23 @@ export async function processTopicMergeReferencePage(
     return processTopicMergeVoteReferencePage(query, operationId, sourceId, destinationId, limit)
   if (isBookmarkReference(reference))
     return processTopicMergeBookmarkReferencePage(query, reference, sourceId, destinationId)
-  const { rows } = await query<{ consumed: number }>(
+  // A dropped duplicate list row lowers that community's item count, so name it for eviction.
+  const removedCommunity = table === 'community_list_topics' ? 's.community_id' : 'NULL::uuid'
+  const { rows } = await query<{ consumed: number; community_ids: string[] | null }>(
     `/* processTopicMergeReferencePage */ WITH page AS MATERIALIZED (
       SELECT s.tableoid, s.ctid FROM ${table} s WHERE ${source} LIMIT $3
     ), removed AS (
-      DELETE FROM ${table} s USING page WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND ${collides} RETURNING 1
+      DELETE FROM ${table} s USING page WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND ${collides} RETURNING ${removedCommunity} AS community_id
     ), moved AS (
       UPDATE ${table} s SET ${assignments} FROM page
       WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND NOT ${collides} RETURNING 1
-    ) SELECT count(*)::integer AS consumed FROM page`,
+    ) SELECT count(*)::integer AS consumed,
+      (SELECT array_agg(community_id) FILTER (WHERE community_id IS NOT NULL) FROM removed) AS community_ids
+    FROM page`,
     [sourceId, destinationId, limit],
   )
-  return rows[0]!.consumed
+  const { consumed, community_ids: communityIds } = rows[0]!
+  if (communityIds)
+    registerPostCommitAction(query, () => invalidate.community_list_item_counts(...communityIds))
+  return consumed
 }

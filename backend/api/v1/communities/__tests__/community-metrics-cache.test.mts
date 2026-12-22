@@ -8,6 +8,7 @@ import {
   insertTestProxyFollowCommunity,
 } from '@voucha/test-helpers/entities/community-list-items'
 import {
+  createTestTopic,
   createTestUser,
   createTestUserDirect,
   insertTestCommunity,
@@ -18,6 +19,8 @@ import {
 } from '@voucha/test-helpers'
 import { bookmarkEntity, unbookmarkEntity } from '@services/bookmarks/upsert'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { mergeTopicsForTest } from '@voucha/test-helpers/merge-topics'
+import { getTopicByAny } from '@services/topics/get'
 import { banUserFromCommunity } from '@services/communities/bans/create'
 import { addCommunityListItem } from '@services/communities/list-items/add'
 import { removeCommunityListItem } from '@services/communities/list-items/remove'
@@ -212,5 +215,29 @@ describe('getCommunityMetricsCached', () => {
     await updateCommunity(owner, community.id, { visibility: 'private' }, ownerMembership)
 
     expect((await read(community.id)).post_count).toBe(0)
+  })
+
+  it('drops the duplicate list row of a topic merge on the next read', async () => {
+    const { community, owner } = await seedCommunity()
+    const admin = await createTestUser({ administrator: true })
+    const [source, destination] = await Promise.all(
+      [1, 2].map(async () => {
+        const topic = await createTestTopic({ user: admin })
+        return (await getTopicByAny(topic.id))!
+      }),
+    )
+    for (const [order, topic] of [source!, destination!].entries())
+      await insertTestCommunityListItem({
+        communityId: community.id,
+        itemType: 'topic',
+        entityId: topic.id,
+        addedById: owner.id,
+        orderIndex: order,
+      })
+    expect((await primeCache(community.id)).list_item_count).toBe(2)
+
+    await mergeTopicsForTest(admin, source!, destination!)
+
+    expect((await read(community.id)).list_item_count).toBe(1)
   })
 })
