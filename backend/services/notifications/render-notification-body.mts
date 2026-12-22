@@ -27,6 +27,9 @@ export function simpleBody(
   owned: (id: string | null) => string,
 ): string {
   const { kind } = notification
+  if (kind === 'post_removed' && notification.community_id) {
+    return hydration.communities[notification.community_id]?.name ?? t(`${PREFIX}fallbackCommunity`)
+  }
   const tk = (suffix: string, parameters?: Record<string, string | number>) =>
     t(`${PREFIX}${suffix}`, parameters)
   if (kind === 'review_dispute_resolved') return owned(notification.review_dispute_id)

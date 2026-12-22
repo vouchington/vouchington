@@ -30,17 +30,18 @@ export async function overridePublication(
   assert(await getPublicationReview(communityId, postId), 404, 'Community post review not found')
 
   await using query = await beginTransaction()
-  const { rowCount } = await write(
+  const { rows } = await write<{ already_unpublished: boolean }>(
     createPlatformOverrideUpdate(communityId, postId, currentUser.id, override),
     { query },
   )
-  assert((rowCount ?? 0) > 0, 409, 'Community post review changed concurrently')
+  assert(rows[0], 409, 'Community post review changed concurrently')
   await recordPublicationReviewChange(query, {
     communityId,
     postId,
     actorUserId: currentUser.id,
     action: override.action,
     platformOverride: true,
+    alreadyUnpublished: rows[0].already_unpublished,
     reasonCode: override.reasonCode,
     privateNote: override.privateNote,
   })
@@ -85,7 +86,8 @@ function createPlatformOverrideUpdate(
         platform_override_reason_code = ${override.reasonCode},
         platform_override_private_note = ${override.privateNote ?? null}
     WHERE community_id = ${communityId}
-      AND post_id = ${postId}`
+      AND post_id = ${postId}
+    RETURNING OLD.unpublished_at IS NOT NULL AS already_unpublished`
 }
 
 function assertReasonCode(reasonCode: string): void {

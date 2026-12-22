@@ -48,6 +48,16 @@ function render(
 }
 
 describe('renderNotificationText', () => {
+  it('names only the visible community for a removed post', () => {
+    expect(render({ kind: 'post_removed', community_id: 'c1', post_id: 'p1' }).body).toBe(
+      'Book Club',
+    )
+    expect(render({ kind: 'post_removed', community_id: 'missing' }).body).toBe(
+      notificationTranslator('en')('notifications.kind.fallbackCommunity'),
+    )
+    expect(render({ kind: 'post_removed' }).body).toBe('')
+  })
+
   it('names the live author and quotes the live snippet of a new post', () => {
     expect(render({ kind: 'post_new', post_id: 'p1' })).toEqual({
       title: expect.stringContaining('@ada'),

@@ -1,3 +1,4 @@
+import { listNotifications } from '@services/notifications/list'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   createRandomString,
@@ -78,6 +79,32 @@ describe('platform publication overrides', () => {
       platform_override_action: 'approve',
       platform_override_reason_code: 'appeal_upheld',
     })
+  })
+
+  it('notifies the author once per removal, including after restoration', async () => {
+    const postId = await insertPost(false)
+    async function notices() {
+      const page = await listNotifications(member.id, { readOnly: false })
+      return Object.values(page.notifications).filter(row => row.post_id === postId)
+    }
+    await unpublishPost(owner, community.id, postId)
+    expect(await notices()).toMatchObject([
+      {
+        kind: 'post_removed',
+        community_id: community.id,
+        target_path: '/my/removed-posts',
+        actor_user_id: null,
+        sent_by_id: null,
+        moderation_report_id: null,
+      },
+    ])
+    await overridePublication(siteModerator, community.id, postId, {
+      action: 'restore',
+      reasonCode: 'staff_restored',
+    })
+    await unpublishPost(siteModerator, community.id, postId)
+    await unpublishPost(siteModerator, community.id, postId)
+    expect(await notices()).toHaveLength(2)
   })
 
   it('restores an unpublished publication and preserves both events', async () => {

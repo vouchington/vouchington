@@ -5,15 +5,16 @@ import { enqueueBulkDeliverNotificationPushIntents } from '@queues/notifications
 export async function createPostRemovedNotification(
   authorUserId: string,
   postId: string,
-  proofExpiry?: { clearanceChangeId: string; query: TransactionQuery },
+  removal: { changeId: string; communityId?: string; query?: TransactionQuery },
 ): Promise<void> {
-  const execute = proofExpiry?.query ?? write
-  const eventKey = proofExpiry ? `post-removed:${proofExpiry.clearanceChangeId}` : null
+  const execute = removal.query ?? write
+  const eventKey = `post-removed:${removal.changeId}`
   const { rows } = await execute(sql`/* createPostRemovedNotification */
     INSERT INTO notifications (
       user_id,
       entity_type,
       post_id,
+      community_id,
       kind,
       delivery_type,
       target_path,
@@ -23,16 +24,17 @@ export async function createPostRemovedNotification(
       ${authorUserId}::uuid,
       'post',
       ${postId}::uuid,
+      ${removal.communityId ?? null}::uuid,
       'post_removed',
       'subscription',
-      '/my/appeals',
+      '/my/removed-posts',
       ${eventKey}
     )
     ON CONFLICT DO NOTHING
     RETURNING user_id, id
   `)
   const row = rows[0] as { user_id: string; id: string } | undefined
-  if (row && !proofExpiry) {
+  if (row && !removal.query) {
     await enqueueBulkDeliverNotificationPushIntents([
       { userId: row.user_id, notificationId: row.id },
     ])
