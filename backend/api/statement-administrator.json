@@ -296,7 +296,7 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/invites": {
-    "cold": 4,
+    "cold": 5,
     "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
