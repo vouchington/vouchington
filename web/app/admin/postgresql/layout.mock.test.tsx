@@ -7,7 +7,7 @@ vi.mock(import('@/lib/auth/require-admin'), () => ({
 }))
 
 vi.mock(import('@/lib/seo/metadata'), () => ({
-  createNoIndexMetadata: (title: string) => ({ title }),
+  createNoIndexMetadata: (title?: string) => ({ title: title ?? null }),
 }))
 
 const mockRequireAdmin = vi.mocked(requireAdmin)

@@ -28,7 +28,7 @@ export function registerOwnedBlocklistBloomRecoveryTests(options: {
     })
   })
 
-  it('check keeps the ready marker valid when missing-filter repair runs', async () => {
+  it('check clears the stale ready marker when missing-filter repair runs', async () => {
     await withOwnedBlocklistBloomFilter(options.filter, async ({ readyKey, readTarget }) => {
       await bloomValkeyClient.set(readyKey, '1')
 
@@ -38,11 +38,11 @@ export function registerOwnedBlocklistBloomRecoveryTests(options: {
       await options.settleRebuildEnqueues()
       expect(result).toBeNull()
       const readyMarker = await bloomValkeyClient.get(readyKey)
-      expect(readyMarker == null || readyMarker.toString().startsWith('ready:')).toBe(true)
+      expect(readyMarker).toBeNull()
     })
   })
 
-  it('check keeps the ready marker valid when corrupted-filter repair runs', async () => {
+  it('check clears the stale ready marker when corrupted-filter repair runs', async () => {
     await withOwnedBlocklistBloomFilter(
       options.filter,
       async ({ bloomFilter, readyKey, readTarget }) => {
@@ -55,7 +55,7 @@ export function registerOwnedBlocklistBloomRecoveryTests(options: {
         await options.settleRebuildEnqueues()
         expect(result).toBeNull()
         const readyMarker = await bloomValkeyClient.get(readyKey)
-        expect(readyMarker == null || readyMarker.toString().startsWith('ready:')).toBe(true)
+        expect(readyMarker).toBeNull()
       },
     )
   })
