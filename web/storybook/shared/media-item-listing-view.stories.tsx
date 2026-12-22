@@ -1,3 +1,5 @@
+import { expect, within } from 'storybook/test'
+import { storyCurrentUser } from '../entities/entity-fixtures'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { AboutVouchaAside } from '@/components/asides/about-voucha-aside'
@@ -76,4 +78,36 @@ export const VideosSearchError: Story = {
       />
     </StoryFrame>
   ),
+}
+
+export const VideoHeader: Story = {
+  parameters: {
+    auth: { currentUser: storyCurrentUser },
+    viewport: {
+      options: { tablet: { name: 'Tablet', styles: { width: '768px', height: '1024px' } } },
+    },
+  },
+  globals: { viewport: { value: 'tablet', isRotated: false } },
+  render: () => (
+    <main className='pt-16'>
+      <MediaItemListingView
+        {...listingProps('Videos', 'Latest videos', '/videos', 'videos')}
+        headerActions={<AddSourceButton kind='video' />}
+        feed={null}
+      />
+    </main>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const toggle = canvas.getByRole('button', { name: 'Toggle page sidebar' })
+    const title = within(canvas.getByRole('heading', { level: 1 })).getByRole('button')
+    const action = canvas.getByRole('button', { name: 'Add Channel' })
+    await expect(toggle).toBeVisible()
+    await expect(window.innerWidth).toBe(768)
+    await expect(title).toBeVisible()
+    await expect(action).toBeVisible()
+    const left = toggle.getBoundingClientRect().left
+    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(left)
+    await expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(left)
+  },
 }
