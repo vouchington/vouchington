@@ -88,9 +88,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     return
   }
 
-  const adminIds = await getAdminUserIdsFromPosts([post])
-  const isAdmin = post.created_by_id ? adminIds.has(post.created_by_id) : false
-  const isAuthorAdmin = authorId ? adminIds.has(authorId) : false
+  const adminIdsPromise = getAdminUserIdsFromPosts([post])
   const authorBioPromise = authorId ? getUserMarkdown(authorId) : Promise.resolve(null)
   const profileLinksPromise = authorId ? listProfileLinks(authorId) : Promise.resolve([])
   const isFollowingPromise =
@@ -98,14 +96,17 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
       ? isFollowingUser(currentUser.id, authorId)
       : Promise.resolve(false)
 
-  const bioHtmlPromise = authorBioPromise.then(bio =>
-    bio?.markdown
-      ? renderMarkdown(bio.markdown, {
-          allowHtml: isAuthorAdmin,
-          nofollowLinks: !isAuthorAdmin,
-          proxyImages: true,
-        })
-      : '',
+  const bioHtmlPromise = Promise.all([authorBioPromise, adminIdsPromise]).then(
+    ([bio, adminIds]) => {
+      const isAuthorAdmin = authorId ? adminIds.has(authorId) : false
+      return bio?.markdown
+        ? renderMarkdown(bio.markdown, {
+            allowHtml: isAuthorAdmin,
+            nofollowLinks: !isAuthorAdmin,
+            proxyImages: true,
+          })
+        : ''
+    },
   )
 
   const communityMemberPromise =
@@ -122,13 +123,16 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     authorBio,
     referralTopics,
   ] = await Promise.all([
-    post.markdown
-      ? renderMarkdown(post.markdown, {
-          allowHtml: isAdmin,
-          nofollowLinks: !isAdmin,
-          proxyImages: true,
-        })
-      : '',
+    adminIdsPromise.then(adminIds => {
+      const isAdmin = post.created_by_id ? adminIds.has(post.created_by_id) : false
+      return post.markdown
+        ? renderMarkdown(post.markdown, {
+            allowHtml: isAdmin,
+            nofollowLinks: !isAdmin,
+            proxyImages: true,
+          })
+        : ''
+    }),
     bioHtmlPromise,
     profileLinksPromise,
     isFollowingPromise,

@@ -18,6 +18,7 @@ import {
   RSS_FEED_LIST_TABLES,
   type RssFeedListType,
 } from '@services/users/profile-collection-tables'
+import { getRssFeedByIdCachedBatch } from './rss-feeds.mts'
 import type { PageInfo } from '@voucha/types/pagination'
 
 type RssFeedType = 'article' | 'podcast' | 'video' | 'mixed'
@@ -56,16 +57,13 @@ async function getUserViewedRssFeedsCollection(
     getCursor: row => ({ score: row.score, id: row.id, scope }),
   })
   if (pageRows.length === 0) return { results: [], page_info }
-  return {
-    results: compactResults(
-      await getRssFeedsByIdBatch(
-        pageRows.map(row => row.id),
-        options,
-        { excludeDeleted: true },
-      ),
-    ),
-    page_info,
-  }
+  const ids = pageRows.map(row => row.id)
+  // A type filter has already dropped deleted feeds. Without one, only this live read can:
+  // view_rss_feeds keeps soft-deleted feeds, so a cached entry cannot say whether to hide one.
+  const rssFeeds = feedType
+    ? await getRssFeedByIdCachedBatch(ids)
+    : await getRssFeedsByIdBatch(ids, options, { excludeDeleted: true })
+  return { results: compactResults(rssFeeds), page_info }
 }
 
 export async function getUserRssFeedsCollection(
@@ -114,9 +112,11 @@ export async function getUserRssFeedsCollection(
     return { results: [], page_info }
   }
 
-  const rssFeeds = await getRssFeedsByIdBatch(
-    pageRows.map(r => r.object_id),
-    options,
-  )
+  const feedIds = pageRows.map(r => r.object_id)
+  // A caller's transaction can hold rows the shared cache cannot see.
+  const rssFeeds =
+    options.query || options.client
+      ? await getRssFeedsByIdBatch(feedIds, options)
+      : await getRssFeedByIdCachedBatch(feedIds)
   return { results: compactResults(rssFeeds), page_info }
 }

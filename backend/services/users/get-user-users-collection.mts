@@ -1,7 +1,7 @@
 import type { QueryOptions } from '@data-stores/psql/types'
 import { buildPageInfo, decodeScopedTimestampUuidCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
-import { getPublicUsersByAnyBatch } from './get-public-batch.mts'
+import { getUserPublicByAnyCachedBatch } from './get-public-cached.mts'
 import { compactResults } from './profile-collection-ids.mts'
 import { USER_LIST_TABLES, type UserListType } from './profile-collection-tables.mts'
 import {
@@ -44,9 +44,6 @@ export async function getUserUsersCollection(
 
   if (pageRows.length === 0) return { results: [], page_info }
 
-  const users = await getPublicUsersByAnyBatch(
-    pageRows.map(row => row.entity_id),
-    options,
-  )
+  const users = await getUserPublicByAnyCachedBatch(pageRows.map(row => row.entity_id))
   return { results: compactResults(users), page_info }
 }
