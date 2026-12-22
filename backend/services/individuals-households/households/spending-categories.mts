@@ -32,35 +32,17 @@ export async function createHouseholdSpendingCategory(
 ) {
   assert(currentUser, 401)
   assert(isMoney(data.amount), 422, 'amount is required and must be valid money')
-  let ownerField: string
-  let ownerValue: string
   if (householdId) {
     assert(await currentUserCanUpdateHousehold(currentUser, householdId), 403)
-    await assertUserReferenceTopicExists(
-      spendingCategoryId,
-      'spending_category',
-      'Invalid spending_category_topic_id',
-    )
-    ownerField = 'household_id'
-    ownerValue = householdId
   } else {
     assert(currentUserCanEditUsersSpendingCategories(currentUser, user.id), 403)
-    await assertUserReferenceTopicExists(
-      spendingCategoryId,
-      'spending_category',
-      'Invalid spending_category_topic_id',
-    )
-    const individual = await getOrCreateIndividual(user)
-    ownerField = 'individual_id'
-    ownerValue = individual.id
   }
-  const fields = [ownerField, 'spending_category_topic_id', 'amount_minor_units', 'currency_code']
-  const values: unknown[] = [
-    ownerValue,
+  await assertUserReferenceTopicExists(
     spendingCategoryId,
-    data.amount.amount,
-    data.amount.currency,
-  ]
+    'spending_category',
+    'Invalid spending_category_topic_id',
+  )
+  const individualId = householdId ? null : (await getOrCreateIndividual(user)).id
   if (typeof data.spending_frequency === 'string') {
     assert(
       Object.keys(spendingFrequencyTypes).includes(data.spending_frequency),
@@ -69,25 +51,28 @@ export async function createHouseholdSpendingCategory(
         .map(x => spendingFrequencyTypes[x as keyof typeof spendingFrequencyTypes].slug)
         .join(', ')}`,
     )
-    fields.push('spending_frequency')
-    values.push(data.spending_frequency)
-  }
-  if (typeof data.note === 'string') {
-    fields.push('note')
-    values.push(data.note)
   }
   let rows: { id: string }[]
   try {
     await using query = await beginTransaction()
     ;({ rows } = await write<{ id: string }>(
       `/* createHouseholdSpendingCategory */
-      -- Dynamic optional columns still produce exactly one spending-entry VALUES row.
-      /* no-mistakes: deadlock-safe */
-      INSERT INTO spending_entries (${fields.join(', ')})
-      VALUES (${values.map((_value, index) => `$${index + 1}`).join(', ')})
+      INSERT INTO spending_entries (
+        household_id, individual_id, spending_category_topic_id, amount_minor_units,
+        currency_code, spending_frequency, note
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING id
     `,
-      values,
+      [
+        householdId || null,
+        individualId,
+        spendingCategoryId,
+        data.amount.amount,
+        data.amount.currency,
+        data.spending_frequency ?? 'monthly',
+        data.note ?? null,
+      ],
       { query },
     ))
     await query.commit()
@@ -106,7 +91,7 @@ export async function createHouseholdSpendingCategory(
   }
   return getHouseholdSpendingCategoryById(currentUser, user, rows[0].id, {
     readOnly: false,
-    ...(ownerField === 'individual_id' ? { individual_id: ownerValue } : {}),
+    ...(individualId ? { individual_id: individualId } : {}),
   })
 }
 export async function updateHouseholdSpendingCategoryById(

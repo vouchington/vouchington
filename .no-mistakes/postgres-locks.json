@@ -403,7 +403,6 @@
 {"file":"backend/services/copyright-notices/human-review.mts","key":"625313316bea11f824ce6538a167babf#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-classifier-default-children.mts","key":"625b7e90ad41d268e3a1dcbebdb232c4#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/bluesky-accounts/session-store.mts","key":"6265457c2a782ef6482b2184f3c7d8a0#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/individuals-households/households/spending-categories.mts","key":"627afd22b5bcac924cd828ddcae7c9d6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/update.mts","key":"63390af474dc245a068e5215561c6fe4#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/detail.mts","key":"63f7dd4d255b32fcbb725b482e037fdc#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/territorial-redress-submission.mts","key":"64000d84a438c317011fc592a4481d7e#1","reason":"executor SQL could not be resolved","count":1}

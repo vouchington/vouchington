@@ -74,3 +74,14 @@ export async function countTestHouseholdSpendingEntries(householdId: string): Pr
   `)
   return rows[0]?.count ?? 0
 }
+
+export async function readStoredSpendingEntry(id: string) {
+  const { rows } = await read(
+    sql`/* readStoredSpendingEntry */
+    SELECT household_id, individual_id, spending_category_topic_id,
+           amount_minor_units::text, currency_code, spending_frequency, note
+    FROM spending_entries WHERE id = ${id}`,
+    { readOnly: false },
+  )
+  return rows[0]
+}
