@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { updatePost } from '@services/posts/update'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
@@ -30,6 +31,9 @@ describe('private community staff access', () => {
       const feed = await request.get(`${path}/posts`).expect(200)
       expect(feed.body.posts[post.id].id).toBe(post.id)
       await request.post(`${path}/members`).expect(403)
+      await expect(
+        updatePost(staff, post, { markdown: 'Changed without joining' }),
+      ).rejects.toMatchObject({ status: 403 })
       await expect(createCommunityPostFixture(staff, communityId, audience)).rejects.toMatchObject({
         status: 403,
       })
