@@ -62,9 +62,11 @@ purges during account deletion. Saves, hides, mutes and blocks leave shared entr
 Post writes (including suspension through the `identity_author` publication key), membership
 changes and account deletion evict both entries. The debounced metrics job refreshes shared
 counts and evicts private totals. Each eviction leaves a 60-second marker during which the
-affected entry is computed live without storing the result. A change to someone else's root that the owner commented on (deleted, archived,
-unapproved, made followers-only, or its author suspended) reaches the shared comment count only
-when the one-hour TTL ends. Likewise, when someone else deletes a post, topic or user the owner saved,
+affected entry is computed live without storing the result. When a root post becomes followers-only
+or is deleted, the publication worker walks replies in pages, including nested replies. Each page
+evicts both entries for its authors, so the next profile read recomputes the shared comment count.
+
+When someone else deletes a post, topic or user the owner saved,
 hid, followed, subscribed to, blocked or muted, the owner's `private_count` drops it only when the
 TTL ends: evicting every holder of a relation to a deleted target would be an unbounded fan-out.
 
