@@ -7,6 +7,7 @@ import { mergePageResultsById } from '@ts-shared/utils/collections'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
+import { getPaginatedPage } from '@/lib/api/client'
 import type { ListResponse } from '@/types/api-responses/shared'
 import type { RelationManagementActionConfig } from './relation-management-action'
 
@@ -43,7 +44,14 @@ export function RelationPages<Page extends ListResponse<{ id: string }>>({
     [initialData, boundary, removedIds.size],
   )
   const state = usePaginatedList(firstPage, endpoint, params)
-  const handleLoadMore = state.loadMore
+
+  function handleLoadMore() {
+    // A failed viewer refresh can leave a Retry button without a continuation cursor.
+    if (state.fetchError && !state.hasNextPage) {
+      return state.refreshLoadedPages(() => getPaginatedPage<Page>(endpoint, params))
+    }
+    return state.loadMore()
+  }
 
   function handleRemoved(id: string) {
     setBoundary(state.pages.length > 1 ? firstPage.page_info : undefined)
@@ -60,6 +68,7 @@ export function RelationPages<Page extends ListResponse<{ id: string }>>({
       onLoadMore={handleLoadMore}
       loadingMore={state.loadingMore}
       fetchError={state.fetchError}
+      clearError={state.clearError}
       resetKey={state.resetKey}
       itemCount={rows.length}
       emptyState={
