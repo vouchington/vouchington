@@ -19,15 +19,16 @@ export type ActivateCommunityRestrictionsInput = {
 export async function activateCommunityRestrictions(
   currentUser: PrivateUser,
   { community, membership }: Pick<LoadedCommunity, 'community' | 'membership'>,
-  input: ActivateCommunityRestrictionsInput,
+  rawInput: ActivateCommunityRestrictionsInput,
 ): Promise<CommunityRestriction[]> {
+  const input = { ...rawInput, reason: rawInput.reason?.trim() || null }
   const communityId = community.id
   const restrictionTypes = normalizeRestrictionTypes(input.restrictionTypes)
   assert(restrictionTypes.length > 0, 422, 'At least one restriction type is required')
   if (input.expiresAt !== null) {
     assert(input.expiresAt > new Date(), 422, 'expires_at must be in the future')
   }
-  const reason = input.reason?.trim() || null
+  const { reason } = input
   if (reason) assert(reason.length <= 1000, 422, 'Reason must be at most 1000 characters')
 
   assert(!community.archived_at, 403, 'Community is archived')
@@ -41,7 +42,7 @@ export async function activateCommunityRestrictions(
     currentUser.id,
     communityId,
     restrictionTypes,
-    { ...input, reason },
+    input,
   )
   await recordModeratorAction(
     currentUser.id,
