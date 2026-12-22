@@ -25,6 +25,9 @@ describe('markAllMyNotificationsRead', () => {
       success: true,
       marked_read: 2,
       has_more: true,
+      unread_count: 1,
+      unread_count_capped: false,
+      unread_count_observed_at_us: 1,
     }
     await expectApiWrapperCall({
       mock: mockPost,

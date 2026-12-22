@@ -23,7 +23,7 @@ const {
   mockMarkAllMyNotificationsRead,
 } = vi.hoisted(() => ({
   mockGetMyUnreadNotificationsSummaryClient: vi.fn<VitestLooseMock>(),
-  mockMarkMyNotificationRead: vi.fn<VitestLooseMock>().mockResolvedValue(undefined),
+  mockMarkMyNotificationRead: vi.fn<VitestLooseMock>(),
   mockDeleteMyNotification: vi.fn<VitestLooseMock>().mockResolvedValue(undefined),
   mockMarkAllMyNotificationsRead: vi.fn<VitestLooseMock>(),
 }))
@@ -53,7 +53,10 @@ vi.mock(
     }) as unknown as typeof import('@/components/shared/entity-action-icons'),
 )
 
+const cleared = { unread_count: 0, unread_count_capped: false, unread_count_observed_at_us: 2 }
 const emptySummary = {
+  unread_count_observed_at_us: 1,
+  unread_count_capped: false,
   unread_count: 0,
   results: [],
   notifications: {},
@@ -62,6 +65,8 @@ const emptySummary = {
 
 const notificationId = 'notif-1'
 const summaryWithNotification = {
+  unread_count_observed_at_us: 1,
+  unread_count_capped: false,
   unread_count: 1,
   results: [{ id: notificationId }],
   ...EMPTY_NOTIFICATION_HYDRATION,
@@ -91,7 +96,7 @@ describe('inbox-button', () => {
     mockPush.mockReset()
     mockMarkMyNotificationRead.mockReset()
     mockDeleteMyNotification.mockReset()
-    mockMarkMyNotificationRead.mockResolvedValue(undefined)
+    mockMarkMyNotificationRead.mockResolvedValue(cleared)
     mockDeleteMyNotification.mockResolvedValue(undefined)
     mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(emptySummary)
   })
@@ -157,7 +162,7 @@ describe('inbox-button', () => {
 
     it('skips result entry when notifications dict is missing the id (L77-78)', async () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue({
-        unread_count: 1,
+        ...summaryWithNotification,
         results: [{ id: 'missing-id' }],
         notifications: {},
       })
@@ -265,7 +270,12 @@ describe('inbox-button', () => {
 
     it('reports a failed inbox refresh after marking all as read', async () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValueOnce(summaryWithNotification)
-      mockMarkAllMyNotificationsRead.mockResolvedValue(undefined)
+      mockMarkAllMyNotificationsRead.mockResolvedValue({
+        ...cleared,
+        success: true,
+        marked_read: 1,
+        has_more: false,
+      })
       vi.mocked(toast.error).mockClear()
       render(<InboxButton userId='user-1' />)
       await waitFor(() => {

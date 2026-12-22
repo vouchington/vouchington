@@ -183,9 +183,15 @@ describe('GET /api/v1/my/notifications', () => {
     const listResponse = await request.get('/api/v1/my/notifications').expect(200)
     const notificationId = listResponse.body.results[0].id as string
 
-    await request.patch(`/api/v1/my/notifications/${notificationId}`).expect(204)
+    const receipt = await request.patch(`/api/v1/my/notifications/${notificationId}`).expect(200)
+    expect(receipt.body).toEqual({
+      unread_count: 0,
+      unread_count_capped: false,
+      unread_count_observed_at_us: expect.any(Number),
+    })
 
     const unreadResponse = await request.get('/api/v1/my/notifications/unread').expect(200)
+    expect(unreadResponse.body.unread_count_observed_at_us).toBeGreaterThan(0)
     expect(unreadResponse.body.unread_count).toBe(0)
   })
 
@@ -216,6 +222,7 @@ describe('GET /api/v1/my/notifications', () => {
     expect(redirectResponse.body.target_url).toBe(targetPath)
 
     const unreadResponse = await request.get('/api/v1/my/notifications/unread').expect(200)
+    expect(unreadResponse.body.unread_count_observed_at_us).toBeGreaterThan(0)
     expect(unreadResponse.body.unread_count).toBe(0)
   })
 

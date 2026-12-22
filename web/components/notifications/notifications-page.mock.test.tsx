@@ -105,7 +105,11 @@ describe('notifications-page', () => {
     mockMarkAllMyNotificationsRead.mockReset()
     mockGetMyUnreadNotificationsSummaryClient.mockReset()
     mockMarkMyNotificationReadKeepalive.mockReset()
-    mockMarkMyNotificationReadKeepalive.mockResolvedValue(undefined)
+    mockMarkMyNotificationReadKeepalive.mockResolvedValue({
+      unread_count: 0,
+      unread_count_capped: false,
+      unread_count_observed_at_us: 2,
+    })
     mockDeleteMyNotification.mockReset()
     mockCreateMyWebPushSubscription.mockReset()
     mockDeleteMyWebPushSubscription.mockReset()
@@ -154,18 +158,24 @@ describe('notifications-page', () => {
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     }
 
+    function renderPage() {
+      render(
+        <NotificationsPage
+          userId='user-1'
+          initialNotifications={initialNotifications}
+          initialSubscriptions={[]}
+        />,
+      )
+    }
+
     it('renders notifications and marks all as read', async () => {
       mockMarkAllMyNotificationsRead.mockResolvedValue({
         success: true,
         marked_read: 1,
         has_more: false,
+        ...{ unread_count: 0, unread_count_capped: false, unread_count_observed_at_us: 2 },
       })
-      render(
-        <NotificationsPage
-          initialNotifications={initialNotifications}
-          initialSubscriptions={[]}
-        />,
-      )
+      renderPage()
 
       expect(screen.getByText('post_reply')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Mark all as read' }))
@@ -184,20 +194,20 @@ describe('notifications-page', () => {
         success: true,
         marked_read: 1,
         has_more: true,
+        unread_count: 1,
+        unread_count_capped: false,
+        unread_count_observed_at_us: 2,
       })
       vi.mocked(getPaginatedPage).mockResolvedValue(initialNotifications)
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue({
         unread_count: 1,
+        unread_count_capped: false,
+        unread_count_observed_at_us: 3,
         results: [],
         notifications: {},
         communities: {},
       })
-      render(
-        <NotificationsPage
-          initialNotifications={initialNotifications}
-          initialSubscriptions={[]}
-        />,
-      )
+      renderPage()
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Mark all as read' }))
       })
@@ -207,12 +217,7 @@ describe('notifications-page', () => {
 
     it('deletes a notification from the page', async () => {
       mockDeleteMyNotification.mockResolvedValue(undefined)
-      render(
-        <NotificationsPage
-          initialNotifications={initialNotifications}
-          initialSubscriptions={[]}
-        />,
-      )
+      renderPage()
 
       fireEvent.click(screen.getByRole('button', { name: 'Delete notification' }))
       await waitFor(() => expect(mockDeleteMyNotification).toHaveBeenCalledWith('n1'))
@@ -226,12 +231,7 @@ describe('notifications-page', () => {
             resolveReceipt = resolve
           }),
       )
-      render(
-        <NotificationsPage
-          initialNotifications={initialNotifications}
-          initialSubscriptions={[]}
-        />,
-      )
+      renderPage()
 
       const onOpen = mockReceiveOpenNotification.mock.calls.at(-1)![0] as OpenNotification
       onOpen(initialNotifications.notifications.n1)
@@ -246,12 +246,7 @@ describe('notifications-page', () => {
     it('opens a notification and reports a failed read receipt', async () => {
       const receiptError = new Error('read receipt failed')
       mockMarkMyNotificationReadKeepalive.mockRejectedValue(receiptError)
-      render(
-        <NotificationsPage
-          initialNotifications={initialNotifications}
-          initialSubscriptions={[]}
-        />,
-      )
+      renderPage()
 
       const onOpen = mockReceiveOpenNotification.mock.calls.at(-1)![0] as OpenNotification
       onOpen(initialNotifications.notifications.n1)
@@ -278,6 +273,7 @@ describe('notifications-page', () => {
 
       render(
         <NotificationsPage
+          userId='user-1'
           initialNotifications={{
             ...initialNotifications,
             page_info: { has_next_page: true, start_cursor: null, end_cursor: 'cursor-1' },

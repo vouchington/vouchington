@@ -1,5 +1,6 @@
 'use client'
 
+import { reportUnreadCount } from './unread-event'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import onError from '@/lib/on-error'
@@ -9,6 +10,7 @@ import type { NotificationsResponseBody } from '@/types/api-responses'
 
 /** Revalidates one list page and the unread count only on explicit events. */
 export function useMarkAllReadProgress(
+  userId: string,
   resetToFirstPage: (page: NotificationsResponseBody) => void,
 ) {
   const [readAllPending, setReadAllPending] = useState(false)
@@ -24,6 +26,7 @@ export function useMarkAllReadProgress(
         getPaginatedPage<NotificationsResponseBody>('/api/v1/my/notifications', {}),
         getMyUnreadNotificationsSummaryClient(),
       ])
+      reportUnreadCount(userId, summary)
       resetToFirstPage(firstPage)
       setReadAllPending(summary.unread_count > 0)
     } catch (err) {

@@ -64,24 +64,15 @@ describe('service-worker offline handler', () => {
 describe('service-worker push handler', () => {
   it('suppresses a push whose endpoint or generation does not match the durable binding', async () => {
     const self = loadSW()
-    const binding = {
-      endpoint: 'https://push.example.test/subscription',
-      subscription_id: '018f95dd-2abd-7c66-9cdd-563a7fa44d8f',
-    }
-    const clear = makePushBindingMessage('clear')
-    self.fire('message', clear)
-    await Promise.all(clear._promises)
-    const bind = makePushBindingMessage('bind', binding, getRevision(clear.messages))
-    self.fire('message', bind)
-    await Promise.all(bind._promises)
-
+    const binding = await bindPush(self)
     self.clients.matchAll.mockClear()
     const mismatched = makePushEvent({
       title: 'Do not display',
       user_id: 'viewer',
       unread_count: 7,
+      unread_count_observed_at_us: 7,
       unread_count_capped: false,
-      web_push_endpoint: binding.endpoint,
+      web_push_endpoint: binding.web_push_endpoint,
       web_push_subscription_id: '018f95dd-2abd-7c66-9cdd-563a7fa44d8e',
     })
     self.fire('push', mismatched)
@@ -102,11 +93,18 @@ describe('service-worker push handler', () => {
       ...binding,
       user_id: 'viewer',
       unread_count: 99,
+      unread_count_observed_at_us: 7,
       unread_count_capped: true,
     })
     self.fire('push', event)
     await Promise.all(event._promises)
-    const message = { type: 'voucha:unread', userId: 'viewer', count: 99, capped: true }
+    const message = {
+      type: 'voucha:unread',
+      userId: 'viewer',
+      count: 99,
+      capped: true,
+      observedAtUs: 7,
+    }
     for (const post of tabs) expect(post).toHaveBeenCalledWith(message, [])
     expect(self.registration.showNotification).toHaveBeenCalledWith('Hello', {
       body: 'World',

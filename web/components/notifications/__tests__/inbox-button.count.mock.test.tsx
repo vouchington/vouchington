@@ -25,7 +25,11 @@ const notificationId = 'notif-capped'
 
 describe('InboxButton with an exact unread count', () => {
   beforeEach(() => {
-    api.markMyNotificationRead.mockReset().mockResolvedValue(undefined)
+    api.markMyNotificationRead.mockReset().mockResolvedValue({
+      unread_count: 1,
+      unread_count_capped: false,
+      unread_count_observed_at_us: 2,
+    })
     api.deleteMyNotification.mockReset().mockResolvedValue(undefined)
     api.getMyUnreadNotificationsSummaryClient
       .mockReset()

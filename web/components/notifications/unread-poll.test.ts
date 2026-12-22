@@ -1,9 +1,10 @@
+import type { UnreadCount } from '@/types/api-responses'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { startUnreadPoll } from './unread-poll'
 
 const worker = new EventTarget()
 const userId = 'poll-viewer'
-const receive = vi.fn<(count: number, capped: boolean) => void>()
+const receive = vi.fn<(observation: UnreadCount) => void>()
 const refresh = vi.fn<(signal: AbortSignal) => Promise<void>>()
 const options = { userId, receive, refresh }
 function start(intervalSeconds = 60) {
@@ -57,9 +58,14 @@ describe('unread poll', () => {
     start()
     const send = (data: object) => worker.dispatchEvent(new MessageEvent('message', { data }))
     send({ type: 'voucha:push-enabled', enabled: true })
-    send({ type: 'voucha:unread', userId: 'other', count: 1, capped: false })
+    send({ type: 'voucha:unread', userId: 'other', count: 1, capped: false, observedAtUs: 1 })
     send({ type: 'voucha:unread', userId, count: 99, capped: true })
-    expect(receive).toHaveBeenCalledExactlyOnceWith(99, true)
+    send({ type: 'voucha:unread', userId, count: 99, capped: true, observedAtUs: 2 })
+    expect(receive).toHaveBeenCalledExactlyOnceWith({
+      unread_count: 99,
+      unread_count_capped: true,
+      unread_count_observed_at_us: 2,
+    })
     await vi.advanceTimersByTimeAsync(299999)
     expect(refresh).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(1)
@@ -88,8 +94,14 @@ describe('unread poll', () => {
       },
     )
     start()
-    channel.dispatchEvent(new MessageEvent('message', { data: { count: 15, capped: false } }))
-    expect(receive).toHaveBeenCalledWith(15, false)
+    channel.dispatchEvent(
+      new MessageEvent('message', { data: { count: 15, capped: false, observedAtUs: 3 } }),
+    )
+    expect(receive).toHaveBeenCalledWith({
+      unread_count: 15,
+      unread_count_capped: false,
+      unread_count_observed_at_us: 3,
+    })
     await vi.advanceTimersByTimeAsync(120000)
     expect(refresh).not.toHaveBeenCalled()
     lock.resolve()

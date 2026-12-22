@@ -1,12 +1,15 @@
+import { isUnreadCount } from '@/lib/unread-count'
 import { reportClientError } from '@/lib/api/client/report-error'
 import onError from '@/lib/on-error'
-import type { NotificationsUnreadSummaryResponseBody } from '@/types/api-responses'
+import type { UnreadCount, NotificationsUnreadSummaryResponseBody } from '@/types/api-responses'
 import { getMyUnreadNotificationsSummaryClient } from '@/lib/api/client/my'
 import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
+import { unreadEventName } from './unread-event'
 import { startUnreadPoll } from './unread-poll'
 
 const EMPTY_SUMMARY: NotificationsUnreadSummaryResponseBody = {
   poll_interval_seconds: 60,
+  unread_count_observed_at_us: 0,
   unread_count: 0,
   unread_count_capped: false,
   results: [],
@@ -21,7 +24,7 @@ interface InboxSnapshot {
 
 export function createInboxStore(userId: string) {
   let requestId = 0
-  let receivedCountSinceRefresh = false
+  const eventName = unreadEventName(userId)
   let poll: ReturnType<typeof startUnreadPoll> | undefined
   let snapshot: InboxSnapshot = { loading: false, summary: EMPTY_SUMMARY }
   const listeners = new Set<() => void>()
@@ -35,17 +38,14 @@ export function createInboxStore(userId: string) {
         refresh: async signal => {
           if (!snapshot.loading) await refreshInboxStore(signal)
         },
-        receive(count, capped) {
-          receivedCountSinceRefresh = true
-          setInboxSnapshot({
-            summary: { ...snapshot.summary, unread_count: count, unread_count_capped: capped },
-          })
-        },
+        receive: observation => applyCount(observation, false),
       })
+      window.addEventListener(eventName, onPageCount)
     }
     return () => {
       listeners.delete(listener)
       if (listeners.size === 0) {
+        window.removeEventListener(eventName, onPageCount)
         poll?.stop()
         poll = undefined
         invalidateInflightRequests()
@@ -68,34 +68,71 @@ export function createInboxStore(userId: string) {
     if (snapshot.loading) setInboxSnapshot({ loading: false })
   }
 
-  // No refetch here: the unread summary reads a replica that may not have the mark-read yet, and a
-  // delete is queued, so either could bring the row back. Reopening the inbox refetches the count.
-  function removeFromInbox(notificationId: string) {
-    invalidateInflightRequests()
-    setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
-    publishCount(snapshot.summary)
+  function onPageCount(event: Event) {
+    if (event instanceof CustomEvent && isUnreadCount(event.detail)) applyCount(event.detail)
   }
 
-  function publishCount(summary: NotificationsUnreadSummaryResponseBody) {
-    poll?.publish({ count: summary.unread_count, capped: summary.unread_count_capped })
+  function applyCount(
+    {
+      unread_count: count,
+      unread_count_capped: capped,
+      unread_count_observed_at_us: observedAtUs,
+    }: UnreadCount,
+    publish = true,
+    preview = snapshot.summary,
+  ) {
+    const current = snapshot.summary
+    if (
+      !Number.isSafeInteger(observedAtUs) ||
+      observedAtUs <= current.unread_count_observed_at_us
+    ) {
+      if (preview !== current) {
+        const { unread_count, unread_count_capped, unread_count_observed_at_us } = current
+        setInboxSnapshot({
+          summary: { ...preview, unread_count, unread_count_capped, unread_count_observed_at_us },
+        })
+      }
+      return
+    }
+    setInboxSnapshot({
+      summary: {
+        ...preview,
+        unread_count: count,
+        unread_count_capped: capped,
+        unread_count_observed_at_us: observedAtUs,
+      },
+    })
+    if (publish) poll?.publish({ count, capped, observedAtUs })
+  }
+
+  function removeFromInbox(notificationId: string, receipt: UnreadCount) {
+    invalidateInflightRequests()
+    applyCount(receipt, true, removeNotification(snapshot.summary, notificationId))
+  }
+
+  // Deletes are queued. Keep the estimate local until the next observed count.
+  function removeDeleted(notificationId: string) {
+    invalidateInflightRequests()
+    const summary = removeNotification(snapshot.summary, notificationId)
+    setInboxSnapshot({
+      summary: {
+        ...summary,
+        unread_count: Math.max(
+          summary.unread_count_capped ? Math.max(1, summary.results.length) : 0,
+          summary.unread_count - 1,
+        ),
+      },
+    })
   }
 
   async function refreshInboxStore(signal?: AbortSignal) {
-    receivedCountSinceRefresh = false
     const nextRequestId = requestId + 1
     requestId = nextRequestId
     if (!signal) setInboxSnapshot({ loading: true })
     try {
       const summary = await getMyUnreadNotificationsSummaryClient(signal)
       if (nextRequestId !== requestId || signal?.aborted) return
-      // A newer push or tab message supersedes only the count, never the preview rows.
-      if (receivedCountSinceRefresh) {
-        const { unread_count, unread_count_capped } = snapshot.summary
-        setInboxSnapshot({ summary: { ...summary, unread_count, unread_count_capped } })
-        return
-      }
-      setInboxSnapshot({ summary })
-      publishCount(summary)
+      applyCount(summary, true, summary)
     } catch (err) {
       if (signal) {
         if (
@@ -120,6 +157,8 @@ export function createInboxStore(userId: string) {
     refreshInboxStore,
     invalidateInflightRequests,
     removeFromInbox,
+    removeDeleted,
+    applyCount,
   }
 }
 
@@ -130,11 +169,6 @@ function removeNotification(
   const results = summary.results.filter(result => result.id !== notificationId)
   return {
     ...summary,
-    // A capped backlog still has unread rows even after removing the entire preview.
-    unread_count: Math.max(
-      summary.unread_count_capped ? Math.max(1, results.length) : 0,
-      summary.unread_count - 1,
-    ),
     results,
     notifications: Object.fromEntries(
       Object.entries(summary.notifications).filter(([id]) => id !== notificationId),

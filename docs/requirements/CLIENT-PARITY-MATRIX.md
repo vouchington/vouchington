@@ -386,6 +386,12 @@ limit `unread_count` to `notifications-work-config.unread_count_cap`. Larger bac
 Web uses `poll_interval_seconds` to refresh the visible badge. Swift and .NET adoption of the cap
 flag and interval is pending (`pending: true`).
 
+The unread summary, web push, `POST /api/v1/my/notifications/read-all` and
+`PATCH /api/v1/my/notifications/:id` require `unread_count`, `unread_count_capped` and
+`unread_count_observed_at_us` (primary database statement time in Unix microseconds).
+PATCH returns 200 with this count. Web accepts only newer observations per viewer.
+Swift and .NET adoption of the response and ordering changes is pending (`pending: true`).
+
 ## Notification text by kind
 
 `GET /api/v1/my/notifications` and the unread summary no longer return `title`, `body` or

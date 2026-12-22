@@ -45,6 +45,7 @@ const emptyPage = {
 function renderPage() {
   render(
     <NotificationsPage
+      userId='user-1'
       initialNotifications={emptyPage}
       initialSubscriptions={[]}
     />,

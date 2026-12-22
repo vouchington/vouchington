@@ -55,6 +55,9 @@ describe('notification read processor ownership', () => {
       has_more: false,
       through_id: owned!.id,
       last_page_id: owned!.id,
+      unread_count: 0,
+      unread_count_capped: false,
+      unread_count_observed_at_us: expect.any(Number),
     })
     expect((await listNotifications(neighbor.id)).notifications[foreign!.id]?.read_at).toBeNull()
   })

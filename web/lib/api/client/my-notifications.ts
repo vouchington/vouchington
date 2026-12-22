@@ -1,9 +1,11 @@
 'use client'
+import { isUnreadCount } from '@/lib/unread-count'
 import { clientApi } from './instance'
 import { authRecoveryFetch } from './auth-recovery-fetch'
 import type {
   NotificationsUnreadSummaryResponseBody,
   MarkAllNotificationsReadResponseBody,
+  UnreadCount,
   WebPushSubscriptionResponseBody,
   WebPushSubscriptionsResponseBody,
 } from '@/types/api-responses'
@@ -15,10 +17,14 @@ export function getMyUnreadNotificationsSummaryClient(
     signal: signal ?? AbortSignal.timeout(10000),
   })
 }
-export function markMyNotificationRead(notificationId: string): Promise<void> {
-  return clientApi.patch(`/api/v1/my/notifications/${notificationId}`, { is_read: true })
+export function markMyNotificationRead(notificationId: string): Promise<UnreadCount> {
+  return clientApi.patch<UnreadCount>(`/api/v1/my/notifications/${notificationId}`, {
+    is_read: true,
+  })
 }
-export async function markMyNotificationReadKeepalive(notificationId: string): Promise<void> {
+export async function markMyNotificationReadKeepalive(
+  notificationId: string,
+): Promise<UnreadCount> {
   const response = await authRecoveryFetch(`/api/v1/my/notifications/${notificationId}`, {
     method: 'PATCH',
     body: JSON.stringify({ is_read: true }),
@@ -29,6 +35,9 @@ export async function markMyNotificationReadKeepalive(notificationId: string): P
   if (!response.ok) {
     throw new Error(`Notification read receipt failed (${response.status})`)
   }
+  const receipt: unknown = await response.json()
+  if (!isUnreadCount(receipt)) throw new Error('Invalid notification read receipt')
+  return receipt
 }
 export function markAllMyNotificationsRead(): Promise<MarkAllNotificationsReadResponseBody> {
   return clientApi.post<MarkAllNotificationsReadResponseBody>(

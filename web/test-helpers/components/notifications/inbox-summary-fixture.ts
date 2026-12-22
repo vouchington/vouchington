@@ -8,6 +8,7 @@ export function referralClickInboxSummary(
   const ids = typeof notificationIds === 'string' ? [notificationIds] : notificationIds
   return {
     poll_interval_seconds: 60,
+    unread_count_observed_at_us: 1,
     ...counts,
     results: ids.map(id => ({ __entity_type: 'notification' as const, id, read_at: null })),
     ...EMPTY_NOTIFICATION_HYDRATION,

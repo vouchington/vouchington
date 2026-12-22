@@ -1,19 +1,42 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getMyUnreadNotificationsSummaryClient,
+  markMyNotificationRead,
   markMyNotificationReadKeepalive,
 } from '../my-notifications'
 
-describe('markMyNotificationReadKeepalive', () => {
+describe('notification read receipts', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('sends a keepalive read receipt that can finish after navigation', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }))
+  it('returns the server count and observation when marking one notification read', async () => {
+    const receipt = { unread_count: 3, unread_count_capped: false, unread_count_observed_at_us: 42 }
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(receipt))
     vi.stubGlobal('fetch', fetchMock)
 
-    await expect(markMyNotificationReadKeepalive('n1')).resolves.toBeUndefined()
+    await expect(markMyNotificationRead('n1')).resolves.toEqual(receipt)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/my/notifications/n1',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ is_read: true }) }),
+    )
+  })
+
+  it('sends a keepalive read receipt that can finish after navigation', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        unread_count: 0,
+        unread_count_capped: false,
+        unread_count_observed_at_us: 2,
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(markMyNotificationReadKeepalive('n1')).resolves.toEqual({
+      unread_count: 0,
+      unread_count_capped: false,
+      unread_count_observed_at_us: 2,
+    })
 
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/my/notifications/n1', {
       method: 'PATCH',
@@ -43,7 +66,13 @@ describe('getMyUnreadNotificationsSummaryClient', () => {
   })
 
   it('keeps the poll cancellation signal through the authenticated GET', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ unread_count: 17 }))
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        unread_count: 17,
+        unread_count_observed_at_us: 1,
+        unread_count_capped: false,
+      }),
+    )
     vi.stubGlobal('fetch', fetchMock)
     const controller = new AbortController()
     const summary = await getMyUnreadNotificationsSummaryClient(controller.signal)
@@ -60,7 +89,13 @@ describe('getMyUnreadNotificationsSummaryClient', () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout')
     vi.stubGlobal(
       'fetch',
-      vi.fn<typeof fetch>().mockResolvedValue(Response.json({ unread_count: 0 })),
+      vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json({
+          unread_count: 0,
+          unread_count_capped: false,
+          unread_count_observed_at_us: 2,
+        }),
+      ),
     )
     await getMyUnreadNotificationsSummaryClient()
     expect(timeout).toHaveBeenCalledWith(10000)

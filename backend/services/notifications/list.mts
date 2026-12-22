@@ -1,4 +1,4 @@
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import type {
   NotificationsResponseBody,
   NotificationsUnreadSummaryResponseBody,
@@ -101,75 +101,78 @@ export async function getUnreadNotificationsSummary(
 ): Promise<NotificationsUnreadSummaryResponseBody> {
   const safeLimit = Math.min(Math.max(limit, 1), UNREAD_SUMMARY_MAX_PAGE_SIZE)
   const cap = getNotificationsWorkLimit('unread_count_cap')
-  // The count is an uncorrelated subquery, so it runs once and shares the page's snapshot. It reads
-  // at most cap + 1 unread rows: one past the cap proves the count is capped, and the read stays
-  // bounded however large the backlog grows. With no unread rows the page is empty and the count 0.
-  const { rows } = await read(
+  // Use the same primary as push delivery. A lagging replica could give stale data
+  // a newer timestamp. The aggregate supplies an observation even for an empty page.
+  const { rows } = await write(
     sql`/* getUnreadNotificationsSummary */
-    SELECT
-      (
-        SELECT COUNT(*)
-        FROM (
-          SELECT 1
-          FROM notifications
-          WHERE user_id = ${userId}
-            AND deleted_at IS NULL
-            AND read_at IS NULL
-          LIMIT ${cap + 1}
-        ) AS bounded_unread
-      )::int AS unread_count,
-      id,
-      user_id,
-      entity_type,
-      kind,
-      params,
-      post_id,
-      rss_feed_item_id,
-      actor_user_id,
-      sent_by_id,
-      moderation_report_id,
-      review_dispute_id,
-      user_warning_id,
-      moderation_appeal_id,
-      conversation_id,
-      community_id,
-      community_application_id,
-      household_id,
-      copyright_notice_id,
-      copyright_notice_delivery_work_item_id,
-      top_post_id,
-      event_key,
-      target_path,
-      fn_notification_target_entity(entity_type, community_id, household_id) AS target_entity,
-      target_intent,
-      read_at,
-      pushed_at,
-      deleted_at,
-      created_at,
-      updated_at
-    FROM notifications
-    WHERE user_id = ${userId}
-      AND deleted_at IS NULL
-      AND read_at IS NULL
-    ORDER BY id DESC
-    LIMIT ${safeLimit}
+    SELECT counts.*, preview.*
+    FROM (
+      SELECT COUNT(*)::int AS unread_count,
+        (EXTRACT(EPOCH FROM statement_timestamp()) * 1000000)::float8 AS unread_count_observed_at_us
+      FROM (
+        SELECT 1 FROM notifications
+        WHERE user_id = ${userId} AND deleted_at IS NULL AND read_at IS NULL
+        LIMIT ${cap + 1}
+      ) AS bounded_unread
+    ) counts
+    LEFT JOIN (
+      SELECT
+        id,
+        user_id,
+        entity_type,
+        kind,
+        params,
+        post_id,
+        rss_feed_item_id,
+        actor_user_id,
+        sent_by_id,
+        moderation_report_id,
+        review_dispute_id,
+        user_warning_id,
+        moderation_appeal_id,
+        conversation_id,
+        community_id,
+        community_application_id,
+        household_id,
+        copyright_notice_id,
+        copyright_notice_delivery_work_item_id,
+        top_post_id,
+        event_key,
+        target_path,
+        fn_notification_target_entity(entity_type, community_id, household_id) AS target_entity,
+        target_intent,
+        read_at,
+        pushed_at,
+        deleted_at,
+        created_at,
+        updated_at
+      FROM notifications
+      WHERE user_id = ${userId}
+        AND deleted_at IS NULL
+        AND read_at IS NULL
+      ORDER BY id DESC
+      LIMIT ${safeLimit}
+    ) preview ON true
+    ORDER BY preview.id DESC
   `,
     options,
   )
 
+  const preview = rows.filter(row => row.id !== null)
   const notifications = Object.fromEntries(
-    rows.map(row => {
+    preview.map(row => {
       const notification = mapNotificationRow(row as Record<string, unknown>)
       return [notification.id, notification]
     }),
   )
-  const rawCount = (rows[0]?.unread_count as number | undefined) ?? 0
+  const rawCount = rows[0]!.unread_count as number
 
   return {
     poll_interval_seconds: getNotificationsWorkLimit('unread_poll_interval_seconds'),
+    unread_count_observed_at_us: rows[0]!.unread_count_observed_at_us as number,
     unread_count: Math.min(rawCount, cap),
     unread_count_capped: rawCount > cap,
-    results: rows.map(row => ({
+    results: preview.map(row => ({
       __entity_type: 'notification',
       id: row.id as string,
       read_at: (row.read_at as Date | null) ?? null,

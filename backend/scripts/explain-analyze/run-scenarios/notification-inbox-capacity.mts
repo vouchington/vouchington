@@ -90,6 +90,9 @@ export async function runMarkNotificationInboxCapacityScenario(): Promise<void> 
             try {
               const first = await markAllNotificationsRead(userId)
               assert.deepEqual(first, {
+                unread_count: 1,
+                unread_count_capped: false,
+                unread_count_observed_at_us: first.unread_count_observed_at_us,
                 marked_read: pageSize,
                 has_more: true,
                 through_id: throughId,
@@ -112,7 +115,11 @@ export async function runMarkNotificationInboxCapacityScenario(): Promise<void> 
               lateId = await insertLateNotification(userId, latePostId)
               assert(lateId > throughId)
               const last = await markAllNotificationsRead(userId, throughId)
+              assert(last.unread_count_observed_at_us > first.unread_count_observed_at_us)
               assert.deepEqual(last, {
+                unread_count: 1,
+                unread_count_capped: false,
+                unread_count_observed_at_us: last.unread_count_observed_at_us,
                 marked_read: 1,
                 has_more: false,
                 through_id: throughId,

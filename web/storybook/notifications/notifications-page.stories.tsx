@@ -17,6 +17,7 @@ export const Inbox: Story = {
   render: () => (
     <StoryFrame width='max-w-xl'>
       <NotificationsPage
+        userId='user-1'
         initialNotifications={notificationsFixture}
         initialSubscriptions={{ results: [], page_info: noMorePages }}
       />
@@ -33,6 +34,7 @@ export const EmptyInbox: Story = {
   render: () => (
     <StoryFrame width='max-w-xl'>
       <NotificationsPage
+        userId='user-1'
         initialNotifications={{ ...notificationsFixture, results: [], notifications: {} }}
         initialSubscriptions={[]}
       />

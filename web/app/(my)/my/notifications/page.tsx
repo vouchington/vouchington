@@ -15,6 +15,7 @@ export default async function MyNotificationsPage() {
     getMyWebPushSubscriptions(),
     getCurrentUser(),
   ])
+  if (!currentUser) return null
   const breadcrumbs = buildBreadcrumbsForPath('/my/notifications', {
     isAuthenticated: !!currentUser,
     tail: [{ name: 'Notifications', path: '/my/notifications' }],
@@ -24,6 +25,7 @@ export default async function MyNotificationsPage() {
     <>
       <Breadcrumbs items={breadcrumbs} />
       <NotificationsPage
+        userId={currentUser.id}
         initialNotifications={notifications}
         initialSubscriptions={subscriptions}
       />
