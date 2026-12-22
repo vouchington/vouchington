@@ -4,15 +4,18 @@ import { render, screen } from '@testing-library/react'
 import CommunityPage, { generateMetadata } from './page'
 import { ApiError } from '@vouchington/api-client'
 
-const { mockGetCommunity, mockGetCommunityPosts, mockCommunityFeed } = vi.hoisted(() => ({
-  mockGetCommunity: vi.fn<VitestLooseMock>(),
-  mockGetCommunityPosts: vi.fn<VitestLooseMock>(),
-  mockCommunityFeed: vi.fn<VitestLooseMock>(
-    ({ nextPageParams }: { nextPageParams: Record<string, string | number> }) => (
-      <div>{JSON.stringify(nextPageParams)}</div>
+const { mockGetCommunity, mockGetCommunityPosts, mockCommunityFeed, mockViewer, mockContribution } =
+  vi.hoisted(() => ({
+    mockViewer: vi.fn<VitestLooseMock>(),
+    mockContribution: vi.fn<VitestLooseMock>(),
+    mockGetCommunity: vi.fn<VitestLooseMock>(),
+    mockGetCommunityPosts: vi.fn<VitestLooseMock>(),
+    mockCommunityFeed: vi.fn<VitestLooseMock>(
+      ({ nextPageParams }: { nextPageParams: Record<string, string | number> }) => (
+        <div>{JSON.stringify(nextPageParams)}</div>
+      ),
     ),
-  ),
-}))
+  }))
 
 vi.mock(
   import('next/navigation'),
@@ -25,9 +28,12 @@ vi.mock(
 )
 
 vi.mock(import('@/lib/api/server'), () => ({
+  getMyContributionStatus: mockContribution,
   getCommunity: mockGetCommunity,
   getCommunityPosts: mockGetCommunityPosts,
 }))
+
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockViewer }))
 
 vi.mock(import('@/components/communities/community-feed'), () => ({
   CommunityFeed: mockCommunityFeed,
@@ -62,6 +68,8 @@ const postsData = { results: [], page_info: { has_next_page: false }, posts: {},
 
 describe('CommunityPage', () => {
   beforeEach(() => {
+    mockViewer.mockReset().mockResolvedValue(null)
+    mockContribution.mockReset().mockResolvedValue(null)
     mockGetCommunity.mockReset()
     mockGetCommunityPosts.mockReset()
     mockGetCommunity.mockResolvedValue(communityData)
@@ -135,21 +143,66 @@ describe('CommunityPage', () => {
     })
   })
 
+  it('awaits posts for signed-out viewers without requesting contribution status', async () => {
+    const started = Promise.withResolvers<void>()
+    const posts = Promise.withResolvers<typeof postsData>()
+    mockGetCommunityPosts.mockImplementationOnce(() => {
+      started.resolve()
+      return posts.promise
+    })
+    const page = CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
+    await started.promise
+    const failure = new ApiError('upstream failed', 500)
+    posts.reject(failure)
+    await expect(page).rejects.toBe(failure)
+    expect(mockContribution).not.toHaveBeenCalled()
+  })
+
+  it('starts posts and contribution status together for an active private member', async () => {
+    mockViewer.mockResolvedValue({ id: 'member', roles: [] })
+    mockGetCommunity.mockResolvedValue({
+      ...communityData,
+      community: { ...communityData.community, visibility: 'private' },
+    })
+    const started = Promise.withResolvers<void>()
+    const posts = Promise.withResolvers<typeof postsData>()
+    mockGetCommunityPosts.mockImplementationOnce(() => {
+      started.resolve()
+      return posts.promise
+    })
+    const page = CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
+    await started.promise
+    expect(mockContribution).toHaveBeenCalledWith({ action: 'discussion' })
+    posts.resolve(postsData)
+    await page
+  })
+
   it('shows pending message and skips posts fetch when application is pending', async () => {
-    mockGetCommunity.mockResolvedValue({ ...communityData, has_pending_application: true })
+    mockViewer.mockResolvedValue({ id: 'applicant', roles: [] })
+    mockGetCommunity.mockResolvedValue({
+      ...communityData,
+      community: { ...communityData.community, visibility: 'restricted' },
+      membership: null,
+      has_pending_application: true,
+    })
 
     const result = await CommunityPage({ params: Promise.resolve({ slug: 'Rewards' }) })
 
-    expect(result).toBeTruthy()
+    render(result)
+    expect(screen.getByText(/Your application is pending review/)).toBeInTheDocument()
+    expect(mockContribution).not.toHaveBeenCalled()
     expect(mockGetCommunityPosts).not.toHaveBeenCalled()
   })
 
-  it('calls notFound when the community is missing', async () => {
+  it('returns 404 without starting reads for a hidden private community', async () => {
+    mockViewer.mockResolvedValue({ id: 'outsider', roles: [] })
     mockGetCommunity.mockResolvedValue(null)
 
     await expect(CommunityPage({ params: Promise.resolve({ slug: 'Rewards' }) })).rejects.toThrow(
       'notFound',
     )
+    expect(mockGetCommunityPosts).not.toHaveBeenCalled()
+    expect(mockContribution).not.toHaveBeenCalled()
   })
 
   it('renders recoverable hashtag search errors inline', async () => {
