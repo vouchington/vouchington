@@ -119,7 +119,7 @@ export function DynamicConfigFieldRow({
             role='alert'
             className='mt-2 break-words text-sm'
           >
-            {t('admin.dynamicConfig.conflict', { value: JSON.stringify(current) })}
+            {t('extracted.dynamicConfig.fieldRow.conflict', { value: JSON.stringify(current) })}
           </p>
         )}
       </td>
