@@ -13,8 +13,8 @@ interface NotificationsHeaderProps {
 export function NotificationsHeader({ canMarkAllRead, onMarkAllRead }: NotificationsHeaderProps) {
   const t = useTranslations()
   return (
-    <div className='flex items-start justify-between gap-4 pr-12'>
-      <div>
+    <div className='flex flex-wrap items-start justify-between gap-4 pr-12'>
+      <div className='min-w-0 flex-1 basis-48'>
         <h1
           className='text-2xl font-bold'
           data-pw='notifications-page-heading'
