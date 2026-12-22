@@ -53,9 +53,9 @@ describe('community application answer routes', () => {
       .send({
         questions: [
           {
-            question: 'Choose any',
+            question: 'Choose any ',
             field_type: 'multi_select',
-            options: ['Alpha', 'Beta'],
+            options: ['Alpha ', 'Beta'],
             is_required: false,
           },
         ],

@@ -35,7 +35,7 @@ describe('TOTP API Routes', () => {
       const reAuthToken = await createTestAccountChangeProof(user.id, req)
       const res = await req
         .post('/api/v1/auth/totp')
-        .send({ name: 'My App', re_auth_token: reAuthToken })
+        .send({ name: 'My App ', re_auth_token: reAuthToken })
         .expect(200)
 
       expect(res.body.secret).toBeTruthy()

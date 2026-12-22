@@ -69,9 +69,8 @@ export async function validatePostImageInputs(
       422,
       'order_index must be a non-negative integer',
     )
-    const caption = img.caption ?? ''
+    const caption = img.caption?.trim() ?? ''
     assert(caption.length <= 1000, 422, 'Caption must be 1000 characters or less')
-    assert(caption === caption.trim(), 422, 'Caption must not have leading or trailing whitespace')
   }
 
   if (imageIds.length > 0) {

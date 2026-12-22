@@ -325,8 +325,8 @@
       },
       "create_community": {
         "measured": {
-          "list": 2031,
-          "core": 1425
+          "list": 2009,
+          "core": 1403
         },
         "max": {
           "list": 3000,

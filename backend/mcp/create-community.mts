@@ -40,7 +40,7 @@ const tool: Tool<Args, Result> = {
     name: 'create_community',
     type: 'function',
     description:
-      'Create a community owned by the current user. name cannot have leading or trailing whitespace; a username is required. slug defaults from name and must be unique. visibility and member_roster_visibility default to public. Invitations, post approval and review/experience posting default off. Creation shares the web quota (CONTRIBUTION_QUOTA_EXCEEDED).',
+      'Create a community owned by the current user. A username is required. The server trims the name. slug defaults from name and must be unique. visibility and member_roster_visibility default to public. Invitations, post approval and review/experience posting default off. Creation shares the web quota (CONTRIBUTION_QUOTA_EXCEEDED).',
     parameters: {
       type: 'object',
       properties: {

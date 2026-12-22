@@ -46,7 +46,7 @@ function applicationQuestionsStatement(communityId: string) {
 export async function setApplicationQuestions(
   currentUserId: string,
   communityId: string,
-  questions: ApplicationQuestionInput[],
+  inputs: ApplicationQuestionInput[],
   options: QueryOptions = {},
 ): Promise<CommunityApplicationQuestion[]> {
   const loaded = await getCommunityWithViewer(communityId, currentUserId, options)
@@ -54,6 +54,13 @@ export async function setApplicationQuestions(
   const { community, membership } = loaded
   assert(!community.archived_at, 403, 'Community is archived')
   assert(membership?.role === 'owner', 403, 'Only owners can set application questions')
+  const questions = inputs.map(input => ({
+    ...input,
+    question: input.question?.trim() ?? '',
+    options: Array.isArray(input.options)
+      ? input.options.map(label => (typeof label === 'string' ? label.trim() : label))
+      : input.options,
+  }))
   assertApplicationQuestionInputs(questions)
 
   if (questions.length === 0) {

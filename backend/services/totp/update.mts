@@ -5,9 +5,10 @@ import assert from 'http-assert'
 export async function renameTotpAuthenticator(
   userId: string,
   authenticatorId: string,
-  name: string,
+  rawName: string,
 ): Promise<void> {
-  assert(name.length >= 1 && name.length <= 100 && name.trim() === name, 422, 'Invalid name')
+  const name = rawName.trim()
+  assert(name.length >= 1 && name.length <= 100, 422, 'Invalid name')
 
   await using query = await beginTransaction()
   // lock-reason: prevents: changing an owned authenticator during credential erasure; writer: account deletion.

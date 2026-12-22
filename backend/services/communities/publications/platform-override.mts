@@ -21,12 +21,14 @@ export async function overridePublication(
   currentUser: PrivateUser,
   communityId: string,
   postId: string,
-  override: PlatformPublicationOverride,
+  input: PlatformPublicationOverride,
 ): Promise<void> {
   const access = await assertPublicationModeratorAccess(currentUser, communityId)
   assert(access.isPlatformModerator, 403, 'Forbidden')
+  const override = { ...input, privateNote: input.privateNote?.trim() || undefined }
   assertReasonCode(override.reasonCode)
-  if (override.privateNote) assertReasonText(override.privateNote, 4000, 'Private note')
+  if (override.privateNote)
+    assert(override.privateNote.length <= 4000, 422, 'Private note must be at most 4000 characters')
   assert(await getPublicationReview(communityId, postId), 404, 'Community post review not found')
 
   await using query = await beginTransaction()
@@ -99,9 +101,4 @@ function createPlatformOverrideUpdate(
 
 function assertReasonCode(reasonCode: string): void {
   assert(/^[a-z][a-z0-9_]{0,99}$/.test(reasonCode), 422, 'Reason code must be a stable identifier')
-}
-
-function assertReasonText(value: string, maxLength: number, name: string): void {
-  assert(value.trim() === value, 422, `${name} must not have leading or trailing whitespace`)
-  assert(value.length <= maxLength, 422, `${name} must be at most ${maxLength} characters`)
 }

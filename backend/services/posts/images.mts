@@ -91,7 +91,7 @@ export async function setPostImages(
         FROM UNNEST(
           ${images.map(img => img.image_id)}::uuid[],
           ${images.map(img => img.order_index)}::int[],
-          ${images.map(img => img.caption ?? '')}::text[]
+          ${images.map(img => img.caption?.trim() ?? '')}::text[]
         ) AS t(image_id, order_index, caption)
       `)
       }

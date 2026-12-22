@@ -90,12 +90,9 @@ describe('create', () => {
       ).rejects.toMatchObject({ status: 409 })
     })
 
-    it('rejects name with leading whitespace', async () => {
-      await expect(
-        createCommunity(user.id, WEB_PROVENANCE, { name: ' Bad Name Again' }),
-      ).rejects.toMatchObject({
-        status: 422,
-      })
+    it('trims the community name', async () => {
+      const community = await createCommunity(user.id, WEB_PROVENANCE, { name: ' Trim This Name ' })
+      expect(community.name).toBe('Trim This Name')
     })
 
     it('rejects empty name', async () => {
