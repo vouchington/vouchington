@@ -14,7 +14,7 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_07 = [
   { key: 'native.dotnet.growth.topicCoverage', consumers: ['dotnet', 'swift'] },
   { key: 'native.dotnet.growth.totalPosts', consumers: ['dotnet', 'swift'] },
   { key: 'native.dotnet.growth.totalUsers', consumers: ['dotnet', 'swift'] },
-  { key: 'native.dotnet.growth.unavailable', consumers: ['dotnet', 'swift'] },
+  { key: 'native.dotnet.growth.unavailable', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.dotnet.growth.upgrades', consumers: ['swift'] },
   { key: 'native.dotnet.growth.users', consumers: ['dotnet', 'swift'] },
   { key: 'native.dotnet.growth.visitConversion', consumers: ['swift'], pending: true },

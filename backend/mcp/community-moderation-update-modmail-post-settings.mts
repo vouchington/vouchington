@@ -44,7 +44,7 @@ export const updateModmailThread: CommunityModerationHandler = async (user, args
   } else if (args.resolved === false) {
     const alreadyOpen = await hasOpenModmailThread(
       thread.community_id!,
-      thread.subject_user_id!,
+      thread.subject_user_id,
       conversationId,
     )
     assert(!alreadyOpen, 409, 'Another open thread already exists for this subject')

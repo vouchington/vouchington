@@ -285,8 +285,16 @@
       "hash": "0fd39306d16ab2c451fcb06b94ce541bae1823792a5699844617ea5c0b7309e7"
     },
     "GET:/api/v1/communities/:communitySlug/modmail": {
-      "fixtureIds": ["web.communities.modmail.default", "web.communities.modmail.page-2"],
-      "hash": "845b3c38aa0e7e9229210bba4e87fc4bb867431c4084100bf4a9cd79ea9f45b3"
+      "fixtureIds": [
+        "web.communities.modmail.default",
+        "web.communities.modmail.names",
+        "web.communities.modmail.page-2"
+      ],
+      "hash": "5b92e843c3c9461a9e14bbfdc063c64bf8d3193cec0e9b66c7def48960d61333"
+    },
+    "GET:/api/v1/communities/:communitySlug/modmail/:threadId": {
+      "fixtureIds": ["web.communities.modmail-thread.default"],
+      "hash": "9963c05c2324f6b0cff74713bfcfa1d55f6fd162065314629cecae2c6cf71009"
     },
     "GET:/api/v1/communities/:communitySlug/modmail/:threadId/messages": {
       "fixtureIds": [
@@ -3642,13 +3650,21 @@
       "fixtureIds": ["web.communities.modmail-messages.page-2"],
       "hash": "17616903a847412cefa7907290456f98a448d9844575612e601db784ccf72ad9"
     },
+    "web.communities.modmail-thread.default": {
+      "fixtureIds": ["web.communities.modmail-thread.default"],
+      "hash": "461df116cf23fcf6aec626b871fb1e693e88b00012cb1f2db510b8b3359f3d5d"
+    },
     "web.communities.modmail.default": {
       "fixtureIds": ["web.communities.modmail.default"],
       "hash": "51a87203de0aa0feaeab6c35a65077800f5bab35479c72ea52d5a77d0f842293"
     },
+    "web.communities.modmail.names": {
+      "fixtureIds": ["web.communities.modmail.names"],
+      "hash": "5ff856fec52327e626dc8aee5cc7719c92e06363be208e4b5a102a3da3b06dd6"
+    },
     "web.communities.modmail.page-2": {
       "fixtureIds": ["web.communities.modmail.page-2"],
-      "hash": "e1eb45b1d7ef406bfcb307170c32ab34747fe90e6b1c25fb369d2f75046d1a7b"
+      "hash": "f84c12a94958574dd82dc9ff25d2aacd7588943dfcf4107e3f6ea0120d62711d"
     },
     "web.communities.news.default": {
       "fixtureIds": ["web.communities.news.default"],

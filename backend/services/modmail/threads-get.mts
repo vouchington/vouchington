@@ -64,7 +64,7 @@ export async function getMyModmailThreads(
 
 export async function hasOpenModmailThread(
   communityId: string,
-  subjectUserId: string,
+  subjectUserId: string | null,
   excludeConversationId?: string,
 ): Promise<boolean> {
   const query = sql`/* hasOpenModmailThread */

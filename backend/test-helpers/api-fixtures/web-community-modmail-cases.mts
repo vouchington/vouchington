@@ -1,5 +1,10 @@
 import { community, pageInfo, timestamp, user } from './web-community-data.mts'
 import type { ApiFixtureCase } from './types.mts'
+import {
+  assignedModmailThread,
+  modmailThread,
+  namedModmailThreads,
+} from './web-community-modmail-data.mts'
 
 export const webCommunityModmailApiFixtureCases: ApiFixtureCase[] = [
   {
@@ -14,6 +19,37 @@ export const webCommunityModmailApiFixtureCases: ApiFixtureCase[] = [
     status: 200,
     body: { results: [], page_info: pageInfo },
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
+    migratedFrom: ['backend/api/v1/communities/modmail.mts'],
+  },
+  {
+    id: 'web.communities.modmail.names',
+    method: 'GET',
+    path: `/api/v1/communities/${community.slug}/modmail`,
+    route: {
+      routeTemplate: '/api/v1/communities/:communitySlug/modmail',
+      pathParams: { communitySlug: community.slug },
+    },
+    auth: 'fixture-user',
+    status: 200,
+    body: {
+      results: namedModmailThreads,
+      page_info: pageInfo,
+    },
+    consumers: ['swift-core', 'dotnet-core'],
+    migratedFrom: ['backend/api/v1/communities/modmail.mts'],
+  },
+  {
+    id: 'web.communities.modmail-thread.default',
+    method: 'GET',
+    path: `/api/v1/communities/${community.slug}/modmail/${assignedModmailThread.id}`,
+    route: {
+      routeTemplate: '/api/v1/communities/:communitySlug/modmail/:threadId',
+      pathParams: { communitySlug: community.slug, threadId: assignedModmailThread.id },
+    },
+    auth: 'fixture-user',
+    status: 200,
+    body: { thread: assignedModmailThread },
+    consumers: ['swift-core', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/communities/modmail.mts'],
   },
   {
@@ -66,22 +102,7 @@ export const webCommunityModmailApiFixtureCases: ApiFixtureCase[] = [
     auth: 'fixture-user',
     status: 200,
     body: {
-      results: [
-        {
-          id: '00000000-0000-7000-8000-000000000502',
-          channel_type: 'modmail',
-          title: '',
-          community_id: community.id,
-          subject_user_id: user.id,
-          assigned_moderator_user_id: null,
-          assigned_at: null,
-          resolved_at: null,
-          resolved_by_id: null,
-          created_by_id: user.id,
-          created_at: timestamp,
-          updated_at: timestamp,
-        },
-      ],
+      results: [{ ...modmailThread, id: '00000000-0000-7000-8000-000000000502' }],
       page_info: {
         ...pageInfo,
         start_cursor:
