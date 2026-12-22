@@ -14,6 +14,7 @@ import { AuthProvider } from '@/lib/auth/auth-provider'
 import { AsideProvider } from '@/lib/aside-provider'
 import { SignedInMessagesSidebarProvider } from '@/lib/messages-sidebar-provider'
 import { NavIntentProvider } from '@/lib/navigation/intents/nav-intent-provider'
+import type { NavIntentOverride } from '@/lib/navigation/intents/nav-intent-context'
 import { PodcastPlayerProvider } from '@/lib/podcast-player/context'
 import { PodcastPlayerSpacer } from '@/lib/podcast-player/spacer'
 import { FeedStyleProvider } from '@/lib/preferences/feed-style-context'
@@ -46,6 +47,7 @@ interface RootAppShellProps {
   isStandaloneLandingPage: boolean
   catalogPathname: string
   mainContent: ReactNode
+  navIntentOverride: NavIntentOverride | null
   runtimePublicConfig: RuntimePublicConfig
   uiLocale: string
   uiMessages: EnCatalog
@@ -59,6 +61,7 @@ export function RootAppShell({
   isStandaloneLandingPage,
   catalogPathname,
   mainContent,
+  navIntentOverride,
   runtimePublicConfig,
   uiLocale,
   uiMessages,
@@ -98,7 +101,7 @@ export function RootAppShell({
                                     </LocalizedRouteBoundary>
                                   </div>
                                 ) : (
-                                  <NavIntentProvider>
+                                  <NavIntentProvider initialOverride={navIntentOverride}>
                                     <AsideProvider>
                                       <SignedInMessagesSidebarProvider>
                                         <SidebarProvider defaultOpen>

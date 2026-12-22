@@ -5,8 +5,15 @@ import { usePathname } from 'next/navigation'
 import { NavIntentContext, type NavIntentOverride } from './nav-intent-context'
 import type { NavIntentId } from './types'
 
-export function NavIntentProvider({ children }: { children: React.ReactNode }) {
-  const [override, setOverride] = useState<NavIntentOverride | null>(null)
+export function NavIntentProvider({
+  children,
+  initialOverride = null,
+}: {
+  children: React.ReactNode
+  /** The server's override for the loaded path; later pages register theirs with SetNavIntent. */
+  initialOverride?: NavIntentOverride | null
+}) {
+  const [override, setOverride] = useState<NavIntentOverride | null>(initialOverride)
   const set = useCallback((pathname: string, intent: NavIntentId) => {
     setOverride(prev =>
       prev && prev.pathname === pathname && prev.intent === intent ? prev : { pathname, intent },

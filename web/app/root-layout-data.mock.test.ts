@@ -10,7 +10,10 @@ const { getCaptchaConfigMock, getContentLimitsMock, captureExceptionMock } = vi.
 vi.mock(import('@/lib/api/server/captcha-config'), () => ({
   getCaptchaConfig: getCaptchaConfigMock,
 }))
-vi.mock(import('next/headers'), () => ({ headers: vi.fn<VitestLooseMock>() }) as never)
+vi.mock(
+  import('next/headers'),
+  () => ({ headers: vi.fn<VitestLooseMock>().mockResolvedValue(new Headers()) }) as never,
+)
 vi.mock(import('@sentry/nextjs'), () => ({ captureException: captureExceptionMock }) as never)
 vi.mock(import('@/lib/api/server/content-limits'), () => ({
   getContentLimits: getContentLimitsMock,

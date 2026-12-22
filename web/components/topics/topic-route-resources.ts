@@ -2,7 +2,7 @@ import { streamsTopicLists } from '@/components/topics/topic-stream'
 import { notFound } from 'next/navigation'
 import { getMembership } from '@/lib/api/server'
 import { getFediverseInstance } from '@/lib/api/server/fediverse'
-import { getRssFeeds } from '@/lib/api/server/rss-feeds'
+import { getDescendantRssFeeds, getOwnRssFeeds } from '@/lib/navigation/source-nav-intent'
 import { canCurrentUserViewCrawlHistory } from '@/lib/permissions/can-view-crawl-history'
 import { getTopicTypeSlug, type Topic, type TopicTypes } from '@/types/topics'
 import type { User } from '@/types/user'
@@ -26,12 +26,9 @@ export async function loadTopicResources(
   currentUser: User | null,
   stream: boolean,
 ) {
-  const feeds = getRssFeeds({
-    searchParams: { topic: topicId, include_descendants: true, enabled: true, limit: 1 },
-  })
+  const feeds = getDescendantRssFeeds(topicId)
   if (stream) observeSectionRequest(feeds, 'topic-feeds')
-  const ownFeed =
-    topicType === 'rss_feed' ? getRssFeeds({ searchParams: { topic: topicId, limit: 1 } }) : null
+  const ownFeed = topicType === 'rss_feed' ? getOwnRssFeeds(topicId) : null
   const membership =
     topicType === 'rss_feed' && currentUser && !currentUser.roles.includes('administrator')
       ? getMembership()
