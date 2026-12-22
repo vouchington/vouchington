@@ -8,7 +8,8 @@ import { CLASSIFIER_TERMINAL_WINDOW_MS } from './health-thresholds.mts'
 /**
  * Runs of one classifier reserved inside the window, by how they ended. `failed` is keyed by the
  * terminal failure kind (`client-unavailable` is the terminal for a disabled provider switch or a
- * missing API key) and omits kinds that did not occur. The window is by reservation time, because the run `id` is the only indexed time.
+ * missing API key) and omits kinds that did not occur. The window is by reservation time, because
+ * the run `id` is the only indexed time.
  */
 export type ClassifierTerminalCounts = {
   completed: number
