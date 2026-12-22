@@ -1,3 +1,5 @@
+import { archiveCommunities } from '../communities/archive.mts'
+import { removeMember } from '../communities/members/remove.mts'
 import {
   classifierClaimConflict,
   overlapClassifierClaimWithUnrelatedMemberInsert,
@@ -21,6 +23,44 @@ async function moderatedCommunity(userId: string) {
 }
 
 describe('community classifier slot races', () => {
+  it.for(['member', 'moderator', 'archive'] as const)(
+    'claims a vacant slot after an unrelated %s change before the insert',
+    async (trigger, { onTestFinished }) => {
+      onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+      const sponsor = await createTestUser()
+      await createTestMembership({ user_id: sponsor.id })
+      const target = await moderatedCommunity(sponsor.id)
+      const owner = await createTestUser()
+      const other = await moderatedCommunity(owner.id)
+      const member = await createTestUser()
+      await insertTestCommunityMember({
+        communityId: other.id,
+        userId: member.id,
+        role: trigger === 'moderator' ? 'moderator' : 'member',
+      })
+      let completed = false
+      const restore = interceptPostgresTransactionQueriesForTest(
+        (statement, values) =>
+          statement.includes('/* claimCommunityClassifierSlot */') && values[0] === target.id,
+        async () => {
+          // Archive registers post-commit actions on its original transaction handle.
+          restore()
+          if (trigger === 'archive') {
+            const [archived] = await archiveCommunities([other.id], owner.id)
+            completed = archived?.id === other.id
+          } else {
+            await removeMember(owner.id, other, member.id)
+            completed = true
+          }
+        },
+      )
+      onTestFinished(restore)
+      const result = await claimCommunityClassifierSlot(sponsor.id, target.id)
+      expect(completed).toBe(true)
+      expect(result).toBe('ok')
+    },
+  )
+
   it('lets unrelated moderators claim different communities concurrently', async ({
     onTestFinished,
   }) => {
