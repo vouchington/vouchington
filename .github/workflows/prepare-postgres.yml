@@ -96,11 +96,8 @@ jobs:
       - name: Check contracts against the migrated PostgreSQL schema
         env:
           ENVIRONMENT: staging
+          WRITE_POSTGRES_CATALOG: ${{ inputs.upload_catalog }}
         run: node ci/check-migrated-postgres-contracts.mts
-        timeout-minutes: 2
-      - name: Generate no-mistakes PostgreSQL catalog
-        if: inputs.upload_catalog
-        run: pnpm run db:no-mistakes-catalog
         timeout-minutes: 2
       - name: Upload no-mistakes PostgreSQL catalog
         if: inputs.upload_catalog

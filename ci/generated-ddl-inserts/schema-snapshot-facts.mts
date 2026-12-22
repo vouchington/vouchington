@@ -1,5 +1,6 @@
 import {
   parsePostgresSql,
+  type PostgresCompleteCatalog,
   type PostgresSqlConflict,
   type PostgresSqlInsert,
   type PostgresSqlTrigger,
@@ -26,15 +27,16 @@ export type SchemaSnapshotFacts = {
 
 /** Facts for one snapshot. Callers pass either a bounded fixture or the migrated schema. */
 export async function createSchemaSnapshotFacts(
-  schema: SchemaSnapshot,
+  schema: SchemaSnapshot | PostgresCompleteCatalog,
 ): Promise<SchemaSnapshotFacts> {
   const replayContext = await createPostgresReplayContextFromSchema(schema)
-  const triggerEntries = Object.keys(schema.tables).flatMap(table =>
+  const tableNames = replayContext.tableNames()
+  const triggerEntries = tableNames.flatMap(table =>
     (replayContext.triggerTextsForTable(table) ?? []).map(sql => ({ table, sql })),
   )
   const parsedTriggerEntries = await parsePostgresSql(triggerEntries.map(({ sql }) => ({ sql })))
   const triggerFactsByTable = new Map<string, (PostgresSqlTrigger | undefined)[]>(
-    Object.keys(schema.tables).map(table => [table, []]),
+    tableNames.map(table => [table, []]),
   )
   for (const [index, { table }] of triggerEntries.entries()) {
     const parsed = parsedTriggerEntries[index]

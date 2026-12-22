@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { PostgresCompleteCatalog } from 'no-mistakes'
 
 import { findFirstUnguardedInsertViolation } from './generated-ddl-inserts/generated-ddl-insert-invariants.mts'
 import { loadGeneratedConfigDrivenSql } from './generated-ddl-inserts/load-generated-config-driven-sql.mts'
@@ -10,8 +10,10 @@ const configDrivenDir = fileURLToPath(
   new URL('../backend/data-stores/psql/config-driven/', import.meta.url),
 )
 
-export async function checkGeneratedDdlInserts(schema: SchemaSnapshot): Promise<string[]> {
-  const schemaFacts = await createSchemaSnapshotFacts(schema)
+export async function checkGeneratedDdlInserts(
+  catalog: PostgresCompleteCatalog,
+): Promise<string[]> {
+  const schemaFacts = await createSchemaSnapshotFacts(catalog)
   const generatedSql = await loadGeneratedConfigDrivenSql(configDrivenDir)
   const violations = await Promise.all(
     generatedSql.map(async ({ file, sql }) => ({
