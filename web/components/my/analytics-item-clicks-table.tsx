@@ -5,6 +5,7 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
 import type { LandingPageItemClickStats, LandingPageItem } from '@/types/landing-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { LANDING_PAGE_ITEM_TYPE_LABELS } from './landing-pages-manager/item-type-labels'
 import { PostContentText, type PostContentTextValue } from '@/components/posts/post-content-text'
 
 interface Props {
@@ -92,9 +93,13 @@ export function AnalyticsItemClicksTable({ itemClicks, items }: Props) {
                     )}
                   </td>
                   <td className='px-4 py-3'>
-                    <span className='rounded-full bg-muted px-2 py-0.5 text-xs font-medium'>
-                      {ic.item_type.replaceAll('_', ' ')}
-                    </span>
+                    {ic.item_type === 'unknown' ? (
+                      '—'
+                    ) : (
+                      <span className='rounded-full bg-muted px-2 py-0.5 text-xs font-medium'>
+                        {t(LANDING_PAGE_ITEM_TYPE_LABELS[ic.item_type])}
+                      </span>
+                    )}
                   </td>
                   <td className='px-4 py-3 text-right font-semibold'>
                     {formatNumber(ic.click_count, uiLocale)}

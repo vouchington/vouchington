@@ -7138,7 +7138,7 @@
 {"id":"copy.shared.hackerNews.storySummary","value":"{points} points · {comments} comments"},
 {"id":"copy.shared.landingPageAnalytics.computing","value":"Computing your analytics. This page updates when they are ready."},
 {"id":"copy.shared.landingPageEditor.deleteCancel","value":"Cancel"},
-{"id":"copy.shared.landingPageEditor.deleteDescription","value":"Its link will stop working and its content will be removed. This cannot be undone."},
+{"id":"copy.shared.landingPageEditor.deleteDescription","value":"Its link will stop working and its items will be removed. This cannot be undone."},
 {"id":"copy.shared.landingPageEditor.deleteTitle","value":"Delete this page?"},
 {"id":"copy.shared.landingPageEditor.emptyGroup","value":"All your reviews and referral links for this topic are already on the page."},
 {"id":"copy.shared.landingPageEditor.noProfileLinks","value":"No profile links available. Add one in Profile settings."},

@@ -47,7 +47,7 @@ export function DraftItemsList({
                   className='text-sm font-medium'
                 />
               ) : (
-                <p className='text-sm font-medium'>{landingPageItemLabel(item)}</p>
+                <p className='text-sm font-medium'>{landingPageItemLabel(item, t)}</p>
               )}
               <p className='text-xs text-muted-foreground'>
                 {t(LANDING_PAGE_ITEM_TYPE_LABELS[item.type])}

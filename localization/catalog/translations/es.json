@@ -7132,7 +7132,7 @@
 {"id":"copy.shared.hackerNews.storySummary","value":"{points} puntos · {comments} comentarios"},
 {"id":"copy.shared.landingPageAnalytics.computing","value":"Calculando tus analíticas. Esta página se actualiza cuando estén listas."},
 {"id":"copy.shared.landingPageEditor.deleteCancel","value":"Cancelar"},
-{"id":"copy.shared.landingPageEditor.deleteDescription","value":"Su enlace dejará de funcionar y se eliminará su contenido. Esta acción no se puede deshacer."},
+{"id":"copy.shared.landingPageEditor.deleteDescription","value":"Su enlace dejará de funcionar y se eliminarán sus elementos. Esta acción no se puede deshacer."},
 {"id":"copy.shared.landingPageEditor.deleteTitle","value":"¿Eliminar esta página?"},
 {"id":"copy.shared.landingPageEditor.emptyGroup","value":"Todas tus reseñas y enlaces de referencia de este tema ya están en la página."},
 {"id":"copy.shared.landingPageEditor.noProfileLinks","value":"No hay enlaces de perfil disponibles. Agrega uno en la configuración del perfil."},
