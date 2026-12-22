@@ -1,14 +1,23 @@
+import {
+  observeLoginClaims,
+  observeLoginAttemptWrites,
+} from '@voucha/test-helpers/transaction-boundary'
 import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { getTestEmailReAuthTokenState } from '@voucha/test-helpers/entities/login-tokens'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
 import { describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
-import { createTestUser, createRandomEmailAddress } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  createRandomEmailAddress,
+  insertTestTotpAuthenticator,
+} from '@voucha/test-helpers'
 import {
   deleteTestUserSession,
   invalidateTestUserSession,
 } from '@voucha/test-helpers/entities/user-sessions'
 import { setPrimaryEmailForUser } from '@voucha/test-helpers/entities/email-addresses'
+import { loginWithEmailAddressToken } from './authentication-flows.mts'
 import { createEmailAddressLoginToken, verifyEmailAddressLoginToken } from './authentication.mts'
 
 async function actorScope(currentUserId: string) {
@@ -26,6 +35,27 @@ async function actorScope(currentUserId: string) {
     session: { sid: actor.sessionToken.payload.sid, did: actor.deviceToken.payload.did },
   }
 }
+
+describe('email login', () => {
+  it.each([true, false])('keeps email login cache calls outside admission (MFA=%s)', async mfa => {
+    const user = await createTestUser()
+    const emailAddress = user.email_address!
+    const { token } = await createEmailAddressLoginToken(emailAddress)
+    if (mfa) await insertTestTotpAuthenticator(user.id, 'email-admission')
+    const writes = observeLoginAttemptWrites()
+    const observations = observeLoginClaims(user.id)
+    const result = await loginWithEmailAddressToken({
+      emailAddress,
+      token,
+      deviceId: v7(),
+      sessionId: v7(),
+      deviceContext: { user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36' },
+    })
+    expect(result.mfaRequired).toBe(mfa)
+    expect(writes).toEqual(mfa ? [false] : [])
+    expect(observations).toEqual([false])
+  })
+})
 
 describe('email reauthentication actor scope', () => {
   it('keeps replacements local to each session and rejects cross-session consumption', async () => {

@@ -157,6 +157,7 @@
 {"file":"backend/services/messaging/create.mts","key":"270f5de295aef7c70241052c178ee4db#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/post-clearance/moderation-ledger-attempts.mts","key":"275b30420d439718c144e4d32eb48c3f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/crawlers/update-crawler.mts","key":"277cb4594dc056c8a7c813259733d7cd#1","reason":"executor SQL alternatives are incomplete","count":1}
+{"file":"backend/services/memberships/refund-reconciliation/administrator-request.mts","key":"27c2188971dccaebcba1f4e00c4de5f6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/territorial-decision.mts","key":"27f2aefa5338999b2ef15fd40809612e#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"280a97709bf8066266c085e2de45071f#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}
 {"file":"backend/services/moderation-appeals/get.mts","key":"283e96ef88b530dafe9efb10e3eb0207#1","reason":"executor SQL could not be resolved","count":1}

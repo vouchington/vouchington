@@ -13,17 +13,17 @@ export type { AdministratorRefundRequestRow } from './administrator-request-matc
 export async function claimAdministratorRefundRequest(
   request: AdministratorRefundRequest,
 ): Promise<{ id: string; completed: boolean }> {
-  await using query = await beginTransaction()
   const existingRequest = await getAdministratorRefundRequestForMembershipKey(
     request.idempotencyKey,
     request.membershipId,
-    query,
+    write,
   )
   if (existingRequest) {
     assertAdministratorRefundRequestMatches(existingRequest, request)
-    await query.commit()
     return { id: existingRequest.id, completed: existingRequest.completed }
   }
+  const chargeId = await resolveStripeRefundChargeId(request.providerPaymentReference)
+  await using query = await beginTransaction()
   await query(sql`/* claimAdministratorRefundRequest:operation */
     INSERT INTO membership_operations (
       membership_source_id, membership_provider_lineage_id, membership_lineage_binding_id,
@@ -33,7 +33,7 @@ export async function claimAdministratorRefundRequest(
     )
     SELECT source.id, lineage.id, binding.id,
       lineage.membership_provider_context_id,
-      'administrator_refund', ${request.idempotencyKey}::text AS idempotency_key, ${request.providerPaymentReference}, ${await resolveStripeRefundChargeId(request.providerPaymentReference)},
+      'administrator_refund', ${request.idempotencyKey}::text AS idempotency_key, ${request.providerPaymentReference}, ${chargeId},
       ${request.amount.amount}, ${request.amount.amount}, ${request.amount.currency},
       ${request.periodStartedAt}, ${request.periodEndsAt}
     FROM memberships membership

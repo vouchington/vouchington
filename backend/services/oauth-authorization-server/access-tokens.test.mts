@@ -1,3 +1,7 @@
+import {
+  withCapturedTestQueries,
+  countCapturedQueriesByAnnotation,
+} from '@voucha/test-helpers/query-capture'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import {
   deleteDynamicConfigFieldsForTest,
@@ -63,9 +67,11 @@ describe('validateOAuthAccessToken last_used_at write throttling', () => {
     expect(afterFirst?.last_used_at).toBeInstanceOf(Date)
     expect(afterFirst?.ctid).not.toBe(initial?.ctid)
 
-    await expect(validateOAuthAccessToken(tokens.access_token, 'user')).resolves.toMatchObject({
-      user_id: user.id,
-    })
+    const { result, queries } = await withCapturedTestQueries(() =>
+      validateOAuthAccessToken(tokens.access_token, 'user'),
+    )
+    expect(result).toMatchObject({ user_id: user.id })
+    expect(countCapturedQueriesByAnnotation(queries, 'validateOAuthAccessToken touch')).toBe(0)
     const afterSecond = await getTestOAuthAccessTokenWriteState(tokens.access_token)
     expect(afterSecond).toEqual(afterFirst)
   })
@@ -131,7 +137,7 @@ describe('validateOAuthAccessToken last_used_at write throttling', () => {
     expect((await getTestOAuthAccessTokenWriteState(tokens.access_token))?.last_used_at).toBeNull()
   })
 
-  it('rolls back a staged touch when the grant is revoked', async () => {
+  it('skips the touch when the grant is revoked', async () => {
     const { tokens, clientId } = await issueTestOAuthTokensForClient(await createTestUserDirect())
     await revokeTestOAuthGrant(clientId)
     await expect(validateOAuthAccessToken(tokens.access_token, 'user')).resolves.toBeNull()
@@ -149,7 +155,7 @@ describe('validateOAuthAccessToken last_used_at write throttling', () => {
     const pausedRevocation = await startPausedTestOAuthAccessTokenRevocation(tokens.access_token)
     try {
       const validation = validateOAuthAccessToken(tokens.access_token, 'user')
-      await pausedRevocation.waitForWriters('/* validateOAuthAccessToken participants */', 1)
+      await pausedRevocation.waitForWriters('/* validateOAuthAccessToken touch */', 1)
       await pausedRevocation.commit()
       await expect(validation).resolves.toBeNull()
       const state = await getTestOAuthAccessTokenWriteState(tokens.access_token)

@@ -1,7 +1,7 @@
 import { getValidSessionKey } from '@data-stores/valkey/session-validity'
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
-import { beginTransaction } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { TimeUnit } from '@valkey/valkey-glide'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
@@ -121,9 +121,8 @@ async function admitLogoutCleanup(
   sessionId: string,
   revocationOptions: SessionRevocationOptions,
 ): Promise<boolean> {
-  await using query = await beginTransaction()
   // No row lock survives admission: the capability, not a database transaction, covers cleanup.
-  const { rows } = await query(sql`/* admitLogoutCleanup */
+  const { rows } = await write(sql`/* admitLogoutCleanup */
     SELECT s.id FROM user_sessions s JOIN users u ON u.id = s.user_id
     WHERE s.id = ${sessionId} AND s.user_id = ${revocationOptions.userId}
       AND s.revoked_at IS NULL AND s.expires_at > CURRENT_TIMESTAMP
@@ -145,7 +144,6 @@ async function admitLogoutCleanup(
   if (!Number.isSafeInteger(Number(result[0]))) {
     throw new Error('logout cleanup admission returned an invalid sequence')
   }
-  await query.commit()
   return true
 }
 

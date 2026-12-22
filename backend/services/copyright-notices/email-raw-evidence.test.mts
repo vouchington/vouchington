@@ -1,9 +1,13 @@
+import { observeTransactionBoundary } from '@voucha/test-helpers/transaction-boundary'
 import { copyrightEmailSesVerdictsWithVirus } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
 import { createHash } from 'node:crypto'
 import { createTestUser } from '@voucha/test-helpers'
 import { putS3Object } from '@voucha/test-helpers/aws-emulator-s3'
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
-import { omitS3ImagesClientResponseFieldsForTest } from '@voucha/test-helpers/s3-images-client-injection'
+import {
+  observeS3ImagesRequest,
+  omitS3ImagesClientResponseFieldsForTest,
+} from '@voucha/test-helpers/s3-images-client-injection'
 import { describe, expect, it } from 'vitest'
 import { COPYRIGHT_EMAIL_QUARANTINED } from '@modules/on-error/error-codes'
 import { createCopyrightEmailIntake } from './email-intakes.mts'
@@ -19,12 +23,15 @@ describe('copyright email raw evidence', () => {
     const user = await createTestUser()
     const moderator = { ...user, roles: ['moderator'] } as typeof user
 
+    const boundary = observeTransactionBoundary()
+    observeS3ImagesRequest('GetObjectCommand', boundary.sample)
     await expect(loadCopyrightEmailRawEvidence(intake.id, user)).resolves.toBeNull()
     await expect(loadCopyrightEmailRawEvidence(intake.id, moderator)).resolves.toEqual({
       bytes,
       mimeType: 'message/rfc822',
       sha256: createHash('sha256').update(bytes).digest('hex'),
     })
+    expect(boundary.observations).toEqual([false])
   })
 
   // No object is stored: reading it would surface NoSuchKey instead of the quarantine refusal.

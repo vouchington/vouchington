@@ -1,7 +1,9 @@
+import { observeTransactionBoundary } from '@voucha/test-helpers/transaction-boundary'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTestStripeRefundRejection } from '@voucha/test-helpers/stripe-refund-rejection'
 import { createTestAdministratorRefundRequest as request } from '@voucha/test-helpers/membership-administrator-refund-request'
+import * as disputes from '@modules/stripe/disputes'
 import * as stripeRefunds from '@modules/stripe/refunds'
 import { membershipAdditionalWorkDefaults } from '../work-limits.mts'
 import {
@@ -13,6 +15,22 @@ import {
 
 describe('administrator refund crash admission', () => {
   afterEach(() => vi.restoreAllMocks())
+  it('resolves the charge outside a transaction and skips Stripe on replay', async () => {
+    const input = { ...(await request()), providerPaymentReference: `pi_${randomUUID()}` }
+    const boundary = observeTransactionBoundary()
+    const lookup = vi
+      .spyOn(disputes, 'getStripePaymentIntentLatestCharge')
+      .mockRejectedValue(new Error('unexpected replay lookup'))
+      .mockImplementationOnce(async () => {
+        boundary.sample()
+        return `ch_${randomUUID()}`
+      })
+    const first = await claimAdministratorRefundRequest(input)
+    expect(boundary.observations).toEqual([false])
+    await expect(claimAdministratorRefundRequest(input)).resolves.toEqual(first)
+    expect(lookup).toHaveBeenCalledExactlyOnceWith(input.providerPaymentReference)
+  })
+
   it('keeps a crashed administrator execution counted when its actual replay receives a pre-execution rejection', async () => {
     const refundRequest = await request()
     let replayLease: Awaited<ReturnType<typeof leaseDueRefundReconciliation>> = null

@@ -44,6 +44,8 @@ export async function mintAuthenticatedDeviceAuthority(options: {
   assertOriginalMfaVerifiedAt(options.binding.mfa_at, options.issuedAt)
   return runWithTransaction(options.query, async query => {
     await lockSessionDeviceAuthority(query, options.uid, options.sid)
+    // Recheck after waiting for the user fence. A logout during that wait must
+    // reject issuance before we persist device authority, including on SID replay.
     const [revoked, cutoff] = await sessionValkeyClient.mget([
       getJwtRevokedKey(options.sid),
       getJwtUserRevokedBeforeKey(options.uid),

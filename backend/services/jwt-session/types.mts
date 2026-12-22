@@ -75,6 +75,7 @@ export type SessionClientBinding = (
 ) & { mfa_at?: number }
 
 export interface SessionMintOptions {
+  revokedBefore?: number | null
   mfaVerifiedAt?: number
   query?: TransactionQuery
   did: string
