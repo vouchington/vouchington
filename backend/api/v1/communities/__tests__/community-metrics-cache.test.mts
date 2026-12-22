@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { fillValkeyCache } from '@voucha/test-helpers/valkey-cache-fill'
+import { caches } from '@services/entity-cache/caches'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import {
   insertTestCommunityListItem,
@@ -62,11 +64,11 @@ async function seedPublishedPost(communityId: string, createdById: string) {
 
 /** Fills the entry, and proves it: the next read issues no statement. */
 async function primeCache(communityId: string) {
+  await fillValkeyCache(caches.community_metrics, communityId, () =>
+    getCommunityMetricsCached(communityId),
+  )
+  expect(await captureScopedTestQueries(() => getCommunityMetricsCached(communityId))).toEqual([])
   const metrics = await getCommunityMetricsCached(communityId)
-  // A fill writes to Valkey without being awaited, so wait for the first hit.
-  await vi.waitFor(async () => {
-    expect(await captureScopedTestQueries(() => getCommunityMetricsCached(communityId))).toEqual([])
-  })
   return metrics!
 }
 

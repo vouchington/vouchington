@@ -3,10 +3,15 @@ import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
   insertTestCommunity,
+  insertTestCommunityPostReview,
   insertTestPost,
   insertTestRssFeedDirect,
   safeUsername,
+  softDeleteUser,
 } from '@voucha/test-helpers'
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import { fillValkeyCache } from '@voucha/test-helpers/valkey-cache-fill'
+import { getCommunityMetricsCached } from '@services/communities/metrics-cached'
 import { backgroundQueue as postPublicationQueue } from '@voucha/test-helpers/shared-background-queue'
 import { SITEMAPS_POST_DAY_JOB } from '@queues/background/enqueues/sitemaps-jobs'
 import { caches } from '@services/entity-cache/caches'
@@ -152,5 +157,39 @@ describe('direct post publication effects', () => {
       }),
     ).resolves.toEqual({ affectedPosts: 0 })
     expect(await caches.rss_feed_items.get(item.id)).toBeNull()
+  })
+
+  it('evicts a community the capture could not name, from the live post', async () => {
+    const author = await createTestUser()
+    const community = await insertTestCommunity({ createdById: author.id })
+    const postId = await insertTestPost({
+      title: `Effects metrics ${randomUUID()}`,
+      slug: `effects-metrics-${randomUUID()}`,
+      markdown: 'Counted until its author is gone.',
+      createdById: author.id,
+      communityId: community.id,
+    })
+    await insertTestCommunityPostReview({ communityId: community.id, postId })
+    const postCount = async () => (await getCommunityMetricsCached(community.id))!.post_count
+    await fillValkeyCache(caches.community_metrics, community.id, postCount)
+    expect(await postCount()).toBe(1)
+    await softDeleteUser(author.id)
+    expect(await captureScopedTestQueries(postCount)).toEqual([])
+
+    const keys = [{ kind: 'impact_post' as const, uuidValue: postId }]
+    await processApplyPostPublicationEffects({
+      changeId: randomUUID(),
+      postId,
+      scope: { type: 'post', id: postId },
+      reason: 'post_author_changed',
+      keys,
+      keyHash: hashCapturedPublicationKeys(keys),
+      chunkIndex: 0,
+      scopeStart: true,
+      scopeTopicKeysCaptured: false,
+      keyOffset: 0,
+    })
+
+    expect(await postCount()).toBe(0)
   })
 })

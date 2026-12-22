@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { fillValkeyCache } from '@voucha/test-helpers/valkey-cache-fill'
+import { caches } from '@services/entity-cache/caches'
 import { getCommunityMetricsCached } from '@services/communities/metrics-cached'
 import { deleteUserSubjectRelationRows } from '@services/users/delete-phase-transaction'
 import {
@@ -14,11 +16,10 @@ import { cleanupUserCommunityMemberships } from './cleanup-user-cascade-rows.mts
 
 /** Fills the entry, and proves it: the next read issues no statement. */
 async function primeCache(communityId: string) {
-  await getCommunityMetricsCached(communityId)
-  // A fill writes to Valkey without being awaited, so wait for the first hit.
-  await vi.waitFor(async () => {
-    expect(await captureScopedTestQueries(() => getCommunityMetricsCached(communityId))).toEqual([])
-  })
+  await fillValkeyCache(caches.community_metrics, communityId, () =>
+    getCommunityMetricsCached(communityId),
+  )
+  expect(await captureScopedTestQueries(() => getCommunityMetricsCached(communityId))).toEqual([])
 }
 
 const read = async (communityId: string) => {
