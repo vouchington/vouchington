@@ -1,8 +1,9 @@
 'use client'
 
+import { apiErrorText } from '@/lib/api/display-message'
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ApiError, getApiErrorMessage, getPaginatedQueryKey } from '@vouchington/api-client'
+import { ApiError, getPaginatedQueryKey } from '@vouchington/api-client'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { useQueryScopedRemovals } from '@vouchington/api-client/paginated-list'
 import { mergePageResultsById } from '@ts-shared/utils/collections'
@@ -114,10 +115,7 @@ export function useIntegrityPenalties<P extends IntegrityPenaltyRecord>(
       }
       setActionErrors(previous => ({
         ...previous,
-        [id]: getApiErrorMessage(
-          err,
-          t('extracted.flags.integrityPenalties.reloadFailed_a52df981'),
-        ),
+        [id]: apiErrorText(err, t('extracted.flags.integrityPenalties.reloadFailed_a52df981')),
       }))
       return false
     }
@@ -150,10 +148,7 @@ export function useIntegrityPenalties<P extends IntegrityPenaltyRecord>(
       } else {
         setActionErrors(previous => ({
           ...previous,
-          [id]: getApiErrorMessage(
-            err,
-            t('extracted.flags.integrityPenalties.revokeFailed_c719e9c2'),
-          ),
+          [id]: apiErrorText(err, t('extracted.flags.integrityPenalties.revokeFailed_c719e9c2')),
         }))
         setActionLoading(previous => ({ ...previous, [id]: false }))
         releaseLock(id)

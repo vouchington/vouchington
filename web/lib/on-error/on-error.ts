@@ -1,12 +1,8 @@
+import { apiErrorText } from '@/lib/api/display-message'
 import { captureException } from '@sentry/nextjs'
 import { captureError } from '@vouchington/sentry/browser'
 import { toast } from 'sonner'
-import {
-  ApiError,
-  getApiErrorMessage,
-  isExpectedApiError,
-  isRateLimitError,
-} from '@vouchington/api-client'
+import { ApiError, isExpectedApiError, isRateLimitError } from '@vouchington/api-client'
 import { getCodedRateLimitMessage, getRateLimitMessage } from '@/lib/api/rate-limit-error'
 
 interface OnErrorOptions {
@@ -27,10 +23,8 @@ export default function onError(err: unknown, options: OnErrorOptions): string {
     message = codedMessage
   } else if (isRateLimitError(err)) {
     message = getCodedRateLimitMessage(err) ?? getRateLimitMessage(err)
-  } else if (err instanceof ApiError) {
-    message = getApiErrorMessage(err, fallback)
   } else {
-    message = fallback
+    message = apiErrorText(err, fallback)
   }
   toast.error(message)
   if (!skipSentry) {

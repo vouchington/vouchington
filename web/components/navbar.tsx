@@ -1,5 +1,6 @@
 'use client'
 
+import { apiErrorText } from '@/lib/api/display-message'
 import { useState, type ComponentProps } from 'react'
 import dynamic from 'next/dynamic'
 import { DialogLoadError } from '@/components/shared/dialog-load-error'
@@ -15,7 +16,6 @@ import { SidebarTrigger } from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
 import { logout } from '@/lib/auth/logout'
 import { useAuth } from '@/lib/auth/context'
-import { getApiErrorMessage } from '@vouchington/api-client'
 import { VouchaLogo } from '@/components/brand/voucha-logo'
 import { ContentContainer } from '@/components/layout/content-container'
 import { NavbarSearchButton, NavbarWriteButton } from './navbar/topbar-actions'
@@ -70,7 +70,7 @@ export function Navbar({
     try {
       await logout()
     } catch (err) {
-      toast.error(getApiErrorMessage(err, t('extracted.components.navbar.failedToLogOut_c746b6a2')))
+      toast.error(apiErrorText(err, t('extracted.components.navbar.failedToLogOut_c746b6a2')))
     }
   }
 
