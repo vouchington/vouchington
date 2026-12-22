@@ -34,19 +34,40 @@ repository=${GITHUB_REPOSITORY//./\\.}
 publisher="https://github\\.com/$repository/\\.github/workflows/publish-$group-images\\.yml"
 identity="^$publisher@(?:refs/heads/main|refs/heads/gh-readonly-queue/main/[^\\s@]+)\$"
 
+# A raw read avoids docker manifest inspect's fallback to list parsing on any error.
+read_manifest() {
+  local image=$1 error
+  if error=$(docker buildx imagetools inspect --raw "$image" 2>&1 >/dev/null); then
+    return 0
+  fi
+  printf 'Could not read %s: %s\n' "$image" "$error" >&2
+  case "${error,,}" in
+    *unauthorized*|*denied*|*forbidden*|*'authentication required'*|*'insufficient_scope'*) return 1 ;;
+    *'manifest unknown'*|*'manifest_unknown'*|*'no such manifest'*|*"$image: not found"*) return 2 ;;
+  esac
+  if [[ $error =~ (^|[[:space:]])(401|403)($|[[:space:]]) ]]; then return 1; fi
+  return 3
+}
+
+# Only an unclassified registry failure warrants a second read.
+resolve_manifest() {
+  read_manifest "$1" || {
+    local status=$?
+    if [ "$status" -ne 3 ]; then return "$status"; fi
+    read_manifest "$1"
+  }
+}
+
 missing=''
 for target in $targets; do
   image="ghcr.io/$GITHUB_REPOSITORY_OWNER/$target:sha-$source_sha"
-  if ! inspect_error=$(docker manifest inspect "$image" 2>&1 >/dev/null); then
-    case "$inspect_error" in
-      *'manifest unknown'* | *'no such manifest'*)
-        missing="$missing $target"
-        continue
-        ;;
-    esac
-    printf '::error::Could not read %s: %s\n' "$image" "$inspect_error" >&2
+  resolve_manifest "$image" || {
+    if [ "$?" -eq 2 ]; then
+      missing="$missing $target"
+      continue
+    fi
     exit 1
-  fi
+  }
   if ! gh attestation verify "oci://$image" --bundle-from-oci --repo "$GITHUB_REPOSITORY" \
     --source-digest "$source_sha" --signer-digest "$source_sha" --deny-self-hosted-runners \
     --cert-identity-regex "$identity" >/dev/null; then
