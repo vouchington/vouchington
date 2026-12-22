@@ -67,11 +67,6 @@
       "max": 31
     },
     {
-      "file": "backend/services/entity-relation-actions/authorization.mts",
-      "symbol": "currentUserCanBookmarkTarget",
-      "max": 38
-    },
-    {
       "file": "backend/services/eval-runner/story-post-judge.mts",
       "symbol": "judgePendingAttempts",
       "max": 32

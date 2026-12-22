@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { createTestUser, insertTestCommunity } from '@voucha/test-helpers'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import type { PrivateUser } from '@services/users/types'
-import { getCommunityByAnyCached, getCommunityByAnyCachedBatch } from './get-cached.mts'
+import { getCommunityByAnyCachedBatch } from './get-cached.mts'
 import { loadCommunityForViewer } from './get.mts'
 import { updateCommunity } from './update.mts'
 import { deleteCommunity } from './delete.mts'
@@ -138,3 +138,8 @@ describe('community entity cache', () => {
     expect(found?.owner?.username ?? null).toBeNull()
   })
 })
+
+async function getCommunityByAnyCached(identifier: string) {
+  const [community] = await getCommunityByAnyCachedBatch([identifier])
+  return community ?? null
+}

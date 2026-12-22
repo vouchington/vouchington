@@ -10,17 +10,9 @@ import type {
 } from '@services/entity-relations/config'
 import { assertNotSuspended } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
-import { visibleBookmarkTargets } from './authorization.mts'
+import { visibleBookmarkTargets, type BookmarkActionInput } from './authorization.mts'
 import type { EntityRelationActionAuthority } from './create.mts'
 import { loadPostTargetGuards } from './post-target-access.mts'
-
-export type BookmarkActionInput = {
-  readonly entityType: string
-  readonly entityId: string
-  readonly predicate: string
-  /** The caller read this live, visible entity by name through its cache; skip the guard's read by id. */
-  readonly resolved?: boolean
-}
 
 /** Resolve and authorize each input independently for callers reporting per-target errors. */
 export async function prepareBookmarkActions(

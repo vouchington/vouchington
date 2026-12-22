@@ -13,7 +13,9 @@ import { rejectPostgresReadForTest } from '@voucha/test-helpers/injected-failure
 import { upsertTestHostnameId } from '@voucha/test-helpers/entities/email-domain-hostname'
 import { makeRelationParticipantPrivateForTest } from '@voucha/test-helpers/relation-read-context'
 import { invalidate } from '../entity-cache/invalidate.mts'
-import { currentUserCanBookmarkTarget } from './authorization.mts'
+import type { PrivateUser } from '@services/users/types'
+import type { EntityRelationEntityType } from '@services/entity-relations/config'
+import { resolveBookmarkTargets } from './authorization.mts'
 import { prepareBookmarkActions, upsertPreparedBookmarkActions } from './bookmark.mts'
 
 describe('bookmark target authorization', () => {
@@ -147,3 +149,13 @@ describe('bookmark target authorization', () => {
     )
   })
 })
+
+async function currentUserCanBookmarkTarget(
+  currentUser: PrivateUser,
+  entityType: EntityRelationEntityType,
+  entityId: string,
+  predicate: string,
+): Promise<boolean> {
+  const target = { type: entityType, entityId, predicate }
+  return !!(await resolveBookmarkTargets(currentUser, [target]).get(target))
+}

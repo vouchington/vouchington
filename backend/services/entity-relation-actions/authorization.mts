@@ -1,7 +1,6 @@
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
-import type { BookmarkActionInput } from './bookmark.mts'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import type { PrivateUser } from '@services/users/types'
 import {
@@ -20,14 +19,12 @@ import type {
   EntityRelationPredicateType,
 } from '@services/entity-relations/config'
 
-export async function currentUserCanBookmarkTarget(
-  currentUser: PrivateUser,
-  entityType: EntityRelationEntityType,
-  entityId: string,
-  predicate: string,
-): Promise<boolean> {
-  const target = { type: entityType, entityId, predicate }
-  return !!(await resolveBookmarkTargets(currentUser, [target]).get(target))
+export type BookmarkActionInput = {
+  readonly entityType: string
+  readonly entityId: string
+  readonly predicate: string
+  /** The caller read this live, visible entity by name through its cache; skip the guard's read by id. */
+  readonly resolved?: boolean
 }
 
 type Target = {
@@ -38,7 +35,7 @@ type Target = {
 }
 
 /** Each reader sees only its own type. A failed read rejects only its group's inputs. */
-function resolveBookmarkTargets<T extends Target>(currentUser: PrivateUser, targets: T[]) {
+export function resolveBookmarkTargets<T extends Target>(currentUser: PrivateUser, targets: T[]) {
   const groups = Map.groupBy(
     targets.filter(item => !item.resolved),
     item => item.type,
