@@ -1,8 +1,9 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import {
   getOAuthTokenPurpose,
   getOAuthTableConfig,
+  providers,
   type OAuthProvider,
 } from './_oauth-config-support.mts'
 
@@ -74,4 +75,21 @@ export async function getTestOAuthAccountRaw(
     )
   }
   return row
+}
+
+export async function getTestOAuthAccountEmailDomainHostnameId(
+  provider: Exclude<OAuthProvider, 'x'>,
+  providerUserId: string,
+  query: QueryExecutor = read,
+): Promise<string | null> {
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  if (entry.name === 'x') throw new Error('Invalid OAuth provider')
+  const result = await query<{ email_domain_hostname_id: string | null }>(
+    `/* getTestOAuthAccountEmailDomainHostnameId */
+       SELECT email_domain_hostname_id FROM ${entry.table}
+       WHERE ${entry.providerUserIdColumn} = $1`,
+    [providerUserId],
+  )
+  return result.rows[0]?.email_domain_hostname_id ?? null
 }

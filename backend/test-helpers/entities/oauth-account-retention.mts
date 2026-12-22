@@ -1,47 +1,47 @@
 import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 import { v7 as uuidv7 } from 'uuid'
-import { getOAuthTableConfig, type OAuthProvider } from './_oauth-config-support.mts'
-import {
-  setOAuthAccountRetentionTimeStatement,
-  getOAuthAccountCreatedAtStatement,
-  getOAuthAccountUnlinkedAtStatement,
-  backdateOAuthAccountUnlinkedAtStatement,
-  oauthAccountExistsByProviderUserIdStatement,
-} from './_oauth-account-retention-statements.mts'
+import { providers, type OAuthProvider } from './_oauth-config-support.mts'
 
 export async function setOAuthAccountRetentionTime(
   provider: OAuthProvider,
   providerUserId: string,
   unlinkedAt: Date,
+  query: QueryExecutor = write,
 ): Promise<string> {
   // Orphan fixtures use an old ID and unlink time so the indexed cleanup window is isolated.
   const accountId = uuidv7({ msecs: unlinkedAt.getTime() })
-  await write(setOAuthAccountRetentionTimeStatement(provider), [
-    accountId,
-    providerUserId,
-    unlinkedAt,
-  ])
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  await query(
+    `/* setOAuthAccountRetentionTime */ UPDATE ${entry.table} SET id = $1, unlinked_at = $3 WHERE ${entry.providerUserIdColumn} = $2`,
+    [accountId, providerUserId, unlinkedAt],
+  )
   return accountId
 }
 
 export async function getOAuthAccountCreatedAt(
   provider: OAuthProvider,
   providerUserId: string,
+  query: QueryExecutor = read,
 ): Promise<Date | null> {
-  getOAuthTableConfig(provider)
-  const { rows } = await read<{ created_at: Date }>(getOAuthAccountCreatedAtStatement(provider), [
-    providerUserId,
-  ])
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  const { rows } = await query<{ created_at: Date }>(
+    `/* getOAuthAccountCreatedAt */ SELECT created_at FROM ${entry.table} WHERE ${entry.providerUserIdColumn} = $1`,
+    [providerUserId],
+  )
   return rows[0]?.created_at ?? null
 }
 
 export async function getOAuthAccountUnlinkedAt(
   provider: OAuthProvider,
   providerUserId: string,
+  query: QueryExecutor = read,
 ): Promise<Date | null> {
-  getOAuthTableConfig(provider)
-  const { rows } = await read<{ unlinked_at: Date | null }>(
-    getOAuthAccountUnlinkedAtStatement(provider),
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  const { rows } = await query<{ unlinked_at: Date | null }>(
+    `/* getOAuthAccountUnlinkedAt */ SELECT unlinked_at FROM ${entry.table} WHERE ${entry.providerUserIdColumn} = $1`,
     [providerUserId],
   )
   return rows[0]?.unlinked_at ?? null
@@ -51,8 +51,14 @@ export async function backdateOAuthAccountUnlinkedAt(
   provider: OAuthProvider,
   providerUserId: string,
   unlinkedAt: Date,
+  query: QueryExecutor = write,
 ): Promise<void> {
-  await write(backdateOAuthAccountUnlinkedAtStatement(provider), [unlinkedAt, providerUserId])
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  await query(
+    `/* backdateOAuthAccountUnlinkedAt */ UPDATE ${entry.table} SET unlinked_at = $1 WHERE ${entry.providerUserIdColumn} = $2`,
+    [unlinkedAt, providerUserId],
+  )
 }
 
 export async function insertTestGithubFriend(
@@ -153,10 +159,13 @@ export async function testGithubFriendCleanupComplete(accountId: string): Promis
 export async function oauthAccountExistsByProviderUserId(
   provider: OAuthProvider,
   providerUserId: string,
+  query: QueryExecutor = read,
 ): Promise<boolean> {
-  getOAuthTableConfig(provider)
-  const { rows } = await read(oauthAccountExistsByProviderUserIdStatement(provider), [
-    providerUserId,
-  ])
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  const { rows } = await query(
+    `/* oauthAccountExistsByProviderUserId */ SELECT ${entry.providerUserIdColumn} FROM ${entry.table} WHERE ${entry.providerUserIdColumn} = $1`,
+    [providerUserId],
+  )
   return rows.length > 0
 }
