@@ -62,6 +62,30 @@ test.describe('Landing page content editing', () => {
     await publicPage.close()
   })
 
+  test('a long unbroken link label wraps on a phone', async ({ page }) => {
+    const { slug } = await createTestLandingPage(TEST_USER_ID, 'Long Label Test Page')
+    const longLabel = 'L'.repeat(100)
+    const fitsScreen = () =>
+      page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await navigateTo(page, `/my/landing-page/${slug}`)
+    await page.getByTestId('landing-page-add-link-label').fill(longLabel)
+    await page.getByTestId('landing-page-add-link-url').fill('https://example.com/long')
+    await page.getByTestId('landing-page-add-item-button').click()
+    await expect(page.getByTestId('draft-items-list-remove')).toBeInViewport({ ratio: 1 })
+    expect(await fitsScreen()).toBe(true)
+
+    await page.getByTestId('landing-page-save-content').click()
+    await expect(page.locator('[data-sonner-toast][data-type="success"]')).toContainText(
+      'Landing page content saved',
+    )
+
+    await navigateTo(page, `/@${TEST_USER_USERNAME}/${slug}`)
+    await expect(page.getByTestId('landing-page-link')).toContainText(longLabel)
+    expect(await fitsScreen()).toBe(true)
+  })
+
   test('add item button is disabled when link label or url is empty', async ({ page }) => {
     const { slug } = await createTestLandingPage(TEST_USER_ID, 'Disabled Test Page')
 
