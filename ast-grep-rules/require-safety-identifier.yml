@@ -1,46 +1,46 @@
 id: require-safety-identifier
 language: Tsx
 severity: error
-message: 'Agentic API calls require safety_identifier in the first argument.'
+message: 'agentic API call is missing safety_identifier in the first argument'
 files:
   - 'backend/agents/**/*.mts'
 ignores:
   - '**/*.test.mts'
   - '**/*.spec.mts'
-# Oxlint handles imported helpers and static receiver paths. A factory result has
-# no static dotted path for receiverPatterns (jongleberry/no-mistakes#8511).
 rule:
   any:
-    - pattern: '$CLIENT.responses.create()'
     - all:
-        - any:
-            - pattern: '$CLIENT.responses.create({ $$$ })'
-            - pattern: '$CLIENT.responses.create({ $$$ }, $$$)'
+        - pattern: 'createOpenAIResponse({ $$$ })'
         - not:
             has:
-              regex: '\bsafety_identifier\b'
-constraints:
-  CLIENT:
-    kind: call_expression
+              regex: "\\bsafety_identifier\\b"
+    - all:
+        - pattern: '$OBJ.responses.create({ $$$ })'
+        - not:
+            has:
+              regex: "\\bsafety_identifier\\b"
+    - all:
+        - pattern: 'createOpenAIResponse({ $$$ }, $$$)'
+        - not:
+            has:
+              regex: "\\bsafety_identifier\\b"
+    - all:
+        - pattern: '$OBJ.responses.create({ $$$ }, $$$)'
+        - not:
+            has:
+              regex: "\\bsafety_identifier\\b"
+    - pattern: 'createOpenAIResponse()'
+    - pattern: '$OBJ.responses.create()'
 examples:
-  - code: |
-      import { getOpenAIClient as getClient } from '@modules/openai-utils/client'
-      await getClient().responses.create({ model })
+  - code: "createOpenAIResponse({ model: 'gpt-4o' })"
     isValid: false
-    file: backend/agents/my-agent/run.mts
-  - code: |
-      import { getOpenAIClient } from '@modules/openai-utils/client'
-      await getOpenAIClient(apiKey).responses.create({ model }, { signal })
+    file: 'backend/agents/my-agent/run.mts'
+  - code: "client.responses.create({ model: 'gpt-4o' })"
     isValid: false
-    file: backend/agents/my-agent/run.mts
-  - code: 'getClient().responses.create()'
-    isValid: false
-    file: backend/agents/my-agent/run.mts
-  - code: |
-      import { getOpenAIClient } from '@modules/openai-utils/client'
-      await getOpenAIClient().responses.create({ model, safety_identifier: userId })
+    file: 'backend/agents/my-agent/run.mts'
+  - code: "createOpenAIResponse({ model: 'gpt-4o', safety_identifier: 'my-agent' })"
     isValid: true
-    file: backend/agents/my-agent/run.mts
-  - code: 'client.responses.create({ model })'
+    file: 'backend/agents/my-agent/run.mts'
+  - code: "client.responses.create({ model: 'gpt-4o', safety_identifier: 'my-agent' })"
     isValid: true
-    file: backend/agents/my-agent/run.mts
+    file: 'backend/agents/my-agent/run.mts'

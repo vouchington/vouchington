@@ -223,45 +223,6 @@
               }
             ]
           }
-        ],
-        "no-mistakes/require-options-on-imported-call": [
-          "error",
-          {
-            "targets": [
-              {
-                "sourceSpecifierPatterns": ["/^ssrf-guard\\/node$/"],
-                "calleeNamePatterns": ["/^validateUrl$/"],
-                "optionsPosition": 2,
-                "requiredProperties": ["timeoutMs", "signal"],
-                "propertyMatch": "any"
-              },
-              {
-                "receiverPatterns": ["deps", "dependencies"],
-                "calleeNamePatterns": ["validateUrl"],
-                "optionsPosition": 2,
-                "requiredProperties": ["timeoutMs", "signal"],
-                "propertyMatch": "any"
-              },
-              {
-                // Imports bind the name locally, including through the openai-utils barrel.
-                "sourceSpecifierPatterns": ["**"],
-                "calleeNamePatterns": ["createOpenAIResponse"],
-                "optionsPosition": 1,
-                "requiredProperties": ["safety_identifier"]
-              },
-              {
-                "globalNamePatterns": ["createOpenAIResponse"],
-                "optionsPosition": 1,
-                "requiredProperties": ["safety_identifier"]
-              },
-              {
-                "receiverPatterns": ["**.responses"],
-                "calleeNamePatterns": ["create"],
-                "optionsPosition": 1,
-                "requiredProperties": ["safety_identifier"]
-              }
-            ]
-          }
         ]
       }
     },

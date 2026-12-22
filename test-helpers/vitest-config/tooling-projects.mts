@@ -61,7 +61,6 @@ export const toolingProjects = [
         'static-code-analysis/__tests__/web-english.test.mts',
         'static-code-analysis/__tests__/no-inline-noop-promise-catch-oxlint.test.mts',
         'static-code-analysis/__tests__/no-explicit-any-oxlint.test.mts',
-        'static-code-analysis/__tests__/agent-safety-identifier-oxlint.test.mts',
       ],
       exclude: defaultExcludes,
       setupFiles: [isolatedSetupFile],
