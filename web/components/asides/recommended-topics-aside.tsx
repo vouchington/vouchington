@@ -8,19 +8,16 @@ export async function RecommendedTopicsAside() {
 
   const data = await getRecommendedTopics({ searchParams: { limit: 20 } })
   const bookmarks = data.bookmarks ?? {}
-  const topics = data.results.reduce<NonNullable<(typeof data.topics)[string]>[]>((acc, r) => {
-    if (acc.length < 5) {
-      const topic = data.topics[r.id]
-      if (
-        topic &&
-        !bookmarks[topic.id]?.['block'] &&
-        !bookmarks[topic.id]?.['follow'] &&
-        !bookmarks[topic.id]?.['dismiss_recommendation']
-      )
-        acc.push(topic)
-    }
-    return acc
-  }, [])
+  const topics = data.results
+    .flatMap(({ id }) => {
+      const topic = data.topics[id]
+      if (!topic) return []
+      const bookmark = bookmarks[topic.id]
+      return bookmark?.['block'] || bookmark?.['follow'] || bookmark?.['dismiss_recommendation']
+        ? []
+        : [topic]
+    })
+    .slice(0, 5)
 
   if (topics.length === 0) return null
 

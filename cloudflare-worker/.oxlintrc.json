@@ -1,0 +1,55 @@
+{
+  "$schema": "https://oxc.rs/schema/oxlintrc.json",
+  "extends": ["../.oxlintrc.json"],
+  // "extends" does not inherit the root "plugins" array — keep this in exact sync with it. See
+  // docs/development/quality/static-code-analysis/README.md nested .oxlintrc.json section for why.
+  "plugins": [
+    "react",
+    "nextjs",
+    "jsx-a11y",
+    "react-perf",
+    "vitest",
+    "jest",
+    "promise",
+    "oxc",
+    "typescript",
+    "unicorn",
+    "import",
+    "node"
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["scripts/wrangler/config.mts"],
+      "rules": {
+        // Carry partial output and stack suppression across workerd stream chunks.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["state"] }]
+      }
+    },
+    {
+      "files": ["*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": ["**/*/*"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
+        "scripts/wrangler/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "{src,types}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/*.{ts,mts,tsx}"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
+      "rules": { "no-mistakes/no-object-assign-error": "error" }
+    }
+  ]
+}

@@ -40,10 +40,11 @@ const entries: Array<[route: string, reason: string]> = [
   ['/source/[id]/crawls/[crawlId]', CRAWL],
   ['/url/[urlValue]/crawls/[crawlId]', CRAWL],
   ['/referral-program/[id]/validations/[validationId]', SLUG_OR_ID_BOTH],
+  ...postTypes.flatMap<[string, string]>(type => [
+    [`/${type}/[id]`, SLUG_OR_ID],
+    [`/${type}/[id]/comment/[commentId]`, COMMENT],
+  ]),
+  ...topicTypes.map<[string, string]>(type => [`/${type}/[id]`, SLUG_OR_ID]),
 ]
-for (const type of postTypes) {
-  entries.push([`/${type}/[id]`, SLUG_OR_ID], [`/${type}/[id]/comment/[commentId]`, COMMENT])
-}
-for (const type of topicTypes) entries.push([`/${type}/[id]`, SLUG_OR_ID])
 
 export const webIdRouteSegmentAllowlist: ReadonlyMap<string, string> = new Map(entries)

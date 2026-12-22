@@ -53,11 +53,10 @@ export function mergeFeatureFlagOverrides(
 ): FeatureFlags {
   if (Object.keys(globalFlags).length === 0) return { ...overrides }
 
-  const flags = { ...globalFlags }
-  for (const [key, value] of Object.entries(overrides)) {
-    if (Object.hasOwn(flags, key) && typeof value === 'boolean') flags[key] = value
-  }
-  return flags
+  const knownOverrides = Object.entries(overrides).filter(
+    ([key, value]) => Object.hasOwn(globalFlags, key) && typeof value === 'boolean',
+  )
+  return { ...globalFlags, ...Object.fromEntries(knownOverrides) }
 }
 
 export function parseFeatureFlagCookie(value: string): FeatureFlags {

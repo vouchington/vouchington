@@ -9,10 +9,8 @@ import {
 
 const root = process.cwd()
 let context: Vitest | undefined
-let failed = false
-let primary: unknown
-const cleanup: unknown[] = []
-const projects: string[] = []
+let failure: AggregateError | undefined
+let projects: string[] = []
 const requiredTests = new Set([
   '.husky/husky-hooks.test.mts',
   '.husky/post-checkout.test.mts',
@@ -30,7 +28,7 @@ try {
     .filter(Boolean)
   assertCanonicalRootVitestConfig(rootConfigs)
   context = await createVitest({ root, watch: false, run: true, reporters: [] })
-  for (const project of context.projects) {
+  projects = context.projects.map(project => {
     const guards = project.viteConfig.plugins.filter(
       plugin => plugin.name === effectiveTimeoutCap({ maxTimeoutMs: 5_000 }).name,
     )
@@ -40,8 +38,8 @@ try {
       assert.equal(value, 5_000, `${project.name}: resolved ${field}=${value}`)
     }
     assert.equal(project.browser, undefined, project.name)
-    projects.push(project.name)
-  }
+    return project.name
+  })
   // A multi-project CI run can pass while silently collecting an important test in no project.
   const globbed = await Promise.all(context.projects.map(project => project.globTestFiles()))
   for (const { testFiles } of globbed) {
@@ -55,26 +53,22 @@ try {
   }
   assert.ok(projects.length > 0)
 } catch (err) {
-  failed = true
-  primary = err
+  failure = new AggregateError([err], 'Root timeout admission failed', { cause: err })
 } finally {
   try {
     await context?.close()
   } catch (err) {
-    cleanup.push(err)
+    const errors = failure ? [failure.cause, err] : [err]
+    failure = new AggregateError(errors, 'Root timeout admission failed', { cause: errors[0] })
   }
 }
-if (failed || cleanup.length) {
-  const errors = [...(failed ? [primary] : []), ...cleanup]
-  throw new AggregateError(errors, 'Root timeout admission failed', { cause: errors[0] })
-}
+if (failure) throw failure
 
 // Config-only probe must never import application globalSetup modules or start tests. The root
 // plugin is inherited by every project (asserted above), so one unfiltered probe proves the cap.
 let selected: Vitest | undefined
 let rejected = false
 let rejection: unknown
-const closeErrors: unknown[] = []
 try {
   selected = await createVitest({
     root,
@@ -86,16 +80,11 @@ try {
 } catch (err) {
   rejected = true
   rejection = err
-} finally {
-  try {
-    await selected?.close()
-  } catch (err) {
-    closeErrors.push(err)
-  }
 }
-if (closeErrors.length) {
-  const errors = [...(rejected ? [rejection] : []), ...closeErrors]
-  throw new AggregateError(errors, 'Root probe close failed', { cause: errors[0] })
+try {
+  await selected?.close()
+} catch (err) {
+  throw new AggregateError([err], 'Root probe close failed', { cause: err })
 }
 assert.equal(rejected, true, 'root cap must reject testTimeout 5001')
 assert.ok(String(rejection).includes('effective testTimeout'), String(rejection))

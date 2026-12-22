@@ -1474,15 +1474,8 @@
         "**/backend/workers/{unfurl-referral-links,urls-domains-blacklist}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/{config,dependency-cruiser-rules,md,rss}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/{service-registrations,types,worker-runtime}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/cloudflare-worker/scripts/wrangler/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/cloudflare-worker/test-helpers/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/cloudflare-worker/{src,types}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/dev/initialize*.test.mts",
-        "**/dev/test-helpers/initialize*.mts",
-        "**/dev/{agent-issue-labels,check-db-backed-test-setup,hooks}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/dev/{initialize-tests,lib,localization}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/integration-tests/test-helpers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/{backend,cloudflare-worker}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/{lambdas,ts-shared}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/test-helpers/fixtures/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
@@ -1529,15 +1522,6 @@
     {
       "files": [
         "**/backend/test-helpers/{retained-binding-cleanup-lifetime,story-projection-lifetime}.test.mts"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/dev/__tests__/{benchmark-topic-metrics,cleanup-*,db-clean*,rebase-onto-main,shell-cli-contract,stop-services-ownership,teardown-db-host}.test.mts",
-        "**/dev/check-db-backed-test-setup/*.test.mts",
-        "**/dev/localization/*.test.mts",
-        "**/dev/{check-fresh-base,deferred-herdr-close,herdr-servers,launch-lock,launch-services,orphan-scan*,planning-impact-dir,refuse-on-main,worktree-resource-*}.test.mts"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

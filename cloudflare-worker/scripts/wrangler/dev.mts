@@ -25,10 +25,13 @@ const runtimePaths = getWranglerRuntimePaths({
 ensureWranglerRuntimeDirs(runtimePaths)
 
 const hasPersistTo = userArgs.some(arg => arg === '--persist-to' || arg.startsWith('--persist-to='))
-const args = ['dev', '--config', 'wrangler.local.jsonc', ...userArgs]
-if (!hasPersistTo) {
-  args.push('--persist-to', runtimePaths.persistTo)
-}
+const args = [
+  'dev',
+  '--config',
+  'wrangler.local.jsonc',
+  ...userArgs,
+  ...(hasPersistTo ? [] : ['--persist-to', runtimePaths.persistTo]),
+]
 
 const child = spawn(join(workerDir, 'node_modules', '.bin', 'wrangler'), args, {
   cwd: workerDir,

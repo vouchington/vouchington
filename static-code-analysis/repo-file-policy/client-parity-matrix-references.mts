@@ -16,10 +16,10 @@ export interface IssueLinkDefinition extends MatrixSourceLocation {
 }
 
 export function parseIssueLinkDefinitions(input: ClientParityMatrixInput): IssueLinkDefinition[] {
-  const definitions: IssueLinkDefinition[] = []
-  matrixContent(input)
+  return matrixContent(input)
     .split('\n')
-    .forEach((line, index) => {
+    .flatMap((line, index) => {
+      const definitions: IssueLinkDefinition[] = []
       const match = ISSUE_LINK_DEFINITION_RE.exec(line)
       if (match?.[1] && match[2]) {
         definitions.push({
@@ -38,6 +38,6 @@ export function parseIssueLinkDefinitions(input: ClientParityMatrixInput): Issue
           })
         }
       }
+      return definitions
     })
-  return definitions
 }
