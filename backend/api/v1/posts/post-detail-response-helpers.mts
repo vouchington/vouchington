@@ -31,8 +31,9 @@ export async function getPostDetailPermissions(
   return fields
 }
 
-export async function getPostExperienceReferralTopics(report: unknown) {
-  const ids = (report as { topic_ids?: string[] } | null)?.topic_ids
+export async function getPostExperienceReferralTopics(post: Post) {
+  if (post.post_type !== 'experience') return []
+  const ids = (post.structured_data as { topic_ids?: string[] } | null)?.topic_ids
   if (!ids?.length) return []
   const topics = await getTopicByAnyCachedBatch(ids)
   return topics.flatMap(topic => {

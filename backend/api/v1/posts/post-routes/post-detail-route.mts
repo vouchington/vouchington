@@ -134,9 +134,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     isFollowingPromise,
     communityMemberPromise,
     authorBioPromise,
-    post.post_type === 'experience'
-      ? getPostExperienceReferralTopics(post.structured_data)
-      : undefined,
+    getPostExperienceReferralTopics(post),
   ])
 
   const communityMemberRole: CommunityMemberRole | null = communityMembership?.role ?? null
@@ -146,7 +144,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   const postResponse = {
     ...maskedPost,
     ...(await getPostDetailPermissions(currentUser, post, communityMemberRole, canUpdatePost)),
-    ...(referralTopics?.length && { experience_referral_topics: referralTopics }),
+    ...(referralTopics.length && { experience_referral_topics: referralTopics }),
   }
 
   const output: Record<string, unknown> = {
