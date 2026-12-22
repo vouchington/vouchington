@@ -63,7 +63,13 @@ export function loadRoster(slug: string) {
   return Promise.all([
     loadCommunityRoleMembers(slug, 'owner'),
     loadCommunityRoleMembers(slug, 'moderator'),
-  ]).catch((err: unknown) => {
+  ])
+}
+
+// Observe the early read even if React never renders the aside. Other routes
+// await loadRoster directly so the route handles and reports the failure.
+export function loadStreamingRoster(slug: string) {
+  return loadRoster(slug).catch((err: unknown) => {
     Sentry.captureException(err, { tags: { context: 'community-roster' } })
     return null
   })

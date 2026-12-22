@@ -1,13 +1,13 @@
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { CommunityModeratorsAside } from '@/components/communities/community-moderators-aside'
-import { loadRoster } from './load-community-role-members'
+import { loadRoster, type loadStreamingRoster } from './load-community-role-members'
 
 export async function CommunityRoster({
   slug,
   request,
 }: {
   slug: string
-  request?: ReturnType<typeof loadRoster>
+  request?: ReturnType<typeof loadStreamingRoster>
 }) {
   const roster = await (request ?? loadRoster(slug))
   if (!roster) {

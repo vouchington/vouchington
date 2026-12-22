@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 import { notFound } from 'next/navigation'
 import { getCommunity, getCommunityListItemCounts } from '@/lib/api/server'
 import { CommunityAside } from './community-aside'
-import { loadRoster } from './load-community-role-members'
+import { loadStreamingRoster } from './load-community-role-members'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import { CommunityHeader } from '@/components/communities/community-header'
 import { CommunityNav } from '@/components/communities/community-nav'
@@ -143,7 +143,7 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
       community_metrics={community_metrics}
       slug={slug}
       hasPendingApplication={hasPendingApplication}
-      roster={stream ? loadRoster(slug) : undefined}
+      roster={stream ? loadStreamingRoster(slug) : undefined}
       uiLocale={uiLocale}
     />
   )

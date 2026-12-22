@@ -1,5 +1,5 @@
 import { CommunityRoster } from './community-roster'
-import type { loadRoster } from './load-community-role-members'
+import type { loadStreamingRoster } from './load-community-role-members'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { formatNumber, type NumberFormatLocale } from '@ts-shared/utils/format'
 import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
@@ -12,7 +12,7 @@ interface AsideProps {
   }
   community_metrics?: { member_count: number; post_count: number } | null
   slug: string
-  roster?: ReturnType<typeof loadRoster>
+  roster?: ReturnType<typeof loadStreamingRoster>
   hasPendingApplication: boolean
   uiLocale: NumberFormatLocale
 }

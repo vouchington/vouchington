@@ -8,12 +8,14 @@ import CommunityPage from './page'
 import CommunityLayout from './layout'
 
 const {
+  mockPathname,
   mockPosts,
   mockGetCommunity,
   mockGetCommunityListItemCounts,
   mockGetCommunityMembers,
   mockGetCurrentUser,
 } = vi.hoisted(() => ({
+  mockPathname: vi.fn<() => string>(() => '/communities/rewards'),
   mockPosts: vi.fn<VitestLooseMock>(),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetCommunityListItemCounts: vi.fn<VitestLooseMock>(),
@@ -22,7 +24,7 @@ const {
 }))
 
 vi.mock(import('next/headers'), () => ({
-  headers: async () => new Headers({ 'x-pathname': '/communities/rewards' }),
+  headers: async () => new Headers({ 'x-pathname': mockPathname() }),
 }))
 
 vi.mock(import('@/components/news/news-history-slot'), () => ({
@@ -187,6 +189,18 @@ describe('CommunityLayout', () => {
     expect(mockGetCommunityMembers).not.toHaveBeenCalled()
     await CommunityRoster({ slug: 'rewards' })
     expect(mockGetCommunityMembers).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves a signed-in settings roster failure to the route', async () => {
+    mockPathname.mockReturnValueOnce('/communities/rewards/settings')
+    mockGetCurrentUser.mockResolvedValue({ id: 'owner', roles: [] })
+    mockGetCommunityListItemCounts.mockResolvedValue({ topic: 0, rss_feed: 0 })
+    const failure = new ApiError('upstream failed', 500)
+    mockGetCommunityMembers.mockRejectedValueOnce(failure)
+
+    await CommunityLayout({ params: Promise.resolve({ slug: 'rewards' }), children: null })
+    expect(mockGetCommunityMembers).not.toHaveBeenCalled()
+    await expect(CommunityRoster({ slug: 'rewards' })).rejects.toBe(failure)
   })
 
   it('follows an empty moderator page when later live moderators exist', async () => {
