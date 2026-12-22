@@ -1,4 +1,3 @@
-import { setImmediate } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   BOT_CHALLENGE_ACTION_TAG,
@@ -6,7 +5,6 @@ import {
   VOUCHA_BOT_CHALLENGE_TOKEN_HEADER,
 } from '@ts-shared/utils/bot-challenge'
 import { authRecoveryFetch } from '../auth-recovery-fetch'
-
 import * as renewal from '../session-renewal'
 
 const { solveChallengeMock } = vi.hoisted(() => ({
@@ -46,7 +44,15 @@ describe('application auth recovery fetch', () => {
 
   it('lets one caller time out while another waits for the shared renewal', async () => {
     const patch = Promise.withResolvers<Response>()
-    const renew = vi.spyOn(renewal, 'renewBrowserSession')
+    const joined = Promise.withResolvers<void>()
+    const renew = renewal.renewBrowserSession
+    vi.spyOn(renewal, 'renewBrowserSession')
+      .mockImplementationOnce(renew)
+      .mockImplementationOnce(onFailure => {
+        const shared = renew(onFailure)
+        joined.resolve()
+        return shared
+      })
     const controller = new AbortController()
     const timeout = new DOMException('Deadline exceeded', 'TimeoutError')
     const fetchMock = vi
@@ -61,18 +67,13 @@ describe('application auth recovery fetch', () => {
       (err: unknown) => err,
     )
     const second = authRecoveryFetch('/posts')
-    await vi.waitFor(() => expect(renew).toHaveBeenCalledTimes(2))
+    await joined.promise
     controller.abort(timeout)
-    const outcome = await Promise.race([first, setImmediate()])
+    expect(await first).toBe(timeout)
     patch.resolve(Response.json({ session: { uid: 'user' } }))
     await expect(second).resolves.toMatchObject({ status: 200 })
-    expect(outcome).toBe(timeout)
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      '/summary',
-      '/posts',
-      '/api/v1/session',
-      '/posts',
-    ])
+    const urls = fetchMock.mock.calls.map(([url]) => url)
+    expect(urls).toEqual(['/summary', '/posts', '/api/v1/session', '/posts'])
   })
 
   it('skips renewal when the signal is already aborted', async () => {
@@ -84,27 +85,33 @@ describe('application auth recovery fetch', () => {
   })
 
   it('redirects after definitive failure even when the only caller has left', async () => {
+    const started = Promise.withResolvers<void>()
+    const redirected = Promise.withResolvers<void>()
+    vi.mocked(window.location.assign).mockImplementation(() => {
+      redirected.resolve()
+    })
     const patch = Promise.withResolvers<Response>()
     const controller = new AbortController()
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(errorResponse(401, 'AUTH_REQUIRED'))
-      .mockReturnValueOnce(patch.promise)
+      .mockImplementationOnce(() => {
+        started.resolve()
+        return patch.promise
+      })
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
     const request = authRecoveryFetch('/summary', { signal: controller.signal }).catch(
       (err: unknown) => err,
     )
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    await started.promise
     controller.abort()
     expect(await request).toBe(controller.signal.reason)
     patch.resolve(errorResponse(401, 'SESSION_REFRESH_REUSED'))
-    await vi.waitFor(() => expect(window.location.assign).toHaveBeenCalledTimes(1))
-    expect(fetchMock.mock.calls.map(([, init]) => init?.method)).toEqual([
-      undefined,
-      'PATCH',
-      'DELETE',
-    ])
+    await redirected.promise
+    expect(window.location.assign).toHaveBeenCalledTimes(1)
+    const methods = fetchMock.mock.calls.map(([, init]) => init?.method)
+    expect(methods).toEqual([undefined, 'PATCH', 'DELETE'])
   })
 
   it('renews an expired identity and replays the original request once', async () => {
