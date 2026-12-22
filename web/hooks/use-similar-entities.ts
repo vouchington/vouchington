@@ -67,7 +67,10 @@ export function useSimilarEntities<T>({
         .catch((err: unknown) => {
           if (!controller.signal.aborted) {
             setResult({ query: trimmed, data: null, isLoading: false })
-            onError(err, { fallback: t('extracted.actions.similarItemsFailed_9e3cb058') })
+            onError(err, {
+              fallback: t('extracted.actions.similarItemsFailed_9e3cb058'),
+              skipSentry: true,
+            })
           }
         })
     }, debounceMs)

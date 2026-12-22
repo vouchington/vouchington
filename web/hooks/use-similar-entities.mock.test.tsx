@@ -146,6 +146,7 @@ describe('useSimilarEntities', () => {
 
     expect(onErrorMock).toHaveBeenCalledWith(error, {
       fallback: 'No se pudieron cargar los elementos similares',
+      skipSentry: true,
     })
     expect(result.current.isLoading).toBe(false)
     expect(result.current.data).toBeNull()

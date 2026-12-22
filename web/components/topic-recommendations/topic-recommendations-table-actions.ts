@@ -20,16 +20,6 @@ import {
 } from './topic-recommendation-editable-state'
 import type { TopicRecommendationTablePost } from './topic-recommendation-table-post'
 
-// Only staff can edit, approve or reject pending recommendations in the table.
-const staffMessages = {
-  updated: 'Recommendation updated',
-  updateFailed: 'Failed to update recommendation',
-  approved: 'Recommendation approved',
-  approvalFailed: 'Failed to approve recommendation',
-  rejected: 'Recommendation rejected',
-  rejectionFailed: 'Failed to reject recommendation',
-}
-
 export function useTopicRecommendationActions(orderedPostIds: string[]) {
   const t = useTranslations()
   const router = useRouter()
@@ -82,14 +72,16 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     }
   }
 
+  // The web-english baseline keeps edit, approve and reject messages in English
+  // because only staff can use those table actions. Members can withdraw their own.
   async function persistChanges(post: TopicRecommendationEditablePostWithId, state: EditableState) {
     setIsSaving(true)
     try {
       await updateTopicRecommendation(post.id, buildTopicRecommendationUpdatePayload(state))
-      onSuccess(staffMessages.updated)
+      onSuccess('Recommendation updated')
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: staffMessages.updateFailed })
+      onError(err, { fallback: 'Failed to update recommendation' })
     } finally {
       setIsSaving(false)
     }
@@ -102,7 +94,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
         await updateTopicRecommendation(post.id, buildTopicRecommendationUpdatePayload(state))
       }
       const result = await approveTopicRecommendation(post.id)
-      onSuccess(staffMessages.approved)
+      onSuccess('Recommendation approved')
       closeDialog()
       router.push(
         topicHref({
@@ -113,7 +105,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
       )
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: staffMessages.approvalFailed })
+      onError(err, { fallback: 'Failed to approve recommendation' })
     } finally {
       setIsSaving(false)
     }
@@ -127,11 +119,11 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     setIsSaving(true)
     try {
       await rejectTopicRecommendation(post.id, state.rejection_reason || undefined)
-      onSuccess(staffMessages.rejected)
+      onSuccess('Recommendation rejected')
       navigateToNextOrClose(posts, post.id)
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: staffMessages.rejectionFailed })
+      onError(err, { fallback: 'Failed to reject recommendation' })
     } finally {
       setIsSaving(false)
     }
@@ -153,10 +145,10 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     quickSavingIdsRef.current.add(post.id)
     try {
       await approveTopicRecommendation(post.id)
-      onSuccess(staffMessages.approved)
+      onSuccess('Recommendation approved')
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: staffMessages.approvalFailed })
+      onError(err, { fallback: 'Failed to approve recommendation' })
     } finally {
       quickSavingIdsRef.current.delete(post.id)
     }
@@ -167,10 +159,10 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     quickSavingIdsRef.current.add(post.id)
     try {
       await rejectTopicRecommendation(post.id)
-      onSuccess(staffMessages.rejected)
+      onSuccess('Recommendation rejected')
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: staffMessages.rejectionFailed })
+      onError(err, { fallback: 'Failed to reject recommendation' })
     } finally {
       quickSavingIdsRef.current.delete(post.id)
     }
