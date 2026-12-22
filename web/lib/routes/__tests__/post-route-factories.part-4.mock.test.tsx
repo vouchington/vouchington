@@ -60,7 +60,9 @@ vi.mock(import('@/lib/permissions/can-see-downvotes'), () => ({
 }))
 vi.mock(import('@/components/posts/post-comments'), () => ({ PostComments: () => <div /> }))
 vi.mock(import('@/components/comments/comment-permalink'), () => ({
-  CommentPermalink: () => <div data-testid='comment-permalink' />,
+  CommentPermalink: ({ targetCommentId, ancestors }) => (
+    <div data-testid='comment-permalink'>{ancestors.posts[targetCommentId]?.markdown}</div>
+  ),
 }))
 vi.mock(
   import('@/components/seo/anonymous-structured-data-script'),
@@ -156,10 +158,45 @@ describe('createCommentPermalinkPage', () => {
     expect(getPostDescendants).toHaveBeenCalledTimes(1)
   })
 
+  const targetId = 'abcdefab-1234-4789-abcd-abcdefabcdef'
+  it.each(['linked-comment', targetId.toUpperCase()])('resolves permalink %s', async commentId => {
+    vi.mocked(getPostAncestors).mockResolvedValue({
+      ...emptyDescendants,
+      results: [{ id: basePost.id }, { id: targetId }],
+      posts: {
+        [basePost.id]: basePost,
+        [targetId]: { ...basePost, id: targetId, post_type: 'comment', markdown: 'Linked comment' },
+      },
+      markdown_to_html: { [targetId]: '<p>Rendered comment</p>' },
+    } as never)
+    const params = Promise.resolve({ id: basePost.id, commentId })
+    render(await CommentPage({ params }))
+    expect(screen.getByTestId('comment-permalink')).toHaveTextContent('Linked comment')
+    await generateMetadata({ params })
+    const canonical = expect.objectContaining({
+      path: `/review/test-review/comment/${targetId}`,
+      description: 'Rendered comment',
+    })
+    expect(createPageMetadata).toHaveBeenCalledWith(canonical)
+    expect(createPostSchema).toHaveBeenCalledWith(canonical)
+  })
+
+  it('keeps a root post ID renderable as its own target', async () => {
+    vi.mocked(getPostAncestors).mockResolvedValue({
+      ...emptyDescendants,
+      results: [{ id: basePost.id }],
+      posts: { [basePost.id]: basePost },
+    } as never)
+    render(
+      await CommentPage({ params: Promise.resolve({ id: basePost.id, commentId: basePost.id }) }),
+    )
+    expect(screen.getByTestId('comment-permalink')).toHaveTextContent(basePost.markdown)
+  })
+
   it('renders CommentPermalink when ancestors exist with matching post type', async () => {
     vi.mocked(getPostAncestors).mockResolvedValue({
       ...emptyDescendants,
-      results: [{ id: 'post-1' }],
+      results: [{ id: 'post-1' }, { id: 'c-1' }],
       posts: { 'post-1': basePost, 'c-1': { ...basePost, id: 'c-1', post_type: 'comment' } },
     } as never)
     const result = await CommentPage({
@@ -172,7 +209,7 @@ describe('createCommentPermalinkPage', () => {
   it('passes the target comment content language to createPageMetadata', async () => {
     vi.mocked(getPostAncestors).mockResolvedValue({
       ...emptyDescendants,
-      results: [{ id: 'post-1' }],
+      results: [{ id: 'post-1' }, { id: 'c-1' }],
       posts: {
         'post-1': basePost,
         'c-1': { ...basePost, id: 'c-1', declared_language: 'fr' },
@@ -189,7 +226,7 @@ describe('createCommentPermalinkPage', () => {
   it('puts the target comment content language on comment structured data', async () => {
     vi.mocked(getPostAncestors).mockResolvedValue({
       ...emptyDescendants,
-      results: [{ id: 'post-1' }],
+      results: [{ id: 'post-1' }, { id: 'c-1' }],
       posts: {
         'post-1': { ...basePost, declared_language: 'en' },
         'c-1': { ...basePost, id: 'c-1', lingua_rs_detected_language: 'pt' },
@@ -207,7 +244,7 @@ describe('createCommentPermalinkPage', () => {
   it('marks comment permalinks on archived posts as noindex', async () => {
     vi.mocked(getPostAncestors).mockResolvedValue({
       ...emptyDescendants,
-      results: [{ id: 'post-1' }],
+      results: [{ id: 'post-1' }, { id: 'c-1' }],
       posts: {
         'post-1': { ...basePost, archived_at: '2026-09-05T00:00:00.000Z' },
         'c-1': { ...basePost, id: 'c-1' },

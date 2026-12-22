@@ -36,10 +36,12 @@ interface CommentPageProps {
   params: Promise<{ id: string; commentId: string }>
 }
 
-function getRootPostFromResponse(data: PostsResponseBody): Post | null {
-  const rootPostId = data.results[0]?.id
-  if (!rootPostId) return null
-  return data.posts[rootPostId] ?? null
+function resolvePermalink(data: PostsResponseBody, requestedId: string) {
+  const rootId = data.results[0]?.id
+  const rootPost = rootId ? data.posts[rootId] : undefined
+  // The initial page ends with the target. A lone root only matches its own ID.
+  const commentId = data.results.length > 1 ? (data.results.at(-1)?.id ?? requestedId) : requestedId
+  return { rootPost, commentId, targetPost: data.posts[commentId] }
 }
 
 function getVoteScoreNetFromData(data: PostsResponseBody, post: Post): number | null {
@@ -50,17 +52,15 @@ function getVoteScoreNetFromData(data: PostsResponseBody, post: Post): number | 
 
 export function createCommentPermalinkPage(postType: PostType, slug: string) {
   async function generateMetadata({ params }: CommentPageProps): Promise<Metadata> {
-    const { commentId } = await params
+    const { commentId: requestedId } = await params
     try {
-      const ancestors = await getPostAncestors(commentId, { limit: 5 })
-      const rootPost = getRootPostFromResponse(ancestors)
-      if (!rootPost) return createNoIndexMetadata()
-      if (rootPost.post_type !== postType) return createNoIndexMetadata()
+      const ancestors = await getPostAncestors(requestedId, { limit: 5 })
+      const { rootPost, commentId, targetPost } = resolvePermalink(ancestors, requestedId)
+      if (rootPost?.post_type !== postType || !targetPost) return createNoIndexMetadata()
 
       const voteScoreNet = getVoteScoreNetFromData(ancestors, rootPost)
       const isRestrictedAudience =
         rootPost.privacy !== 'public' || rootPost.broadcast !== 'everyone'
-      const targetPost = ancestors.posts[commentId] ?? rootPost
 
       const rootPostPath = getPostPath(slug, rootPost)
       const targetAuthorName =
@@ -91,7 +91,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
   }
 
   async function CommentPermalinkRoutePage({ params }: CommentPageProps) {
-    const { commentId } = await params
+    const { commentId: requestedId } = await params
 
     const emptyDescendants: PostsResponseBody = {
       results: [],
@@ -102,20 +102,16 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       markdown_to_html: {},
     }
 
-    const comments = startPostComments(commentId)
+    const comments = startPostComments(requestedId)
     const [ancestors, currentUser, t] = await Promise.all([
-      getPostAncestors(commentId, { limit: 5 }).catch(() => null),
+      getPostAncestors(requestedId, { limit: 5 }).catch(() => null),
       getCurrentUser(),
       getTranslations(),
     ])
 
     if (!ancestors) notFound()
-    const rootPost = getRootPostFromResponse(ancestors)
-    if (!rootPost) notFound()
-    if (rootPost.post_type !== postType) notFound()
-
-    const targetPost = ancestors.posts[commentId]
-    if (!targetPost) notFound()
+    const { rootPost, commentId, targetPost } = resolvePermalink(ancestors, requestedId)
+    if (rootPost?.post_type !== postType || !targetPost) notFound()
 
     const descendants = currentUser ? null : await comments.catch(() => emptyDescendants)
     const targetHtml = ancestors.markdown_to_html?.[commentId] ?? ''
