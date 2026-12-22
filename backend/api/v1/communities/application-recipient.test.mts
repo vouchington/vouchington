@@ -4,7 +4,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { createRandomString, createTestUser, insertTestCommunity } from '@voucha/test-helpers'
 
 describe('Private community application recipient', () => {
-  it('delivers a message to the original community after another takes its slug', async () => {
+  it('refuses a message when another community takes the original slug', async () => {
     const owner = await createTestUser({ administrator: true })
     const options = { createdById: owner.id, visibility: 'private' } as const
     const original = await insertTestCommunity(options)
@@ -19,10 +19,20 @@ describe('Private community application recipient', () => {
     const replacement = await insertTestCommunity({ ...options, slug: original.slug })
     const reopened = await request.get(path).expect(200)
     expect(reopened.body.application.id).toBe(replacement.id)
+    await request.get(`${path}/application-questions`).expect(200, { questions: [] })
+    await request.post(`${path}/applications`).send({ answers: {} }).expect(422)
     const result = await request
-      .post(`${recipient}/applications`)
-      .send({ answers: {}, message: 'For the original group' })
-      .expect(201)
-    expect(result.body.community_application.community_id).toBe(original.id)
+      .post(`${path}/applications`)
+      .send({
+        community_id: preview.body.application.id,
+        answers: {},
+        message: 'For the original group',
+      })
+      .expect(409)
+    expect(result.body.code).toBe('COMMUNITY_APPLICATION_RECIPIENT_CHANGED')
+    for (const id of [original.id, replacement.id]) {
+      const detail = await request.get(`/api/v1/communities/${id}`).expect(200)
+      expect(detail.body.application.id).toBe(id)
+    }
   })
 })

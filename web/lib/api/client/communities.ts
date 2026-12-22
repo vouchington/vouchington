@@ -57,11 +57,13 @@ export function removeMember(idOrSlug: string, userId: string): Promise<void> {
   return clientApi.delete(`/api/v1/communities/${idOrSlug}/members/${userId}`)
 }
 export function applyToCommunity(
-  idOrSlug: string,
+  slug: string,
+  communityId: string,
   answers: Record<string, unknown>,
   message?: string,
 ): Promise<void> {
-  return clientApi.post(`/api/v1/communities/${idOrSlug}/applications`, {
+  return clientApi.post(`/api/v1/communities/${slug}/applications`, {
+    community_id: communityId,
     answers,
     ...(message ? { message } : {}),
   })

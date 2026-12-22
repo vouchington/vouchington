@@ -999,8 +999,10 @@ Swift and .NET support is pending (`pending: true`).
 ## Private community applications
 
 The community detail response for prospective applicants contains only
-`application.id`, `application.name` and `application.markdown`. Web loads questions and submits by ID.
-Swift and .NET support is pending (`pending: true`).
+`application.id`, `application.name` and `application.markdown`. Web loads questions by ID and sends the required
+`community_id` to the application address. A mismatch returns 409
+`COMMUNITY_APPLICATION_RECIPIENT_CHANGED`. The request field, error code and
+translated address-change message are pending on Swift and .NET (`pending: true`).
 
 ## Community application review rows
 

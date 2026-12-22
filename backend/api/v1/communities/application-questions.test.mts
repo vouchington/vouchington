@@ -82,7 +82,7 @@ describe('Community Application Questions Routes', () => {
           if (visibility === 'private' && (role === 'applicant' || role === 'removed-applicant')) {
             await request
               .post(`/api/v1/communities/${community.slug}/applications`)
-              .send({ answers: {} })
+              .send({ community_id: community.id, answers: {} })
               .expect(201)
           }
           expect(response.headers['cache-control']).toBe(

@@ -1095,6 +1095,7 @@
 {"id":"copy.extracted.communities.applicationForm.applyToJoin_8e81ad87","value":"Solicitar para Juntar"},
 {"id":"copy.extracted.communities.applicationForm.failedToSubmitApplication_f7750bae","value":"Falha ao enviar a solicitação"},
 {"id":"copy.extracted.communities.applicationForm.messageOptional_0a411b50","value":"Mensagem (opcional)"},
+{"id":"copy.extracted.communities.applicationForm.recipientChanged","value":"Este endereço agora pertence a outra comunidade. Sua solicitação não foi enviada. Abra a comunidade original e tente novamente."},
 {"id":"copy.extracted.communities.applicationForm.selectAnOption_45701e82","value":"Selecione uma opção..."},
 {"id":"copy.extracted.communities.applicationForm.submitApplication_dc5ad37a","value":"Enviar Solicitação"},
 {"id":"copy.extracted.communities.applicationForm.submitting_64115d5b","value":"Enviando..."},

@@ -104,7 +104,6 @@ test.describe('Community Join/Leave', () => {
     const {
       suffix,
       slug: privateSlug,
-      communityId,
       owner,
     } = await seedCommunityWithOwner({
       prefix: 'join-private',
@@ -123,7 +122,7 @@ test.describe('Community Join/Leave', () => {
     await page.getByRole('textbox').pressSequentially('Excited to join and contribute.')
     const applyResponse = page.waitForResponse(
       response =>
-        response.url().includes(`/api/v1/communities/${communityId}/applications`) &&
+        response.url().includes(`/api/v1/communities/${privateSlug}/applications`) &&
         response.request().method() === 'POST',
     )
     await page.getByTestId('application-form-apply-to-join').click()

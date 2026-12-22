@@ -1,5 +1,6 @@
 'use client'
 
+import { ApiError } from '@vouchington/api-client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -36,13 +37,15 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
     setError(null)
     setLoading(true)
     try {
-      await applyToCommunity(communityId, answers, message || undefined)
+      await applyToCommunity(communitySlug, communityId, answers, message || undefined)
       push(createCommunityPathname(communitySlug))
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : t('extracted.communities.applicationForm.failedToSubmitApplication_f7750bae'),
+        err instanceof ApiError && err.code === 'COMMUNITY_APPLICATION_RECIPIENT_CHANGED'
+          ? t('extracted.communities.applicationForm.recipientChanged')
+          : err instanceof Error
+            ? err.message
+            : t('extracted.communities.applicationForm.failedToSubmitApplication_f7750bae'),
       )
       setLoading(false)
     }

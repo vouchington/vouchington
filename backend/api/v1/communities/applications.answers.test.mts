@@ -42,7 +42,7 @@ describe('community application answer routes', () => {
     await anonymous
       .post(`/api/v1/communities/${community.slug}/applications`)
       .set('Content-Type', 'application/json')
-      .send({ answers: { 'not-a-question': ['nope'] } })
+      .send({ community_id: community.id, answers: { 'not-a-question': ['nope'] } })
       .expect(401)
 
     const ownerRequest = createRequest()
@@ -69,18 +69,18 @@ describe('community application answer routes', () => {
     await applicantRequest
       .post(`/api/v1/communities/${community.slug}/applications`)
       .set('Content-Type', 'application/json')
-      .send({ answers: { 'not-a-question': 'x' } })
+      .send({ community_id: community.id, answers: { 'not-a-question': 'x' } })
       .expect(422)
     await applicantRequest
       .post(`/api/v1/communities/${community.slug}/applications`)
       .set('Content-Type', 'application/json')
-      .send({ answers: { [questionId]: [1] } })
+      .send({ community_id: community.id, answers: { [questionId]: [1] } })
       .expect(422)
 
     const created = await applicantRequest
       .post(`/api/v1/communities/${community.slug}/applications`)
       .set('Content-Type', 'application/json')
-      .send({ answers: { [questionId]: ['Beta', 'Alpha'] } })
+      .send({ community_id: community.id, answers: { [questionId]: ['Beta', 'Alpha'] } })
       .expect(201)
     expect(created.body.community_application.answers).toEqual({
       [questionId]: ['Beta', 'Alpha'],

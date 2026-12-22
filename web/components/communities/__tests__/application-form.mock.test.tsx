@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityApplicationQuestion } from '@/types/api-responses'
@@ -46,11 +47,34 @@ describe('ApplicationForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply to Join' }))
 
     await waitFor(() => {
-      expect(mockApplyToCommunity).toHaveBeenCalledWith('original', {}, undefined)
+      expect(mockApplyToCommunity).toHaveBeenCalledWith('test-community', 'original', {}, undefined)
       expect(mockRouterPush).toHaveBeenCalledWith('/communities/test-community')
     })
 
     expect(screen.getByRole('button', { name: 'Submitting...' })).toBeDisabled()
+  })
+
+  it('explains a changed address without navigating or clearing the message', async () => {
+    mockApplyToCommunity.mockRejectedValueOnce(
+      new ApiError('conflict', 409, {
+        code: 'COMMUNITY_APPLICATION_RECIPIENT_CHANGED',
+      }),
+    )
+    render(
+      <ApplicationForm
+        communitySlug='test-community'
+        communityId='original'
+        questions={[]}
+      />,
+    )
+    const message = screen.getByLabelText(/message/i)
+    fireEvent.change(message, { target: { value: 'Private message' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to Join' }))
+    expect(
+      await screen.findByText(/This address now belongs to another community/),
+    ).toBeInTheDocument()
+    expect(message).toHaveValue('Private message')
+    expect(mockRouterPush).not.toHaveBeenCalled()
   })
 
   it('renders message textarea when there are no questions', () => {
@@ -103,7 +127,12 @@ describe('ApplicationForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply to Join' }))
 
     await waitFor(() => {
-      expect(mockApplyToCommunity).toHaveBeenCalledWith('original', {}, 'I want to learn')
+      expect(mockApplyToCommunity).toHaveBeenCalledWith(
+        'test-community',
+        'original',
+        {},
+        'I want to learn',
+      )
     })
   })
 
@@ -130,7 +159,12 @@ describe('ApplicationForm', () => {
     fireEvent.change(input, { target: { value: 'because' } })
     void expectInputEnterSubmits({ input, onSubmit: mockApplyToCommunity })
     await waitFor(() => {
-      expect(mockApplyToCommunity).toHaveBeenCalledWith('original', { q1: 'because' }, undefined)
+      expect(mockApplyToCommunity).toHaveBeenCalledWith(
+        'test-community',
+        'original',
+        { q1: 'because' },
+        undefined,
+      )
     })
   })
 
@@ -160,7 +194,12 @@ describe('ApplicationForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit Application' }))
 
     await waitFor(() => {
-      expect(mockApplyToCommunity).toHaveBeenCalledWith('original', {}, 'Extra context')
+      expect(mockApplyToCommunity).toHaveBeenCalledWith(
+        'test-community',
+        'original',
+        {},
+        'Extra context',
+      )
     })
   })
 

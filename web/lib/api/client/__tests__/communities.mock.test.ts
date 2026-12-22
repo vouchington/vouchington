@@ -223,16 +223,18 @@ describe('communities client', () => {
 
   it('applies to a community without a message', async () => {
     mockPost.mockResolvedValueOnce(undefined)
-    await applyToCommunity('my-community', { q1: 'answer' })
+    await applyToCommunity('my-community', 'original', { q1: 'answer' })
     expect(mockPost).toHaveBeenCalledWith('/api/v1/communities/my-community/applications', {
+      community_id: 'original',
       answers: { q1: 'answer' },
     })
   })
 
   it('applies to a community with a message', async () => {
     mockPost.mockResolvedValueOnce(undefined)
-    await applyToCommunity('my-community', {}, 'I want to join')
+    await applyToCommunity('my-community', 'original', {}, 'I want to join')
     expect(mockPost).toHaveBeenCalledWith('/api/v1/communities/my-community/applications', {
+      community_id: 'original',
       answers: {},
       message: 'I want to join',
     })

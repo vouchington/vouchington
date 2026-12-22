@@ -1101,6 +1101,7 @@
 {"descriptor":null,"id":"copy.extracted.communities.applicationForm.applyToJoin_8e81ad87"},
 {"descriptor":null,"id":"copy.extracted.communities.applicationForm.failedToSubmitApplication_f7750bae"},
 {"descriptor":null,"id":"copy.extracted.communities.applicationForm.messageOptional_0a411b50"},
+{"descriptor":null,"id":"copy.extracted.communities.applicationForm.recipientChanged"},
 {"descriptor":null,"id":"copy.extracted.communities.applicationForm.selectAnOption_45701e82"},
 {"descriptor":null,"id":"copy.extracted.communities.applicationForm.submitApplication_dc5ad37a"},
 {"descriptor":null,"id":"copy.extracted.communities.applicationForm.submitting_64115d5b"},
