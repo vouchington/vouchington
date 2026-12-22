@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { ANALYTICS_TABLES } from '@data-stores/analytics/tables'
 
@@ -38,7 +38,9 @@ describe('cleanupAnalyticsAthena', () => {
   })
 
   function enable() {
-    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { athena_cleanup_enabled: true })
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(dataRetentionConfig, { athena_cleanup_enabled: true }),
+    )
   }
 
   it('leaves permanent deletes disabled by default', async () => {
