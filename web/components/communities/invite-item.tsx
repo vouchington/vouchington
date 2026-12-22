@@ -41,7 +41,7 @@ export function InviteItem({ invite, recipient, loading, onRevoke }: Props) {
       <div>
         <p className='text-sm font-medium'>
           {invite.invited_email ??
-            (recipient?.username ? (
+            (recipient ? (
               <UserLink
                 user={recipient}
                 className='hover:underline'

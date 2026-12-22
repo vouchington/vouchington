@@ -16,6 +16,18 @@ describe('InviteItem', () => {
     expect(screen.getByRole('link', { name: '@river' })).toHaveAttribute('href', '/user/river')
   })
 
+  it('keeps a live account without a username linked by ID', () => {
+    render(
+      <InviteItem
+        invite={makeInvite({ invited_user_id: 'user-2', invited_email: null })}
+        recipient={{ id: 'user-2', username: null }}
+        loading={false}
+        onRevoke={vi.fn<(inviteId: string) => void>()}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'user-2' })).toHaveAttribute('href', '/user/user-2')
+  })
+
   it('labels a deleted recipient without linking to a missing account', () => {
     render(
       <InviteItem
