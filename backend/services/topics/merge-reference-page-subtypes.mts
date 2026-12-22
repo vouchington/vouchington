@@ -41,6 +41,33 @@ const subtypeColumns: Record<(typeof TOPIC_MERGE_SUBTYPE_TABLES)[number], string
   ],
 }
 
+/**
+ * Every rewards program and status gets a row when its topic is created. Until someone edits that
+ * row it holds only defaults, so the source's settings replace them instead of being dropped.
+ */
+const uneditedDestination = {
+  rewards_program_topics: {
+    fields: ['company_topic_id'],
+    isUnedited: `rewards_program_topics.company_topic_id IS NULL
+      AND rewards_program_topics.created_at = rewards_program_topics.updated_at`,
+  },
+  rewards_program_status_topics: {
+    fields: ['lifetime_version_id', 'order_index'],
+    isUnedited: `rewards_program_status_topics.lifetime_version_id IS NULL
+      AND rewards_program_status_topics.order_index = 0
+      AND rewards_program_status_topics.created_at = rewards_program_status_topics.updated_at`,
+  },
+}
+
+function resolveSubtypeConflict(table: (typeof TOPIC_MERGE_SUBTYPE_TABLES)[number]): string {
+  if (table !== 'rewards_program_topics' && table !== 'rewards_program_status_topics')
+    return 'DO NOTHING'
+  const { fields, isUnedited } = uneditedDestination[table]
+  const changed = fields.map(field => `EXCLUDED.${field} IS DISTINCT FROM ${table}.${field}`)
+  return `DO UPDATE SET ${fields.map(field => `${field} = EXCLUDED.${field}`).join(', ')}
+    WHERE ${isUnedited} AND (${changed.join(' OR ')})`
+}
+
 /** The destination subtype must exist before any subtype-FK child is repointed. */
 export async function createTopicMergeDestinationSubtype(
   query: TransactionQuery,
@@ -58,7 +85,8 @@ export async function createTopicMergeDestinationSubtype(
     name === 'topic_id'
       ? '$2::uuid'
       : name === 'lifetime_version_id'
-        ? 'CASE WHEN source.lifetime_version_id = $1::uuid THEN $2::uuid ELSE source.lifetime_version_id END'
+        ? `CASE source.lifetime_version_id WHEN $1::uuid THEN $2::uuid
+            WHEN $2::uuid THEN NULL ELSE source.lifetime_version_id END`
         : `source.${name}`,
   )
   // The lifetime target has a unique incoming owner. Clear the source's outgoing edge only
@@ -67,7 +95,8 @@ export async function createTopicMergeDestinationSubtype(
     table === 'rewards_program_status_topics'
       ? `, cleared AS (
     UPDATE rewards_program_status_topics SET lifetime_version_id = NULL WHERE topic_id = $1::uuid
-      AND NOT EXISTS(SELECT 1 FROM rewards_program_status_topics WHERE topic_id = $2::uuid) RETURNING 1
+      AND NOT EXISTS(SELECT 1 FROM rewards_program_status_topics WHERE topic_id = $2::uuid
+        AND NOT (${uneditedDestination.rewards_program_status_topics.isUnedited})) RETURNING 1
   )`
       : ''
   await query(
@@ -76,7 +105,7 @@ export async function createTopicMergeDestinationSubtype(
   ) ${clearLifetime} INSERT INTO ${table} (${names.join(', ')})
     SELECT ${projection.join(', ')} FROM source
     ${clearLifetime ? 'WHERE (SELECT count(*) FROM cleared) >= 0' : ''}
-    ON CONFLICT (topic_id) DO NOTHING`,
+    ON CONFLICT (topic_id) ${resolveSubtypeConflict(table)}`,
     [sourceId, destinationId],
   )
 }

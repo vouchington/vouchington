@@ -1,6 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { Topic } from '@voucha/types/entities/topic'
-import { upsertTopicAttributes } from './upsert-attributes.mts'
+import sql from 'sql-template-strings'
 
 /**
  * Members' valuations and statuses reference the attributes row, not the topic, so the row has to
@@ -12,7 +12,11 @@ export async function ensureTopicTypeAttributes(
   query: TransactionQuery,
 ): Promise<void> {
   if (topicType === 'rewards_program')
-    await upsertTopicAttributes('rewards_program_topics', topicId, [], [], { query })
+    await query(sql`/* ensureTopicTypeAttributes */
+      INSERT INTO rewards_program_topics (topic_id) VALUES (${topicId})
+      ON CONFLICT (topic_id) DO NOTHING`)
   if (topicType === 'rewards_program_status')
-    await upsertTopicAttributes('rewards_program_status_topics', topicId, [], [], { query })
+    await query(sql`/* ensureTopicTypeAttributes */
+      INSERT INTO rewards_program_status_topics (topic_id) VALUES (${topicId})
+      ON CONFLICT (topic_id) DO NOTHING`)
 }
