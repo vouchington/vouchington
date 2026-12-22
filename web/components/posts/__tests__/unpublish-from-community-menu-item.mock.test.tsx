@@ -1,6 +1,10 @@
+import { renderMenuItem } from '@/test-helpers/render-menu-item'
+import { onSuccess } from '@/lib/on-error'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { configure, render, screen, fireEvent } from '@testing-library/react'
+import { configure, waitFor, screen, fireEvent } from '@testing-library/react'
 import type { ReactNode } from 'react'
+
+vi.mock(import('@/lib/on-error'), () => ({ onSuccess: vi.fn<VitestLooseMock>() }))
 
 configure({ testIdAttribute: 'data-pw' })
 
@@ -103,7 +107,7 @@ describe('UnpublishFromCommunityMenuItem', () => {
   })
 
   it('renders an "Unpublish" menu item', () => {
-    render(
+    renderMenuItem(
       <UnpublishFromCommunityMenuItem
         communityId='community-1'
         postId='post-1'
@@ -114,7 +118,7 @@ describe('UnpublishFromCommunityMenuItem', () => {
   })
 
   it('dialog is initially closed', () => {
-    render(
+    renderMenuItem(
       <UnpublishFromCommunityMenuItem
         communityId='community-1'
         postId='post-1'
@@ -124,7 +128,7 @@ describe('UnpublishFromCommunityMenuItem', () => {
   })
 
   it('clicking the menu item opens the confirm dialog', () => {
-    render(
+    renderMenuItem(
       <UnpublishFromCommunityMenuItem
         communityId='community-1'
         postId='post-1'
@@ -135,7 +139,7 @@ describe('UnpublishFromCommunityMenuItem', () => {
   })
 
   it('dialog has the correct data-pw attribute', () => {
-    render(
+    renderMenuItem(
       <UnpublishFromCommunityMenuItem
         communityId='community-1'
         postId='post-1'
@@ -146,7 +150,7 @@ describe('UnpublishFromCommunityMenuItem', () => {
   })
 
   it('clicking confirm calls handleUnpublish', () => {
-    render(
+    renderMenuItem(
       <UnpublishFromCommunityMenuItem
         communityId='community-1'
         postId='post-1'
@@ -157,9 +161,9 @@ describe('UnpublishFromCommunityMenuItem', () => {
     expect(mockHandleUnpublish).toHaveBeenCalledOnce()
   })
 
-  it('shows Unpublished after the request succeeds', async () => {
+  it('closes the confirmation after the request succeeds', async () => {
     mockHandleUnpublish.mockResolvedValueOnce(true)
-    render(
+    renderMenuItem(
       <UnpublishFromCommunityMenuItem
         communityId='community-1'
         postId='post-1'
@@ -167,6 +171,7 @@ describe('UnpublishFromCommunityMenuItem', () => {
     )
     fireEvent.click(screen.getByRole('menuitem'))
     fireEvent.click(screen.getByTestId('post-unpublish-from-community-confirm'))
-    expect(await screen.findByRole('menuitem', { name: 'Unpublished' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByTestId('unpublish-alert-dialog')).toBeNull())
+    expect(onSuccess).toHaveBeenCalledWith('Unpublished')
   })
 })

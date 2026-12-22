@@ -30,6 +30,7 @@ import {
 export interface UseNewsCommunityDiscussionActionProps {
   fixedCommunity?: NewsCommunityDiscussionTarget
   itemTitle?: string | null
+  onClose?: () => void
   onCreated?: (href: string) => void
   relatedUrls: NewsCommunityDiscussionUrl[]
 }
@@ -38,12 +39,13 @@ export function useNewsCommunityDiscussionAction({
   fixedCommunity,
   itemTitle,
   onCreated,
+  onClose,
   relatedUrls,
 }: UseNewsCommunityDiscussionActionProps) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const { push } = useRouter()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(Boolean(onClose))
   const [communities, setCommunities] = useState<NewsCommunityDiscussionTarget[]>(
     fixedCommunity ? [fixedCommunity] : [],
   )
@@ -111,6 +113,7 @@ export function useNewsCommunityDiscussionAction({
         selectedCommunity.post_approval_required_at || requiresCommunityReview
           ? communityPendingPostsHref({ slug: communitySlug })
           : getCanonicalPostPath(response.post)
+      onClose?.()
       onCreated?.(href)
       push(href)
     } catch (err) {
@@ -148,17 +151,21 @@ export function useNewsCommunityDiscussionAction({
   }
 
   function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen && onClose && isSubmitting) return
     setQuotaError(null)
     setOpen(nextOpen)
     if (nextOpen) void loadCommunities()
+    else onClose?.()
   }
 
   function handleUsernameSet() {
     setUsernameDialogOpen(false)
+    setOpen(true)
     void submit()
   }
 
   function handleUsernameClose() {
+    onClose?.()
     setUsernameDialogOpen(false)
     setIsSubmitting(false)
   }

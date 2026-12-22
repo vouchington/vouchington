@@ -1,7 +1,12 @@
+import { renderMenuItem } from '@/test-helpers/render-menu-item'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
+
+vi.mock(import('@/lib/api/client/entity-relations'), () => ({
+  fetchEntityRelations: vi.fn<VitestLooseMock>().mockResolvedValue({ results: [] }),
+}))
 
 const { mockManageTagsDialog } = vi.hoisted(() => ({
   mockManageTagsDialog: vi.fn<VitestLooseMock>(),
@@ -13,8 +18,7 @@ vi.mock(
     ({
       ManageTagsDialog: (props: Record<string, unknown>) => {
         mockManageTagsDialog(props)
-        const renderTrigger = props.trigger as (open: () => void) => ReactNode
-        return <div data-testid='manage-tags-dialog'>{renderTrigger(vi.fn())}</div>
+        return <div data-testid='manage-tags-dialog' />
       },
     }) as unknown as typeof import('@/components/tags/manage-tags-dialog'),
 )
@@ -72,10 +76,11 @@ import { ManageCategoriesMenuItem } from '../manage-categories-menu-item'
 
 describe('ManageCategoriesMenuItem', () => {
   it('renders a manage categories menu item and wires the dialog props', () => {
-    render(<ManageCategoriesMenuItem entityId='item-1' />)
+    renderMenuItem(<ManageCategoriesMenuItem entityId='item-1' />)
 
     expect(screen.getByRole('menuitem', { name: /manage categories/i })).toBeInTheDocument()
     expect(screen.getByTestId('tag-icon')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem'))
     expect(screen.getByTestId('manage-tags-dialog')).toBeInTheDocument()
     expect(mockManageTagsDialog.mock.lastCall?.[0]).toMatchObject({
       entityType: 'rss_feed_item',
@@ -87,6 +92,6 @@ describe('ManageCategoriesMenuItem', () => {
       dialogTitle: 'Manage categories',
       dialogDescription: 'Add or remove category topics for this news item.',
     })
-    expect(typeof mockManageTagsDialog.mock.lastCall?.[0]?.trigger).toBe('function')
+    expect(mockManageTagsDialog.mock.lastCall?.[0]?.initialRelations).toBeInstanceOf(Promise)
   })
 })

@@ -35,6 +35,8 @@ interface ManageTagsDialogProps {
   manageHref?: string
   enumOptions?: EnumOption[]
   enumSelectLabel?: string
+  initialRelations?: Promise<EntityRelationsResponse>
+  onClose?: () => void
   trigger?: (openDialog: () => void) => ReactNode
   loadingText: string
   errorText: string
@@ -55,6 +57,8 @@ export function ManageTagsDialog({
   enumOptions,
   enumSelectLabel,
   trigger,
+  initialRelations,
+  onClose,
   loadingText,
   errorText,
   isAuthenticated,
@@ -63,10 +67,10 @@ export function ManageTagsDialog({
   const router = useRouter()
   const { isAuthenticated: authFromContext } = useAuth()
   const authenticated = isAuthenticated ?? authFromContext
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(Boolean(initialRelations))
   const [relationsPromise, setRelationsPromise] = useState<
     Promise<EntityRelationsResponse> | undefined
-  >(undefined)
+  >(initialRelations)
   const resolvedDialogDescription = dialogDescription || heading
 
   const loadRelations = () => {
@@ -134,12 +138,15 @@ export function ManageTagsDialog({
 
   const onOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen)
-    if (!nextOpen) setRelationsPromise(undefined)
+    if (!nextOpen) {
+      setRelationsPromise(undefined)
+      onClose?.()
+    }
   }
 
   return (
     <>
-      {trigger ? (
+      {initialRelations ? null : trigger ? (
         trigger(openDialog)
       ) : (
         <Button

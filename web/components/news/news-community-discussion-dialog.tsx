@@ -33,6 +33,7 @@ interface NewsCommunityDiscussionDialogProps {
   isSubmitting: boolean
   quotaError?: ContributionQuotaError | null
   turnstile: ReturnType<typeof useTurnstileToken>
+  onOpenAutoFocus?: () => void
   onOpenChange: (open: boolean) => void
   onCommunitySlugChange: (slug: string) => void
   onSubmit: () => void
@@ -48,6 +49,7 @@ export function NewsCommunityDiscussionDialog({
   isSubmitting,
   quotaError,
   turnstile,
+  onOpenAutoFocus,
   onOpenChange,
   onCommunitySlugChange,
   onSubmit,
@@ -58,7 +60,7 @@ export function NewsCommunityDiscussionDialog({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent>
+      <DialogContent onOpenAutoFocus={onOpenAutoFocus}>
         <DialogHeader>
           <DialogTitle>
             {fixedCommunity
