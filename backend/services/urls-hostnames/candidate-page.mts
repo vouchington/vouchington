@@ -3,48 +3,34 @@ import { buildPageInfo } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import type { ViewHostname } from './types.mts'
 
-type CandidateOrder = 'score' | 'hostname'
-
-export async function readHostnameCandidatePage({
-  filters,
-  values,
-  limit,
-  order,
-}: {
-  filters: string[]
-  values: unknown[]
-  limit: number
-  order: CandidateOrder
-}): Promise<{ results: ViewHostname[]; page_info: PageInfo }> {
-  const sort =
-    order === 'score'
-      ? { column: 'votes_score_sort', direction: 'DESC' }
-      : { column: 'hostname', direction: 'ASC' }
-  const pageValues = [...values, limit + 1]
-  const { rows } = await read(
+export async function readHostnameCandidatePage(
+  limit: number,
+  cursor: { name: string; id: string } | undefined,
+): Promise<{ results: ViewHostname[]; page_info: PageInfo }> {
+  const seek = cursor ? ' AND (hostname > $1 OR (hostname = $1 AND id > $2))' : ''
+  const pageValues = cursor ? [cursor.name, cursor.id, limit + 1] : [limit + 1]
+  const { rows } = await read<ViewHostname>(
     `/* readHostnameCandidatePage */
     WITH candidate_hostnames AS MATERIALIZED (
-      SELECT id, ${sort.column}, votes_score_sort AS cursor_score FROM url_hostnames
-      WHERE ${filters.join(' AND ')}
-      ORDER BY ${sort.column} ${sort.direction}, id ${sort.direction}
-      LIMIT $${pageValues.length}
+      SELECT id, hostname FROM url_hostnames
+      WHERE is_blocked${seek}
+      ORDER BY hostname ASC, id ASC
+      LIMIT ${cursor ? '$3' : '$1'}
     )
-    SELECT hydrated.*, candidate.cursor_score FROM candidate_hostnames candidate
+    SELECT hydrated.* FROM candidate_hostnames candidate
     JOIN LATERAL (
       SELECT * FROM view_url_hostnames WHERE id = candidate.id LIMIT 1
     ) hydrated ON true
-    ORDER BY candidate.${sort.column} ${sort.direction}, candidate.id ${sort.direction}`,
+    ORDER BY candidate.hostname ASC, candidate.id ASC`,
     pageValues,
   )
 
-  const all = rows as (ViewHostname & { cursor_score: number })[]
-  const results = all.slice(0, limit)
+  const results = rows.slice(0, limit)
   return {
-    results: results.map(({ cursor_score: _cursorScore, ...hostname }) => hostname),
+    results,
     page_info: buildPageInfo(results, {
-      hasNextPage: all.length > limit,
-      getCursor: h =>
-        order === 'score' ? { score: h.cursor_score, id: h.id } : { name: h.hostname, id: h.id },
+      hasNextPage: rows.length > limit,
+      getCursor: h => ({ name: h.hostname, id: h.id }),
     }),
   }
 }
