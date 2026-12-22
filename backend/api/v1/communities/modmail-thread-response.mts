@@ -18,9 +18,7 @@ export async function withModmailNames(threads: ModmailThread[], communityName: 
     subject_deleted: thread.subject_user_id !== null && !names.has(thread.subject_user_id),
     assigned_moderator_deleted:
       thread.assigned_moderator_user_id !== null && !names.has(thread.assigned_moderator_user_id),
-    subject_username: thread.subject_user_id
-      ? (names.get(thread.subject_user_id) ?? null)
-      : null,
+    subject_username: thread.subject_user_id ? (names.get(thread.subject_user_id) ?? null) : null,
     assigned_moderator_username: thread.assigned_moderator_user_id
       ? (names.get(thread.assigned_moderator_user_id) ?? null)
       : null,
