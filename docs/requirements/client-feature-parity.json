@@ -2414,8 +2414,8 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET still need to send loaded values, show the current value on conflict and preserve drafts for retry.",
-        "trackingIssue": "https://github.com/vouchington/vouchington/issues/9095"
+        "summary": "Swift and .NET still need to send loaded values, show the current value alongside retained drafts, and reload after a save with missing history.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/942"
       }
     },
     {

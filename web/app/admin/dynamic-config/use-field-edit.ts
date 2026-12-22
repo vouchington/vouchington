@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { conflictValue } from './conflict'
+import { conflictValue, savedWithoutHistory } from './conflict'
 import type { DynamicConfigField, DynamicConfigFieldValue } from '@/lib/api/client/dynamic-config'
 
 export type UpdateField = (
@@ -11,29 +11,39 @@ export type UpdateField = (
 ) => Promise<void>
 
 export function useFieldEdit(field: DynamicConfigField, updateField: UpdateField) {
-  const [edit, setEdit] = useState<{ draft: string; expected: DynamicConfigFieldValue }>()
-  const [current, setCurrent] = useState<DynamicConfigFieldValue>()
-  const baseline = current ?? edit?.expected ?? field.value
-  const draft = edit?.draft
-  function setDraft(value: string) {
-    setEdit({ draft: value, expected: baseline })
-  }
+  const [draft, setDraft] = useState<string>()
+  const [conflict, setConflict] = useState<{
+    field: DynamicConfigField
+    value: DynamicConfigFieldValue
+  }>()
+  const [historyMissing, setHistoryMissing] = useState(false)
+  // A namespace response replaces field objects even when their values are unchanged.
+  // Only the response the edit was submitted against can display its conflict snapshot.
+  const current = conflict?.field === field ? conflict.value : undefined
+  const baseline = current ?? field.value
   const displayValue = draft ?? String(baseline)
+
   async function save(value: DynamicConfigFieldValue) {
     try {
       await updateField(field.name, value, baseline)
-      setEdit(undefined)
-      setCurrent(undefined)
+      setHistoryMissing(false)
     } catch (err) {
-      // Leave the draft in place. A retry compares against the value shown below.
-      const stored = conflictValue(err, field.name)
-      if (stored !== undefined) setCurrent(stored)
+      if (!savedWithoutHistory(err)) {
+        const stored = conflictValue(err, field.name)
+        if (stored !== undefined) setConflict({ field, value: stored })
+        return
+      }
+      setHistoryMissing(true)
     }
+    setDraft(undefined)
+    setConflict(undefined)
   }
 
   return {
     baseline,
     current,
+    historyMissing,
+    showBaseline: draft !== undefined && current === undefined,
     displayValue,
     dirty: draft !== undefined && draft !== String(baseline),
     save,

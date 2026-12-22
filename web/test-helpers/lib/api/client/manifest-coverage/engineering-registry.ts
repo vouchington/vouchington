@@ -23,6 +23,11 @@ export const engineeringEndpointRegistry: Record<string, ManifestEndpoint> = {
     ...endpoint('/api/v1/admin/ai-costs'),
     query: { limit: '25' },
   },
+  'native.dynamic-config.update.saved-without-history': {
+    method: 'PATCH',
+    path: '/api/v1/dynamic-config/namespaces/feature-flags',
+    requestBody: { config: { fediverse: true }, expected: { fediverse: false } },
+  },
   'native.dynamic-config.update.conflict': {
     method: 'PATCH',
     path: '/api/v1/dynamic-config/namespaces/feature-flags',

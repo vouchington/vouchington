@@ -139,6 +139,27 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
     },
     migratedFrom: ['backend/api/v1/dynamic-config/dynamic-config.test.mts'],
   },
+  {
+    id: 'native.dynamic-config.update.saved-without-history',
+    auth: 'fixture-developer',
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    pending: true,
+    method: 'PATCH',
+    path: '/api/v1/dynamic-config/namespaces/feature-flags',
+    route: {
+      routeTemplate: '/api/v1/dynamic-config/namespaces/:namespace',
+      pathParams: { namespace: 'feature-flags' },
+    },
+    requestBody: { config: { fediverse: true }, expected: { fediverse: false } },
+    status: 500,
+    backendResponseContractKey:
+      'PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-without-history',
+    body: {
+      code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY',
+      message: 'Setting saved without a history entry',
+    },
+    migratedFrom: ['backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts'],
+  },
   fixtureCase({
     id: 'native.dynamic-config.history.default',
     method: 'GET',

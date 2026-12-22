@@ -37,11 +37,14 @@ fields and use them in the inbox and thread header.
 
 ## Dynamic config edits
 
-Web sends the loaded value for each edited field in `expected` alongside `config` on
+Web sends the visible baseline for each edited field in `expected` alongside `config` on
 `PATCH /api/v1/dynamic-config/namespaces/:namespace`. HTTP 409 with
-`DYNAMIC_CONFIG_CONFLICT` returns `current` for the compared fields. Web shows the stored
-value alongside the draft and uses it for an explicit retry. Swift and .NET support for the
-request field, conflict code, current values and translated warning is pending (`pending: true`, #9095).
+`DYNAMIC_CONFIG_CONFLICT` returns `current` for all compared fields, including validator
+dependencies. Reload replaces the conflict snapshot and keeps drafts alongside the new baseline.
+HTTP 500 with `DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY` means the setting changed but the history
+insert failed. Web warns the admin and reloads the setting without replaying the write.
+Swift and .NET adoption of the request, codes, values and copy is pending (`pending: true`)
+in [vouchington-clients#942](https://github.com/vouchington/vouchington-clients/issues/942).
 The MCP update tool and embedding calibration remain unconditional.
 
 ## Batched analytics events

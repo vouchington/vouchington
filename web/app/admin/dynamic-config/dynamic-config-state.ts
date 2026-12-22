@@ -1,6 +1,6 @@
 'use client'
 
-import { conflictValue } from './conflict'
+import { conflictValue, savedWithoutHistory } from './conflict'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
@@ -88,6 +88,38 @@ export function useDynamicConfigState() {
     }
   }
 
+  async function reloadAppliedField(
+    namespace: string,
+    field: string,
+    value: DynamicConfigFieldValue,
+    requestId: number,
+  ) {
+    if (activeNamespaceRef.current !== namespace) return
+    // The write committed. Display it even if the follow-up read fails.
+
+    setDetails(prev =>
+      prev?.namespace === namespace
+        ? {
+            ...prev,
+            config: { ...prev.config, [field]: value },
+            fields: prev.fields.map(item => (item.name === field ? { ...item, value } : item)),
+          }
+        : prev,
+    )
+    try {
+      const fresh = await fetchDynamicConfigNamespace(namespace)
+      if (namespaceRequestIdRef.current === requestId) {
+        setDetails(fresh.namespace)
+        setLoadedAt(new Date().toISOString())
+      }
+    } catch (err) {
+      onError(err, {
+        fallback: 'Failed to load dynamic config namespace',
+        tags: { form: 'admin-dynamic-config' },
+      })
+    }
+  }
+
   const updateField = async (
     field: string,
     value: DynamicConfigFieldValue,
@@ -96,7 +128,7 @@ export function useDynamicConfigState() {
     const namespace = activeNamespaceRef.current
     if (!namespace) return
     savingRef.current = true
-    namespaceRequestIdRef.current++
+    const requestId = ++namespaceRequestIdRef.current
     setSavingFields(prev => ({ ...prev, [field]: true }))
     try {
       const data = await updateDynamicConfigNamespace(
@@ -113,6 +145,10 @@ export function useDynamicConfigState() {
       onSuccess(data.changed ? 'Dynamic config updated' : 'No change to save')
     } catch (err) {
       if (conflictValue(err, field) !== undefined) throw err
+      if (savedWithoutHistory(err)) {
+        await reloadAppliedField(namespace, field, value, requestId)
+        throw err
+      }
       onError(err, {
         fallback: 'Failed to update dynamic config',
         tags: { form: 'admin-dynamic-config' },

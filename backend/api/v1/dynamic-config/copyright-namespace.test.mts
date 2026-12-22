@@ -99,7 +99,7 @@ describe('copyright dynamic-config namespace', () => {
     expect(await getCopyrightReviewTargetMinutes()).toBeNull()
     await request
       .patch(path)
-      .send({ config: { reviewTargetMinutes: -1 }, expected: { reviewTargetMinutes: -1 } })
+      .send({ config: { reviewTargetMinutes: -1 }, expected: { reviewTargetMinutes: 0 } })
       .expect(400)
   })
 
@@ -184,7 +184,7 @@ describe('copyright dynamic-config namespace', () => {
       .patch(path)
       .send({
         config: { automaticWithholdingClaimantDailyCap: -2 },
-        expected: { automaticWithholdingClaimantDailyCap: -2 },
+        expected: { automaticWithholdingClaimantDailyCap: -1 },
       })
       .expect(400)
     expect(await countDynamicConfigAuditRows('copyright')).toBe(auditRows)
