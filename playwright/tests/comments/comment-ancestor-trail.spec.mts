@@ -1,4 +1,5 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
+import { waitForCommentTree } from '../../helpers/comments.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
@@ -73,6 +74,7 @@ test('replying in a deep thread and opening the reply permalink renders its ance
 
   await navigateTo(page, `/discussion/${root.id}/comment/${depth4Id}`)
 
+  await waitForCommentTree(page.getByTestId('comment-tree'))
   await page.getByTestId('comment-reply-button').first().click()
   const replyText = `Deep reply ${suffix}`
   const replyForm = page.locator('form').filter({ has: page.getByTestId('comment-reply-textarea') })
