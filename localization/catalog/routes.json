@@ -82285,6 +82285,7 @@
 {"alias":"extracted.components.asideDrawer.togglePageSidebar_d151700b","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.components.asideDrawer.toggleSidebarShortcuthint_f1704b4a","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.landingPagesManager.itemPickerFields.referralLinks_fcbca63d","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
+{"alias":"extracted.my.spendingCategoriesManager.pleaseEnterAValidAmount_010f1dd6","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.shared.entityBookmarkButton.bookmark_ffe7fcd2","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.shared.entityBookmarkButton.failedToUpdateLabelPleaseTry_fa7fe6f1","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.shared.entityBookmarkButtonPresets.block_211d0bb8","consumer":"web","pattern":"/user/[idOrUsername]/admin"},

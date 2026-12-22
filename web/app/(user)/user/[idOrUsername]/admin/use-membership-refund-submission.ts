@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-  useRef,
-  useTransition,
-  type SubmitEvent,
-  type RefObject,
-} from 'react'
+import { useCallback, useEffect, useState, useRef, useTransition, type SubmitEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
@@ -25,22 +17,11 @@ import {
   isDefiniteRefundRejection,
   refundErrorMessage,
 } from './membership-refund-request.ts'
-import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
+import type { MembershipRefundSubmissionOptions } from './membership-refund-form.types.ts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
-import type { RefundableCharge } from '@/types/api-responses'
 
-export function useMembershipRefundSubmission(options: {
-  actorUserId: string
-  userId: string
-  selectedCharge: RefundableCharge | undefined
-  formState: MembershipRefundFormState
-  reconciliationRetryAt: number | null
-  attemptRef: RefObject<MembershipRefundAttempt | null>
-  setPendingAttempt: (value: MembershipRefundAttempt | null) => void
-  resetForm: () => void
-  onReload: () => void
-}) {
+export function useMembershipRefundSubmission(options: MembershipRefundSubmissionOptions) {
   const {
     actorUserId,
     userId,
@@ -186,7 +167,14 @@ export function useMembershipRefundSubmission(options: {
       return
     }
     if (!selectedCharge || attemptRef.current || isPending || isSubmitting) return
-    const request = createRefundRequest(userId, selectedCharge, formState, uiLocale)
+    let request
+    try {
+      request = createRefundRequest(userId, selectedCharge, formState, uiLocale)
+    } catch (err) {
+      if (!(err instanceof RangeError || err instanceof TypeError)) throw err
+      options.onInvalidAmount()
+      return
+    }
     const attempt = prepareMembershipRefundAttempt({ actorUserId, targetUserId: userId }, request)
     if (!attempt) {
       toast.error(t('extracted.admin.membershipRefundForm.refundNotSent'))
