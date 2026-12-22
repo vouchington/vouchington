@@ -16,15 +16,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function UserFollowersRoute({ params }: PageProps) {
   const { idOrUsername } = await params
-  const [t, list] = await Promise.all([
-    getTranslations(),
-    renderProfileUserList({
-      idOrUsername,
-      listType: 'followers',
-      emptyTitle: 'No followers',
-      emptyDescription: 'This user does not have any followers yet.',
-    }),
-  ])
+  const t = await getTranslations()
+  const list = await renderProfileUserList({
+    idOrUsername,
+    listType: 'followers',
+    emptyTitle: t('shared.emptyList.followers'),
+    emptyDescription: t('shared.emptyList.userFollowersHint'),
+  })
   return (
     <>
       <h1 className='sr-only'>{t('extracted.followers.page.followers_a145ab34')}</h1>

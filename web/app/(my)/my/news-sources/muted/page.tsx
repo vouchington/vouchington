@@ -1,3 +1,4 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
@@ -10,7 +11,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyNewsSourcesMutedPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
 
   return (
     <div
@@ -22,8 +23,8 @@ export default async function MyNewsSourcesMutedPage() {
         idOrUsername={currentUser.id}
         listType='muted'
         feedType='article'
-        emptyTitle='No muted news sources'
-        emptyDescription='There are no muted news sources to show.'
+        emptyTitle={t('shared.emptyList.mutedNewsSources')}
+        emptyDescription={t('shared.emptyList.mutedNewsSourcesHint')}
       />
     </div>
   )

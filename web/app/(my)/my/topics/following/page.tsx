@@ -1,3 +1,4 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getUserTopicsCollection } from '@/lib/api/server'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
@@ -11,7 +12,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyTopicsFollowingPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
   const topicsData = await getUserTopicsCollection(currentUser.id, 'following')
   return (
     <div
@@ -22,8 +23,8 @@ export default async function MyTopicsFollowingPage() {
       <PaginatedUserTopicList
         initialData={topicsData!}
         endpoint={`/api/v1/users/${encodeURIComponent(currentUser.id)}/topics/following`}
-        emptyTitle='No followed topics'
-        emptyDescription='You are not following any topics yet.'
+        emptyTitle={t('shared.emptyList.followedTopics')}
+        emptyDescription={t('shared.emptyList.followedTopicsHint')}
       />
     </div>
   )

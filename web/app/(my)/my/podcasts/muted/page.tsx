@@ -1,3 +1,4 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
@@ -10,7 +11,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyPodcastsMutedPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
 
   return (
     <div
@@ -22,8 +23,8 @@ export default async function MyPodcastsMutedPage() {
         idOrUsername={currentUser.id}
         listType='muted'
         feedType='podcast'
-        emptyTitle='No muted podcasts'
-        emptyDescription='There are no muted podcasts to show.'
+        emptyTitle={t('shared.emptyList.mutedPodcasts')}
+        emptyDescription={t('shared.emptyList.mutedPodcastsHint')}
       />
     </div>
   )

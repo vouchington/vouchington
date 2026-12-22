@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { notFound } from 'next/navigation'
 import { PaginatedUserTopicList } from '@/components/users/paginated-user-topic-list'
 import { getUserTopicsCollection } from '@/lib/api/server'
@@ -17,15 +18,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function UserFollowingTopicsRoute({ params }: PageProps) {
   const { idOrUsername } = await params
-  const topicsData = await getUserTopicsCollection(idOrUsername, 'following')
+  const [t, topicsData] = await Promise.all([
+    getTranslations(),
+    getUserTopicsCollection(idOrUsername, 'following'),
+  ])
   if (!topicsData) notFound()
 
   return (
     <PaginatedUserTopicList
       initialData={topicsData}
       endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/topics/following`}
-      emptyTitle='No followed topics'
-      emptyDescription='This user is not following any topics.'
+      emptyTitle={t('shared.emptyList.followedTopics')}
+      emptyDescription={t('shared.emptyList.userFollowedTopicsHint')}
     />
   )
 }

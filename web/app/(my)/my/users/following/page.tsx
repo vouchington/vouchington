@@ -1,4 +1,5 @@
 import { streamRelationList } from '@/components/users/relation-first-page'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
@@ -11,7 +12,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyUsersFollowingPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
   return (
     <div
       className='space-y-6'
@@ -22,8 +23,8 @@ export default async function MyUsersFollowingPage() {
         <UserUserRelationRoute
           idOrUsername={currentUser.id}
           listType='following'
-          emptyTitle='No followed users'
-          emptyDescription='You are not following anyone yet.'
+          emptyTitle={t('shared.emptyList.followedUsers')}
+          emptyDescription={t('shared.emptyList.followedUsersHint')}
         />,
       )}
     </div>

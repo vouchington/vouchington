@@ -1,3 +1,4 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
@@ -10,7 +11,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyChannelsViewedPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
 
   return (
     <div
@@ -21,8 +22,8 @@ export default async function MyChannelsViewedPage() {
       <UserViewedRssFeedRoute
         idOrUsername={currentUser.id}
         feedType='video'
-        emptyTitle='No recently viewed channels'
-        emptyDescription='There are no recently viewed channels to show.'
+        emptyTitle={t('shared.emptyList.viewedChannels')}
+        emptyDescription={t('shared.emptyList.viewedChannelsHint')}
       />
     </div>
   )

@@ -39,8 +39,8 @@ export async function UserHiddenRssFeedItemsRoute({
         initialData={itemsData}
         endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/rss-feed-items/hidden`}
         params={mediaType ? { media_type: mediaType } : {}}
-        emptyTitle='No hidden RSS items'
-        emptyDescription='There are no hidden RSS feed items to show.'
+        emptyTitle={t('shared.emptyList.hiddenItems')}
+        emptyDescription={t('shared.emptyList.hiddenItemsHint')}
         relationAction={await getOwnerRelationAction(
           idOrUsername,
           USER_RELATION_ACTIONS.rssFeedItem.hidden,
@@ -66,7 +66,10 @@ export async function UserSavedRssFeedItemsRoute({
   mediaType?: 'article' | 'audio' | 'video'
   modalPathname?: string
 }) {
-  const itemsData = await getUserRssFeedItemsCollection(idOrUsername, 'saved', { mediaType })
+  const [t, itemsData] = await Promise.all([
+    getTranslations(),
+    getUserRssFeedItemsCollection(idOrUsername, 'saved', { mediaType }),
+  ])
   if (!itemsData) notFound()
 
   return (
@@ -74,8 +77,8 @@ export async function UserSavedRssFeedItemsRoute({
       initialData={itemsData}
       endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/rss-feed-items/saved`}
       params={mediaType ? { media_type: mediaType } : {}}
-      emptyTitle='No saved RSS items'
-      emptyDescription='There are no saved RSS feed items to show.'
+      emptyTitle={t('shared.emptyList.savedItems')}
+      emptyDescription={t('shared.emptyList.savedItemsHint')}
       relationAction={await getOwnerRelationAction(
         idOrUsername,
         USER_RELATION_ACTIONS.rssFeedItem.saved,
@@ -100,7 +103,10 @@ export async function UserViewedRssFeedItemsRoute({
   mediaType?: 'article' | 'audio' | 'video'
   modalPathname?: string
 }) {
-  const itemsData = await getUserRssFeedItemsCollection(idOrUsername, 'viewed', { mediaType })
+  const [t, itemsData] = await Promise.all([
+    getTranslations(),
+    getUserRssFeedItemsCollection(idOrUsername, 'viewed', { mediaType }),
+  ])
   if (!itemsData) notFound()
 
   return (
@@ -108,8 +114,8 @@ export async function UserViewedRssFeedItemsRoute({
       initialData={itemsData}
       endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/rss-feed-items/viewed`}
       params={mediaType ? { media_type: mediaType } : {}}
-      emptyTitle='No viewed RSS items'
-      emptyDescription='There are no viewed RSS feed items to show.'
+      emptyTitle={t('shared.emptyList.viewedItems')}
+      emptyDescription={t('shared.emptyList.viewedItemsHint')}
     >
       <RssFeedItemModal
         pathname={modalPathname ?? createUserPathname(idOrUsername, '/rss-feed-items/viewed')}

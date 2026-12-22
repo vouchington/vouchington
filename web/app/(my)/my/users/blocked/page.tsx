@@ -1,4 +1,5 @@
 import { streamRelationList } from '@/components/users/relation-first-page'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
@@ -12,7 +13,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyUsersBlockedPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
   return (
     <div
       className='space-y-6'
@@ -23,8 +24,8 @@ export default async function MyUsersBlockedPage() {
         <UserUserRelationRoute
           idOrUsername={currentUser.id}
           listType='blocked'
-          emptyTitle='No blocked users'
-          emptyDescription='You have not blocked any users yet.'
+          emptyTitle={t('shared.emptyList.blockedUsers')}
+          emptyDescription={t('shared.emptyList.blockedUsersHint')}
           relationAction={USER_RELATION_ACTIONS.user.blocked}
         />,
       )}
