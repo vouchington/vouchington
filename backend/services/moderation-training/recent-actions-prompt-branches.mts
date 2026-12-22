@@ -34,7 +34,7 @@ function communityPromptSelect() {
           ELSE '[]'::jsonb
         END AS categories,
         am.results AS model_output,
-        cap.automod_action,
+        cpr.automod_action,
         'unpublished'::text AS current_state,
         latest_feedback.label AS feedback_label`
 }

@@ -26,6 +26,71 @@ import { searchRecentAutomodActions } from './recent-actions.mts'
 // community-post-review state and agent-moderation rows, not on createPost's real
 // write-path side effects.
 describe('moderation-training feedback', () => {
+  it.each(['newer record-only match', 'action edited after removal'] as const)(
+    'reports the recorded removal despite the %s',
+    async scenario => {
+      const owner = await createTestUser()
+      const community = await insertTestCommunity({ createdById: owner.id })
+      const rule = { communityId: community.id, createdById: owner.id, slotAllocated: true }
+      const removal = await insertTestCommunityAgentPrompt({ ...rule, prompt: 'No referral links' })
+      await setTestCommunityAutomodAction(community.id, 'unpublish')
+      const postId = await insertTestPost({
+        title: 'Save 20% with my referral link',
+        slug: `referral-offer-${createRandomString(8)}`,
+        createdById: owner.id,
+        markdown: 'Use my referral link for 20% off.',
+        postType: 'discussion',
+      })
+      await insertTestCommunityPostReview({
+        communityId: community.id,
+        postId,
+        submittedById: owner.id,
+      })
+      const flaggedAt = new Date()
+      const match = { postId, flagged: true, occurredAt: flaggedAt }
+      const removalId = await insertTestAgentModeration({
+        ...match,
+        agentId: removal.agent_id,
+        promptId: removal.id,
+      })
+      let newestId = removalId
+      const record = await insertTestCommunityAgentPrompt({
+        ...rule,
+        prompt: 'Track discount offers',
+      })
+      expect(record.automod_action).toBe('record_only')
+      if (scenario === 'newer record-only match') {
+        newestId = await insertTestAgentModeration({
+          ...match,
+          agentId: record.agent_id,
+          promptId: record.id,
+          occurredAtSequence: 1,
+        })
+      }
+      await updateTestCommunityPostReviewState({
+        communityId: community.id,
+        postId,
+        unpublishedAt: flaggedAt,
+      })
+      await setTestCommunityPostReviewAutomodFlag({ postId, action: 'unpublish', flaggedAt })
+      if (scenario === 'action edited after removal') {
+        await setTestCommunityAutomodAction(community.id, 'review_queue')
+      }
+      const { actions } = await searchRecentAutomodActions(community.id, {
+        sourceType: 'community_prompt',
+        limit: 5,
+      })
+      expect(actions).toMatchObject([
+        {
+          post_id: postId,
+          agent_moderation_id: newestId,
+          automod_action: 'unpublish',
+          current_state: 'unpublished',
+        },
+      ])
+    },
+  )
+
   it('records community-prompt automod feedback only for posts the unpublish action removed', async () => {
     const owner = await createTestUser()
     const random = createRandomString(8)

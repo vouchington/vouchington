@@ -2103,7 +2103,7 @@
     },
     "GET:/api/v1/admin/moderation-analytics": {
       "bodyKind": "content",
-      "hash": "de31fc485d915fd5be9038b25fcfba0e72a97b88e34c2c421e1a3822cf80b26d",
+      "hash": "bd30a6b22d50447bc0285692d6db3e928600f19d053ea60a485d7ba293c45814",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -2229,13 +2229,6 @@
                   "items": {
                     "additionalProperties": false,
                     "properties": {
-                      "automod_action": {
-                        "required": false,
-                        "schema": {
-                          "name": "CommunityAutomodAction",
-                          "type": "ref"
-                        }
-                      },
                       "count": {
                         "required": true,
                         "schema": {
@@ -2262,23 +2255,6 @@
               }
             },
             "type": "object"
-          },
-          "CommunityAutomodAction": {
-            "type": "union",
-            "variants": [
-              {
-                "type": "literal",
-                "value": "record_only"
-              },
-              {
-                "type": "literal",
-                "value": "review_queue"
-              },
-              {
-                "type": "literal",
-                "value": "unpublish"
-              }
-            ]
           },
           "DailyCountExperience": {
             "additionalProperties": false,
@@ -10644,7 +10620,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-analytics": {
       "bodyKind": "content",
-      "hash": "de31fc485d915fd5be9038b25fcfba0e72a97b88e34c2c421e1a3822cf80b26d",
+      "hash": "bd30a6b22d50447bc0285692d6db3e928600f19d053ea60a485d7ba293c45814",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -10770,13 +10746,6 @@
                   "items": {
                     "additionalProperties": false,
                     "properties": {
-                      "automod_action": {
-                        "required": false,
-                        "schema": {
-                          "name": "CommunityAutomodAction",
-                          "type": "ref"
-                        }
-                      },
                       "count": {
                         "required": true,
                         "schema": {
@@ -10803,23 +10772,6 @@
               }
             },
             "type": "object"
-          },
-          "CommunityAutomodAction": {
-            "type": "union",
-            "variants": [
-              {
-                "type": "literal",
-                "value": "record_only"
-              },
-              {
-                "type": "literal",
-                "value": "review_queue"
-              },
-              {
-                "type": "literal",
-                "value": "unpublish"
-              }
-            ]
           },
           "DailyCountExperience": {
             "additionalProperties": false,

@@ -83,8 +83,8 @@ direct video playback is pending (`pending: true`).
 ## Community rule actions
 
 Swift and .NET claims are pending (`pending: true`) for `can_edit_text` and rule-level `automod_action` on
-create, edit, list, history, dry run, simulation, recent actions and analytics, including
-MCP moderation reads. Web uses the rule editor. The community setting and endpoint are gone.
+create, edit, list, history, dry run, simulation and recent actions, including
+MCP moderation reads. Recent removals show the applied action. Analytics counts flags by source. Web uses the rule editor. The community setting and endpoint are gone.
 
 ## Automod and RSS filters
 

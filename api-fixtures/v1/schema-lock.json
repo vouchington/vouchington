@@ -122,7 +122,7 @@
     },
     "GET:/api/v1/admin/moderation-analytics": {
       "fixtureIds": ["native.moderation.analytics.default"],
-      "hash": "de31fc485d915fd5be9038b25fcfba0e72a97b88e34c2c421e1a3822cf80b26d"
+      "hash": "bd30a6b22d50447bc0285692d6db3e928600f19d053ea60a485d7ba293c45814"
     },
     "GET:/api/v1/admin/modlog": {
       "fixtureIds": ["native.moderation.modlog.default"],
@@ -258,7 +258,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-analytics": {
       "fixtureIds": ["web.communities.moderation-analytics.default"],
-      "hash": "de31fc485d915fd5be9038b25fcfba0e72a97b88e34c2c421e1a3822cf80b26d"
+      "hash": "bd30a6b22d50447bc0285692d6db3e928600f19d053ea60a485d7ba293c45814"
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "fixtureIds": [

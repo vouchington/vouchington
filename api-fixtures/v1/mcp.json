@@ -18867,7 +18867,8 @@
                           "automod_action": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/S12"
+                                "enum": ["record_only", "review_queue", "unpublish"],
+                                "type": "string"
                               },
                               {
                                 "type": "null"
@@ -18875,7 +18876,7 @@
                             ]
                           },
                           "categories": {
-                            "$ref": "#/$defs/S13"
+                            "$ref": "#/$defs/S12"
                           },
                           "community_id": {
                             "type": "string"
@@ -19299,9 +19300,6 @@
                           "items": {
                             "additionalProperties": false,
                             "properties": {
-                              "automod_action": {
-                                "$ref": "#/$defs/S12"
-                              },
                               "count": {
                                 "type": "number"
                               },
@@ -20385,7 +20383,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "aliases": {
-                                    "$ref": "#/$defs/S13"
+                                    "$ref": "#/$defs/S12"
                                   },
                                   "approval_error_message": {
                                     "$ref": "#/$defs/S2"
@@ -20419,7 +20417,7 @@
                                     "type": "array"
                                   },
                                   "landing_page_urls": {
-                                    "$ref": "#/$defs/S13"
+                                    "$ref": "#/$defs/S12"
                                   },
                                   "post_id": {
                                     "type": "string"
@@ -21712,10 +21710,6 @@
                   ]
                 },
                 "S12": {
-                  "enum": ["record_only", "review_queue", "unpublish"],
-                  "type": "string"
-                },
-                "S13": {
                   "items": {
                     "type": "string"
                   },
@@ -31705,10 +31699,6 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
-                          "automod_action": {
-                            "enum": ["record_only", "review_queue", "unpublish"],
-                            "type": "string"
-                          },
                           "count": {
                             "type": "number"
                           },

@@ -66,7 +66,6 @@ export interface ModerationAnalytics {
       count: number
     }[]
     sources: {
-      automod_action?: import('./api-responses/community-automod').CommunityAutomodActionSetting
       source_type: string
       count: number
     }[]
