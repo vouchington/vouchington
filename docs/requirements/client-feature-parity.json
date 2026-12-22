@@ -2425,7 +2425,7 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET save conditionally and keep refused drafts, but use other texts than the web for a conflict, the stored value and a missing history entry, and a conflict shows only the saved field's current value, not the related settings the web lists.",
+        "summary": "Swift and .NET save conditionally and keep refused drafts, but use other texts than the web for a conflict, the stored value and a missing history entry, and a conflict shows only the saved field's current value, not the related settings the web lists (https://github.com/vouchington/vouchington-clients/issues/978).",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/971"
       }
     },
