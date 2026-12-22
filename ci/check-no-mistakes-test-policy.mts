@@ -6,7 +6,6 @@ import { parse as parseYaml } from 'yaml'
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 const workflowPath = '.github/workflows/static-code-analysis.yml'
-const routeSelectorTestPath = 'static-code-analysis/i18n-extract/route-selector-map.test.mts'
 
 const expectedWorkflowCommands = [
   {
@@ -46,7 +45,6 @@ type WorkflowCommand = (typeof expectedWorkflowCommands)[number]
 
 type NoMistakesTestPolicyInput = {
   root: string
-  testPaths: string[]
   workflowPaths: string[]
 }
 
@@ -94,21 +92,8 @@ function relevantWorkflowCommands(root: string, paths: string[]): WorkflowComman
   })
 }
 
-function spawnsNoMistakesCli(source: string): boolean {
-  return (
-    /join\([^)]*['"]node_modules\/\.bin\/no-mistakes['"]/u.test(source) ||
-    /\b(?:spawnSync|execFileSync|execFile)\(\s*(?:noMistakes(?:Binary)?|NO_MISTAKES_BIN|['"]no-mistakes['"])/u.test(
-      source,
-    ) ||
-    /\b(?:spawnSync|execFileSync|execFile)\(\s*['"]pnpm(?:\.cmd)?['"][\s\S]{0,300}['"]no-mistakes['"]/u.test(
-      source,
-    )
-  )
-}
-
 export function checkNoMistakesTestPolicy({
   root,
-  testPaths,
   workflowPaths,
 }: NoMistakesTestPolicyInput): string[] {
   const errors: string[] = []
@@ -119,16 +104,8 @@ export function checkNoMistakesTestPolicy({
     )
   }
 
-  if (/\bcomputeRouteAliasMap\b/u.test(readRepoFile(root, routeSelectorTestPath))) {
-    errors.push(`${routeSelectorTestPath} must not call the live route-selector graph`)
-  }
-
-  // Live analysis and loadRepoTopology() calls are `forbidden-calls` rules in .no-mistakes/rules/policies/forbidden-calls.yml.
-  for (const path of testPaths.toSorted()) {
-    if (spawnsNoMistakesCli(readRepoFile(root, path))) {
-      errors.push(`${path}: no-mistakes CLI from Vitest`)
-    }
-  }
+  // CLI runs from tests are the ast-grep rule no-no-mistakes-cli-in-tests. Live analysis and
+  // loadRepoTopology() calls are `forbidden-calls` rules in .no-mistakes/rules/policies/forbidden-calls.yml.
   return errors
 }
 
@@ -148,11 +125,10 @@ if (import.meta.main) {
   const paths = trackedPaths(repoRoot)
   const errors = checkNoMistakesTestPolicy({
     root: repoRoot,
-    testPaths: paths.filter(path => /\.(?:mock\.)?test\.[cm]?[jt]sx?$/u.test(path)),
     workflowPaths: paths.filter(path => /^\.github\/workflows\/[^/]+\.ya?ml$/u.test(path)),
   })
   for (const error of errors) console.error(error)
   if (errors.length > 0) process.exitCode = 1
-  else console.log('No live no-mistakes workflow drift or Vitest CLI spawns found.')
+  else console.log('No live no-mistakes workflow drift found.')
 }
 /* v8 ignore stop */

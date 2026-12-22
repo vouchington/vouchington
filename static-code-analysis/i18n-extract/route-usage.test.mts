@@ -70,9 +70,11 @@ describe('scanDependencyResult aliases', () => {
       'lib.ts': "export const label = 'shared.label.format'\nconst other = 'extracted.page.title'",
     })
 
-    const aliases = (
-      await scanDependencyResult(root, ['page.tsx'], result([{ path: 'lib.ts', depth: 1 }]))
-    ).aliases
+    const aliases = await scanDependencyResult(
+      root,
+      ['page.tsx'],
+      result([{ path: 'lib.ts', depth: 1 }]),
+    )
 
     expect(aliases).toEqual(new Set(['extracted.page.title', 'shared.label.format']))
   })
@@ -83,9 +85,11 @@ describe('scanDependencyResult aliases', () => {
       'data.json': '{"nav.home": "extracted.should.not.match"}',
     })
 
-    const aliases = (
-      await scanDependencyResult(root, ['page.tsx'], result([{ path: 'data.json', depth: 1 }]))
-    ).aliases
+    const aliases = await scanDependencyResult(
+      root,
+      ['page.tsx'],
+      result([{ path: 'data.json', depth: 1 }]),
+    )
 
     expect(aliases).toEqual(new Set(['extracted.page.title']))
   })
@@ -93,9 +97,11 @@ describe('scanDependencyResult aliases', () => {
   it('ignores dependency-result entries with no path', async () => {
     const root = await withFiles({ 'page.tsx': "t('extracted.page.title')" })
 
-    const aliases = (
-      await scanDependencyResult(root, ['page.tsx'], result([{ symbol: 'Page', depth: 1 }]))
-    ).aliases
+    const aliases = await scanDependencyResult(
+      root,
+      ['page.tsx'],
+      result([{ symbol: 'Page', depth: 1 }]),
+    )
 
     expect(aliases).toEqual(new Set(['extracted.page.title']))
   })
@@ -104,7 +110,7 @@ describe('scanDependencyResult aliases', () => {
     const root = await withFiles({ 'page.tsx': "t('extracted.on.disk')" })
     const textCache = new Map([['page.tsx', Promise.resolve("t('extracted.from.cache')")]])
 
-    const aliases = (await scanDependencyResult(root, ['page.tsx'], result([]), textCache)).aliases
+    const aliases = await scanDependencyResult(root, ['page.tsx'], result([]), textCache)
 
     expect(aliases).toEqual(new Set(['extracted.from.cache']))
   })
@@ -114,42 +120,8 @@ describe('scanDependencyResult aliases', () => {
       'page.tsx': "// extracted.page.title\nexport const label = t('nav.home')",
     })
 
-    const aliases = (await scanDependencyResult(root, ['page.tsx'], result([]))).aliases
+    const aliases = await scanDependencyResult(root, ['page.tsx'], result([]))
 
     expect(aliases).toEqual(new Set(['nav.home']))
-  })
-})
-
-describe('scanDependencyResult', () => {
-  async function withFiles(files: Record<string, string>): Promise<string> {
-    const root = await mkdtemp(join(tmpdir(), 'route-scan-'))
-    onTestFinished(() => rm(root, { recursive: true, force: true }))
-    for (const [file, content] of Object.entries(files)) {
-      await mkdir(join(root, file, '..'), { recursive: true })
-      await writeFile(join(root, file), content)
-    }
-    return root
-  }
-
-  it('reports unbounded translation keys in reachable source', async () => {
-    const root = await withFiles({
-      'web/app/page.tsx': 'export default function Page() { return t(`extracted.foo.${id}`) }',
-    })
-
-    const scan = await scanDependencyResult(root, ['web/app/page.tsx'], result([]))
-
-    expect(scan.issues).toEqual([{ file: 'web/app/page.tsx', reason: 'unbounded translation key' }])
-  })
-
-  it('skips a reviewed computed-import exclusion', async () => {
-    const root = await withFiles({
-      'web/lib/dynamic.ts': 'void import(`./${name}`)\n',
-    })
-
-    const scan = await scanDependencyResult(root, ['web/lib/dynamic.ts'], result([]), new Map(), [
-      { file: 'web/lib/dynamic.ts', specifier: 'computed', reason: 'reviewed fixture' },
-    ])
-
-    expect(scan.issues).toEqual([])
   })
 })

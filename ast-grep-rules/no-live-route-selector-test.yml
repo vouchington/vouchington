@@ -1,0 +1,18 @@
+id: no-live-route-selector-test
+language: Tsx
+severity: error
+message: >-
+  Do not compute the live route map in this test. It analyzes the whole web app. The mock test
+  covers computeRouteAliasMap with small fixtures.
+files:
+  - 'static-code-analysis/i18n-extract/route-selector-map.test.mts'
+rule:
+  kind: identifier
+  regex: '^computeRouteAliasMap$'
+examples:
+  - code: 'await computeRouteAliasMap(aliases)'
+    isValid: false
+    file: 'static-code-analysis/i18n-extract/route-selector-map.test.mts'
+  - code: 'assembleRouteAliasMap(aliases, routes, chrome)'
+    isValid: true
+    file: 'static-code-analysis/i18n-extract/route-selector-map.test.mts'

@@ -6,7 +6,6 @@ const VALID_CHECKS = new Set<CheckName>([
   'config-inventory-policy',
   'dependency-license-policy',
   'repo-file-policy',
-  'targeted-guardrails',
 ])
 
 function parseArgs(

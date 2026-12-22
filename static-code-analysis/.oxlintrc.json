@@ -113,7 +113,6 @@
         "**/repo-file-policy/post-publication-writer-inventory.mts",
         "**/repo-file-policy/route-admin-surface-guard.mts",
         "**/repo-file-policy/schema-allowlist-freshness.mts",
-        "**/repo-file-policy/schema-doc-drift-guard.mts",
         "**/repo-file-policy/uuidv7-created-at-ddl-guard.mts",
         "**/repo-file-policy/web-id-route-segment-guard.mts"
       ],
@@ -139,8 +138,7 @@
         "**/repo-file-policy/local-llm-endpoint-policy-contract.test.mts",
         "**/repo-file-policy/moderation-history-guard.test.mts",
         "**/repo-file-policy/uuidv7-created-at-ddl-guard-identifiers.test.mts",
-        "**/repo-file-policy/uuidv7-created-at-ddl-guard.test.mts",
-        "**/targeted-guardrails/rate-limit-doc-sync.test.mts"
+        "**/repo-file-policy/uuidv7-created-at-ddl-guard.test.mts"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

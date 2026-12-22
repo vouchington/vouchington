@@ -1,0 +1,46 @@
+id: no-computed-translation-key
+language: Tsx
+severity: error
+message: >-
+  Pass t() a complete catalog key. Routes only load the keys that appear as whole strings, so a key
+  built at runtime shows no text.
+files:
+  - 'web/**/*.{ts,tsx,mts}'
+ignores:
+  - 'web/**/*.{test,spec,stories}.*'
+  - 'web/**/__tests__/**'
+  - 'web/**/test-helpers/**'
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^t$'
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          any:
+            - kind: template_string
+              has:
+                kind: template_substitution
+            - kind: binary_expression
+              has:
+                field: operator
+                regex: '^\+$'
+examples:
+  - code: 't(`extracted.foo.${id}`)'
+    isValid: false
+    file: 'web/app/page.tsx'
+  - code: "t('extracted.foo.' + id)"
+    isValid: false
+    file: 'web/app/page.tsx'
+  - code: 't(prefix + id)'
+    isValid: false
+    file: 'web/app/page.tsx'
+  - code: 't(label)'
+    isValid: true
+    file: 'web/app/page.tsx'
+  - code: "t(LABELS[kind] ?? 'common.unknown')"
+    isValid: true
+    file: 'web/app/page.tsx'

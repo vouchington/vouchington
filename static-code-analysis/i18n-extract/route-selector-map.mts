@@ -22,12 +22,7 @@ import {
   reportsById,
 } from './route-graph-analysis.mts'
 import { renderSource } from './route-selector-output.mts'
-import {
-  assertScannableWebAliases,
-  formatClosureScanFailure,
-  uniqueClosureScanIssues,
-  type ClosureScanIssue,
-} from './route-source-scan.mts'
+import { assertScannableWebAliases } from './route-source-scan.mts'
 import { discoverRoutes } from './route-tree.mts'
 import { dependencyResult, scanDependencyResult } from './route-usage.mts'
 import { assertResolvedImports } from './unresolved-imports.mts'
@@ -67,38 +62,34 @@ export async function computeRouteAliasMap(
   assertResolvedImports(reports.get('resolve-check')?.result)
   const textCache = new Map<string, Promise<string>>()
   const quotedAliases = new Set<string>()
-  const issues: ClosureScanIssue[] = []
   const routeAliases: RouteAliasSource[] = []
   for (const [index, route] of discovered.entries()) {
     diagnostics?.closureComputed()
     // oxlint-disable-next-line no-await-in-loop -- scans share one text cache and report diagnostics in route order
-    const scan = await scanDependencyResult(
+    const aliases = await scanDependencyResult(
       repoRoot,
       initialFiles.get(route.pattern) ?? route.files,
       dependencyResult(reports.get(String(index)), route.pattern),
       textCache,
     )
-    for (const alias of scan.aliases) quotedAliases.add(alias)
-    issues.push(...scan.issues)
-    routeAliases.push({ pattern: route.pattern, aliases: scan.aliases })
+    for (const alias of aliases) quotedAliases.add(alias)
+    routeAliases.push({ pattern: route.pattern, aliases })
   }
   const globalAliases = new Set<string>()
   for (const [index, file] of globalFiles.entries()) {
     diagnostics?.closureComputed()
     // oxlint-disable-next-line no-await-in-loop -- scans share one text cache and report diagnostics in route order
-    const scan = await scanDependencyResult(
+    const aliases = await scanDependencyResult(
       repoRoot,
       initialFiles.get(`global:${file}`) ?? [file],
       dependencyResult(reports.get(`global:${index}`), file),
       textCache,
     )
-    for (const alias of scan.aliases) {
+    for (const alias of aliases) {
       quotedAliases.add(alias)
       globalAliases.add(alias)
     }
-    issues.push(...scan.issues)
   }
-  if (issues.length > 0) throw new Error(formatClosureScanFailure(uniqueClosureScanIssues(issues)))
   assertCatalogAliases(quotedAliases, knownAliases)
   return assembleRouteAliasMap(knownAliases, routeAliases, globalAliases)
 }

@@ -149,7 +149,7 @@ commands:
       - node
       - static-code-analysis/run-node-checks.mts
       - --checks
-      - config-inventory-policy,repo-file-policy,targeted-guardrails
+      - config-inventory-policy,repo-file-policy
     fileArgs: none
     always: true
   - name: dependency-license-policy

@@ -6,7 +6,6 @@ import { checkConfigInventoryPolicy } from './config-inventory/index.mts'
 import { checkDependencyLicensePolicy } from './dependency-license-policy/index.mts'
 import type { CheckName, CheckResult } from './node-check-types.mts'
 import { checkRepoFilePolicy } from './repo-file-policy/index.mts'
-import { checkTargetedGuardrails } from './targeted-guardrails/index.mts'
 import {
   runRepoFilePolicyInWorker,
   type RunRepoFilePolicyInWorker,
@@ -28,10 +27,6 @@ async function runOne(check: CheckName, ctx: SharedContext): Promise<CheckResult
       const report = await checkRepoFilePolicy(ctx, {
         declaredConfig: await resolveConfig({ root: ctx.repoRoot, view: 'declared' }),
       })
-      return { name: check, errors: report.errors }
-    }
-    case 'targeted-guardrails': {
-      const report = checkTargetedGuardrails(ctx)
       return { name: check, errors: report.errors }
     }
   }

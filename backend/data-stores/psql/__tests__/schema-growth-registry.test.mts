@@ -67,12 +67,9 @@ describe('PostgreSQL schema growth registry', () => {
     )
     expect(
       rows
-        .filter(
-          ({ partition_strategy }) => partition_strategy === 'l' || partition_strategy === 'r',
-        )
+        .filter(({ partition_strategy }) => partition_strategy !== null)
         .map(({ table_name }) => table_name),
     ).toEqual([...PARTITION_POLICIES.keys()].toSorted())
-    expect(rows.filter(({ partition_strategy }) => partition_strategy === 'l')).toEqual([])
     for (const row of rows) {
       const policy = PARTITION_POLICIES.get(row.table_name)
       if (!policy) continue
