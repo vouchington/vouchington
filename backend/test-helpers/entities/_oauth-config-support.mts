@@ -5,14 +5,58 @@
 // items are pure data/logic with zero imports in their source of truth — a plain config object and
 // a string-template function — so the duplication cannot drift into a data-store/service dependency.
 
-export type OAuthProvider =
-  | 'facebook'
-  | 'apple'
-  | 'google'
-  | 'x'
-  | 'linkedin'
-  | 'microsoft'
-  | 'github'
+export const providers = [
+  {
+    name: 'facebook',
+    table: 'facebook_accounts',
+    providerUserIdColumn: 'facebook_user_id',
+    dataColumn: 'facebook_user_data',
+    tokens: 'access',
+  },
+  {
+    name: 'apple',
+    table: 'apple_accounts',
+    providerUserIdColumn: 'apple_user_id',
+    dataColumn: 'apple_user_data',
+    tokens: 'none',
+  },
+  {
+    name: 'google',
+    table: 'google_accounts',
+    providerUserIdColumn: 'google_user_id',
+    dataColumn: 'google_user_data',
+    tokens: 'none',
+  },
+  {
+    name: 'x',
+    table: 'x_accounts',
+    providerUserIdColumn: 'x_user_id',
+    dataColumn: 'x_user_data',
+    tokens: 'refresh',
+  },
+  {
+    name: 'linkedin',
+    table: 'linkedin_accounts',
+    providerUserIdColumn: 'linkedin_user_id',
+    dataColumn: 'linkedin_user_data',
+    tokens: 'refresh',
+  },
+  {
+    name: 'microsoft',
+    table: 'microsoft_accounts',
+    providerUserIdColumn: 'microsoft_user_id',
+    dataColumn: 'microsoft_user_data',
+    tokens: 'refresh',
+  },
+  {
+    name: 'github',
+    table: 'github_accounts',
+    providerUserIdColumn: 'github_user_id',
+    dataColumn: 'github_user_data',
+    tokens: 'refresh',
+  },
+] as const
+export type OAuthProvider = (typeof providers)[number]['name']
 
 export type OAuthAccount = {
   user_id: string | null
@@ -33,83 +77,19 @@ type OAuthTableConfig = Readonly<{
   accountIdColumn?: string
 }>
 
-const providerTableConfigs = Object.freeze({
-  facebook: Object.freeze({
-    table: 'facebook_accounts',
-    userIdColumn: 'user_id',
-    providerUserIdColumn: 'facebook_user_id',
-    emailColumn: 'facebook_user_email_address',
-    dataColumn: 'facebook_user_data',
-    hasTokenColumns: true,
-    hasRefreshToken: false,
-    accountIdColumn: 'id',
-  }),
-  apple: Object.freeze({
-    table: 'apple_accounts',
-    userIdColumn: 'user_id',
-    providerUserIdColumn: 'apple_user_id',
-    emailColumn: 'apple_user_email_address',
-    dataColumn: 'apple_user_data',
-    hasTokenColumns: false,
-    hasRefreshToken: false,
-    accountIdColumn: 'id',
-  }),
-  google: Object.freeze({
-    table: 'google_accounts',
-    userIdColumn: 'user_id',
-    providerUserIdColumn: 'google_user_id',
-    emailColumn: 'google_user_email_address',
-    dataColumn: 'google_user_data',
-    hasTokenColumns: false,
-    hasRefreshToken: false,
-    accountIdColumn: 'id',
-  }),
-  x: Object.freeze({
-    table: 'x_accounts',
-    userIdColumn: 'user_id',
-    providerUserIdColumn: 'x_user_id',
-    emailColumn: 'x_user_email_address',
-    dataColumn: 'x_user_data',
-    hasTokenColumns: true,
-    hasRefreshToken: true,
-    accountIdColumn: 'id',
-  }),
-  linkedin: Object.freeze({
-    table: 'linkedin_accounts',
-    userIdColumn: 'user_id',
-    providerUserIdColumn: 'linkedin_user_id',
-    emailColumn: 'linkedin_user_email_address',
-    dataColumn: 'linkedin_user_data',
-    hasTokenColumns: true,
-    hasRefreshToken: true,
-  }),
-  microsoft: Object.freeze({
-    table: 'microsoft_accounts',
-    userIdColumn: 'user_id',
-    providerUserIdColumn: 'microsoft_user_id',
-    emailColumn: 'microsoft_user_email_address',
-    dataColumn: 'microsoft_user_data',
-    hasTokenColumns: true,
-    hasRefreshToken: true,
-    accountIdColumn: 'id',
-  }),
-  github: Object.freeze({
-    table: 'github_accounts',
-    userIdColumn: 'user_id',
-    providerUserIdColumn: 'github_user_id',
-    emailColumn: 'github_user_email_address',
-    dataColumn: 'github_user_data',
-    hasTokenColumns: true,
-    hasRefreshToken: true,
-    accountIdColumn: 'id',
-  }),
-} satisfies Record<OAuthProvider, OAuthTableConfig>)
-
 export function getOAuthTableConfig(provider: OAuthProvider): OAuthTableConfig {
-  if (typeof provider !== 'string' || !Object.hasOwn(providerTableConfigs, provider)) {
-    throw new Error('Invalid OAuth provider')
-  }
-  return providerTableConfigs[provider]
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  return Object.freeze({
+    table: entry.table,
+    userIdColumn: 'user_id',
+    providerUserIdColumn: entry.providerUserIdColumn,
+    emailColumn: `${provider}_user_email_address`,
+    dataColumn: entry.dataColumn,
+    hasTokenColumns: entry.tokens !== 'none',
+    hasRefreshToken: entry.tokens === 'refresh',
+    ...(provider === 'linkedin' ? {} : { accountIdColumn: 'id' }),
+  })
 }
 
 export function getOAuthTokenPurpose(

@@ -1,21 +1,16 @@
 import { getFriendsTableConfig } from './friends-config.mts'
 import { randomInt } from 'node:crypto'
-import { read, write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
 import { upsertTestEmailDomainHostnameId } from './email-domain-hostname.mts'
 import {
   getOAuthTokenPurpose,
   getOAuthTableConfig,
+  providers,
   type OAuthProvider,
   type OAuthAccount,
 } from './_oauth-config-support.mts'
 import { insertTestOAuthAccountStatement } from './_oauth-account-insert.mts'
-import {
-  getTestOAuthAccountEmailDomainHostnameIdStatement,
-  connectTestOAuthAccountStatement,
-  setTestOAuthAccountDataStatement,
-  deleteTestOAuthAccountStatement,
-} from './_oauth-account-statements.mts'
 
 /** Random provider user id from a wide safe-integer range; tests share one dirty database. */
 export function createRandomTestProviderUserId(): string {
@@ -45,26 +40,18 @@ export async function insertTestOAuthAccount(
   return rows[0]
 }
 
-export async function getTestOAuthAccountEmailDomainHostnameId(
-  provider: Exclude<OAuthProvider, 'x'>,
-  providerUserId: string,
-): Promise<string | null> {
-  const result = await read<{ email_domain_hostname_id: string | null }>(
-    getTestOAuthAccountEmailDomainHostnameIdStatement(provider),
-    [providerUserId],
-  )
-  return result.rows[0]?.email_domain_hostname_id ?? null
-}
-
 export async function connectTestOAuthAccount(
   provider: OAuthProvider,
   userId: string,
   providerUserId: string,
+  query: QueryExecutor = write,
 ): Promise<void> {
-  const { rowCount } = await write(connectTestOAuthAccountStatement(provider), [
-    userId,
-    providerUserId,
-  ])
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  const { rowCount } = await query(
+    `/* connectTestOAuthAccount */ UPDATE ${entry.table} SET user_id = $1 WHERE ${entry.providerUserIdColumn} = $2`,
+    [userId, providerUserId],
+  )
   if (!rowCount) {
     throw new Error(`connectTestOAuthAccount: no ${provider} account found for ${providerUserId}`)
   }
@@ -74,11 +61,14 @@ export async function setTestOAuthAccountData(
   provider: OAuthProvider,
   providerUserId: string,
   data: Record<string, unknown>,
+  query: QueryExecutor = write,
 ): Promise<void> {
-  const { rowCount } = await write(setTestOAuthAccountDataStatement(provider), [
-    JSON.stringify(data),
-    providerUserId,
-  ])
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  const { rowCount } = await query(
+    `/* setTestOAuthAccountData */ UPDATE ${entry.table} SET ${entry.dataColumn} = $1 WHERE ${entry.providerUserIdColumn} = $2`,
+    [JSON.stringify(data), providerUserId],
+  )
   if (!rowCount) {
     throw new Error(`setTestOAuthAccountData: no ${provider} account found for ${providerUserId}`)
   }
@@ -183,8 +173,17 @@ export async function setTestOAuthAccountTokenExpiry(
 export async function deleteTestOAuthAccount(
   provider: OAuthProvider,
   providerUserId: string,
+  query: QueryExecutor = write,
 ): Promise<void> {
-  await write(deleteTestOAuthAccountStatement(provider), [providerUserId])
+  const entry = providers.find(item => item.name === provider)
+  if (!entry) throw new Error('Invalid OAuth provider')
+  await query(
+    `/* deleteTestOAuthAccount */ DELETE FROM ${entry.table} WHERE ${entry.providerUserIdColumn} = $1`,
+    [providerUserId],
+  )
 }
 
-export { getTestOAuthAccountRaw } from './oauth-account-raw.mts'
+export {
+  getTestOAuthAccountRaw,
+  getTestOAuthAccountEmailDomainHostnameId,
+} from './oauth-account-raw.mts'
