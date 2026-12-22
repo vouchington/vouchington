@@ -77,15 +77,15 @@ describe('profile sidebar requests', () => {
       await getTranslations(),
     )
     const [election, following, tagList, popular] = aside.props.children
-    const vote = await TopicSection(election.props)
-    const follow = await TopicSection(following.props)
+    const vote = await RequestSection(election.props)
+    const follow = await RequestSection(following.props)
     expect(vote).toMatchObject({ props: { context: data, userId: 'alice' } })
     expect(follow).toMatchObject({ props: { context: data } })
     expect(context).toHaveBeenCalledOnce()
     const { container } = render(
       <>
-        {await TopicSection(tagList.props)}
-        {await TopicSection(popular.props)}
+        {await RequestSection(tagList.props)}
+        {await RequestSection(popular.props)}
       </>,
     )
     expect(container).toHaveTextContent('TagsCommunities')
