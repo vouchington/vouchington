@@ -1,4 +1,5 @@
 'use client'
+import { onSuccess } from '@/lib/on-error'
 import { useMenuDialog } from '@/components/ui/menu-dialog'
 
 import {
@@ -77,6 +78,7 @@ function UnpublishFromCommunityDialog({
               e.preventDefault()
               void handleUnpublish().then(didUnpublish => {
                 if (!didUnpublish) return
+                onSuccess(t('extracted.posts.unpublishFromCommunityMenuItem.unpublished_b6e07310'))
                 menu.handleClose()
               })
             }}

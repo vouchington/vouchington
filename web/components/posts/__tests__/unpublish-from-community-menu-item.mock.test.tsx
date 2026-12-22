@@ -1,7 +1,10 @@
 import { renderMenuItem } from '@/test-helpers/render-menu-item'
+import { onSuccess } from '@/lib/on-error'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { configure, waitFor, screen, fireEvent } from '@testing-library/react'
 import type { ReactNode } from 'react'
+
+vi.mock(import('@/lib/on-error'), () => ({ onSuccess: vi.fn<VitestLooseMock>() }))
 
 configure({ testIdAttribute: 'data-pw' })
 
@@ -169,5 +172,6 @@ describe('UnpublishFromCommunityMenuItem', () => {
     fireEvent.click(screen.getByRole('menuitem'))
     fireEvent.click(screen.getByTestId('post-unpublish-from-community-confirm'))
     await waitFor(() => expect(screen.queryByTestId('unpublish-alert-dialog')).toBeNull())
+    expect(onSuccess).toHaveBeenCalledWith('Unpublished')
   })
 })
