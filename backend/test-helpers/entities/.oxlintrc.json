@@ -23,6 +23,28 @@
   // because their globs are evaluated relative to this config's directory. Keep the backend
   // transaction guards and test-helper relaxations value-equal with their root overrides.
   "rules": {
+    // Keep both direct and injected DNS checks from the backend override.
+    "no-mistakes/require-options-on-imported-call": [
+      "error",
+      {
+        "targets": [
+          {
+            "sourceSpecifierPatterns": ["/^ssrf-guard\\/node$/"],
+            "calleeNamePatterns": ["/^validateUrl$/"],
+            "optionsPosition": 2,
+            "requiredProperties": ["timeoutMs", "signal"],
+            "propertyMatch": "any"
+          },
+          {
+            "receiverPatterns": ["deps", "dependencies"],
+            "calleeNamePatterns": ["validateUrl"],
+            "optionsPosition": 2,
+            "requiredProperties": ["timeoutMs", "signal"],
+            "propertyMatch": "any"
+          }
+        ]
+      }
+    ],
     // Keep the backend rate-limit policy in sync with the root override.
     "no-mistakes/restricted-api-usage": [
       "error",
@@ -110,6 +132,62 @@
     "nextjs/no-html-link-for-pages": "off"
   },
   "overrides": [
+    // Oxlint replaces options on overlap. Keep the worker and scheduler checks in both scopes.
+    {
+      "files": ["**/*.spec.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.mts"],
+      "excludeFiles": ["**/*.test.mts", "**/*.spec.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": [
         "memberships/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

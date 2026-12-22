@@ -122,6 +122,30 @@
         ]
       }
     },
+    // Helpers other than hydration.mts still require reloadPage, but may navigate directly.
+    {
+      "files": ["**/*.{ts,mts}"],
+      "excludeFiles": ["helpers/*.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^reload$",
+                "discardedResultOnly": true,
+                "message": "Use reloadPage(page) to wait for hydration."
+              },
+              {
+                "callNamePattern": "^goto$",
+                "discardedResultOnly": true,
+                "message": "Use navigateTo(page, url) to wait for hydration."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": [
         "./*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
