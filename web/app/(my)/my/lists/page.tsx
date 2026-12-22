@@ -37,7 +37,7 @@ export default async function MyListsPage() {
           {t('extracted.lists.page.youHaveNoListsYet_7ef3cbb9')}
         </p>
       ) : (
-        <ul className='space-y-2'>
+        <ul className='wrap-anywhere space-y-2'>
           {lists.map(list => (
             <li
               key={list.id}

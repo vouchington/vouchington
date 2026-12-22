@@ -81,7 +81,10 @@ export default async function ListPage({
   return (
     <div className='space-y-4'>
       <div className='flex flex-wrap items-start justify-between gap-4 pr-12'>
-        <div data-pw='list-header'>
+        <div
+          className='wrap-anywhere'
+          data-pw='list-header'
+        >
           <div className='flex flex-wrap items-center gap-2'>
             <h1
               className='text-2xl font-bold'

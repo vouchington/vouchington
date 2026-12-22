@@ -1,6 +1,7 @@
 import { MOBILE_VIEWPORTS, randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestRssFeedItemWithUrl,
+  insertTestList,
   insertTestRssFeed,
   insertTestTopic,
 } from '../../../backend/test-helpers/index.mts'
@@ -37,9 +38,11 @@ test.describe('Managing a list', () => {
     await expect(sidebar.getByRole('link', { name })).toHaveCount(0)
   })
 
-  test('the sidebar button opens the form on any page', async ({ page }) => {
-    await withCleanUser(page)
-    await navigateTo(page, '/my/posts/saved')
+  test('the sidebar button opens the form from another list', async ({ page }) => {
+    const user = await withCleanUser(page)
+    const list = await insertTestList({ ownerUserId: user.id, name: `PW Open ${randomSuffix()}` })
+
+    await navigateTo(page, `/list/${list.id}`)
     await page.getByTestId('sidebar-create-list').click()
     await expect(page.getByTestId('list-form-dialog')).toBeVisible()
   })
