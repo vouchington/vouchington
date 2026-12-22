@@ -59,6 +59,7 @@ describe('proof verification follows the post details', () => {
       currency: 'usd',
       credit_limit: { amount: 1_500_000, currency: 'usd' },
       application_date: '2026-03-15',
+      attempt: 'apply',
     }
     const request = createRequest()
     await request.authenticateAs(author)
@@ -69,7 +70,7 @@ describe('proof verification follows the post details', () => {
         experience_template_key: 'credit_card',
         title: 'My credit card application',
         markdown: 'My application was approved.',
-        structured_data: { ...submittedDetails, vertical: 'credit_card', schema_version: 1 },
+        structured_data: submittedDetails,
       })
       .expect(201)
     const proof = await attachProof(body.post.id, author)
@@ -93,7 +94,7 @@ describe('proof verification follows the post details', () => {
         title: 'My application experience',
         markdown: 'Adding some narrative context to the application.',
         experience_template_key: 'credit_card',
-        structured_data: { ...submittedDetails, vertical: 'credit_card', schema_version: 1 },
+        structured_data: submittedDetails,
       })
       .expect(200)
     await proof.expectVerified(true)
@@ -104,8 +105,6 @@ describe('proof verification follows the post details', () => {
         experience_template_key: 'credit_card',
         structured_data: {
           ...submittedDetails,
-          vertical: 'credit_card',
-          schema_version: 1,
           credit_limit: { amount: 2_000_000, currency: 'usd' },
           application_date: '2026-03-16',
         },

@@ -24,8 +24,8 @@ describe('POST /api/v1/posts - structured_data validation errors', () => {
     markdown: 'Got approved!',
     experience_template_key: 'credit_card',
     structured_data: {
-      vertical: 'credit_card',
-      schema_version: 1,
+      attempt: 'apply',
+      application_date: '2026-03-15',
       currency: 'usd',
       topic_ids: [cardTopicId],
       result: 'approved',
@@ -49,31 +49,19 @@ describe('POST /api/v1/posts - structured_data validation errors', () => {
     })
   })
 
-  it('names the missing credit_score_range', async () => {
-    const request = createRequest()
-    await request.authenticateAs(user)
-
-    const response = await request
-      .post('/api/v1/posts')
-      .send(payload({ credit_score_range: undefined }))
-      .expect(422)
-
-    expect(response.body).toMatchObject({
-      code: 'STRUCTURED_DATA_FIELD_REQUIRED',
-      field: 'credit_score_range',
-    })
-  })
-
   it('names an invalid field with a coded 422', async () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
     const response = await request
       .post('/api/v1/posts')
-      .send(payload({ result: 'unknown_result' }))
+      .send(payload({ credit_score_range: '500-600' }))
       .expect(422)
 
-    expect(response.body).toMatchObject({ code: 'STRUCTURED_DATA_INVALID', field: 'result' })
+    expect(response.body).toMatchObject({
+      code: 'STRUCTURED_DATA_INVALID',
+      field: 'credit_score_range',
+    })
   })
 
   it.each(['application_date', 'attempt'])(
@@ -83,15 +71,7 @@ describe('POST /api/v1/posts - structured_data validation errors', () => {
       await request.authenticateAs(user)
       const response = await request
         .post('/api/v1/posts')
-        .send(
-          payload({
-            vertical: undefined,
-            schema_version: undefined,
-            attempt: 'apply',
-            application_date: '2026-11-12',
-            [field]: undefined,
-          }),
-        )
+        .send(payload({ [field]: undefined }))
         .expect(422)
       expect(response.body).toMatchObject({ code: 'STRUCTURED_DATA_FIELD_REQUIRED', field })
     },

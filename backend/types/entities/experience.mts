@@ -54,8 +54,6 @@ type CreditCardResult =
 type BankAccountResult = 'approved' | 'denied' | 'sign_up_bonus' | 'offer'
 
 export type CreditCardExperience = {
-  vertical: 'credit_card'
-  schema_version: 1
   // Card topic IDs (FK to topics where topic_type='card'), synced to post_experience_topics
   topic_ids: string[]
   // Application or action result
@@ -86,8 +84,6 @@ export type CreditCardExperience = {
 }
 
 export type BankAccountExperience = {
-  vertical: 'bank_account'
-  schema_version: 1
   // Bank account topic IDs (FK to topics where topic_type='bank_account'), synced to post_experience_topics
   topic_ids: string[]
   // Application or action result
@@ -112,8 +108,6 @@ export type BankAccountExperience = {
   // ISO date of application (YYYY-MM-DD)
   application_date?: string | null
 }
-
-export type StructuredExperience = CreditCardExperience | BankAccountExperience
 
 export type ReviewLinkedExperience = {
   id: string

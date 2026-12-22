@@ -27,8 +27,6 @@ export async function insertTestExperience(
   const id = data.createdAt ? uuidv7({ msecs: data.createdAt.getTime() }) : uuidv7()
   const vertical = data.vertical ?? 'credit_card'
   const structuredData: Record<string, unknown> = {
-    vertical,
-    schema_version: 1,
     currency: data.creditLimit?.currency ?? 'usd',
   }
   if (data.topicId) structuredData.topic_ids = [data.topicId]
@@ -110,8 +108,6 @@ export async function insertTestExperienceDetails(
   const {
     result,
     topic_ids,
-    vertical: _vertical,
-    schema_version: _schemaVersion,
     credit_score_range,
     credit_limit,
     bonus_requirements,

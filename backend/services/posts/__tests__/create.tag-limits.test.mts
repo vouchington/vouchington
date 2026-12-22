@@ -26,8 +26,8 @@ describe('createPost — manual tag-add cap (#8246)', () => {
 
   function makeStructuredData(topicIds: string[]) {
     return {
-      vertical: 'credit_card',
-      schema_version: 1,
+      attempt: 'apply',
+      application_date: '2026-03-15',
       currency: 'usd',
       topic_ids: topicIds,
       result: 'approved',

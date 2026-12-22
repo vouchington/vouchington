@@ -11,8 +11,6 @@ vi.mock(import('@/lib/api/client/post-mutations'), async importOriginal => {
 const mockUpdatePost = vi.mocked(updatePost)
 
 const storedExperienceData = {
-  vertical: 'credit_card',
-  schema_version: 1,
   topic_ids: ['topic-1'],
   result: 'approved',
   credit_score_range: '740-799',

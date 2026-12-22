@@ -24,8 +24,6 @@ function normalizeExperienceData(input: ExperienceSubmission) {
     topic_template_key: _topicTemplateKey,
     primary_topic_type: _primaryTopicType,
     pending_topic_ids: _pendingTopicIds,
-    vertical: _vertical,
-    schema_version: _schemaVersion,
     ...fields
   } = input.structuredData
   return Object.fromEntries(

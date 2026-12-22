@@ -5,7 +5,7 @@ import {
   experienceFieldSchema,
   type BuiltInExperienceTemplateKey,
 } from '@ts-shared/experiences'
-import { ajv, assertValidStructuredData, structuredDataSchemaError } from './validate.mts'
+import { ajv, structuredDataSchemaError } from './validate.mts'
 
 const experienceSubmissionProperties = {
   topic_ids: {
@@ -60,10 +60,6 @@ export function validateExperienceSubmission(
     'structured_data must be an object',
   )
   const data = value as Record<string, unknown>
-  // Released Swift and .NET compose clients still submit the version-1 financial report shape.
-  if (data.schema_version === 1 && data.attempt === undefined && templateKey) {
-    return assertValidStructuredData(templateKey, data, { topicIdsMaxItems }).topic_ids
-  }
   const validate = templateKey ? templateValidators.get(templateKey) : freeFormValidator
   assert(validate, 422, 'Invalid experience_template_key')
   if (!validate(data)) throw structuredDataSchemaError(validate.errors)
