@@ -116,7 +116,11 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_07 = [
   { key: 'native.dotnet.moderationRebased.removeTargetMessage', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderationRebased.removeTargetTitle', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderationRebased.reportCardSummary', consumers: ['dotnet'] },
-  { key: 'native.dotnet.moderationRebased.reportSpikeSignal', consumers: ['dotnet'] },
+  {
+    key: 'native.dotnet.moderationRebased.reportSpikeSignal',
+    consumers: ['dotnet'],
+    pending: true,
+  },
   { key: 'native.dotnet.moderationRebased.resolvedBy', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderationRebased.restrictedTarget', consumers: ['dotnet'] },
   { key: 'native.dotnet.moderationRebased.reviewed', consumers: ['dotnet'] },
