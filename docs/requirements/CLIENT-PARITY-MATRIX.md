@@ -984,6 +984,12 @@ The producer lands first; existing native settings calls
 without a proof are rejected. Shared email request fixtures include the carrier, and native
 behavioral coverage must exercise successful changes, missing proofs, and revoked sessions.
 
+## Community invite recipients
+
+The invite list returns a `users` map with each recipient's `id` and `username`.
+Web links the username and shows Deleted user for a missing account.
+Swift and .NET support is pending (`pending: true`).
+
 ## Community application review rows
 
 `GET /api/v1/communities/:idOrSlug/applications` and MCP `list_applications` return summary rows

@@ -72,6 +72,7 @@ export const webCommunityMemberModerationApiFixtureCases: ApiFixtureCase[] = [
   },
   {
     id: 'web.communities.invites.default',
+    pending: true,
     method: 'GET',
     path: `/api/v1/communities/${community.slug}/invites`,
     query: { limit: '25' },
@@ -84,13 +85,14 @@ export const webCommunityMemberModerationApiFixtureCases: ApiFixtureCase[] = [
     body: {
       results: [{ __entity_type: 'community_invite', id: 'invite-1' }],
       page_info: pageInfo,
+      users: { 'user-2': { id: 'user-2', username: 'river' } },
       community_invites: {
         'invite-1': {
           __entity_type: 'community_invite',
           id: 'invite-1',
           community_id: community.id,
-          invited_user_id: null,
-          invited_email: 'invitee@example.test',
+          invited_user_id: 'user-2',
+          invited_email: null,
           invited_by_id: user.id,
           accepted_at: null,
           accepted_by_id: null,

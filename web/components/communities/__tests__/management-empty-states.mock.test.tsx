@@ -48,6 +48,7 @@ const emptyMembersData: CommunityMembersResponseBody = {
 const emptyInvitesData: CommunityInvitesResponseBody = {
   results: [],
   page_info: pageInfo,
+  users: {},
   community_invites: {},
 }
 

@@ -29,6 +29,7 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(data, endpoint, {})
   const results = mergePageResultsById(pages)
+  const users = mergeRecords(pages, page => page.users)
   const communityInvites = mergeRecords(pages, page => page.community_invites)
   const [loading, setLoading] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -181,6 +182,7 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
               <InviteItem
                 key={invite.id}
                 invite={invite}
+                recipient={invite.invited_user_id ? users[invite.invited_user_id] : undefined}
                 loading={loading === invite.id}
                 onRevoke={handleRevoke}
               />

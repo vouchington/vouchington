@@ -106744,11 +106744,12 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/communities/invites.mts"],
       "path": "/api/v1/communities/test-community/invites",
+      "pending": true,
       "query": {
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "7f385ab7c507b187eb4addea0a580ce14c9ed6c22b4ed5b667ed0601aa450366",
+        "hash": "f438325e31046679e34326daf1bb0730897eecde8eca0953f877bf162e2c6b92",
         "key": "web.communities.invites.default"
       },
       "route": {

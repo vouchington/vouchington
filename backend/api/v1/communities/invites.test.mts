@@ -5,6 +5,8 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestCommunityInvite,
+  insertTestCommunityApplication,
+  insertTestCommunityBan,
   createRandomString,
 } from '@voucha/test-helpers'
 import { registerCommunityListGetAuthTests } from '../../../test-helpers/community-list-get-auth-tests.mts'
@@ -18,6 +20,29 @@ describe('Community Invites Routes', () => {
       okSlugPrefix: 'invites-get-ok-',
     })
 
+    it.each(['visitor', 'applicant', 'banned', 'moderator', 'administrator'] as const)(
+      'checks private invite list authority for %s without community membership',
+      async role => {
+        const owner = await createTestUser()
+        const viewer = await createTestUser({
+          administrator: role === 'administrator',
+          extraRoles: role === 'moderator' ? ['moderator'] : [],
+        })
+        const community = await insertTestCommunity({
+          createdById: owner.id,
+          visibility: 'private',
+        })
+        const target = { communityId: community.id, userId: viewer.id }
+        if (role === 'applicant') await insertTestCommunityApplication(target)
+        if (role === 'banned') await insertTestCommunityBan({ ...target, bannedById: owner.id })
+        const request = createRequest()
+        await request.authenticateAs(viewer)
+        await request
+          .get(`/api/v1/communities/${community.id}/invites`)
+          .expect(role === 'administrator' ? 200 : 403)
+      },
+    )
+
     it('returns pending invite metadata without either code or hash', async () => {
       const owner = await createTestUser()
       const community = await insertTestCommunity({ createdById: owner.id })
@@ -25,6 +50,12 @@ describe('Community Invites Routes', () => {
         communityId: community.id,
         userId: owner.id,
         role: 'owner',
+      })
+      const recipient = await createTestUser({ username: createRandomString(12) })
+      await insertTestCommunityInvite({
+        communityId: community.id,
+        invitedById: owner.id,
+        invitedUserId: recipient.id,
       })
       const invite = await insertTestCommunityInvite({
         communityId: community.id,
@@ -37,6 +68,9 @@ describe('Community Invites Routes', () => {
       const response = await request
         .get(`/api/v1/communities/${community.slug}/invites`)
         .expect(200)
+      expect(response.body.users).toEqual({
+        [recipient.id]: { id: recipient.id, username: recipient.username },
+      })
       const listed = response.body.community_invites[invite.id]
       expect(listed).toMatchObject({ id: invite.id, community_id: community.id })
       expect(listed.__entity_type).toBe('community_invite')

@@ -30,7 +30,7 @@ const pendingInvite: CommunityInvite = {
   id: 'invite-alex',
   community_id: communities[0]!.id,
   invited_user_id: publicUsers[0]!.id,
-  invited_email: 'alex@example.com',
+  invited_email: null,
   invited_by_id: storyCurrentUser.id,
   accepted_at: null,
   accepted_by_id: null,
@@ -42,12 +42,14 @@ const pendingInvite: CommunityInvite = {
 const withInvite: CommunityInvitesResponseBody = {
   results: [{ __entity_type: 'community_invite', id: pendingInvite.id }],
   page_info,
+  users: { [publicUsers[0]!.id]: publicUsers[0]! },
   community_invites: { [pendingInvite.id]: pendingInvite },
 }
 
 const emptyInvites: CommunityInvitesResponseBody = {
   results: [],
   page_info,
+  users: {},
   community_invites: {},
 }
 
