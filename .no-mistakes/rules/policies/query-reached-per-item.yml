@@ -390,7 +390,7 @@
       - {
           file: backend/services/users/record-deleted-relation-impacts.mts,
           callee: 'recordRelationTableImpacts',
-          line: 117,
+          line: 93,
         }
       # Advance after enqueueing each keyset page of up to batchSize users (max 5,000), for at most
       # maxBatches pages (max 2,000).
