@@ -1241,6 +1241,43 @@
     "__filename": "readonly"
   },
   "overrides": [
+    // #5883 tracks each file with deliberate state. Existing test coverage stays in place below.
+    {
+      "files": ["**/backend/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__}/**",
+        "**/backend/{agents,scripts}/**",
+        "backend/api/context/current-user.mts",
+        "backend/api/context/request-verification.mts",
+        "backend/api/response-helpers.mts",
+        "backend/data-stores/graceful-shutdown/index.mts",
+        "backend/data-stores/graceful-shutdown/report-shutdown-error.mts",
+        "backend/data-stores/valkey-core/app-integration.mts",
+        "backend/data-stores/valkey-core/glide-mq-registry.mts",
+        "backend/data-stores/valkey-glide-mq/get-queue-stats.mts",
+        "backend/modules/aws/config.mts",
+        "backend/modules/utils/detached-background-work.mts",
+        "backend/queues/account-lifecycle/enqueues/account-data-requests.mts",
+        "backend/queues/vote-aggregation/enqueues/elections.mts",
+        "backend/services/classifier-runs/usage-report.mts",
+        "backend/services/comments/descendant-preview-levels.mts",
+        "backend/services/communities/moderation-summary-emails.mts",
+        "backend/services/contribution-gating/prepared-contribution.mts",
+        "backend/services/crawler-html/index.mts",
+        "backend/services/elections-votes/shared/cached-groups.mts",
+        "backend/services/engagement-emails/dispatch-engagement-email-kinds.mts",
+        "backend/services/evals/provider-keys.mts",
+        "backend/services/moderation-reports/enqueue-observability.mts",
+        "backend/services/oauth/authorization-exchange-provider.mts",
+        "backend/services/stories/story-post-related-url-projection-lease.mts",
+        "backend/services/stripe/event-charge-handlers.mts",
+        "backend/workers/background-cpu/workers/create-worker.mts",
+        "backend/workers/email-digests/processors/engagement-recommendation-email.mts",
+        "backend/workers/ses-inbound/processors/streamed-mail-parts.mts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
     {
       "files": [
         "**/.github/workflows/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

@@ -156,9 +156,9 @@ export async function entityIdOrMissing(entityType: string, reference: string): 
 
 /** One lookup per entity type for the named fields present on the arguments. */
 export async function resolveReferenceFields(
-  args: Record<string, unknown>,
+  args: Readonly<Record<string, unknown>>,
   fields: Readonly<Record<string, string>>,
-): Promise<void> {
+): Promise<Record<string, unknown>> {
   const keysByType = new Map<string, string[]>()
   for (const [key, entityType] of Object.entries(fields)) {
     if (typeof args[key] !== 'string') continue
@@ -166,15 +166,16 @@ export async function resolveReferenceFields(
     keys.push(key)
     keysByType.set(entityType, keys)
   }
-  await Promise.all(
+  const resolved = await Promise.all(
     [...keysByType].map(async ([entityType, keys]) => {
       const ids = await canonicalEntityIds(
         entityType,
         keys.map(key => args[key] as string),
       )
-      for (const [index, key] of keys.entries()) args[key] = ids[index] ?? MISSING_REFERENCE_ID
+      return keys.map((key, index) => [key, ids[index] ?? MISSING_REFERENCE_ID] as const)
     }),
   )
+  return { ...args, ...Object.fromEntries(resolved.flat()) }
 }
 
 /** The id for one API request reference, resolved as {@link requireEntityIds} does. */

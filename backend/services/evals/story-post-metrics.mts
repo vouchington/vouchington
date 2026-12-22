@@ -15,9 +15,7 @@ function addCheck(
 ) {
   const key = `${source}:${rule}`
   const entry = counts.get(key) ?? { rule, source, critical, passed: 0, total: 0 }
-  entry.total++
-  if (pass) entry.passed++
-  counts.set(key, entry)
+  counts.set(key, { ...entry, total: entry.total + 1, passed: entry.passed + Number(pass) })
 }
 
 /** Tally deterministic and rubric-judge check pass rates across graded story-post attempts. */

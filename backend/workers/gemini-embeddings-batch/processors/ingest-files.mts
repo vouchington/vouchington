@@ -28,13 +28,13 @@ export async function ingestResultFiles(
     if (objects.reduce((total, item) => total + item.size, 0) > available)
       throw new Error('Insufficient disk space for Vertex results')
     const manifestPath = join(directory, 'manifest.csv')
-    await downloadFile(manifestPath, endpoint, manifest.key, { remaining: records * 256 })
-    const budget = { remaining: Math.min(resultByteLimit(records), available) }
+    await downloadFile(manifestPath, endpoint, manifest.key, records * 256)
+    let remaining = Math.min(resultByteLimit(records), available)
     const inputPaths: string[] = []
     for (const object of objects) {
       const path = join(directory, `${inputPaths.length}.jsonl`)
       // oxlint-disable-next-line no-await-in-loop -- one active GCS body and shared decoded byte budget.
-      await downloadFile(path, endpoint, object.name, budget, object.generation)
+      remaining = await downloadFile(path, endpoint, object.name, remaining, object.generation)
       inputPaths.push(path)
     }
     const { files } = await processEmbeddingBatch({
@@ -58,20 +58,22 @@ async function downloadFile(
   path: string,
   endpoint: string,
   key: string,
-  budget: { remaining: number },
+  byteLimit: number,
   generation?: string,
 ) {
   const response = await downloadGcsObject(key, endpoint, generation)
   if (!response.body) throw new Error('Vertex result object has no body')
+  let remaining = byteLimit
   await pipeline(
     Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
     async function* limitBytes(source: AsyncIterable<Uint8Array>) {
       for await (const chunk of source) {
-        budget.remaining -= chunk.byteLength
-        if (budget.remaining < 0) throw new Error('Vertex results exceeded the admitted byte bound')
+        remaining -= chunk.byteLength
+        if (remaining < 0) throw new Error('Vertex results exceeded the admitted byte bound')
         yield chunk
       }
     },
     createWriteStream(path, { flags: 'wx' }),
   )
+  return remaining
 }

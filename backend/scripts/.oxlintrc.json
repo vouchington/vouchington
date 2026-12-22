@@ -99,6 +99,18 @@
     "no-await-in-loop": "off"
   },
   "overrides": [
+    // #5883 tracks each file with deliberate state. Existing test coverage stays in place below.
+    {
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__}/**",
+        "native-mv-contracts/trending-http.mts",
+        "rss-crawl-tier-contract.mts",
+        "seed/copyright-emails.mts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
     {
       "files": [
         "build/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

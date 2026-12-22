@@ -92,27 +92,25 @@ export const searchCrawlerRefreshUrlCandidatesByHostnameId = async (
     queryOptions,
     excludeUrlIds,
   )
-  const candidates = healthy.urls
-  const excluded = [...excludeUrlIds, ...candidates.map(url => url.id)]
+  const excluded = [...excludeUrlIds, ...healthy.urls.map(url => url.id)]
   // Follow one continuation for the immediate retry. The weekly refresh keeps walking longer runs.
-  if (healthy.after) {
-    const next = await readHealthyRefreshPage(
-      hostname,
-      boundedLimit - candidates.length,
-      nowMs,
-      queryOptions,
-      excluded,
-      healthy.after,
-    )
-    candidates.push(...next.urls)
-    excluded.push(...next.urls.map(url => url.id))
-  }
+  const next = healthy.after
+    ? await readHealthyRefreshPage(
+        hostname,
+        boundedLimit - healthy.urls.length,
+        nowMs,
+        queryOptions,
+        excluded,
+        healthy.after,
+      )
+    : undefined
+  const candidates = [...healthy.urls, ...(next?.urls ?? [])]
   const failing = await readFailingRefreshCandidates(
     hostnameId,
     boundedLimit - candidates.length,
     nowMs,
     queryOptions,
-    excluded,
+    next ? [...excluded, ...next.urls.map(url => url.id)] : excluded,
   )
   return [...candidates, ...failing]
 }
@@ -154,25 +152,25 @@ export async function refreshHostnameCrawler(
     priorIds,
     cursor,
   )
-  const selectedUrlIds = [...priorIds, ...healthy.urls.map(url => url.id)]
+  const healthyIds = [...priorIds, ...healthy.urls.map(url => url.id)]
   if (healthy.after) {
     return {
       hostname_id: hostnameId,
       hostname_crawler_configuration_id: null,
-      urls_considered: selectedUrlIds.length,
+      urls_considered: healthyIds.length,
       urls_selected_for_crawl: 0,
       url_ids_to_crawl: [],
-      nextCursor: { ...healthy.after, selectedUrlIds },
+      nextCursor: { ...healthy.after, selectedUrlIds: healthyIds },
     }
   }
   const failing = await readFailingRefreshCandidates(
     hostnameId,
-    boundedLimit - selectedUrlIds.length,
+    boundedLimit - healthyIds.length,
     nowMs,
     {},
-    selectedUrlIds,
+    healthyIds,
   )
-  selectedUrlIds.push(...failing.map(url => url.id))
+  const selectedUrlIds = [...healthyIds, ...failing.map(url => url.id)]
   const crawler = await getOrCreateCrawlerForHostname(null, hostnameId)
   const urlIdsToCrawl = selectedUrlIds.length < 2 ? [] : selectedUrlIds
   return {

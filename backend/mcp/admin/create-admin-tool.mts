@@ -96,8 +96,8 @@ const ADMIN_REFERENCE_FIELDS = {
 
 async function resolveAdminReferences<TArgs>(args: TArgs): Promise<TArgs> {
   if (!args || typeof args !== 'object') return args
-  const next = { ...(args as Record<string, unknown>) }
-  await resolveReferenceFields(next, ADMIN_REFERENCE_FIELDS)
+  const input = { ...(args as Record<string, unknown>) }
+  const next = await resolveReferenceFields(input, ADMIN_REFERENCE_FIELDS)
   return next as TArgs
 }
 export const TEXT_INPUT = { type: 'string', minLength: 1, maxLength: 2000 }

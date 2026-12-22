@@ -72,8 +72,7 @@ async function* streamAccounts(
       onComplete: result => {
         // The inner SQL LIMIT caps physical rows, so an exact-full page needs an empty
         // continuation instead of the cursor helper's out-of-budget lookahead.
-        result.hasMore = result.rowsRead === limits.maxRows
-        options.onComplete?.(result)
+        options.onComplete?.({ ...result, hasMore: result.rowsRead === limits.maxRows })
       },
     },
   )
