@@ -63,8 +63,11 @@ export async function applyCommunityModerationAction(
     actorId: string
   },
 ): Promise<CommunityModerationEffects['appliedAction']> {
-  const action = await readCommunityAutomodAction(query, input.communityId, input.requestId)
+  const winner = await readCommunityAutomodAction(query, input.communityId, input.requestId)
+  if (!winner) return null
+  const action = winner.automod_action
   const target = {
+    agentModerationId: winner.id,
     communityId: input.communityId,
     postId: input.postId,
     contentSha256: input.inputSha256,
@@ -100,9 +103,8 @@ function readPromptResults(outcomes: ClassifierRunOutcomes<never>): PromptResult
 }
 
 /**
- * One projection row per prompt asked, keyed by the post, its content digest and the prompt, so a
- * replay or a concurrent writer never duplicates or overwrites one. The row carries the model's
- * probability against the threshold it was judged by; a page's classifier call gives no reason.
+ * A rule edit can turn a prior non-match into a match for the same post digest. Keep the first
+ * flagged result so the review can reference it without a replay overwriting its evidence.
  */
 async function recordAgentModerations(
   query: OwnedTransaction,
@@ -132,28 +134,35 @@ async function recordAgentModerations(
     JOIN agent_prompts prompt ON prompt.id = projected.prompt_id
     ORDER BY moderated.post_id ASC NULLS LAST, moderated.input_sha256 ASC NULLS LAST,
       projected.prompt_id ASC NULLS LAST
-    ON CONFLICT (post_id, input_sha256, prompt_id) DO NOTHING
+    ON CONFLICT (post_id, input_sha256, prompt_id) DO UPDATE
+      SET is_flagged = EXCLUDED.is_flagged, results = EXCLUDED.results
+      WHERE EXCLUDED.is_flagged AND NOT agent_moderations.is_flagged
+        AND agent_moderations.deleted_at IS NULL
     `,
     { query },
   )
 }
 
+type WinningModeration = { id: string; automod_action: CommunityAutomodAction }
+
 async function readCommunityAutomodAction(
   query: OwnedTransaction,
   communityId: string,
   requestId: string,
-): Promise<CommunityAutomodAction> {
-  const { rows } = await query<{ automod_action: CommunityAutomodAction }>(sql`
+): Promise<WinningModeration | null> {
+  const { rows } = await query<WinningModeration>(sql`
     /* readCommunityAutomodAction */
-    SELECT rule.automod_action
+    SELECT am.id, rule.automod_action
     FROM classifier_run_requests request
     JOIN classifier_run_request_matches matched ON matched.request_id = request.id
       AND matched.traversal = request.community_prompt_traversal
     JOIN community_agent_prompts rule ON rule.id = matched.community_agent_prompt_id
+    JOIN agent_moderations am ON am.post_id = request.post_id AND am.prompt_id = rule.id
+      AND am.input_sha256 = request.input_sha256 AND am.is_flagged IS TRUE AND am.deleted_at IS NULL
     WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
       AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
-    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, rule.id
+    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, am.id DESC
     LIMIT 1
   `)
-  return rows[0]?.automod_action ?? 'record_only'
+  return rows[0] ?? null
 }

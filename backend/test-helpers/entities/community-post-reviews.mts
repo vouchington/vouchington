@@ -92,12 +92,14 @@ export async function insertTestCommunityReviewChange(options: {
 export async function setTestCommunityPostReviewAutomodFlag(options: {
   postId: string
   action: 'review_queue' | 'unpublish'
+  agentModerationId?: string
   flaggedAt?: Date
 }): Promise<void> {
   await write(
     sql`/* setTestCommunityPostReviewAutomodFlag */
     UPDATE community_post_reviews cpr
     SET automod_action = ${options.action}::community_automod_actions,
+        automod_agent_moderation_id = ${options.agentModerationId ?? null},
         automod_flagged_at = ${(options.flaggedAt ?? new Date()).toISOString()}::timestamptz,
         automod_flagged_content_sha256 = p.llm_moderation_content_sha256,
         automod_dismissed_at = NULL,
@@ -112,6 +114,7 @@ export async function setTestCommunityPostReviewAutomodFlag(options: {
 export async function getCommunityPostReviewAutomodState(postId: string): Promise<
   | {
       automod_action: 'review_queue' | 'unpublish' | null
+      automod_agent_moderation_id: string | null
       automod_flagged_content_sha256: Buffer | null
       automod_dismissed_at: Date | null
       automod_dismissed_by_id: string | null
@@ -120,7 +123,7 @@ export async function getCommunityPostReviewAutomodState(postId: string): Promis
 > {
   const { rows } = await read(
     sql`/* getCommunityPostReviewAutomodState */
-    SELECT automod_action, automod_flagged_content_sha256, automod_dismissed_at,
+    SELECT automod_action, automod_agent_moderation_id, automod_flagged_content_sha256, automod_dismissed_at,
       automod_dismissed_by_id
     FROM community_post_reviews
     WHERE post_id = ${postId}
@@ -130,6 +133,7 @@ export async function getCommunityPostReviewAutomodState(postId: string): Promis
   return rows[0] as
     | {
         automod_action: 'review_queue' | 'unpublish' | null
+        automod_agent_moderation_id: string | null
         automod_flagged_content_sha256: Buffer | null
         automod_dismissed_at: Date | null
         automod_dismissed_by_id: string | null

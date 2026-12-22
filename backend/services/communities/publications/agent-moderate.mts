@@ -51,10 +51,11 @@ export async function unpublishPostForAutomodFlag(
     communityId: string
     postId: string
     contentSha256: Buffer
+    agentModerationId: string
     moderationSystemUserId: string
   },
 ): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
-  const flagAssignments = automodFlagAssignments(input.contentSha256)
+  const flagAssignments = automodFlagAssignments(input.contentSha256, input.agentModerationId)
   return unpublishInTransaction(query, input, flagAssignments)
 }
 
@@ -115,9 +116,10 @@ async function unpublishInTransaction(
 }
 
 /** The flag shares the statement's timestamp with `unpublished_at`; a new flag clears any dismissal. */
-function automodFlagAssignments(contentSha256: Buffer): SQLStatement {
+function automodFlagAssignments(contentSha256: Buffer, agentModerationId: string): SQLStatement {
   return sql`,
           automod_action = 'unpublish',
+          automod_agent_moderation_id = ${agentModerationId},
           automod_flagged_at = CURRENT_TIMESTAMP,
           automod_flagged_content_sha256 = ${contentSha256},
           automod_dismissed_at = NULL,

@@ -59,6 +59,26 @@ describe('update', () => {
       ])
     })
 
+    it('uses current text and action for edits made from an earlier read', async () => {
+      const stale = await insertTestCommunityAgentPrompt({
+        communityId: community.id,
+        createdById: user.id,
+        prompt: 'Original',
+      })
+      await updateCommunityAgentPrompt(user, stale, { prompt: 'Current' })
+      const changed = await updateCommunityAgentPrompt(user, stale, { automod_action: 'unpublish' })
+      expect(changed).toMatchObject({ prompt: 'Current', automod_action: 'unpublish' })
+      const edited = await updateCommunityAgentPrompt(user, stale, { prompt: 'Final' })
+      expect(edited).toMatchObject({ prompt: 'Final', automod_action: 'unpublish' })
+      const history = await getCommunityAgentPromptChangeRowsForTest(stale.id)
+      expect(history.map(row => row.changes)).toEqual(
+        expect.arrayContaining([
+          { automod_action: { before: 'record_only', after: 'unpublish' } },
+          { prompt: { before: 'Current', after: 'Final' } },
+        ]),
+      )
+    })
+
     it('updates prompt text', async () => {
       const p = await insertTestCommunityAgentPrompt({
         communityId: community.id,

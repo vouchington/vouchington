@@ -8,6 +8,7 @@ import {
   recordCommunityAgentPromptChange,
   snapshotCommunityAgentPrompt,
 } from '@services/community-agent-prompt-audit'
+import { getCommunityAgentPrompt } from './get.mts'
 import { getLockedActiveCommunityMember } from './get-locked-community-member.mts'
 
 /** `existing` is the row the caller already loaded and matched to the community. */
@@ -40,8 +41,7 @@ export async function updateCommunityAgentPrompt(
     currentUser.id,
     options,
   )
-  const updated = { ...existing }
-  const previous = { ...existing }
+  const previous: Partial<CommunityAgentPrompt> = {}
   const admin = currentUser.roles.includes('administrator')
   if (trimmedPrompt !== undefined || updates.automod_action === undefined) {
     assert(
@@ -70,26 +70,25 @@ export async function updateCommunityAgentPrompt(
     )
     assert(result.rows[0], 404, 'Prompt not found')
     previous.automod_action = result.rows[0].previous_action
-    updated.automod_action = updates.automod_action
   }
   if (trimmedPrompt !== undefined) {
-    const result = await write<{ previous_prompt: string; updated_at: Date }>(
+    const result = await write<{ previous_prompt: string }>(
       sql`/* updateCommunityAgentPrompt */
       UPDATE agent_prompts ap SET prompt = ${trimmedPrompt}, updated_by_id = ${currentUser.id}
       FROM community_agent_prompts cap
       WHERE ap.id = ${promptId} AND ap.deleted_at IS NULL AND cap.id = ap.id
         AND cap.created_by_id = ${currentUser.id} AND cap.deleted_at IS NULL
-      RETURNING OLD.prompt AS previous_prompt, NEW.updated_at
+      RETURNING OLD.prompt AS previous_prompt
     `,
       options,
     )
     assert(result.rows[0], 404, 'Prompt not found')
     previous.prompt = result.rows[0].previous_prompt
-    updated.prompt = trimmedPrompt
-    updated.updated_at = result.rows[0].updated_at
   }
 
-  const prev = snapshotCommunityAgentPrompt(previous)
+  const updated = await getCommunityAgentPrompt(promptId, options)
+  assert(updated, 404, 'Prompt not found')
+  const prev = snapshotCommunityAgentPrompt({ ...updated, ...previous })
   const next = snapshotCommunityAgentPrompt(updated)
   if (JSON.stringify(prev) !== JSON.stringify(next)) {
     await recordCommunityAgentPromptChange(
