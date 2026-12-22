@@ -11,6 +11,7 @@ import { render, screen } from '@testing-library/react'
 
 vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 vi.mock(import('../render-user-asides'), () => ({ renderUserAsides: () => <div /> }))
+vi.mock(import('../user-actions-aside'), () => ({ UserActionsAside: () => null }))
 vi.mock(import('../user-profile-header'), () => ({ UserProfileHeader: () => <h1>Alice</h1> }))
 vi.mock(import('../user-profile-tabs'), () => ({ UserProfileTabs: () => <nav>Posts</nav> }))
 vi.mock(import('@/components/ui/breadcrumb'), () => ({ Breadcrumbs: () => null }))
