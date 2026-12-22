@@ -7,6 +7,8 @@ files:
   - web/components/**/*.tsx
   - web/lib/routes/**/*.tsx
 ignores:
+  # Tests simulate redirects to exercise Next.js control flow.
+  - '**/*.test.tsx'
   # The /my layout owns signed-out redirects and sends a bare /login (web/app/(my)/AGENTS.md).
   - web/app/*/my/**
   # Temporary (#9326): remove once the Apply page uses requestLoginHref().
@@ -32,3 +34,6 @@ examples:
   - code: redirect('/login')
     file: web/lib/routes/post-edit-factories.tsx
     isValid: false
+  - code: redirect('/login')
+    file: web/components/topics/__tests__/topic-stream.mock.test.tsx
+    isValid: true

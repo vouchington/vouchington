@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { isModerationStaff } from '@/lib/auth/account-type'
 import type { Metadata } from 'next'
@@ -19,7 +20,7 @@ interface PageProps {
 
 export default async function ReviewDisputesPage({ searchParams }: PageProps) {
   const currentUser = await getCurrentUser()
-  if (!currentUser) redirect('/login')
+  if (!currentUser) redirect(await requestLoginHref())
   if (!isModerationStaff(currentUser)) redirect('/my/disputes')
 
   const [t, params] = await Promise.all([getTranslations(), searchParams])
