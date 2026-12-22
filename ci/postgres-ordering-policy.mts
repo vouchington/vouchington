@@ -67,7 +67,6 @@ export const expectedDirectiveInventory = [
   'backend/services/data-retention/cleanup-operational-tombstone-candidates.mts:6',
   'backend/services/embeddings-batch/orchestrator/save.mts:1',
   'backend/services/entity-cache/hostname-invalidation-drain.mts:1',
-  'backend/services/individuals-households/households/spending-categories.mts:1',
   'backend/services/media-delivery-safety/delivery-registry-reconciliation.mts:1',
   'backend/services/notifications/create-moderation-report-reviewed-notification.mts:1',
 ] as const
