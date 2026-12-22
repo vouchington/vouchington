@@ -24,7 +24,7 @@ vi.mock<typeof import('react')>(import('react'), async importOriginal => {
   }
 })
 
-import { getUrls } from './urls'
+import { getUrlCrawl, getUrls } from './urls'
 
 const emptyResponse: UrlListResponseBody = {
   results: [],
@@ -90,6 +90,27 @@ describe('getUrls', () => {
         '/api/v1/urls',
         { searchParams: { query: 'https://example.com', limit: '50' } },
       ],
+    })
+  })
+})
+
+describe('getUrlCrawl', () => {
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('skips the API for a malformed crawl ID', async () => {
+    await expect(getUrlCrawl('https://example.org', 'cut-off')).resolves.toBeNull()
+    expect(mockGet).not.toHaveBeenCalled()
+  })
+
+  it('looks up a valid crawl ID under the encoded URL', async () => {
+    const crawlId = '019f0000-0000-7000-8000-000000000001'
+    await expectApiWrapperCall({
+      mock: mockGet,
+      response: { crawl: { id: crawlId } },
+      call: () => getUrlCrawl('https://example.org', crawlId),
+      expectedArgs: [`/api/v1/urls/https%3A%2F%2Fexample.org/crawls/${crawlId}`, undefined],
     })
   })
 })
