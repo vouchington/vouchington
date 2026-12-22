@@ -17,7 +17,16 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace failure outcomes', 
     await withIsolatedDynamicConfigForTest(dynamicConfigRegistry.get(namespace)!, async config => {
       const loaded = (await request.get(path).expect(200)).body.namespace.config
       expect(loaded).toMatchObject({ threshold_7_days_ms: 7 * day, threshold_30_days_ms: 30 * day })
-      await config.setFields({ threshold_7_days_ms: 20 * day, threshold_30_days_ms: 40 * day })
+      const other = await createTestUser({ extraRoles: ['developer'] })
+      const competing = createRequest()
+      await competing.authenticateAs(other)
+      await competing
+        .patch(path)
+        .send({
+          expected: { threshold_7_days_ms: 7 * day, threshold_30_days_ms: 30 * day },
+          config: { threshold_7_days_ms: 20 * day, threshold_30_days_ms: 40 * day },
+        })
+        .expect(200)
       const submit = (expected: number) =>
         request.patch(path).send({
           config: { threshold_30_days_ms: 15 * day },
@@ -38,6 +47,7 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace failure outcomes', 
       }
       expect(config.getFields().threshold_30_days_ms).toBe(40 * day)
       expect(await countDynamicConfigAuditRows(namespace, developer.id)).toBe(0)
+      expect(await countDynamicConfigAuditRows(namespace, other.id)).toBe(1)
     })
   })
 
