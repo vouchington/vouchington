@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useState, useEffect, useEffectEvent, useRef } from 'react'
 import {
   recordMediaReveal,
   getExposureState,
@@ -18,6 +19,7 @@ export type { UseExposureCooldownReturn } from './use-exposure-cooldown.types'
  * Records each reveal via the API and fires a break prompt when the threshold is reached.
  */
 export function useExposureCooldown(): UseExposureCooldownReturn {
+  const t = useTranslations()
   const [exposureState, setExposureState] = useState<ExposureState | null>(null)
   const [exposureStateIsStale, setExposureStateIsStale] = useState(true)
   const [revealPending, setRevealPending] = useState(false)
@@ -26,6 +28,9 @@ export function useExposureCooldown(): UseExposureCooldownReturn {
   const exposureRequestRevisionRef = useRef(0)
   const revealOutcomeRevisionRef = useRef(0)
 
+  const loadFailureMessage = useEffectEvent(() =>
+    t('extracted.actions.failedToLoadExposureState_71cb9909'),
+  )
   useEffect(() => {
     const requestRevision = ++exposureRequestRevisionRef.current
     const observedRevealOutcomeRevision = revealOutcomeRevisionRef.current
@@ -51,7 +56,7 @@ export function useExposureCooldown(): UseExposureCooldownReturn {
         }
         setExposureStateIsStale(true)
         revealBlockedRef.current = true
-        onError(err, { fallback: 'Failed to load exposure state' })
+        onError(err, { fallback: loadFailureMessage() })
       })
   }, [])
 
@@ -79,7 +84,7 @@ export function useExposureCooldown(): UseExposureCooldownReturn {
       }
       setExposureStateIsStale(true)
       revealBlockedRef.current = true
-      onError(err, { fallback: 'Failed to load exposure state' })
+      onError(err, { fallback: t('extracted.actions.failedToLoadExposureState_71cb9909') })
     }
   }
 
@@ -101,7 +106,7 @@ export function useExposureCooldown(): UseExposureCooldownReturn {
         ++revealOutcomeRevisionRef.current
         setExposureStateIsStale(true)
         revealBlockedRef.current = true
-        onError(err, { fallback: 'Failed to record reveal' })
+        onError(err, { fallback: t('extracted.actions.failedToRecordReveal_4e3ab5a2') })
         void refreshExposureState()
       })
       .finally(() => setRevealPending(false))

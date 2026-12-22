@@ -25,7 +25,7 @@ export function InviteRedemption({ code }: InviteRedemptionProps) {
       setRedeemed(true)
       push(createCommunityPathname(result.community_invite.community_id))
     } catch (err: unknown) {
-      onError(err, { fallback: 'Failed to redeem invite. Please try again.' })
+      onError(err, { fallback: t('extracted.actions.failedToRedeemInvitePleaseTry_64a0e808') })
     } finally {
       setLoading(false)
     }

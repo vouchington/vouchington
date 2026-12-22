@@ -79,7 +79,7 @@ export function NotificationsPage({
       await deleteMyNotification(notificationId)
       setDeletedIds(prev => new Set([...prev, notificationId]))
     } catch (err) {
-      onError(err, { fallback: 'Failed to delete notification.' })
+      onError(err, { fallback: t('extracted.actions.failedToDeleteNotification_4ce86aef') })
     }
   }
 
@@ -100,7 +100,7 @@ export function NotificationsPage({
         )
       })
     } catch (err) {
-      onError(err, { fallback: 'Failed to mark notifications as read.' })
+      onError(err, { fallback: t('extracted.actions.failedToMarkNotificationsAsRead_2d1197b3') })
     }
   }
 

@@ -369,14 +369,6 @@ web/components/communities/join-button.tsx 'Join'
 web/components/communities/join-button.tsx 'Joining...'
 web/components/communities/join-button.tsx 'Leave'
 web/components/communities/join-button.tsx 'Leaving...'
-web/components/copyright/copyright-appeal-form.tsx Affected material
-web/components/copyright/copyright-appeal-form.tsx Affected material
-web/components/copyright/copyright-appeal-form.tsx Select at least one affected item.
-web/components/copyright/copyright-appeal-form.tsx Submit appeal
-web/components/copyright/copyright-appeal-form.tsx Why should this action be changed?
-web/components/copyright/copyright-eu-complaint-form.tsx A moderator will review your complaint about this decision.
-web/components/copyright/copyright-eu-complaint-form.tsx Submit complaint
-web/components/copyright/copyright-eu-complaint-form.tsx Why should this decision be changed?
 web/components/copyright/copyright-eu-dispute-settlements.tsx Decided
 web/components/copyright/copyright-eu-dispute-settlements.tsx Dispute settlements
 web/components/copyright/copyright-eu-dispute-settlements.tsx Implemented
@@ -384,15 +376,6 @@ web/components/copyright/copyright-eu-dispute-settlements.tsx No dispute settlem
 web/components/copyright/copyright-eu-dispute-settlements.tsx No outcome has been recorded.
 web/components/copyright/copyright-eu-dispute-settlements.tsx Outcome:
 web/components/copyright/copyright-eu-dispute-settlements.tsx Referred
-web/components/copyright/copyright-eu-guest-receipt.tsx 'Notice already received'
-web/components/copyright/copyright-eu-guest-receipt.tsx 'Notice received'
-web/components/copyright/copyright-eu-guest-receipt.tsx . Keep it for your records.
-web/components/copyright/copyright-eu-guest-receipt.tsx A moderator will decide what happens next. We will send the decision to
-web/components/copyright/copyright-eu-guest-receipt.tsx Back to the copyright policy
-web/components/copyright/copyright-eu-guest-receipt.tsx If you want to complain about the decision, reply to the decision email.
-web/components/copyright/copyright-eu-guest-receipt.tsx We already had this notice, so we did not open a second case.
-web/components/copyright/copyright-eu-guest-receipt.tsx We will email a receipt with this case ID to
-web/components/copyright/copyright-eu-guest-receipt.tsx Your case ID is
 web/components/copyright/copyright-eu-notice-detail.tsx 'No action was taken.'
 web/components/copyright/copyright-eu-notice-detail.tsx 'The hosted material was restricted.'
 web/components/copyright/copyright-eu-notice-detail.tsx 'The original decision was maintained.'
@@ -415,38 +398,11 @@ web/components/copyright/copyright-eu-notice-detail.tsx You may refer the disput
 web/components/copyright/copyright-eu-notice-detail.tsx Your complaint
 web/components/copyright/copyright-eu-notice-detail.tsx Your complaint has been received.
 web/components/copyright/copyright-eu-notice-detail.tsx Your complaint was upheld. Staff are deciding this notice again.
-web/components/copyright/copyright-eu-notice-form.tsx 'Contact details'
-web/components/copyright/copyright-eu-notice-form.tsx 'Copyrighted work'
-web/components/copyright/copyright-eu-notice-form.tsx 'Email address'
-web/components/copyright/copyright-eu-notice-form.tsx 'Exact URL of the material on Voucha'
-web/components/copyright/copyright-eu-notice-form.tsx 'Why this use infringes your rights'
-web/components/copyright/copyright-eu-notice-form.tsx 'Your name'
-web/components/copyright/copyright-eu-notice-form.tsx A moderator reviews each notice. We send a receipt and the decision to the email address you provide.
 web/components/copyright/copyright-eu-notice-form.tsx I believe in good faith that the information and allegations in this notice are accurate and complete.
-web/components/copyright/copyright-eu-notice-form.tsx Submit EU notice
 web/components/copyright/copyright-filer-disclosure.tsx . Your contact details and signature stay private.
 web/components/copyright/copyright-filer-disclosure.tsx We never show the legal name you give in a notice. Signed-in members can see your public profile name and a link to your profile on accepted cases. See your
 web/components/copyright/copyright-filer-disclosure.tsx You are filing without signing in, so accepted notices show no profile for you. We never show the legal name you give in a notice. Your contact details and signature stay private.
 web/components/copyright/copyright-filer-disclosure.tsx profile
-web/components/copyright/copyright-guest-filing-form.tsx 'Case access token'
-web/components/copyright/copyright-guest-filing-form.tsx 'Correction'
-web/components/copyright/copyright-guest-filing-form.tsx 'Court or CCB filing'
-web/components/copyright/copyright-guest-filing-form.tsx 'Statement'
-web/components/copyright/copyright-guest-filing-form.tsx 'Withdrawal'
-web/components/copyright/copyright-guest-filing-form.tsx Filing
-web/components/copyright/copyright-guest-filing-form.tsx Submit filing
-web/components/copyright/copyright-guest-receipt.tsx 'Notice already received'
-web/components/copyright/copyright-guest-receipt.tsx 'Notice received'
-web/components/copyright/copyright-guest-receipt.tsx . Keep it. It identifies your case.
-web/components/copyright/copyright-guest-receipt.tsx A moderator reviews every notice before we act.
-web/components/copyright/copyright-guest-receipt.tsx Back to the copyright policy
-web/components/copyright/copyright-guest-receipt.tsx How your case is tracked
-web/components/copyright/copyright-guest-receipt.tsx If Voucha sends you an access token for this case, enter it at
-web/components/copyright/copyright-guest-receipt.tsx We already had this notice, so we did not open a second case.
-web/components/copyright/copyright-guest-receipt.tsx We will email a receipt with this case ID to
-web/components/copyright/copyright-guest-receipt.tsx You filed without signing in, so you cannot follow this case online.
-web/components/copyright/copyright-guest-receipt.tsx Your case ID is
-web/components/copyright/copyright-guest-receipt.tsx to correct your notice, withdraw it, or report a court or Copyright Claims Board filing.
 web/components/copyright/copyright-misrepresentation-warning.tsx False claims have legal consequences
 web/components/copyright/copyright-misrepresentation-warning.tsx How copyright complaints work
 web/components/copyright/copyright-misrepresentation-warning.tsx Under 17 U.S.C. § 512(f), anyone who knowingly makes a material misrepresentation
@@ -461,34 +417,15 @@ web/components/copyright/copyright-notice-detail.tsx Copyright notice
 web/components/copyright/copyright-notice-detail.tsx Counter-notice
 web/components/copyright/copyright-notice-detail.tsx Hosted material is not visible to this viewer.
 web/components/copyright/copyright-notice-detail.tsx Status:
-web/components/copyright/copyright-notice-form.tsx 'Copyrighted work'
-web/components/copyright/copyright-notice-form.tsx 'Electronic signature'
-web/components/copyright/copyright-notice-form.tsx 'Email address'
-web/components/copyright/copyright-notice-form.tsx 'Full legal name'
-web/components/copyright/copyright-notice-form.tsx 'Mailing address'
 web/components/copyright/copyright-notice-form.tsx I have a good-faith belief that use of the material in the manner complained of is not authorized by the copyright owner, its agent, or the law.
 web/components/copyright/copyright-notice-form.tsx I state that the information in this notice is accurate and, under penalty of perjury, that I am authorized to act on behalf of the owner of an exclusive right that is allegedly infringed.
-web/components/copyright/copyright-notice-form.tsx Submit notice
-web/components/copyright/copyright-notice-form.tsx This US copyright process is not active until the designated agent is registered and published.
-web/components/copyright/copyright-notice-target-picker.tsx 'Find hosted material'
-web/components/copyright/copyright-notice-target-picker.tsx 'Finding material…'
-web/components/copyright/copyright-notice-target-picker.tsx 'Hosted use URL'
 web/components/copyright/copyright-notice-target-picker.tsx 'Paste a Voucha post URL and select each image named in the notice.'
-web/components/copyright/copyright-notice-target-picker.tsx 'Paste the URL of a Voucha post, profile, topic or community, then select each image that uses your work.'
-web/components/copyright/copyright-notice-target-picker.tsx A notice can identify up to
 web/components/copyright/copyright-notice-target-picker.tsx Hosted use:
-web/components/copyright/copyright-notice-target-picker.tsx `Hosted image ${index + 1}: ${label}`
-web/components/copyright/copyright-notice-target-picker.tsx images. Deselect an image to choose a different one.
-web/components/copyright/copyright-response-forms.tsx 'Electronic signature'
-web/components/copyright/copyright-response-forms.tsx 'Full legal name'
-web/components/copyright/copyright-response-forms.tsx 'Telephone'
 web/components/copyright/copyright-response-forms.tsx A counter-notice states that material was removed by mistake or misidentification. It includes consent to federal jurisdiction and service of process.
 web/components/copyright/copyright-response-forms.tsx I accept service of process from the person who submitted the original notice or that person
 web/components/copyright/copyright-response-forms.tsx I consent to the jurisdiction of the Federal District Court for my address, or if my address is outside the United States, any district where Voucha may be found.
 web/components/copyright/copyright-response-forms.tsx I state under penalty of perjury that I have a good-faith belief the material was removed or disabled because of mistake or misidentification.
 web/components/copyright/copyright-response-forms.tsx If accepted, we will forward your name, address, telephone number, electronic signature, and declarations to the original claimant or their agent.
-web/components/copyright/copyright-response-forms.tsx Mailing address
-web/components/copyright/copyright-response-forms.tsx Submit counter-notice
 web/components/copyright/copyright-response-forms.tsx s agent.
 web/components/disputes/disputes-client.tsx 's'
 web/components/disputes/disputes-client.tsx dispute

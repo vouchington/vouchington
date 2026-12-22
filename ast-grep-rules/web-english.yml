@@ -27,6 +27,8 @@ ignores:
   - '**/web/components/evals/{embedding-calibration,embedding-curve,stale-pairs}.tsx'
   - '**/web/components/urls/trigger-url-crawl-button.tsx'
   - '**/web/components/topics/settings/**'
+  # These hooks serve only the restricted source and domain settings tabs.
+  - '**/web/components/topics/manage-source/use-manage-source-{actions,page}.ts'
 utils:
   # Only ternary tests and the left operand of && are conditions.
   condition:
@@ -67,7 +69,16 @@ utils:
           kind: call_expression
           has:
             field: function
-            regex: '^createNoIndexMetadata$'
+            regex: '^(createNoIndexMetadata|onSuccess|toast\.(success|error|info|warning|message))$'
+      - kind: pair
+        has: { field: key, regex: '^["'']?fallback["'']?$' }
+        inside:
+          kind: object
+          inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has: { field: function, regex: '^onError$' }
 rule:
   all:
     - any:
@@ -195,4 +206,40 @@ examples:
     isValid: false
   - file: web/components/example.tsx
     code: "<p>{name === 'Guest'}</p>"
+    isValid: true
+  - file: web/app/page.tsx
+    code: 'onSuccess(ok ? "Saved" : t("failed"))'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'onError(err, { fallback: "Try again" })'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.error(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.success(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.info(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.warning(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.message(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'onSuccess(t("saved"))'
+    isValid: true
+  - file: web/app/page.tsx
+    code: 'toast.info(ok ? t("sent") : t("failed"))'
+    isValid: true
+  - file: web/app/page.tsx
+    code: 'onError(err, { fallback: t("retry") })'
+    isValid: true
+  - file: web/app/page.tsx
+    code: 'other({ fallback: "internal" })'
+    isValid: true
+  - file: web/app/admin/page.tsx
+    code: 'toast.error("Staff error")'
     isValid: true

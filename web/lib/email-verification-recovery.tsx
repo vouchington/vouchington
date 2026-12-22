@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   useCallback,
   useEffect,
@@ -30,6 +31,7 @@ const EmailVerificationRecoveryDialog = dynamic<ComponentProps<typeof RecoveryDi
 )
 
 export function EmailVerificationRecoveryProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations()
   const [open, setOpen] = useState(false)
   const isSignedIn = Boolean(useOptionalAuth()?.currentUser)
   const onVerifiedRef = useRef<(() => void) | undefined>(undefined)
@@ -58,7 +60,7 @@ export function EmailVerificationRecoveryProvider({ children }: { children: Reac
             onOpenChange={setOpen}
             onVerified={() => {
               setOpen(false)
-              toast.success('Email verified. Try your action again.')
+              toast.success(t('extracted.actions.emailVerifiedTryYourActionAgain_9498f5ea'))
               onVerifiedRef.current?.()
               onVerifiedRef.current = undefined
             }}

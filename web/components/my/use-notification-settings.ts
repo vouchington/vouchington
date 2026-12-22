@@ -86,14 +86,14 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
         : refreshed
       savedSettings.current = { ...savedSettings.current, [field]: serverValue }
       setCurrentSettings(current => ({ ...current, [field]: serverValue }))
-      onSuccess('Notification setting updated')
+      onSuccess(t('extracted.actions.notificationSettingUpdated_b217ddaf'))
       return true
     } catch (err) {
       if (generations.current[field] !== generation) return false
 
       setCurrentSettings(current => ({ ...current, [field]: savedSettings.current[field] }))
       onError(err, {
-        fallback: 'Failed to update notification setting',
+        fallback: t('extracted.actions.failedToUpdateNotificationSetting_069cb184'),
         tags: { form: 'my-notification-settings', field },
       })
       return false

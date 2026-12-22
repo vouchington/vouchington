@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -19,13 +20,14 @@ import {
 import onError, { onSuccess } from '@/lib/on-error'
 import { LabeledInput, LabeledTextarea } from './copyright-form-fields'
 
-const filingKinds: { value: CopyrightGuestFilingKind; label: string }[] = [
-  { value: 'supplement', label: 'Correction' },
-  { value: 'withdrawal', label: 'Withdrawal' },
-  { value: 'court_or_ccb_hold', label: 'Court or CCB filing' },
-]
-
 export function CopyrightGuestFilingForm({ noticeId }: { noticeId: string }) {
+  const t = useTranslations()
+  const filingKinds: { value: CopyrightGuestFilingKind; label: string }[] = [
+    { value: 'supplement', label: t('extracted.actions.correction_ca2f55c8') },
+    { value: 'withdrawal', label: t('copyright.staff.correspondenceKind.withdrawal') },
+    { value: 'court_or_ccb_hold', label: t('extracted.actions.courtOrCcbFiling_4d30ddab') },
+  ]
+
   const turnstile = useTurnstileToken('copyright-notices.guest-filing')
   const [token, setToken] = useState('')
   const [kind, setKind] = useState<CopyrightGuestFilingKind>('supplement')
@@ -42,11 +44,11 @@ export function CopyrightGuestFilingForm({ noticeId }: { noticeId: string }) {
           statement: statement.trim(),
           cf_turnstile_response: turnstile.token ?? undefined,
         })
-        onSuccess('Filing received. It does not change the original receipt time.')
+        onSuccess(t('extracted.actions.filingReceivedItDoesNotChange_9db8c925'))
         setStatement('')
         turnstile.reset()
       } catch (err) {
-        onError(err, { fallback: 'Could not file' })
+        onError(err, { fallback: t('extracted.actions.couldNotFile_dd2c9a54') })
       }
     })
   }
@@ -60,14 +62,14 @@ export function CopyrightGuestFilingForm({ noticeId }: { noticeId: string }) {
     >
       <LabeledInput
         id='guest-capability-token'
-        label='Case access token'
+        label={t('extracted.actions.caseAccessToken_ca33728f')}
         autoComplete='off'
         type='password'
         value={token}
         onChange={event => setToken(event.target.value)}
       />
       <div className='space-y-1'>
-        <Label htmlFor='guest-filing-kind'>Filing</Label>
+        <Label htmlFor='guest-filing-kind'>{t('extracted.actions.filing_5903914f')}</Label>
         <Select
           value={kind}
           onValueChange={value => setKind(value as CopyrightGuestFilingKind)}
@@ -89,7 +91,7 @@ export function CopyrightGuestFilingForm({ noticeId }: { noticeId: string }) {
       </div>
       <LabeledTextarea
         id='guest-filing-statement'
-        label='Statement'
+        label={t('extracted.appeals.appealForm.statement_6171b2a4')}
         value={statement}
         onChange={event => setStatement(event.target.value)}
       />
@@ -99,7 +101,7 @@ export function CopyrightGuestFilingForm({ noticeId }: { noticeId: string }) {
         type='submit'
         disabled={pending}
       >
-        Submit filing
+        {t('extracted.actions.submitFiling_6f25d105')}
       </Button>
     </form>
   )

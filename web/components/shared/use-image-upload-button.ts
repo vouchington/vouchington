@@ -63,7 +63,9 @@ export function useImageUploadButton({
 
     if (maxFiles !== undefined && files.length > maxFiles) {
       toast.error(
-        `Only ${maxFiles} more image${maxFiles === 1 ? '' : 's'} can be added. The rest were skipped.`,
+        maxFiles === 1
+          ? t('extracted.actions.onlyCountMoreImageCanBe_9868f5c5', { count: maxFiles })
+          : t('extracted.actions.onlyCountMoreImagesCanBe_88717351', { count: maxFiles }),
       )
       files = files.slice(0, maxFiles)
     }
@@ -104,8 +106,7 @@ export function useImageUploadButton({
       if (uploads.current?.signal.aborted) return
       await onUploaded(imageId, file)
     } catch (err) {
-      if (!uploads.current?.signal.aborted)
-        showSingleUploadError(err, t('shared.requestError.image'))
+      if (!uploads.current?.signal.aborted) showSingleUploadError(err, t)
     } finally {
       resetUploadState()
     }
@@ -137,8 +138,8 @@ export function useImageUploadButton({
     const callbackFailures = await notifyUploadedImages(successfulUploads)
     const failCount = uploadFailures + callbackFailures
 
-    showModerationAndTimeoutErrors(blockedCount, timeoutCount)
-    showOtherMultipleUploadErrors(validFiles.length, failCount, blockedCount, timeoutCount)
+    showModerationAndTimeoutErrors(t, blockedCount, timeoutCount)
+    showOtherMultipleUploadErrors(t, validFiles.length, failCount, blockedCount, timeoutCount)
   }
 
   async function notifyUploadedImages(successfulUploads: { id: string; file: File }[]) {

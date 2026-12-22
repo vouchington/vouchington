@@ -17,7 +17,9 @@ export function ListPageActions({ listId }: ListPageActionsProps) {
 
   function copyLink() {
     const url = `${window.location.origin}/list/${listId}`
-    void navigator.clipboard.writeText(url).then(() => toast.success('Link copied'))
+    void navigator.clipboard
+      .writeText(url)
+      .then(() => toast.success(t('extracted.actions.linkCopied_d12860c2')))
   }
 
   return (

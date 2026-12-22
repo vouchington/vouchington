@@ -56,7 +56,7 @@ export function usePostFormSubmit({
     setIsSubmitting(true)
     let shouldResetSubmitting = true
     try {
-      const saved = await submitPost(submitInput(), t('shared.postImageUpdateLimit'))
+      const saved = await submitPost(submitInput(), t)
       shouldResetSubmitting = false
       let proofUploadFailed = false
       if (!isEdit && proofFile) {
@@ -69,7 +69,12 @@ export function usePostFormSubmit({
           })
         }
       }
-      if (!proofUploadFailed) onSuccess(isEdit ? 'Post updated' : 'Post created')
+      if (!proofUploadFailed)
+        onSuccess(
+          isEdit
+            ? t('extracted.actions.postUpdated_986d5ca0')
+            : t('extracted.actions.postCreated_307d3966'),
+        )
       const pendingRedirectPath =
         communityPendingRedirectPath ??
         (communitySlug ? communityPendingPostsHref({ slug: communitySlug }) : undefined)
@@ -127,7 +132,7 @@ export function usePostFormSubmit({
       return true
     }
     onError(err, {
-      fallback: 'An unexpected error occurred.',
+      fallback: t('extracted.data.deleteAccountDialog.anUnexpectedErrorOccurred_6615bf1c'),
       displayMessageByCode: {
         POST_TITLE_TOO_LONG: t('shared.postTitleLimit'),
         STRUCTURED_DATA_FIELD_REQUIRED: t('shared.experienceForm.submitInvalid'),

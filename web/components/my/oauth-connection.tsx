@@ -56,7 +56,7 @@ export function OAuthConnection({
         re_auth_token: reAuthToken,
       })
       setAccount(response.oauth_account)
-      toast.success(`${label} account connected`)
+      toast.success(t('extracted.actions.labelAccountConnected_1c8b7910', { label }))
     } catch (err) {
       onError(err, { fallback: t('shared.requestError.connect', { label }) })
     }
@@ -69,7 +69,7 @@ export function OAuthConnection({
     try {
       await disconnectOAuthAccount(provider, reAuthToken)
       setAccount(null)
-      toast.success(`${label} account disconnected`)
+      toast.success(t('extracted.actions.labelAccountDisconnected_3aa792a8', { label }))
     } catch (err) {
       onError(err, { fallback: t('shared.requestError.disconnect', { label }) })
     } finally {

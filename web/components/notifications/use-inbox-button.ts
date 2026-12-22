@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -15,7 +16,12 @@ import { resolveNotificationTarget } from './utils'
 import { createInboxStore } from './inbox-store'
 
 export function useInboxButton(userId: string) {
-  const store = useMemo(() => createInboxStore(userId), [userId])
+  const t = useTranslations()
+  const loadFailureMessage = t('extracted.actions.failedToLoadNotifications_d80ec8ec')
+  const store = useMemo(
+    () => createInboxStore(userId, loadFailureMessage),
+    [userId, loadFailureMessage],
+  )
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const { loading, summary } = useSyncExternalStore(
@@ -36,7 +42,7 @@ export function useInboxButton(userId: string) {
       store.invalidateInflightRequests()
       await store.refreshInboxStore()
     } catch (err) {
-      onError(err, { fallback: 'Failed to mark notifications as read.' })
+      onError(err, { fallback: t('extracted.actions.failedToMarkNotificationsAsRead_2d1197b3') })
     }
   }
 
@@ -47,7 +53,7 @@ export function useInboxButton(userId: string) {
     } catch (err) {
       // A suspended account can still open the notification. The server refuses the read.
       if (!hasErrorCode(err, 'ACCOUNT_SUSPENDED')) {
-        onError(err, { fallback: 'Failed to open notification.' })
+        onError(err, { fallback: t('extracted.actions.failedToOpenNotification_bb5bde06') })
         return
       }
     }
@@ -57,7 +63,7 @@ export function useInboxButton(userId: string) {
       store.getInboxSnapshot().summary.communities,
     )
     if (!safeTarget) {
-      toast.error('Invalid notification target.')
+      toast.error(t('extracted.actions.invalidNotificationTarget_b0b45a82'))
       return
     }
     router.push(safeTarget)
@@ -68,7 +74,7 @@ export function useInboxButton(userId: string) {
       await deleteMyNotification(notificationId)
       store.removeDeleted(notificationId)
     } catch (err) {
-      onError(err, { fallback: 'Failed to delete notification.' })
+      onError(err, { fallback: t('extracted.actions.failedToDeleteNotification_4ce86aef') })
     }
   }
 

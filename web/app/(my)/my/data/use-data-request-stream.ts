@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useEffect, useEffectEvent } from 'react'
 import type { DataRequest } from '@/types/api-responses'
 import { createDownloadLinkRetry, needsDownloadLinkRetry } from './data-request-download-link-retry'
@@ -23,6 +24,13 @@ export function useDataRequestStream({
   applyRequest,
   setError,
 }: UseDataRequestStreamOptions): void {
+  const t = useTranslations()
+  const exportFailed = useEffectEvent(() =>
+    t('extracted.actions.yourDataExportFailedPleaseTry_bb265bc6'),
+  )
+  const trackingFailed = useEffectEvent(() =>
+    t('extracted.actions.failedToTrackExportStatusPlease_62a74965'),
+  )
   const currentRequest = useEffectEvent(() => request)
   const matchesCurrentIdentity = useEffectEvent(
     (streamUserId: string, streamRequestId: string) =>
@@ -102,7 +110,7 @@ export function useDataRequestStream({
         status: data.status,
         download_url: data.download_url ?? latestRequest.download_url,
       })
-      if (data.status === 'failed') setCurrentError('Your data export failed. Please try again.')
+      if (data.status === 'failed') setCurrentError(exportFailed())
       else setCurrentError(null)
     }
 
@@ -111,7 +119,7 @@ export function useDataRequestStream({
       if (!latestRequest) return
       if (data.status === 'failed') {
         applyCurrentRequest({ ...latestRequest, status: data.status })
-        setCurrentError('Your data export failed. Please try again.')
+        setCurrentError(exportFailed())
       } else if (data.status === 'ready' && !data.download_url) {
         downloadLinkRetry.schedule()
       } else {
@@ -161,7 +169,7 @@ export function useDataRequestStream({
             })
           )
             return
-          setCurrentError('Failed to track export status. Please refresh.')
+          setCurrentError(trackingFailed())
           stream.close()
         })
         .finally(() => {

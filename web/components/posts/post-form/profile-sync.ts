@@ -1,3 +1,4 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import onError from '@/lib/on-error'
 import {
   saveApprovedExperienceToProfile,
@@ -7,11 +8,11 @@ import type { StructuredDataState } from '../experience-fields-state'
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 import type { FinancialProfile } from '@/types/my'
 
-export async function addApprovedExperienceToProfile(postId: string): Promise<void> {
+export async function addApprovedExperienceToProfile(postId: string, t: Translator): Promise<void> {
   try {
     await saveApprovedExperienceToProfile(postId)
   } catch (err) {
-    onError(err, { fallback: 'The post was saved. The card could not be added to the profile.' })
+    onError(err, { fallback: t('extracted.actions.thePostWasSavedTheCard_abfaafff') })
   }
 }
 
@@ -19,6 +20,7 @@ export async function updateProfileFromStructuredData(
   structuredData: StructuredDataState,
   currentProfile: FinancialProfile | null | undefined,
   experiencePostId: string,
+  t: Translator,
 ): Promise<void> {
   try {
     const profilePayload: Parameters<typeof updateMyFinancialProfile>[0] = {}
@@ -58,7 +60,7 @@ export async function updateProfileFromStructuredData(
       await updateMyFinancialProfile(profilePayload, experiencePostId)
   } catch (err) {
     onError(err, {
-      fallback: 'The post was saved. The financial profile could not be updated.',
+      fallback: t('extracted.actions.thePostWasSavedTheFinancial_ec6289ad'),
     })
   }
 }

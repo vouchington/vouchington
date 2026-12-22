@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -19,7 +20,18 @@ import {
 } from './topic-recommendation-editable-state'
 import type { TopicRecommendationTablePost } from './topic-recommendation-table-post'
 
+// Only staff can edit, approve or reject pending recommendations in the table.
+const staffMessages = {
+  updated: 'Recommendation updated',
+  updateFailed: 'Failed to update recommendation',
+  approved: 'Recommendation approved',
+  approvalFailed: 'Failed to approve recommendation',
+  rejected: 'Recommendation rejected',
+  rejectionFailed: 'Failed to reject recommendation',
+}
+
 export function useTopicRecommendationActions(orderedPostIds: string[]) {
+  const t = useTranslations()
   const router = useRouter()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedIdRef = useRef<string | null>(null)
@@ -74,10 +86,10 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     setIsSaving(true)
     try {
       await updateTopicRecommendation(post.id, buildTopicRecommendationUpdatePayload(state))
-      onSuccess('Recommendation updated')
+      onSuccess(staffMessages.updated)
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to update recommendation' })
+      onError(err, { fallback: staffMessages.updateFailed })
     } finally {
       setIsSaving(false)
     }
@@ -90,7 +102,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
         await updateTopicRecommendation(post.id, buildTopicRecommendationUpdatePayload(state))
       }
       const result = await approveTopicRecommendation(post.id)
-      onSuccess('Recommendation approved')
+      onSuccess(staffMessages.approved)
       closeDialog()
       router.push(
         topicHref({
@@ -101,7 +113,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
       )
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to approve recommendation' })
+      onError(err, { fallback: staffMessages.approvalFailed })
     } finally {
       setIsSaving(false)
     }
@@ -115,11 +127,11 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     setIsSaving(true)
     try {
       await rejectTopicRecommendation(post.id, state.rejection_reason || undefined)
-      onSuccess('Recommendation rejected')
+      onSuccess(staffMessages.rejected)
       navigateToNextOrClose(posts, post.id)
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to reject recommendation' })
+      onError(err, { fallback: staffMessages.rejectionFailed })
     } finally {
       setIsSaving(false)
     }
@@ -129,10 +141,10 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     try {
       await withdrawTopicRecommendation(post.id)
       setWithdrawnIds(current => new Set(current).add(post.id))
-      onSuccess('Recommendation withdrawn')
+      onSuccess(t('extracted.actions.recommendationWithdrawn_e9297938'))
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to withdraw recommendation' })
+      onError(err, { fallback: t('extracted.actions.failedToWithdrawRecommendation_0a5230ae') })
     }
   }
 
@@ -141,10 +153,10 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     quickSavingIdsRef.current.add(post.id)
     try {
       await approveTopicRecommendation(post.id)
-      onSuccess('Recommendation approved')
+      onSuccess(staffMessages.approved)
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to approve recommendation' })
+      onError(err, { fallback: staffMessages.approvalFailed })
     } finally {
       quickSavingIdsRef.current.delete(post.id)
     }
@@ -155,10 +167,10 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     quickSavingIdsRef.current.add(post.id)
     try {
       await rejectTopicRecommendation(post.id)
-      onSuccess('Recommendation rejected')
+      onSuccess(staffMessages.rejected)
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to reject recommendation' })
+      onError(err, { fallback: staffMessages.rejectionFailed })
     } finally {
       quickSavingIdsRef.current.delete(post.id)
     }

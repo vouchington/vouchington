@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import onError, { onSuccess } from '@/lib/on-error'
 
 export function useDeletePost(postIdOrSlug: string, onDeleted?: () => void) {
+  const t = useTranslations()
   const { push } = useRouter()
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -14,13 +16,13 @@ export function useDeletePost(postIdOrSlug: string, onDeleted?: () => void) {
     setIsDeleting(true)
     try {
       await deletePost(postIdOrSlug)
-      onSuccess('Post deleted')
+      onSuccess(t('extracted.actions.postDeleted_4352dab4'))
       onDeleted?.()
       push('/')
     } catch (err) {
       /* c8 ignore next 3 -- error path requires injecting a delete failure */
       onError(err, {
-        fallback: 'Failed to delete post. Please try again.',
+        fallback: t('extracted.actions.failedToDeletePostPleaseTry_f31b9834'),
         tags: { form: 'post-delete' },
       })
       setIsDeleting(false)

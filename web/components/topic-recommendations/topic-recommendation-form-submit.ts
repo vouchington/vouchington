@@ -46,13 +46,13 @@ export async function submitTopicRecommendation(
     if (isEdit) {
       if (!recommendationId) throw new Error('Cannot update a recommendation without an id')
       await updateTopicRecommendation(recommendationId, payload)
-      onSuccess('Recommendation updated')
+      onSuccess(t('extracted.actions.recommendationUpdated_6c93879a'))
     } else {
       await createTopicRecommendation({
         ...payload,
         cf_turnstile_response: turnstileToken ?? undefined,
       })
-      onSuccess('Recommendation submitted')
+      onSuccess(t('extracted.actions.recommendationSubmitted_7dcfa715'))
     }
     apiSuccess = true
     onNavigate()
@@ -68,8 +68,10 @@ export async function submitTopicRecommendation(
         onTurnstileReset()
         onError(err, {
           fallback: data?.topic_name
-            ? `A topic already exists for "${data.topic_name}". Check the topic list.`
-            : 'This topic already exists.',
+            ? t('extracted.actions.aTopicAlreadyExistsForName_af1c905b', { name: data.topic_name })
+            : t(
+                'extracted.topicRecommendations.topicRecommendationDuplicateCheck.thisTopicAlreadyExists_d0f43d68',
+              ),
         })
         onSetSubmitting(false)
         return
@@ -77,8 +79,7 @@ export async function submitTopicRecommendation(
       if (!isEdit && err instanceof ApiError && err.code === 'DUPLICATE_RECOMMENDATION') {
         onTurnstileReset()
         onError(err, {
-          fallback:
-            'A pending recommendation already exists for this topic. Find it and Support it instead.',
+          fallback: t('extracted.actions.aPendingRecommendationAlreadyExistsFor_a19bc86f'),
         })
         onSetSubmitting(false)
         return
@@ -90,12 +91,12 @@ export async function submitTopicRecommendation(
         onSetSubmitting(false)
         return
       }
-      onError(err, { fallback: 'Failed to save recommendation' })
+      onError(err, { fallback: t('extracted.actions.failedToSaveRecommendation_7564c32f') })
       onSetSubmitting(false)
       return
     }
     onError(new Error('Navigation failed'), {
-      fallback: 'Recommendation saved, but navigation failed. Please refresh.',
+      fallback: t('extracted.actions.recommendationSavedButNavigationFailedPlease_e6fe9baa'),
       skipSentry: true,
     })
     onSetSubmitting(false)

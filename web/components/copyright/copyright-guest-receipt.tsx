@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import Link from 'next/link'
 
 /**
@@ -16,6 +17,7 @@ export function CopyrightGuestReceipt({
   email: string
   duplicate: boolean
 }) {
+  const t = useTranslations()
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus()
@@ -33,30 +35,35 @@ export function CopyrightGuestReceipt({
         tabIndex={-1}
         className='text-2xl font-semibold'
       >
-        {duplicate ? 'Notice already received' : 'Notice received'}
+        {duplicate
+          ? t('extracted.actions.noticeAlreadyReceived_13dfbf30')
+          : t('extracted.actions.noticeReceived_06fd1990')}
       </h2>
       <p>
-        Your case ID is <code className='rounded bg-muted px-1'>{noticeId}</code>. Keep it. It
-        identifies your case.
+        {t('extracted.actions.yourCaseIdIs_cb58288c')}{' '}
+        <code className='rounded bg-muted px-1'>{noticeId}</code>.{' '}
+        {t('extracted.actions.keepItItIdentifiesYourCase_e7862514')}
       </p>
       {duplicate ? (
-        <p>We already had this notice, so we did not open a second case.</p>
+        <p>{t('extracted.actions.weAlreadyHadThisNoticeSo_06005309')}</p>
       ) : (
-        <p>We will email a receipt with this case ID to {email}.</p>
+        <p>{t('extracted.actions.weWillEmailAReceiptWith_947102b4', { email })}</p>
       )}
-      <h3 className='text-lg font-medium'>How your case is tracked</h3>
+      <h3 className='text-lg font-medium'>
+        {t('extracted.actions.howYourCaseIsTracked_9da17a55')}
+      </h3>
       <ul className='list-disc space-y-2 pl-5 text-sm'>
-        <li>A moderator reviews every notice before we act.</li>
-        <li>You filed without signing in, so you cannot follow this case online.</li>
+        <li>{t('extracted.actions.aModeratorReviewsEveryNoticeBefore_a5ee3506')}</li>
+        <li>{t('extracted.actions.youFiledWithoutSigningInSo_48a97e25')}</li>
         <li>
-          If Voucha sends you an access token for this case, enter it at{' '}
+          {t('extracted.actions.ifVouchaSendsYouAnAccess_aef4cedb')}{' '}
           <Link
             className='underline'
             href={filingPath}
           >
             {filingPath}
           </Link>{' '}
-          to correct your notice, withdraw it, or report a court or Copyright Claims Board filing.
+          {t('extracted.actions.toCorrectYourNoticeWithdrawIt_6b53191d')}
         </li>
       </ul>
       <p className='text-sm'>
@@ -64,7 +71,7 @@ export function CopyrightGuestReceipt({
           className='underline'
           href='/copyright'
         >
-          Back to the copyright policy
+          {t('extracted.actions.backToTheCopyrightPolicy_4813eb0c')}
         </Link>
       </p>
     </section>

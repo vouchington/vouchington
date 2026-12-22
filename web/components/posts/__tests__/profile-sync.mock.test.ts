@@ -1,3 +1,5 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateMyFinancialProfile } from '@/lib/api/client/financial-profile'
@@ -5,6 +7,8 @@ import { updateProfileFromStructuredData } from '../post-form/profile-sync'
 import { changeStructuredDataCurrency, prepareDataForVertical } from '../experience-fields-state'
 import { getPostStructuredData } from '../post-form/structured-data'
 import type { FinancialProfile } from '@/types/my'
+
+const t = createTranslator('en-US', enMessages)
 
 vi.mock(
   import('sonner'),
@@ -32,7 +36,7 @@ const currentProfile: FinancialProfile = {
 const syncProfile = (
   structuredData: Parameters<typeof updateProfileFromStructuredData>[0],
   profile?: FinancialProfile | null,
-) => updateProfileFromStructuredData(structuredData, profile, 'post-1')
+) => updateProfileFromStructuredData(structuredData, profile, 'post-1', t)
 
 describe('updateProfileFromStructuredData', () => {
   beforeEach(() => {

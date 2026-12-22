@@ -150,6 +150,7 @@ export function usePostFormProtectedSubmit({
     }
     setExperienceFieldErrors({})
     const valid = validatePostForm({
+      t,
       titleLimitMessage: t('shared.postTitleLimit'),
       title: contentLocked ? '' : title,
       isSubmitting: submit.isSubmitting,

@@ -80,8 +80,8 @@ export function useNewsCommunityDiscussionAction({
     } catch {
       onError(null, {
         fallback: hasAvailableCommunities
-          ? 'Could not load every community.'
-          : 'Could not load your communities.',
+          ? t('extracted.posts.discussInCommunityAction.couldNotLoadEveryCommunity_017411ef')
+          : t('extracted.posts.discussInCommunityAction.couldNotLoadYourCommunities_e6130bd4'),
         skipSentry: true,
       })
     } finally {
@@ -99,6 +99,7 @@ export function useNewsCommunityDiscussionAction({
     try {
       const recaptchaToken = await recaptcha.execute('create_post')
       const response = await createLinkedCommunityDiscussion(selectedCommunity, relatedUrls, {
+        linkFailureMessage: t('extracted.actions.discussionCreatedButSomeArticleLinks_2623634f'),
         isPrivateCommunity,
         itemTitle,
         recaptchaToken,

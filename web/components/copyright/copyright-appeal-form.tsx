@@ -35,13 +35,13 @@ export function CopyrightAppealForm({
         })
         onSuccess(
           result.is_duplicate
-            ? 'This appeal was already received.'
-            : 'Appeal received. A moderator will review it.',
+            ? t('extracted.actions.thisAppealWasAlreadyReceived_9ac93723')
+            : t('extracted.actions.appealReceivedAModeratorWillReview_9e14eec6'),
         )
         setReason('')
       } catch (err) {
         onError(err, {
-          fallback: 'We could not submit this appeal. Please try again.',
+          fallback: t('extracted.actions.weCouldNotSubmitThisAppeal_7cd1b3d4'),
           displayMessageByCode: {
             copyright_submission_in_progress: t('shared.copyrightSubmissionInProgress'),
           },
@@ -60,7 +60,9 @@ export function CopyrightAppealForm({
       }}
     >
       <div className='space-y-1'>
-        <Label htmlFor='copyright-appeal-reason'>Why should this action be changed?</Label>
+        <Label htmlFor='copyright-appeal-reason'>
+          {t('extracted.actions.whyShouldThisActionBeChanged_50bdf438')}
+        </Label>
         <Textarea
           id='copyright-appeal-reason'
           value={reason}
@@ -79,7 +81,7 @@ export function CopyrightAppealForm({
         type='submit'
         disabled={pending || !reason.trim() || selectedTargetIds.length === 0 || !turnstile.token}
       >
-        Submit appeal
+        {t('extracted.appeals.appealForm.submitAppeal_86efa243')}
       </Button>
     </form>
   )
@@ -94,6 +96,7 @@ export function TargetScopeSelector({
   selectedTargetIds: string[]
   onChange: (targetIds: string[]) => void
 }) {
+  const t = useTranslations()
   function toggle(targetId: string, checked: boolean) {
     onChange(
       checked
@@ -103,8 +106,12 @@ export function TargetScopeSelector({
   }
   return (
     <fieldset className='space-y-2 rounded border p-3'>
-      <legend className='px-1 text-sm font-medium'>Affected material</legend>
-      <p className='text-sm text-muted-foreground'>Select at least one affected item.</p>
+      <legend className='px-1 text-sm font-medium'>
+        {t('extracted.actions.affectedMaterial_601b8bc0')}
+      </legend>
+      <p className='text-sm text-muted-foreground'>
+        {t('extracted.actions.selectAtLeastOneAffectedItem_8882dcb0')}
+      </p>
       {targetIds.map((targetId, index) => {
         const id = `copyright-target-${targetId}`
         return (
@@ -118,7 +125,7 @@ export function TargetScopeSelector({
               checked={selectedTargetIds.includes(targetId)}
               onCheckedChange={checked => toggle(targetId, checked === true)}
             />
-            Affected material {index + 1}
+            {t('extracted.actions.affectedMaterial_601b8bc0')} {index + 1}
           </Label>
         )
       })}
