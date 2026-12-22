@@ -1,47 +1,21 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-  getActiveTopLevelTab,
-  getTopLevelTabHref,
-  getVisibleTopLevelTabs,
-} from '../user-profile-tabs-config'
+import type { UserMetrics } from '@/types/user-metrics'
+import { getActiveTopLevelTab, getVisibleTopLevelTabs } from '../user-profile-tabs-config'
 
-describe('getTopLevelTabHref', () => {
-  it('returns the index route for the about tab', () => {
-    const tab = getVisibleTopLevelTabs().find(t => t.name === 'about')!
-    expect(getTopLevelTabHref(tab, 'alice')).toBe('/user/alice')
-  })
-
-  it('returns /posts for the posts tab', () => {
-    const tab = getVisibleTopLevelTabs().find(t => t.name === 'posts')!
-    expect(getTopLevelTabHref(tab, 'alice')).toBe('/user/alice/posts')
-  })
-
-  it('returns /topics/following for the topics tab', () => {
-    const tab = getVisibleTopLevelTabs().find(t => t.name === 'topics')!
-    expect(getTopLevelTabHref(tab, 'alice')).toBe('/user/alice/topics/following')
-  })
-
-  it('returns /users/following for the friends tab', () => {
-    const tab = getVisibleTopLevelTabs().find(t => t.name === 'friends')!
-    expect(getTopLevelTabHref(tab, 'alice')).toBe('/user/alice/users/following')
-  })
-
-  it('returns /rss-feeds/following for the sources tab', () => {
-    const tab = getVisibleTopLevelTabs().find(t => t.name === 'sources')!
-    expect(getTopLevelTabHref(tab, 'alice')).toBe('/user/alice/rss-feeds/following')
-  })
-
-  it('returns /communities/member for the communities tab', () => {
-    const tab = getVisibleTopLevelTabs().find(t => t.name === 'communities')!
-    expect(getTopLevelTabHref(tab, 'alice')).toBe('/user/alice/communities/member')
-  })
-
-  it('returns /referral-links for the referral links tab', () => {
-    const tab = getVisibleTopLevelTabs().find(t => t.name === 'referral-links')!
-    expect(getTopLevelTabHref(tab, 'alice')).toBe('/user/alice/referral-links')
-  })
-})
+function tabHrefs(listsVisible?: Partial<UserMetrics['lists_visible']>) {
+  const visible = listsVisible && {
+    users_following: true,
+    users_followers: true,
+    topics_following: true,
+    rss_feeds_following: true,
+    communities_member: true,
+    ...listsVisible,
+  }
+  return Object.fromEntries(
+    getVisibleTopLevelTabs('alice', visible).map(({ tab, href }) => [tab.name, href]),
+  )
+}
 
 describe('getActiveTopLevelTab', () => {
   it.each([
@@ -70,16 +44,31 @@ describe('getActiveTopLevelTab', () => {
 })
 
 describe('getVisibleTopLevelTabs', () => {
-  it('returns all 7 public tabs', () => {
-    const tabNames = getVisibleTopLevelTabs().map(t => t.name)
-    expect(tabNames).toEqual([
-      'about',
-      'posts',
-      'topics',
-      'friends',
-      'sources',
-      'communities',
-      'referral-links',
-    ])
+  it('opens the first page of every tab when every list is visible', () => {
+    const everyTab = {
+      about: '/user/alice',
+      posts: '/user/alice/posts',
+      topics: '/user/alice/topics/following',
+      friends: '/user/alice/users/following',
+      sources: '/user/alice/rss-feeds/following',
+      communities: '/user/alice/communities/member',
+      'referral-links': '/user/alice/referral-links',
+    }
+    expect(tabHrefs({})).toEqual(everyTab)
+    expect(tabHrefs()).toEqual(everyTab)
+  })
+
+  it.each([
+    ['topics', { topics_following: false }],
+    ['friends', { users_following: false, users_followers: false }],
+    ['sources', { rss_feeds_following: false }],
+    ['communities', { communities_member: false }],
+  ])('hides only the %s tab when the viewer cannot see its lists', (name, listsVisible) => {
+    const hidden = Object.keys(tabHrefs()).filter(tab => !(tab in tabHrefs(listsVisible)))
+    expect(hidden).toEqual([name])
+  })
+
+  it('opens followers from the friends tab when only the following list is hidden', () => {
+    expect(tabHrefs({ users_following: false }).friends).toBe('/user/alice/users/followers')
   })
 })

@@ -41,6 +41,13 @@ function makeUserMetrics(overrides: UserMetricsOverrides = {}): UserMetrics {
       communities_member: false,
       ...overrides.count_capped,
     },
+    lists_visible: {
+      users_following: true,
+      users_followers: true,
+      topics_following: true,
+      rss_feeds_following: true,
+      communities_member: true,
+    },
     private_count: overrides.private_count,
   }
 }

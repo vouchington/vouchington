@@ -65877,6 +65877,45 @@
                   "type": "string"
                 }
               },
+              "lists_visible": {
+                "required": true,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "communities_member": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "rss_feeds_following": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "topics_following": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "users_followers": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "users_following": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              },
               "private_count": {
                 "required": false,
                 "schema": {
@@ -67705,6 +67744,45 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "lists_visible": {
+                "required": true,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "communities_member": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "rss_feeds_following": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "topics_following": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "users_followers": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "users_following": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "private_count": {
@@ -113533,7 +113611,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "53c9d1b5b70d639f7cf77dfcbcef18f278dbc4d0806e63d7b4dc770a437bd236",
+        "hash": "631fefa472cbf85cb6f95326d51cf3bab8981d784612343e4d98b8796c26a015",
         "key": "native.users.profile.default"
       },
       "route": {
@@ -113584,7 +113662,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "c53b4e34605b25c81b8ff70735cc0cfbdf185ea3cf18c655f7cafa917fc3a4b8",
+        "hash": "31bf08bc8c045aed0f81bdde4a46c6b65065f50e548cbb140b3ae79b23f50cf2",
         "key": "native.users.profile.restricted"
       },
       "route": {
@@ -113611,7 +113689,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "6e3346f4c1ea15b84545e309ce4012a18cbc315d3f3917e2b422a9c38f7fda14",
+        "hash": "a5c7cfcfdf176eaaa397179242d92ec0461ab6293a87539e41db7f0dab2a34d5",
         "key": "native.users.profile.private-counts.owner"
       },
       "route": {

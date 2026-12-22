@@ -1,4 +1,5 @@
 import type { ApiFixtureCase } from './types.mts'
+import { profileListsVisible } from './profile-lists-visible.mts'
 
 export const nativeUserProfileHeaderApiFixtureCases: ApiFixtureCase[] = [
   {
@@ -75,6 +76,7 @@ export const nativeUserProfileHeaderApiFixtureCases: ApiFixtureCase[] = [
           rss_feeds_following: false,
           communities_member: false,
         },
+        lists_visible: profileListsVisible(true),
       },
       profile_links: [
         {
@@ -179,6 +181,7 @@ export const nativeUserProfileHeaderApiFixtureCases: ApiFixtureCase[] = [
           rss_feeds_following: false,
           communities_member: false,
         },
+        lists_visible: profileListsVisible(false),
       },
       profile_links: [],
     },

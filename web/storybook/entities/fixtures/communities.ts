@@ -25,6 +25,13 @@ export const userMetrics: UserMetrics = {
     rss_feeds_following: false,
     communities_member: false,
   },
+  lists_visible: {
+    users_following: true,
+    users_followers: true,
+    topics_following: true,
+    rss_feeds_following: true,
+    communities_member: true,
+  },
 }
 export const communities = [
   {

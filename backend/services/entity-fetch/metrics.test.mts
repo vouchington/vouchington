@@ -12,6 +12,16 @@ import { upsertRecentlyViewed } from '@services/recently-viewed'
 import type { PrivateUser } from '@services/users/types'
 import { updateUserFields } from '@services/users/update-fields'
 
+function everyList(visible: boolean) {
+  return {
+    users_following: visible,
+    users_followers: visible,
+    topics_following: visible,
+    rss_feeds_following: visible,
+    communities_member: visible,
+  }
+}
+
 describe('metrics', () => {
   let user: PrivateUser
 
@@ -126,6 +136,7 @@ describe('metrics', () => {
         followers_visibility: 'nobody',
         topic_follows_visibility: 'nobody',
         rss_feed_follows_visibility: 'nobody',
+        community_memberships_visibility: 'nobody',
       })
 
       const anonymousMetrics = await getUserMetricsByAnyCached(fixture.owner.id)
@@ -138,7 +149,11 @@ describe('metrics', () => {
           topics_following: 0,
           rss_feeds_following: 0,
         })
+        expect(metrics?.lists_visible).toEqual(everyList(false))
       }
+      expect((await getOwnerProfileMetricsCached(fixture.owner))?.lists_visible).toEqual(
+        everyList(true),
+      )
     })
 
     it('returns actual collection counts to owners and authorized follower audiences', async () => {
@@ -155,6 +170,7 @@ describe('metrics', () => {
         followers_visibility: 'followers',
         topic_follows_visibility: 'followers',
         rss_feed_follows_visibility: 'followers',
+        community_memberships_visibility: 'followers',
       })
 
       const ownerMetrics = await getOwnerProfileMetricsCached(fixture.owner)
@@ -172,6 +188,9 @@ describe('metrics', () => {
         topics_following: 1,
         rss_feeds_following: 1,
       })
+      expect(followerMetrics?.lists_visible).toEqual(everyList(true))
+      const anonymousMetrics = await getUserMetricsByAnyCached(fixture.owner.id)
+      expect(anonymousMetrics?.lists_visible).toEqual(everyList(false))
 
       await insertEntityRelation(
         'relation__user__follow__user',
@@ -194,6 +213,27 @@ describe('metrics', () => {
         users_followers: 1,
         topics_following: 1,
         rss_feeds_following: 1,
+      })
+    })
+
+    it('reports each list by its own setting', async () => {
+      const owner = await createTestUser()
+      await updateUserFields(owner.id, {
+        follows_visibility: 'nobody',
+        community_memberships_visibility: 'users',
+      })
+
+      const anonymousMetrics = await getUserMetricsByAnyCached(owner.id)
+      const signedInMetrics = await getUserMetricsByAnyCached(owner.id, user)
+
+      expect(anonymousMetrics?.lists_visible).toEqual({
+        ...everyList(true),
+        users_following: false,
+        communities_member: false,
+      })
+      expect(signedInMetrics?.lists_visible).toEqual({
+        ...everyList(true),
+        users_following: false,
       })
     })
 

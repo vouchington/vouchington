@@ -277,6 +277,12 @@ followed topics and RSS feeds retain their audience restrictions and are exact u
 Swift (`pending: true`) and .NET (`pending: true`) should use `user_metrics.counts_are_minimum`
 to show positive public counts with a plus for signed-in viewers, including the owner. Preserve
 collection privacy and leave private counts unchanged.
+`user_metrics.lists_visible` says whether this viewer may open each audience-restricted list
+(following, followers, followed topics, followed sources, communities). Web hides a profile tab when
+none of its lists are visible, and opens Friends on followers when only following is hidden. Swift
+(`pending: true`) and .NET (`pending: true`) should hide the same entries. The list endpoints still
+answer 404 to a viewer outside the audience.
+
 `user_metrics.count_capped` carries one boolean per count key: `true` means the real total is larger
 and the number holds the cap. Clients show a capped count as a compact number with a plus sign (web
 shows "1K+") and must not add or compare capped numbers as totals. Web profile tabs and the profile

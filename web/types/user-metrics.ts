@@ -56,6 +56,11 @@ export interface UserMetrics {
     rss_feeds_following: boolean
     communities_member: boolean
   }
+  /** Whether this viewer may open each list. The matching profile page is "not found" when false. */
+  lists_visible: Record<
+    Exclude<keyof UserMetrics['count'], 'reviews' | 'discussions' | 'comments'>,
+    boolean
+  >
   private_count?: UserPrivateMetricsCount
   /** Same keys as `private_count`; `true` means the real total is larger than the cap. */
   private_count_capped?: UserPrivateMetricsCapped
