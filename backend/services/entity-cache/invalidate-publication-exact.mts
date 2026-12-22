@@ -1,5 +1,5 @@
 import { caches } from './caches.mts'
-import { deleteFromCachesInChunks } from './invalidate.mts'
+import { deleteFromCachesInChunks } from './cache-deletion.mts'
 export type ExactPublicationCacheKeys = {
   postIds: readonly string[]
   postSlugs: readonly string[]
