@@ -57,8 +57,9 @@ External webhook/infra endpoints authenticate via cryptographic signatures or sh
 cookies, so they are not CSRF targets. SES bounce/complaint notifications and Stripe events
 arrive over SQS (SNS→SQS for SES, EventBridge→SQS for Stripe) that a backend worker consumes directly (see
 [event-ingress.md](../../overview/architecture/event-ingress.md)), so there is nothing to exempt
-here. The worker-secret check has its own `WORKER_SECRET_EXEMPT_PATHS` list, pinned by a
-repository policy check so additions are reviewed.
+here. The worker-secret check has its own `WORKER_SECRET_EXEMPT_PATHS` list, pinned by the
+[`worker-secret-exempt-paths`](../../../ast-grep-rules/worker-secret-exempt-paths.yml) rule so
+additions are reviewed.
 Server-to-server requests are exempt from the origin guard structurally (no browser signal), as
 described in layer 3.
 

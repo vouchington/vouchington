@@ -51,18 +51,6 @@ export function readAdjacentSqlLiteralsAt(sql: string, index: number): SqlLitera
   return { end, text }
 }
 
-export function readSqlLiterals(sql: string): string[] {
-  const strings: string[] = []
-  for (let i = 0; i < sql.length; i++) {
-    const literal = readSqlLiteralAt(sql, i)
-    if (!literal) continue
-
-    strings.push(literal.text)
-    i = literal.end - 1
-  }
-  return strings
-}
-
 function readSingleQuotedLiteralAt(
   sql: string,
   index: number,

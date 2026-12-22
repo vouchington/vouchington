@@ -260,10 +260,6 @@
       "max": 66
     },
     {
-      "file": "backend/scripts/explain-analyze/plan-custom/semantic-nearest.mts",
-      "max": 58
-    },
-    {
       "file": "backend/scripts/explain-analyze/plan-gates.mts",
       "max": 66
     },

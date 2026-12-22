@@ -161,7 +161,6 @@
     "@services/review-disputes": "workspace:^",
     "@services/tag-limits": "workspace:^",
     "@vouchington/explain-plan": "^0.2.0",
-    "husky": "^9.1.7",
-    "vouchington-tooling": "^8.0.0"
+    "husky": "^9.1.7"
   }
 }

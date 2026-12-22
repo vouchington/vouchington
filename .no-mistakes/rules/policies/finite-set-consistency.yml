@@ -1,7 +1,8 @@
 # finite-set-consistency enforces the basic set-equality invariants from
 # finite-enum-ripple-guard.mts (topicTypes backend/web/SQL, PostType/SQL).
 # Slug-property consistency, factory-arg validation, and route-config
-# structural checks remain in the repo-local parser (Voucha-specific logic).
+# structural checks run in vouchington-tooling/finite-enum-ripple, configured by
+# static-code-analysis/repo-file-policy/finite-enum-ripple-config.mts.
 - name: topicTypes cross-surface set consistency
   rule: finite-set-consistency
   scope: repository

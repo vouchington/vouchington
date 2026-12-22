@@ -151,7 +151,7 @@ describe('unscoped semantic RSS candidate window', () => {
       const feed = await insertTestRssFeedDirect({})
       const queryEmbedding = makeRandomEmbedding()
       const orthogonal = makeOrthogonalUnitVector(queryEmbedding)
-      const distances = [0.05, 0.1, 0.78]
+      const distances = [0.05, 0.1, 0.78, 0.79]
       const items = await upsertRssFeedItems(
         feed.id,
         distances.map((_, index) => ({
@@ -168,7 +168,9 @@ describe('unscoped semantic RSS candidate window', () => {
           }),
         ),
       )
-      const [nearFirst, nearSecond, beyondCutoff] = items.map(item => item.id)
+      const [nearFirst, nearSecond, beyondCutoff, beyondCutoffInStory] = items.map(item => item.id)
+      const story = await insertTestStory({})
+      await setTestItemStoryId(beyondCutoffInStory!, story.id)
       const dependencies = { getCachedSearchEmbedding: async () => queryEmbedding }
 
       const all = await searchRssFeedItemsBySemantic({
@@ -178,6 +180,7 @@ describe('unscoped semantic RSS candidate window', () => {
       })
       expect(all.results.map(item => item.id)).toEqual([nearFirst, nearSecond])
       expect(all.results.map(item => item.id)).not.toContain(beyondCutoff)
+      expect(all.results.map(item => item.id)).not.toContain(beyondCutoffInStory)
       expect(all.page_info.has_next_page).toBe(false)
       expect(all.page_info.end_cursor).toBeNull()
 
