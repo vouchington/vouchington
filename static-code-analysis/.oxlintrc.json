@@ -33,6 +33,16 @@
   "overrides": [
     {
       "files": [
+        "./*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "dependency-license-policy/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "repo-file-policy/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "targeted-guardrails/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/config-inventory/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/repo-file-policy/check-migrated-schema.mts",
         "**/repo-file-policy/client-parity-matrix-guard.mts",
         "**/repo-file-policy/extra-generated-columns-freshness.mts",

@@ -32,6 +32,17 @@
   },
   "overrides": [
     {
+      "files": [
+        "__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "ci-local/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "generated-ddl-inserts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "playwright/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-plan-main/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-plan/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/seed-topic-csv-*.mts", "**/*.test.mts"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
