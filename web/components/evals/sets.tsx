@@ -17,8 +17,12 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Personal } from './personal'
 import { getFormText } from '@/lib/form-data'
+import { useState } from 'react'
+import { NativeSelect } from '@/components/ui/select'
+import type { Suite } from '@/types/evals'
 export function Sets({ model }: { model: Model }) {
   const t = useTranslations()
+  const [grader, setGrader] = useState<Suite['grader_kind']>('classifier')
   const locale = useUiLocale()
   const { workspace, communityId, write, perform, reload, cursor, open } = model
   return (
@@ -32,14 +36,31 @@ export function Sets({ model }: { model: Model }) {
               action={data =>
                 perform(async () => {
                   const created = await evals.create(
-                    getFormText(data, 'classifier')?.trim() ?? 'community-moderation',
-                    communityId,
+                    communityId
+                      ? { classifier: 'community-moderation', communityId }
+                      : grader === 'classifier'
+                        ? { classifier: getFormText(data, 'classifier')?.trim() ?? '' }
+                        : { graderKind: grader },
                   )
                   await reload(created.id)
                 }, t('evals.setCreated'))
               }
             >
               {!communityId && (
+                <Label className='grid gap-1.5'>
+                  {t('evals.setType')}
+                  <NativeSelect
+                    value={grader}
+                    onChange={event => setGrader(event.target.value as Suite['grader_kind'])}
+                  >
+                    <option value='classifier'>{t('evals.classifier')}</option>
+                    <option value='story_choice'>{t('evals.storyClustering')}</option>
+                    <option value='story_post'>{t('evals.storyPost')}</option>
+                    <option value='topics'>{t('evals.autotaggerTopics')}</option>
+                  </NativeSelect>
+                </Label>
+              )}
+              {!communityId && grader === 'classifier' && (
                 <Label className='grid gap-1.5'>
                   {t('evals.classifierSlug')}{' '}
                   <Input
@@ -92,7 +113,7 @@ export function Sets({ model }: { model: Model }) {
                     {row.last_status ? <Status value={row.last_status} /> : '—'}
                   </TableCell>
                   <TableCell>
-                    {row.grader_kind === 'classifier'
+                    {row.grader_kind === 'classifier' || row.grader_kind === 'story_choice'
                       ? row.precision_floor.toLocaleString(locale, {
                           style: 'percent',
                           maximumFractionDigits: 2,

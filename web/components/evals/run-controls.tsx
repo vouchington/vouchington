@@ -41,9 +41,7 @@ export function RunControls({
     <div className='space-y-3'>
       {blocked && !community && <p>{blocked}</p>}
       {!active && <p>{t('evals.noActivePromptForThisClassifier')}</p>}
-      {!suite.has_cases && suite.grader_kind === 'classifier' && (
-        <p>{t('evals.addACaseToStartARun')}</p>
-      )}
+      {!suite.has_cases && <p>{t('evals.addACaseToStartARun')}</p>}
       {prompt && (
         <Label className='grid gap-1.5'>
           {t('evals.prompt')}{' '}

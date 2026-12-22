@@ -17,7 +17,7 @@ export function CaseTable({ model }: { model: Model }) {
           {t('evals.cases')} · {suite.case_count}
         </h3>
         {write &&
-          suite.grader_kind === 'classifier' &&
+          (workspace.administrator || suite.grader_kind === 'classifier') &&
           workspace.slot &&
           (workspace.administrator || model.promptId) && (
             <fieldset
@@ -25,6 +25,7 @@ export function CaseTable({ model }: { model: Model }) {
               hidden={!workspace.administrator && !model.platformEligible}
             >
               <AddCase
+                grader={suite.grader_kind}
                 key={`add-${suite.id}`}
                 pilot={!workspace.administrator}
                 pending={model.pending}
@@ -48,6 +49,7 @@ export function CaseTable({ model }: { model: Model }) {
           <TableBody>
             {selection.examples.results.map(example => (
               <CaseRow
+                grader={suite.grader_kind}
                 key={`${example.id}-${example.priority}-${example.required}`}
                 example={example}
                 edit={

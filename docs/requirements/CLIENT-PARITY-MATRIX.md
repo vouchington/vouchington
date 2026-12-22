@@ -1245,7 +1245,7 @@ GET `/api/v1/evals` lists non-active community prompt versions with `platform_el
 
 GET `/api/v1/evals` includes `case_count`, `active_model`, `active_prompt_created_at` and `last_status`. Run lists include the first arm’s `verdict`. Run details include `failures` with distinct attempt kinds and sanitized provider identifiers or HTTP status when available. Raw provider messages can quote private inputs and are discarded. Swift and .NET support is pending.
 
-GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites support runs on seeded cases. The classifier case form and threshold controls apply only to classifier suites. Swift and .NET support remains pending.
+GET `/api/v1/evals` includes `grader_kind` for each suite. Administrators can POST to `/api/v1/evals` with a classifier slug or a `graderKind` of `story_choice`, `story_post` or `topics`. POST to `/api/v1/evals/:setId/cases` freezes live candidates according to the set. Clustering supports lower thresholds. History includes `judge_model` for judged runs and details include per-arm rubric or topic metrics. Swift and .NET support remains pending.
 
 ### Embedding calibration
 

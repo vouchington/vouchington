@@ -80,7 +80,14 @@ export function History({ model }: { model: Model }) {
                 <TableCell>
                   <Status value={run.status} />
                 </TableCell>
-                <TableCell>{run.arms.map(arm => arm.model).join(' / ')}</TableCell>
+                <TableCell>
+                  {run.arms.map(arm => arm.model).join(' / ')}
+                  {run.judge_model && (
+                    <p>
+                      {t('evals.judge')} · {run.judge_model}
+                    </p>
+                  )}
+                </TableCell>
                 <TableCell>{run.verdict}</TableCell>
                 <TableCell>
                   <TimeAgo date={run.created_at} />
@@ -117,7 +124,7 @@ export function History({ model }: { model: Model }) {
           />
           {report.run.arms.map((arm, i) => (
             <div key={arm.prompt_version_id}>
-              {suite.grader_kind === 'classifier' && (
+              {(suite.grader_kind === 'classifier' || suite.grader_kind === 'story_choice') && (
                 <Button
                   variant='outline'
                   type='button'
