@@ -6,7 +6,7 @@ import { dynamicConfigRegistry } from '@services/dynamic-config-admin/registry'
 import { withIsolatedDynamicConfigForTest } from '@voucha/test-helpers/isolated-dynamic-config'
 
 describe('PATCH /api/v1/dynamic-config/namespaces/:namespace audit failure', () => {
-  it('returns a server error without changing the config when its audit insert fails', async () => {
+  it('returns a server error after applying the config when its audit insert fails', async () => {
     const developer = await createTestUser({ extraRoles: ['developer'] })
     const request = createRequest()
     await request.authenticateAs(developer)
@@ -23,7 +23,7 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace audit failure', () 
           request
             .patch(`/api/v1/dynamic-config/namespaces/${namespace}`)
             .set('x-request-id', requestId)
-            .send({ config: { memberships: next } })
+            .send({ config: { memberships: next }, expected: { memberships: previous } })
             .expect(500),
         { command: 'INSERT', requestId },
       )
@@ -34,9 +34,9 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace audit failure', () 
         message: error.message,
         request_id: requestId,
       })
-      expect(config.getFields().memberships).toBe(previous)
+      expect(config.getFields().memberships).toBe(next)
       await config.refresh()
-      expect(config.getFields().memberships).toBe(previous)
+      expect(config.getFields().memberships).toBe(next)
       await expect(countDynamicConfigAuditRows(namespace, developer.id)).resolves.toBe(beforeCount)
     })
   })

@@ -81688,6 +81688,73 @@
       "source": "backend/api/v1/dynamic-config/dynamic-config.mts",
       "statusKnowledge": "default"
     },
+    "PATCH:/api/v1/dynamic-config/namespaces/:namespace#conflict": {
+      "bodyKind": "content",
+      "hash": "9ba975b1cc3bacd88b1ae4f8072a935f34d8900b4f51e9214e8a6fdcafef2527",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "PATCH",
+      "routeTemplate": "/api/v1/dynamic-config/namespaces/:namespace",
+      "schema": {
+        "definitions": {
+          "DynamicConfigFieldValue": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "literal",
+                "value": false
+              },
+              {
+                "type": "literal",
+                "value": true
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "DynamicConfigFields": {
+            "additionalProperties": {
+              "name": "DynamicConfigFieldValue",
+              "type": "ref"
+            },
+            "properties": {},
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            "current": {
+              "required": true,
+              "schema": {
+                "name": "DynamicConfigFields",
+                "type": "ref"
+              }
+            },
+            "message": {
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/dynamic-config/dynamic-config.mts",
+      "statusCodes": [409],
+      "statusKnowledge": "explicit"
+    },
     "PATCH:/api/v1/hostnames/:id#block": {
       "bodyKind": "content",
       "hash": "b4f4073d6a5bdf413b5f303c909ba1b915e15ff43e2b33b78a4da2801888feb7",
@@ -105948,6 +106015,9 @@
       "requestBody": {
         "config": {
           "fediverse": true
+        },
+        "expected": {
+          "fediverse": false
         }
       },
       "responseSchema": {
@@ -105977,6 +106047,9 @@
       "requestBody": {
         "config": {
           "fediverse": false
+        },
+        "expected": {
+          "fediverse": false
         }
       },
       "responseSchema": {
@@ -105993,6 +106066,39 @@
         "caseFile": "backend/test-helpers/api-fixtures/dynamic-config-cases.mts"
       },
       "status": 200
+    },
+    {
+      "auth": "fixture-developer",
+      "backendResponseContractKey": "PATCH:/api/v1/dynamic-config/namespaces/:namespace#conflict",
+      "bodyFile": "responses/native.dynamic-config.update.conflict.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.dynamic-config.update.conflict",
+      "method": "PATCH",
+      "migratedFrom": ["backend/api/v1/dynamic-config/dynamic-config.test.mts"],
+      "path": "/api/v1/dynamic-config/namespaces/feature-flags",
+      "pending": true,
+      "requestBody": {
+        "config": {
+          "fediverse": false
+        },
+        "expected": {
+          "fediverse": true
+        }
+      },
+      "responseSchema": {
+        "hash": "060b2361a8f49f8c5bc41cd3a2f14c3e0928c2f33de97b7c6ca55117e5b00d63",
+        "key": "native.dynamic-config.update.conflict"
+      },
+      "route": {
+        "pathParams": {
+          "namespace": "feature-flags"
+        },
+        "routeTemplate": "/api/v1/dynamic-config/namespaces/:namespace"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/dynamic-config-cases.mts"
+      },
+      "status": 409
     },
     {
       "auth": "fixture-developer",

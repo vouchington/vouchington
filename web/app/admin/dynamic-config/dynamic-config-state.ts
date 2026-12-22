@@ -1,5 +1,6 @@
 'use client'
 
+import { conflictValue } from './conflict'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
@@ -87,14 +88,22 @@ export function useDynamicConfigState() {
     }
   }
 
-  const updateField = async (field: string, value: DynamicConfigFieldValue) => {
+  const updateField = async (
+    field: string,
+    value: DynamicConfigFieldValue,
+    expected: DynamicConfigFieldValue,
+  ) => {
     const namespace = activeNamespaceRef.current
     if (!namespace) return
     savingRef.current = true
     namespaceRequestIdRef.current++
     setSavingFields(prev => ({ ...prev, [field]: true }))
     try {
-      const data = await updateDynamicConfigNamespace(namespace, { [field]: value })
+      const data = await updateDynamicConfigNamespace(
+        namespace,
+        { [field]: value },
+        { [field]: expected },
+      )
       const historyData = await fetchDynamicConfigNamespaceHistory(namespace)
       if (activeNamespaceRef.current === namespace) {
         setDetails(data.namespace)
@@ -103,6 +112,7 @@ export function useDynamicConfigState() {
       }
       onSuccess(data.changed ? 'Dynamic config updated' : 'No change to save')
     } catch (err) {
+      if (conflictValue(err, field) !== undefined) throw err
       onError(err, {
         fallback: 'Failed to update dynamic config',
         tags: { form: 'admin-dynamic-config' },

@@ -23,7 +23,11 @@ interface DynamicConfigNamespacePanelProps {
   history: DynamicConfigHistoryEntry[]
   loading: boolean
   savingFields: Record<string, boolean>
-  updateField: (field: string, value: DynamicConfigFieldValue) => Promise<void>
+  updateField: (
+    field: string,
+    value: DynamicConfigFieldValue,
+    expected: DynamicConfigFieldValue,
+  ) => Promise<void>
 }
 
 export function DynamicConfigNamespacePanel({
@@ -110,7 +114,7 @@ export function DynamicConfigNamespacePanel({
               <tbody className='divide-y'>
                 {details.fields.map(field => (
                   <DynamicConfigFieldRow
-                    key={field.name}
+                    key={`${details.namespace}:${field.name}`}
                     field={field}
                     allowEmptyString={
                       details.namespace === 'ai-model-routing' && field.default_value === ''

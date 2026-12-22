@@ -1,4 +1,5 @@
 [
+{"id":"copy.admin.dynamicConfig.conflict","value":"Otro administrador cambió este ajuste. El valor actual es {value}. Revísalo antes de volver a guardar."},
 {"id":"copy.admin.postgresql.aboveHighWater","value":"Por encima del umbral alto"},
 {"id":"copy.admin.postgresql.belowMinimum","value":"{table} está por debajo de su mínimo de {minimum} filas."},
 {"id":"copy.admin.postgresql.classifierRangeHelp","value":"Rango del lote del clasificador (UTC). Las tres particiones DEFAULT de resultados deben caber en este rango. La operación lee como máximo 5.001 filas por tabla y sella hasta 15.000 filas en total."},

@@ -78,6 +78,34 @@ describe('dynamic-config', () => {
   })
 
   describe('PATCH /api/v1/dynamic-config/namespaces/:namespace', () => {
+    it('rejects a stale edit and accepts a retry after reload', async () => {
+      const namespace = 'route-rate-limit-config'
+      const path = `/api/v1/dynamic-config/namespaces/${namespace}`
+      const field = 'activitypub_inbox_attempt_max_requests'
+      const other = await createTestUser({ administrator: true })
+      const first = createRequest()
+      const second = createRequest()
+      await first.authenticateAs(admin)
+      await second.authenticateAs(other)
+      await withIsolatedDynamicConfigForTest(dynamicConfigRegistry.get(namespace)!, async () => {
+        const loaded = (await first.get(path).expect(200)).body.namespace.config[field]
+        const save = (request: typeof first, value: number, expected: number) =>
+          request.patch(path).send({ expected: { [field]: expected }, config: { [field]: value } })
+        await save(first, 301, loaded).expect(200)
+        const stale = await save(second, 302, loaded).expect(409)
+        expect(stale.body).toMatchObject({
+          code: 'DYNAMIC_CONFIG_CONFLICT',
+          current: { [field]: 301 },
+        })
+        expect(await countDynamicConfigAuditRows(namespace, admin.id)).toBe(1)
+        expect(await countDynamicConfigAuditRows(namespace, other.id)).toBe(0)
+        const refreshed = (await second.get(path).expect(200)).body.namespace.config[field]
+        expect(refreshed).toBe(301)
+        await save(second, 302, refreshed).expect(200)
+        expect(await countDynamicConfigAuditRows(namespace, other.id)).toBe(1)
+      })
+    })
+
     it('updates a field, records audit history, and returns changed fields', async () => {
       const namespace = 'feature-flags'
       const entry = dynamicConfigRegistry.get(namespace)!
@@ -89,7 +117,7 @@ describe('dynamic-config', () => {
 
         const patchResponse = await request
           .patch(`/api/v1/dynamic-config/namespaces/${namespace}`)
-          .send({ config: { memberships: true } })
+          .send({ config: { memberships: true }, expected: { memberships: false } })
           .expect(200)
 
         expect(patchResponse.body.changed).toBe(true)
@@ -122,7 +150,7 @@ describe('dynamic-config', () => {
 
       const response = await request
         .patch('/api/v1/dynamic-config/namespaces/recaptcha-config')
-        .send({ config: { enabled } })
+        .send({ config: { enabled }, expected: { enabled } })
         .expect(200)
 
       expect(response.body.changed).toBe(false)
@@ -135,44 +163,53 @@ describe('dynamic-config', () => {
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/feature-flags')
-        .send({ config: { memberships: 'yes' } })
+        .send({ config: { memberships: 'yes' }, expected: { memberships: false } })
         .expect(400)
 
       await request.patch('/api/v1/dynamic-config/namespaces/feature-flags').send({}).expect(422)
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/recaptcha-config')
-        .send({ config: { block_threshold: 2 } })
+        .send({ config: { block_threshold: 2 }, expected: { block_threshold: 2 } })
         .expect(400)
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/vote-weight-config')
-        .send({ config: { threshold_30_days_ms: 1 } })
+        .send({ config: { threshold_30_days_ms: 1 }, expected: { threshold_30_days_ms: 1 } })
         .expect(400)
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/post-content-limits-config')
-        .send({ config: { experience_topic_ids_max_items: 0 } })
+        .send({
+          config: { experience_topic_ids_max_items: 0 },
+          expected: { experience_topic_ids_max_items: 0 },
+        })
         .expect(400)
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/rss-feed-crawl-config')
-        .send({ config: { tier2_sla_ms: 1 } })
+        .send({ config: { tier2_sla_ms: 1 }, expected: { tier2_sla_ms: 1 } })
         .expect(400)
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/rss-feed-crawl-config')
-        .send({ config: { should_ignore_robots_txt: 'yes' } })
+        .send({
+          config: { should_ignore_robots_txt: 'yes' },
+          expected: { should_ignore_robots_txt: false },
+        })
         .expect(400)
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/user-import-export-config')
-        .send({ config: { sync_export_max_items: 50_001 } })
+        .send({
+          config: { sync_export_max_items: 50_001 },
+          expected: { sync_export_max_items: 50_001 },
+        })
         .expect(400)
 
       await request
         .patch('/api/v1/dynamic-config/namespaces/web-risk-config')
-        .send({ config: { enabled: 'yes' } })
+        .send({ config: { enabled: 'yes' }, expected: { enabled: false } })
         .expect(400)
     })
 
@@ -183,6 +220,10 @@ describe('dynamic-config', () => {
       await request
         .patch('/api/v1/dynamic-config/namespaces/route-rate-limit-config')
         .send({
+          expected: {
+            activitypub_inbox_attempt_max_requests: 300,
+            activitypub_inbox_attempt_window_seconds: 60,
+          },
           config: {
             activitypub_inbox_attempt_max_requests: 300,
             activitypub_inbox_attempt_window_seconds: 60,
@@ -204,7 +245,7 @@ describe('dynamic-config', () => {
       ]) {
         await request
           .patch('/api/v1/dynamic-config/namespaces/route-rate-limit-config')
-          .send({ config })
+          .send({ config, expected: config })
           .expect(400)
       }
     })
@@ -214,7 +255,7 @@ describe('dynamic-config', () => {
       await request.authenticateAs(regularUser)
       await request
         .patch('/api/v1/dynamic-config/namespaces/feature-flags')
-        .send({ config: { memberships: true } })
+        .send({ config: { memberships: true }, expected: { memberships: false } })
         .expect(403)
     })
   })

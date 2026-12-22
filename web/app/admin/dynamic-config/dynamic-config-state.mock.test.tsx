@@ -198,10 +198,14 @@ describe('useDynamicConfigState', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
 
     await act(async () => {
-      await result.current.updateField('memberships', true)
+      await result.current.updateField('memberships', true, false)
     })
 
-    expect(mockedUpdateNamespace).toHaveBeenCalledWith('feature-flags', { memberships: true })
+    expect(mockedUpdateNamespace).toHaveBeenCalledWith(
+      'feature-flags',
+      { memberships: true },
+      { memberships: false },
+    )
     expect(mockedToast.success).toHaveBeenCalledWith('Dynamic config updated')
     expect(result.current.details?.config.memberships).toBe(true)
   })
@@ -215,7 +219,7 @@ describe('useDynamicConfigState', () => {
 
     let savePromise: Promise<void>
     act(() => {
-      savePromise = result.current.updateField('memberships', true)
+      savePromise = result.current.updateField('memberships', true, false)
     })
 
     await act(async () => {
@@ -248,7 +252,7 @@ describe('useDynamicConfigState', () => {
 
     let savePromise: Promise<void>
     act(() => {
-      savePromise = result.current.updateField('memberships', true)
+      savePromise = result.current.updateField('memberships', true, false)
     })
     await waitFor(() => expect(mockedUpdateNamespace).toHaveBeenCalledOnce())
 

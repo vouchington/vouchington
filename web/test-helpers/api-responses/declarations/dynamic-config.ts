@@ -68,15 +68,23 @@ export const DYNAMIC_CONFIG_DECLARATIONS = [
     changed: boolean
     namespace: DynamicConfigNamespace
   }>()('native.dynamic-config.update.changed', nativeDynamicConfigUpdateChanged, context =>
-    context.client.dynamicConfig.updateDynamicConfigNamespace('feature-flags', { fediverse: true }),
+    context.client.dynamicConfig.updateDynamicConfigNamespace(
+      'feature-flags',
+      { fediverse: true },
+      { fediverse: false },
+    ),
   ),
   defineWebApiFixture<{
     changed: boolean
     namespace: DynamicConfigNamespace
   }>()('native.dynamic-config.update.no-op', nativeDynamicConfigUpdateNoOp, context =>
-    context.client.dynamicConfig.updateDynamicConfigNamespace('feature-flags', {
-      fediverse: false,
-    }),
+    context.client.dynamicConfig.updateDynamicConfigNamespace(
+      'feature-flags',
+      {
+        fediverse: false,
+      },
+      { fediverse: false },
+    ),
   ),
   defineWebApiFixture<Awaited<ReturnType<typeof getFeatureFlags>>>()(
     'native.feature-flags.default',

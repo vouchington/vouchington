@@ -35,6 +35,15 @@ Swift (`pending: true`) and .NET (`pending: true`) still need to decode all five
 fields and use them in the inbox and thread header.
 [Clients #938](https://github.com/vouchington/vouchington-clients/issues/938) tracks both clients.
 
+## Dynamic config edits
+
+Web sends the loaded value for each edited field in `expected` alongside `config` on
+`PATCH /api/v1/dynamic-config/namespaces/:namespace`. HTTP 409 with
+`DYNAMIC_CONFIG_CONFLICT` returns `current` for the compared fields. Web shows the stored
+value alongside the draft and uses it for an explicit retry. Swift and .NET support for the
+request field, conflict code, current values and translated warning is pending (`pending: true`, #9095).
+The MCP update tool and embedding calibration remain unconditional.
+
 ## Batched analytics events
 
 Web sends RSS feed, RSS item and landing page views and landing page clicks to

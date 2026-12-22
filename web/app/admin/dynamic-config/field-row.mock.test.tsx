@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { updateDynamicConfigNamespace } from '@/lib/api/client/dynamic-config'
@@ -50,12 +51,41 @@ describe('versioned model routing', () => {
       fireEvent.change(input, { target: { value } })
       fireEvent.click(within(input.closest('tr')!).getByRole('button', { name: 'Save' }))
       await waitFor(() =>
-        expect(updateDynamicConfigNamespace).toHaveBeenCalledWith('ai-model-routing', {
-          story_post_model_override: value,
-        }),
+        expect(updateDynamicConfigNamespace).toHaveBeenCalledWith(
+          'ai-model-routing',
+          {
+            story_post_model_override: value,
+          },
+          { story_post_model_override: 'openai/luna:6' },
+        ),
       )
     },
   )
+
+  it('shows the stored value and retries the retained draft against it', async () => {
+    vi.mocked(updateDynamicConfigNamespace).mockRejectedValueOnce(
+      new ApiError('Conflict', 409, {
+        code: 'DYNAMIC_CONFIG_CONFLICT',
+        current: { story_post_model_override: 'openai/luna:7' },
+      }),
+    )
+    render(<RoutingPanel />)
+    const input = await screen.findByRole('textbox', { name: 'story_post_model_override' })
+    const save = within(input.closest('tr')!).getByRole('button', { name: 'Save' })
+    fireEvent.change(input, { target: { value: 'claude/haiku' } })
+    fireEvent.click(save)
+    expect(await screen.findByRole('alert')).toHaveTextContent('openai/luna:7')
+    expect(input).toHaveValue('claude/haiku')
+    fireEvent.click(save)
+    await waitFor(() =>
+      expect(updateDynamicConfigNamespace).toHaveBeenLastCalledWith(
+        'ai-model-routing',
+        { story_post_model_override: 'claude/haiku' },
+        { story_post_model_override: 'openai/luna:7' },
+      ),
+    )
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
 
   it('keeps a required provider nonempty', async () => {
     render(<RoutingPanel />)

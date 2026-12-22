@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { dynamicConfigRegistry } from '@services/dynamic-config-admin/registry'
+import { withIsolatedDynamicConfigForTest } from '@voucha/test-helpers/isolated-dynamic-config'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { countDynamicConfigAuditRows, createTestUser } from '@voucha/test-helpers'
-import { persistDynamicConfigTestBaseline } from '@voucha/test-helpers/dynamic-config'
+import {
+  overrideDynamicConfigFieldsForTest,
+  persistDynamicConfigTestBaseline,
+} from '@voucha/test-helpers/dynamic-config'
 import {
   copyrightConfig,
   getAutomaticWithholdingThresholds,
@@ -13,6 +18,66 @@ import {
 const path = '/api/v1/dynamic-config/namespaces/copyright'
 
 describe('copyright dynamic-config namespace', () => {
+  it('compares fields read by validation even when the server cache is stale', async () => {
+    const developer = await createTestUser({ extraRoles: ['developer'] })
+    const request = createRequest()
+    await request.authenticateAs(developer)
+    await withIsolatedDynamicConfigForTest(
+      dynamicConfigRegistry.get('copyright')!,
+      async config => {
+        const restore = overrideDynamicConfigFieldsForTest(config, {
+          dsaSorDatabaseFrom: '2026-10-03',
+        })
+        try {
+          const response = await request
+            .patch(path)
+            .send({
+              config: { reviewTargetMinutes: 30 },
+              expected: { reviewTargetMinutes: 0 },
+            })
+            .expect(409)
+          expect(response.body.current).toEqual({ reviewTargetMinutes: 0, dsaSorDatabaseFrom: '' })
+          expect(await countDynamicConfigAuditRows('copyright', developer.id)).toBe(0)
+        } finally {
+          restore()
+        }
+      },
+    )
+  })
+
+  it('guards the withholding switch and its timestamp together', async () => {
+    const developer = await createTestUser({ extraRoles: ['developer'] })
+    const request = createRequest()
+    await request.authenticateAs(developer)
+    await withIsolatedDynamicConfigForTest(
+      dynamicConfigRegistry.get('copyright')!,
+      async config => {
+        const toggle = (enabled: boolean) =>
+          request.patch(path).send({
+            config: { automaticProvisionalWithholding: enabled },
+            expected: { automaticProvisionalWithholding: !enabled },
+          })
+        await toggle(true).expect(200)
+        const since = config.getFields().automaticProvisionalWithholdingSince
+        expect(since).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+        await toggle(true).expect(409)
+        expect(config.getFields().automaticProvisionalWithholdingSince).toBe(since)
+        await toggle(false).expect(200)
+        expect(config.getFields().automaticProvisionalWithholdingSince).toBe('')
+        const history = await request.get(`${path}/history`).expect(200)
+        expect(history.body.history).toContainEqual(
+          expect.objectContaining({
+            changed_by: expect.objectContaining({ id: developer.id }),
+            changed_fields: {
+              automaticProvisionalWithholding: { previous: true, next: false },
+              automaticProvisionalWithholdingSince: { previous: since, next: '' },
+            },
+          }),
+        )
+      },
+    )
+  })
+
   it('launches with the review target unset, so only missed deadlines page', async () => {
     const developer = await createTestUser({ extraRoles: ['developer'] })
     const request = createRequest()
@@ -34,7 +99,7 @@ describe('copyright dynamic-config namespace', () => {
     expect(await getCopyrightReviewTargetMinutes()).toBeNull()
     await request
       .patch(path)
-      .send({ config: { reviewTargetMinutes: -1 } })
+      .send({ config: { reviewTargetMinutes: -1 }, expected: { reviewTargetMinutes: -1 } })
       .expect(400)
   })
 
@@ -96,11 +161,17 @@ describe('copyright dynamic-config namespace', () => {
     await moderatorRequest.authenticateAs(moderator)
     await moderatorRequest
       .patch(path)
-      .send({ config: { automaticProvisionalWithholding: true } })
+      .send({
+        config: { automaticProvisionalWithholding: true },
+        expected: { automaticProvisionalWithholding: true },
+      })
       .expect(403)
     await moderatorRequest
       .patch(path)
-      .send({ config: { automaticWithholdingPosterDailyCap: 3 } })
+      .send({
+        config: { automaticWithholdingPosterDailyCap: 3 },
+        expected: { automaticWithholdingPosterDailyCap: -1 },
+      })
       .expect(403)
   })
 
@@ -111,14 +182,20 @@ describe('copyright dynamic-config namespace', () => {
     const auditRows = await countDynamicConfigAuditRows('copyright')
     await request
       .patch(path)
-      .send({ config: { automaticWithholdingClaimantDailyCap: -2 } })
+      .send({
+        config: { automaticWithholdingClaimantDailyCap: -2 },
+        expected: { automaticWithholdingClaimantDailyCap: -2 },
+      })
       .expect(400)
     expect(await countDynamicConfigAuditRows('copyright')).toBe(auditRows)
 
     try {
       const updated = await request
         .patch(path)
-        .send({ config: { automaticWithholdingPosterDailyCap: 3 } })
+        .send({
+          config: { automaticWithholdingPosterDailyCap: 3 },
+          expected: { automaticWithholdingPosterDailyCap: -1 },
+        })
         .expect(200)
 
       expect(updated.body).toMatchObject({
@@ -150,20 +227,26 @@ describe('copyright dynamic-config namespace', () => {
     for (const value of ['2026-13-40', '2026-02-30', '0000-01-01', 20261003]) {
       await request
         .patch(path)
-        .send({ config: { dsaSorDatabaseFrom: value } })
+        .send({ config: { dsaSorDatabaseFrom: value }, expected: { dsaSorDatabaseFrom: '' } })
         .expect(400)
     }
     try {
       await request
         .patch(path)
-        .send({ config: { dsaSorDatabaseFrom: '2026-10-03' } })
+        .send({
+          config: { dsaSorDatabaseFrom: '2026-10-03' },
+          expected: { dsaSorDatabaseFrom: '' },
+        })
         .expect(200)
       expect((await getCopyrightDsaSorDatabaseFrom())?.toISOString()).toBe(
         '2026-10-03T00:00:00.000Z',
       )
       await request
         .patch(path)
-        .send({ config: { dsaSorDatabaseFrom: '' } })
+        .send({
+          config: { dsaSorDatabaseFrom: '' },
+          expected: { dsaSorDatabaseFrom: '2026-10-03' },
+        })
         .expect(200)
       expect(await getCopyrightDsaSorDatabaseFrom()).toBeNull()
     } finally {

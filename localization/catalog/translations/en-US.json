@@ -1,4 +1,5 @@
 [
+{"id":"copy.admin.dynamicConfig.conflict","value":"Another admin changed this setting. The current value is {value}. Review it before saving again."},
 {"id":"copy.admin.postgresql.aboveHighWater","value":"Above high water"},
 {"id":"copy.admin.postgresql.belowMinimum","value":"{table} is below its minimum row count of {minimum}."},
 {"id":"copy.admin.postgresql.classifierRangeHelp","value":"Classifier batch range (UTC). All three result DEFAULT children must fit this range. The operation reads at most 5,001 rows per table and seals at most 15,000 rows total."},
