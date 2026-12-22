@@ -67,11 +67,6 @@
       "max": 32
     },
     {
-      "file": "backend/services/eval-runner/synchronous.mts",
-      "symbol": "scoreDecisions",
-      "max": 32
-    },
-    {
       "file": "backend/services/evals/story-post-metrics.mts",
       "symbol": "storyPostMetrics",
       "max": 34
