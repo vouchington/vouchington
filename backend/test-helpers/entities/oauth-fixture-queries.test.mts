@@ -1,6 +1,7 @@
+import { randomBytes } from 'node:crypto'
 import type { QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getTestOAuthAccountAccessToken, setTestOAuthAccountAccessToken } from './friends.mts'
 import { deleteTestOAuthAuthorizationFixtures } from './oauth-authorization-fixture-cleanup.mts'
 
@@ -15,9 +16,17 @@ function capture() {
 }
 
 describe('OAuth fixture queries', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it.each(['facebook', 'github', 'x', 'linkedin', 'microsoft'] as const)(
     'targets the %s access token by provider ID',
     async provider => {
+      vi.stubEnv(
+        'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
+        `fixture:base64url:${randomBytes(32).toString('base64url')}`,
+      )
       const { calls, query } = capture()
       await setTestOAuthAccountAccessToken(provider, 'external', 'test-token', query)
       await getTestOAuthAccountAccessToken(provider, 'external', query)
