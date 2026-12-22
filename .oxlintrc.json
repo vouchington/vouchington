@@ -1155,6 +1155,8 @@
     ],
     "no-mistakes/vitest-mock-test-file-naming": "error",
     "no-mistakes/postgres-no-manual-transaction": "off",
+    "no-mistakes/postgres-no-pool-query-while-holding-client": "off",
+    "no-mistakes/no-unbounded-drain-loop": "off",
     "no-mistakes/postgres-no-unbounded-query-fanout": "off",
     "vouchington/serial-cursor-drains": [
       "error",
@@ -1993,6 +1995,21 @@
               "backend/test-helpers/crawl-urls-queue-lock.mts",
               "backend/test-helpers/entities/moderation-transparency-date-reservation.mts"
             ]
+          }
+        ],
+        "no-mistakes/postgres-no-pool-query-while-holding-client": [
+          "error",
+          {
+            "checkoutHelpers": ["checkoutPoolClient"],
+            "extraModules": ["@data-stores/psql", "@data-stores/psql/setup"]
+          }
+        ],
+        "no-mistakes/no-unbounded-drain-loop": [
+          "error",
+          {
+            "importSpecifier": "@data-stores/psql",
+            "executorFactoryNames": ["beginTransaction", "beginBoundedTransaction"],
+            "executorTypeNames": ["TransactionQuery", "QueryExecutor"]
           }
         ],
         "no-mistakes/postgres-no-unbounded-query-fanout": [

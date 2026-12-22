@@ -1,3 +1,10 @@
+- name: helpers must not reacquire a held pool or await external work
+  rule: postgres-held-client-imported-calls
+  scope: repository
+  severity: error
+  include: ['backend/**/*.{mts,ts}']
+  exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
+
 - name: inventory PostgreSQL locks across backend services
   rule: postgres-lock-inventory
   scope: repository

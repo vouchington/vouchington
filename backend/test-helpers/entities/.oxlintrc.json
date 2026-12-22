@@ -57,6 +57,21 @@
         ]
       }
     ],
+    "no-mistakes/postgres-no-pool-query-while-holding-client": [
+      "error",
+      {
+        "checkoutHelpers": ["checkoutPoolClient"],
+        "extraModules": ["@data-stores/psql", "@data-stores/psql/setup"]
+      }
+    ],
+    "no-mistakes/no-unbounded-drain-loop": [
+      "error",
+      {
+        "importSpecifier": "@data-stores/psql",
+        "executorFactoryNames": ["beginTransaction", "beginBoundedTransaction"],
+        "executorTypeNames": ["TransactionQuery", "QueryExecutor"]
+      }
+    ],
     "no-mistakes/postgres-no-unbounded-query-fanout": [
       "error",
       {
