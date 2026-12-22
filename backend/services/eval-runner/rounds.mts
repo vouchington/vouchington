@@ -16,13 +16,16 @@ export function countGrade(counts: Map<string, Counts>, id: string, passed: bool
   )
 }
 
-export function armGrades(progress: Progress) {
+export function armProgress(progress: Progress) {
   const promptId = progress.arms[progress.armIndex]!.prompt_version_id
-  const counts = new Map<string, Counts>()
+  const grades = new Map<string, Counts>()
+  const observed = new Set<string>()
   for (const row of progress.attempts) {
-    if (row.prompt_version_id === promptId) countGrade(counts, row.eval_case_id, row.passed)
+    if (row.prompt_version_id !== promptId) continue
+    observed.add(`${row.eval_case_id}_${row.attempt_number}`)
+    countGrade(grades, row.eval_case_id, row.passed)
   }
-  return counts
+  return { grades, observed }
 }
 
 export function decided(
@@ -39,7 +42,7 @@ export function decided(
 // Both opening attempts travel together. Only the second batch can depend on their verdict.
 export function planRequests(progress: Progress, cases: Snapshot[]) {
   const { planned, round } = progress
-  const grades = armGrades(progress)
+  const { grades } = armProgress(progress)
   const count = progress.completeSuite ? planned : round === 1 ? Math.min(2, planned) : planned - 2
   return cases.flatMap(snapshot => {
     if (round === 2) {

@@ -16,7 +16,7 @@ import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { saveRunnerAttempt, type UsageWriter } from './usage.mts'
 import { checkpointImmediateStep } from './history.mts'
 import { reportFailure } from './failures.mts'
-import { armGrades, countGrade, decided, type planRequests } from './rounds.mts'
+import { armProgress, countGrade, decided, type planRequests } from './rounds.mts'
 
 export type DecisionDependencies = PlatformDecisionDependencies & {
   personalGenerate?: typeof import('@modules/model-providers').generateJson<unknown>
@@ -36,13 +36,7 @@ export async function scoreDecisions(
 ) {
   const p = job.progress
   const arm = p.arms[p.armIndex]!
-  const observed = new Set<string>()
-  const grades = armGrades(p)
-  for (const attempt of p.attempts) {
-    if (attempt.prompt_version_id !== arm.prompt_version_id) continue
-    const caseId = attempt.eval_case_id
-    observed.add(`${caseId}_${attempt.attempt_number}`)
-  }
+  const { grades, observed } = armProgress(p)
   const { primitive, bounds } = classifierEvalContext(arm, prompt)
   const { decisionsPageSize } = getEvalConfig()
   let count = 0

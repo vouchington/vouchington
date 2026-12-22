@@ -52,6 +52,68 @@ describe('Gemini decision keys', () => {
       },
     ])
   })
+  it.each([
+    { name: 'missing answer map', answers: null },
+    { name: 'malformed answer', answers: { q0: null } },
+    {
+      name: 'contradictory embedded ID',
+      answers: { q0: { id: 'other', type: 'noul', noul: 0.9 } },
+    },
+    {
+      name: 'missing probabilities',
+      answers: { q2: { type: 'choice', choice: 'c0', confidence: 1 } },
+    },
+    {
+      name: 'unknown probability key',
+      answers: {
+        q2: {
+          type: 'choice',
+          choice: 'c0',
+          confidence: 1,
+          probabilities: { c0: 1, c1: 0, unknown: 0 },
+        },
+      },
+    },
+    {
+      name: 'unknown choice',
+      answers: {
+        q2: {
+          type: 'choice',
+          choice: 'unknown',
+          confidence: 1,
+          probabilities: { c0: 1, c1: 0, c2: 0 },
+        },
+      },
+    },
+  ])('rejects $name even with readable billed usage', async ({ answers }) => {
+    const body =
+      answers === null
+        ? null
+        : {
+            q0: { type: 'noul', noul: 0.8 },
+            q1: { type: 'noul', noul: 0.1 },
+            q2: {
+              type: 'choice',
+              choice: 'c0',
+              confidence: 1,
+              probabilities: { c0: 1, c1: 0, c2: 0 },
+            },
+            ...answers,
+          }
+    const billed: number[] = []
+    const client = createStructuredDecisionClient({
+      transport: 'gemini',
+      apiKey: 'test',
+      hooks: {
+        onBilledResponse: async response => {
+          billed.push(response.usage.input_tokens)
+        },
+      },
+      fetch: async () => Response.json({ answers: body, usage: { total_input_tokens: 42 } }),
+    })
+    await expect(client.decide(request)).rejects.toMatchObject({ code: 'invalid-response' })
+    expect(billed).toEqual([42])
+  })
   it.each([{}, { 'topic:road-trips': { type: 'noul', noul: 0.8 } }])(
     'rejects missing or unsent IDs %j',
     async answers => {
