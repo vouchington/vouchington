@@ -10,12 +10,12 @@ const getUserPublicByAnyCached = caches.users_public.cacheGetByAny(getPublicUser
 
 describe('invalidate.generated (users)', () => {
   it('invalidate.users handles empty input', async () => {
-    await expect(invalidate.users()).resolves.not.toThrow()
+    await expect(invalidate.users()).resolves.toBeUndefined()
   })
 
   it('invalidate.users handles non-existent user gracefully', async () => {
     const fakeId = '00000000-0000-0000-0000-000000000000'
-    await expect(invalidate.users(fakeId)).resolves.not.toThrow()
+    await expect(invalidate.users(fakeId)).resolves.toBeUndefined()
   })
 
   it('invalidate.users case-insensitive keys resolve to same cache and invalidate properly', async () => {

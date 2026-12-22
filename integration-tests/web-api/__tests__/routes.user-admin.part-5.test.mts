@@ -125,7 +125,7 @@ describe('routes — user and admin', () => {
           { q: 'web-api-test' },
           { headers: adminCookieHeader },
         ),
-      ).resolves.not.toThrow()
+      ).resolves.toMatchObject({ results: expect.any(Array) })
     })
 
     it('getHostnames returns a list of hostnames', async () => {

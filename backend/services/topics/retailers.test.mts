@@ -39,24 +39,18 @@ describe('retailers', () => {
     await updateRetailerAttributes(adminUser, retailerTopic)
   })
 
-  it('getRetailerAttributes returns attributes initially', async () => {
-    const topic = {
-      id: retailerTopicId!,
-      topic_type: 'topic' as const,
-    } as unknown as Topic
-
-    const attributes = await getRetailerAttributes(topic)
-    assert.ok(attributes)
-  })
-
-  it('updateRetailerAttributes creates new attributes', async () => {
-    const topic = {
-      id: retailerTopicId!,
-      topic_type: 'topic' as const,
-    } as unknown as Topic
-
-    const attributes = await updateRetailerAttributes(adminUser, topic)
-    assert.ok(attributes)
+  it('creates retailer attributes for a topic without an extension row', async () => {
+    const slug = `retailer-${crypto.randomUUID()}`
+    const id = await insertTestTopic({
+      name: slug,
+      slug,
+      createdById: adminUser.id,
+      topicType: 'topic',
+    })
+    const topic = { id, topic_type: 'topic' } as Topic
+    assert.equal(await getRetailerAttributes(topic), null)
+    assert.ok(await updateRetailerAttributes(adminUser, topic))
+    assert.deepEqual(await getRetailerAttributes(topic), {})
   })
 
   it('getRetailerAttributes returns existing attributes', async () => {
@@ -184,12 +178,11 @@ describe('retailers', () => {
   })
 
   it('updateRetailerAttributes returns existing attributes when no changes', async () => {
-    const topic = {
-      id: retailerTopicId!,
-      topic_type: 'topic' as const,
-    } as unknown as Topic
-
-    const attributes = await updateRetailerAttributes(adminUser, topic)
-    assert.ok(attributes)
+    const topic = { id: retailerTopicId!, topic_type: 'topic' } as Topic
+    const existing = await updateRetailerAttributes(adminUser, topic)
+    assert.ok(existing)
+    const updated = await updateRetailerAttributes(adminUser, topic)
+    assert.equal(updated?.topic_id, topic.id)
+    assert.deepEqual(updated?.created_at, existing.created_at)
   })
 })

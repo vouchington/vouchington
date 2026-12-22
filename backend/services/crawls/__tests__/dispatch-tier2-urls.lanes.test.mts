@@ -111,7 +111,7 @@ describe('dispatch-tier2-urls two-lane scheduling', () => {
 
   it('peeks failing lane at cap boundary when healthy finishes on the last raw row', async () => {
     const user = getUser()
-    const window = ownedUrlWindow(2)
+    const window = ownedUrlWindow(2, { earliestEpoch: true })
     const hostname = `tier2-cap-peek-${randomUUID()}.localhost`
     const [dueHealthy, dueFailing] = await Promise.all(
       window.ids.map((id, i) => createTestUrl(hostname, `/t2p/${i}`, id)),
@@ -121,6 +121,7 @@ describe('dispatch-tier2-urls two-lane scheduling', () => {
       createEntityRelationWithElection(p1.id, dueHealthy!.id, user.id, 0),
       createEntityRelationWithElection(p2.id, dueFailing!.id, user.id, 0),
     ])
+    onTestFinished(() => deleteTestPostRelatedUrlsByPostIds([p1.id, p2.id]))
 
     const sweepMs = new Date(window.cursor.sweepStartedAt).getTime()
     await Promise.all([
@@ -142,16 +143,15 @@ describe('dispatch-tier2-urls two-lane scheduling', () => {
       maxRows: 2,
     })
     expect(first).toEqual({ count: 1, hasMore: true })
-    expect(saveCursor.mock.lastCall?.[0]).toMatchObject({
+    const savedCursor = saveCursor.mock.lastCall?.[0]
+    expect(savedCursor).toStrictEqual({
       sweepStartedAt: window.cursor.sweepStartedAt,
       lane: 'failing',
     })
-    const savedAfterId = saveCursor.mock.lastCall?.[0]?.afterId
-    expect(savedAfterId === undefined || savedAfterId < dueFailing!.id).toBe(true)
     expect(await countJobs(dueHealthy!.id)).toBe(1)
     expect(await countJobs(dueFailing!.id)).toBe(0)
 
-    const second = await dispatchTier2CrawlUrls({ ...window.cursor, lane: 'failing' }, undefined, {
+    const second = await dispatchTier2CrawlUrls(savedCursor, undefined, {
       batchSize: 2,
       maxRows: 2,
     })

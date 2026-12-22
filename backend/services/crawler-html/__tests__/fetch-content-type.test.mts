@@ -217,15 +217,6 @@ describe('fetchCrawlerHtml content-type and response handling', () => {
     expect(result.content).toBeUndefined()
   })
 
-  it('skips non-text content', async () => {
-    const mockResponse = createResponse(200, { 'content-type': 'application/json' })
-    vi.spyOn(http, 'fetchWithTimeout').mockResolvedValue(fetched(mockResponse))
-
-    const result = await CrawlerHtml({ url: 'https://example.com' }, {})
-
-    expect(result.content).toBeUndefined()
-  })
-
   it('skips responses without a content-type header', async () => {
     const mockResponse = createResponse(200)
     vi.spyOn(http, 'fetchWithTimeout').mockResolvedValue(fetched(mockResponse))

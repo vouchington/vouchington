@@ -242,3 +242,12 @@
       - [pnpm, run, test]
       - [node, ci/run-vitest-project-group.mts]
     files: [playwright/config/shared-config.mts]
+- name: tests exercise distinct behavior
+  rule: test-no-duplicate-bodies
+  scope: repository
+  include:
+    - '**/*.test.*'
+    - '**/*.spec.*'
+    - '**/tests/**'
+    - '**/__tests__/**'
+    - '**/integration-tests/**'

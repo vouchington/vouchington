@@ -8,19 +8,20 @@ describe('AppSidebar Bookmarks', () => {
     setMockPathname('/')
   })
 
+  const paths = ['/posts', '/topics', '/domains', '/users']
+  it.each([...paths, '/communities'])('hides Bookmarks for guests on %s', path => {
+    setMockPathname(path)
+    renderSidebar()
+    expect(screen.queryByText('Bookmarks')).toBeNull()
+  })
+  it.each(paths)('shows Bookmarks for authenticated users on %s', path => {
+    setMockPathname(path)
+    renderSidebar({ id: 'u1', roles: ['user'] } as User)
+    expect(screen.getByText('Bookmarks')).toBeInTheDocument()
+  })
   describe('Posts intent Bookmarks group', () => {
     beforeEach(() => {
       setMockPathname('/posts')
-    })
-
-    it('hides Bookmarks group for unauthenticated users', () => {
-      renderSidebar()
-      expect(screen.queryByText('Bookmarks')).toBeNull()
-    })
-
-    it('shows Bookmarks group for authenticated users', () => {
-      renderSidebar({ id: 'u1', roles: ['user'] } as User)
-      expect(screen.getByText('Bookmarks')).toBeInTheDocument()
     })
 
     it('Saved Posts link has correct href', () => {
@@ -36,16 +37,6 @@ describe('AppSidebar Bookmarks', () => {
       setMockPathname('/topics')
     })
 
-    it('hides Bookmarks group for unauthenticated users', () => {
-      renderSidebar()
-      expect(screen.queryByText('Bookmarks')).toBeNull()
-    })
-
-    it('shows Bookmarks group for authenticated users', () => {
-      renderSidebar({ id: 'u1', roles: ['user'] } as User)
-      expect(screen.getByText('Bookmarks')).toBeInTheDocument()
-    })
-
     it('Followed Topics link has correct href', () => {
       renderSidebar({ id: 'u1', roles: ['user'] } as User)
       expect(screen.getByRole('link', { name: /^Followed Topics$/i }).getAttribute('href')).toBe(
@@ -59,39 +50,12 @@ describe('AppSidebar Bookmarks', () => {
       setMockPathname('/domains')
     })
 
-    it('hides Bookmarks group for unauthenticated users', () => {
-      renderSidebar()
-      expect(screen.queryByText('Bookmarks')).toBeNull()
-    })
-
-    it('shows Bookmarks group for authenticated users', () => {
-      renderSidebar({ id: 'u1', roles: ['user'] } as User)
-      expect(screen.getByText('Bookmarks')).toBeInTheDocument()
-    })
-
     it('Saved Links link has correct href', () => {
       renderSidebar({ id: 'u1', roles: ['user'] } as User)
       expect(screen.getByRole('link', { name: /^Saved Links$/i }).getAttribute('href')).toBe(
         '/my/urls/saved',
       )
     })
-  })
-
-  describe('Communities intent Bookmarks group', () => {
-    beforeEach(() => {
-      setMockPathname('/communities')
-    })
-
-    it('hides Bookmarks group for unauthenticated users', () => {
-      // Unauthenticated communities renders config-driven groups (CommunitiesSidebarGroup
-      // only mounts for authenticated users). The Bookmarks group has requiresAuth:true so
-      // it is filtered out for unauthenticated visitors.
-      renderSidebar()
-      expect(screen.queryByText('Bookmarks')).toBeNull()
-    })
-    // Note: authenticated communities Bookmarks come from CommunitiesSidebarGroup (dynamic
-    // import), which does not resolve synchronously in vitest/jsdom. Authenticated coverage
-    // is provided by the Playwright spec (sidebar-bookmarks.spec.mts).
   })
 
   describe('News intent Bookmarks group', () => {
@@ -136,16 +100,6 @@ describe('AppSidebar Bookmarks', () => {
   describe('Friends intent Bookmarks group', () => {
     beforeEach(() => {
       setMockPathname('/users')
-    })
-
-    it('hides Bookmarks group for unauthenticated users', () => {
-      renderSidebar()
-      expect(screen.queryByText('Bookmarks')).toBeNull()
-    })
-
-    it('shows Bookmarks group for authenticated users', () => {
-      renderSidebar({ id: 'u1', roles: ['user'] } as User)
-      expect(screen.getByText('Bookmarks')).toBeInTheDocument()
     })
 
     it('Following link has correct href', () => {

@@ -152,7 +152,10 @@ describe('routes — user and admin', () => {
     it('GET /api/v1/feature-flags resolves', async () => {
       await expect(
         serverRoutes.serverApi.get('/api/v1/feature-flags', { headers: userCookieHeader }),
-      ).resolves.not.toThrow()
+      ).resolves.toMatchObject({
+        flags: { memberships: expect.any(Boolean) },
+        overrides: expect.any(Object),
+      })
     })
 
     it('getAuthMe returns the authenticated user', async () => {

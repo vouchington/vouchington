@@ -8,6 +8,7 @@ import getMyFinancialProfileTool from './get-my-financial-profile.mts'
 describe('get_my_financial_profile result contract', () => {
   it.each(financialMcpResultCases)('emits the canonical MCP result fixture $id', async fixture => {
     const fixtureUser = await createTestUser()
+    let expectedUpdatedAt: string | null = null
     let ownerId: string | null = null
     if (fixture.id.endsWith('.populated')) {
       const profile = await upsertUserFinancialProfile(fixtureUser.id, {
@@ -20,6 +21,7 @@ describe('get_my_financial_profile result contract', () => {
         },
       })
       ownerId = profile.individual_id
+      expectedUpdatedAt = profile.updated_at.toISOString()
     }
     const result = await getMyFinancialProfileTool.function(fixtureUser)({})
     const structured = buildToolResult(
@@ -33,8 +35,7 @@ describe('get_my_financial_profile result contract', () => {
     const actualId = actual.result.financial_profile?.individual_id ?? null
     const actualUpdatedAt = actual.result.financial_profile?.updated_at ?? null
     expect(actualId).toBe(ownerId)
-    expect(actualUpdatedAt === null).toBe(ownerId === null)
-    expect(actualUpdatedAt === null || !Number.isNaN(Date.parse(actualUpdatedAt))).toBe(true)
+    expect(actualUpdatedAt).toBe(expectedUpdatedAt)
     if (actual.result.financial_profile !== null) {
       actual.result.financial_profile.individual_id = '0198ffff-0000-7000-8000-000000000019'
       actual.result.financial_profile.updated_at = '2026-10-09T00:00:00.000Z'

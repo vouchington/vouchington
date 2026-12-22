@@ -18,16 +18,12 @@ describe('PUT /api/v1/posts/:id/read', () => {
     })
   })
 
-  it('marks a post as read (204)', async () => {
+  it('marks a post as read idempotently (204)', async () => {
     const request = createRequest()
     await request.authenticateAs(user)
     await request.put(`/api/v1/posts/${postId}/read`).expect(204)
-  })
-
-  it('is idempotent', async () => {
-    const request = createRequest()
-    await request.authenticateAs(user)
     await request.put(`/api/v1/posts/${postId}/read`).expect(204)
+    expect(await readStateExists(user.id, 'post', postId)).toBe(true)
   })
 
   it('returns 422 for invalid UUID', async () => {

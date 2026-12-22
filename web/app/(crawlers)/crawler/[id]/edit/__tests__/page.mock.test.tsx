@@ -44,6 +44,7 @@ describe('EditCrawlerPage', () => {
     await expect(Page({ params: Promise.resolve({ id: 'missing' }) })).rejects.toThrow(
       'NEXT_NOT_FOUND',
     )
+    expect(mockGetCrawler).toHaveBeenCalledWith('missing')
     expect(mockNotFound).toHaveBeenCalled()
   })
 })

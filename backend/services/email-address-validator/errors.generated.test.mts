@@ -4,7 +4,8 @@ import { EmailFormatInvalidError, EmailDomainInvalidError } from './errors.mts'
 describe('email validation errors', () => {
   it('identifies the invalid email address', () => {
     const error = new EmailFormatInvalidError('invalid-email')
-    expect(error).toBeInstanceOf(Error)
+    expect(error).toEqual(expect.any(Error))
+    expect(error.toString()).toBe(`${error.name}: ${error.message}`)
     expect(error).toMatchObject({
       message: 'Invalid email format: invalid-email',
       name: 'EmailFormatInvalidError',
@@ -20,7 +21,8 @@ describe('email validation errors', () => {
       ['no MX records', 'Invalid email domain: bad-domain.com (no MX records)'],
     ] as const) {
       const error = new EmailDomainInvalidError('bad-domain.com', reason)
-      expect(error).toBeInstanceOf(Error)
+      expect(error).toEqual(expect.any(Error))
+      expect(error.toString()).toBe(`${error.name}: ${error.message}`)
       expect(error).toMatchObject({
         message,
         name: 'EmailDomainInvalidError',

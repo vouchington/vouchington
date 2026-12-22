@@ -58,10 +58,15 @@ describe('worker-cpu entrypoint wrapper', () => {
 
       const entrypoint = await import('./index.mts')
 
-      expect(Array.isArray(entrypoint.default)).toBe(true)
-      expect(Array.isArray(entrypoint.sqsConsumers)).toBe(true)
-      await Promise.all(entrypoint.default.map(worker => worker.close()))
-      await Promise.all(entrypoint.sqsConsumers.map(consumer => consumer.close()))
+      try {
+        // The universal heartbeat remains when every configured queue is disabled.
+        expect(entrypoint.default).toHaveLength(1)
+        expect(entrypoint.startWorkerRuntime).toBeTypeOf('function')
+        expect(entrypoint.sqsConsumers).toEqual([])
+      } finally {
+        await Promise.all(entrypoint.default.map(worker => worker.close()))
+        await Promise.all(entrypoint.sqsConsumers.map(consumer => consumer.close()))
+      }
     } finally {
       if (originalQueues === undefined) {
         delete process.env.QUEUES

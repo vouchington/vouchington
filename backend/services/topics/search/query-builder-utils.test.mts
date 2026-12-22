@@ -31,8 +31,10 @@ describe('query-builder-utils', () => {
 
     expect(ranking.sql).toBe('(1.0 / (1.0 + (t.embedding_distance)))')
   })
-
-  it('escapeLikePattern escapes LIKE metacharacters and backslashes', () => {
-    expect(escapeLikePattern('100%_\\cards')).toBe('100\\%\\_\\\\cards')
+  it.each([
+    ['100%_\\cards', '100\\%\\_\\\\cards'],
+    ['a_b%c', 'a\\_b\\%c'],
+  ])('escapes literal topic search pattern %s', (input, expected) => {
+    expect(escapeLikePattern(input)).toBe(expected)
   })
 })

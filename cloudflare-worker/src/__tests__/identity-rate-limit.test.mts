@@ -64,7 +64,7 @@ describe('checkConfiguredIdentityBuckets', () => {
     expect(result).toBe(true)
   })
 
-  it('uses anon binding for unauthenticated request', async () => {
+  it('uses the shared GET/HEAD binding with an anonymous key for an unauthenticated request', async () => {
     const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
@@ -75,21 +75,6 @@ describe('checkConfiguredIdentityBuckets', () => {
     })
 
     expect(result).toBe(true)
-    expect(probe.keys()).toEqual(['anon:api:GET:1.2.3.4'])
-  })
-
-  it('falls back to shared GET/HEAD binding when tier-specific binding is absent', async () => {
-    const probe = createRateLimitProbe()
-
-    const result = await checkConfiguredIdentityBuckets({
-      env: {
-        RATE_LIMITER_GET_HEAD: probe.binding(true),
-      },
-      ...baseInput,
-    })
-
-    expect(result).toBe(true)
-    // Key is still prefixed with tier even when using the shared binding
     expect(probe.keys()).toEqual(['anon:api:GET:1.2.3.4'])
   })
 

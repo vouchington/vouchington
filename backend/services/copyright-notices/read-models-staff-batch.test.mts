@@ -90,7 +90,7 @@ describe('batched copyright staff case reads', () => {
       expect(cursor.id).toBe(item.id)
       expect(reasons).toEqual(expect.any(Array))
       expect(waiting_since).toBeInstanceOf(Date)
-      expect(next_deadline === null || next_deadline.escalation_at instanceof Date).toBe(true)
+      expect(next_deadline).toBeNull()
       expect(staffCase).toEqual(await readTestCopyrightStaffCase(item.id))
     }
   })

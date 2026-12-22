@@ -123,16 +123,17 @@ describe('nested Oxlint test assertion policy', () => {
     'playwright',
     'static-code-analysis',
     'web',
-  ])('enforces both assertion rules with %s selected directly', async directory => {
+  ])('enforces all three assertion rules with %s selected directly', async directory => {
     const { report } = await analyzeFixture(`${directory}/.oxlintrc.json`, root => {
       const file = join(directory, 'assertions.test.mts')
       writeFileSync(
         join(root, file),
         `import { expect, it } from 'vitest'
-        it('checks a rejection and elapsed time', () => {
+        it('checks a rejection, elapsed time and a resolved value', async () => {
           const start = Date.now()
           expect(async () => { throw new Error('failed') }).toThrow('failed')
           expect(Date.now() - start).toBeLessThan(100)
+          await expect(Promise.resolve()).resolves.not.toThrow()
         })`,
       )
       return [file]
@@ -140,5 +141,6 @@ describe('nested Oxlint test assertion policy', () => {
     const codes = report.diagnostics.map(item => item.code)
     expect(codes).toContain('no-mistakes(test-no-async-to-throw)')
     expect(codes).toContain('no-mistakes(test-no-wall-time-assertions)')
+    expect(codes).toContain('no-mistakes(test-no-nullish-tolerant-assertion)')
   })
 })

@@ -33,7 +33,8 @@ describe('getStripeClient against recorded Stripe responses', () => {
     const { getStripeClient } = await import('./client.mts')
     replay.respondWith(loadStripeFixture('balance.http'))
 
-    const balance = await getStripeClient().balance.retrieve()
+    const client = getStripeClient()
+    const balance = await client.balance.retrieve()
 
     expect(balance).toMatchObject({
       object: 'balance',
@@ -48,7 +49,7 @@ describe('getStripeClient against recorded Stripe responses', () => {
       headers: { authorization: `Bearer ${STRIPE_REPLAY_SECRET_KEY}` },
     })
     // One module-level client: later calls neither rebuild it nor pick a transport again.
-    expect(getStripeClient()).toBe(getStripeClient())
+    expect(getStripeClient()).toBe(client)
     expect(getRoutedFetch).toHaveBeenCalledOnce()
     replay.assertDrained()
   })

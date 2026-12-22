@@ -883,6 +883,7 @@
     "no-mistakes/no-placeholder-never-type-exports": "error",
     "no-mistakes/test-no-async-to-throw": "error",
     "no-mistakes/test-no-wall-time-assertions": "error",
+    "no-mistakes/test-no-nullish-tolerant-assertion": "error",
     "no-mistakes/test-no-delayed-rejects": "error",
     "no-mistakes/test-no-fixed-temp-paths": "error",
     // Type-based codes (defined-by-type, truthy-by-type, discarded-locator) are not enforced under

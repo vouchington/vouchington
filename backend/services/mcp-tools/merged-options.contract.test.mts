@@ -60,7 +60,7 @@ describe('all merged user MCP options', () => {
     expect(tool!.meta?.requiredScopes).toEqual(group.scopes)
     expect(tool!.meta?.plan ?? 'free').toBe(group.plan)
     expect(tool!.meta?.annotations).toEqual(group.annotations)
-    expect(tool!.roles === undefined || tool!.roles.user === true).toBe(true)
+    expect(tool!.roles).toBeUndefined()
     expect(tool!.meta?.audience).toBe('user')
   })
 

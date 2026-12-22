@@ -10,19 +10,19 @@ const getTopicByAnyCached = caches.topics.cacheGetByAny(getTopicByAny)
 
 describe('invalidate.generated (topics)', () => {
   it('invalidate.topics handles empty input', async () => {
-    await expect(invalidate.topics()).resolves.not.toThrow()
+    await expect(invalidate.topics()).resolves.toBeUndefined()
   })
 
   it('invalidate.topics handles non-existent topic gracefully', async () => {
     const fakeId = '00000000-0000-0000-0000-000000000000'
-    await expect(invalidate.topics(fakeId)).resolves.not.toThrow()
+    await expect(invalidate.topics(fakeId)).resolves.toBeUndefined()
   })
 
   it('invalidate.topics chunks large alias batches', async () => {
     const random = Math.random().toString(36).slice(2, 15)
     const aliases = Array.from({ length: 501 }, (_, index) => `missing-topic-${random}-${index}`)
 
-    await expect(invalidate.topics(...aliases)).resolves.not.toThrow()
+    await expect(invalidate.topics(...aliases)).resolves.toBeUndefined()
   })
 
   it('invalidate.topics case-insensitive keys resolve to same cache and invalidate properly', async () => {

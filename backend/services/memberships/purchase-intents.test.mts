@@ -28,7 +28,7 @@ const row: PurchaseIntentRow = {
 describe('membership purchase intents', () => {
   it('fingerprints the provider and canonical product deterministically', () => {
     expect(createMembershipPurchaseIntentFingerprint('apple_app_store', 'product-a')).toBe(
-      createMembershipPurchaseIntentFingerprint('apple_app_store', 'product-a'),
+      'b76b8fd476a8af210650b66e372ddd101b8813b07eb997eda1e7405f491a0679',
     )
     expect(createMembershipPurchaseIntentFingerprint('google_play', 'product-a')).not.toBe(
       createMembershipPurchaseIntentFingerprint('apple_app_store', 'product-a'),

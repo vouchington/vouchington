@@ -20,6 +20,18 @@ import { readTestMcpCallAuditEvents } from '@voucha/test-helpers/entities/mcp-ca
 import { createMcpCallAuditContext, recordMcpCallAudit } from './audit.mts'
 import { ADMIN_MCP_SERVER_CONFIG } from './config.mts'
 
+function assertAuditOutcome(outcomes: readonly string[], conflict: unknown) {
+  const serializationConflict = expect.objectContaining({
+    status: 409,
+    cause: expect.objectContaining({ code: '40001' }),
+  })
+  expect({ outcomes, conflict }).toEqual(
+    outcomes.length === 0
+      ? { outcomes: [], conflict: serializationConflict }
+      : { outcomes: ['accepted'], conflict: undefined },
+  )
+}
+
 describe('MCP copyright audit after evidence erasure', () => {
   useAutomaticProvisionalWithholding()
   const bucket = useCopyrightEvidenceBucket()
@@ -112,13 +124,8 @@ describe('MCP copyright audit after evidence erasure', () => {
       fixture.evidenceKeys.map(() => 0),
     )
     expect(await readTestCopyrightDecisionRationales(user.id)).toEqual([])
-    expect([
-      undefined,
-      expect.objectContaining({ status: 409, cause: expect.objectContaining({ code: '40001' }) }),
-    ]).toContainEqual(conflict)
-    expect((await readTestMcpCallAuditEvents(user.id)).map(event => event.outcome)).toEqual(
-      conflict ? [] : ['accepted'],
-    )
+    const outcomes = (await readTestMcpCallAuditEvents(user.id)).map(event => event.outcome)
+    assertAuditOutcome(outcomes, conflict)
   }, 30_000)
 
   it('keeps only the security attempt when rationale admission starts after case purge', async () => {
@@ -185,13 +192,8 @@ describe('MCP copyright audit after evidence erasure', () => {
         ]),
     })
     expect(purged).toBe(true)
-    expect([
-      undefined,
-      expect.objectContaining({ status: 409, cause: expect.objectContaining({ code: '40001' }) }),
-    ]).toContainEqual(conflict)
-    expect((await readTestMcpCallAuditEvents(user.id)).map(event => event.outcome)).toEqual(
-      conflict ? [] : ['accepted'],
-    )
+    const outcomes = (await readTestMcpCallAuditEvents(user.id)).map(event => event.outcome)
+    assertAuditOutcome(outcomes, conflict)
     expect(await readTestCopyrightDecisionRationales(user.id)).toHaveLength(0)
   }, 30_000)
 })

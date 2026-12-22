@@ -114,7 +114,7 @@ describe('routes — public and direct', () => {
     it('GET /api/v1/posts/:id/images resolves', async () => {
       await expect(
         withClientRuntime(() => clientRoutes.clientApi.get(`/api/v1/posts/${postId}/images`)),
-      ).resolves.not.toThrow()
+      ).resolves.toMatchObject({ images: [] })
     })
   })
 
@@ -154,7 +154,10 @@ describe('routes — public and direct', () => {
           () => clientRoutes.clientApi.get('/api/v1/my/friend-recommendations'),
           userCookieHeader,
         ),
-      ).resolves.not.toThrow()
+      ).resolves.toMatchObject({
+        results: expect.any(Array),
+        page_info: { has_next_page: expect.any(Boolean) },
+      })
     })
 
     it('PUT /api/v1/bookmarks/:type/:id/:predicate creates a bookmark', async () => {
@@ -177,7 +180,7 @@ describe('routes — public and direct', () => {
             ),
           userCookieHeader,
         ),
-      ).resolves.not.toThrow()
+      ).resolves.toBeUndefined()
     })
   })
 

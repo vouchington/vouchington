@@ -1,3 +1,4 @@
+import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 
 import { dirname, join } from 'node:path'
@@ -15,9 +16,13 @@ describe('dev/stop-services (process termination)', () => {
     const binDir = await makeFakeBin()
     const child = spawn(
       process.execPath,
-      ['-e', 'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume()'],
-      { stdio: ['pipe', 'ignore', 'ignore'] },
+      [
+        '-e',
+        'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume(); process.stdout.write("ready")',
+      ],
+      { stdio: ['pipe', 'pipe', 'ignore'] },
     )
+    await once(child.stdout, 'data')
     const exitPromise = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(
       resolve => {
         child.once('exit', (code, signal) => resolve({ code, signal }))
@@ -33,8 +38,7 @@ describe('dev/stop-services (process termination)', () => {
       },
     })
     const exit = await exitPromise
-    expect([0, null]).toContain(exit.code)
-    expect([null, 'SIGTERM']).toContain(exit.signal)
+    expect(exit).toEqual({ code: 0, signal: null })
   })
 
   it('stops its own process when this worktree is nested inside the main checkout', async () => {
@@ -42,9 +46,13 @@ describe('dev/stop-services (process termination)', () => {
     const binDir = await makeFakeBin()
     const child = spawn(
       process.execPath,
-      ['-e', 'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume()'],
-      { stdio: ['pipe', 'ignore', 'ignore'] },
+      [
+        '-e',
+        'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume(); process.stdout.write("ready")',
+      ],
+      { stdio: ['pipe', 'pipe', 'ignore'] },
     )
+    await once(child.stdout, 'data')
     const exitPromise = new Promise<number | null>(resolve => {
       child.once('exit', code => {
         resolve(code)
@@ -62,7 +70,7 @@ describe('dev/stop-services (process termination)', () => {
           FAKE_PS_OUTPUT: `${child.pid} node --watch backend/entrypoints/worker-cpu/serve.mts\\n`,
         },
       })
-      expect([0, null]).toContain(await exitPromise)
+      expect(await exitPromise).toBe(0)
     } finally {
       child.kill('SIGKILL')
     }
@@ -74,8 +82,11 @@ describe('dev/stop-services (process termination)', () => {
     const nested = join(cwd, '.claude', 'worktrees', 'other')
     const child = spawn(
       process.execPath,
-      ['-e', 'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume()'],
-      { stdio: ['pipe', 'ignore', 'ignore'] },
+      [
+        '-e',
+        'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume(); process.stdout.write("ready")',
+      ],
+      { stdio: ['pipe', 'pipe', 'ignore'] },
     )
     try {
       const { stdout } = await runScript({

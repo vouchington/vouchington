@@ -66,7 +66,7 @@ describe('createFeedCategoryRelations', () => {
     const unmapped = `unmapped-${createRandomString(8)}`
     await upsertRssFeedCategories(rssFeedId, [unmapped])
 
-    await expect(createFeedCategoryRelations(rssFeedId)).resolves.not.toThrow()
+    await expect(createFeedCategoryRelations(rssFeedId)).resolves.toBeUndefined()
 
     const relations = await getEntityRelations('topic', showTopicId, 'category', 'topic', {
       viewer: ANONYMOUS_ENTITY_RELATION_VIEWER,
@@ -76,7 +76,7 @@ describe('createFeedCategoryRelations', () => {
 
   it('returns without error when the feed has no categories at all', async () => {
     // No upsertRssFeedCategories call — empty category set
-    await expect(createFeedCategoryRelations(rssFeedId)).resolves.not.toThrow()
+    await expect(createFeedCategoryRelations(rssFeedId)).resolves.toBeUndefined()
 
     const relations = await getEntityRelations('topic', showTopicId, 'category', 'topic', {
       viewer: ANONYMOUS_ENTITY_RELATION_VIEWER,

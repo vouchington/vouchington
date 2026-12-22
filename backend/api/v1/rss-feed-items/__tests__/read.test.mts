@@ -1,4 +1,5 @@
-import { describe, it, beforeAll } from 'vitest'
+import { readStateExists } from '@voucha/test-helpers/entities/read-states'
+import { describe, it, beforeAll, expect } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
@@ -28,16 +29,12 @@ describe('PUT /api/v1/rss-feed-items/:id/read', () => {
     rssFeedItemId = item.id
   })
 
-  it('marks an rss_feed_item as read (204)', async () => {
+  it('marks an rss_feed_item as read idempotently (204)', async () => {
     const request = createRequest()
     await request.authenticateAs(user)
     await request.put(`/api/v1/rss-feed-items/${rssFeedItemId}/read`).expect(204)
-  })
-
-  it('is idempotent', async () => {
-    const request = createRequest()
-    await request.authenticateAs(user)
     await request.put(`/api/v1/rss-feed-items/${rssFeedItemId}/read`).expect(204)
+    expect(await readStateExists(user.id, 'rss_feed_item', rssFeedItemId)).toBe(true)
   })
 
   it('returns 422 for invalid UUID', async () => {
