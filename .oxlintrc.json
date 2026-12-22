@@ -1241,6 +1241,26 @@
     "__filename": "readonly"
   },
   "overrides": [
+    {
+      // Worker-local throttling leaves other replicas running. Preserve the provider's Retry-After.
+      "files": ["**/backend/**/*.{ts,mts,cts}"],
+      "excludeFiles": ["**/backend/modules/queue-errors/rate-limit.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              }
+            ]
+          }
+        ]
+      }
+    },
     // #5883 tracks each file with deliberate state. Existing test coverage stays in place below.
     {
       "files": ["**/backend/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],

@@ -18,6 +18,20 @@
     "node"
   ],
   "rules": {
+    // Keep the backend rate-limit policy in sync with the root override.
+    "no-mistakes/restricted-api-usage": [
+      "error",
+      {
+        "targets": [
+          {
+            "callNamePattern": "^rateLimit$",
+            "constructNamePattern": "^RateLimitError$",
+            "constructArgumentCount": 0,
+            "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+          }
+        ]
+      }
+    ],
     "no-mistakes/no-object-mutation": "error",
     // Repeats the root backend pagination override (nested configs lose it).
     "no-mistakes/pagination-no-exact-limit-has-next": [
