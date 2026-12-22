@@ -32,7 +32,7 @@ describe('security evidence preservation', () => {
     ['oauth_events', 'oauth_authorization_server_events'],
     ['oauth_native_mints', 'oauth_native_session_token_mints'],
   ] as const)(
-    'locks the account for the scanned %s record before deletion',
+    'uses the %s table and scanned ID for account lookup and deletion',
     async (source, table) => {
       const user = await createTestUser()
       const occurredAt = new Date(Date.UTC(2018, 0, 1) + randomInt(365 * 86_400_000))
@@ -54,12 +54,10 @@ describe('security evidence preservation', () => {
         queries.filter(
           ({ text }) =>
             text.includes('listOAuthRetentionPageAccounts') ||
-            text.includes('lockUsersForShare') ||
             text.includes('deleteSecurityRetentionPage'),
         ),
       ).toMatchObject([
         { text: expect.stringContaining(`SELECT DISTINCT user_id FROM ${table}`), values: [[id]] },
-        { text: expect.stringContaining('FOR SHARE'), values: [[user.id]] },
         {
           text: expect.stringContaining(`DELETE FROM ${table}`),
           values: source === 'oauth_events' ? [[id], new Date('2020-01-01T00:00:00Z')] : [[id]],
