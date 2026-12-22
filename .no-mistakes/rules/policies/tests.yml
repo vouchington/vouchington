@@ -251,4 +251,3 @@
     - '**/tests/**'
     - '**/__tests__/**'
     - '**/integration-tests/**'
-    - '**/*.{rs,cs,swift,go}'
