@@ -1,10 +1,8 @@
+import { operationalTombstoneTable } from '../services/data-retention/cleanup-operational-tombstone-candidates.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import type { OperationalTombstonePageResult } from '../services/data-retention/cleanup-operational-tombstone-types.mts'
 import { cleanupOperationalTombstonePage } from '../services/data-retention/cleanup-operational-tombstones.mts'
-import {
-  PLANS,
-  type Family,
-} from '../services/data-retention/cleanup-operational-tombstone-plans.mts'
+import type { Family } from '../services/data-retention/cleanup-operational-tombstone-plans.mts'
 
 /** Add only an exact owned-ID predicate before the real bounded physical candidate SELECT. */
 export function scopeOperationalRetentionQuery(
@@ -18,7 +16,7 @@ export function scopeOperationalRetentionQuery(
     : 'listOperationalTombstoneCandidates'
   const from = conversation
     ? 'FROM conversations conversation'
-    : `FROM ${PLANS[family].table} source`
+    : `FROM ${operationalTombstoneTable(family)} source`
   const alias = conversation ? 'conversation' : 'source'
   return new Proxy(query, {
     apply(target, thisArgument, args: Parameters<TransactionQuery>) {
