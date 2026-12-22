@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { createMyLandingPage } from '@/lib/api/client'
 import { landingPageHref, landingPageNamedHref, myLandingPageHref } from '@/lib/links/entity-href'
 import onError, { onSuccess } from '@/lib/on-error'
+import { landingPageDisplayMessages } from '@/lib/api/landing-page-messages'
 import { LandingPagesUsernameRequired } from '@/components/my/landing-pages-manager-sections'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { CreatePageForm } from '@/components/my/landing-pages-manager/page-forms'
@@ -44,6 +45,7 @@ export function LandingPagesIndex({ username, initialPages }: Props) {
     } catch (err) {
       onError(err, {
         fallback: t('extracted.my.landingPagesIndex.failedToCreateLandingPage_d83f2483'),
+        displayMessageByCode: landingPageDisplayMessages(t),
       })
       setLoading(false)
     }

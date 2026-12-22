@@ -2,7 +2,12 @@ import { write } from '@data-stores/psql'
 import { isUniqueViolation } from '@vouchington/postgres'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import { validateLandingPageSlug, validateSubtitle, validateTitle } from './shared.mts'
+import {
+  landingPageSlugTakenError,
+  validateLandingPageSlug,
+  validateSubtitle,
+  validateTitle,
+} from './shared.mts'
 import { getLandingPageRowForUser } from './reads.mts'
 import { invalidate } from '@services/entity-cache/invalidate'
 import type { LandingPage } from './types.mts'
@@ -43,7 +48,7 @@ export async function updateMyLandingPage(
     return rows[0] as LandingPage
   } catch (err: unknown) {
     if (isUniqueViolation(err)) {
-      assert(false, 409, 'You already have a landing page with this slug')
+      throw landingPageSlugTakenError()
     }
     throw err
   }

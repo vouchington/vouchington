@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/client'
 import { myLandingPageHref } from '@/lib/links/entity-href'
 import onError, { onSuccess } from '@/lib/on-error'
+import { landingPageDisplayMessages } from '@/lib/api/landing-page-messages'
 import { toLandingPageItemInput } from '@/components/my/landing-pages-manager/options'
 import type { LandingPageItem, LandingPageWithItems } from '@/types/landing-pages'
 
@@ -42,7 +43,10 @@ export async function persistLandingPageDetails({
     }
   } catch (err) {
     /* c8 ignore next -- error path requires injecting a save page details failure */
-    onError(err, { fallback: t('extracted.actions.failedToSavePageDetails_7ee9ddf1') })
+    onError(err, {
+      fallback: t('extracted.actions.failedToSavePageDetails_7ee9ddf1'),
+      displayMessageByCode: landingPageDisplayMessages(t),
+    })
   }
 }
 

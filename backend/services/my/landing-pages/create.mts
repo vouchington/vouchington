@@ -9,6 +9,7 @@ import sql from 'sql-template-strings'
 import { invalidate } from '@services/entity-cache/invalidate'
 import {
   getUsernameForLandingPages,
+  landingPageSlugTakenError,
   validateLandingPageSlug,
   validateSubtitle,
   validateTitle,
@@ -62,7 +63,7 @@ export async function createMyLandingPage(
       if (isUniqueViolation(err)) {
         const constraint = 'constraint' in err ? err.constraint : null
         if (constraint === 'uq_user_landing_pages__user_id_slug') {
-          assert(false, 409, 'You already have a landing page with this slug')
+          throw landingPageSlugTakenError()
         }
         if (constraint === 'idx_user_landing_pages__user_id_default') {
           assert(false, 409, 'You already have a default landing page')

@@ -1,22 +1,35 @@
 import { read, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
+import {
+  LANDING_PAGE_SLUG_MAX_LENGTH,
+  LANDING_PAGE_SUBTITLE_MAX_LENGTH,
+  LANDING_PAGE_TITLE_MAX_LENGTH,
+} from '@ts-shared/utils/landing-page-limits'
+import { LANDING_PAGE_SLUG_TAKEN } from '@modules/on-error/error-codes'
+import { createCodedError } from '@vouchington/sentry'
 import { validateSlug, validateUUID } from '@modules/utils'
 import type {
   LandingPageCandidateReferralLink,
   LandingPageCandidateReview,
   LandingPageTopic,
 } from './types.mts'
-const MAX_TITLE_LENGTH = 100
-const MAX_SUBTITLE_LENGTH = 280
+
+export function landingPageSlugTakenError() {
+  return createCodedError(
+    409,
+    'You already have a landing page with this slug',
+    LANDING_PAGE_SLUG_TAKEN,
+  )
+}
 
 export function validateTitle(title: string): string {
   const trimmed = title.trim()
   assert(trimmed.length > 0, 400, 'title is required')
   assert(
-    trimmed.length <= MAX_TITLE_LENGTH,
+    trimmed.length <= LANDING_PAGE_TITLE_MAX_LENGTH,
     400,
-    `title must be at most ${MAX_TITLE_LENGTH} characters`,
+    `title must be at most ${LANDING_PAGE_TITLE_MAX_LENGTH} characters`,
   )
   return trimmed
 }
@@ -25,9 +38,9 @@ export function validateSubtitle(subtitle: string | null | undefined): string | 
   if (subtitle == null) return null
   const trimmed = subtitle.trim()
   assert(
-    trimmed.length <= MAX_SUBTITLE_LENGTH,
+    trimmed.length <= LANDING_PAGE_SUBTITLE_MAX_LENGTH,
     400,
-    `subtitle must be at most ${MAX_SUBTITLE_LENGTH} characters`,
+    `subtitle must be at most ${LANDING_PAGE_SUBTITLE_MAX_LENGTH} characters`,
   )
   return trimmed || null
 }
@@ -35,7 +48,11 @@ export function validateSubtitle(subtitle: string | null | undefined): string | 
 export function validateLandingPageSlug(slug: string): string {
   const normalized = slug.trim().toLowerCase()
   assert(normalized.length > 0, 400, 'slug is required')
-  assert(normalized.length <= 100, 400, 'slug must be at most 100 characters')
+  assert(
+    normalized.length <= LANDING_PAGE_SLUG_MAX_LENGTH,
+    400,
+    `slug must be at most ${LANDING_PAGE_SLUG_MAX_LENGTH} characters`,
+  )
   return validateSlug(normalized)
 }
 

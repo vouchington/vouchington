@@ -92,13 +92,13 @@ describe('landing page services', () => {
         title: 'Duplicate slug',
         slug: 'primary-links',
       }),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject({ status: 409, code: 'LANDING_PAGE_SLUG_TAKEN' })
 
     await expect(
       updateMyLandingPage(user.id, secondaryPage.id, {
         slug: 'primary-links',
       }),
-    ).rejects.toMatchObject({ status: 409 })
+    ).rejects.toMatchObject({ status: 409, code: 'LANDING_PAGE_SLUG_TAKEN' })
 
     await setMyLandingPageDefault(user.id, secondaryPage.id)
     const pagesAfterDefault = await listLandingPagesForUser(user.id)
