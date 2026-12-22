@@ -1,3 +1,5 @@
+import { createCrawlRetirementRaceFixture } from '@voucha/test-helpers/crawl-partition-retirement-race'
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { describe, expect, it } from 'vitest'
 import { ALL_MONTHLY_PARTITION_TABLES } from '../../config-driven/utils/partition-config.mts'
 import { PARTITION_DROP_POLICIES } from '../../config-driven/utils/partition-drop-policies.mts'
@@ -11,18 +13,24 @@ import {
 describe('monthly partition retirement locks', () => {
   it('accepts the transactional monthly tables', async () => {
     expect(ALL_MONTHLY_PARTITION_TABLES.length).toBeGreaterThan(0)
+    const fixture = await createCrawlRetirementRaceFixture()
     await Promise.all(
       ALL_MONTHLY_PARTITION_TABLES.map(async ({ table }) => {
-        expect(PARTITION_DROP_POLICIES[table]).toBeDefined()
-        const statements: string[] = []
-        const transaction = (async (statement: string) => {
-          statements.push(statement)
-          return { rows: [] }
-        }) as unknown as QueryExecutor
-        await lockMonthlyPartitionParent(transaction, table)
-        expect(statements).toEqual([
-          `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`,
+        await using transaction = await fixture.begin()
+        const statements = await captureScopedTestQueries(() =>
+          lockMonthlyPartitionParent(transaction, table, 750),
+        )
+        expect(statements).toMatchObject([
+          {
+            text: "/* cleanupPartitions:lockBudget */ SELECT set_config('lock_timeout', $1, true)",
+            values: ['750ms'],
+          },
+          {
+            text: `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`,
+            values: [],
+          },
         ])
+        expect(PARTITION_DROP_POLICIES[table]).toBeDefined()
       }),
     )
   })
