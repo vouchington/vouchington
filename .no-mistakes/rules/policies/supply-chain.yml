@@ -1,0 +1,5 @@
+- name: Dependabot updates keep the seven-day cooldown
+  rule: dependabot-cooldown-policy
+  scope: repository
+  options:
+    minimumDays: 7
