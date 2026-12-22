@@ -9,5 +9,4 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_67_ANALYTICS_AND_RESTRICTIONS = [
 ].map(key => ({
   key,
   consumers: ['dotnet', 'swift'],
-  pending: true,
 })) satisfies readonly NativeConsumerManifestEntry[]

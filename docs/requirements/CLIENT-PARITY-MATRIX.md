@@ -72,18 +72,32 @@ to consume the field for list navigation.
 For `GET /api/v1/rss-feed-items` and `GET /api/v1/feeds/rss_feed_items/:feed_type`,
 `media_type=video` alone requires an authorized YouTube, Vimeo or PeerTube player or
 an approved `mp4_url`. The server applies this before pagination. Mixed lists keep
-outbound cards. Web uses the returned cursor. Swift and .NET verification is pending
-(`pending: true`) in [vouchington-clients#930](https://github.com/vouchington/vouchington-clients/issues/930)
-and [vouchington#8979](https://github.com/vouchington/vouchington/issues/8979).
+outbound cards. Web, Swift and .NET use the returned cursor. Swift and .NET send
+`media_type=video`, keep every returned item without filtering it, and offer playback only for an
+authorized player or approved `mp4_url`
+([vouchington-clients#948](https://github.com/vouchington/vouchington-clients/pull/948)).
+Evidence: `swift-clients/ui/Tests/VouchaUITests/VideoFeedPlaybackTests.swift` and
+`dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/NewsFeedsViewModelVideoFeedTests.cs`.
+These tests use canned responses. Neither app was run by hand or against a live API.
 
 ## Direct MP4 playback
 
 The API includes `mp4_url` only for `video/mp4` enclosures from approved hosts.
 Web prefers an authorized embed, then offers click-to-play MP4 video. If playback fails,
-the card falls back to the outbound link. Swift and .NET adoption of `mp4_url` and
-direct video playback is pending (`pending: true`).
-[vouchington-clients#928](https://github.com/vouchington/vouchington-clients/issues/928) tracks native playback.
-[vouchington#8960](https://github.com/vouchington/vouchington/issues/8960) tracks the parity gap.
+the card falls back to the outbound link. Swift and .NET do the same for approved PeerTube
+players and `mp4_url`, and no longer build a video player from an enclosure URL
+([vouchington-clients#948](https://github.com/vouchington/vouchington-clients/pull/948)).
+Evidence: `swift-clients/ui/Sources/VouchaDesignSystem/DirectVideoPlayer.swift`,
+`swift-clients/ui/Tests/VouchaUITests/ProviderEmbedPreviewTests.swift`,
+`swift-clients/ui/Tests/VouchaUITests/DirectVideoSessionTests.swift`,
+`dotnet-clients/src/Voucha.Client.App/Pages/EmbedPlayerPage.cs` and
+`dotnet-clients/tests/Voucha.Client.Core.Tests/Content/UrlEmbedPlaybackTests.cs`.
+Neither app has played a real video. Non-blocking follow-ups are in
+[vouchington-clients#954](https://github.com/vouchington/vouchington-clients/issues/954): on .NET a
+failed video offers Play again after going back, and on Swift Play does nothing after a video ends
+and a podcast that is still loading can start under a video.
+[vouchington#8960](https://github.com/vouchington/vouchington/issues/8960) stays open for the
+[podcast playback position](#podcast-playback-position) fields.
 
 ## Community rule actions
 
@@ -189,9 +203,15 @@ Swift and .NET adoption is dependent client work (`pending: true`).
 Community restriction lists separate active and past history, with active as the default and an
 independent newest-first cursor for each tab. REST and MCP use the same status values and cursor
 shape. Web offers both tabs and continues each page without combining their cursors.
-Swift and .NET adoption is tracked in
-[vouchington-clients#682](https://github.com/vouchington/vouchington-clients/issues/682), a dependent
-follow-up that does not gate the producer change.
+Swift and .NET offer both tabs, keep a cursor for each and offer lifting on the active tab only
+([vouchington-clients#977](https://github.com/vouchington/vouchington-clients/pull/977)).
+Evidence: `swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityRestrictionStatusPicker.swift`,
+`swift-clients/ui/Tests/VouchaUITests/CommunityRestrictionStatusTests.swift`,
+`dotnet-clients/src/Voucha.Client.App/Pages/CommunitySectionPage.Restrictions.cs` and
+`dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRestrictionStatusTests.cs`.
+Neither app was run by hand or against a live API. The web texts for past row statuses are still
+pending (`pending: true`): both apps show their API key text for an expired restriction, Swift uses
+its own text for a lifted one, and .NET shows the raw `lifted` value.
 
 ## Post-list continuation
 
@@ -232,7 +252,7 @@ the shared response contract without adding a native UI parity claim; clients ad
 | Render the "View plans" CTA on gated contribution screens from the additive `can_upgrade` boolean in `GET /api/v1/my/contribution-status` instead of deriving it from tier                                                                          | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Read `retry_after_seconds` (plus `Retry-After`) and `can_upgrade` from 429 `CONTRIBUTION_QUOTA_EXCEEDED` responses across windowed, daily-only, and action/submission quota paths (REST and MCP `retryAfterSeconds` / `canUpgrade`)                 | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Show the retry time from 429 `POSTING_COOLDOWN` (`retry_after_seconds` and `Retry-After`; MCP `retryAfterSeconds`) when a submission or an edit that adds a topic is blocked                                                                        | Full                                             | Pending client adoption (generic error fallback)                              | Pending client adoption (generic error fallback)                              |
-| Poll landing-page analytics while `status` is `pending` (bounded backoff), then render the `ready` result                                                                                                                                           | Full                                             | Pending client adoption (zeros while pending)                                 | Pending client adoption (zeros while pending)                                 |
+| Poll landing-page analytics while `status` is `pending` (bounded backoff), then render the `ready` result                                                                                                                                           | Full                                             | Full, except Swift inline admin rows, which do not poll                       | Full                                                                          |
 | Handle 409 `POST_WRITE_SERIALIZATION_CONFLICT` as a retryable post write; MCP returns `retryable: true`                                                                                                                                             | Pending client adoption (generic error fallback) | Pending client adoption (generic error fallback)                              | Pending client adoption (generic error fallback)                              |
 | Replace an edited review’s ratings in one transaction via `PUT /posts/:idOrSlug/ratings`                                                                                                                                                            | Full                                             | Pending client adoption (existing rating operations)                          | Pending client adoption (existing rating operations)                          |
 
@@ -511,8 +531,15 @@ timestamp, or null while pending). A cache miss answers `pending` with the exist
 values. With `athena_enabled` off (the default), reads return zero metrics everywhere with
 `status: ready` with a null `computed_at`, and the worker job does nothing. Released Swift and .NET clients ignore the new fields and keep rendering the zeros, which is
 today's behavior; adopting clients poll while `status` is `pending` with bounded backoff and stop on
-`ready`. Web polls this way. Swift and .NET polling adoption is pending client work and does not gate
-the producer change.
+`ready`. Web polls this way. Swift and .NET show a computing state instead of the zeros and poll
+their analytics screens with bounded backoff
+([vouchington-clients#976](https://github.com/vouchington/vouchington-clients/pull/976)). The Swift
+admin rows on a public landing page and a user profile show the computing state without polling.
+Evidence: `swift-clients/ui/Tests/VouchaUITests/LandingPagesAnalyticsPendingTests.swift`,
+`dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPagesViewModelPendingAnalyticsTests.cs`
+and
+`dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPageAnalyticsViewModelPendingTests.cs`.
+Neither app was run by hand or against a live API.
 
 ## Moderation identity in presentation
 
@@ -1298,4 +1325,5 @@ mount) and `sequence` (a non-negative integer incremented before queueing each r
 on `PUT /api/v1/podcast-episodes/:id/playback-position`. Within the last saved session,
 older and equal sequences return 204 without changing progress or completion. Saves from
 different players apply in arrival order. Swift (`pending: true`) and .NET (`pending: true`)
-still need to send both fields.
+still need to send both fields. The API requires them, so it rejects the position saves these apps
+send today.
