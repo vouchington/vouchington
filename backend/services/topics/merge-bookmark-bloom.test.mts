@@ -17,14 +17,22 @@ describe('topic merge bookmark bloom maintenance', () => {
   const fixture = registerBookmarkBloomFixture()
 
   it('reads the corresponding bookmark relation at every topic merge page position', async () => {
-    expect(topicMergeBookmarkRelationTables.length).toBeGreaterThan(0)
+    expect(topicMergeBookmarkRelationTables).toHaveLength(6)
     const destination = await createTestTopic({ user: fixture.user })
     await using query = await beginTransaction()
     for (const [position, table] of topicMergeBookmarkRelationTables.entries()) {
       const queries = await captureScopedTestQueries(() =>
         processTopicMergeBookmarkBloomPage(query, destination.id, position, null, 1),
       )
-      expect(queries.map(({ text }) => /\bFROM\s+(\w+)/i.exec(text)?.[1])).toEqual([table])
+      expect(queries.map(({ text, values }) => [text, values])).toEqual([
+        [
+          `/* processTopicMergeBookmarkBloomPage */ SELECT subject_id, object_id FROM ${table}
+      WHERE object_id = $1::uuid
+        AND subject_id > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+      ORDER BY subject_id LIMIT $3::integer`,
+          [destination.id, null, 1],
+        ],
+      ])
     }
   })
 
