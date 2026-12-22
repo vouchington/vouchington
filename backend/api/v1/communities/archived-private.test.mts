@@ -31,11 +31,15 @@ describe('archived private community access', () => {
     expect(restored.body.community.archived_at).toBeNull()
   })
 
-  it.each(['member', 'applicant', 'administrator'] as const)(
+  it.each(['member', 'applicant', 'administrator', 'moderator'] as const)(
     'keeps access for a %s',
     async role => {
       const { communityId, path } = await archivedPrivateCommunity()
-      const user = await createTestUser({ administrator: role === 'administrator' })
+      const user = await createTestUser(
+        role === 'moderator'
+          ? { extraRoles: ['moderator'] }
+          : { administrator: role === 'administrator' },
+      )
       const userId = user.id
       if (role === 'member')
         await insertTestCommunityMember({ communityId, userId, role: 'member' })
@@ -43,18 +47,19 @@ describe('archived private community access', () => {
       const request = createRequest()
       await request.authenticateAs(user)
       const detail = await request.get(path).expect(200)
+      await request.get(`${path}/application-questions`).expect(200)
       expect(detail.body.community.id).toBe(communityId)
       expect(detail.body.has_pending_application).toBe(role === 'applicant')
     },
   )
 
-  it.each(['signed out', 'stranger', 'moderator', 'banned member'] as const)(
+  it.each(['signed out', 'stranger', 'banned member'] as const)(
     'conceals detail and questions from a %s',
     async role => {
       const { communityId, owner, path } = await archivedPrivateCommunity()
       const request = createRequest()
       if (role !== 'signed out') {
-        const user = await createTestUser(role === 'moderator' ? { extraRoles: ['moderator'] } : {})
+        const user = await createTestUser()
         if (role === 'banned member') {
           await insertTestCommunityMember({ communityId, userId: user.id, role: 'member' })
           await insertTestCommunityBan({ communityId, userId: user.id, bannedById: owner.id })
