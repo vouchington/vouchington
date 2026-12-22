@@ -10,7 +10,6 @@ export const STATIC_IDENTITY_EXCEPTIONS = new Map<string, string>([
     'queue_domain_controls',
     'One optional pause row per code-registered background-queue domain, keyed by its stable identifier.',
   ],
-  ['user_permission_types', 'Small static RBAC permission lookup.'],
   ['user_role_types', 'Small static RBAC role lookup.'],
 ])
 
