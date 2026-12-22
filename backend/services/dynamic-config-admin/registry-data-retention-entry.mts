@@ -10,6 +10,10 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
   config: dataRetentionConfig,
   access: { update_roles: ['developer'] },
   fields: {
+    athena_cleanup_enabled: {
+      description:
+        'Permanently delete expired Iceberg rows during daily Firehose analytics cleanup.',
+    },
     community_moderator_scan_page_size: {
       description:
         'Moderator memberships read before checking account eligibility in one purge page.',

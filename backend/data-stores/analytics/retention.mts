@@ -9,13 +9,14 @@ import { ANALYTICS_TABLES, type AnalyticsTableName } from './tables.mts'
 const DAY_MS = 24 * 60 * 60 * 1000
 const DATE_FILE_RE = /^(\d{4}-\d{2}-\d{2})\.jsonl$/
 
-const WHOLE_FILE_RETENTION_DAYS = {
+export const WHOLE_FILE_RETENTION_DAYS = {
   crawler_requests: 90,
   valkey_cache_calls: 90,
   queue_jobs: 90,
   queue_workers: 90,
   rss_feed_processing: 90,
   ai_calls: 90,
+  web_page_view: { landing: 365, other: 30 },
   web_click: 365,
   auth_sessions: 365,
   contribution_admission: 90,
@@ -24,7 +25,7 @@ const WHOLE_FILE_RETENTION_DAYS = {
   pg_query_timing: 90,
   pg_pool_stats: 90,
   pg_vote_drift: 90,
-} satisfies Record<Exclude<AnalyticsTableName, 'web_page_view'>, number>
+} satisfies Record<AnalyticsTableName, number | { landing: number; other: number }>
 
 export interface AnalyticsRetentionResult {
   deletedFiles: number
@@ -73,8 +74,9 @@ async function cleanupWholeFiles(tableDir: string, now: Date, retentionDays: num
 }
 
 async function cleanupWebPageView(tableDir: string, now: Date) {
-  const cutoff30 = getCutoffDate(now, 30)
-  const cutoff365 = getCutoffDate(now, 365)
+  const { landing, other } = WHOLE_FILE_RETENTION_DAYS.web_page_view
+  const otherCutoff = getCutoffDate(now, other)
+  const landingCutoff = getCutoffDate(now, landing)
   const entries = await fs.promises.readdir(tableDir, { withFileTypes: true })
 
   let result = emptyResult()
@@ -85,10 +87,10 @@ async function cleanupWebPageView(tableDir: string, now: Date) {
 
     const filePath = path.join(tableDir, entry.name)
     const fileResult =
-      fileDate < cutoff365
+      fileDate < landingCutoff
         ? (await fs.promises.unlink(filePath),
           { deletedFiles: 1, compactedFiles: 0, removedRows: 0 })
-        : fileDate < cutoff30
+        : fileDate < otherCutoff
           ? await compactWebPageViewFile(filePath)
           : emptyResult()
     result = mergeResults([result, fileResult])
@@ -156,7 +158,7 @@ function mergeResults(results: AnalyticsRetentionResult[]): AnalyticsRetentionRe
   )
 }
 
-function getCutoffDate(now: Date, retentionDays: number): string {
+export function getCutoffDate(now: Date, retentionDays: number): string {
   return new Date(now.getTime() - retentionDays * DAY_MS).toISOString().slice(0, 10)
 }
 

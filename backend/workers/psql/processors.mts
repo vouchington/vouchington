@@ -31,6 +31,7 @@ import { dataRetentionConfig, getDataRetentionLimits } from '@services/data-rete
 import { reconcilePostVoteDrift } from '@services/elections-votes/shared'
 import { releaseModerationTransparencyDays } from '@services/moderation-analytics/release-moderation-transparency-days'
 import { cleanupExperienceSeries } from '@services/data-retention/cleanup-experience-series'
+import { cleanupAnalyticsAthena } from '@services/data-retention/cleanup-analytics-athena'
 import { AI_RETENTION_FAMILIES, type PsqlJobs, type PsqlJobPayloads } from '@queues/psql/types'
 import {
   processCopyrightRetentionContinuation,
@@ -181,6 +182,8 @@ async function processRetention(
         getDataRetentionLimits(),
       )
     await enqueueVoteRetentionContinuationIfNeeded(result, jobId)
+    if (cadence === 'daily' && (!selected || selected.includes('analyticsAthena')))
+      await cleanupAnalyticsAthena()
   }
   return result
 }

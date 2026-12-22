@@ -59,6 +59,18 @@ describe('analytics retention', () => {
     await expectFileMissing('auth_sessions', '2025-01-01')
   })
 
+  it('keeps each page kind through its UTC cutoff, treating missing kinds as ordinary views', async () => {
+    const rows = [{ page_kind: 'landing_page' }, { page_kind: 'topic' }, {}]
+    await writeJsonl('web_page_view', '2025-04-02', rows)
+    await writeJsonl('web_page_view', '2026-03-03', rows)
+    await cleanupLocalAnalyticsRetention({
+      localDir: testDir,
+      now: new Date('2026-04-02T23:59:59Z'),
+    })
+    expect(await readJsonl('web_page_view', '2025-04-02')).toEqual([rows[0]])
+    expect(await readJsonl('web_page_view', '2026-03-03')).toEqual(rows)
+  })
+
   it('compacts old web page view files to landing-page rows only', async () => {
     await writeJsonl('web_page_view', '2026-01-01', [
       { event_id: 'landing', page_kind: 'landing_page' },

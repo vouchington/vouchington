@@ -30,6 +30,8 @@ export type AthenaQueryOptions = {
   maxPollMs?: number
   /** Rows the caller accepts; a larger result throws instead of growing without bound. */
   maxRows?: number
+  /** Mutations complete without a result set. */
+  skipResults?: boolean
 }
 
 export type AthenaQueryOutcome<T> =
@@ -167,6 +169,8 @@ export async function queryAthena<T = Record<string, unknown>>(
     }
     throw err
   }
+
+  if (options.skipResults) return { status: 'ok', rows: [] }
 
   const maxRows = options.maxRows ?? DEFAULT_MAX_ROWS
   const rows: T[] = []

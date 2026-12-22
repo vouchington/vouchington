@@ -6170,6 +6170,9 @@ importers:
       '@modules/activitypub-uris':
         specifier: workspace:^
         version: link:../../modules/activitypub-uris
+      '@modules/aws':
+        specifier: workspace:^
+        version: link:../../modules/aws
       '@services/ap-post-likes':
         specifier: workspace:^
         version: link:../ap-post-likes

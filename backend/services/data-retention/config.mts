@@ -88,8 +88,8 @@ const DATA_RETENTION_FIELD_TYPES = Object.fromEntries(
 
 export const dataRetentionConfig = new DynamicConfig({
   key: DATA_RETENTION_CONFIG_KEY,
-  fieldTypes: DATA_RETENTION_FIELD_TYPES,
-  defaultFields: DEFAULT_DATA_RETENTION_CONFIG,
+  fieldTypes: { ...DATA_RETENTION_FIELD_TYPES, athena_cleanup_enabled: 'boolean' },
+  defaultFields: { ...DEFAULT_DATA_RETENTION_CONFIG, athena_cleanup_enabled: false },
 })
 
 export function getDataRetentionLimits(): DataRetentionLimits {

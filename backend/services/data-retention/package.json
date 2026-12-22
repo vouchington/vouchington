@@ -49,6 +49,7 @@
   },
   "devDependencies": {
     "@modules/activitypub-uris": "workspace:^",
+    "@modules/aws": "workspace:^",
     "@services/ap-post-likes": "workspace:^",
     "@services/growth-metrics": "workspace:^",
     "@services/notifications": "workspace:^",
