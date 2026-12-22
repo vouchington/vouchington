@@ -119,7 +119,7 @@ async function insertImages({
       FROM UNNEST(
         ${updates.images.map(img => img.image_id)}::uuid[],
         ${updates.images.map(img => img.order_index)}::int[],
-        ${updates.images.map(img => img.caption ?? '')}::text[]
+        ${updates.images.map(img => img.caption?.trim() ?? '')}::text[]
       ) AS t(image_id, order_index, caption)
     `,
     options,

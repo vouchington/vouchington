@@ -7,11 +7,6 @@ import type { UpdateCommunityInput } from './update-types.mts'
 export function validateCommunityUpdateInput(input: UpdateCommunityInput): void {
   if (input.name !== undefined) {
     assert(
-      input.name.trim() === input.name,
-      422,
-      'Name must not have leading or trailing whitespace',
-    )
-    assert(
       input.name.length >= 1 && input.name.length <= 100,
       422,
       'Name must be between 1 and 100 characters',

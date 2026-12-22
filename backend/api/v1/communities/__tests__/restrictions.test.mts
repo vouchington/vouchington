@@ -93,7 +93,7 @@ describe('Community Restriction Routes', () => {
         .send({
           restriction_types: ['require_post_approval', 'no_links'],
           expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-          reason: 'incoming brigade',
+          reason: 'incoming brigade ',
         })
         .expect(201)
       expect(Object.values(response.body.community_restrictions)).toHaveLength(2)

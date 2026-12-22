@@ -54,7 +54,7 @@ describe('community', () => {
         const response = await request
           .patch(`/api/v1/communities/${community.slug}`)
           .set('Content-Type', 'application/json')
-          .send({ name: updatedName })
+          .send({ name: ` ${updatedName} ` })
           .expect(200)
 
         expect(response.body.community.name).toBe(updatedName)

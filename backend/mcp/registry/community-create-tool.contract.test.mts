@@ -210,7 +210,6 @@ describe('create_community — real store', () => {
 
   it.each([
     ['a name of fewer than three words', { name: 'Two words' }, 'at least 3 words'],
-    ['a name with surrounding whitespace', { name: ' Three Whole Words ' }, 'leading or trailing'],
     ['a name over 100 characters', { name: `${'word '.repeat(25)}end` }, '100 characters'],
     ['an invalid slug', { slug: 'Not A Slug' }, 'Slug must only contain'],
   ])('refuses %s before claiming a key', async (_label, extra, message) => {

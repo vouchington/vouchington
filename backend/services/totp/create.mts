@@ -7,10 +7,11 @@ import type { PublicTotpAuthenticator, TotpSetupData } from './types.mts'
 
 export async function createTotpAuthenticator(
   userId: string,
-  name: string,
+  rawName: string,
   options: { query?: TransactionQuery } = {},
 ): Promise<TotpSetupData> {
-  assert(name.length >= 1 && name.length <= 100 && name.trim() === name, 422, 'Invalid name')
+  const name = rawName.trim()
+  assert(name.length >= 1 && name.length <= 100, 422, 'Invalid name')
 
   const secret = new OTPAuth.Secret({ size: 20 })
   const totp = new OTPAuth.TOTP({

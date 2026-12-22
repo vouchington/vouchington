@@ -23,10 +23,11 @@ export type { UpdateCommunityInput } from './update-types.mts'
 export async function updateCommunity(
   currentUser: PrivateUser,
   communityId: string,
-  input: UpdateCommunityInput,
+  rawInput: UpdateCommunityInput,
   membership?: CommunityMember | null,
   options?: QueryOptions & { community?: CommunityWithOwner },
 ): Promise<CommunityWithOwner> {
+  const input = { ...rawInput, name: rawInput.name?.trim() }
   const invalidatesMemberMetrics =
     input.visibility !== undefined || input.member_roster_visibility !== undefined
   const community = options?.community ?? (await getCommunity(communityId, options))

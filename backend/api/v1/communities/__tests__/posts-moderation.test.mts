@@ -35,7 +35,7 @@ describe('community post moderation routes', () => {
     await request.authenticateAs(moderator)
     await request
       .patch(`/api/v1/communities/${community.slug}/posts/${rejected.id}`)
-      .send({ status: 'rejected', reason: 'Not relevant' })
+      .send({ status: 'rejected', reason: 'Not relevant ' })
       .expect(204)
     await request
       .patch(`/api/v1/communities/${community.slug}/posts/${unpublished.id}`)

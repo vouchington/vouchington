@@ -5,8 +5,7 @@ import type { CreateCommunityInput } from './create-types.mts'
 
 export function validateCreateCommunityInput(input: CreateCommunityInput): void {
   assert(input.name, 422, 'Name is required')
-  assert(input.name.trim() === input.name, 422, 'Name must not have leading or trailing whitespace')
-  const name = input.name
+  const name = input.name.trim()
   assert(name.length >= 1 && name.length <= 100, 422, 'Name must be between 1 and 100 characters')
   assert(countWords(name) >= 3, 422, 'Community name must have at least 3 words')
   if (input.slug) validateCommunitySlug(input.slug)

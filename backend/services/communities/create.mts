@@ -17,10 +17,11 @@ export type { CreateCommunityInput } from './create-types.mts'
 export async function createCommunity(
   currentUserId: string,
   provenance: ContentProvenance,
-  input: CreateCommunityInput,
+  rawInput: CreateCommunityInput,
   queryOptions?: QueryOptions,
 ): Promise<CommunityWithOwner> {
-  validateCreateCommunityInput(input)
+  validateCreateCommunityInput(rawInput)
+  const input = { ...rawInput, name: rawInput.name.trim() }
 
   const id = uuidv7()
   const slug = input.slug

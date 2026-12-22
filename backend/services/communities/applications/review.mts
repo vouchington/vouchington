@@ -98,7 +98,7 @@ export async function approveApplication(
 export async function rejectApplication(
   currentUser: PrivateUser,
   applicationId: string,
-  reason?: string,
+  rawReason?: string,
 ): Promise<{ decisionEmailEnqueue: DecisionEmailEnqueue | null }> {
   const application = await getApplication(applicationId)
   assert(application, 404, 'Application not found')
@@ -114,8 +114,8 @@ export async function rejectApplication(
   assert(!community.archived_at, 409, 'Archived communities cannot be updated')
   assert(currentUserCanModerateCommunity(currentUser, community, membership), 403, 'Forbidden')
 
+  const reason = rawReason?.trim() || undefined
   if (reason) {
-    assert(reason.trim() === reason, 422, 'Reason must not have leading or trailing whitespace')
     assert(reason.length <= 1000, 422, 'Reason must be at most 1000 characters')
   }
 
