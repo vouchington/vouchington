@@ -292,6 +292,7 @@ i18n-route-bounds:
   - 'vitest.config.mts'
   - 'tsconfig*.json'
 tooling:
+  - '**/.oxlintrc*.json'
   - '.github/ci-*.yml'
   - '.github/test-helpers/**'
   - '.github/ci-path-filters.yml'

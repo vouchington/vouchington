@@ -39,6 +39,16 @@ const pr9389Files = [
 
 describe('detect-changes path filters', () => {
   it.each([
+    '.oxlintrc.json',
+    '.oxlintrc.react.json',
+    'web/.oxlintrc.json',
+    'email-templates/.oxlintrc.json',
+    'playwright/.oxlintrc.json',
+  ])('runs tooling for an Oxlint-only change to %s', path => {
+    expect(filterMatches(primaryPathFilters.tooling, path)).toBe(true)
+  })
+
+  it.each([
     ['playwright-credentialed', 'web/components/topics/settings/image-section.tsx'],
     ['playwright-credentialed', '.github/workflows/tests-playwright-credentialed.yml'],
     [
