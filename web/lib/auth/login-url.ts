@@ -19,6 +19,8 @@ export function sanitizeLoginNext(value: string | undefined): string {
 
   const sameOriginUrl = new URL(value, 'https://voucha.invalid')
   if (sameOriginUrl.origin !== 'https://voucha.invalid') return '/'
+  // Dot segments are gone now, so check again: `/..//host` has become `//host`.
+  if (decodeURIComponent(sameOriginUrl.pathname).startsWith('//')) return '/'
 
   return `${sameOriginUrl.pathname}${sameOriginUrl.search}${sameOriginUrl.hash}`
 }
