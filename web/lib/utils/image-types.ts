@@ -1,3 +1,5 @@
+import type { Translator } from '@ts-shared/ui-messages'
+
 const SUPPORTED_IMAGE_TYPES = [
   'image/jpeg',
   'image/jpg', // non-standard but mirrors backend's 'jpg' extension support
@@ -12,12 +14,12 @@ const SUPPORTED_IMAGE_TYPES = [
 
 export const SUPPORTED_IMAGE_ACCEPT = SUPPORTED_IMAGE_TYPES.join(',')
 
-export function validateImageFile(file: File): string | null {
+export function validateImageFile(file: File, t: Translator): string | null {
   if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
-    return 'Unsupported image format. Please use JPEG, PNG, WebP, GIF, TIFF, AVIF, HEIF, or HEIC.'
+    return t('shared.imageUpload.unsupported')
   }
   if (file.size > 50 * 1024 * 1024) {
-    return 'Image is too large. Maximum size is 50MB.'
+    return t('shared.imageUpload.tooLarge')
   }
   return null
 }

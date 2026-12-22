@@ -42,17 +42,17 @@ export function CommunityAutomodReviewAction({
     <article className='grid gap-3 border-b p-4 last:border-b-0 md:grid-cols-[1fr_auto]'>
       <div className='min-w-0 space-y-2'>
         <div className='flex flex-wrap items-center gap-2'>
-          <Badge variant='secondary'>{formatAutomodSource(action)}</Badge>
+          <Badge variant='secondary'>{formatAutomodSource(action, t)}</Badge>
           {action.automod_action ? (
             <Badge variant='outline'>{communityAutomodActionLabel(action.automod_action, t)}</Badge>
           ) : null}
           <Badge variant='outline'>
             {action.current_state === 'held'
               ? t('extracted.communities.communityAutomodReviewAction.waitingForApproval_9e3b7c25')
-              : formatAutomodCurrentState(action.current_state)}
+              : formatAutomodCurrentState(action.current_state, t)}
           </Badge>
           {action.confidence_score == null ? null : (
-            <Badge variant='outline'>{formatAutomodConfidence(action.confidence_score)}</Badge>
+            <Badge variant='outline'>{formatAutomodConfidence(action.confidence_score, t)}</Badge>
           )}
         </div>
         <div className='space-y-1'>
@@ -106,7 +106,7 @@ export function CommunityAutomodReviewAction({
               onClick={() => onReasonSelect(reasonOption.value)}
             >
               <Tag className='size-3.5' />
-              {reasonOption.label}
+              {t(reasonOption.label)}
             </Button>
           ))}
         </div>

@@ -43,9 +43,9 @@ function renderInSpanish(section = makeSection()) {
 }
 
 async function removeOnlyMember() {
-  fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
   })
 }
 
@@ -70,7 +70,7 @@ describe('household messages in Spanish', () => {
       </UiLocaleProvider>,
     )
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Create household' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Crear hogar' }))
     })
     expect(toastMock.success).toHaveBeenCalledExactlyOnceWith('Hogar creado')
   })
@@ -97,7 +97,7 @@ describe('household messages in Spanish', () => {
     mockLoad.mockRejectedValue(new ApiError('Internal Server Error', 500))
     renderInSpanish(makeSection({ memberships: [], membershipLoadError: true }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     })
 
     expect(toastMock.error.mock.calls[0]![0]).toBe('No se pudieron cargar los miembros del hogar')

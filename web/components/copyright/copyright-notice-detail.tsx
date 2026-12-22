@@ -81,7 +81,7 @@ export function CopyrightNoticeDetailView({
               key={event.id}
               className='text-sm'
             >
-              {copyrightTimelineEventLabel(event.event_type)}.{' '}
+              {copyrightTimelineEventLabel(event.event_type, t)}.{' '}
               {formatUtcDateTime(event.created_at, uiLocale)}
             </li>
           ))}

@@ -46,10 +46,10 @@ export function PostArchiveButton({ postIdOrSlug, archivedAt }: PostArchiveButto
     }
   }
 
-  const label = isArchived ? 'Unarchive' : 'Archive'
+  const label = isArchived ? t('shared.postArchive.unarchive') : t('shared.postArchive.archive')
   const tooltip = isArchived
-    ? 'Restore this post to public listings'
-    : 'Hide this post from public listings'
+    ? t('shared.postArchive.unarchiveHint')
+    : t('shared.postArchive.archiveHint')
 
   return (
     <TooltipProvider delayDuration={0}>

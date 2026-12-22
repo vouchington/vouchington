@@ -1,9 +1,11 @@
 'use client'
 
 import { useRef } from 'react'
+import type { Translator } from '@ts-shared/ui-messages'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SUPPORTED_IMAGE_ACCEPT } from '@/lib/utils/image-types'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useImageUploadButton } from './use-image-upload-button'
 
 interface ImageUploadButtonProps {
@@ -22,11 +24,12 @@ export function ImageUploadButton({
   onUploadStart,
   onUploadEnd,
   disabled,
-  label = 'Upload image',
+  label,
   'data-pw': dataPw = 'image-upload-button',
   multiple = false,
   maxFiles,
 }: ImageUploadButtonProps) {
+  const t = useTranslations()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { handleFileSelect, processingCount, uploading, uploadingCount } = useImageUploadButton({
     maxFiles,
@@ -35,7 +38,7 @@ export function ImageUploadButton({
     onUploadEnd,
     onUploadStart,
   })
-  const uploadingLabel = getUploadingLabel(processingCount > 0, uploadingCount)
+  const uploadingLabel = getUploadingLabel(t, processingCount > 0, uploadingCount)
 
   return (
     <>
@@ -48,7 +51,7 @@ export function ImageUploadButton({
         disabled={disabled || uploading}
         {...(dataPw && { 'data-pw': `${dataPw}-trigger` })}
       >
-        {uploading ? uploadingLabel : label}
+        {uploading ? uploadingLabel : (label ?? t('shared.imageUpload.upload'))}
       </Button>
       <Input
         ref={fileInputRef}
@@ -63,10 +66,14 @@ export function ImageUploadButton({
   )
 }
 
-function getUploadingLabel(inProcessingPhase: boolean, uploadingCount: number) {
+function getUploadingLabel(t: Translator, inProcessingPhase: boolean, count: number) {
   if (inProcessingPhase) {
-    return uploadingCount > 1 ? `Processing ${uploadingCount} images...` : 'Processing...'
+    return count > 1
+      ? t('shared.imageUpload.processingMany', { count })
+      : t('shared.imageUpload.processing')
   }
 
-  return uploadingCount > 1 ? `Uploading ${uploadingCount} images...` : 'Uploading...'
+  return count > 1
+    ? t('shared.imageUpload.uploadingMany', { count })
+    : t('shared.imageUpload.uploading')
 }

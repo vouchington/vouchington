@@ -8,9 +8,6 @@ const { mockCreate, mockGetHouseholds, mockGetMemberships, mockRemove } = vi.hoi
   mockRemove: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => key,
-}))
 vi.mock(import('@/lib/api/client'), () => ({
   createHousehold: mockCreate,
   getHouseholdsClient: mockGetHouseholds,

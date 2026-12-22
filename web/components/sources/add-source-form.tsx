@@ -76,7 +76,7 @@ export function AddSourceForm({
       className='space-y-4'
     >
       <div className='space-y-2'>
-        <Label htmlFor='add-source-url'>{content.inputLabel}</Label>
+        <Label htmlFor='add-source-url'>{t(content.inputLabel)}</Label>
         <Input
           id='add-source-url'
           type='url'
@@ -97,7 +97,7 @@ export function AddSourceForm({
         disabled={loading || !url.trim()}
         data-pw='add-source-form-submit'
       >
-        {content.buttonLabel}
+        {t(content.buttonLabel)}
       </Button>
     </form>
   )

@@ -120,7 +120,7 @@ export function IdentityForm({
     } catch (err) {
       onError(err, {
         fallback: t('extracted.my.identityForm.failedToUpdateProfileImage_6fb576f7'),
-        displayMessageByCode: { [IMAGE_PLACEMENT_LIMIT_REACHED]: IMAGE_PLACEMENT_LIMIT_MESSAGE },
+        displayMessageByCode: { [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE) },
         tags: { form: 'my-identity' },
       })
     }

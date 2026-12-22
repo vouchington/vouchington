@@ -1,6 +1,8 @@
 import type { ComponentProps } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { Button } from '@/components/ui/button'
+import type { Translator } from '@ts-shared/ui-messages'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import type { HouseholdMembership, HouseholdSection } from '@/types/my'
 
 interface Props {
@@ -16,9 +18,9 @@ interface Props {
   sharedIndex: number
 }
 
-function memberName(membership: HouseholdMembership) {
+function memberName(membership: HouseholdMembership, t: Translator) {
   const username = membership.individual.username?.trim()
-  return username ? `@${username}` : 'Household member'
+  return username ? `@${username}` : t('shared.experienceTemplate.form.householdMember')
 }
 
 export function HouseholdSectionView({
@@ -33,11 +35,12 @@ export function HouseholdSectionView({
   sharedCount,
   sharedIndex,
 }: Props) {
+  const t = useTranslations()
   const title = section.isOwner
-    ? 'Your household'
+    ? t('shared.household.yours')
     : sharedCount > 1
-      ? `Shared household ${sharedIndex}`
-      : 'Shared household'
+      ? t('shared.household.sharedNumbered', { index: sharedIndex })
+      : t('shared.household.shared')
 
   return (
     <section
@@ -56,21 +59,23 @@ export function HouseholdSectionView({
             className='text-sm text-muted-foreground'
             data-pw='household-read-only-copy'
           >
-            You can view this household. Only its owner can manage members.
+            {t('shared.household.readOnly')}
           </p>
         )}
       </div>
 
       {section.membershipLoadError && (
         <div className='space-y-2'>
-          <p className='text-sm text-destructive'>Household members could not be loaded.</p>
+          <p className='text-sm text-destructive'>{t('shared.household.loadFailed')}</p>
           <Button
             size='sm'
             variant='outline'
             onClick={onRetry}
             data-pw='household-members-retry'
           >
-            {retrying ? 'Retrying...' : 'Retry'}
+            {retrying
+              ? t('shared.retrying')
+              : t('extracted.flags.integrityPenalties.retry_942087cc')}
           </Button>
         </div>
       )}
@@ -83,7 +88,7 @@ export function HouseholdSectionView({
               className='text-sm text-muted-foreground'
               data-pw='household-members-empty'
             >
-              No members yet.
+              {t('extracted.my.householdManager.noMembersYet_12dc83c5')}
             </p>
           }
         >
@@ -101,7 +106,7 @@ export function HouseholdSectionView({
                       className='text-sm font-medium'
                       data-pw='household-member-name'
                     >
-                      {memberName(membership)}
+                      {memberName(membership, t)}
                     </p>
                     {membership.relationship?.trim() && (
                       <span className='rounded bg-secondary px-1.5 py-0.5 text-xs'>
@@ -115,14 +120,16 @@ export function HouseholdSectionView({
                         className='flex flex-wrap gap-2'
                         data-pw='household-remove-confirmation'
                       >
-                        <span className='self-center text-sm text-destructive'>Remove member?</span>
+                        <span className='self-center text-sm text-destructive'>
+                          {t('extracted.my.householdManager.removeMember_fd8bd097')}
+                        </span>
                         <Button
                           size='sm'
                           variant='destructive'
                           onClick={() => onConfirmRemove(section, membership)}
                           data-pw='household-remove-confirm'
                         >
-                          Confirm
+                          {t('extracted.cardsManager.cardRow.confirm_eebdd24a')}
                         </Button>
                         <Button
                           size='sm'
@@ -130,7 +137,7 @@ export function HouseholdSectionView({
                           onClick={onCancelRemove}
                           data-pw='household-remove-cancel'
                         >
-                          Cancel
+                          {t('extracted.cardsManager.cardRow.cancel_19766ed6')}
                         </Button>
                       </div>
                     ) : (
@@ -140,7 +147,7 @@ export function HouseholdSectionView({
                         onClick={() => onRequestRemove(requestKey)}
                         data-pw='household-remove'
                       >
-                        Remove
+                        {t('extracted.cardsManager.cardRow.remove_c3812fc4')}
                       </Button>
                     ))}
                 </li>

@@ -1,33 +1,35 @@
+import type { MessageKey } from '@ts-shared/ui-messages'
+
 export type AddSourceKind = 'news' | 'podcast' | 'video'
 
 interface AddSourceKindContent {
-  buttonLabel: string
-  dialogTitle: string
-  inputLabel: string
+  buttonLabel: MessageKey
+  dialogTitle: MessageKey
+  inputLabel: MessageKey
   inputPlaceholder: string
-  dialogDescription: string
+  dialogDescription: MessageKey
 }
 
 export const ADD_SOURCE_CONTENT: Record<AddSourceKind, AddSourceKindContent> = {
   news: {
-    buttonLabel: 'Add News Source',
-    dialogTitle: 'Add a news source',
-    inputLabel: 'Feed URL',
+    buttonLabel: 'shared.addSource.newsButton',
+    dialogTitle: 'shared.addSource.newsTitle',
+    inputLabel: 'shared.addSource.newsUrl',
     inputPlaceholder: 'https://example.com/feed.xml',
-    dialogDescription: 'Enter a URL to add it as a source.',
+    dialogDescription: 'shared.addSource.hint',
   },
   podcast: {
-    buttonLabel: 'Add Podcast',
-    dialogTitle: 'Add a podcast',
-    inputLabel: 'Podcast RSS URL',
+    buttonLabel: 'shared.addSource.podcastButton',
+    dialogTitle: 'shared.addSource.podcastTitle',
+    inputLabel: 'shared.addSource.podcastUrl',
     inputPlaceholder: 'https://example.com/podcast.xml',
-    dialogDescription: 'Enter a URL to add it as a source.',
+    dialogDescription: 'shared.addSource.hint',
   },
   video: {
-    buttonLabel: 'Add Channel',
-    dialogTitle: 'Add a channel',
-    inputLabel: 'Channel URL',
+    buttonLabel: 'shared.addSource.channelButton',
+    dialogTitle: 'shared.addSource.channelTitle',
+    inputLabel: 'shared.addSource.channelUrl',
     inputPlaceholder: 'https://youtube.com/@channel',
-    dialogDescription: 'Enter a URL to add it as a source.',
+    dialogDescription: 'shared.addSource.hint',
   },
 }

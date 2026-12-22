@@ -196,10 +196,6 @@ web/components/communities/community-agent-prompt-test-results.tsx 'Flags'
 web/components/communities/community-agent-prompt-test-results.tsx 'Historical FP'
 web/components/communities/community-agent-prompt-test-results.tsx 'Sample'
 web/components/communities/community-agent-prompt-test-results.tsx Flag
-web/components/communities/community-automod-review-helpers.ts 'Correct'
-web/components/communities/community-automod-review-helpers.ts 'Missing context'
-web/components/communities/community-automod-review-helpers.ts 'Too strict'
-web/components/communities/community-automod-review-helpers.ts 'Wrong policy'
 web/components/communities/community-bans-panel.tsx 'Permanent'
 web/components/communities/community-bans-panel.tsx `Expires: ${ban.expires_at.split('T')[0]}`
 web/components/communities/community-nav-tabs.ts 'apply'
@@ -230,15 +226,6 @@ web/components/communities/community-onboarding-checklist.tsx 'Review queue orie
 web/components/communities/community-onboarding-checklist.tsx 'Set the tone. Let members know what makes your community worth joining.'
 web/components/communities/community-onboarding-checklist.tsx 'Set up community rules'
 web/components/communities/community-onboarding-checklist.tsx 'Take a quick look at the moderation queue so nothing catches you off guard.'
-web/components/communities/community-raid-mode-state.ts '1 hour'
-web/components/communities/community-raid-mode-state.ts '24 hours'
-web/components/communities/community-raid-mode-state.ts '6 hours'
-web/components/communities/community-raid-mode-state.ts '72 hours'
-web/components/communities/community-raid-mode-state.ts 'Approved members only'
-web/components/communities/community-raid-mode-state.ts 'Block links'
-web/components/communities/community-raid-mode-state.ts 'Block new member posts'
-web/components/communities/community-raid-mode-state.ts 'Manual lift'
-web/components/communities/community-raid-mode-state.ts 'Require post approval'
 web/components/communities/community-settings-form.tsx 'Save Settings'
 web/components/communities/community-settings-form.tsx 'Saving...'
 web/components/communities/invite-redemption.tsx 'Accept Invite'
@@ -405,18 +392,6 @@ web/components/my/bluesky-connection.tsx Bluesky handle
 web/components/my/email-manager/email-list.tsx No email addresses yet
 web/components/my/email-verification-recovery-dialog.tsx Add and verify an email address, then try your action again.
 web/components/my/email-verification-recovery-dialog.tsx Verify your email
-web/components/my/household-manager.tsx 'Create household'
-web/components/my/household-manager.tsx 'Creating...'
-web/components/my/household-manager.tsx You do not have a household yet.
-web/components/my/household-section.tsx 'Retry'
-web/components/my/household-section.tsx 'Retrying...'
-web/components/my/household-section.tsx Cancel
-web/components/my/household-section.tsx Confirm
-web/components/my/household-section.tsx Household members could not be loaded.
-web/components/my/household-section.tsx No members yet.
-web/components/my/household-section.tsx Remove
-web/components/my/household-section.tsx Remove member?
-web/components/my/household-section.tsx You can view this household. Only its owner can manage members.
 web/components/my/identity-profile-image-section.tsx 'Change image'
 web/components/my/identity-profile-image-section.tsx 'Upload image'
 web/components/my/landing-page-analytics-dashboard.tsx 'Click-Through Rate'

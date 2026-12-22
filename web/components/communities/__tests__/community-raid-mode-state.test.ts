@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import type { CommunityRestriction, CommunityRestrictionsResponseBody } from '@/types/api-responses'
 import {
   formatRestrictionExpiry,
@@ -8,6 +10,8 @@ import {
   initialRaidModeState,
   raidModeReducer,
 } from '../community-raid-mode-state'
+
+const t = createTranslator('en', await loadJsonMessages('en'))
 
 const proofNow = new Date(process.env.VOUCH_PROOF_NOW ?? '2026-10-31T23:59:59.900Z')
 const ONE_HOUR_MS = 60 * 60 * 1000
@@ -49,12 +53,14 @@ describe('community raid mode state', () => {
   })
 
   it('formats restriction labels and expiries', () => {
-    expect(formatRestrictionType('require_post_approval')).toBe('Require post approval')
-    expect(formatRestrictionType('no_new_member_posts')).toBe('Block new member posts')
-    expect(formatRestrictionType('no_links')).toBe('Block links')
-    expect(formatRestrictionType('approved_members_only')).toBe('Approved members only')
-    expect(formatRestrictionExpiry(null)).toBe('Manual lift')
-    expect(formatRestrictionExpiry('2026-01-02T03:04:05.000Z')).toBe('Expires 2026-01-02 03:04 UTC')
+    expect(formatRestrictionType('require_post_approval', t)).toBe('Require post approval')
+    expect(formatRestrictionType('no_new_member_posts', t)).toBe('Block new member posts')
+    expect(formatRestrictionType('no_links', t)).toBe('Block links')
+    expect(formatRestrictionType('approved_members_only', t)).toBe('Approved members only')
+    expect(formatRestrictionExpiry(null, t)).toBe('Manual lift')
+    expect(formatRestrictionExpiry('2026-01-02T03:04:05.000Z', t)).toBe(
+      'Expires 2026-01-02 03:04 UTC',
+    )
   })
 
   it('computes expiry and filters inactive restrictions', () => {

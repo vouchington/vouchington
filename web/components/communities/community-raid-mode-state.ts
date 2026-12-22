@@ -1,3 +1,4 @@
+import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 import type {
   CommunityRestriction,
   CommunityRestrictionsResponseBody,
@@ -22,26 +23,29 @@ type RaidModeAction =
   | { type: 'lifting'; liftingId: string }
   | { type: 'resetBusy' }
 
-export const RESTRICTION_OPTIONS: Array<{
-  type: CommunityRestrictionType
-  label: string
-}> = [
-  { type: 'require_post_approval', label: 'Require post approval' },
-  { type: 'no_new_member_posts', label: 'Block new member posts' },
-  { type: 'no_links', label: 'Block links' },
-  { type: 'approved_members_only', label: 'Approved members only' },
-]
+export const RESTRICTION_LABELS: Record<CommunityRestrictionType, MessageKey> = {
+  require_post_approval: 'shared.raidMode.requireApproval',
+  no_new_member_posts: 'shared.raidMode.noNewMembers',
+  no_links: 'shared.raidMode.noLinks',
+  approved_members_only: 'shared.raidMode.approvedOnly',
+}
+
+export const RESTRICTION_TYPES = Object.keys(RESTRICTION_LABELS) as CommunityRestrictionType[]
 
 export const DURATION_OPTIONS: Array<{
   value: DurationValue
-  label: string
+  label: MessageKey
   hours: number | null
 }> = [
-  { value: '1h', label: '1 hour', hours: 1 },
-  { value: '6h', label: '6 hours', hours: 6 },
-  { value: '24h', label: '24 hours', hours: 24 },
-  { value: '72h', label: '72 hours', hours: 72 },
-  { value: 'manual', label: 'Manual lift', hours: null },
+  { value: '1h', label: 'shared.raidMode.oneHour', hours: 1 },
+  { value: '6h', label: 'shared.raidMode.sixHours', hours: 6 },
+  {
+    value: '24h',
+    label: 'extracted.communities.communityAgentPromptTestPanel.24Hours_f0514e8d',
+    hours: 24,
+  },
+  { value: '72h', label: 'shared.raidMode.threeDays', hours: 72 },
+  { value: 'manual', label: 'shared.raidMode.manualLift', hours: null },
 ]
 
 export const initialRaidModeState: RaidModeState = {
@@ -97,18 +101,11 @@ export function getExpiresAt(duration: DurationValue): string | null {
   return new Date(Date.now() + option.hours * 60 * 60 * 1000).toISOString()
 }
 
-const restrictionTypeLabels: Record<CommunityRestrictionType, string> = {
-  require_post_approval: 'Require post approval',
-  no_new_member_posts: 'Block new member posts',
-  no_links: 'Block links',
-  approved_members_only: 'Approved members only',
+export function formatRestrictionType(type: CommunityRestrictionType, t: Translator): string {
+  return t(RESTRICTION_LABELS[type])
 }
 
-export function formatRestrictionType(type: CommunityRestrictionType): string {
-  return restrictionTypeLabels[type]
-}
-
-export function formatRestrictionExpiry(expiresAt: string | null): string {
-  if (!expiresAt) return 'Manual lift'
-  return `Expires ${expiresAt.slice(0, 16).replace('T', ' ')} UTC`
+export function formatRestrictionExpiry(expiresAt: string | null, t: Translator): string {
+  if (!expiresAt) return t('shared.raidMode.manualLift')
+  return t('shared.raidMode.expires', { time: expiresAt.slice(0, 16).replace('T', ' ') })
 }
