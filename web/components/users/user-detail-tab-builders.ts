@@ -10,8 +10,7 @@ import { formatCappedCount } from '@/lib/users/format-capped-count'
 
 type PublicContentKey = 'reviews' | 'discussions' | 'comments'
 
-export function appendContentTab(
-  tabs: UserDetailTab[],
+export function buildContentTab(
   userPath: string,
   metrics: UserMetrics | undefined,
   key: PublicContentKey,
@@ -19,11 +18,11 @@ export function appendContentTab(
   labelKey: MessageKey,
   activeRouteSuffix: string,
   uiLocale?: NumberFormatLocale,
-) {
+): UserDetailTab[] {
   const count = metrics?.count[key] ?? 0
 
   const routeSuffix = `/${key}`
-  if (count === 0 && activeRouteSuffix !== routeSuffix) return
+  if (count === 0 && activeRouteSuffix !== routeSuffix) return []
 
   const countDisplay = formatCappedCount(
     count,
@@ -31,16 +30,17 @@ export function appendContentTab(
     uiLocale,
     metrics?.counts_are_minimum,
   )
-  tabs.push({
-    value: key,
-    label: t(labelKey, { count: countDisplay }),
-    href: `${userPath}${routeSuffix}`,
-    routeSuffix,
-  })
+  return [
+    {
+      value: key,
+      label: t(labelKey, { count: countDisplay }),
+      href: `${userPath}${routeSuffix}`,
+      routeSuffix,
+    },
+  ]
 }
 
-export function appendCountTab(
-  tabs: UserDetailTab[],
+export function buildCountTab(
   count: number,
   capped: boolean,
   value: string,
@@ -50,13 +50,15 @@ export function appendCountTab(
   routeSuffix: string,
   activeRouteSuffix: string,
   uiLocale?: NumberFormatLocale,
-) {
-  if (count === 0 && activeRouteSuffix !== routeSuffix) return
+): UserDetailTab[] {
+  if (count === 0 && activeRouteSuffix !== routeSuffix) return []
 
-  tabs.push({
-    value,
-    label: t(labelKey, { count: formatCappedCount(count, capped, uiLocale) }),
-    href: `${userPath}${routeSuffix}`,
-    routeSuffix,
-  })
+  return [
+    {
+      value,
+      label: t(labelKey, { count: formatCappedCount(count, capped, uiLocale) }),
+      href: `${userPath}${routeSuffix}`,
+      routeSuffix,
+    },
+  ]
 }

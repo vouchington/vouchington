@@ -18,6 +18,15 @@
     "node"
   ],
   "overrides": [
+    // The existing TypeScript override below also covers tests.
+    {
+      "files": ["**/*.{js,mjs,cjs,cts,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
     { "files": ["**/*.{ts,mts,tsx}"], "rules": { "no-mistakes/no-object-mutation": "error" } },
     {
       "files": ["**/*.{ts,mts,tsx}"],

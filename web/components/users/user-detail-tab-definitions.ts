@@ -2,7 +2,7 @@ import type { useTranslations } from '@/lib/i18n/use-translations'
 import type { UserMetrics } from '@/types/user-metrics'
 import type { UserDetailTab, BuildUserDetailTabsOptions } from './user-detail-tab-types'
 import type { TopLevelTabName } from './user-profile-tabs-config'
-import { appendContentTab, appendCountTab } from './user-detail-tab-builders'
+import { buildContentTab, buildCountTab } from './user-detail-tab-builders'
 import { createUserPathname } from '@/lib/links/entity-href'
 import { formatCappedCount } from '@/lib/users/format-capped-count'
 
@@ -25,9 +25,9 @@ export function buildUserProfileDropdownItems(
   }
 
   const userPath = createUserPathname(usernameOrId)
-  const tabs: UserDetailTab[] = []
 
   if (tabName === 'posts') {
+    const allPosts: UserDetailTab[] = []
     const allCount =
       (metrics?.count.reviews ?? 0) +
       (metrics?.count.discussions ?? 0) +
@@ -45,7 +45,7 @@ export function buildUserProfileDropdownItems(
         uiLocale,
         metrics?.counts_are_minimum,
       )
-      tabs.push({
+      allPosts.push({
         value: 'posts-all',
         label: t('extracted.users.userDetailTabDefinitions.allCount_a58a7734', {
           count: allCountDisplay,
@@ -54,68 +54,70 @@ export function buildUserProfileDropdownItems(
         routeSuffix: '/posts',
       })
     }
-    appendContentTab(
-      tabs,
-      userPath,
-      metrics,
-      'discussions',
-      t,
-      'extracted.users.userDetailTabBuilders.discussionsCount_fb82771e',
-      routeSuffix,
-      uiLocale,
-    )
-    appendContentTab(
-      tabs,
-      userPath,
-      metrics,
-      'reviews',
-      t,
-      'extracted.users.userDetailTabBuilders.reviewsCount_7dc3b459',
-      routeSuffix,
-      uiLocale,
-    )
-    appendContentTab(
-      tabs,
-      userPath,
-      metrics,
-      'comments',
-      t,
-      'extracted.users.userDetailTabBuilders.commentsCount_147198f2',
-      routeSuffix,
-      uiLocale,
-    )
-  } else if (tabName === 'friends') {
+    return [
+      ...allPosts,
+      ...buildContentTab(
+        userPath,
+        metrics,
+        'discussions',
+        t,
+        'extracted.users.userDetailTabBuilders.discussionsCount_fb82771e',
+        routeSuffix,
+        uiLocale,
+      ),
+      ...buildContentTab(
+        userPath,
+        metrics,
+        'reviews',
+        t,
+        'extracted.users.userDetailTabBuilders.reviewsCount_7dc3b459',
+        routeSuffix,
+        uiLocale,
+      ),
+      ...buildContentTab(
+        userPath,
+        metrics,
+        'comments',
+        t,
+        'extracted.users.userDetailTabBuilders.commentsCount_147198f2',
+        routeSuffix,
+        uiLocale,
+      ),
+    ]
+  }
+  if (tabName === 'friends') {
     const followingCount = metrics?.count.users_following ?? 0
     const followersCount = metrics?.count.users_followers ?? 0
-    appendCountTab(
-      tabs,
-      followingCount,
-      metrics?.count_capped.users_following ?? false,
-      'users-following',
-      t,
-      'extracted.users.userDetailTabBuilders.followingCount_cea8f8cd',
-      userPath,
-      '/users/following',
-      routeSuffix,
-      uiLocale,
-    )
-    appendCountTab(
-      tabs,
-      followersCount,
-      metrics?.count_capped.users_followers ?? false,
-      'users-followers',
-      t,
-      'extracted.users.userDetailTabBuilders.followedByCount_0849e5b9',
-      userPath,
-      '/users/followers',
-      routeSuffix,
-      uiLocale,
-    )
-  } else if (tabName === 'sources') {
+    return [
+      ...buildCountTab(
+        followingCount,
+        metrics?.count_capped.users_following ?? false,
+        'users-following',
+        t,
+        'extracted.users.userDetailTabBuilders.followingCount_cea8f8cd',
+        userPath,
+        '/users/following',
+        routeSuffix,
+        uiLocale,
+      ),
+      ...buildCountTab(
+        followersCount,
+        metrics?.count_capped.users_followers ?? false,
+        'users-followers',
+        t,
+        'extracted.users.userDetailTabBuilders.followedByCount_0849e5b9',
+        userPath,
+        '/users/followers',
+        routeSuffix,
+        uiLocale,
+      ),
+    ]
+  }
+  if (tabName === 'sources') {
     const allCount = metrics?.count.rss_feeds_following ?? 0
     const isOnRssFeedsRoute = routeSuffix.startsWith('/rss-feeds')
     if (allCount > 0 || isOnRssFeedsRoute) {
-      tabs.push(
+      return [
         {
           value: 'sources-all',
           label: t('extracted.users.userDetailTabDefinitions.allCount_a58a7734', {
@@ -150,9 +152,9 @@ export function buildUserProfileDropdownItems(
           routeSuffix: '/rss-feeds/following',
           active: currentFeedType === 'video',
         },
-      )
+      ]
     }
   }
 
-  return tabs
+  return []
 }

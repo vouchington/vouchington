@@ -57,21 +57,13 @@ const WORKERD_CLIENT_DISCONNECT_WRITE_RE =
 const WORKERD_STACK_RE = /^\s*stack:\s+\S*workerd\S*/
 
 export function getStaleWranglerCachePaths(options: StaleWranglerCacheOptions): string[] {
-  const paths: string[] = []
-
-  if (options.runtimePaths !== undefined) {
-    paths.push(options.runtimePaths.root)
-  }
-
+  const root = options.runtimePaths?.root
   if (options.isCi) {
-    if (options.runtimePaths === undefined && options.persistTo !== undefined) {
-      paths.push(options.persistTo)
-    }
-    return [...new Set(paths)]
+    const cache = root ?? options.persistTo
+    return cache === undefined ? [] : [cache]
   }
-
-  paths.push(`${options.workerDir}/.wrangler/state`)
-  return [...new Set(paths)]
+  const local = `${options.workerDir}/.wrangler/state`
+  return root === undefined || root === local ? [local] : [root, local]
 }
 
 function getWranglerLogLevel(isCi: boolean, override?: string): string {

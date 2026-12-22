@@ -80,8 +80,7 @@ export function loadCurrentWorktreeEnv(cwd: string, baseEnv: NodeJS.ProcessEnv):
 }
 
 function withBaseNodeEnv(env: NodeJS.ProcessEnv, baseEnv: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  if (baseEnv.NODE_ENV !== undefined) env.NODE_ENV = baseEnv.NODE_ENV
-  return env
+  return baseEnv.NODE_ENV === undefined ? env : { ...env, NODE_ENV: baseEnv.NODE_ENV }
 }
 
 function isMissingBashError(error: unknown): boolean {

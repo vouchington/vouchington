@@ -53,6 +53,30 @@
     "import/extensions": "off" // Policy: web imports remain extensionless.
   },
   "overrides": [
+    // #5883 tracks deliberate state per file. Keep existing test coverage below.
+    {
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**",
+        "app/(user)/user/[[]idOrUsername[]]/admin/use-membership-refund-submission.ts",
+        "app/auth/callback/broker/page.tsx",
+        "components/admin/curated-asides/curated-items-table.tsx",
+        "components/admin/growth/date-range-filter.tsx",
+        "components/dialog-primitives.ts",
+        "components/notifications/use-notification-push-actions.ts",
+        "components/shared/markdown-content-enhancer.tsx",
+        "components/shared/search-input.tsx",
+        "components/shared/upload-image-preview.tsx",
+        "components/shared/use-image-upload-button.ts",
+        "lib/format-unknown-value.ts",
+        "lib/i18n/load-server-messages.ts",
+        "lib/podcast-player/context.tsx",
+        "lib/podcast-player/mini-player.tsx",
+        "public/service-worker-push.js"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
     {
       "files": [
         ".storybook/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

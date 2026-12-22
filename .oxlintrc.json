@@ -1902,6 +1902,19 @@
         "no-mistakes/no-object-mutation": ["error", { "allow": ["cursors", "resumedCursors"] }]
       }
     },
+    // #5883 tracks deliberate state per file. Keep existing test coverage below.
+    {
+      "files": ["{cloudflare-worker,dev}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**",
+        "cloudflare-worker/scripts/wrangler/config.mts",
+        "dev/fake-vertex-google.mts",
+        "dev/fake-vertex.mts",
+        "dev/herdr-servers.mts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
     {
       "files": ["**/lambdas/*-server.mts"],
       "rules": {
