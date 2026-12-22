@@ -1,4 +1,3 @@
-import { withModmailNames } from '@services/modmail/thread-names'
 import {
   loadModmailOpeningAccess,
   openAuthorizedModmailThread,
@@ -60,9 +59,12 @@ app.route('/api/v1/communities/:idOrSlug/modmail').get(async (ctx: Context) => {
   }
   const hasMore = threads.length > limit
   const cursorRows = threads.slice(0, limit)
-  const results = cursorRows.map(({ cursor_timestamp: _, ...thread }) => thread)
+  const results = cursorRows.map(({ cursor_timestamp: _, ...thread }) => ({
+    ...thread,
+    community_name: community.name,
+  }))
   ctx.json({
-    results: await withModmailNames(results, community.name),
+    results,
     page_info: buildPageInfo(cursorRows, {
       hasNextPage: hasMore,
       getCursor: thread => ({ timestamp: thread.cursor_timestamp, id: thread.id }),
@@ -87,7 +89,7 @@ app.route('/api/v1/communities/:idOrSlug/modmail').post(async (ctx: Context) => 
   const thread = await openAuthorizedModmailThread(currentUser, access, body.subject_user_id)
 
   ctx.setStatus(201)
-  ctx.json({ thread: (await withModmailNames([thread], access.community.name))[0] })
+  ctx.json({ thread: { ...thread, community_name: access.community.name } })
 })
 
 // GET /api/v1/communities/:idOrSlug/modmail/:conversationId
@@ -110,7 +112,7 @@ app.route('/api/v1/communities/:idOrSlug/modmail/:conversationId').get(async (ct
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/modmail/:conversationId', {
     path: ctx.params,
   })
-  ctx.json({ thread: (await withModmailNames([thread], community.name))[0] })
+  ctx.json({ thread: { ...thread, community_name: community.name } })
 })
 
 // PATCH /api/v1/communities/:idOrSlug/modmail/:conversationId
@@ -167,5 +169,5 @@ app.route('/api/v1/communities/:idOrSlug/modmail/:conversationId').patch(async (
     updated = await unresolveModmailThread(conversationId)
   }
 
-  ctx.json({ thread: updated && (await withModmailNames([updated], community.name))[0] })
+  ctx.json({ thread: updated && { ...updated, community_name: community.name } })
 })

@@ -1,3 +1,4 @@
+import { MODMAIL_THREAD_COLUMNS } from './thread-names.mts'
 import createError from 'http-errors'
 import { write, beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -18,7 +19,8 @@ export async function openModmailThread(
     await transaction.commit()
     return thread
   }
-  const { rows: convRows } = await query<ModmailThread>(sql`/* openModmailThread */
+  const { rows: convRows } = await query<ModmailThread>(
+    sql`/* openModmailThread */
       INSERT INTO conversations (
         channel_type, title, community_id, subject_user_id, created_by_id
       )
@@ -26,21 +28,16 @@ export async function openModmailThread(
       ON CONFLICT (community_id, subject_user_id)
         WHERE channel_type = 'modmail' AND resolved_at IS NULL AND deleted_at IS NULL
       DO NOTHING
-      RETURNING
-        id, channel_type, title, community_id, subject_user_id,
-        assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
-        created_by_id, created_at, updated_at
-    `)
+      RETURNING`.append(MODMAIL_THREAD_COLUMNS),
+  )
 
   let thread: ModmailThread
 
   // If no row was returned, an open thread already exists — fetch it.
   if (convRows.length === 0) {
-    const { rows: existingRows } = await query<ModmailThread>(sql`/* openModmailThread:existing */
-        SELECT
-          id, channel_type, title, community_id, subject_user_id,
-          assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
-          created_by_id, created_at, updated_at
+    const { rows: existingRows } = await query<ModmailThread>(
+      sql`/* openModmailThread:existing */
+        SELECT`.append(MODMAIL_THREAD_COLUMNS).append(sql`
         FROM conversations
         WHERE channel_type = 'modmail'
           AND community_id = ${communityId}
@@ -48,7 +45,8 @@ export async function openModmailThread(
           AND resolved_at IS NULL
           AND deleted_at IS NULL
         LIMIT 1
-      `)
+      `),
+    )
     // Race: the conflicting thread was resolved between INSERT and SELECT.
     if (!existingRows[0])
       throw createError(409, 'Modmail thread was resolved concurrently — please try again')
@@ -71,18 +69,16 @@ export async function assignModmailThread(
   conversationId: string,
   modUserId: string,
 ): Promise<ModmailThread | null> {
-  const { rows } = await write<ModmailThread>(sql`/* assignModmailThread */
+  const { rows } = await write<ModmailThread>(
+    sql`/* assignModmailThread */
     UPDATE conversations
     SET last_activity_at = CURRENT_TIMESTAMP, assigned_moderator_user_id = ${modUserId},
         assigned_at = CURRENT_TIMESTAMP
     WHERE id = ${conversationId}
       AND channel_type = 'modmail'
       AND deleted_at IS NULL
-    RETURNING
-      id, channel_type, title, community_id, subject_user_id,
-      assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
-      created_by_id, created_at, updated_at
-  `)
+    RETURNING`.append(MODMAIL_THREAD_COLUMNS),
+  )
   return rows[0] ?? null
 }
 
@@ -90,35 +86,31 @@ export async function resolveModmailThread(
   conversationId: string,
   resolvedBy: string,
 ): Promise<ModmailThread | null> {
-  const { rows } = await write<ModmailThread>(sql`/* resolveModmailThread */
+  const { rows } = await write<ModmailThread>(
+    sql`/* resolveModmailThread */
     UPDATE conversations
     SET last_activity_at = CURRENT_TIMESTAMP, resolved_at = CURRENT_TIMESTAMP,
         resolved_by_id = ${resolvedBy}
     WHERE id = ${conversationId}
       AND channel_type = 'modmail'
       AND deleted_at IS NULL
-    RETURNING
-      id, channel_type, title, community_id, subject_user_id,
-      assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
-      created_by_id, created_at, updated_at
-  `)
+    RETURNING`.append(MODMAIL_THREAD_COLUMNS),
+  )
   return rows[0] ?? null
 }
 
 export async function unresolveModmailThread(
   conversationId: string,
 ): Promise<ModmailThread | null> {
-  const { rows } = await write<ModmailThread>(sql`/* unresolveModmailThread */
+  const { rows } = await write<ModmailThread>(
+    sql`/* unresolveModmailThread */
     UPDATE conversations
     SET last_activity_at = CURRENT_TIMESTAMP, resolved_at = NULL,
         resolved_by_id = NULL
     WHERE id = ${conversationId}
       AND channel_type = 'modmail'
       AND deleted_at IS NULL
-    RETURNING
-      id, channel_type, title, community_id, subject_user_id,
-      assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
-      created_by_id, created_at, updated_at
-  `)
+    RETURNING`.append(MODMAIL_THREAD_COLUMNS),
+  )
   return rows[0] ?? null
 }

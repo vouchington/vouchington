@@ -1,23 +1,8 @@
-import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
-import type { ModmailThread } from './types.mts'
+import sql from 'sql-template-strings'
 
-export async function withModmailNames(threads: ModmailThread[], communityName: string) {
-  const ids = new Set<string>()
-  for (const thread of threads) {
-    if (thread.subject_user_id) ids.add(thread.subject_user_id)
-    if (thread.assigned_moderator_user_id) ids.add(thread.assigned_moderator_user_id)
-  }
-  const users = await getPublicUsersByAnyBatch([...ids])
-  const names = new Map<string, string | null>()
-  for (const user of users) {
-    if (user) names.set(user.id, user.username ?? null)
-  }
-  return threads.map(thread => ({
-    ...thread,
-    community_name: communityName,
-    subject_username: names.get(thread.subject_user_id) ?? null,
-    assigned_moderator_username: thread.assigned_moderator_user_id
-      ? (names.get(thread.assigned_moderator_user_id) ?? null)
-      : null,
-  }))
-}
+export const MODMAIL_THREAD_COLUMNS = sql`
+  id, channel_type, title, community_id, subject_user_id,
+  assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
+  created_by_id, created_at, updated_at,
+  (SELECT username FROM view_embedded_users WHERE id = conversations.subject_user_id) AS subject_username,
+  (SELECT username FROM view_embedded_users WHERE id = conversations.assigned_moderator_user_id) AS assigned_moderator_username`

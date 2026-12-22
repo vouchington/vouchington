@@ -1,3 +1,4 @@
+import { modmailThreadOutput } from './modmail-thread-output.mts'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
 import { getCommunityOrThrow, joinCommunity } from '@services/communities'
 import {
@@ -102,7 +103,9 @@ function source(option: Option): MergedToolSource<Args> {
           ? await entityIdOrMissing('user', args.subject_user_id)
           : undefined
         return wrapAdminOutput({
-          thread: await openAuthorizedModmailThread(user, access, subjectUserId),
+          thread: modmailThreadOutput(
+            await openAuthorizedModmailThread(user, access, subjectUserId),
+          ),
         })
       }
       return wrapAdminOutput({
