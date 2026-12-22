@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
@@ -187,5 +188,15 @@ describe('NewCopyrightNoticePage while intake is off', () => {
     )
     expect(screen.queryByTestId('copyright-notice-form')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Submit notice' })).not.toBeInTheDocument()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the intake availability read before translations resolve', async () => {
+    await renderWhileTranslationsPend(vi.mocked(getCopyrightJurisdictionAvailabilityServer), () =>
+      NewCopyrightNoticePage(),
+    )
+
+    expect(vi.mocked(getCopyrightJurisdictionAvailabilityServer)).toHaveBeenCalled()
   })
 })

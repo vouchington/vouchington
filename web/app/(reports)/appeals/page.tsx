@@ -16,23 +16,24 @@ interface PageProps {
 }
 
 export default async function ModerationAppealsPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const cursor = typeof params.cursor === 'string' ? params.cursor : undefined
   const statusParam = typeof params.status === 'string' ? params.status : undefined
 
-  const currentUser = await getCurrentUser()
+  const [t, currentUser, data] = await Promise.all([
+    getTranslations(),
+    getCurrentUser(),
+    getModerationAppeals({
+      searchParams: {
+        limit: 50,
+        ...(cursor ? { cursor } : {}),
+        ...(statusParam ? { status: statusParam } : {}),
+      },
+    }),
+  ])
   const isStaff =
     (currentUser?.roles.includes('administrator') ?? false) ||
     (currentUser?.roles.includes('moderator') ?? false)
-
-  const data = await getModerationAppeals({
-    searchParams: {
-      limit: 50,
-      ...(cursor ? { cursor } : {}),
-      ...(statusParam ? { status: statusParam } : {}),
-    },
-  })
 
   const breadcrumbItems = buildBreadcrumbsForPath('/appeals', {
     isAuthenticated: !!currentUser,

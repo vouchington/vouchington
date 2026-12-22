@@ -11,9 +11,9 @@ import type { CrawlerDetailResponseBody } from '@/types/api-responses'
 export const dynamic = 'force-dynamic'
 
 export default async function EditCrawlerPage({ params }: { params: Promise<{ id: string }> }) {
-  const t = await getTranslations()
   const { id } = await params
-  const [data, currentUser] = await Promise.all([
+  const [t, data, currentUser] = await Promise.all([
+    getTranslations(),
     getCrawler<CrawlerDetailResponseBody>(id),
     getCurrentUser(),
   ])

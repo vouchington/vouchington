@@ -16,16 +16,16 @@ type FeedReferralLinksListPageProps = {
 }
 
 export async function FeedReferralLinksListPage({ config }: FeedReferralLinksListPageProps) {
-  const t = await getTranslations()
   const endpoint = `/api/v1/feeds/referral_links/${config.feedType}`
   const queryParams = { limit: FEED_PAGE_LIMIT }
-  const dataResult = await getReferralLinksFeed(config.feedType, {
-    searchParams: queryParams,
-  }).catch((err: unknown) => {
-    const message = getListSearchErrorMessage(err)
-    if (!message) throw err
-    return { error: message }
-  })
+  const [t, dataResult] = await Promise.all([
+    getTranslations(),
+    getReferralLinksFeed(config.feedType, { searchParams: queryParams }).catch((err: unknown) => {
+      const message = getListSearchErrorMessage(err)
+      if (!message) throw err
+      return { error: message }
+    }),
+  ])
   const hasSearchError = isListSearchErrorResult(dataResult)
   const searchError = hasSearchError ? dataResult.error : null
   const data = hasSearchError ? null : dataResult

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -111,5 +112,18 @@ describe('UserFollowingRssFeedsRoute', () => {
     })
     render(result)
     expect(screen.getByTestId('rss-feed-list-item')).toHaveTextContent('feed-1')
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the followed source read before translations resolve', async () => {
+    await renderWhileTranslationsPend(mockGetUserRssFeedsCollection, () =>
+      UserFollowingRssFeedsRoute({
+        params: Promise.resolve({ idOrUsername: 'sam' }),
+        searchParams: Promise.resolve({}),
+      }),
+    )
+
+    expect(mockGetUserRssFeedsCollection).toHaveBeenCalled()
   })
 })

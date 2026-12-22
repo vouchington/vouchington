@@ -42,11 +42,10 @@ const communityNewsEmptyState = (
 )
 
 export async function CommunityNewsPage({ filter, params, searchParams }: CommunityNewsPageProps) {
-  const t = await getTranslations()
   const { slug } = await params
   const resolvedSearchParams = await searchParams
   const q = typeof resolvedSearchParams.q === 'string' ? resolvedSearchParams.q : undefined
-  const communityData = await getCommunity(slug)
+  const [t, communityData] = await Promise.all([getTranslations(), getCommunity(slug)])
 
   if (!communityData || communityData.has_pending_application) {
     notFound()

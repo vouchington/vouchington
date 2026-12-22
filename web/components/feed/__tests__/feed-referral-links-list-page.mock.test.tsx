@@ -1,4 +1,6 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
+import type { ReferralLinksFeedRouteConfig } from '@/lib/feed-route-configs'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FeedReferralLinksListPage } from '../feed-referral-links-list-page'
@@ -113,5 +115,17 @@ describe('FeedReferralLinksListPage', () => {
     expect(mockGetReferralLinksFeed).toHaveBeenCalledWith('mutual_follows', {
       searchParams: { limit: 25 },
     })
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the referral link feed read before translations resolve', async () => {
+    await renderWhileTranslationsPend(mockGetReferralLinksFeed, () =>
+      FeedReferralLinksListPage({
+        config: { feedType: 'any' } as unknown as ReferralLinksFeedRouteConfig,
+      }),
+    )
+
+    expect(mockGetReferralLinksFeed).toHaveBeenCalled()
   })
 })
