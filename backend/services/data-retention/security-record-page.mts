@@ -37,10 +37,10 @@ export async function cleanupSecuritySourcePageInTransaction(
     ? '($2::uuid IS NULL OR target.id > $2::uuid)'
     : `($2::timestamptz IS NULL OR (${plan.keyAt}, target.id) > ($2::timestamptz, $3::uuid))`
   const order = idKeyed ? 'target.id' : `${plan.keyAt}, target.id`
-  const needsAccountLocks =
-    source === 'copyright_rationales_attempts' ||
-    source === 'oauth_events' ||
-    source === 'oauth_native_mints'
+  const table = plan.table
+  const oauthAccountLocks =
+    table === 'oauth_authorization_server_events' || table === 'oauth_native_session_token_mints'
+  const needsAccountLocks = source === 'copyright_rationales_attempts' || oauthAccountLocks
   const lockPage = !needsAccountLocks && !plan.recheckCutoffOnDelete
   const pageLimit = lockPage ? batchSize : batchSize + 1
   const pageParameters: unknown[] = idKeyed
@@ -63,14 +63,8 @@ export async function cleanupSecuritySourcePageInTransaction(
     const scannedIds = scanned.map(row => row.id)
     if (source === 'copyright_rationales_attempts') {
       await lockCopyrightRationaleRetentionPage(query, scannedIds)
-    } else {
-      await lockOAuthRetentionPageAccounts(
-        query,
-        source === 'oauth_events'
-          ? 'oauth_authorization_server_events'
-          : 'oauth_native_session_token_mints',
-        scannedIds,
-      )
+    } else if (oauthAccountLocks) {
+      await lockOAuthRetentionPageAccounts(query, table, scannedIds)
     }
   }
   if (source === 'oauth_events') {
@@ -128,12 +122,8 @@ async function lockOAuthRetentionPageAccounts(
   ids: readonly string[],
 ): Promise<void> {
   const accounts = await query<{ user_id: string }>(
-    table === 'oauth_authorization_server_events'
-      ? `/* listOAuthRetentionPageAccounts */
-     SELECT DISTINCT user_id FROM oauth_authorization_server_events
-     WHERE id = ANY($1::uuid[]) AND user_id IS NOT NULL ORDER BY user_id`
-      : `/* listOAuthRetentionPageAccounts */
-     SELECT DISTINCT user_id FROM oauth_native_session_token_mints
+    `/* listOAuthRetentionPageAccounts */
+     SELECT DISTINCT user_id FROM ${table}
      WHERE id = ANY($1::uuid[]) AND user_id IS NOT NULL ORDER BY user_id`,
     [ids],
   )

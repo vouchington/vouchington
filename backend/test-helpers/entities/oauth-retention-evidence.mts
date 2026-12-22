@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { v7 as uuidv7 } from 'uuid'
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 
 /** Synthetic consent with an old event clock and a real live grant/retained identity. */
 export async function createTestOldOAuthConsent(input: {
@@ -150,9 +150,13 @@ export async function getTestNativeGrantRetentionState(userId: string, sessionId
   return result.rows[0]
 }
 
-export async function insertTestNativeMintAudit(userId: string, occurredAt: Date): Promise<string> {
+export async function insertTestNativeMintAudit(
+  userId: string,
+  occurredAt: Date,
+  query: QueryExecutor = write,
+): Promise<string> {
   const id = uuidv7({ msecs: occurredAt.getTime() })
-  await write(
+  await query(
     `/* insertTestNativeMintAudit */ INSERT INTO oauth_native_session_token_mints
        (id, user_id, client_id, grant_id, session_id, access_token_id, attestation_status)
      VALUES ($1, $2, $3, $4, $5, $6, 'unattested')`,

@@ -72,16 +72,17 @@ export async function insertTestOldDeniedOAuthEvent(
   return id
 }
 
-export async function positionTestOAuthEventRetentionCursor(
+export async function positionTestOAuthRetentionCursor(
   query: TransactionQuery,
+  source: 'oauth_events' | 'oauth_native_mints',
   beforeId: string,
 ): Promise<void> {
   await query(
-    `/* positionTestOAuthEventRetentionCursor */
+    `/* positionTestOAuthRetentionCursor */
      INSERT INTO security_retention_cleanup_cursors (source, cursor_at, cursor_id)
-     VALUES ('oauth_events', uuid_extract_timestamp($1::uuid), $1::uuid)
+     VALUES ($2::security_retention_sources, uuid_extract_timestamp($1::uuid), $1::uuid)
      ON CONFLICT (source) DO UPDATE SET cursor_at = EXCLUDED.cursor_at, cursor_id = EXCLUDED.cursor_id`,
-    [beforeId],
+    [beforeId, source],
   )
 }
 
