@@ -32,6 +32,7 @@
         ]
       }
     ],
+    "no-mistakes/no-top-level-await": "error",
     "no-mistakes/no-object-mutation": "error",
     // Repeats the root backend pagination override (nested configs lose it).
     "no-mistakes/pagination-no-exact-limit-has-next": [
@@ -161,14 +162,13 @@
   },
   "overrides": [
     {
-      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "excludeFiles": [
+      "files": [
         "**/{__tests__,tests,integration-tests,test-helpers,fixtures,storybook,.storybook,scripts,dev,ci,build,static-code-analysis}/**",
         "**/*.{test,spec,stories,story,fixture,fixtures,test-helper,test-helpers}.*",
         "**/{build,dev,vitest.config,esbuild.config}.*"
       ],
       "rules": {
-        "no-mistakes/no-top-level-await": "error"
+        "no-mistakes/no-top-level-await": "off"
       }
     },
     {

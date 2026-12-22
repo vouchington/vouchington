@@ -1303,7 +1303,7 @@
     },
     {
       "files": [
-        "{backend,cloudflare-worker,lambdas,ts-shared,monitors}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+        "**/{backend,cloudflare-worker,lambdas,ts-shared,monitors}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
       "excludeFiles": [
         "**/{__tests__,tests,integration-tests,test-helpers,fixtures,storybook,.storybook,scripts,dev,ci,build,static-code-analysis}/**",
