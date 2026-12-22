@@ -1,5 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { captureException } from '@sentry/nextjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 
 const { mockGetPostAncestors, mockGetPostDescendants, mockNotFound } = vi.hoisted(() => ({
   mockGetPostAncestors: vi.fn<VitestLooseMock>(),
@@ -131,16 +133,21 @@ describe('createCommentPermalinkPage', () => {
     ).rejects.toThrow('notFound')
   })
 
-  it('rejects a missing linked comment before fetching replies', async () => {
-    vi.mocked(getPostAncestors).mockResolvedValue({
+  it('starts replies while ancestors are pending and handles an early failure even on a 404', async () => {
+    const ancestors = Promise.withResolvers<Awaited<ReturnType<typeof getPostAncestors>>>()
+    vi.mocked(getPostAncestors).mockReturnValueOnce(ancestors.promise)
+    vi.mocked(getPostDescendants).mockRejectedValueOnce(new Error('offline'))
+    const page = CommentPage({ params: Promise.resolve({ id: 'post-1', commentId: 'missing' }) })
+    const outcome = page.catch((err: unknown) => err)
+    await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(1))
+    expect(getPostDescendants).toHaveBeenCalledWith('missing')
+    ancestors.resolve({
       ...emptyDescendants,
       results: [{ id: 'post-1' }],
       posts: { 'post-1': basePost },
     } as never)
-    await expect(
-      CommentPage({ params: Promise.resolve({ id: 'post-1', commentId: 'missing' }) }),
-    ).rejects.toThrow('notFound')
-    expect(getPostDescendants).not.toHaveBeenCalled()
+    expect(await outcome).toEqual(new Error('notFound'))
+    expect(getPostDescendants).toHaveBeenCalledTimes(1)
   })
 
   it('renders CommentPermalink when ancestors exist with matching post type', async () => {

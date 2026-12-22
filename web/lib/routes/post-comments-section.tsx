@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/nextjs'
+import { getPostDescendants } from '@/lib/api/server'
 import { StreamingComments } from './streaming-comments'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
 import type { User } from '@/types/user'
@@ -8,9 +10,19 @@ import { PostCommentsSkeleton } from '@/components/posts/post-comments-skeleton'
 import { renderAuthGatedStreaming } from '@/components/tags/render-auth-gated-streaming'
 import type { PostsResponseBody } from '@/types/api-responses'
 
+export function startPostComments(sourceId: string) {
+  const request = getPostDescendants(sourceId)
+  // Observe failures even when a route gate exits before anyone awaits the request.
+  // Keep the original promise so each viewer path can handle the error locally.
+  void request.catch((err: unknown) => {
+    Sentry.captureException(err, { tags: { context: 'post-comments' } })
+  })
+  return request
+}
+
 export async function renderPostComments(
   sourceId: string,
-  anonymousData: PostsResponseBody | null,
+  comments: Promise<PostsResponseBody>,
   root: Post,
   rootPostType: string,
   currentUser: User | null,
@@ -36,17 +48,16 @@ export async function renderPostComments(
   )
   return renderAuthGatedStreaming({
     isAuthenticated: !!currentUser,
-    dataPromise: Promise.resolve(anonymousData),
-    renderLoggedOut: data =>
-      data && (
-        <PostComments
-          {...props}
-          data={data}
-        />
-      ),
+    dataPromise: comments,
+    renderLoggedOut: data => (
+      <PostComments
+        {...props}
+        data={data}
+      />
+    ),
     renderStreaming: (
       <StreamingComments
-        sourceId={sourceId}
+        comments={comments}
         props={props}
         error={error}
       />

@@ -5,7 +5,9 @@ import {
 } from '@/test-helpers/lib/routes/post-detail-fixtures'
 import '@/test-helpers/i18n/mock-json-messages'
 import '@/test-helpers/lib/routes/post-route-seo.mock-support'
+import { captureException } from '@sentry/nextjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 
 vi.mock(import('@/components/tags/manage-post-tags'), () => ({ ManagePostTags: () => <div /> }))
 vi.mock(import('next/navigation'), () => ({
@@ -42,9 +44,7 @@ vi.mock(import('@/lib/permissions/can-see-downvotes'), () => ({
   canCurrentUserSeeDownvotes: vi.fn<VitestLooseMock>(() => true),
 }))
 vi.mock(import('@/components/page-with-aside'), () => ({
-  PageWithAside: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='page-with-aside'>{children}</div>
-  ),
+  PageWithAside: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 vi.mock(
   import('@/components/posts/post-detail-aside'),
@@ -117,7 +117,7 @@ vi.mock(
   import('@/components/disputes/review-dispute-entry'),
   () =>
     ({
-      ReviewDisputeEntry: () => <div data-testid='review-dispute-entry' />,
+      ReviewDisputeEntry: () => null,
     }) as unknown as typeof import('@/components/disputes/review-dispute-entry'),
 )
 vi.mock(
@@ -195,12 +195,17 @@ describe('post factory functions', () => {
         'data-testid="post-comments"',
       )
     })
-    it('keeps the post visible when signed-in comments fail', async () => {
-      vi.mocked(getCurrentUser).mockResolvedValueOnce({ id: 'viewer', roles: [] } as never)
+    it('starts comments while the viewer is pending and reports an early failure once', async () => {
+      const viewer = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentUser>>>()
+      vi.mocked(getCurrentUser).mockReturnValueOnce(viewer.promise)
       vi.mocked(getPostDescendants).mockRejectedValueOnce(new Error('offline'))
-      const page = await ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })
-      const stream = await renderToReadableStream(page)
+      const page = ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })
+      await vi.waitFor(() => expect(getPostDescendants).toHaveBeenCalledWith('post-1'))
+      viewer.resolve({ id: 'viewer', roles: [] } as never)
+      const stream = await renderToReadableStream(await page)
       await stream.allReady
+      expect(captureException).toHaveBeenCalledTimes(1)
+      expect(getPostDescendants).toHaveBeenCalledTimes(1)
       const html = await new Response(stream).text()
       expect(html).toContain('data-testid="post-detail"')
       expect(html).toContain('role="alert"')
@@ -209,15 +214,11 @@ describe('post factory functions', () => {
     it('waits for anonymous comments and passes them to the post JSON-LD', async () => {
       vi.mocked(getPostSchemaKind).mockReturnValueOnce('discussion')
       const pending = Promise.withResolvers<Awaited<ReturnType<typeof getPostDescendants>>>()
-      const started = Promise.withResolvers<void>()
-      vi.mocked(getPostDescendants).mockImplementationOnce(() => {
-        started.resolve()
-        return pending.promise
-      })
+      vi.mocked(getPostDescendants).mockReturnValueOnce(pending.promise)
       const comments = [{ text: 'First reply', datePublished: '2026-01-01' }]
       vi.mocked(buildCommentsForSchema).mockReturnValueOnce(comments)
       const page = ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })
-      await started.promise
+      await vi.waitFor(() => expect(getPostDescendants).toHaveBeenCalled())
       expect(createPostSchema).not.toHaveBeenCalled()
       pending.resolve(emptyDescendants as never)
       render(await page)

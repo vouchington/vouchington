@@ -5,14 +5,14 @@
  * runtime check that was needed in the old catch-all dynamic segment.
  */
 
-import { renderPostComments } from './post-comments-section'
+import { renderPostComments, startPostComments } from './post-comments-section'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { CommentPermalink } from '@/components/comments/comment-permalink'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
-import { getPostAncestors, getPostDescendants } from '@/lib/api/server'
+import { getPostAncestors } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
@@ -102,6 +102,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       markdown_to_html: {},
     }
 
+    const comments = startPostComments(commentId)
     const [ancestors, currentUser, t] = await Promise.all([
       getPostAncestors(commentId, { limit: 5 }).catch(() => null),
       getCurrentUser(),
@@ -116,9 +117,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
     const targetPost = ancestors.posts[commentId]
     if (!targetPost) notFound()
 
-    const descendants = currentUser
-      ? null
-      : await getPostDescendants(commentId).catch(() => emptyDescendants)
+    const descendants = currentUser ? null : await comments.catch(() => emptyDescendants)
     const targetHtml = ancestors.markdown_to_html?.[commentId] ?? ''
     const rootPostPath = getPostPath(slug, rootPost)
     const canonicalPath = `${rootPostPath}/comment/${commentId}`
@@ -182,7 +181,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
           descendants={descendants}
           streamedReplies={
             currentUser
-              ? await renderPostComments(commentId, null, rootPost, slug, currentUser, t)
+              ? await renderPostComments(commentId, comments, rootPost, slug, currentUser, t)
               : null
           }
           isAdmin={currentUser?.roles.includes('administrator') ?? false}

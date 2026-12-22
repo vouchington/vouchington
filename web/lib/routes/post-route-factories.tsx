@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostDetailAside } from '@/components/posts/post-detail-aside'
-import { renderPostComments } from './post-comments-section'
+import { renderPostComments, startPostComments } from './post-comments-section'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostDetail } from '@/components/posts/post-detail'
 import { ExperienceSeriesPanel } from '@/components/posts/experience-series-panel'
@@ -15,7 +15,7 @@ import { ReviewReferralPrograms } from '@/components/posts/review-referral-progr
 import { ReviewDisputeEntry } from '@/components/disputes/review-dispute-entry'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
-import { getPost, getPostDescendants } from '@/lib/api/server'
+import { getPost } from '@/lib/api/server'
 import { loadPostCommunityPinState } from '@/lib/routes/post-community-pin-state'
 import { buildPostDetailMetadata } from '@/lib/routes/post-detail-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -58,8 +58,9 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     const postCommunity = post.community_id
       ? (postResponse.communities?.[post.community_id] ?? post.community)
       : null
+    const comments = startPostComments(id)
     const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
-    const descendants = currentUser ? null : await getPostDescendants(id)
+    const descendants = currentUser ? null : await comments
     const pinState =
       currentUser && postCommunity
         ? loadPostCommunityPinState(
@@ -183,7 +184,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             postId={post.slug || post.id}
             isAuthenticated={!!currentUser}
           />
-          {await renderPostComments(id, descendants, post, slug, currentUser, t)}
+          {await renderPostComments(id, comments, post, slug, currentUser, t)}
         </div>
       </PageWithAside>
     )
