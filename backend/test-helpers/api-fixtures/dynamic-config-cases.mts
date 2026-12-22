@@ -1,3 +1,4 @@
+import { voteWeightConflictCurrent } from './dynamic-config-data.mts'
 import { responseBody } from './static-response-bodies.mts'
 import type { ApiFixtureAuthMode, ApiFixtureCase } from './types.mts'
 
@@ -158,7 +159,7 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
     body: {
       code: 'DYNAMIC_CONFIG_CONFLICT',
       message: 'Dynamic config changed during editing',
-      current: { threshold_7_days_ms: 1_728_000_000, threshold_30_days_ms: 3_456_000_000 },
+      current: voteWeightConflictCurrent,
     },
     migratedFrom: ['backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts'],
   },

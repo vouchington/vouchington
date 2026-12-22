@@ -1,8 +1,24 @@
 {
   "code": "DYNAMIC_CONFIG_CONFLICT",
   "current": {
+    "multiplier_2_plus_oauth": 2,
+    "multiplier_account_1_year": 2,
+    "multiplier_account_2_years": 2,
+    "multiplier_account_30_days": 2,
+    "multiplier_account_5_years": 2,
+    "multiplier_admin": 10000,
+    "multiplier_has_oauth": 1.5,
+    "multiplier_mfa": 1.5,
+    "multiplier_oauth_1_year": 1.5,
+    "multiplier_oauth_5_years": 3,
+    "multiplier_plus": 50,
+    "multiplier_pro": 200,
+    "threshold_1_year_ms": 31536000000,
+    "threshold_2_years_ms": 63072000000,
     "threshold_30_days_ms": 3456000000,
-    "threshold_7_days_ms": 1728000000
+    "threshold_5_years_ms": 157680000000,
+    "threshold_7_days_ms": 1728000000,
+    "weight_new_account": 0.01
   },
   "message": "Dynamic config changed during editing"
 }

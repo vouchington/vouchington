@@ -5,6 +5,7 @@ import { countDynamicConfigAuditRows, createTestUser } from '@voucha/test-helper
 import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgres-pool-query-failure'
 import { dynamicConfigRegistry } from '@services/dynamic-config-admin/registry'
 import { withIsolatedDynamicConfigForTest } from '@voucha/test-helpers/isolated-dynamic-config'
+import { dynamicConfigApiFixtureCases } from '../../../../test-helpers/api-fixtures/dynamic-config-cases.mts'
 
 describe('PATCH /api/v1/dynamic-config/namespaces/:namespace failure outcomes', () => {
   it('prefers a stale vote-age conflict to a cached ordering error without writing', async () => {
@@ -33,10 +34,12 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace failure outcomes', 
           expected: { threshold_30_days_ms: expected },
         })
       const stale = await submit(loaded.threshold_30_days_ms).expect(409)
-      expect(stale.body).toMatchObject({
-        code: 'DYNAMIC_CONFIG_CONFLICT',
-        current: { threshold_7_days_ms: 20 * day, threshold_30_days_ms: 40 * day },
-      })
+      expect(stale.body.code).toBe('DYNAMIC_CONFIG_CONFLICT')
+      // Native clients test against this fixture, so it must hold exactly what the server returns.
+      const fixture = dynamicConfigApiFixtureCases.find(
+        ({ id }) => id === 'native.dynamic-config.update.conflict-related-settings',
+      )!
+      expect(stale.body.current).toEqual((fixture.body as { current: unknown }).current)
       await submit(40 * day).expect(400)
       const restore = overrideDynamicConfigFieldsForTest(config, { threshold_7_days_ms: 25 * day })
       try {
