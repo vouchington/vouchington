@@ -31,7 +31,7 @@ export type RssFeedHardDeleteJobs = Extract<
   | 'processRecoverRssFeedHardDeletes'
 >
 
-const RSS_FEED_HARD_DELETE_CHILD_PHASES = [
+export const RSS_FEED_HARD_DELETE_CHILD_PHASES = [
   'setting_changes',
   'crawls',
   'community_list_feeds',

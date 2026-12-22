@@ -51,3 +51,27 @@ export async function readTestFeedRequest(id: string) {
   )
   return rows
 }
+
+export async function readFeedSettingChangeIds(feedId: string) {
+  const { rows } = await read<{ id: string }>(
+    `/* readFeedSettingChangeIds */ SELECT id FROM rss_feed_setting_changes
+     WHERE rss_feed_id = $1::uuid ORDER BY change_type, id DESC LIMIT 10`,
+    [feedId],
+  )
+  return rows.map(row => row.id)
+}
+
+export function expectedFeedChildDelete(
+  table: string,
+  columns: string,
+  feedId: string,
+  ids: string[],
+) {
+  return {
+    text: `/* hardDeleteRssFeedChildPage:deleteRows */
+        DELETE FROM ${table}
+        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])
+        RETURNING ${columns}`,
+    values: [feedId, ids],
+  }
+}

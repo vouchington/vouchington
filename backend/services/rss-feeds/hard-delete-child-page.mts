@@ -11,19 +11,26 @@ import {
 } from '@services/post-publication/captured-keys'
 import { enqueueCapturedPublicationChangeAfterCommit } from '@services/post-publication/direct-capture'
 import { getPostPublicationWorkLimit } from '@services/post-publication/work-limits'
-import type { RssFeedHardDeleteChildPhase } from '@queues/rss-feed-maintenance/types'
+import {
+  RSS_FEED_HARD_DELETE_CHILD_PHASES,
+  type RssFeedHardDeleteChildPhase,
+} from '@queues/rss-feed-maintenance/types'
 import { listHardDeleteRssFeedChildRows } from './hard-delete-child-rows.mts'
 
-const childPhases = {
-  setting_changes: true,
-  crawls: true,
-  community_list_feeds: true,
-  curated_asides: true,
-  user_import_requests: true,
-  feed_categories: true,
-  canonical_redirects: true,
-  user_import_rows: true,
-} satisfies Record<RssFeedHardDeleteChildPhase, true>
+const childDeletes = [
+  { phase: 'setting_changes', table: 'rss_feed_setting_changes', returning: 'id' },
+  {
+    phase: 'community_list_feeds',
+    table: 'community_list_rss_feeds',
+    returning: 'id, community_id',
+  },
+  {
+    phase: 'curated_asides',
+    table: 'curated_aside_items',
+    returning: 'id, topic_id, community_id',
+  },
+  { phase: 'user_import_requests', table: 'user_import_requests', returning: 'id, user_id' },
+] as const
 
 type ChangedChild = {
   id: string
@@ -39,72 +46,48 @@ async function mutateChildren(
   ids: string[],
 ) {
   const values = [rssFeedId, ids]
-  switch (phase) {
-    case 'setting_changes':
-      return query<ChangedChild>(
-        `/* hardDeleteRssFeedChildPage:deleteRows */
-        DELETE FROM rss_feed_setting_changes
-        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])
-        RETURNING id`,
-        values,
-      )
-    case 'crawls':
-      return query<ChangedChild>(
-        `/* hardDeleteRssFeedChildPage:deleteRows */
+  if (phase === 'crawls') {
+    return query<ChangedChild>(
+      `/* hardDeleteRssFeedChildPage:deleteRows */
         DELETE FROM rss_feed_crawls
         WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[]) AND id > $1::uuid
         RETURNING id`,
-        values,
-      )
-    case 'community_list_feeds':
-      return query<ChangedChild>(
-        `/* hardDeleteRssFeedChildPage:deleteRows */
-        DELETE FROM community_list_rss_feeds
-        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])
-        RETURNING id, community_id`,
-        values,
-      )
-    case 'curated_asides':
-      return query<ChangedChild>(
-        `/* hardDeleteRssFeedChildPage:deleteRows */
-        DELETE FROM curated_aside_items
-        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])
-        RETURNING id, topic_id, community_id`,
-        values,
-      )
-    case 'user_import_requests':
-      return query<ChangedChild>(
-        `/* hardDeleteRssFeedChildPage:deleteRows */
-        DELETE FROM user_import_requests
-        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])
-        RETURNING id, user_id`,
-        values,
-      )
-    case 'feed_categories':
-      return query<ChangedChild>(
-        `/* hardDeleteRssFeedChildPage:deleteRows */
+      values,
+    )
+  } else if (phase === 'feed_categories') {
+    return query<ChangedChild>(
+      `/* hardDeleteRssFeedChildPage:deleteRows */
         DELETE FROM rss_feed_categories
         WHERE rss_feed_id = $1::uuid AND category_identity_id = ANY($2::uuid[])
         RETURNING category_identity_id AS id, topic_id`,
-        values,
-      )
-    case 'canonical_redirects':
-      return query<ChangedChild>(
-        `/* hardDeleteRssFeedChildPage:clearReference */
+      values,
+    )
+  } else if (phase === 'canonical_redirects') {
+    return query<ChangedChild>(
+      `/* hardDeleteRssFeedChildPage:clearReference */
         UPDATE rss_feeds SET canonical_rss_feed_id = NULL
         WHERE canonical_rss_feed_id = $1::uuid AND id = ANY($2::uuid[])
         RETURNING id, topic_id`,
-        values,
-      )
-    case 'user_import_rows':
-      return query<ChangedChild>(
-        `/* hardDeleteRssFeedChildPage:clearReference */
+      values,
+    )
+  } else if (phase === 'user_import_rows') {
+    return query<ChangedChild>(
+      `/* hardDeleteRssFeedChildPage:clearReference */
         UPDATE user_rss_feed_import_rows SET rss_feed_id = NULL
         WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])
         RETURNING id`,
-        values,
-      )
+      values,
+    )
   }
+  const target = childDeletes.find(child => child.phase === phase)
+  if (!target) throw new TypeError(`Unsupported RSS feed hard-delete phase ${phase}`)
+  return query<ChangedChild>(
+    `/* hardDeleteRssFeedChildPage:deleteRows */
+        DELETE FROM ${target.table}
+        WHERE rss_feed_id = $1::uuid AND id = ANY($2::uuid[])
+        RETURNING ${target.returning}`,
+    values,
+  )
 }
 
 /** One bounded, committed page of child rows that would otherwise cascade at parent DELETE. */
@@ -114,7 +97,7 @@ export async function hardDeleteRssFeedChildPage(
   expectedCursor?: string,
   options: { query?: TransactionQuery } = {},
 ): Promise<{ removed: number; hasMore: boolean }> {
-  if (!Object.hasOwn(childPhases, phase))
+  if (!RSS_FEED_HARD_DELETE_CHILD_PHASES.includes(phase))
     throw new TypeError(`Unsupported RSS feed hard-delete phase ${phase}`)
 
   const limit = getPostPublicationWorkLimit('rss_feed_hard_delete_capture_batch_size')
