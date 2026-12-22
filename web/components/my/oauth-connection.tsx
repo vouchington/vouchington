@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { useFreshAuthentication } from './use-fresh-authentication'
 import { MfaReauthDialog } from './mfa-reauth-dialog'
@@ -10,7 +11,7 @@ import { OAuthLoginButton } from '@/components/auth/oauth-login-button'
 import { ProviderIcon } from '@/components/auth/oauth-provider-icons'
 import { connectOAuthAccount, disconnectOAuthAccount } from '@/lib/api/client'
 import { tokenToBody } from '@/lib/auth/oauth-token-body'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import type { OAuthLoginToken } from '@/lib/auth/oauth-login-token'
 import type { OAuthAccountInfo, OAuthProvider } from '@/types/user'
 
@@ -39,6 +40,7 @@ export function OAuthConnection({
   brokerEnabled = false,
   separator,
 }: Props) {
+  const t = useTranslations()
   const authentication = useFreshAuthentication()
   const [account, setAccount] = useState(initialAccount)
   const [loading, setLoading] = useState(false)
@@ -56,9 +58,7 @@ export function OAuthConnection({
       setAccount(response.oauth_account)
       toast.success(`${label} account connected`)
     } catch (err) {
-      /* c8 ignore next 3 -- error path requires injecting an OAuth connect failure */
-      const message = err instanceof ApiError ? err.message : `Failed to connect ${label} account`
-      toast.error(message)
+      onError(err, { fallback: t('shared.requestError.connect', { label }) })
     }
   }
 
@@ -71,10 +71,7 @@ export function OAuthConnection({
       setAccount(null)
       toast.success(`${label} account disconnected`)
     } catch (err) {
-      /* c8 ignore next 3 -- error path requires injecting an OAuth disconnect failure */
-      const message =
-        err instanceof ApiError ? err.message : `Failed to disconnect ${label} account`
-      toast.error(message)
+      onError(err, { fallback: t('shared.requestError.disconnect', { label }) })
     } finally {
       setLoading(false)
     }

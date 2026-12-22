@@ -44,7 +44,7 @@ describe('useTopicEditPage initial data', () => {
     rerender({ id: 'topic-1', initialData: undefined })
 
     await waitFor(() => expect(result.current.state.topic?.id).toBe('topic-1'))
-    expect(mockLoadTopicEditState).toHaveBeenNthCalledWith(2, 'topic-1')
+    expect(mockLoadTopicEditState).toHaveBeenNthCalledWith(2, 'topic-1', 'Failed to load topic')
   })
 
   it('reloads for a new id and ignores the stale prior load', async () => {
@@ -66,8 +66,8 @@ describe('useTopicEditPage initial data', () => {
     await waitFor(() => expect(result.current.state.topic?.id).toBe('topic-2'))
     await act(async () => resolveFirstLoad(makeLoadedTopicState('topic-1')))
 
-    expect(mockLoadTopicEditState).toHaveBeenNthCalledWith(1, 'topic-1')
-    expect(mockLoadTopicEditState).toHaveBeenNthCalledWith(2, 'topic-2')
+    expect(mockLoadTopicEditState).toHaveBeenNthCalledWith(1, 'topic-1', 'Failed to load topic')
+    expect(mockLoadTopicEditState).toHaveBeenNthCalledWith(2, 'topic-2', 'Failed to load topic')
     expect(result.current.state.topic?.id).toBe('topic-2')
   })
 })

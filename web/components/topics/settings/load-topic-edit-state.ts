@@ -1,3 +1,4 @@
+import onError from '@/lib/on-error'
 import {
   fetchSpendingCategoryAttributes,
   fetchTopic,
@@ -12,7 +13,10 @@ import {
   typesWithAttributes,
 } from './topic-edit-model'
 
-export async function loadTopicEditState(id: string): Promise<Partial<TopicEditState>> {
+export async function loadTopicEditState(
+  id: string,
+  fallback: string,
+): Promise<Partial<TopicEditState>> {
   try {
     const [topicData, spendingData] = await Promise.all([
       fetchTopic(id),
@@ -33,7 +37,7 @@ export async function loadTopicEditState(id: string): Promise<Partial<TopicEditS
     }
   } catch (err) {
     return {
-      loadError: err instanceof Error ? err.message : 'Failed to load topic',
+      loadError: onError(err, { display: 'inline', fallback }),
       loading: false,
     }
   }

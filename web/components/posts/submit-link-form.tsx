@@ -1,5 +1,6 @@
 'use client'
 
+import onError from '@/lib/on-error'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -64,9 +65,10 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
         return
       }
       setError(
-        err instanceof Error
-          ? err.message
-          : t('extracted.posts.submitLinkForm.failedToSubmitLinkPleaseTry_9e15315e'),
+        onError(err, {
+          display: 'inline',
+          fallback: t('extracted.posts.submitLinkForm.failedToSubmitLinkPleaseTry_9e15315e'),
+        }),
       )
       turnstile.reset()
     } finally {

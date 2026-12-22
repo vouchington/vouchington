@@ -16,6 +16,7 @@ const {
   mockUnpublishCommunityPost,
   mockDeletePost,
   mockToastSuccess,
+  mockOnError,
   mockUsePaginatedList,
   mockGetExposureState,
 } = vi.hoisted(() => ({
@@ -24,6 +25,7 @@ const {
   mockUnpublishCommunityPost: vi.fn<VitestLooseMock>(),
   mockDeletePost: vi.fn<VitestLooseMock>(),
   mockToastSuccess: vi.fn<VitestLooseMock>(),
+  mockOnError: vi.fn<VitestLooseMock>(),
   mockUsePaginatedList: vi.fn<VitestLooseMock>(),
   mockGetExposureState: vi.fn<VitestLooseMock>(),
 }))
@@ -43,7 +45,7 @@ vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   deletePost: mockDeletePost,
 }))
 vi.mock(import('@/lib/on-error'), () => ({
-  default: vi.fn<VitestLooseMock>(),
+  default: mockOnError,
   onSuccess: mockToastSuccess,
 }))
 vi.mock(import('@/lib/api/client/reports'), () => ({
@@ -169,7 +171,11 @@ describe('ModQueue report actions', () => {
   it('says the report is still open when removal works but closing the report fails', async () => {
     mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
     mockUnpublishCommunityPost.mockResolvedValueOnce(undefined)
-    mockResolveCommunityModerationReport.mockRejectedValueOnce(new Error('resolve failed'))
+    const failure = new Error('resolve failed')
+    mockOnError.mockImplementationOnce(
+      (_: unknown, options: { fallback: string }) => options.fallback,
+    )
+    mockResolveCommunityModerationReport.mockRejectedValueOnce(failure)
 
     render(
       <ModQueue
@@ -183,8 +189,13 @@ describe('ModQueue report actions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
 
     await waitFor(() =>
-      expect(mockToastSuccess).toHaveBeenCalledWith('Content removed. The report is still open.'),
+      expect(mockOnError).toHaveBeenCalledWith(failure, {
+        fallback: 'Content removed. The report is still open.',
+        display: 'inline',
+      }),
     )
+    expect(screen.getByText('Content removed. The report is still open.')).toBeVisible()
+    expect(mockToastSuccess).not.toHaveBeenCalled()
     expect(screen.queryByText('resolve failed')).toBeNull()
   })
 

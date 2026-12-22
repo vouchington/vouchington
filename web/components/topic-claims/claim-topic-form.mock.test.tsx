@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const { mockCreateTopicClaim, mockOnError } = vi.hoisted(() => ({
   mockCreateTopicClaim: vi.fn<VitestLooseMock>(),
-  mockOnError: vi.fn<VitestLooseMock>(),
+  mockOnError: vi.fn<typeof import('@/lib/on-error').default>(
+    (_error, options) => options.fallback,
+  ),
 }))
 
 vi.mock(import('@/lib/api/client/topic-claims'), () => ({
@@ -91,7 +93,7 @@ describe('ClaimTopicForm', () => {
     await waitFor(() =>
       expect(mockOnError).toHaveBeenCalledWith(
         error,
-        expect.objectContaining({ fallback: 'An error occurred' }),
+        expect.objectContaining({ display: 'inline', fallback: 'Failed to submit claim' }),
       ),
     )
     expect(onSuccess).not.toHaveBeenCalled()
@@ -111,7 +113,7 @@ describe('ClaimTopicForm', () => {
     fireEvent.change(screen.getByLabelText(/your role/i), { target: { value: 'Card issuer' } })
     fireEvent.submit(screen.getByRole('button', { name: /claim this topic/i }).closest('form')!)
 
-    await waitFor(() => expect(screen.getByText('Server error')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Failed to submit claim')).toBeInTheDocument())
   })
 
   it('has data-pw attributes', () => {

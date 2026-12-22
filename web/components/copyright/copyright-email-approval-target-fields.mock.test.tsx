@@ -83,7 +83,7 @@ describe('CopyrightEmailApprovalTargetFields', () => {
     render(<CopyrightEmailReview data={makeCopyrightEmailQueuePage()} />)
     fireEvent.click(getCopyrightEmailQueueButton('019f0000-0000-7000-8000-000000000001')!)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('hosted post is unavailable')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resolve this URL.')
     const approve = screen.getByRole('button', { name: 'Approve structured intake' })
     expect(approve).toBeDisabled()
     expect(screen.queryByLabelText('Post ID 1')).not.toBeInTheDocument()

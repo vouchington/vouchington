@@ -111,7 +111,7 @@ describe('CreateCommunityForm', () => {
   })
 
   it('shows an error message when creation fails', async () => {
-    mockCreateCommunity.mockRejectedValue(new Error('Slug "foo" is already taken'))
+    mockCreateCommunity.mockRejectedValue(new ApiError('Slug "foo" is already taken', 409))
 
     render(<CreateCommunityForm />)
 

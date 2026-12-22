@@ -83,13 +83,10 @@ export function DomainVerificationPanel({
     } catch (err) {
       dispatch({
         type: 'set_error',
-        message:
-          err instanceof Error
-            ? err.message
-            : t('extracted.topicClaims.domainVerificationPanel.failedToIssueToken_b76a4335'),
-      })
-      onError(err, {
-        fallback: t('extracted.topicClaims.domainVerificationPanel.anErrorOccurred_ddf785b7'),
+        message: onError(err, {
+          display: 'inline',
+          fallback: t('extracted.topicClaims.domainVerificationPanel.failedToIssueToken_b76a4335'),
+        }),
       })
     } finally {
       dispatch({ type: 'set_loading', key: null })
@@ -105,16 +102,12 @@ export function DomainVerificationPanel({
     } catch (err) {
       dispatch({
         type: 'set_error',
-        message:
-          err instanceof Error
-            ? err.message
-            : t(
-                'extracted.topicClaims.domainVerificationPanel.verificationFailedEnsureTheRecordOr_f6f70347',
-              ),
-      })
-      /* c8 ignore next -- error path requires injecting a verification failure */
-      onError(err, {
-        fallback: t('extracted.topicClaims.domainVerificationPanel.anErrorOccurred_ddf785b7'),
+        message: onError(err, {
+          display: 'inline',
+          fallback: t(
+            'extracted.topicClaims.domainVerificationPanel.verificationFailedEnsureTheRecordOr_f6f70347',
+          ),
+        }),
       })
     } finally {
       dispatch({ type: 'set_loading', key: null })
@@ -131,13 +124,12 @@ export function DomainVerificationPanel({
     } catch (err) {
       dispatch({
         type: 'set_error',
-        message:
-          err instanceof Error
-            ? err.message
-            : t('extracted.topicClaims.domainVerificationPanel.failedToSubmitForReview_6a8b0d31'),
-      })
-      onError(err, {
-        fallback: t('extracted.topicClaims.domainVerificationPanel.anErrorOccurred_ddf785b7'),
+        message: onError(err, {
+          display: 'inline',
+          fallback: t(
+            'extracted.topicClaims.domainVerificationPanel.failedToSubmitForReview_6a8b0d31',
+          ),
+        }),
       })
     } finally {
       dispatch({ type: 'set_loading', key: null })

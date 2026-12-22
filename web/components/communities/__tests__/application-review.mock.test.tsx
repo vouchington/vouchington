@@ -2,7 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { ApplicationReview } from '../application-review'
-import { getCommunityApplication } from '@/lib/api/client'
+import { ApiError } from '@vouchington/api-client'
+import { toast } from 'sonner'
+import { captureException } from '@sentry/nextjs'
+import { approveApplication, getCommunityApplication } from '@/lib/api/client'
 import type { CommunityApplicationSummary } from '@/types/api-responses'
 import type { CommunityApplicationsResponseBody } from '@/types/api-responses/community-applications'
 import { publicUsers } from '@/storybook/entities/fixtures/users'
@@ -16,8 +19,18 @@ vi.mock(
 )
 vi.mock(import('@/lib/api/client'), async importOriginal => ({
   ...(await importOriginal()),
+  approveApplication: vi.fn<VitestLooseMock>(),
   getCommunityApplication: vi.fn<VitestLooseMock>(),
 }))
+vi.mock(
+  import('sonner'),
+  () => ({ toast: { error: vi.fn<VitestLooseMock>() } }) as unknown as typeof import('sonner'),
+)
+vi.mock(
+  import('@sentry/nextjs'),
+  () =>
+    ({ captureException: vi.fn<VitestLooseMock>() }) as unknown as typeof import('@sentry/nextjs'),
+)
 createNavMock()
 
 const application: CommunityApplicationSummary = {
@@ -70,6 +83,31 @@ describe('ApplicationReview row details', () => {
     },
     users: { [applicant.id]: applicant },
   }
+
+  it.each([
+    [503, 'Failed to approve application', 1],
+    [422, 'Application already reviewed', 0],
+  ] as const)('shows the right inline approval error for %i', async (status, message, reports) => {
+    vi.clearAllMocks()
+    vi.mocked(approveApplication).mockRejectedValueOnce(
+      new ApiError(
+        status === 503 ? 'Internal Server Error' : 'Application already reviewed',
+        status,
+      ),
+    )
+    render(
+      <LocaleProvider locale='en-US'>
+        <ApplicationReview
+          data={data}
+          communitySlug='test-community'
+        />
+      </LocaleProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(captureException).toHaveBeenCalledTimes(reports)
+    expect(toast.error).not.toHaveBeenCalled()
+  })
 
   it('shows the preview and loads answers in a dialog only when the row is opened', async () => {
     vi.mocked(getCommunityApplication).mockResolvedValue({

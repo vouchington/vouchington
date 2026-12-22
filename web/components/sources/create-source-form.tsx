@@ -10,7 +10,7 @@ import { createSource } from '@/lib/api/client'
 import { getSourceImportErrorMessages, waitForSourceImport } from '@/lib/api/client/source-import'
 import { importRssFeeds } from '@/lib/api/client/import-export'
 import { streamImportProgress, type ImportProgress } from '@/lib/api/client/import-stream'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import { topicHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -96,9 +96,10 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
           if (!controller.signal.aborted) {
             /* c8 ignore next 2 -- if-aborted branch is untestable in jsdom */
             setError(
-              err instanceof ApiError
-                ? err.message
-                : t('extracted.sources.createSourceForm.importStreamDisconnected_2a261662'),
+              onError(err, {
+                fallback: t('extracted.sources.createSourceForm.importStreamDisconnected_2a261662'),
+                display: 'inline',
+              }),
             )
             setLoading(false)
           }
@@ -114,9 +115,11 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
       }
       /* c8 ignore next 2 -- error path requires injecting a submission failure */
       setError(
-        err instanceof ApiError
-          ? (getSourceImportErrorMessages(t)[err.code ?? ''] ?? err.message)
-          : t('extracted.sources.createSourceForm.failedToSubmitSource_aaa91562'),
+        onError(err, {
+          fallback: t('extracted.sources.createSourceForm.failedToSubmitSource_aaa91562'),
+          display: 'inline',
+          displayMessageByCode: getSourceImportErrorMessages(t),
+        }),
       )
       setLoading(false)
     }

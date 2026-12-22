@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -141,7 +142,7 @@ describe('CopyrightEmailReview', () => {
   })
 
   it('submits rejection and keeps action failures visible to the moderator', async () => {
-    mockReject.mockRejectedValue(new Error('API rejected the action'))
+    mockReject.mockRejectedValue(new ApiError('API rejected the action', 422))
     render(<CopyrightEmailReview data={makeQueuePage()} />)
 
     await selectEmailIntake()
@@ -163,14 +164,14 @@ describe('CopyrightEmailReview', () => {
   })
 
   it('keeps detail-load failures visible to the moderator', async () => {
-    mockGet.mockRejectedValue(new Error('The intake detail is unavailable'))
+    mockGet.mockRejectedValue(new ApiError('The intake detail is unavailable', 503))
     render(<CopyrightEmailReview data={makeQueuePage()} />)
 
     fireEvent.click(getCopyrightEmailQueueButton(intakeId)!)
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('The intake detail is unavailable')
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We could not load that copyright email intake.',
+    )
   })
 
   it('clears review state before selecting another email intake', async () => {
@@ -216,9 +217,7 @@ describe('CopyrightEmailReview', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Approve structured intake' }))
 
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('The review queue is unavailable')
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('The review queue is unavailable')
   })
 
   it('admits a matched reply with its selected legal classification and fields', async () => {

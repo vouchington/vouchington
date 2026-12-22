@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import onError from '@/lib/on-error'
+import { useEffectEvent, useEffect, useState } from 'react'
 
 import {
   AlertDialog,
@@ -45,6 +46,7 @@ export function PartitionConfirmDialog({
   setPendingAction: (action: PartitionAction | null) => void
 }) {
   const t = useTranslations()
+  const loadFailureMessage = useEffectEvent(() => t('shared.requestError.partitionStatus'))
   const [partitionStatus, setPartitionStatus] = useState<PartitionStatusResponseBody | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
 
@@ -57,7 +59,7 @@ export function PartitionConfirmDialog({
       })
       .catch((err: unknown) => {
         if (active)
-          setStatusError(err instanceof Error ? err.message : 'Could not load partition status')
+          setStatusError(onError(err, { display: 'inline', fallback: loadFailureMessage() }))
       })
     return () => {
       active = false

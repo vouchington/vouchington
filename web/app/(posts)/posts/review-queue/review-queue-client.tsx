@@ -1,5 +1,7 @@
 'use client'
 
+import onError from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -18,6 +20,7 @@ export function AdminReviewQueueClient({
   initialData: AdminReviewQueueResponse
   isContinuation?: boolean
 }) {
+  const t = useTranslations()
   const { refresh } = useRouter()
   const [isPending, startTransition] = useTransition()
   const cooldown = useExposureCooldown()
@@ -74,7 +77,7 @@ export function AdminReviewQueueClient({
         toast.success(status === 'approved' ? 'Post approved' : 'Post rejected')
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update post')
+      onError(err, { fallback: t('shared.requestError.postUpdate') })
     } finally {
       setActionPostId(null)
     }

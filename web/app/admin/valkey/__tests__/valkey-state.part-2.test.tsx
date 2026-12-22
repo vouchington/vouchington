@@ -110,7 +110,7 @@ describe('useValkeyAdminState', () => {
       await result.current.loadData()
     })
 
-    expect(result.current.error).toBe('Cache groups unavailable')
+    expect(result.current.error).toBe('Failed to load cache groups')
     expect(result.current.cacheGroups).toEqual([{ name: 'posts', prefixes: ['post:'] }])
   })
 

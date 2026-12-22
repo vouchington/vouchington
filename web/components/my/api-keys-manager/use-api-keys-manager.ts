@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { createApiKey, getApiKeys, revokeApiKey, rotateApiKey } from '@/lib/api/client/api-keys'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import type { ApiKey } from '@/types/api-keys'
 import type { ScopeCatalogResponse } from '@/types/scopes'
 import { useApiKeyScopeSelection } from './use-api-key-scope-selection'
@@ -69,11 +69,7 @@ export function useApiKeysManager(
       resetSelection()
     } catch (err) {
       /* c8 ignore next -- error path requires injecting an API key creation failure */
-      toast.error(
-        err instanceof ApiError
-          ? err.message
-          : t('extracted.my.apiKeysManager.failedToCreateApiKey_f38e2ce7'),
-      )
+      onError(err, { fallback: t('extracted.my.apiKeysManager.failedToCreateApiKey_f38e2ce7') })
     } finally {
       setSubmitting(false)
     }
@@ -106,7 +102,7 @@ export function useApiKeysManager(
         setLoadError(false)
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : t('settings.apiKeys.rotationFailed'))
+      onError(err, { fallback: t('settings.apiKeys.rotationFailed') })
     } finally {
       setRotatingIds(prev => new Set([...prev].filter(value => value !== id)))
     }
@@ -121,11 +117,7 @@ export function useApiKeysManager(
       toast.success(t('extracted.my.apiKeysManager.apiKeyRevoked_be38cb67'))
     } catch (err) {
       /* c8 ignore next -- error path requires injecting an API key revoke failure */
-      toast.error(
-        err instanceof ApiError
-          ? err.message
-          : t('extracted.my.apiKeysManager.failedToRevokeApiKey_799ea7e5'),
-      )
+      onError(err, { fallback: t('extracted.my.apiKeysManager.failedToRevokeApiKey_799ea7e5') })
     } finally {
       setRevokingIds(prev => {
         const next = new Set(prev)

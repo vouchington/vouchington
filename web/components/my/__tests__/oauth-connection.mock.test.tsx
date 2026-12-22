@@ -1,16 +1,20 @@
+import { ApiError } from '@vouchington/api-client'
+import { connectOAuthAccount, disconnectOAuthAccount } from '@/lib/api/client'
+import { toast } from 'sonner'
 import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock(import('@/components/my/use-fresh-authentication'), () => ({
   useFreshAuthentication: useFreshAuthenticationMock,
 }))
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { OAuthConnection } from '../oauth-connection'
 
 vi.mock(import('@/components/auth/oauth-login-button'), () => ({
-  OAuthLoginButton: () => (
+  OAuthLoginButton: ({ onToken }) => (
     <button
       type='button'
+      onClick={() => onToken({ provider: 'google', credential: 'test' })}
       data-pw='oauth-login-btn'
     >
       Connect
@@ -48,6 +52,55 @@ const mockAccount = {
 describe('OAuthConnection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('connects and disconnects the account', async () => {
+    vi.mocked(connectOAuthAccount).mockResolvedValueOnce({ oauth_account: mockAccount })
+    vi.mocked(disconnectOAuthAccount).mockResolvedValueOnce(undefined)
+    render(
+      <OAuthConnection
+        provider='google'
+        initialAccount={null}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    expect(await screen.findByText('Test User')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    expect(await screen.findByRole('button', { name: 'Connect' })).toBeVisible()
+    expect(disconnectOAuthAccount).toHaveBeenCalledWith('google', 'reauth-token')
+  })
+
+  it('hides a failed connection server response and lets the user try again', async () => {
+    vi.mocked(connectOAuthAccount).mockRejectedValueOnce(new ApiError('database offline', 503))
+    render(
+      <OAuthConnection
+        provider='google'
+        initialAccount={null}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Failed to connect Google account'),
+    )
+    expect(screen.getByRole('button', { name: 'Connect' })).toBeEnabled()
+  })
+
+  it('keeps the account and shows the reason when disconnect is refused', async () => {
+    vi.mocked(disconnectOAuthAccount).mockRejectedValueOnce(
+      new ApiError('Add another sign-in method first', 409),
+    )
+    render(
+      <OAuthConnection
+        provider='google'
+        initialAccount={mockAccount}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Add another sign-in method first'),
+    )
+    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeEnabled()
+    expect(screen.getByText('Test User')).toBeVisible()
   })
 
   it('renders the provider heading', () => {

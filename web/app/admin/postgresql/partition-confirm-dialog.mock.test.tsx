@@ -126,7 +126,7 @@ describe('PartitionConfirmDialog', () => {
     )
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Partition status unavailable: Backend unavailable',
+      'Partition status unavailable: Could not load partition status',
     )
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))

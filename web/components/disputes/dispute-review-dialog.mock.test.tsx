@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const { mockCreateReviewDispute, mockOnError, mockTurnstileReset } = vi.hoisted(() => ({
   mockCreateReviewDispute: vi.fn<VitestLooseMock>(),
-  mockOnError: vi.fn<VitestLooseMock>(),
+  mockOnError: vi.fn<typeof import('@/lib/on-error').default>(
+    (_error, options) => options.fallback,
+  ),
   mockTurnstileReset: vi.fn<VitestLooseMock>(),
 }))
 
@@ -179,7 +181,7 @@ describe('DisputeReviewDialog', () => {
     await waitFor(() =>
       expect(mockOnError).toHaveBeenCalledWith(
         error,
-        expect.objectContaining({ fallback: 'An error occurred' }),
+        expect.objectContaining({ display: 'inline', fallback: 'Failed to submit' }),
       ),
     )
     expect(screen.queryByText(/dispute has been submitted/i)).not.toBeInTheDocument()

@@ -194,7 +194,7 @@ describe('CommunitySettingsForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Archive' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Archive failed')
+      expect(screen.getByRole('alert')).toHaveTextContent('Failed to update archive state')
     })
   })
 
@@ -212,7 +212,7 @@ describe('CommunitySettingsForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Restore' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Restore failed')
+      expect(screen.getByRole('alert')).toHaveTextContent('Failed to update archive state')
     })
   })
 

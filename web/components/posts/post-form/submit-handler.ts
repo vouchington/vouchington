@@ -3,6 +3,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
 import { useState } from 'react'
+import { apiErrorText } from '@/lib/api/display-message'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
@@ -102,13 +103,12 @@ export function usePostFormSubmit({
       return true
     }
     if (err instanceof PostSavedWithRatingError) {
-      // Pass the wrapper error (not err.cause) so onError uses the fallback message,
-      // preserving the "post saved, ratings failed" context users need to see.
+      const reason = apiErrorText(err.cause, '')
+      // Keep the saved-post context even when the API returns a validation reason.
       onError(err, {
-        fallback:
-          err.cause instanceof ApiError
-            ? `Post saved, but some ratings failed: ${err.cause.message}. Please retry.`
-            : 'Post saved, but some rating changes may not have saved. Please retry.',
+        fallback: reason
+          ? t('shared.requestError.ratingReason', { reason })
+          : t('shared.requestError.rating'),
         tags: { form: 'post-submit' },
         skipSentry: true,
       })

@@ -29,13 +29,11 @@ export function ClaimTopicForm({ topicIdOrSlug, onSuccess }: ClaimTopicFormProps
       onSuccess(result.claim.id)
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : t('extracted.topicClaims.claimTopicForm.failedToSubmitClaim_764dc1cf'),
+        onError(err, {
+          display: 'inline',
+          fallback: t('extracted.topicClaims.claimTopicForm.failedToSubmitClaim_764dc1cf'),
+        }),
       )
-      onError(err, {
-        fallback: t('extracted.topicClaims.claimTopicForm.anErrorOccurred_ddf785b7'),
-      })
     } finally {
       setLoading(false)
     }

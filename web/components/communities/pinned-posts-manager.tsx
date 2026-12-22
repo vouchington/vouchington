@@ -9,9 +9,8 @@ import type {
   CommunityPostsResponseBody,
   CommunityPinnedPostsResponseBody,
 } from '@/types/api-responses'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import { MAX_PINS } from '@/lib/communities/pinned-posts'
-import { toast } from 'sonner'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { PostContentText } from '@/components/posts/post-content-text'
 
@@ -36,15 +35,9 @@ export function PinnedPostsManager({ communitySlug, posts, initialPinnedPosts }:
       await setCommunityPinnedPosts(communitySlug, newPostIds)
       setPinnedPostIds(newPostIds)
     } catch (err) {
-      toast.error(
-        t('extracted.communities.pinnedPostsManager.failedToUpdatePinnedPosts_5846d6ad'),
-        {
-          description:
-            err instanceof ApiError
-              ? err.message
-              : t('extracted.communities.pinnedPostsManager.anErrorOccurred_ddf785b7'),
-        },
-      )
+      onError(err, {
+        fallback: t('extracted.communities.pinnedPostsManager.failedToUpdatePinnedPosts_5846d6ad'),
+      })
     } finally {
       setIsLoading(false)
     }

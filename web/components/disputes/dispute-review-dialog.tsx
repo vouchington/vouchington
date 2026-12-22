@@ -101,13 +101,10 @@ export function DisputeReviewDialog({
     } catch (err) {
       dispatch({
         type: 'set_error',
-        value:
-          err instanceof Error
-            ? err.message
-            : t('extracted.disputes.disputeReviewDialog.failedToSubmit_7ad354a8'),
-      })
-      onError(err, {
-        fallback: t('extracted.disputes.disputeReviewDialog.anErrorOccurred_ddf785b7'),
+        value: onError(err, {
+          display: 'inline',
+          fallback: t('extracted.disputes.disputeReviewDialog.failedToSubmit_7ad354a8'),
+        }),
       })
       turnstile.reset()
     } finally {

@@ -1,3 +1,4 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useId, useState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -30,6 +31,7 @@ export function CopyrightEmailLegalProcessAction({
   disabled: boolean
   onRecorded: (queue: CopyrightEmailIntakeQueuePage | null) => void
 }) {
+  const t = useTranslations()
   const countId = useId()
   const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
@@ -45,7 +47,7 @@ export function CopyrightEmailLegalProcessAction({
     try {
       await recordCopyrightEmailIntakeLegalProcess(detail.id, reason.trim())
     } catch (err) {
-      setError(copyrightEmailActionError(err, 'We could not record that legal process.'))
+      setError(copyrightEmailActionError(err, t('shared.requestError.legal')))
       setPending(false)
       return
     }

@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import onError from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import { fetchCacheGroups } from '@/lib/api/client/valkey'
 import type { CacheGroup, FlushConcern } from '@/types/api-responses'
 import { isValkeySnapshot, type ValkeySnapshot } from '../stream-snapshots'
@@ -56,6 +58,7 @@ export const FLUSH_CONCERN_METADATA: Record<
 }
 
 function useValkeyData() {
+  const t = useTranslations()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [cacheGroups, setCacheGroups] = useState<CacheGroup[]>([])
@@ -84,7 +87,9 @@ function useValkeyData() {
       }
     } catch (err) {
       if (requestRevision === revision.current) {
-        setError(err instanceof Error ? err.message : 'Failed to load cache groups')
+        setError(
+          onError(err, { display: 'inline', fallback: t('shared.requestError.cacheGroups') }),
+        )
       }
     } finally {
       loadDataPendingRef.current = false
@@ -121,8 +126,9 @@ function useValkeyData() {
   })
 
   // Load once even when the stream is slow or unavailable.
+  const initialRefresh = useEffectEvent(refresh)
   useEffect(() => {
-    void refresh()
+    void initialRefresh()
   }, [])
 
   return { loading, error, cacheGroups, loadData, loadedAt, disconnected }

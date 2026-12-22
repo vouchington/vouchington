@@ -1,3 +1,4 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   approveCopyrightEmailIntake,
   associateCopyrightEmailIntakeWithNotice,
@@ -60,6 +61,7 @@ export function useCopyrightEmailReviewActions({
   setReplyEmail: (value: string) => void
   setSuccess: (value: string | null) => void
 }) {
+  const t = useTranslations()
   const selectIntake = useCopyrightEmailReviewSelection({
     setCorrespondenceDraft,
     setDetail,
@@ -84,7 +86,6 @@ export function useCopyrightEmailReviewActions({
           ...copyrightEmailDecisionBasis(detail, rationale, manualFallbackReason),
         }),
       'The structured intake was approved.',
-      'We could not approve that copyright email intake.',
     )
   }
   async function associateWithNotice(noticeId: string) {
@@ -92,7 +93,6 @@ export function useCopyrightEmailReviewActions({
     await complete(
       () => associateCopyrightEmailIntakeWithNotice(detail.id, noticeId),
       'The email intake was associated with the existing notice.',
-      'We could not associate that email intake with the notice.',
     )
   }
   async function reject() {
@@ -107,7 +107,6 @@ export function useCopyrightEmailReviewActions({
           copyrightEmailReplyAddress(detail, replyEmail),
         ),
       response => `The email intake was rejected. ${copyrightEmailReplyOutcome(response)}`,
-      'We could not reject that copyright email intake.',
     )
   }
   async function requestInformation(responseMessage: string) {
@@ -120,7 +119,6 @@ export function useCopyrightEmailReviewActions({
           response_message: responseMessage.trim(),
         }),
       response => `The information request was recorded. ${copyrightEmailReplyOutcome(response)}`,
-      'We could not request information for that copyright email intake.',
     )
   }
   async function admitCorrespondence() {
@@ -132,7 +130,6 @@ export function useCopyrightEmailReviewActions({
           ...copyrightEmailDecisionBasis(detail, rationale, manualFallbackReason),
         }),
       'The matched email correspondence was admitted.',
-      'We could not admit that copyright email correspondence.',
     )
   }
   async function rejectCorrespondence() {
@@ -144,17 +141,16 @@ export function useCopyrightEmailReviewActions({
           ...copyrightEmailDecisionBasis(detail, rationale, manualFallbackReason),
         }),
       'The matched email correspondence was rejected.',
-      'We could not reject that copyright email correspondence.',
     )
   }
-  async function run(action: () => Promise<unknown>, fallback: string) {
+  async function run(action: () => Promise<unknown>) {
     setError(null)
     setSuccess(null)
     setLoading(true)
     try {
       await action()
     } catch (err) {
-      setError(copyrightEmailActionError(err, fallback))
+      setError(copyrightEmailActionError(err, t('shared.requestError.review')))
     } finally {
       setLoading(false)
     }
@@ -162,7 +158,6 @@ export function useCopyrightEmailReviewActions({
   async function complete<Result>(
     action: () => Promise<Result>,
     success: string | ((result: Result) => string),
-    fallback: string,
   ) {
     await run(async () => {
       const result = await action()
@@ -170,9 +165,14 @@ export function useCopyrightEmailReviewActions({
       setRationale('')
       setManualFallbackReason('')
       setReplyEmail('')
-      await loadQueue()
+      try {
+        await loadQueue()
+      } catch (err) {
+        setError(copyrightEmailActionError(err, t('shared.requestError.reviewQueue')))
+        return
+      }
       setSuccess(typeof success === 'string' ? success : success(result))
-    }, fallback)
+    })
   }
   return {
     associateWithNotice,

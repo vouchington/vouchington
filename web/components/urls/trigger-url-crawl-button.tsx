@@ -1,5 +1,7 @@
 'use client'
 
+import onError from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -12,6 +14,7 @@ interface TriggerUrlCrawlButtonProps {
 }
 
 export function TriggerUrlCrawlButton({ id, urlType, rssFeedId }: TriggerUrlCrawlButtonProps) {
+  const t = useTranslations()
   const [isCrawling, setIsCrawling] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
 
@@ -22,7 +25,7 @@ export function TriggerUrlCrawlButton({ id, urlType, rssFeedId }: TriggerUrlCraw
       await enqueueUrlCrawl(id)
       toast.success('Crawl enqueued')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to trigger crawl')
+      onError(err, { fallback: t('shared.requestError.crawl') })
     } finally {
       setIsCrawling(false)
     }
@@ -35,7 +38,7 @@ export function TriggerUrlCrawlButton({ id, urlType, rssFeedId }: TriggerUrlCraw
       await refreshRssFeed(rssFeedId, {})
       toast.success('RSS sync triggered')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to trigger RSS sync')
+      onError(err, { fallback: t('shared.requestError.rssSync') })
     } finally {
       setIsSyncing(false)
     }

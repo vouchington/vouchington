@@ -1,5 +1,7 @@
 'use client'
 
+import onError from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { archiveCommunity, unarchiveCommunity, updateCommunity } from '@/lib/api/client'
@@ -15,6 +17,7 @@ export function useCommunitySettingsForm(
   onArchived?: () => void,
   onRestored?: () => void,
 ) {
+  const t = useTranslations()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [isNavigating, startNavigation] = useTransition()
@@ -70,7 +73,9 @@ export function useCommunitySettingsForm(
       }
     } catch (err) {
       /* c8 ignore next 2 -- error path requires injecting an update failure */
-      setError(err instanceof Error ? err.message : 'Failed to update community')
+      setError(
+        onError(err, { display: 'inline', fallback: t('shared.requestError.communityUpdate') }),
+      )
       setLoading(false)
     }
   }
@@ -102,7 +107,9 @@ export function useCommunitySettingsForm(
       })
     } catch (err) {
       /* c8 ignore next 2 -- error path requires injecting an archive failure */
-      setError(err instanceof Error ? err.message : 'Failed to update archive state')
+      setError(
+        onError(err, { display: 'inline', fallback: t('shared.requestError.archiveUpdate') }),
+      )
       setLoading(false)
     }
   }

@@ -1,5 +1,6 @@
 'use client'
 
+import onError from '@/lib/on-error'
 import { ApiError } from '@vouchington/api-client'
 import { useReducer, useRef } from 'react'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -76,9 +77,10 @@ export default function MembershipsAdminPage() {
         errorMessage:
           err instanceof ApiError && err.code === 'MEMBERSHIP_GRANT_CONFLICT'
             ? conflictMessage(err.data)
-            : err instanceof Error
-              ? err.message
-              : t('extracted.grants.membershipsAdminClient.unknownError_2c3d4e5f'),
+            : onError(err, {
+                display: 'inline',
+                fallback: t('extracted.grants.membershipsAdminClient.unknownError_2c3d4e5f'),
+              }),
       })
     } finally {
       dispatch({ loading: false })

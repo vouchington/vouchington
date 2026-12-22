@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -93,7 +94,7 @@ describe('UserPreservationHoldCard', () => {
 
   it('shows the API error and keeps the entered reference when placing fails', async () => {
     mockList.mockResolvedValue({ account_deleted_at: null, holds: [] })
-    mockPlace.mockRejectedValue(new Error('User already has an open preservation hold'))
+    mockPlace.mockRejectedValue(new ApiError('User already has an open preservation hold', 409))
     renderCard()
 
     const input = await screen.findByLabelText('Matter reference')
@@ -122,7 +123,7 @@ describe('UserPreservationHoldCard', () => {
   })
 
   it('hides the controls when the holds cannot be loaded', async () => {
-    mockList.mockRejectedValue(new Error('Forbidden'))
+    mockList.mockRejectedValue(new ApiError('Forbidden', 403))
     renderCard()
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Forbidden'))

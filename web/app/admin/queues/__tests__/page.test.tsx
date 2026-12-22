@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import {
   createBackfill,
   createScheduledJob,
@@ -32,10 +33,10 @@ describe('QueuesPage', () => {
   })
 
   it('keeps counts, backfills and Refresh available when scheduled jobs fail', async () => {
-    mockFetchScheduledJobs.mockRejectedValueOnce(new Error('Queue API unavailable'))
+    mockFetchScheduledJobs.mockRejectedValueOnce(new ApiError('Queue API unavailable', 503))
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
     await act(async () => render(await QueuesPage()))
-    expect(screen.getByRole('alert')).toHaveTextContent('Queue API unavailable')
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load scheduled jobs')
     expect(screen.getByText('0 waiting')).toBeVisible()
     expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
     expect(screen.queryByText('Send scheduled email')).not.toBeInTheDocument()
@@ -89,11 +90,11 @@ describe('QueuesPage', () => {
       expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(2)
     })
     expect(screen.getByText('Refreshing...')).toBeInTheDocument()
-    expect(screen.queryByText('Refresh failed')).not.toBeInTheDocument()
+    expect(screen.queryByText('Failed to load scheduled jobs')).not.toBeInTheDocument()
 
     rejectRefresh(new Error('Refresh failed'))
 
-    expect(await screen.findByText('Refresh failed')).toBeInTheDocument()
+    expect(await screen.findByText('Failed to load scheduled jobs')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Error Loading Scheduled Jobs')
     expect(screen.getByText('5 waiting')).toBeVisible()
     expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
@@ -153,7 +154,7 @@ describe('QueuesPage', () => {
   it('distinguishes unavailable backfills from an empty list and recovers on Refresh', async () => {
     mockFetchBackfills.mockRejectedValueOnce(new Error('Backfills unavailable'))
     await act(async () => render(await QueuesPage()))
-    expect(screen.getByRole('alert')).toHaveTextContent('Backfills unavailable')
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load backfills')
     expect(screen.getByRole('heading', { name: 'Backfills' })).toBeVisible()
     expect(screen.getByText('Send scheduled email')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))

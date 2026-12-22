@@ -92,19 +92,22 @@ describe('IdentityVerificationContent', () => {
       })
     })
 
-    it('shows fallback error message on unknown error', async () => {
-      mockStart.mockRejectedValue(new Error('network'))
-      render(
-        <IdentityVerificationContent
-          {...defaultProps}
-          verificationStatus='unverified'
-        />,
-      )
-      fireEvent.click(screen.getByRole('button', { name: /verify my identity/i }))
-      await waitFor(() => {
-        expect(screen.getByText('Failed to start verification.')).toBeInTheDocument()
-      })
-    })
+    it.each([new Error('network'), new ApiError('database unavailable', 503)])(
+      'shows fallback error message on %s',
+      async error => {
+        mockStart.mockRejectedValue(error)
+        render(
+          <IdentityVerificationContent
+            {...defaultProps}
+            verificationStatus='unverified'
+          />,
+        )
+        fireEvent.click(screen.getByRole('button', { name: /verify my identity/i }))
+        await waitFor(() => {
+          expect(screen.getByText('Failed to start verification.')).toBeInTheDocument()
+        })
+      },
+    )
   })
 
   describe('payment_pending status', () => {
