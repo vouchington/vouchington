@@ -1,13 +1,10 @@
 'use client'
 
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
-import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { getPaginatedQueryKey } from '@vouchington/api-client'
-import { usePaginatedList } from '@/hooks/use-paginated-list'
-import { useQueryScopedRemovals } from '@vouchington/api-client/paginated-list'
+import { mergeRecords } from '@ts-shared/utils/collections'
 import type { PostsListResponseBody } from '@/types/api-responses'
-import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { RelationManagementActionConfig } from './relation-management-action'
+import { RelationPages } from './relation-pages'
 import { UserPostRelationList } from './user-post-relation-list'
 
 interface PaginatedUserPostRelationListProps {
@@ -25,39 +22,26 @@ export function PaginatedUserPostRelationList({
   emptyDescription,
   relationAction,
 }: PaginatedUserPostRelationListProps) {
-  const pagination = usePaginatedList(data, endpoint, {})
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, resetKey } = pagination
-  const { remove: removePost, removedIds } = useQueryScopedRemovals(
-    getPaginatedQueryKey(endpoint, {}),
-  )
-  const posts = mergePageResultsById(pages).filter(post => !removedIds.has(post.id))
-  const hackerNewsReferences = mergeRecords(pages, page => page.post_hacker_news_references ?? {})
-  const canLoadMore = hasNextPage && !!endpoint
-
-  const list = (
-    <HackerNewsReferencesProvider references={hackerNewsReferences}>
-      <UserPostRelationList
-        posts={posts}
-        emptyTitle={emptyTitle}
-        emptyDescription={emptyDescription}
-        relationAction={relationAction}
-        onRemoved={removePost}
-      />
-    </HackerNewsReferencesProvider>
-  )
-
   return (
-    <InfiniteScroll
-      hasNextPage={canLoadMore}
-      endCursor={endCursor}
-      onLoadMore={loadMore}
-      loadingMore={loadingMore}
-      fetchError={fetchError}
-      resetKey={resetKey}
-      itemCount={posts.length}
-      emptyState={list}
+    <RelationPages
+      initialData={data}
+      endpoint={endpoint}
+      emptyTitle={emptyTitle}
+      emptyDescription={emptyDescription}
     >
-      {list}
-    </InfiniteScroll>
+      {(posts, remove, pages) => (
+        <HackerNewsReferencesProvider
+          references={mergeRecords(pages, page => page.post_hacker_news_references ?? {})}
+        >
+          <UserPostRelationList
+            posts={posts}
+            relationAction={relationAction}
+            onRemoved={remove}
+            emptyTitle={emptyTitle}
+            emptyDescription={emptyDescription}
+          />
+        </HackerNewsReferencesProvider>
+      )}
+    </RelationPages>
   )
 }

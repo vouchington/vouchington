@@ -1,56 +1,37 @@
 'use client'
 
-import { CommunityCard } from '@/components/communities/community-card'
-import { EmptyState } from '@/components/shared/empty-state'
-import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { usePaginatedList } from '@/hooks/use-paginated-list'
-import { mergePageResultsById } from '@ts-shared/utils/collections'
+import { RelationPages, type RelationListProps } from './relation-pages'
 import type { CommunitiesListResponseBody } from '@/types/api-responses'
+import { RelationManagementAction } from './relation-management-action'
+import { CommunityCard } from '@/components/communities/community-card'
 
 export function PaginatedUserCommunityList({
-  initialData,
-  endpoint,
-  emptyTitle,
-  emptyDescription,
-}: {
-  initialData: CommunitiesListResponseBody
-  endpoint: string
-  emptyTitle: string
-  emptyDescription: string
-}) {
-  const state = usePaginatedList(initialData, endpoint, {})
-  const communities = mergePageResultsById(state.pages)
-  const handleLoadMore = state.loadMore
-  const body = (
-    <div className='space-y-4'>
-      {communities.map(community => (
-        <CommunityCard
-          key={community.id}
-          community={community}
-          hideJoinButton
-        />
-      ))}
-    </div>
-  )
-
+  relationAction,
+  ...props
+}: RelationListProps<CommunitiesListResponseBody>) {
   return (
-    <InfiniteScroll
-      hasNextPage={state.hasNextPage}
-      endCursor={state.endCursor}
-      onLoadMore={handleLoadMore}
-      loadingMore={state.loadingMore}
-      fetchError={state.fetchError}
-      clearError={state.clearError}
-      resetKey={state.resetKey}
-      itemCount={communities.length}
-      emptyState={
-        <EmptyState
-          title={emptyTitle}
-          description={emptyDescription}
-        />
-      }
-    >
-      {body}
-    </InfiniteScroll>
+    <RelationPages {...props}>
+      {(communities, remove) => (
+        <div className='space-y-4'>
+          {communities.map(community => (
+            <div key={community.id}>
+              <CommunityCard
+                community={community}
+                hideJoinButton
+              />
+              {relationAction ? (
+                <div className='mt-2'>
+                  <RelationManagementAction
+                    entityId={community.id}
+                    config={relationAction}
+                    onRemoved={remove}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+    </RelationPages>
   )
 }

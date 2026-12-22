@@ -1,46 +1,34 @@
-import { EmptyState } from '@/components/shared/empty-state'
+'use client'
+
+import { RelationPages, type RelationListProps } from './relation-pages'
+import type { HostnamesListResponseBody } from '@/types/api-responses'
+import { RelationManagementAction } from './relation-management-action'
 import { HostnameListItem } from '@/components/domains/hostname-list-item'
-import type { Hostname } from '@/types/hostnames'
-import {
-  RelationManagementAction,
-  type RelationManagementActionConfig,
-} from './relation-management-action'
 
 export function UserHostnameRelationList({
-  hostnames,
-  emptyTitle,
-  emptyDescription,
   relationAction,
-}: {
-  hostnames: Hostname[]
-  emptyTitle: string
-  emptyDescription: string
-  relationAction?: RelationManagementActionConfig
-}) {
-  if (hostnames.length === 0) {
-    return (
-      <EmptyState
-        title={emptyTitle}
-        description={emptyDescription}
-      />
-    )
-  }
-
+  ...props
+}: RelationListProps<HostnamesListResponseBody>) {
   return (
-    <div className='space-y-4'>
-      {hostnames.map(hostname => (
-        <div key={hostname.id}>
-          <HostnameListItem hostname={hostname} />
-          {relationAction ? (
-            <div className='mt-2'>
-              <RelationManagementAction
-                entityId={hostname.id}
-                config={relationAction}
-              />
+    <RelationPages {...props}>
+      {(hostnames, remove) => (
+        <div className='space-y-4'>
+          {hostnames.map(hostname => (
+            <div key={hostname.id}>
+              <HostnameListItem hostname={hostname} />
+              {relationAction ? (
+                <div className='mt-2'>
+                  <RelationManagementAction
+                    entityId={hostname.id}
+                    config={relationAction}
+                    onRemoved={remove}
+                  />
+                </div>
+              ) : null}
             </div>
-          ) : null}
+          ))}
         </div>
-      ))}
-    </div>
+      )}
+    </RelationPages>
   )
 }

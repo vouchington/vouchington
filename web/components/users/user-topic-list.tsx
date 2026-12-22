@@ -11,10 +11,12 @@ export function UserTopicList({
   emptyTitle,
   emptyDescription,
   relationAction,
+  onRemoved,
 }: {
   topics: Topic[]
   emptyTitle: string
   emptyDescription: string
+  onRemoved?: (id: string) => void
   relationAction?: RelationManagementActionConfig
 }) {
   if (topics.length === 0) {
@@ -41,6 +43,7 @@ export function UserTopicList({
             <RelationManagementAction
               entityId={topic.id}
               config={relationAction}
+              onRemoved={onRemoved}
             />
           ) : null}
         </div>

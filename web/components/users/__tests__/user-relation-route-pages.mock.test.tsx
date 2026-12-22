@@ -82,6 +82,7 @@ vi.mock(import('@/components/shared/entity-bookmark-button'), () => ({
 describe('UserRssFeedRelationRoute', () => {
   it('renders empty state when feedsData has no results', async () => {
     mockGetUserRssFeedsCollection.mockResolvedValue({
+      page_info: { has_next_page: false, end_cursor: null },
       results: [],
       bookmarks: {},
       topic_elections: {},
@@ -102,6 +103,7 @@ describe('UserRssFeedRelationRoute', () => {
 
   it('renders rss feed list items when feedsData has results', async () => {
     mockGetUserRssFeedsCollection.mockResolvedValue({
+      page_info: { has_next_page: false, end_cursor: null },
       results: [
         {
           id: 'feed-1',

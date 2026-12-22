@@ -65,7 +65,10 @@ const relationAction: RelationManagementActionConfig = {
 
 describe('UserCommunityRelationRoute', () => {
   it('renders empty state when communitiesData has no results', async () => {
-    mockGetUserCommunitiesCollection.mockResolvedValue({ results: [] })
+    mockGetUserCommunitiesCollection.mockResolvedValue({
+      results: [],
+      page_info: { has_next_page: false, end_cursor: null },
+    })
     mockGetOwnerRelationAction.mockResolvedValue(null)
 
     const result = await UserCommunityRelationRoute({
@@ -81,6 +84,7 @@ describe('UserCommunityRelationRoute', () => {
 
   it('renders community cards when communitiesData has results', async () => {
     mockGetUserCommunitiesCollection.mockResolvedValue({
+      page_info: { has_next_page: false, end_cursor: null },
       results: [{ id: 'community-1' }],
     })
     mockGetOwnerRelationAction.mockResolvedValue(null)

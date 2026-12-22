@@ -15,7 +15,7 @@ const FollowButton = nextDynamic<Parameters<typeof FollowButtonComponent>[0]>(()
 
 export type RssFeedListItemAction =
   | { kind: 'follow' }
-  | { kind: 'relation'; config: RelationManagementActionConfig }
+  | { kind: 'relation'; config: RelationManagementActionConfig; onRemoved?: (id: string) => void }
 
 interface RssFeedActionSlotProps {
   feed: ViewRssFeed
@@ -35,10 +35,12 @@ export function RssFeedActionSlot({
   const router = useRouter()
 
   if (action.kind === 'relation') {
+    const handleRemoved = action.onRemoved
     return (
       <RelationManagementAction
         entityId={feed.id}
         config={action.config}
+        onRemoved={handleRemoved}
       />
     )
   }

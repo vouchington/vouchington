@@ -36,7 +36,7 @@ vi.mock(
 describe('UserFollowingUsersRoute', () => {
   it('renders the following page, passing the viewer to the list', async () => {
     mockGetUserUsersCollection.mockResolvedValue({
-      results: [],
+      results: [{ id: 'user-2', username: 'bob', account_type: null }],
       page_info: { end_cursor: null, has_next_page: false },
     })
     mockGetCurrentUser.mockResolvedValue({ id: 'current-user-1' })
