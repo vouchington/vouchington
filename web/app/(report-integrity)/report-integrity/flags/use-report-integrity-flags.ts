@@ -1,8 +1,9 @@
 'use client'
 
+import { apiErrorText } from '@/lib/api/display-message'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { getPaginatedQueryKey, getApiErrorMessage } from '@vouchington/api-client'
+import { getPaginatedQueryKey } from '@vouchington/api-client'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { useQueryScopedRemovals } from '@vouchington/api-client/paginated-list'
 import {
@@ -90,7 +91,7 @@ export function useReportIntegrityFlags(
       }
       mutations.fail(
         flagId,
-        getApiErrorMessage(err, t('extracted.flags.integrityActions.resolveFailed_bac8e0fb')),
+        apiErrorText(err, t('extracted.flags.integrityActions.resolveFailed_bac8e0fb')),
       )
       return
     }
@@ -114,7 +115,7 @@ export function useReportIntegrityFlags(
       }
       mutations.fail(
         flagId,
-        getApiErrorMessage(err, t('extracted.flags.integrityActions.investigateFailed_4930e99c')),
+        apiErrorText(err, t('extracted.flags.integrityActions.investigateFailed_4930e99c')),
       )
       return
     }

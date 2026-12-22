@@ -129,7 +129,7 @@ test.describe('My Household', () => {
   test.describe('Failed household member removal', () => {
     test.use({
       allowErrorToasts:
-        'The test injects a failing member removal on purpose, which shows the "Injected removal failure" error toast',
+        'The test injects a failing member removal on purpose, which shows the "Failed to remove member" error toast',
     })
 
     test('removes optimistically, deduplicates the request, and restores the exact row on failure', async ({
@@ -182,7 +182,7 @@ test.describe('My Household', () => {
 
       deleteGate.resolve()
       await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText(
-        'Injected removal failure',
+        'Failed to remove member',
       )
       await expect(page.getByTestId('household-member-row')).toHaveCount(2)
       await expect(page.getByTestId('household-member-name').nth(0)).toHaveText(

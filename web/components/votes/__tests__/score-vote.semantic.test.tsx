@@ -63,7 +63,7 @@ describe('ScoreVote semantic control', () => {
       submitVote: vi.fn<() => Promise<void>>().mockRejectedValue(new ApiError('Vote failed', 500)),
     })
     fireEvent.click(getVoteChoice('vote', 'dislike'))
-    await waitFor(() => expect(error).toHaveBeenCalledWith('Vote failed'))
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Failed to update. Please try again.'))
     expect(getVoteChoice('vote', 'like')).toHaveAttribute('aria-checked', 'true')
   })
 

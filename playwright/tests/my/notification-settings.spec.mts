@@ -94,7 +94,7 @@ test.describe('My Notification Settings', () => {
   test.describe('Failed notification settings load', () => {
     test.use({
       allowErrorToasts:
-        'The test injects a failing preferences load on purpose, which shows the "Injected failure" error toast',
+        'The test injects a failing preferences load on purpose, which shows the "Failed to load notification settings" error toast',
       expectedServerErrors: [
         { pattern: /\/email-preferences/, reason: 'Mocked 500 asserts the retry state' },
       ],
@@ -120,7 +120,7 @@ test.describe('My Notification Settings', () => {
       await navigateTo(page, '/my/notification-settings')
 
       await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText(
-        'Injected failure',
+        'Failed to load notification settings',
       )
       const retryButton = page.getByTestId('notification-settings-form-retry')
       await expect(retryButton).toBeVisible()

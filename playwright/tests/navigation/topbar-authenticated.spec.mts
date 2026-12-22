@@ -142,7 +142,7 @@ test.describe('Topbar - authenticated', () => {
 
     await expect(page).toHaveURL('/plans')
     await expect(
-      page.locator('[data-sonner-toast]').filter({ hasText: 'Logout unavailable' }),
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Failed to log out' }),
     ).toBeVisible()
   })
 

@@ -1,8 +1,9 @@
-import { ApiError, getApiErrorMessage } from '@vouchington/api-client'
+import { apiErrorText } from '@/lib/api/display-message'
+import { ApiError } from '@vouchington/api-client'
 
 export function getListSearchErrorMessage(error: unknown): string | null {
   if (!(error instanceof ApiError) || (error.status !== 400 && error.status !== 422)) return null
-  return getApiErrorMessage(error, 'Search failed')
+  return apiErrorText(error, 'Search failed')
 }
 
 export interface ListSearchErrorResult {

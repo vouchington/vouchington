@@ -50,10 +50,11 @@ describe('onError', () => {
     expect(mockedCapture).not.toHaveBeenCalled()
   })
 
-  it('toasts and captures to Sentry for 5xx ApiError', () => {
-    const err = new ApiError('Boom', 500)
-    onError(err, { fallback: 'Failed', tags: { form: 'post' }, extra: { id: '1' } })
-    expect(mockedToast.error).toHaveBeenCalledWith('Boom')
+  it('toasts the fallback and reports the original 5xx error to Sentry', () => {
+    const err = new ApiError('Boom', 500, { error: 'Internal Server Error' })
+    const message = onError(err, { fallback: 'Failed', tags: { form: 'post' }, extra: { id: '1' } })
+    expect(message).toBe('Failed')
+    expect(mockedToast.error).toHaveBeenCalledWith('Failed')
     expect(mockedCapture).toHaveBeenCalledTimes(1)
     expect(mockedCapture).toHaveBeenCalledWith(err, {
       tags: { form: 'post' },
