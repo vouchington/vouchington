@@ -5,8 +5,8 @@ message: Use redirect(await requestLoginHref()) to return to this page after sig
 files:
   - web/app/**/page.tsx
 ignores:
-  - web/app/(my)/**
-  - web/app/(communities)/communities/*/apply/page.tsx
+  - web/app/*/my/**
+  - web/app/*/communities/*/apply/page.tsx
 rule:
   any:
     - pattern: redirect('/login')
