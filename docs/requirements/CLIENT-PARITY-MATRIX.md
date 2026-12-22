@@ -252,8 +252,13 @@ account or one without a username. The profile stays reachable. Web marks it `no
 ## Profile counts
 
 `GET /api/v1/users/:idOrSlug` returns `user_metrics.count` (reviews, discussions, comments, users
-following and followers, topics following, RSS feeds following, and communities joined). Each
-number is the exact count up to the profile count cap (1,000 by default, `profile-count-config`).
+following and followers, topics following, RSS feeds following, and communities joined). Reviews,
+discussions, comments and community memberships count public activity. Following, followers,
+followed topics and RSS feeds retain their audience restrictions and are exact up to the cap
+(1,000 by default, `profile-count-config`).
+Swift (`pending: true`) and .NET (`pending: true`) should use `user_metrics.counts_are_minimum`
+to show positive public counts with a plus for signed-in viewers, including the owner. Preserve
+collection privacy and leave private counts unchanged.
 `user_metrics.count_capped` carries one boolean per count key: `true` means the real total is larger
 and the number holds the cap. Clients show a capped count as a compact number with a plus sign (web
 shows "1K+") and must not add or compare capped numbers as totals. Web profile tabs and the profile

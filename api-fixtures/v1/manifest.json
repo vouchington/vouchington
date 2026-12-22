@@ -65831,6 +65831,12 @@
                   "type": "object"
                 }
               },
+              "counts_are_minimum": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
               "id": {
                 "required": true,
                 "schema": {
@@ -67653,6 +67659,12 @@
                     }
                   },
                   "type": "object"
+                }
+              },
+              "counts_are_minimum": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
                 }
               },
               "id": {
@@ -113459,7 +113471,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "46bdc94c6f7d042886774caa2979688bf30cec970347cbc03bccc41060fd8137",
+        "hash": "53c9d1b5b70d639f7cf77dfcbcef18f278dbc4d0806e63d7b4dc770a437bd236",
         "key": "native.users.profile.default"
       },
       "route": {
@@ -113510,7 +113522,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "a5587da7ff8b63ecb8a600a56a051b92dae916677f7fce10dd9e3eb813712613",
+        "hash": "c53b4e34605b25c81b8ff70735cc0cfbdf185ea3cf18c655f7cafa917fc3a4b8",
         "key": "native.users.profile.restricted"
       },
       "route": {
@@ -113537,7 +113549,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "b4f647c538d0f62087e52fb2ed55aa40847feaf441c47097d69f31260a41cb9f",
+        "hash": "6e3346f4c1ea15b84545e309ce4012a18cbc315d3f3917e2b422a9c38f7fda14",
         "key": "native.users.profile.private-counts.owner"
       },
       "route": {

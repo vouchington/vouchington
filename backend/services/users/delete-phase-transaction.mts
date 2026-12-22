@@ -95,6 +95,7 @@ export async function deleteUserSubjectRelationRows(
   if (table.endsWith('__user'))
     await evictOwnerMetricsAfterWrite(
       query,
+      table,
       candidates.map(candidate => candidate.object_id),
     )
   return candidates.length

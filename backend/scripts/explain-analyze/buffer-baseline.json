@@ -1547,11 +1547,11 @@
     "measured": 292,
     "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },
-  "user-profile-metrics|7|getPrivateCounts:force_custom_plan|force_custom_plan": {
+  "user-profile-metrics|6|getPrivateCounts:force_custom_plan|force_custom_plan": {
     "measured": 3084,
     "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },
-  "user-profile-metrics|7|getPrivateCounts:force_generic_plan|force_generic_plan": {
+  "user-profile-metrics|6|getPrivateCounts:force_generic_plan|force_generic_plan": {
     "measured": 3084,
     "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },

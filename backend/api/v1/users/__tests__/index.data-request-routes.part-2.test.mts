@@ -125,7 +125,7 @@ describe('Users API Routes', () => {
     it('should populate the public user metrics cache for anonymous requests', async () => {
       const user = await createTestUser({ username: safeUsername('users-cache') })
       const request = createRequest()
-      const cached = watchCacheSet('user_metrics', user!.id.toLowerCase())
+      const cached = watchCacheSet(caches.user_metrics.prefix, user!.id.toLowerCase())
 
       try {
         const response = await request.get(`/api/v1/users/${user!.username!}`).expect(200)

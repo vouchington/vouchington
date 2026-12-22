@@ -5,7 +5,7 @@ import {
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
 import { updateUserFields } from '@services/users/update-fields'
-import { countUserMemberCommunities, listUserMemberCommunities } from '../member-communities.mts'
+import { listUserMemberCommunities } from '../member-communities.mts'
 
 describe('listUserMemberCommunities pagination', () => {
   it('returns every visible community across full pages when hidden communities sit between them', async () => {
@@ -45,7 +45,7 @@ describe('listUserMemberCommunities pagination', () => {
     expect(shortPage).toBe(false)
   })
 
-  it('keeps list and count visibility aligned for anonymous, user, member, and admin viewers', async () => {
+  it('filters membership rows for anonymous, user, member, and admin viewers', async () => {
     const [target, viewer, memberViewer, admin] = await Promise.all([
       createTestUser(),
       createTestUser(),
@@ -107,11 +107,9 @@ describe('listUserMemberCommunities pagination', () => {
     ]
     for (const testCase of viewers) {
       const list = await listUserMemberCommunities(target.id, testCase.viewer, { limit: 100 })
-      const count = (await countUserMemberCommunities(target.id, testCase.viewer)).count
       expect(list.results.map(member => member.community_id).toSorted()).toEqual(
         testCase.expected.toSorted(),
       )
-      expect(count).toBe(list.results.length)
     }
   })
 })

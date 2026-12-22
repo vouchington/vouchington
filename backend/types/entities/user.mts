@@ -161,9 +161,8 @@ export type UserPrivateMetricsCapped = { [Key in keyof UserPrivateMetricsCount]:
 export type UserMetrics = {
   __entity_type: 'user_metrics'
   id: string
-  /**
-   * Profile totals. `reviews`, `discussions`, and `comments` are the posts this viewer can see.
-   */
+  /** Signed-in viewers see public post and membership totals as minimums. Collection totals remain audience-gated. */
+  counts_are_minimum: boolean
   count: {
     reviews: number
     discussions: number
@@ -175,7 +174,7 @@ export type UserMetrics = {
     communities_member: number
   }
   /**
-   * Each `count` is exact up to the profile count cap (1,000 by default). `true` means the real
+   * Each total for its stated population is exact up to the profile count cap (1,000 by default). `true` means the real
    * total is larger and `count` holds the cap; clients show it as "1k+".
    */
   count_capped: {

@@ -67,7 +67,6 @@ export async function listUserMemberCommunities(
 
 export async function countUserMemberCommunities(
   targetUserId: string,
-  currentUser: PrivateUser | null,
   options?: QueryOptions,
 ): Promise<CappedCount> {
   const cap = getProfileCountCap()
@@ -80,14 +79,11 @@ export async function countUserMemberCommunities(
       WHERE cm.user_id = ${targetUserId}
         AND cm.removed_at IS NULL
         AND `
-  appendMemberCommunityVisibilityFilters(query, targetUserId, currentUser)
+  appendMemberCommunityVisibilityFilters(query, targetUserId, null)
   query.append(sql`
       LIMIT ${profileCountProbeLimit(cap)}
     ) probe`)
-  const readCount = () => read(query, options)
-  const { rows } = await (currentUser && !isAdminUser(currentUser)
-    ? withPrimaryReads(readCount)
-    : readCount())
+  const { rows } = await read(query, options)
   return toCappedCount((rows[0] as { count: string }).count, cap)
 }
 

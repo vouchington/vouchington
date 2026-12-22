@@ -78,6 +78,7 @@
       "users_followers": false,
       "users_following": false
     },
+    "counts_are_minimum": true,
     "id": "user-abc"
   }
 }

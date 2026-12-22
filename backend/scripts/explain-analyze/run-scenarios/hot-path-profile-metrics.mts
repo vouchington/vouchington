@@ -1,12 +1,13 @@
 import { withRollbackFixture } from './rollback-fixture.mts'
 import assert from 'node:assert/strict'
 import { read, write } from '@data-stores/psql'
+import { caches } from '@services/entity-cache/caches'
 import { getUserPostTypeFacets } from '@services/posts/search/get-facets'
 import { getNudgeSignals } from '@services/my/nudge-signals'
 import { PROFILE_COUNT_CAP_DEFAULT } from '@services/users/profile-count-cap'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
-import { getPrivateUserByAny, getUserProfileMetricsByAny } from '../run-services.mts'
+import { getPrivateUserByAny, getUserMetricsByAnyCached } from '../run-services.mts'
 import {
   PROFILE_POST_COUNTS_AUTHOR_ID,
   PROFILE_POST_COUNT_PER_TYPE,
@@ -85,8 +86,10 @@ export async function runUserProfileMetricsScenario(): Promise<void> {
       posts: "Profile totals count this author's posts of each type across id ranges.",
     },
   })
+  await caches.user_metrics.invalidateCacheGetByAny(seedUser.id)
+  // An administrator reads shared totals and live private counts in the same request.
   await runAndCapture('user-profile-metrics', () =>
-    getUserProfileMetricsByAny(seedUser.id, { currentUser: seedUser }),
+    getUserMetricsByAnyCached(seedUser.id, { ...seedUser, roles: ['administrator'] }),
   )
   await runProfilePostTypeCountsScenario()
 }
@@ -121,7 +124,7 @@ async function runProfilePostTypeCountsScenario(): Promise<void> {
         },
       })
       await runAndCapture('profile-post-type-counts', async () => {
-        const counts = await getUserPostTypeFacets(author.id, author)
+        const counts = await getUserPostTypeFacets(author.id)
         // The author has more posts of each type than the cap, so each count stops at the cap.
         assert(PROFILE_POST_COUNT_PER_TYPE > PROFILE_COUNT_CAP_DEFAULT)
         const capped = { count: PROFILE_COUNT_CAP_DEFAULT, capped: true }

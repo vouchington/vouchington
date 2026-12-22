@@ -3,6 +3,7 @@ import { publicUsers } from './users'
 
 export const userMetrics: UserMetrics = {
   __entity_type: 'user_metrics',
+  counts_are_minimum: false,
   id: publicUsers[0]!.id,
   count: {
     reviews: 8,
