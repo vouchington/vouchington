@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   HostnameDetailResponse,
@@ -25,6 +26,7 @@ export const getHostname = cache(
         `/api/v1/hostnames/${encodeURIComponent(idOrHostname)}`,
         options,
       ),
+      UNKNOWN_IDENTIFIER,
     )
   },
 )

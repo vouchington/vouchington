@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   EntityFollowContextResponseBody,
@@ -45,6 +46,7 @@ export const getPost = cache(
   ): Promise<PostResponseBody | null> => {
     return returnNullForMissingEntity(
       serverApi.get<PostResponseBody>(`/api/v1/posts/${encodeURIComponent(idOrSlug)}`, options),
+      UNKNOWN_IDENTIFIER,
     )
   },
 )
