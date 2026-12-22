@@ -1,6 +1,7 @@
 # Feature Flags
 
-Runtime feature toggles backed by Valkey's `DynamicConfig` system. Flags can be changed without redeployment and propagate to all instances in real time.
+Runtime feature toggles backed by Valkey's `DynamicConfig` system. Flags can be changed without redeployment and reach every backend instance in real time. Web server
+rendering follows about 10 seconds later, as described under [Reading Flags](#reading-flags).
 
 ## Reading Flags
 
@@ -16,6 +17,10 @@ Runtime feature toggles backed by Valkey's `DynamicConfig` system. Flags can be 
   scoped `global-feature-flags` request kind. The backend accepts this device bootstrap only after
   origin-secret authentication; the edge removes any public caller's copy of that kind. The empty
   Cookie ensures the response contains global values without a user's `ff` override.
+- **Web process cache**: each web server process shares that global read between renders for
+  [`SHARED_READ_TTL_MS`](../../../web/lib/shared-read.ts), so a flag change can take that long to
+  show on a page load. Cookie overrides are applied per render on top of the shared value. A failed
+  read is not kept.
 - **Endpoint policy**: feature flags gate frontend visibility. Backend APIs stay mounted so clients
   can maintain stable contracts.
 
