@@ -16,6 +16,22 @@ import {
 
 describe('Community Application Questions Routes', () => {
   describe('GET /api/v1/communities/:slug/application-questions', () => {
+    it('limits a private application preview to name and description', async () => {
+      const owner = await createTestUser()
+      const caller = await createTestUser()
+      const community = await insertTestCommunity({ createdById: owner.id, visibility: 'private' })
+      const path = `/api/v1/communities/${community.slug}`
+      const request = createRequest()
+      await request.get(path).expect(404)
+      await request.authenticateAs(caller)
+      const detail = await request.get(path).expect(200)
+      expect(detail.body).toEqual({
+        application: { name: community.name, markdown: community.markdown },
+      })
+      await request.get(`${path}/posts`).expect(404)
+      await request.get(`${path}/members`).expect(404)
+    })
+
     it.each(['public', 'private'] as const)(
       'enforces %s visibility and caching for anonymous, applicants, members and moderators',
       async visibility => {
@@ -63,18 +79,6 @@ describe('Community Application Questions Routes', () => {
             .get(`/api/v1/communities/${community.slug}/application-questions`)
             .expect(allowed ? 200 : 404)
           expect(response.body.questions?.[0]?.id).toBe(allowed ? questions[0]!.id : undefined)
-          if (visibility === 'private') {
-            const detail = await request
-              .get(`/api/v1/communities/${community.slug}`)
-              .expect(allowed ? 200 : 404)
-            if (role === 'applicant' || role === 'removed-applicant') {
-              expect(detail.body).toEqual({
-                application: { name: community.name, markdown: community.markdown },
-              })
-            } else if (allowed) {
-              expect(detail.body.community.id).toBe(community.id)
-            }
-          }
           if (visibility === 'private' && (role === 'applicant' || role === 'removed-applicant')) {
             await request
               .post(`/api/v1/communities/${community.slug}/applications`)

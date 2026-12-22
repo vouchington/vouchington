@@ -205,8 +205,8 @@
       "hash": "577953177935bd9ea7cb0670ebdf30bd06ab6d43cefd06959749ea706247f81e"
     },
     "GET:/api/v1/communities/:communitySlug": {
-      "fixtureIds": ["web.communities.show.default"],
-      "hash": "96d479059aeb907cffc3c29433ec969f63baea7456826cd4eed83d3fde416247"
+      "fixtureIds": ["web.communities.show.application", "web.communities.show.default"],
+      "hash": "5e58f62de2cbab70c2339059f1559b6a19d3ec6e4db8646e6380afbe8952da2b"
     },
     "GET:/api/v1/communities/:communitySlug/agent-prompts": {
       "fixtureIds": ["web.communities.agent-prompts.default"],
@@ -3685,6 +3685,10 @@
     "web.communities.search.default": {
       "fixtureIds": ["web.communities.search.default"],
       "hash": "02b437a5e39a9c727c6c2822ce5964ffdf197996b89764faf15e362216f52be4"
+    },
+    "web.communities.show.application": {
+      "fixtureIds": ["web.communities.show.application"],
+      "hash": "73504c45d7476d312bf65b6883701a62648c33f8e67891e736a46f848958dd7a"
     },
     "web.communities.show.default": {
       "fixtureIds": ["web.communities.show.default"],

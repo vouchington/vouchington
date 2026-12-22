@@ -31,7 +31,7 @@ export default async function CommunityApplyPage({ params }: PageProps) {
   const currentUser = await getCurrentUser()
 
   if (!currentUser) {
-    redirect(`/login?next=${encodeURIComponent(communityHref({ slug }) + '/apply')}`)
+    redirect(`/login?next=${encodeURIComponent(`${communityHref({ slug })}/apply`)}`)
   }
 
   const [communityData, questionsData] = await Promise.all([

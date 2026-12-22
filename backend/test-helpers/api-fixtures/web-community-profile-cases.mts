@@ -55,6 +55,21 @@ export const webCommunityProfileApiFixtureCases: ApiFixtureCase[] = [
     migratedFrom: ['web/test-helpers/api-responses/communities.ts'],
   },
   {
+    id: 'web.communities.show.application',
+    method: 'GET',
+    path: '/api/v1/communities/private-community',
+    route: {
+      routeTemplate: '/api/v1/communities/:communitySlug',
+      pathParams: { communitySlug: 'private-community' },
+    },
+    auth: 'fixture-user',
+    status: 200,
+    body: { application: { name: 'Private community', markdown: 'Apply to join.' } },
+    consumers: ['web', 'dotnet-core', 'swift-core', 'swift-ui'],
+    pending: true,
+    migratedFrom: ['backend/api/v1/communities/community.mts'],
+  },
+  {
     id: 'web.communities.ai-agent.default',
     method: 'PUT',
     path: `/api/v1/communities/${community.slug}/ai-agents/self-promotion`,
