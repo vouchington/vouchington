@@ -21,6 +21,7 @@ Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../
 
 ## Query shape
 
+- EXPLAIN scenarios run the service function or its exported statement, never a hand-written copy.
 - Write one statement, never a copy per table, family, or optional predicate so that no-mistakes can resolve it. Pick identifiers from a closed constant list. When the analyzer cannot follow the statement, record the exception with its reason and file the gap in `no-mistakes`.
 - Use `pgvector.toSql()` for vector parameters. Query partition parents except for operator maintenance and bounded DEFAULT retention, and constrain the partition key ([pruning](../../../docs/overview/architecture/partition-pruning-hints.md)).
 - Time windows compare the raw `id` against `getMinUUIDv7ForDate` bounds.

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { getTopicImportAttemptDeletionBatchSize } from '@services/data-retention/config'
 import { beginTransaction, write } from '@data-stores/psql'
-import { pruneExpiredTopicImportAttempts } from '@services/user-import-export/topic-import-attempts'
+import {
+  pruneExpiredTopicImportAttempts,
+  selectTopicImportAttempt,
+} from '@services/user-import-export/topic-import-attempts'
 import { withRolledBackCapture } from './rollback-capture.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { results, repeatedResults } from '../capture-results.mts'
@@ -9,7 +12,7 @@ import { assertRequiredPlanShape } from '../plan-gates.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { resolveSeedAnchor, SEED_ANCHOR_DATE_ENV } from '../seed-data/seed-anchor.mts'
 
-const EXPLAIN_TOPIC_IMPORT_ATTEMPT_KEY = '019e0000-1800-7000-8000-000000000000'
+const EXPLAIN_TOPIC_IMPORT_ATTEMPT_KEY = '019e0000-1900-7000-8000-000000000000'
 
 async function captureRetention(
   scenarioId: string,
@@ -63,13 +66,7 @@ export async function runTopicImportAttemptScenarios(): Promise<void> {
     ],
   })
   await runAndCapture('topic-import-attempts-user-key', () =>
-    write(
-      `/* claimTopicImportAttempt.get */
-        SELECT id, intent_sha256, response, retention_expires_at <= clock_timestamp() AS expired
-        FROM user_topic_import_attempts
-        WHERE user_id = $1 AND idempotency_key = $2
-        FOR UPDATE`,
-      [seedUser.id, EXPLAIN_TOPIC_IMPORT_ATTEMPT_KEY],
-    ),
+    // Exercise the expiry filter for a replay when new admissions are closed.
+    write(selectTopicImportAttempt, [seedUser.id, EXPLAIN_TOPIC_IMPORT_ATTEMPT_KEY, false]),
   )
 }

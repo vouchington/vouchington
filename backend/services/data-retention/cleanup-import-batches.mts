@@ -13,6 +13,18 @@ import { DATA_RETENTION_MAX_VALUES } from './config.mts'
 import { runPersistedRetentionPages } from './run-persisted-pages.mts'
 const MIN_UUIDV7 = '00000000-0000-7000-8000-000000000000'
 
+export const selectCompletedAdminImportBatch = `/* selectCompletedImportRetentionBatch */
+  SELECT id FROM admin_import_batches
+  WHERE completed_at IS NOT NULL AND completed_at < $1
+    AND completed_at >= $2
+  -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
+  ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
+
+export const selectAdminImportRowPage = `/* selectImportRowRetentionPage */
+  SELECT id FROM admin_import_rows WHERE batch_id = $1
+    AND id > $2::uuid
+  ORDER BY id LIMIT $3`
+
 /** Each pass commits at most one child page or one empty parent, together with its cursor. */
 export async function cleanupCompletedImportBatches(
   family: ImportFamily,
@@ -90,12 +102,7 @@ async function deleteCompletedImportPage(
   if (!batchId) {
     const { rows } = await query<{ id: string }>(
       family === 'admin'
-        ? `/* selectCompletedImportRetentionBatch */
-       SELECT id FROM admin_import_batches
-       WHERE completed_at IS NOT NULL AND completed_at < $1
-         AND completed_at >= $2
-       -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
-       ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
+        ? selectCompletedAdminImportBatch
         : `/* selectCompletedImportRetentionBatch */
        SELECT id FROM user_rss_feed_import_batches
        WHERE completed_at IS NOT NULL AND completed_at < $1
@@ -120,10 +127,7 @@ async function deleteCompletedImportPage(
   } else if (cursor.phase === 'rows') {
     const { rows } = await query<{ id: string }>(
       family === 'admin'
-        ? `/* selectImportRowRetentionPage */
-       SELECT id FROM admin_import_rows WHERE batch_id = $1
-         AND id > $2::uuid
-       ORDER BY id LIMIT $3`
+        ? selectAdminImportRowPage
         : `/* selectImportRowRetentionPage */
        SELECT id FROM user_rss_feed_import_rows WHERE batch_id = $1
          AND id > $2::uuid

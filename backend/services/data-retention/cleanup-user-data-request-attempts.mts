@@ -13,6 +13,14 @@ type Cursor = {
 }
 const MIN_UUIDV7 = '00000000-0000-7000-8000-000000000000'
 
+export const selectUserDataRequestAttemptRetentionPage = `/* selectUserDataRequestAttemptRetentionPage */
+  SELECT request_id, processing_attempt_id
+  FROM user_data_request_attempts
+  WHERE request_id < $1::uuid
+    AND request_id >= $2::uuid
+    AND (request_id, processing_attempt_id) > ($3::uuid, $4::uuid)
+  ORDER BY request_id, processing_attempt_id LIMIT $5`
+
 /**
  * Export objects expire under the user-exports bucket lifecycle after seven days. A terminal
  * request's possible upload keys become expendable only after its last lease plus that window.
@@ -60,22 +68,13 @@ async function deleteAttemptPage(
   const { rows } = await query<{
     request_id: string
     processing_attempt_id: string
-  }>(
-    `/* selectUserDataRequestAttemptRetentionPage */
-    SELECT request_id, processing_attempt_id
-    FROM user_data_request_attempts
-    WHERE request_id < $1::uuid
-      AND request_id >= $2::uuid
-      AND (request_id, processing_attempt_id) > ($3::uuid, $4::uuid)
-    ORDER BY request_id, processing_attempt_id LIMIT $5`,
-    [
-      sweepCutoffId,
-      lowerId ?? MIN_UUIDV7,
-      cursorRequestId ?? MIN_UUIDV7,
-      cursorRequestId ? cursor.cursor_processing_attempt_id : MIN_UUIDV7,
-      batchSize + 1,
-    ],
-  )
+  }>(selectUserDataRequestAttemptRetentionPage, [
+    sweepCutoffId,
+    lowerId ?? MIN_UUIDV7,
+    cursorRequestId ?? MIN_UUIDV7,
+    cursorRequestId ? cursor.cursor_processing_attempt_id : MIN_UUIDV7,
+    batchSize + 1,
+  ])
   // One request per page keeps the DELETE keyed by a scalar request_id in generic plans.
   // The lookahead may contain the next request, so it also drives the continuation flag.
   const requestId = rows[0]?.request_id
