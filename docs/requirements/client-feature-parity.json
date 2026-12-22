@@ -836,13 +836,17 @@
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunitySurface.swift"
           ],
-          "behaviorTests": ["swift-clients/ui/Tests/VouchaUITests/CommunitySurfaceViewTests.swift"]
+          "behaviorTests": [
+            "swift-clients/ui/Tests/VouchaUITests/CommunitySurfaceViewTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/CommunityRestrictionStatusTests.swift"
+          ]
         },
         "dotnet": {
           "status": "partial",
           "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/CommunityDetailPage.cs"],
           "behaviorTests": [
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityDetailViewModelSurfaceTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityDetailViewModelSurfaceTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRestrictionStatusTests.cs"
           ]
         }
       },
@@ -1382,7 +1386,8 @@
             "swift-clients/ui/Sources/VouchaFeatures/LandingPages/LandingPageAnalyticsSection.swift"
           ],
           "behaviorTests": [
-            "swift-clients/ui/Tests/VouchaUITests/LandingPagesAnalyticsViewTests.swift"
+            "swift-clients/ui/Tests/VouchaUITests/LandingPagesAnalyticsViewTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/LandingPagesAnalyticsPendingTests.swift"
           ]
         },
         "dotnet": {
@@ -1391,7 +1396,9 @@
             "dotnet-clients/src/Voucha.Client.App/Pages/LandingPageAnalyticsPage.xaml"
           ],
           "behaviorTests": [
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPageAnalyticsViewModelTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPageAnalyticsViewModelTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPageAnalyticsViewModelPendingTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPagesViewModelPendingAnalyticsTests.cs"
           ]
         }
       }
@@ -2689,24 +2696,36 @@
         "swift": {
           "status": "partial",
           "uiEvidence": [
-            "swift-clients/ui/Sources/VouchaFeatures/PodcastPlayback/PodcastMiniPlayerView.swift"
+            "swift-clients/ui/Sources/VouchaFeatures/PodcastPlayback/PodcastMiniPlayerView.swift",
+            "swift-clients/ui/Sources/VouchaDesignSystem/ProviderEmbedPreview.swift",
+            "swift-clients/ui/Sources/VouchaDesignSystem/DirectVideoPlayer.swift"
           ],
           "behaviorTests": [
-            "swift-clients/ui/Tests/VouchaUITests/PodcastPlaybackControllerTests.swift"
+            "swift-clients/ui/Tests/VouchaUITests/PodcastPlaybackControllerTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/ProviderEmbedPreviewTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/DirectVideoSessionTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/VideoFeedPlaybackTests.swift"
           ]
         },
         "dotnet": {
           "status": "partial",
-          "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/MediaPlaybackPage.xaml"],
-          "behaviorTests": [],
+          "uiEvidence": [
+            "dotnet-clients/src/Voucha.Client.App/Pages/MediaPlaybackPage.xaml",
+            "dotnet-clients/src/Voucha.Client.App/Pages/EmbedPlayerPage.cs"
+          ],
+          "behaviorTests": [
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Content/UrlEmbedPlaybackTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/NewsFeedsViewModelVideoFeedTests.cs"
+          ],
           "sourceAuditTests": [
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/MediaPlaybackPageSourceTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/MediaPlaybackPageSourceTests.cs",
+            "dotnet-clients/tests/Voucha.Client.App.Tests/ProviderEmbedPlayerSourceTests.cs"
           ]
         }
       },
       "gap": {
-        "summary": "Swift and .NET adoption of mp4_url for approved MP4 playback and playback_session_id and sequence for podcast position saves is pending.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/928"
+        "summary": "Swift and .NET do not send playback_session_id and sequence with podcast position saves, which the API requires.",
+        "trackingIssue": "https://github.com/vouchington/vouchington/issues/8960"
       }
     },
     {

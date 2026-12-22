@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mockGetMyNotificationRedirectTarget, mockRedirect } = vi.hoisted(() => ({
@@ -52,5 +53,15 @@ describe('NotificationRedirectPage', () => {
     mockGetMyNotificationRedirectTarget.mockResolvedValue({ target_url: '/%2Fexample.com' })
 
     await expect(NotificationRedirectPage({ searchParams })).rejects.toThrow('redirect:/')
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the redirect target read before translations resolve', async () => {
+    await renderWhileTranslationsPend(mockGetMyNotificationRedirectTarget, () =>
+      NotificationRedirectPage({ searchParams: Promise.resolve({ notification_id: 'n-1' }) }),
+    )
+
+    expect(mockGetMyNotificationRedirectTarget).toHaveBeenCalled()
   })
 })

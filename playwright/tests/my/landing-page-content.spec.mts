@@ -1,5 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_USER_USERNAME, withCleanUser } from '../../helpers/auth.mts'
 
@@ -60,6 +60,36 @@ test.describe('Landing page content editing', () => {
     const href = await publicPage.getByTestId('landing-page-link').getAttribute('href')
     expect(href).toContain('example.com/test')
     await publicPage.close()
+  })
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 } })
+
+    test('a long unbroken link label wraps', async ({ page }) => {
+      const { slug } = await createTestLandingPage(TEST_USER_ID, 'Long Label Test Page')
+      const longLabel = 'L'.repeat(100)
+      const fitsScreen = (target: Page) =>
+        target.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+
+      await navigateTo(page, `/my/landing-page/${slug}`)
+      await page.getByTestId('landing-page-add-link-label').fill(longLabel)
+      await page.getByTestId('landing-page-add-link-url').fill('https://example.com/long')
+      await page.getByTestId('landing-page-add-item-button').click()
+      await expect(page.getByTestId('draft-items-list-remove')).toBeVisible()
+      expect(await fitsScreen(page)).toBe(true)
+
+      await page.getByTestId('landing-page-save-content').click()
+      await expect(page.locator('[data-sonner-toast][data-type="success"]')).toContainText(
+        'Landing page content saved',
+      )
+
+      const publicPagePromise = page.context().waitForEvent('page')
+      await page.getByTestId('landing-page-editor-preview').click()
+      const publicPage = await publicPagePromise
+      await expect(publicPage.getByTestId('landing-page-link')).toContainText(longLabel)
+      expect(await fitsScreen(publicPage)).toBe(true)
+      await publicPage.close()
+    })
   })
 
   test('add item button is disabled when link label or url is empty', async ({ page }) => {

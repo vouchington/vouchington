@@ -1,5 +1,6 @@
-import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
+import { waitForCommentTree } from '../../helpers/comments.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsCollapsingUser } from '../../helpers/collapsing-user.mts'
@@ -68,7 +69,7 @@ test.describe('Comments', () => {
 
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
-    await waitForBelowFoldHydration(page)
+    await waitForCommentTree(page.getByTestId('comment-tree'))
 
     const commentA = commentANode(page)
     await commentA.getByTestId('comment-collapse-button').first().click()
@@ -87,6 +88,7 @@ test.describe('Comments', () => {
 
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
+    await waitForCommentTree(page.getByTestId('comment-tree'))
 
     // Click Reply on the first comment
     const replyButton = page.getByTestId('comment-reply-button').first()
@@ -106,6 +108,7 @@ test.describe('Comments', () => {
 
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
+    await waitForCommentTree(page.getByTestId('comment-tree'))
 
     // Open reply form
     const replyButton = page.getByTestId('comment-reply-button').first()
@@ -121,6 +124,7 @@ test.describe('Comments', () => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 
     await expect(page.getByTestId('comments-heading')).toBeVisible()
+    await waitForCommentTree(page.getByTestId('comment-tree'))
 
     const sortSelect = page.getByTestId('comments-sort-trigger')
     await expect(sortSelect).toHaveText('New')
@@ -200,7 +204,7 @@ test.describe('Comments', () => {
 
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
-    await waitForBelowFoldHydration(page)
+    await waitForCommentTree(page.getByTestId('comment-tree'))
 
     // Click the full-row metadata collapse target, not the chevron button or a link.
     const commentA = commentANode(page)
@@ -218,7 +222,7 @@ test.describe('Comments', () => {
 
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
-    await waitForBelowFoldHydration(page)
+    await waitForCommentTree(page.getByTestId('comment-tree'))
 
     const commentA = commentANode(page)
     const hideWrite = page.waitForResponse(
@@ -229,7 +233,7 @@ test.describe('Comments', () => {
     expect((await hideWrite).ok()).toBe(true)
     await expect(commentBodies.filter({ hasText: 'This is Reply B' })).toBeHidden()
     await reloadPage(page)
-    await waitForBelowFoldHydration(page)
+    await waitForCommentTree(page.getByTestId('comment-tree'))
     await expect(page.getByTestId('comments-heading')).toBeVisible()
     await expect(commentBodies.filter({ hasText: 'This is Reply B' })).toBeHidden()
   })
@@ -241,6 +245,7 @@ test.describe('Comments', () => {
 
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
+    await waitForCommentTree(page.getByTestId('comment-tree'))
 
     // Type markdown bold text into the root reply textarea
     const textarea = page.getByTestId('root-comment-textarea')

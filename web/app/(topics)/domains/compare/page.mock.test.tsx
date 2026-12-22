@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -110,5 +111,15 @@ describe('DomainsComparePage natural-key URL', () => {
     expect(
       screen.queryByRole('button', { name: `${secondHostname.hostname} ×` }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the comparison read before translations resolve', async () => {
+    await renderWhileTranslationsPend(compare, () =>
+      DomainsComparePage({ searchParams: Promise.resolve({ hostnames: 'example.com' }) }),
+    )
+
+    expect(compare).toHaveBeenCalled()
   })
 })

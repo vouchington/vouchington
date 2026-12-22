@@ -23,11 +23,12 @@ export const metadata: Metadata = createPageMetadata({
 })
 
 export default async function PlansPage() {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
-  const [plansResult, membershipResult, locale] = await Promise.all([
+  const viewer = getCurrentUser()
+  const [t, currentUser, plansResult, membershipResult, locale] = await Promise.all([
+    getTranslations(),
+    viewer,
     getPlans().catch(() => null),
-    currentUser ? getMembership().catch(() => null) : null,
+    viewer.then(user => (user ? getMembership().catch(() => null) : null)),
     getResolvedUiLocale(),
   ])
   const plans = groupStripeMembershipProducts(plansResult?.products ?? [])

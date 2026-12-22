@@ -24,7 +24,6 @@ export default async function NotificationRedirectPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const t = await getTranslations()
   const params = await searchParams
   const notificationId = typeof params.notification_id === 'string' ? params.notification_id : null
   if (!notificationId) redirect('/')
@@ -38,6 +37,7 @@ export default async function NotificationRedirectPage({
   }
   redirect(redirectTarget)
 
+  const t = await getTranslations()
   return (
     <div hidden>
       <h1 className='sr-only'>

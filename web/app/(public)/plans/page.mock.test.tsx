@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -127,5 +128,15 @@ describe('PlansPage', () => {
       }),
       undefined,
     )
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the plans read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    mockGetPlans.mockResolvedValue(null)
+    await renderWhileTranslationsPend(mockGetPlans, () => PlansPage())
+
+    expect(mockGetPlans).toHaveBeenCalled()
   })
 })

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -250,5 +251,16 @@ describe('generateMetadata', () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ id: 'list-1' }) })
     expect(metadata.title).toBe('Test List')
     expect(metadata.openGraph).toBeDefined()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the list read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    await renderWhileTranslationsPend(mockGetList, () =>
+      ListPage({ params: Promise.resolve({ id: 'list-1' }) }),
+    )
+
+    expect(mockGetList).toHaveBeenCalled()
   })
 })

@@ -20,10 +20,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function UserReferralLinksRoute({ params }: PageProps) {
-  const t = await getTranslations()
   const { idOrUsername } = await params
   // The referral API takes a UUID. A username needs the profile first.
-  const [profile, earlyLinks] = await Promise.all([
+  const [t, profile, earlyLinks] = await Promise.all([
+    getTranslations(),
     getUserProfile(idOrUsername),
     isUUID(idOrUsername)
       ? getCurrentUser().then(viewer =>

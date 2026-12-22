@@ -65,10 +65,10 @@ function createUnlistedProfileMetadata(shared: Parameters<typeof createPageMetad
 }
 
 export default async function UserProfilePage({ params }: PageProps) {
-  const t = await getTranslations()
   const { idOrUsername } = await params
 
-  const [profileData, currentUser] = await Promise.all([
+  const [t, profileData, currentUser] = await Promise.all([
+    getTranslations(),
     getUserProfile(idOrUsername, GET_USER_PROFILE_WITH_BIO),
     getCurrentUser(),
   ])

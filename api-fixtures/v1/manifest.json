@@ -106901,7 +106901,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/communities/restrictions.mts"],
       "path": "/api/v1/communities/test-community/restrictions",
-      "pending": true,
       "query": {
         "status": "active"
       },
@@ -106929,7 +106928,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/communities/restrictions.mts"],
       "path": "/api/v1/communities/test-community/restrictions",
-      "pending": true,
       "query": {
         "status": "past"
       },
@@ -110279,7 +110277,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/my/landing-page-analytics.mts"],
       "path": "/api/v1/my/landing-pages/landing-page-1/analytics",
-      "pending": true,
       "responseSchema": {
         "hash": "f6a17b65429f7b312b2f94b75449236f8b28c3ba5b129ceb3955eff4bf9c1944",
         "key": "native.landing-page-analytics.pending"

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -89,5 +90,16 @@ describe('MyReportsPage', () => {
     expect(mockReportsClient).toHaveBeenLastCalledWith(
       expect.objectContaining({ viewerTier: 'member', statusFilter: 'reviewed' }),
     )
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the report list read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    await renderWhileTranslationsPend(mockGetMemberPendingModerationReports, () =>
+      MyReportsPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(mockGetMemberPendingModerationReports).toHaveBeenCalled()
   })
 })

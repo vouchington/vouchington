@@ -25,8 +25,29 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
+function isBooleanFilter(value: string | string[] | undefined) {
+  return value === 'true' || value === 'false'
+}
+
+function isAdministrator(user: Awaited<ReturnType<typeof getCurrentUser>>) {
+  return user?.roles.includes('administrator') ?? false
+}
+
+function buildFilters(
+  params: Record<string, string | string[] | undefined>,
+  query: string | undefined,
+  isAdmin: boolean,
+) {
+  const adminFilter = (value: string | string[] | undefined) =>
+    isAdmin && (value === 'true' || value === 'false') ? value : undefined
+  return {
+    query,
+    is_blocked: adminFilter(params.blocked),
+    is_crawlable: adminFilter(params.crawlable),
+  }
+}
+
 export default async function DomainsPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const query =
     typeof params.q === 'string'
@@ -34,18 +55,22 @@ export default async function DomainsPage({ searchParams }: PageProps) {
       : typeof params.query === 'string'
         ? params.query
         : undefined
-  const currentUser = await getCurrentUser()
-  const isAdmin = currentUser?.roles.includes('administrator') ?? false
-  const blocked =
-    isAdmin && (params.blocked === 'true' || params.blocked === 'false')
-      ? params.blocked
-      : undefined
-  const crawlable =
-    isAdmin && (params.crawlable === 'true' || params.crawlable === 'false')
-      ? params.crawlable
-      : undefined
-  const filters = { query, is_blocked: blocked, is_crawlable: crawlable }
-  const data = await getHostnames({ searchParams: filters })
+  const viewer = getCurrentUser()
+  // The admin-only filters need the viewer's role; every other list request can start now.
+  const filtersRequest =
+    isBooleanFilter(params.blocked) || isBooleanFilter(params.crawlable)
+      ? viewer.then(user => buildFilters(params, query, isAdministrator(user)))
+      : Promise.resolve(buildFilters(params, query, false))
+  const [t, currentUser, { filters, data }] = await Promise.all([
+    getTranslations(),
+    viewer,
+    filtersRequest.then(async requested => ({
+      filters: requested,
+      data: await getHostnames({ searchParams: requested }),
+    })),
+  ])
+  const isAdmin = isAdministrator(currentUser)
+  const { is_blocked: blocked, is_crawlable: crawlable } = filters
 
   const breadcrumbItems = buildBreadcrumbsForPath('/domains', {
     isAuthenticated: !!currentUser,

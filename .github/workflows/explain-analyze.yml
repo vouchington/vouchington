@@ -449,7 +449,9 @@ jobs:
         if: failure()
         continue-on-error: true
         timeout-minutes: 1
-        run: docker logs explain-postgres 2>&1 | tail -n 200
+        run: |
+          .github/workflows/explain-analyze-background.sh log postgres || true
+          docker logs explain-postgres 2>&1 | tail -n 200
 
   # Analyze the merged captures and report the verdict on the same runner. An intentional skip
   # or failed prerequisite exits from the result check before setup.
