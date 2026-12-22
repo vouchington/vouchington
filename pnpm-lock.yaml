@@ -698,8 +698,8 @@ importers:
         specifier: workspace:^
         version: link:../data-stores/valkey-rate-limiter
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@modules/activitypub-uris':
         specifier: workspace:^
         version: link:../modules/activitypub-uris
@@ -1274,8 +1274,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/rate-limit':
-        specifier: ^0.4.0
-        version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.17.0)
+        specifier: ^0.5.0
+        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -2181,8 +2181,8 @@ importers:
   backend/md:
     dependencies:
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@modules/utils':
         specifier: workspace:^
         version: link:../modules/utils
@@ -2272,8 +2272,8 @@ importers:
         version: link:../../../ts-shared/session-jwt
     devDependencies:
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
 
   backend/modules/aws:
     dependencies:
@@ -2454,8 +2454,8 @@ importers:
   backend/modules/openai-utils:
     dependencies:
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@modules/api-egress-proxy':
         specifier: workspace:^
         version: link:../api-egress-proxy
@@ -2496,8 +2496,8 @@ importers:
   backend/modules/queue-errors:
     dependencies:
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@modules/utils':
         specifier: workspace:^
         version: link:../utils
@@ -2644,8 +2644,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/graceful-shutdown
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@jongleberry/vurst-prompt':
         specifier: ^0.5.1
         version: 0.5.1
@@ -3630,8 +3630,8 @@ importers:
   backend/rss:
     dependencies:
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@services/api-keys':
         specifier: workspace:^
         version: link:../services/api-keys
@@ -4983,8 +4983,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -6609,8 +6609,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-rate-limiter
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -8398,8 +8398,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/rate-limit':
-        specifier: ^0.4.0
-        version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.15.0)
+        specifier: ^0.5.0
+        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
 
   backend/services/mcp-work-config:
     dependencies:
@@ -11166,8 +11166,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/session-jwt
       '@vouchington/rate-limit':
-        specifier: ^0.4.0
-        version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.17.0)
+        specifier: ^0.5.0
+        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
       valkyries:
         specifier: ^0.17.0
         version: 0.17.0
@@ -13353,8 +13353,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0
       '@vouchington/rate-limit':
-        specifier: ^0.4.0
-        version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.17.0)
+        specifier: ^0.5.0
+        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -13414,8 +13414,8 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0
       '@jongleberry/api-server':
-        specifier: ^3.1.0
-        version: 3.1.0
+        specifier: ^3.1.1
+        version: 3.1.1
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../ts-shared/utils
@@ -15716,8 +15716,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/rate-limit':
-        specifier: ^0.4.0
-        version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.15.0)
+        specifier: ^0.5.0
+        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -17570,8 +17570,8 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@jongleberry/api-server@3.1.0':
-    resolution: {integrity: sha512-19sc3Fj1XUDR8WISg7Pn1EfDgIBCUWqJSRm+0eXc4m1EOuZYv70bI0Jbca9i+42LUZD5IBmfUfc2XNQPH+vTxQ==}
+  '@jongleberry/api-server@3.1.1':
+    resolution: {integrity: sha512-A8zG+3X4rSiwoC5ijWzYQLDA7StLUk6jx9ti65cQLCtMPw/9SO9NPS77L/2wFxi6VSPGSeZshxktItna0UM/6Q==}
     engines: {node: '>=24.0.0'}
 
   '@jongleberry/vurst-ai-darwin-arm64@0.5.1':
@@ -21536,12 +21536,12 @@ packages:
     peerDependencies:
       glide-mq: ^0.20.0
 
-  '@vouchington/rate-limit@0.4.0':
-    resolution: {integrity: sha512-Qg2pOz18RXqmbt1R9lO+UAodMUyaroJ7+QUUsD8d4LTktnmVtH7zD2MOKvHArQf8jn+Q+JqlrAZaXJRs9iXhvg==}
+  '@vouchington/rate-limit@0.5.0':
+    resolution: {integrity: sha512-bfLhbuEe8IRviqiBhYN0NQ+S/4gkc5tTwriLfDcMuZ1dhC21tbHbiMQzRwOh89hms5p8gA4n2FJLHpIbODxRRQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@jongleberry/api-server': ^3.1.0
-      valkyries: ^0.15.0
+      valkyries: ^0.17.0
 
   '@vouchington/request-contract-validation@0.0.3':
     resolution: {integrity: sha512-5Fgx4idFm6PMIFcPKfIGA9ectghUc7Ul952v2yjAeeJNf9R2WF/DBTjlb+Z25MXHVc+Yyp+Arrqe1y+/szOqtA==}
@@ -21938,9 +21938,9 @@ packages:
   component-emitter@1.3.1:
     resolution: {integrity: sha512-T0+barUSQRTUQASh8bx02dl+DhF54GtIDY13Y3m9oWTklKbb3Wv974meRpeZ3lp1JpLVECWWNHC4vaG2XHXouQ==}
 
-  compressible@2.0.18:
-    resolution: {integrity: sha512-AF3r7P5dWxL8MxyITRMlORQNaOA2IkAFaTr4k7BUumjPtRpGDTZpl0Pb1XCO6JeDCBdp126Cgs9sMxqSjgYyRg==}
-    engines: {node: '>= 0.6'}
+  compressible@3.0.0:
+    resolution: {integrity: sha512-VxAG7Z8jgSOZArLG/3VOfNP6vV8tyngpd2084kXccI5fMnrtj++K6dxZ0Az7SdFlTfrMZR/stHjYbqpquaJi9g==}
+    engines: {node: '>=22'}
 
   conf@15.1.0:
     resolution: {integrity: sha512-Uy5YN9KEu0WWDaZAVJ5FAmZoaJt9rdK6kH+utItPyGsCqCgaTKkrmZx3zoE0/3q6S3bcp3Ihkk+ZqPxWxFK5og==}
@@ -24959,10 +24959,6 @@ packages:
     resolution: {integrity: sha512-TQ5pAGhd5whStmqWvYF4OjQROlmv9SMFVt37qoCBdqRffuuklWYQlCNnEs2ZaIBD1kZRNnikiZOS1eqgkar0iw==}
     engines: {node: '>= 0.10'}
 
-  valkyries@0.15.0:
-    resolution: {integrity: sha512-d+xeZRfKwKNewm3yAiy2RJ8Axtr+57cxCvmMEj//QzlMqmvSzINZK8ytrkpB1CUzVXjQ0IXwPkZvD867OtDnmg==}
-    engines: {node: '>=24.0.0'}
-
   valkyries@0.17.0:
     resolution: {integrity: sha512-hycoKHKIPQsMCMWnVvGqMIXLn+PglfE+5dBLCyJP/wnH54TigFF/dRB/E6wEjE78/Zs976ijLksT9Rj5r9YqgQ==}
     engines: {node: '>=24.0.0'}
@@ -26672,10 +26668,10 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@jongleberry/api-server@3.1.0':
+  '@jongleberry/api-server@3.1.1':
     dependencies:
       bytes: 3.1.2
-      compressible: 2.0.18
+      compressible: 3.0.0
       cookie: 2.0.2
       find-my-way: 9.9.0
       http-assert: 1.5.0
@@ -30122,7 +30118,7 @@ snapshots:
 
   '@vouchington/http-transport@0.2.2':
     dependencies:
-      '@jongleberry/api-server': 3.1.0
+      '@jongleberry/api-server': 3.1.1
       ssrf-guard: 2.3.0
       undici: 8.14.1
 
@@ -30195,14 +30191,9 @@ snapshots:
     dependencies:
       glide-mq: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
 
-  '@vouchington/rate-limit@0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.15.0)':
+  '@vouchington/rate-limit@0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)':
     dependencies:
-      '@jongleberry/api-server': 3.1.0
-      valkyries: 0.15.0
-
-  '@vouchington/rate-limit@0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.17.0)':
-    dependencies:
-      '@jongleberry/api-server': 3.1.0
+      '@jongleberry/api-server': 3.1.1
       valkyries: 0.17.0
 
   '@vouchington/request-contract-validation@0.0.3':
@@ -30565,9 +30556,9 @@ snapshots:
 
   component-emitter@1.3.1: {}
 
-  compressible@2.0.18:
+  compressible@3.0.0:
     dependencies:
-      mime-db: 1.54.0
+      content-type: 3.1.1
 
   conf@15.1.0:
     dependencies:
@@ -34004,10 +33995,6 @@ snapshots:
   uuid@14.0.3: {}
 
   validator@13.15.35: {}
-
-  valkyries@0.15.0:
-    dependencies:
-      '@valkey/valkey-glide': 2.6.0
 
   valkyries@0.17.0:
     dependencies:
