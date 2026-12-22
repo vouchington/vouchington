@@ -1,3 +1,4 @@
+import { geminiQuestions } from './gemini.mts'
 import {
   type DecisionTransportRequest,
   type StructuredDecisionRequest,
@@ -15,7 +16,7 @@ export function createTransportRequest(
   apiKey: string,
   request: StructuredDecisionRequest,
   model?: string,
-): DecisionTransportRequest {
+): DecisionTransportRequest & { restoreAnswers?: (answers: unknown) => unknown } {
   if (transport === 'openrouter') {
     if (!model || !openRouterDecision(model))
       throw new RangeError('Unsupported OpenRouter decision model')
@@ -25,28 +26,16 @@ export function createTransportRequest(
     )
   }
   if (transport === 'gemini') {
+    const { questions, restoreAnswers } = geminiQuestions(request)
     return {
+      restoreAnswers,
       url: 'https://generativelanguage.googleapis.com/v1beta/decisions',
       provider: 'Google',
       headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
       body: {
         model: model ?? GEMINI_DECISION_MODEL,
         input: request.state,
-        questions: Object.fromEntries(
-          request.questions.map(q => [
-            q.id,
-            {
-              type: q.type,
-              instructions: q.question,
-              criteria:
-                q.type === 'choice'
-                  ? Object.fromEntries(q.criteria.map(value => [value, value]))
-                  : q.type === 'score'
-                    ? q.criteria.map(level => level.description)
-                    : undefined,
-            },
-          ]),
-        ),
+        questions,
       },
     }
   }
