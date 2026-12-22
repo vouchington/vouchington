@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, act } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { hydrateRoot, type Root } from 'react-dom/client'
@@ -29,16 +29,20 @@ describe('FeedStyleProvider', () => {
       </FeedStyleProvider>,
     )
     act(() => captured.setFeedStyle('summary'))
+    const write = vi.spyOn(localStorage, 'setItem')
     function receive(newValue: string) {
+      localStorage.setItem('feed-style', newValue)
+      write.mockClear()
       act(() => {
         window.dispatchEvent(new StorageEvent('storage', { key: 'feed-style', newValue }))
       })
+      expect(write).not.toHaveBeenCalled()
     }
     receive('compact')
     expect(captured.feedStyle).toBe('compact')
     receive('invalid')
     expect(captured.feedStyle).toBe('compact')
-    expect(localStorage.getItem('feed-style')).toBe('summary')
+    write.mockRestore()
   })
 
   it('initializes with default feed style when localStorage is empty', () => {

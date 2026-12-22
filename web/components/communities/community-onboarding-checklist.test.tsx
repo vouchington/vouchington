@@ -12,6 +12,7 @@ describe('CommunityOnboardingChecklist', () => {
       />,
     )
     expect(screen.getByText('Review queue orientation')).toBeVisible()
+    localStorage.setItem('community-mod-onboarding:sync', 'orientation')
     act(() => {
       window.dispatchEvent(
         new StorageEvent('storage', {

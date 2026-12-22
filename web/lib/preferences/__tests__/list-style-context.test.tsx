@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, act } from '@testing-library/react'
 import { ListStyleProvider } from '../list-style-context'
 import { useListStyle } from '../use-list-style'
@@ -18,6 +18,21 @@ describe('ListStyleProvider', () => {
     localStorage.clear()
   })
 
+  it('keeps the local card choice when a late compact event arrives', () => {
+    let captured!: ReturnType<typeof useListStyle>
+    render(
+      <ListStyleProvider>
+        <ListStyleConsumer onRender={v => (captured = v)} />
+      </ListStyleProvider>,
+    )
+    localStorage.setItem('list-style', 'compact')
+    act(() => captured.setListStyle('card'))
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'list-style', newValue: 'compact' }))
+    })
+    expect(captured.listStyle).toBe('card')
+  })
+
   it('applies a valid list-style event after a local choice without writing back', () => {
     let captured!: ReturnType<typeof useListStyle>
     render(
@@ -26,16 +41,20 @@ describe('ListStyleProvider', () => {
       </ListStyleProvider>,
     )
     act(() => captured.setListStyle('card'))
+    const write = vi.spyOn(localStorage, 'setItem')
     function receive(newValue: string) {
+      localStorage.setItem('list-style', newValue)
+      write.mockClear()
       act(() => {
         window.dispatchEvent(new StorageEvent('storage', { key: 'list-style', newValue }))
       })
+      expect(write).not.toHaveBeenCalled()
     }
     receive('compact')
     expect(captured.listStyle).toBe('compact')
     receive('invalid')
     expect(captured.listStyle).toBe('compact')
-    expect(localStorage.getItem('list-style')).toBe('card')
+    write.mockRestore()
   })
 
   it('initializes with default list style when localStorage is empty', () => {

@@ -1,5 +1,54 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { broadcastChange, subscribeSettings } from '../cross-tab'
+import { broadcastChange, subscribePreference, subscribeSettings } from '../cross-tab'
+
+describe('preference storage events', () => {
+  const key = 'theme'
+  function write(newValue: string) {
+    localStorage.setItem(key, newValue)
+    return new StorageEvent('storage', { key, newValue })
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.removeItem(key)
+  })
+
+  it.each(['light', 'dark'])('reads the latest choice when %s arrives first', first => {
+    const apply = vi.fn<(value: string) => void>()
+    const stop = subscribePreference(key, apply)
+    const light = write('light')
+    const dark = write('dark')
+    localStorage.setItem(key, 'system')
+    for (const event of first === 'light' ? [light, dark] : [dark, light]) {
+      window.dispatchEvent(event)
+    }
+    stop()
+    expect(apply.mock.calls).toStrictEqual([['system'], ['system']])
+  })
+
+  it('ignores both a superseded write and the removal event', () => {
+    const apply = vi.fn<(value: string) => void>()
+    const stop = subscribePreference(key, apply)
+    const event = write('light')
+    localStorage.removeItem(key)
+    window.dispatchEvent(event)
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: null }))
+    stop()
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  it('ignores the queued value when storage cannot be read', () => {
+    const apply = vi.fn<(value: string) => void>()
+    const stop = subscribePreference(key, apply)
+    const event = write('light')
+    vi.spyOn(localStorage, 'getItem').mockImplementationOnce(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    window.dispatchEvent(event)
+    stop()
+    expect(apply).not.toHaveBeenCalled()
+  })
+})
 
 describe('settings channel', () => {
   afterEach(() => {
