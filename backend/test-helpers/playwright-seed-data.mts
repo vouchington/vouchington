@@ -29,27 +29,25 @@ export function createPlaywrightSeedQuery(query: TransactionQuery): TransactionQ
 function getTestUserEmail(): string {
   return process.env.WEB_INTEGRATION_TEST_USER_EMAIL ?? 'tests@voucha.ai'
 }
+export async function seedPlaywrightFixtures(query: TransactionQuery) {
+  const testUserEmail = getTestUserEmail()
+  const seedQuery = createPlaywrightSeedQuery(query)
+  await seedQuery(`SELECT pg_advisory_xact_lock(hashtext('voucha:playwright-test-data'))`)
+  await seedPlaywrightCoreData(seedQuery, testUserEmail)
+  await seedPlaywrightPublisherTypeTopics(seedQuery)
+  await seedPlaywrightPostData(seedQuery)
+  await seedPlaywrightFeedData(seedQuery)
+  await seedPlaywrightPodcastData(seedQuery)
+  await seedPlaywrightConversations(seedQuery)
+  await seedPlaywrightRssFeedCategoryData(seedQuery)
+}
 export async function seedPlaywrightTestData() {
   if (seeded) throw new Error('Playwright test data already seeded')
   seeded = true
-  const testUserEmail = getTestUserEmail()
   try {
     {
       await using transaction = await beginTransaction()
-      const query = transaction
-      const seedQuery = createPlaywrightSeedQuery(query)
-      await seedQuery(`SELECT pg_advisory_xact_lock(hashtext('voucha:playwright-test-data'))`)
-      await seedPlaywrightCoreData(seedQuery, testUserEmail)
-      /* v8 ignore next -- exercised by Playwright global setup, not Vitest coverage */
-      await seedPlaywrightPublisherTypeTopics(seedQuery)
-      await seedPlaywrightPostData(seedQuery)
-      await seedPlaywrightFeedData(seedQuery)
-      await seedPlaywrightPodcastData(seedQuery)
-      /* v8 ignore next -- exercised by Playwright global setup, not Vitest coverage */
-      await seedPlaywrightConversations(seedQuery)
-      /* v8 ignore next -- exercised by Playwright global setup, not Vitest coverage */
-      await seedPlaywrightRssFeedCategoryData(seedQuery)
-
+      await seedPlaywrightFixtures(transaction)
       await transaction.commit()
     }
     // Seeded topic tags feed the trending-topics aside, which reads this view.
