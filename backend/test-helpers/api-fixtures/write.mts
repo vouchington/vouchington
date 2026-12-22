@@ -8,7 +8,11 @@ import { routeShape, type BackendResponseContract } from './response-contract-ty
 import { apiFixtureCases } from './cases.mts'
 import { validateFixtureContracts } from './fixture-contract-validation.mts'
 import { backendResponseContracts as canonicalResponseContracts } from './response-contracts.mts'
-import { buildApiFixtureSchemaLock, responseSchemaFor } from './schema-lock.mts'
+import {
+  buildApiFixtureSchemaLock,
+  responseContractHash,
+  responseSchemaFor,
+} from './schema-lock.mts'
 import type { ApiFixtureManifest, ResolvedApiFixtureCase } from './types.mts'
 
 export { stableStringify } from '@modules/utils/stable-stringify'
@@ -69,6 +73,9 @@ function selectFixtureContracts(
   for (const [key, contract] of Object.entries(contracts)) {
     const root = contract.schema.root
     if (root.type === 'string' && root.format === 'binary') selected[key] = contract
+  }
+  for (const [key, contract] of Object.entries(selected)) {
+    selected[key] = { ...contract, hash: responseContractHash(contract.schema) }
   }
   return selected
 }
