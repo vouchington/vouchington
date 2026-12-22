@@ -22,21 +22,29 @@
           ]
         },
         "swift": {
-          "status": "none",
-          "pending": true,
-          "uiEvidence": [],
-          "behaviorTests": []
+          "status": "full",
+          "uiEvidence": [
+            "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityModmailPresentation.swift"
+          ],
+          "apiEvidence": ["swift-clients/core/Sources/VouchaModels/CommunityModmailPerson.swift"],
+          "behaviorTests": [
+            "swift-clients/core/Tests/VouchaCoreTests/CommunityModmailPersonTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/CommunityModmailPresentationTests.swift"
+          ]
         },
         "dotnet": {
-          "status": "none",
-          "pending": true,
-          "uiEvidence": [],
-          "behaviorTests": []
+          "status": "full",
+          "uiEvidence": [
+            "dotnet-clients/src/Voucha.Client.Core/Communities/CommunityModmailNames.cs",
+            "dotnet-clients/src/Voucha.Client.App/Pages/CommunitySectionPage.Modmail.cs"
+          ],
+          "apiEvidence": [
+            "dotnet-clients/src/Voucha.Client.Core/Api/ApiModels.Communities.Modmail.cs"
+          ],
+          "behaviorTests": [
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityModmailNamesTests.cs"
+          ]
         }
-      },
-      "gap": {
-        "summary": "Swift and .NET adoption of community_name, subject_username, subject_deleted, assigned_moderator_username and assigned_moderator_deleted is pending. Link active accounts by username or ID and leave deleted accounts unlinked.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/938"
       }
     },
     {
@@ -2401,7 +2409,9 @@
           ],
           "behaviorTests": [
             "swift-clients/ui/Tests/VouchaUITests/NativeDynamicConfigSurfaceTests.swift",
-            "swift-clients/ui/Tests/VouchaUITests/DynamicConfigViewModelTests.swift"
+            "swift-clients/ui/Tests/VouchaUITests/DynamicConfigViewModelTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/DynamicConfigConditionalSaveTests.swift",
+            "swift-clients/core/Tests/VouchaCoreTests/DynamicConfigDraftStateTests.swift"
           ]
         },
         "dotnet": {
@@ -2409,13 +2419,14 @@
           "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/DynamicConfigPage.xaml"],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.App.Tests/DynamicConfigPageTests.cs",
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/Engineering/DynamicConfigViewModelTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Engineering/DynamicConfigViewModelTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Engineering/DynamicConfigConditionalSaveTests.cs"
           ]
         }
       },
       "gap": {
-        "summary": "Swift and .NET still need to send loaded values, show the current value alongside retained drafts, and reload after a save with missing history.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/942"
+        "summary": "Swift and .NET save conditionally and keep refused drafts, but use other texts than the web for a conflict, the stored value and a missing history entry, and a conflict shows only the saved field's current value, not the related settings the web lists.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/971"
       }
     },
     {
@@ -3757,7 +3768,7 @@
       },
       "gap": {
         "summary": "Swift and .NET show followed people who follow a topic, with continuation and lower-bound counts. Their topic pages still lack the positive and negative vote groups, the \"and N more\" overflow line and the \"Follow this topic\" heading.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/758"
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/970"
       }
     }
   ]

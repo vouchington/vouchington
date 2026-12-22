@@ -122,7 +122,6 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
     id: 'native.dynamic-config.update.conflict',
     auth: 'fixture-developer',
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
-    pending: true,
     method: 'PATCH',
     path: '/api/v1/dynamic-config/namespaces/feature-flags',
     route: {
@@ -143,7 +142,6 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
     id: 'native.dynamic-config.update.saved-without-history',
     auth: 'fixture-developer',
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
-    pending: true,
     method: 'PATCH',
     path: '/api/v1/dynamic-config/namespaces/feature-flags',
     route: {

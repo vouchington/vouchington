@@ -73,7 +73,6 @@ export const webCommunityMemberModerationApiFixtureCases: ApiFixtureCase[] = [
   },
   {
     id: 'web.communities.invites.default',
-    pending: true,
     method: 'GET',
     path: `/api/v1/communities/${community.slug}/invites`,
     query: { limit: '25' },

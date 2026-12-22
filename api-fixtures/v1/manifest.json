@@ -106326,7 +106326,6 @@
       "method": "PATCH",
       "migratedFrom": ["backend/api/v1/dynamic-config/dynamic-config.test.mts"],
       "path": "/api/v1/dynamic-config/namespaces/feature-flags",
-      "pending": true,
       "requestBody": {
         "config": {
           "fediverse": false
@@ -106359,7 +106358,6 @@
       "method": "PATCH",
       "migratedFrom": ["backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts"],
       "path": "/api/v1/dynamic-config/namespaces/feature-flags",
-      "pending": true,
       "requestBody": {
         "config": {
           "fediverse": true
@@ -107236,7 +107234,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/communities/invites.mts"],
       "path": "/api/v1/communities/test-community/invites",
-      "pending": true,
       "query": {
         "limit": "25"
       },

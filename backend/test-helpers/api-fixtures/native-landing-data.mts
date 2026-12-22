@@ -136,7 +136,10 @@ export const nativeLandingPageAnalytics = {
   },
 }
 
-/** A cache miss: the worker has not computed this page yet, so everything is zero or empty. */
+/**
+ * A cache miss: the worker has not computed this page yet, so the page aggregates are zero or empty.
+ * The route still counts `conversion_funnel.total_signups` live, so it can be above zero here.
+ */
 export const nativeLandingPageAnalyticsComputing = {
   total_visits: 0,
   total_clicks: 0,

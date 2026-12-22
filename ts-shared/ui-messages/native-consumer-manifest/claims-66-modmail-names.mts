@@ -11,5 +11,4 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES = [
 ].map(key => ({
   key,
   consumers: ['dotnet', 'swift'],
-  pending: true,
 })) satisfies readonly NativeConsumerManifestEntry[]
