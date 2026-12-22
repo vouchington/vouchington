@@ -13,11 +13,7 @@ import {
 } from '@services/recently-viewed'
 import { filterRssFeedIdsByFeedType, getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
 import type { ViewRssFeed } from '@services/rss-feeds/types'
-import {
-  compactResults,
-  getRecentlyViewedRssFeedIds,
-  getRssFeedRelationRows,
-} from '@services/users/profile-collection-ids'
+import { compactResults, getRssFeedRelationRows } from '@services/users/profile-collection-ids'
 import {
   RSS_FEED_LIST_TABLES,
   type RssFeedListType,
@@ -33,41 +29,28 @@ async function getUserViewedRssFeedsCollection(
 ): Promise<{ results: ViewRssFeed[]; page_info: PageInfo }> {
   const { limit, after, feedType } = pagination
 
-  if (!feedType) {
-    const ids = await getRecentlyViewedRssFeedIds(owner, limit)
-    const rssFeeds = await getRssFeedsByIdBatch(ids, options)
-    const feedsMap = new Map(
-      rssFeeds.filter((feed): feed is ViewRssFeed => feed != null).map(feed => [feed.id, feed]),
-    )
-    const results = ids
-      .map(id => feedsMap.get(id))
-      .filter((feed): feed is ViewRssFeed => feed !== undefined)
-    const page_info: PageInfo = { has_next_page: false, start_cursor: null, end_cursor: null }
-    return { results, page_info }
-  }
-
-  // Valkey recently-viewed ZSETs have no feed_type dimension. Read the remaining
-  // window (the ZSET itself is capped at RECENTLY_VIEWED_ZSET_LIMIT), filter in
-  // Postgres, then paginate matches so leftover same-type feeds are reachable.
-  // Cursors come from the last returned match, not the raw window.
-  const scope = `${viewedScope(owner)}:rss-feeds:viewed:${feedType}`
+  const baseScope = `${viewedScope(owner)}:rss-feeds:viewed`
+  const scope = feedType ? `${baseScope}:${feedType}` : baseScope
   const afterCursor = after
     ? decodeScopedScoreCursor(after, scope, 'Invalid viewed-rss-feed cursor')
     : undefined
-  const rows = await searchRecentlyViewedPage(
+  // Only filtering by type needs the remaining window because Valkey stores no feed type.
+  let rows = await searchRecentlyViewedPage(
     'rss_feed',
     owner,
-    RECENTLY_VIEWED_ZSET_LIMIT,
+    feedType ? RECENTLY_VIEWED_ZSET_LIMIT : limit + 1,
     afterCursor,
   )
-  const matchingIds = await filterRssFeedIdsByFeedType(
-    rows.map(row => row.id),
-    feedType,
-    options,
-  )
-  const matchingRows = rows.filter(row => matchingIds.has(row.id))
-  const hasNextPage = matchingRows.length > limit
-  const pageRows = matchingRows.slice(0, limit)
+  if (feedType) {
+    const matchingIds = await filterRssFeedIdsByFeedType(
+      rows.map(row => row.id),
+      feedType,
+      options,
+    )
+    rows = rows.filter(row => matchingIds.has(row.id))
+  }
+  const hasNextPage = rows.length > limit
+  const pageRows = rows.slice(0, limit)
   const page_info = buildPageInfo(pageRows, {
     hasNextPage,
     getCursor: row => ({ score: row.score, id: row.id, scope }),
@@ -78,6 +61,7 @@ async function getUserViewedRssFeedsCollection(
       await getRssFeedsByIdBatch(
         pageRows.map(row => row.id),
         options,
+        { excludeDeleted: true },
       ),
     ),
     page_info,

@@ -33,6 +33,7 @@ import { UserViewedRssFeedRoute } from '../user-rss-feed-route'
 
 const emptyFeedsData = {
   results: [],
+  page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
   bookmarks: {},
   topic_elections: {},
   hostname_elections: {},
@@ -63,6 +64,7 @@ describe('UserViewedRssFeedRoute', () => {
 
   it('renders rss feed list items when feedsData has results', async () => {
     mockGetUserRssFeedsCollection.mockResolvedValue({
+      ...emptyFeedsData,
       results: [{ id: 'feed-1', topic: { id: 'topic-1' }, hostname: { id: 'host-1' } }],
       bookmarks: {},
       topic_elections: {},
@@ -77,7 +79,11 @@ describe('UserViewedRssFeedRoute', () => {
 
   it('passes feedType to getUserRssFeedsCollection with viewed listType', async () => {
     mockGetUserRssFeedsCollection.mockResolvedValue(emptyFeedsData)
-    await UserViewedRssFeedRoute({ idOrUsername: 'alice', feedType: 'podcast' })
+    const list = await UserViewedRssFeedRoute({ idOrUsername: 'alice', feedType: 'podcast' })
+    expect(list.props).toMatchObject({
+      endpoint: '/api/v1/users/alice/rss-feeds/viewed',
+      params: { feed_type: 'podcast' },
+    })
     expect(mockGetUserRssFeedsCollection).toHaveBeenCalledWith('alice', 'viewed', {
       feedType: 'podcast',
     })

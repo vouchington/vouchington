@@ -51,9 +51,9 @@ export async function mergeRecentlyViewed(
 }
 
 /**
- * Add an entity to the recently-viewed ZSET for the given session (and optionally user).
- * Score is the current epoch milliseconds so higher score = more recent.
- * When sessionId is null or empty string, only the user ZSET is updated.
+ * Record views in the supplied session and/or user sets in observation order.
+ * After a session transfers, anonymous requests started before the cutoff write
+ * to the account instead. Later anonymous writes for that session are ignored.
  */
 export async function upsertRecentlyViewed(
   entityType: RecentlyViewedEntityType,
@@ -145,11 +145,7 @@ export async function searchRecentlyViewedPage(
   return rows
 }
 
-/**
- * Return the exact count of distinct entities the viewer has viewed.
- * Uses ZCARD rather than fetching all IDs so the result is accurate
- * even when the set has been trimmed to RECENTLY_VIEWED_ZSET_LIMIT.
- */
+/** Count distinct retained entries, capped at RECENTLY_VIEWED_ZSET_LIMIT. */
 export async function countRecentlyViewed(
   entityType: RecentlyViewedEntityType,
   owner: RecentlyViewedOwner,

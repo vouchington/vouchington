@@ -33,6 +33,7 @@ export async function filterRssFeedIdsByFeedType(
 export const getRssFeedsByIdBatch = async (
   ids: string[],
   options: QueryOptions = {},
+  { excludeDeleted = false }: { excludeDeleted?: boolean } = {},
 ): Promise<Array<ViewRssFeed | null | undefined>> => {
   if (ids.length === 0) {
     return []
@@ -51,6 +52,7 @@ export const getRssFeedsByIdBatch = async (
     `/* getRssFeedsByIdBatch */
     SELECT vrf.*
     FROM unnest($1::uuid[]) AS requested(id)
+    ${excludeDeleted ? 'JOIN rss_feeds rf ON rf.id = requested.id AND rf.deleted_at IS NULL' : ''}
     JOIN LATERAL (
       SELECT vrf.*
       FROM view_rss_feeds vrf
