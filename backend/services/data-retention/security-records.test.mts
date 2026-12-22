@@ -10,7 +10,7 @@ import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/po
 import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
 import {
   positionTestGithubFriendRetentionCursor,
-  withTestRationaleRetentionPosition,
+  withTestSecurityRetentionPosition,
 } from '@voucha/test-helpers/security-retention'
 import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { createExactRetentionWindow } from '@voucha/test-helpers/retention-window'
@@ -201,8 +201,17 @@ describe('security record cleanup', () => {
       rationaleId,
       () =>
         withCommittedPostgresTransactionForTest(query =>
-          withTestRationaleRetentionPosition(query, getMinUuidv7ForDate(earlierAt), () =>
-            cleanupSecuritySourcePageInTransaction(query, 'copyright_rationales_attempts', 2, now),
+          withTestSecurityRetentionPosition(
+            query,
+            'copyright_rationales_attempts',
+            getMinUuidv7ForDate(earlierAt),
+            () =>
+              cleanupSecuritySourcePageInTransaction(
+                query,
+                'copyright_rationales_attempts',
+                2,
+                now,
+              ),
           ),
         ),
     )
