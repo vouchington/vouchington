@@ -483,7 +483,7 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {
-    "cold": 5,
+    "cold": 6,
     "warm": 3,
     "reason": "Uncached reads via getUserPrivacySettings, getRelationObjectRows, getTopicsByAnyBatch",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
