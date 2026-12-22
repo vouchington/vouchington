@@ -17,6 +17,7 @@ export async function PostRelatedUrlsAside({ post }: PostRelatedUrlsAsideProps) 
   })
 
   return renderAuthGatedStreaming({
+    suspense: 'parent',
     isAuthenticated: currentUser !== null,
     dataPromise: responsePromise,
     renderLoggedOut: response => {
