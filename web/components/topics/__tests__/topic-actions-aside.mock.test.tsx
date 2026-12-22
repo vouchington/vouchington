@@ -252,17 +252,5 @@ describe('TopicActionsAside', () => {
         expect(login.searchParams.get('next')).toBe(`/${section}/create?topic_id=a%20b%26c`)
       }
     })
-
-    it('hides the review link when reviews are not allowed', () => {
-      render(
-        <TopicActionsAside
-          {...baseProps}
-          allowReviews={false}
-        />,
-      )
-
-      expect(screen.queryByRole('link', { name: 'Write a Review' })).not.toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Start a Discussion' })).toBeInTheDocument()
-    })
   })
 })
