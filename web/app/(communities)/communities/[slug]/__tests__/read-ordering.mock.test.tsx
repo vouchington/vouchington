@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { describe, expect, it, vi } from 'vitest'
-import CommunityPage from './page'
+import CommunityPage from '../page'
 
 const { mockGetCommunity, mockGetCommunityPosts, mockViewer } = vi.hoisted(() => ({
   mockGetCommunity: vi.fn<VitestLooseMock>(),
@@ -14,6 +14,18 @@ vi.mock(import('@/lib/api/server'), () => ({
   getCommunityPosts: mockGetCommunityPosts,
 }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockViewer }))
+vi.mock(import('@/components/communities/community-feed'), () => ({ CommunityFeed: () => <div /> }))
+vi.mock(import('@/components/communities/community-contribute-actions'), () => ({
+  CommunityContributeActions: () => <div />,
+}))
+vi.mock(import('@/components/posts/post-filters'), () => ({ PostFilters: () => <div /> }))
+vi.mock(
+  import('@/components/seo/anonymous-structured-data-script'),
+  () =>
+    ({
+      AnonymousStructuredDataScript: () => null,
+    }) as unknown as typeof import('@/components/seo/anonymous-structured-data-script'),
+)
 
 const communityData = {
   community: { id: 'community-1', name: 'Rewards', slug: 'rewards', visibility: 'public' },
