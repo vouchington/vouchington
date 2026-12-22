@@ -104,6 +104,17 @@ rule:
         any:
           - inside: { kind: pair, field: key }
           - matches: condition
+          # Only staff edit, approve or reject in the recommendation table.
+          # Keep member withdrawals and new messages in the same hook checked.
+          - regex: '^["''](Recommendation (updated|approved|rejected)|Failed to (update|approve|reject) recommendation)["'']$'
+            inside:
+              stopBy: end
+              kind: function_declaration
+              has: { field: name, regex: '^(persistChanges|handle(Quick)?(Approve|Reject))$' }
+              inside:
+                stopBy: end
+                kind: function_declaration
+                has: { field: name, regex: '^useTopicRecommendationActions$' }
           # Catalog aliases, paths, instrumentation IDs and keyboard/time symbols.
           - regex: '^["''`](common|copyright|evals|extracted|moderation|nav|notifications|settings|shared)\.'
           - regex: '^["''`](/|https?://|(global-)?error-page-)'
@@ -255,3 +266,12 @@ examples:
   - file: web/hooks/use-check.ts
     code: 'setCheckoutError(failed ? t("failed") : null)'
     isValid: true
+  - file: web/components/topic-recommendations/topic-recommendations-table-actions.ts
+    code: 'function useTopicRecommendationActions() { function handleApprove() { onSuccess("Recommendation approved") } }'
+    isValid: true
+  - file: web/components/topic-recommendations/topic-recommendations-table-actions.ts
+    code: 'function useTopicRecommendationActions() { function handleWithdraw() { onSuccess("Recommendation withdrawn") } }'
+    isValid: false
+  - file: web/components/topic-recommendations/topic-recommendation-form-submit.ts
+    code: 'onSuccess("Recommendation updated")'
+    isValid: false

@@ -72,8 +72,6 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     }
   }
 
-  // The web-english baseline keeps edit, approve and reject messages in English
-  // because only staff can use those table actions. Members can withdraw their own.
   async function persistChanges(post: TopicRecommendationEditablePostWithId, state: EditableState) {
     setIsSaving(true)
     try {
