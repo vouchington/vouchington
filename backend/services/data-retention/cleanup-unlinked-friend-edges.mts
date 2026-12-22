@@ -33,7 +33,6 @@ export async function eraseUnlinkedFriendEdges(
     [account.id, account.cutoff, batchSize],
   )
   const outgoingDeleted = outgoing.rowCount ?? 0
-  // lock-reason: prevents: waiting on incoming edges under the account lock; writer: friend import taking account FK locks.
   const incoming =
     outgoingDeleted < batchSize
       ? await query(
@@ -41,6 +40,7 @@ export async function eraseUnlinkedFriendEdges(
             ? `/* eraseUnlinkedIncomingFriendEdges */ WITH candidates AS (
                SELECT id FROM facebook_friends
                WHERE friend_facebook_account_id = $1::uuid AND last_observed_at <= $2::timestamptz
+               -- lock-reason: prevents: waiting on incoming edges under the account lock; writer: friend import taking account FK locks.
                ORDER BY last_observed_at, id LIMIT $3::integer FOR UPDATE SKIP LOCKED
              ) DELETE FROM facebook_friends target USING candidates WHERE target.id = candidates.id
                AND target.friend_facebook_account_id = $1::uuid AND target.last_observed_at <= $2::timestamptz`
@@ -48,12 +48,14 @@ export async function eraseUnlinkedFriendEdges(
               ? `/* eraseUnlinkedIncomingFriendEdges */ WITH candidates AS (
                SELECT id FROM github_friends
                WHERE friend_github_account_id = $1::uuid AND last_observed_at <= $2::timestamptz
+               -- lock-reason: prevents: waiting on incoming edges under the account lock; writer: friend import taking account FK locks.
                ORDER BY last_observed_at, id LIMIT $3::integer FOR UPDATE SKIP LOCKED
              ) DELETE FROM github_friends target USING candidates WHERE target.id = candidates.id
                AND target.friend_github_account_id = $1::uuid AND target.last_observed_at <= $2::timestamptz`
               : `/* eraseUnlinkedIncomingFriendEdges */ WITH candidates AS (
                SELECT id FROM x_friends
                WHERE friend_x_account_id = $1::uuid AND last_observed_at <= $2::timestamptz
+               -- lock-reason: prevents: waiting on incoming edges under the account lock; writer: friend import taking account FK locks.
                ORDER BY last_observed_at, id LIMIT $3::integer FOR UPDATE SKIP LOCKED
              ) DELETE FROM x_friends target USING candidates WHERE target.id = candidates.id
                AND target.friend_x_account_id = $1::uuid AND target.last_observed_at <= $2::timestamptz`,

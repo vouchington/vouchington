@@ -74,7 +74,7 @@ BEGIN
     -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent storing rationale ciphertext while private erasure clears the intake’s raw evidence.
     PERFORM 1 FROM copyright_notice_email_intakes
     WHERE id = NEW.copyright_notice_email_intake_id
-      AND erased_at IS NULL AND raw_storage_object_id IS NOT NULL FOR UPDATE;
+      AND erased_at IS NULL AND raw_storage_object_id IS NOT NULL FOR NO KEY UPDATE;
     IF NOT FOUND THEN RETURN NULL; END IF;
   END IF;
   RETURN NEW;

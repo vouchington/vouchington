@@ -56,7 +56,7 @@ async function appendWithCurrentLink(
           AND intake.is_awaiting_review AS is_eligible
       FROM copyright_notice_email_intakes intake
       WHERE intake.id = ${input.intakeId}
-      FOR UPDATE OF intake`)
+      FOR NO KEY UPDATE OF intake`)
   const intake = rows[0]
   assert(intake, 404, 'Copyright email intake not found')
   if (!intake.is_eligible) return false

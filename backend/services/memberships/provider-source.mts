@@ -125,19 +125,20 @@ async function createOrLockProviderSource(
     user_id: string | null
     source_kind: MembershipProviderSourceKind
   }
-  // lock-reason: prevents: a concurrent provider observation from advancing source state between source ownership validation and projection; writer: lockAndCreateProviderObservationSource
   const { rows } =
     options.sourceKind === 'direct'
       ? await query<SourceRow>(sql`/* createMembership: lock provider source */
           SELECT id, user_id, source_kind FROM membership_sources
           WHERE membership_provider_lineage_id = ${lineageId}
             AND source_kind = 'direct'
+          -- lock-reason: prevents: a concurrent provider observation from advancing source state between source ownership validation and projection; writer: lockAndCreateProviderObservationSource
           FOR UPDATE`)
       : await query<SourceRow>(sql`/* createMembership: lock provider source */
           SELECT id, user_id, source_kind FROM membership_sources
           WHERE membership_provider_lineage_id = ${lineageId}
             AND source_kind = 'family'
             AND user_id = ${options.userId}
+          -- lock-reason: prevents: a concurrent provider observation from advancing source state between source ownership validation and projection; writer: lockAndCreateProviderObservationSource
           FOR UPDATE`)
   let source = rows[0]
   if (options.sourceKind === 'direct' && source?.user_id === null) {
