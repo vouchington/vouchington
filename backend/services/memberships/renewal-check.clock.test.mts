@@ -7,7 +7,7 @@ import {
   readOwnedRenewalCandidates,
 } from '@voucha/test-helpers/renewal-notification-fixtures'
 import { RenewalBusinessTime } from './renewal-business-time.mts'
-import { prepareRenewalPriceIncreaseNotification } from './renewal-notification-prepare.mts'
+import { prepareRenewalPriceIncreaseNotification } from '@voucha/test-helpers/renewal-notification-claims'
 import { claimRenewalPriceIncreaseNotification } from './renewal-check.mts'
 import { markRenewalPriceIncreaseNotificationDeliveryAttempted } from './renewal-notification-delivery.mts'
 

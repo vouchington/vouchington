@@ -156,7 +156,7 @@ describe('post-rating admission failures', () => {
       const jobs = await captureAddedPublicationEffectsForScope(post.id, async () => {
         if (source === 'lookup') {
           const { error } = await withPostgresPoolQueryFailureForTest(
-            '/* searchRssFeedIdsByTopicIds */',
+            '/* findRssFeedIdsByTopicIds */',
             () => updatePostRating(user, post, topicId, { rating: 3 }),
             { command: 'SELECT' },
           )

@@ -1,6 +1,6 @@
 import { enqueueOnPostUpdated } from '@queues/entity-listeners/enqueues'
 import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
-import { searchRssFeedIdsByTopicIds } from '@services/rss-feeds/search-by-topic-ids'
+import { findRssFeedIdsByTopicIds } from '@services/entity-relations/rss-feed-ids-by-topic-ids'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import onError from '@modules/on-error'
 import type { PrivateUser } from '@services/users/types'
@@ -28,7 +28,7 @@ import { throwPostWriteSerializationConflict } from '@modules/utils/serializatio
 export async function settlePostRatingEffects(postId: string, topicIds: string[]): Promise<void> {
   const entityAdmission = awaitReportedEnqueueAdmission(() => enqueueOnPostUpdated(postId))
   try {
-    const rssFeedIds = await searchRssFeedIdsByTopicIds(topicIds)
+    const rssFeedIds = await findRssFeedIdsByTopicIds(topicIds)
     await awaitReportedEnqueueAdmission(() => enqueueBulkEvaluateRssFeedDiscoverability(rssFeedIds))
   } catch (err) {
     onError(new Error('Post-rating RSS discoverability preparation failed', { cause: err }))

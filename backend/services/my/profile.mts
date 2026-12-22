@@ -18,15 +18,19 @@ export async function getProfile(userId: string): Promise<UserProfile | null> {
 
 const MAX_MARKDOWN_LENGTH = 10_000
 
-export async function updateProfileMarkdown(userId: string, markdown: string): Promise<void> {
+export async function updateProfileMarkdown(
+  userId: string,
+  markdown: string,
+): Promise<UserProfile | null> {
   assert(
     markdown.length <= MAX_MARKDOWN_LENGTH,
     400,
     `Markdown must be at most ${MAX_MARKDOWN_LENGTH} characters`,
   )
   await assertNoBlockedDomains(markdown)
-  await write(
-    sql`/* updateProfileMarkdown */ UPDATE users SET markdown = ${markdown} WHERE id = ${userId} AND deleted_at IS NULL`,
+  const { rows } = await write<UserProfile>(
+    sql`/* updateProfileMarkdown */ UPDATE users SET markdown = ${markdown} WHERE id = ${userId} AND deleted_at IS NULL RETURNING id, markdown`,
   )
   void enqueueOnUserUpdated(userId)
+  return rows[0] ?? null
 }

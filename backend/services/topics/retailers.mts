@@ -1,4 +1,4 @@
-import { read, beginTransaction } from '@data-stores/psql'
+import { withPrimaryReads, read, beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
@@ -89,5 +89,5 @@ export async function updateRetailerCountries(
   }
   await query.commit()
 
-  return await getRetailerCountries(topic)
+  return await withPrimaryReads(() => getRetailerCountries(topic))
 }
