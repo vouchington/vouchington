@@ -179,6 +179,37 @@ describe('conflicting field edits', () => {
     return { update: updateField, reload: (value: Value) => rerender(row(value)) }
   }
 
+  it('shows a conflict arriving after another save replaced the field', async () => {
+    const { update, reload } = renderField('old', 'stored')
+    const pending = Promise.withResolvers<never>()
+    update.mockReset().mockReturnValueOnce(pending.promise)
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    reload('old')
+    pending.reject(
+      new ApiError('Conflict', 409, {
+        code: 'DYNAMIC_CONFIG_CONFLICT',
+        current: { setting: 'stored' },
+      }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('stored')
+    expect(input).toHaveValue('draft')
+  })
+
+  it('shows related values returned with a conflict', async () => {
+    const { update } = renderField(10, 10)
+    update.mockReset().mockRejectedValueOnce(
+      new ApiError('Conflict', 409, {
+        code: 'DYNAMIC_CONFIG_CONFLICT',
+        current: { setting: 10, limit: 0 },
+      }),
+    )
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '25' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('limit: 0')
+  })
+
   it('shows a zero baseline and keeps a valid number for retry', async () => {
     const { update } = renderField(10, 0)
     const input = screen.getByRole('textbox', { name: 'setting' })
