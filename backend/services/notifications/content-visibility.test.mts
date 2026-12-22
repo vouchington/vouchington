@@ -8,6 +8,7 @@ import { reconcileNotificationsForPost } from './reconcile-post.mts'
 import { reconcileNotificationsForRssFeedItem } from './reconcile-rss-feed-item.mts'
 import { cleanupRetainedIdentityRoots } from '../data-retention/cleanup-retained-identities.mts'
 import {
+  beginTransaction,
   createTestManualPostNotification,
   createTestManualRssFeedItemNotification,
   createTestPost,
@@ -156,7 +157,9 @@ describe('content notification visibility reconciliation', () => {
   it('keeps post removal notifications visible during content reconciliation', async () => {
     const author = await createTestUser()
     const post = await createTestPost({ user: author, privacy: 'public' })
-    await createPostRemovedNotification(author.id, post.id, { changeId: crypto.randomUUID() })
+    await using query = await beginTransaction()
+    await createPostRemovedNotification(author.id, post.id, { query })
+    await query.commit()
 
     await setPostModerationFlaggedForTest({ postId: post.id, flagged: true })
     await reconcileNotificationsForPost(post.id)

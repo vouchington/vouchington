@@ -1,3 +1,5 @@
+import { listNotifications } from '@services/notifications/list'
+import { updateClearanceStatus } from '@services/post-clearance/update-status'
 import { deliverReviewDisputeForTest } from '@voucha/test-helpers/dispute-delivery'
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
@@ -78,6 +80,21 @@ describe('resolve review disputes', () => {
     expect(resolved.resolved_by_id).toBe(staff.id)
     // The disputed review must actually be taken down (clearance rejected)
     expect(await getPostClearanceStatus(postId)).toBe('rejected')
+  })
+
+  it('keeps just the dispute notice when staff confirm the removal', async () => {
+    const postId = await makeReviewPost()
+    const dispute = await openDispute(postId, crypto.randomUUID())
+    await resolveReviewDisputeRemove(staff.id, dispute.id, 'staff_or_user')
+    await updateClearanceStatus(postId, 'rejected', staff.id, 'staff_or_user')
+
+    const page = await listNotifications(reviewerId, { readOnly: false })
+    const removals = Object.values(page.notifications).filter(
+      row =>
+        (row.kind === 'review_actioned_removed' && row.review_dispute_id === dispute.id) ||
+        (row.kind === 'post_removed' && row.post_id === postId),
+    )
+    expect(removals.map(row => row.kind)).toEqual(['review_actioned_removed'])
   })
 
   it('resolveReviewDisputeAnnotate creates an annotation and sets status=resolved', async () => {
