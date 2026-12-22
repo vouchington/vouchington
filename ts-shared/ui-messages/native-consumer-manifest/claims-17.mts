@@ -101,7 +101,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_17 = [
   { key: 'native.swift.moderationReports.status', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.moderationReports.tryAgain', consumers: ['swift'] },
   { key: 'native.swift.moderationReports.view', consumers: ['dotnet', 'swift'] },
-  { key: 'native.swift.moderationReports.voteSpike', consumers: ['swift'], pending: true },
   { key: 'native.swift.moderationReports.warnUser', consumers: ['swift'] },
   { key: 'native.swift.moderationReports.warningMessageTooLong', consumers: ['swift'] },
   { key: 'native.swift.moderationReports.warningReasonTooLong', consumers: ['swift'] },
