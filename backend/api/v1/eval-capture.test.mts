@@ -64,7 +64,7 @@ describe('administrator eval capture', () => {
     await setTestItemStoryId(incoming.itemId, story.id)
     await request
       .post(path)
-      .send({ ...base, source: { kind: 'rss', id: incoming.itemId } })
+      .send({ ...base, source: { kind: 'rss', id: incoming.itemId.toUpperCase() } })
       .expect(200)
     const result = await request.get(path).expect(200)
     expect(result.body.results).toMatchObject([

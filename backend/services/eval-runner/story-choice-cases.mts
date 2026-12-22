@@ -36,7 +36,7 @@ export const captureStoryCandidates: StoryChoiceCapture = async rssFeedItemId =>
   ]
   const items = await getRssFeedItemsByIdBatch(itemIds, { readOnly: false })
   const itemsById = new Map(items.flatMap(item => (item ? ([[item.id, item]] as const) : [])))
-  const incoming = itemsById.get(rssFeedItemId)
+  const incoming = items[0]
   if (!incoming) return null
   const incomingFields = rssItemTitleAndBody(incoming)
   const candidates: StoryChoiceCandidate[] = representatives.map(
