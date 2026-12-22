@@ -14,7 +14,6 @@ vi.mock(
 
 import { clientApi } from '../instance'
 import { getApiKeys } from '../api-keys'
-import { fetchCaptchaConfig } from '../captcha-config'
 import { unsubscribeEmailToken } from '../my'
 import { searchRssFeedsClient } from '../rss-feeds'
 
@@ -35,15 +34,6 @@ describe('simple client api helpers', () => {
 
     expect(mockGet).toHaveBeenCalledWith('/api/v1/my/api-keys')
     expect(result).toBe(response)
-  })
-
-  it('loads captcha config through the client request helper', async () => {
-    const response = { always_approve: false }
-    mockGet.mockResolvedValueOnce(response)
-
-    expect(await fetchCaptchaConfig()).toBe(response)
-
-    expect(mockGet).toHaveBeenCalledWith('/api/v1/captcha-config')
   })
 
   it('searches RSS feeds and returns results array', async () => {

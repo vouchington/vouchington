@@ -9,7 +9,7 @@ import nativeDynamicConfigUpdateChanged from '../../../../api-fixtures/v1/respon
 import nativeDynamicConfigUpdateNoOp from '../../../../api-fixtures/v1/responses/native.dynamic-config.update.no-op.json'
 import nativeFeatureFlagsDefault from '../../../../api-fixtures/v1/responses/native.feature-flags.default.json'
 import nativeHackerNewsConfigDefault from '../../../../api-fixtures/v1/responses/native.hacker-news-config.default.json'
-import type { CaptchaConfigResponse } from '@/lib/api/client/captcha-config'
+import type { CaptchaConfigResponse } from '@/lib/api/server/captcha-config'
 import type { ContentLimitsResponse } from '@/lib/content-limits'
 import type {
   DynamicConfigHistoryEntry,
@@ -24,7 +24,7 @@ export const DYNAMIC_CONFIG_DECLARATIONS = [
   defineWebApiFixture<CaptchaConfigResponse>()(
     'native.captcha-config.default',
     nativeCaptchaConfigDefault,
-    context => context.client.captchaConfig.fetchCaptchaConfig(),
+    context => context.server.captchaConfig.getCaptchaConfig(),
   ),
   defineWebApiFixture<ContentLimitsResponse>()(
     'native.content-limits.default',

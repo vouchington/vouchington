@@ -22,6 +22,9 @@ const { CONTENT_LIMITS } = vi.hoisted(() => ({
     follower_distribution_recipients_max: 7,
   },
 }))
+vi.mock(import('@/lib/api/server/captcha-config'), () => ({
+  getCaptchaConfig: async () => ({ always_approve: true }),
+}))
 vi.mock(import('@/lib/api/server/content-limits'), () => ({
   getContentLimits: vi.fn<VitestLooseMock>().mockResolvedValue(CONTENT_LIMITS),
 }))
@@ -189,7 +192,7 @@ function isSpeculationRulesElement(item: ReactNode): item is ReactElement<{ nonc
 }
 function isRootAppShellElement(
   item: ReactNode,
-): item is ReactElement<{ uiLocale: string; contentLimits: unknown }> {
+): item is ReactElement<{ uiLocale: string; alwaysApprove: boolean; contentLimits: unknown }> {
   return isReactElementWithProps(item) && item.type === RootAppShell
 }
 describe('RootLayout', () => {
@@ -285,6 +288,7 @@ describe('RootLayout', () => {
     const rootAppShell = getElementChildren(findDirectElementByType(layout, 'body')).find(
       isRootAppShellElement,
     )
+    expect(rootAppShell?.props.alwaysApprove).toBe(true)
     expect(rootAppShell?.props.contentLimits).toEqual(CONTENT_LIMITS)
   })
 })

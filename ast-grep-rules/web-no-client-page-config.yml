@@ -1,0 +1,54 @@
+id: web-no-client-page-config
+language: Tsx
+severity: error
+message: Read page-wide config in the root layout and share it through a provider.
+files:
+  - web/**/*.ts
+  - web/**/*.tsx
+  - web/**/*.mts
+ignores:
+  - web/lib/api/server/**
+  - web/**/*.server.*
+  - web/**/server/**
+  - web/**/*.test.*
+  - web/**/__tests__/**
+  - web/test-helpers/**
+  - web/app/admin/**
+  - web/components/admin/**
+rule:
+  all:
+    - kind: string_fragment
+    - regex: '/api/v1/(captcha-config|content-limits|feature-flags|hacker-news-config)([/?#]|$)'
+examples:
+  - code: |
+      fetch('/api/v1/captcha-config')
+    file: web/hooks/use-captcha.ts
+    isValid: false
+  - code: |
+      clientApi.get<Limits>('/api/v1/content-limits?locale=en')
+    file: web/lib/api/client/limits.ts
+    isValid: false
+  - code: |
+      const url = `${origin}/api/v1/feature-flags`
+    file: web/components/flags.tsx
+    isValid: false
+  - code: |
+      request('/api/v1/hacker-news-config')
+    file: web/hooks/use-news.ts
+    isValid: false
+  - code: |
+      serverApi.get('/api/v1/captcha-config')
+    file: web/lib/api/server/captcha-config.ts
+    isValid: true
+  - code: |
+      fetch('/api/v1/content-limits')
+    file: web/app/admin/settings/page.tsx
+    isValid: true
+  - code: |
+      fetch('/api/v1/captcha-config')
+    file: web/hooks/use-captcha.mock.test.ts
+    isValid: true
+  - code: |
+      fetch('/api/v1/feature-flags-history')
+    file: web/hooks/use-history.ts
+    isValid: true

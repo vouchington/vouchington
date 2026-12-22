@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, act, waitFor } from '@testing-library/react'
+import { createElement } from 'react'
+import { renderHook, act } from '@testing-library/react'
 
 // The web Vitest setup mocks this hook globally so forms get a ready token; restore the real
 // implementation here so we exercise its token-state + reset bookkeeping.
@@ -13,15 +14,11 @@ vi.mock(import('@/hooks/use-turnstile-action'), () => ({
   useTurnstileAction: useTurnstileActionMock,
 }))
 
-const fetchCaptchaConfigMock = vi.hoisted(() =>
-  vi.fn<VitestLooseMock>(() => Promise.resolve({ always_approve: false })),
-)
-vi.mock(import('@/lib/api/client/captcha-config'), () => ({
-  fetchCaptchaConfig: fetchCaptchaConfigMock,
-}))
-
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
-import { TURNSTILE_ALWAYS_APPROVE_TOKEN } from '@/hooks/use-turnstile-always-approve'
+import {
+  TurnstileAlwaysApproveProvider,
+  TURNSTILE_ALWAYS_APPROVE_TOKEN,
+} from '@/hooks/use-turnstile-always-approve'
 
 function getOptions() {
   return useTurnstileActionMock.mock.lastCall![0]
@@ -29,7 +26,6 @@ function getOptions() {
 
 describe('useTurnstileToken', () => {
   beforeEach(() => {
-    fetchCaptchaConfigMock.mockResolvedValue({ always_approve: false })
     useTurnstileActionMock.mockClear()
     turnstileReset.mockClear()
   })
@@ -97,18 +93,17 @@ describe('useTurnstileToken', () => {
     expect(result.current.token).toBeNull()
   })
 
-  it('disables the widget and supplies a dummy token when always-approve is on', async () => {
-    fetchCaptchaConfigMock.mockResolvedValue({ always_approve: true })
+  it('disables the widget and supplies a dummy token when always-approve is on', () => {
     useTurnstileActionMock.mockReturnValue({
       ref: () => {},
       reset: turnstileReset,
       isError: true,
     })
-    const { result } = renderHook(() => useTurnstileToken('posts.create'))
-
-    await waitFor(() => {
-      expect(result.current.alwaysApprove).toBe(true)
+    const { result } = renderHook(() => useTurnstileToken('posts.create'), {
+      wrapper: ({ children }) =>
+        createElement(TurnstileAlwaysApproveProvider, { value: true }, children),
     })
+    expect(result.current.alwaysApprove).toBe(true)
     expect(result.current.token).toBe(TURNSTILE_ALWAYS_APPROVE_TOKEN)
     expect(result.current.isError).toBe(false)
     expect(getOptions().enabled).toBe(false)
