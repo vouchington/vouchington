@@ -1,6 +1,6 @@
 import { expect, type Page, type Response } from '@playwright/test'
 import { requireTestValue } from 'vouchington-tooling/playwright'
-import { navigateTo } from '../hydration.mts'
+import { navigateTo, waitForBelowFoldHydration } from '../hydration.mts'
 import type { RouteSweepPersona } from './catalog.mts'
 import { findDuplicateApiRequests } from './duplicate-api-requests.mts'
 import { ServerApiRequests } from './server-api-requests.mts'
@@ -8,10 +8,15 @@ import { ServerApiRequests } from './server-api-requests.mts'
 // Key by path or exact path and query. Each reason must name the issue removing the repeat.
 const KNOWN_SERVER_DUPLICATES: Readonly<Record<string, `${string} #${number}`>> = {}
 
+export interface ResolvedSweepRoute {
+  pattern: string
+  path: string
+}
+
 export async function navigateAndCheckServerRequests(
   page: Page,
   persona: RouteSweepPersona,
-  path: string,
+  { path, pattern }: ResolvedSweepRoute,
 ): Promise<void> {
   const requests = new ServerApiRequests()
   requests.enable()
@@ -36,4 +41,10 @@ export async function navigateAndCheckServerRequests(
     findDuplicateApiRequests(requests.take(id), KNOWN_SERVER_DUPLICATES),
     `[${persona}] ${path}: the server render sent the same API request more than once`,
   ).toStrictEqual([])
+
+  if (pattern === '/card/[id]/latest') {
+    // A streamed list can arrive after the shell. One row cannot expose a per-row fetch.
+    await expect(page.getByTestId('news-item-actions-row').nth(1)).toBeVisible()
+    await waitForBelowFoldHydration(page)
+  }
 }

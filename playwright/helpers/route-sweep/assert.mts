@@ -1,4 +1,4 @@
-import { navigateAndCheckServerRequests } from './navigate.mts'
+import { navigateAndCheckServerRequests, type ResolvedSweepRoute } from './navigate.mts'
 import { test } from '../test.mts'
 import {
   expect,
@@ -32,11 +32,6 @@ export function isPageSpecificTitle(title: string): boolean {
   return trimmed.length > 0 && trimmed.toLowerCase() !== 'voucha'
 }
 
-interface ResolvedSweepRoute {
-  pattern: string
-  path: string
-}
-
 interface RouteSweepBuffers {
   appConsoleErrors: string[]
   loadApiRequests: PageLoadApiRequests
@@ -57,7 +52,7 @@ async function assertSingleRoute(
   buffers.loadApiRequests.arm()
 
   await page.setViewportSize(DESKTOP_VIEWPORT)
-  await navigateAndCheckServerRequests(page, persona, route.path)
+  await navigateAndCheckServerRequests(page, persona, route)
 
   await expect(
     page.locator('main'),

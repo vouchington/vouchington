@@ -28,7 +28,11 @@ export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepS
     personas: PUBLIC_AND_MEMBER,
     resolve: f => `/card/${f.cardId}/experiences`,
   },
-  '/card/[id]/latest': { personas: PUBLIC_AND_MEMBER, resolve: f => `/card/${f.cardId}/latest` },
+  // The global seed links four articles to this card's feed. The default card has none.
+  '/card/[id]/latest': {
+    personas: PUBLIC_AND_MEMBER,
+    resolve: () => '/card/test-news-source/latest',
+  },
   '/card/[id]/news': { personas: PUBLIC_AND_MEMBER, resolve: f => `/card/${f.cardId}/news` },
   '/card/[id]/posts': { personas: PUBLIC_AND_MEMBER, resolve: f => `/card/${f.cardId}/posts` },
   '/card/[id]/referral-links': {
