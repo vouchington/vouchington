@@ -2,15 +2,18 @@ import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/paginat
 import { listReviewDisputes } from './get.mts'
 import type { ReviewDisputeStatus } from './config.mts'
 
-export async function listReviewDisputePage(args: {
-  audience: 'staff' | 'member'
-  disputantUserId?: string
-  status?: ReviewDisputeStatus
-  limit?: number
-  after?: string
-}) {
-  const status = args.status ?? 'pending'
-  const cursorScope = `disputes:${status}:${args.audience}:${args.disputantUserId ?? 'all'}:id-desc`
+export async function listReviewDisputePage(
+  args: (
+    | { audience: 'staff'; disputantUserId?: string }
+    | { audience: 'member'; disputantUserId: string }
+  ) & {
+    status?: ReviewDisputeStatus
+    limit?: number
+    after?: string
+  },
+) {
+  const status = args.status ?? (args.disputantUserId ? undefined : 'pending')
+  const cursorScope = `disputes:${status ?? 'all'}:${args.audience}:${args.disputantUserId ?? 'all'}:id-desc`
   const beforeId = args.after
     ? decodeScopedUuidCursor(args.after, cursorScope, 'Invalid cursor format').id
     : undefined

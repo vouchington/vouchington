@@ -25,7 +25,7 @@ const PAGE_LIMIT: McpPageLimit = { min: 1, max: 100, default: 25 }
 const tool: MergedToolSource<Args, Result> = {
   schema: {
     description:
-      "List the current user's review disputes, newest first. Filter by status: pending (default), resolved or dismissed. Results include disputed post_id and topic_id, reason, status, overdue state, resolution_action and any public_response. Other users' disputes never appear.",
+      "List the current user's review disputes, newest first. By default, include pending disputes and decisions from the last 24 months. Filter by pending, resolved or dismissed. Results include disputed post_id and topic_id, reason, status, overdue state, resolution_action and any public_response. Other users' disputes never appear.",
     parameters: {
       type: 'object',
       properties: {

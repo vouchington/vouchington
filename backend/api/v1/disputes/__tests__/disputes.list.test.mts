@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
+  insertTestReviewDispute,
+  sendTestReviewDisputeResponse,
   insertTestCommunity,
   insertTestCommunityPostReview,
   insertTestTopic,
@@ -84,13 +86,10 @@ async function makeDisputeSetup(options?: {
 describe('GET /api/v1/disputes', () => {
   let staffUser: PrivateUser
   let regularUser: PrivateUser
-  let claimantUser: PrivateUser
 
   beforeAll(async () => {
     staffUser = await createTestUser({ administrator: true })
     regularUser = await createTestUser()
-    const setup = await makeDisputeSetup()
-    claimantUser = setup.claimant
   })
 
   it('returns full fields for staff, redacted for non-staff', async () => {
@@ -102,6 +101,7 @@ describe('GET /api/v1/disputes', () => {
     const staffDispute = staffResponse.body.disputes.find(
       (d: { id: string }) => d.id === dispute.id,
     )
+    for (const row of staffResponse.body.disputes) expect(row.status).toBe('pending')
     expect(staffDispute).toBeDefined()
     expect(staffDispute.post_content).toEqual({
       text: expect.stringContaining('List API Post'),
@@ -121,7 +121,7 @@ describe('GET /api/v1/disputes', () => {
     expect(staffDetail.body.dispute.staff_context.review.topic.id).toBe(topicId)
 
     const memberRequest = createRequest()
-    await memberRequest.authenticateAs(regularUser)
+    await memberRequest.authenticateAs(claimant)
     const memberResponse = await memberRequest.get('/api/v1/disputes').expect(200)
     expect(Array.isArray(memberResponse.body.disputes)).toBe(true)
     expect(memberResponse.body.page_info).toBeDefined()
@@ -146,25 +146,22 @@ describe('GET /api/v1/disputes', () => {
       name: 'private mutual-followers-only',
       broadcast: 'mutual_followers' as const,
       privacy: 'private' as const,
-      ownerCanView: true,
     },
     {
       name: 'followers-only',
       broadcast: 'followers' as const,
       privacy: 'private' as const,
-      ownerCanView: true,
     },
-    { name: 'rejected', clearanceStatus: 'rejected' as const, ownerCanView: true },
-    { name: 'unpublished', unpublished: true, ownerCanView: false },
+    { name: 'rejected', clearanceStatus: 'rejected' as const },
+    { name: 'unpublished', unpublished: true },
     {
       name: 'untitled private review',
       privacy: 'private' as const,
       broadcast: 'followers' as const,
       untitled: true,
-      ownerCanView: true,
     },
   ])(
-    'hides $name disputed-review content from an unauthorized member while preserving staff and owner access',
+    'hides $name disputed-review content from an unauthorized member while preserving staff access',
     async options => {
       const { staff, claimant, dispute, reviewer } = await makeDisputeSetup(options)
 
@@ -182,12 +179,7 @@ describe('GET /api/v1/disputes', () => {
 
       const ownerRequest = createRequest()
       await ownerRequest.authenticateAs(reviewer)
-      const ownerDetail = await ownerRequest.get(`/api/v1/disputes/${dispute.id}`).expect(200)
-      const ownerPostContent = ownerDetail.body.dispute.post_content
-      expect(ownerPostContent === null).toBe(!options.ownerCanView || !!options.untitled)
-      expect(typeof ownerPostContent?.text).toBe(
-        options.ownerCanView && !options.untitled ? 'string' : 'undefined',
-      )
+      await ownerRequest.get(`/api/v1/disputes/${dispute.id}`).expect(404)
 
       const staffRequest = createRequest()
       await staffRequest.authenticateAs(staff)
@@ -199,9 +191,6 @@ describe('GET /api/v1/disputes', () => {
       expect(staffDetail.body.dispute.post_label).toEqual(expect.any(String))
       expect(staffDetail.body.dispute.post_label.startsWith('list-api-post-')).toBe(
         !!options.untitled,
-      )
-      expect(ownerDetail.body.dispute.post_label).toBe(
-        options.ownerCanView ? staffDetail.body.dispute.post_label : 'review',
       )
     },
   )
@@ -228,17 +217,50 @@ describe('GET /api/v1/disputes', () => {
     }
   })
 
-  it('mine=true scopes disputes to current user', async () => {
-    const { dispute } = await makeDisputeSetup()
-
+  it('pages from pending to a delivered decision and keeps both private to the filer', async () => {
+    const { claimant, dispute } = await makeDisputeSetup()
+    await sendTestReviewDisputeResponse({
+      disputeId: dispute.id,
+      resolutionAction: 'dismiss',
+      publicResponse: 'The review stands.',
+    })
+    const { postId, topicId } = await makeDisputeSetup()
+    const pendingId = await insertTestReviewDispute({
+      postId,
+      topicId,
+      disputantUserId: claimant.id,
+    })
     const request = createRequest()
-    await request.authenticateAs(claimantUser)
-    const response = await request.get('/api/v1/disputes?mine=true').expect(200)
-    expect(Array.isArray(response.body.disputes)).toBe(true)
-    // Only own disputes returned
-    for (const d of response.body.disputes) {
-      expect(d.id).not.toBe(dispute.id)
+    await request.authenticateAs(claimant)
+    const path = '/api/v1/disputes?mine=true&limit=1'
+    const first = await request.get(path).expect(200)
+    expect(first.body.disputes).toMatchObject([{ id: pendingId, status: 'pending' }])
+    expect(first.body.page_info.has_next_page).toBe(true)
+    const after = encodeURIComponent(first.body.page_info.end_cursor)
+    const next = await request.get(`${path}&after=${after}`).expect(200)
+    expect(next.body.disputes).toMatchObject([
+      {
+        id: dispute.id,
+        status: 'dismissed',
+        resolution_action: 'dismiss',
+        public_response: 'The review stands.',
+      },
+    ])
+    expect(next.body.disputes[0]).not.toHaveProperty('disputant_user_id')
+    expect(next.body.page_info.has_next_page).toBe(false)
+    const unfiltered = await request.get('/api/v1/disputes').expect(200)
+    expect(unfiltered.body.disputes).toMatchObject([{ id: pendingId }, { id: dispute.id }])
+    const unknown = await request.get('/api/v1/disputes?status=unknown').expect(200)
+    expect(unknown.body.disputes).toMatchObject([{ id: pendingId }])
+    await request.get(`${path}&status=pending&after=${after}`).expect(400)
+    const other = createRequest()
+    await other.authenticateAs(regularUser)
+    for (const suffix of ['', '?mine=true', '?status=dismissed']) {
+      const response = await other.get(`/api/v1/disputes${suffix}`).expect(200)
+      expect(response.body.disputes).toEqual([])
     }
+    await other.get(`${path}&after=${after}`).expect(400)
+    await other.get(`/api/v1/disputes/${dispute.id}`).expect(404)
   })
 
   it('respects limit param', async () => {

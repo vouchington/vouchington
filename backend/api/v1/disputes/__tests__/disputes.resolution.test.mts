@@ -46,7 +46,7 @@ async function makeDisputeFixture(staffId: string) {
     claim_text: `Resolution test ${crypto.randomUUID()}`,
   })
   const { dispute } = await createReviewDispute(claimant, input)
-  return { dispute, postId }
+  return { dispute, postId, claimant }
 }
 
 function expectEnrichedStaffContext(dispute: Record<string, unknown>): void {
@@ -202,14 +202,14 @@ describe('POST /api/v1/disputes/:id/resolution', () => {
 
 describe('GET /api/v1/disputes/:id — tiered view', () => {
   let staffUser: PrivateUser
-  let regularUser: PrivateUser
+  let claimant: PrivateUser
   let dispute: ReviewDispute
 
   beforeAll(async () => {
     staffUser = await createTestUser({ administrator: true })
-    regularUser = await createTestUser()
     const fixture = await makeDisputeFixture(staffUser.id)
     dispute = fixture.dispute
+    claimant = fixture.claimant
   })
 
   it('staff sees private fields', async () => {
@@ -226,9 +226,9 @@ describe('GET /api/v1/disputes/:id — tiered view', () => {
     expectEnrichedStaffContext(response.body.dispute)
   })
 
-  it('member sees redacted dispute (no private fields)', async () => {
+  it('claimant sees redacted dispute (no private fields)', async () => {
     const request = createRequest()
-    await request.authenticateAs(regularUser)
+    await request.authenticateAs(claimant)
     const response = await request.get(`/api/v1/disputes/${dispute.id}`).expect(200)
     expect(response.body.dispute.disputant_user_id).toBeUndefined()
     expect(response.body.dispute.claim_text).toBeUndefined()

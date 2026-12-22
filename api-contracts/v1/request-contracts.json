@@ -45081,7 +45081,7 @@
             "type": "boolean"
           },
           "status": {
-            "default": "pending",
+            "description": "Omit status for all your disputes, including decisions from the last 24 months. The staff queue defaults to pending unless mine=true. Unknown values use pending.",
             "enum": ["pending", "resolved", "dismissed"],
             "type": "string"
           }

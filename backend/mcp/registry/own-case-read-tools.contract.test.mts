@@ -152,7 +152,10 @@ describe.each(KINDS)('own $noun reads — real store', kind => {
     await kind.send(decided.id, 'We reviewed your case carefully.')
     await kind.send(dismissed.id, 'Dismissed.', true)
 
-    expect(items(await list(caller))).toEqual([pending.id])
+    expect(items(await list(caller, { status: 'pending' }))).toEqual([pending.id])
+    const defaultIds =
+      kind.noun === 'dispute' ? [dismissed.id, decided.id, pending.id] : [pending.id]
+    expect(items(await list(caller))).toEqual(defaultIds)
     const resolved = await list(caller, { status: 'resolved' })
     expect(items(resolved)).toEqual([decided.id])
     const [item] = resolved[`${kind.noun}s`] as {

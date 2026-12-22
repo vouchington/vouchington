@@ -2,6 +2,7 @@ import { runApplicationQuestions } from './run-scenarios/community-application-q
 import { runCopyrightAiRunRetentionCapacityScenario } from './run-scenarios/copyright-ai-run-retention-capacity.mts'
 import { runCopyrightUnlinkedRecommendationRetentionScenario } from './run-scenarios/copyright-unlinked-recommendation-retention.mts'
 import { runModerationAppealListCapacity } from './run-scenarios/moderation-appeal-list-capacity.mts'
+import { runReviewDisputeHistory } from './run-scenarios/review-dispute-history.mts'
 import { runApiKeyExpiryCapacityScenarios } from './run-scenarios/api-key-expiry-capacity.mts'
 import { runModerationJudgementBackfillContinuationScenario } from './run-scenarios/moderation-judgement-backfill-continuation.mts'
 import { runModerationJudgementMaintenanceScenarios } from './run-scenarios/moderation-judgement-maintenance.mts'
@@ -48,6 +49,7 @@ export const AFTER_RETENTION_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runModerationDigestPageScenarios,
   runPostEmbeddingBanEvasionRecovery,
   runModerationAppealListCapacity,
+  runReviewDisputeHistory,
   runApiKeyExpiryCapacityScenarios,
   runCopyrightUnlinkedRecommendationRetentionScenario,
   runCopyrightReceiptReviewRetirementCapacity,

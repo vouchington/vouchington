@@ -43,8 +43,8 @@ type CreateReviewDisputeRequest = {
 
 const disputesQuery = defineQueryContract({
   status: queryEnum(REVIEW_DISPUTE_STATUSES, {
-    default: 'pending',
-    description: 'Dispute status; unknown values use pending.',
+    description:
+      'Omit status for all your disputes, including decisions from the last 24 months. The staff queue defaults to pending unless mine=true. Unknown values use pending.',
   }),
   mine: queryBoolean({ description: 'Only disputes the caller filed.' }),
   limit: queryInteger({ minimum: 1, maximum: 100, default: 25 }),
@@ -83,13 +83,13 @@ app.route('/api/v1/disputes').get(async (ctx: Context) => {
     REVIEW_DISPUTE_STATUSES,
   )
 
-  const disputantUserId = mine ? currentUser.id : undefined
   const isStaff = isModerationStaff(currentUser)
   const { disputes, page_info } = await listReviewDisputePage({
-    status,
+    status: ctx.query.status === undefined ? undefined : status,
     limit,
-    disputantUserId,
-    audience: isStaff ? 'staff' : 'member',
+    ...(isStaff
+      ? { audience: 'staff' as const, disputantUserId: mine ? currentUser.id : undefined }
+      : { audience: 'member' as const, disputantUserId: currentUser.id }),
     after,
   })
   const viewerDisputes = await filterReviewDisputePostContentForViewer(currentUser, disputes)
@@ -117,7 +117,11 @@ app.route('/api/v1/disputes/:id').get(async (ctx: Context) => {
   const dispute = await (isStaff && ctx.query.consistency === 'primary'
     ? getReviewDisputeByIdFromPrimary(id)
     : getReviewDisputeById(id))
-  ctx.assert(dispute, 404, 'Dispute not found')
+  ctx.assert(
+    dispute && (isStaff || dispute.disputant_user_id === currentUser.id),
+    404,
+    'Dispute not found',
+  )
   const [viewerDispute] = await filterReviewDisputePostContentForViewer(currentUser, [dispute])
 
   if (isStaff) {

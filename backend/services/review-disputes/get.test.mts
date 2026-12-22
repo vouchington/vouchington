@@ -191,26 +191,27 @@ describe('listReviewDisputes', () => {
 
   it('returns pending disputes by default', async () => {
     const { dispute } = await makeDisputeFixture(staff.id)
-    const { disputes } = await listReviewDisputes({ status: 'pending' })
+    const { disputes } = await listReviewDisputes()
     const found = disputes.find(d => d.id === dispute.id)
     expect(found!.status).toBe('pending')
   })
 
-  it('filters by status dismissed', async () => {
-    const { dispute, claimant } = await makeDisputeFixture(staff.id)
-    const pending = await getReviewDisputeById(dispute.id)
-    const observedAt = new Date(pending!.created_at.getTime() + DISPUTE_SLA_HOURS * 3_600_000 + 1)
-    await deliverReviewDisputeForTest(staff.id, dispute.id)
-    await dismissReviewDispute(staff.id, dispute.id, 'staff_or_user')
-    const { disputes } = await listReviewDisputes({
-      status: 'dismissed',
-      disputantUserId: claimant.id,
-      now: observedAt,
-    })
-    const found = disputes.find(d => d.id === dispute.id)
-    expect(found!.status).toBe('dismissed')
-    expect(found!.is_overdue).toBeUndefined()
-  })
+  it.each([undefined, 'dismissed'] as const)(
+    'limits %s member history to 24 months',
+    async status => {
+      const { dispute, claimant } = await makeDisputeFixture(staff.id)
+      await deliverReviewDisputeForTest(staff.id, dispute.id)
+      await dismissReviewDispute(staff.id, dispute.id, 'staff_or_user')
+      const now = new Date(Date.now() + (DISPUTE_SLA_HOURS + 1) * 3_600_000)
+      const options = { disputantUserId: claimant.id, now }
+      const page = await listReviewDisputes({ ...options, status })
+      expect(page.disputes).toMatchObject([{ id: dispute.id, status: 'dismissed' }])
+      expect(page.disputes[0]!.is_overdue).toBeUndefined()
+      now.setUTCMonth(now.getUTCMonth() + 25)
+      const expired = await listReviewDisputes({ ...options, status })
+      expect(expired.disputes).toEqual([])
+    },
+  )
 
   it('returns summary rows that hold flags instead of drafts, notes and the claim', async () => {
     const { dispute, claimant } = await makeDisputeFixture(staff.id)
