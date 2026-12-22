@@ -38,7 +38,7 @@ describe('private community bans', () => {
       await request.get(`${path}/application-questions`).expect(200)
       const application = await request
         .post(`${path}/applications`)
-        .send({ answers: {} })
+        .send({ community_id: communityId, answers: {} })
         .expect(403)
       expect(application.body.code).toBe('COMMUNITY_BANNED')
       await request.post(`${path}/members`).expect(403)
