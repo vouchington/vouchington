@@ -15,9 +15,6 @@ export const getOwnRssFeeds = cache((topicId: string) =>
   getRssFeeds({ searchParams: { topic: topicId, limit: 1 } }),
 )
 
-// The page awaits the same read and owns its failure.
-function leaveToAwaiter() {}
-
 /**
  * The sidebar section of a `/source/<id>` request, from the source's feed type, so that the server
  * HTML already has it. It shares the source page's own reads through React `cache`. Resolves null,
@@ -32,10 +29,10 @@ export async function loadSourceNavIntent(pathname: string): Promise<NavIntentOv
       return null
     }
     const ownFeeds = getOwnRssFeeds(topicData.topic.id)
-    // Started here so the page, which always reads both, finds it already in flight.
-    const descendantFeeds = getDescendantRssFeeds(topicData.topic.id)
-    descendantFeeds.catch(leaveToAwaiter)
-    const feed = (await ownFeeds).results[0] ?? (await descendantFeeds).results[0]
+    // Started here so the page, which always reads both, finds it already in flight. Only a source
+    // with no feed of its own waits for it, and a failed read then counts as no feed, as on the page.
+    const descendantFeeds = getDescendantRssFeeds(topicData.topic.id).catch(() => null)
+    const feed = (await ownFeeds).results[0] ?? (await descendantFeeds)?.results[0]
     const { intent } = feedTypeNav(feed?.feed_type, feed?.is_discoverable)
     return { pathname: `/source/${id}`, intent }
   } catch {
