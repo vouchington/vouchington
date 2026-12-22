@@ -331,7 +331,6 @@
 {"id":"copy.evals.addACaseToStartARun","value":"Ajoutez un cas pour lancer une exécution."},
 {"id":"copy.evals.addCase","value":"Ajouter un cas"},
 {"id":"copy.evals.addCaseAndRunPilot","value":"Ajouter le cas et lancer le pilote"},
-{"id":"copy.evals.admin","value":"Administration"},
 {"id":"copy.evals.allSets","value":"Tous les ensembles"},
 {"id":"copy.evals.apiKey","value":"Clé API"},
 {"id":"copy.evals.archiveCase","value":"Archiver le cas"},

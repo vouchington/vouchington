@@ -337,7 +337,6 @@
 {"descriptor":null,"id":"copy.evals.addACaseToStartARun"},
 {"descriptor":null,"id":"copy.evals.addCase"},
 {"descriptor":null,"id":"copy.evals.addCaseAndRunPilot"},
-{"descriptor":null,"id":"copy.evals.admin"},
 {"descriptor":null,"id":"copy.evals.allSets"},
 {"descriptor":null,"id":"copy.evals.apiKey"},
 {"descriptor":null,"id":"copy.evals.archiveCase"},

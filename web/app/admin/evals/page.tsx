@@ -21,7 +21,6 @@ export default async function AdminEvalsPage() {
       <Breadcrumbs
         items={buildBreadcrumbsForPath(path, {
           isAuthenticated: true,
-          intentCrumbOverride: { name: t('evals.admin'), path: '/admin/queues' },
           userRoles: ['administrator'],
           tail: [{ name: t('evals.title'), path }],
         })}

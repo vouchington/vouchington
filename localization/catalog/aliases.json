@@ -5002,7 +5002,6 @@
 {"alias":"evals.addACaseToStartARun","consumer":"web","copyId":"copy.evals.addACaseToStartARun"},
 {"alias":"evals.addCase","consumer":"web","copyId":"copy.evals.addCase"},
 {"alias":"evals.addCaseAndRunPilot","consumer":"web","copyId":"copy.evals.addCaseAndRunPilot"},
-{"alias":"evals.admin","consumer":"web","copyId":"copy.evals.admin"},
 {"alias":"evals.allSets","consumer":"web","copyId":"copy.evals.allSets"},
 {"alias":"evals.apiKey","consumer":"web","copyId":"copy.evals.apiKey"},
 {"alias":"evals.archiveCase","consumer":"web","copyId":"copy.evals.archiveCase"},
