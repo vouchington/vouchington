@@ -18,7 +18,8 @@ export async function waitForBlockedTestWriters(
   count: number,
   signal?: AbortSignal,
 ) {
-  const blockers = [await getTestPostgresBackendProcessId(holder)]
+  const holderPid = await getTestPostgresBackendProcessId(holder)
+  let blockers = [holderPid]
   const deadline = performance.now() + 2500
   while (performance.now() < deadline) {
     const waiting = await write<{ pid: number }>(
@@ -30,7 +31,7 @@ export async function waitForBlockedTestWriters(
     )
     signal?.throwIfAborted()
     if (waiting.rows.length === count) return
-    blockers.splice(1, count, ...waiting.rows.map(row => row.pid))
+    blockers = [holderPid, ...waiting.rows.map(row => row.pid)]
   }
   throw new Error(`Expected ${count} writers to queue behind the fixture`)
 }

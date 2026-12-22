@@ -4,7 +4,7 @@ import { closeDynamicConfigValkeySubscriptionClient } from 'valkyries'
 // oxlint-disable-next-line no-restricted-imports -- Isolated test keys intentionally bypass the production registry union.
 import { DynamicConfig as RawDynamicConfig, dynamicConfigs } from 'valkyries/dynamic-config'
 import { holdDynamicConfigFieldsAcrossRefresh } from './dynamic-config-overlay.mts'
-import { applyOperationalTestBaseline } from './dynamic-config-operational-baseline.mts'
+import { operationalTestOverrides } from './dynamic-config-operational-baseline.mts'
 
 const TEST_DYNAMIC_CONFIG_PREFIX = 'dynamic-config:test-'
 const TEST_DYNAMIC_CONFIG_KEY_PREFIX = 'test-'
@@ -61,8 +61,7 @@ export function createDynamicConfigTestBaseline(
     return baseline
   }
 
-  applyOperationalTestBaseline(config.key, baseline)
-  return baseline
+  return { ...baseline, ...operationalTestOverrides(config.key) }
 }
 
 export async function persistDynamicConfigTestBaseline(

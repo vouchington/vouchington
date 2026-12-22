@@ -36,16 +36,16 @@ export async function createMigrationStatusFixture() {
   )
 
   const originalReaddir = fs.readdir
-  readdirSpy = vi.spyOn(fs, 'readdir').mockImplementation(async (...args) => {
-    if (path.resolve(String(args[0])) === MIGRATIONS_DIRECTORY) {
+  readdirSpy = vi.spyOn(fs, 'readdir').mockImplementation(async (directory, ...options) => {
+    if (path.resolve(String(directory)) === MIGRATIONS_DIRECTORY) {
       if (failNextRead) {
         const error = failNextRead
         failNextRead = undefined
         throw error
       }
-      args[0] = root
+      return originalReaddir(root, ...options)
     }
-    return originalReaddir(...args)
+    return originalReaddir(directory, ...options)
   })
 
   return {

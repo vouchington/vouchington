@@ -1,4 +1,4 @@
-const dollarQuoteDelimiterPattern = /\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/y
+const dollarQuoteDelimiterPattern = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/
 
 export interface SqlLiteral {
   end: number
@@ -9,8 +9,7 @@ export function readDollarQuoteDelimiter(sql: string, index: number): string | n
   if (sql[index] !== '$') return null
   if (/[A-Za-z0-9_$]/.test(sql[index - 1] ?? '')) return null
 
-  dollarQuoteDelimiterPattern.lastIndex = index
-  return dollarQuoteDelimiterPattern.exec(sql)?.[0] ?? null
+  return dollarQuoteDelimiterPattern.exec(sql.slice(index))?.[0] ?? null
 }
 
 export function readSqlLiteralAt(sql: string, index: number): SqlLiteral | null {

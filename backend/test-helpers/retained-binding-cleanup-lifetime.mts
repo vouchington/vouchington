@@ -1,25 +1,23 @@
 import type { TransactionQuery } from '@data-stores/psql'
 
 type Outcome<Result> = { ok: true; result: Result } | { ok: false; error: unknown }
-type Operation = { pending: Promise<unknown>; failed: boolean; primary: boolean; error?: unknown }
 
 /** Owns query admissions and one rollback; cleanup is reported only by the registered hook. */
 export function createRetainedBindingCleanupLifetime<Result>(
   cleanup: { rollback: () => Promise<void>; dispose: () => Promise<void> },
   registerFinished: (finish: () => Promise<void>) => void,
 ) {
-  const operations: Operation[] = []
+  const operations: Promise<unknown>[] = []
+  let primary: OperationFailure | undefined
   let root: Promise<Outcome<Result>> | undefined
   let finishing: Promise<void> | undefined
   let sealed = false
 
   class OperationFailure extends Error {
-    readonly entry: Operation
     readonly reason: unknown
 
-    constructor(entry: Operation, reason: unknown) {
+    constructor(reason: unknown) {
       super('Owned retained cleanup operation failed', { cause: reason })
-      this.entry = entry
       this.reason = reason
     }
   }
@@ -34,15 +32,10 @@ export function createRetainedBindingCleanupLifetime<Result>(
       assertOpen()
       return operation()
     })
-    const entry: Operation = { pending: invoked, failed: false, primary: false }
     const pending = invoked.catch((err: unknown) => {
-      entry.failed = true
-      entry.error = err
-      throw new OperationFailure(entry, err)
+      throw new OperationFailure(err)
     })
-    entry.pending = pending
-    operations.push(entry)
-    // The complete raw outcome remains in its operation entry, including rejected undefined.
+    operations.push(pending)
     void pending.catch(() => {})
     return pending
   }
@@ -54,7 +47,7 @@ export function createRetainedBindingCleanupLifetime<Result>(
       .then<Outcome<Result>>(result => ({ ok: true, result }))
       .catch((err: unknown): Outcome<Result> => {
         if (err instanceof OperationFailure) {
-          err.entry.primary = true
+          primary = err
           return { ok: false, error: err.reason }
         }
         return { ok: false, error: err }
@@ -72,13 +65,12 @@ export function createRetainedBindingCleanupLifetime<Result>(
   async function drainAndRollback(): Promise<void> {
     const outcome = await root
     sealed = true
-    let drained = 0
-    while (drained < operations.length) {
-      await Promise.allSettled([operations[drained++]!.pending])
-    }
     const errors: unknown[] = []
-    for (const operation of operations) {
-      if (operation.failed && !operation.primary) errors.push(operation.error)
+    for (const operation of await Promise.allSettled(operations)) {
+      if (operation.status === 'rejected' && operation.reason !== primary) {
+        const failure: unknown = operation.reason
+        errors.push(failure instanceof OperationFailure ? failure.reason : failure)
+      }
     }
     for (const settle of [cleanup.rollback, cleanup.dispose]) {
       try {

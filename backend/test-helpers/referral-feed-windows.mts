@@ -26,7 +26,6 @@ export async function createReferralFeedWindowFixture(
     Array.from({ length: HIDDEN_ROWS_PER_TOPIC }, () => createTestUrlWithHostname()),
   )
   const base = Date.UTC(1971, 0, 1) + randomInt(1, 1_000_000) * 10_000
-  const topicPool: string[] = []
   const hidden = new Map<string, { topicId: string; count: number }>()
   const rows = kinds.map((kind, index) => {
     const userId = kind === 'unfollowed' ? stranger.id : author.id
@@ -34,18 +33,15 @@ export async function createReferralFeedWindowFixture(
     let urlId = urlIds[0]!
     if (kind === 'visible') {
       topicId = v7()
-      topicPool.push(topicId)
     } else {
       // Hidden rows of one user share a topic across distinct urls (live-link unique key).
       let state = hidden.get(userId)
       if (!state || state.count % HIDDEN_ROWS_PER_TOPIC === 0) {
         state = { topicId: v7(), count: state?.count ?? 0 }
-        topicPool.push(state.topicId)
-        hidden.set(userId, state)
       }
       topicId = state.topicId
       urlId = urlIds[state.count % HIDDEN_ROWS_PER_TOPIC]!
-      state.count++
+      hidden.set(userId, { topicId, count: state.count + 1 })
     }
     return {
       id: v7({ msecs: base + kinds.length - index }),
@@ -56,7 +52,7 @@ export async function createReferralFeedWindowFixture(
     }
   })
   const ids = rows.map(row => row.id)
-  const topicIds = topicPool
+  const topicIds = [...new Set(rows.map(row => row.topic_id))]
   onTestFinished(async () => {
     await write(
       `/* cleanupReferralFeedWindowLinks */

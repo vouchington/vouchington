@@ -77,10 +77,7 @@ export async function insertTestUrlDirect(
   }
 
   const pathname = normalizedUrl.pathname
-  const searchParams: Record<string, string> = {}
-  normalizedUrl.searchParams.forEach((value: string, key: string) => {
-    searchParams[key] = value
-  })
+  const searchParams = Object.fromEntries(normalizedUrl.searchParams)
 
   const urlResult = await write<{ id: string }>(sql`/* insertTestUrlDirect */
     INSERT INTO urls (id, url, hostname_id, pathname, search_params, created_by_id, media_type_id)
@@ -112,10 +109,7 @@ export async function insertTestUrl(options: {
 
   const urlObj = new URL(url)
   const pathname = urlObj.pathname
-  const searchParams: Record<string, string> = {}
-  urlObj.searchParams.forEach((value, key) => {
-    searchParams[key] = value
-  })
+  const searchParams = Object.fromEntries(urlObj.searchParams)
 
   const values = sql`${url}, ${hostnameId}, ${pathname}, ${JSON.stringify(searchParams)}::jsonb`
   if (canonicalUrlId !== undefined) values.append(sql`, ${canonicalUrlId}`)
