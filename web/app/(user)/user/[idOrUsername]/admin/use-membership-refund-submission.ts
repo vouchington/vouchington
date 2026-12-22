@@ -17,16 +17,26 @@ import {
   isDefiniteRefundRejection,
   refundErrorMessage,
 } from './membership-refund-request.ts'
-import type { MembershipRefundSubmissionOptions } from './membership-refund-form.types.ts'
+import type { RefundableCharge } from '@/types/api-responses'
+import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
-export function useMembershipRefundSubmission(options: MembershipRefundSubmissionOptions) {
+export function useMembershipRefundSubmission(options: {
+  actorUserId: string
+  userId: string
+  selectedCharge: RefundableCharge | undefined
+  formState: MembershipRefundFormState
+  reconciliationRetryAt: number | null
+  attemptRef: React.RefObject<MembershipRefundAttempt | null>
+  setPendingAttempt: (value: MembershipRefundAttempt | null) => void
+  onInvalidAmount: () => void
+  resetForm: () => void
+  onReload: () => void
+}) {
   const {
     actorUserId,
     userId,
-    selectedCharge,
-    formState,
     reconciliationRetryAt,
     attemptRef,
     setPendingAttempt,
@@ -166,6 +176,7 @@ export function useMembershipRefundSubmission(options: MembershipRefundSubmissio
         await submitAttempt(attempt)
       return
     }
+    const { selectedCharge, formState } = options
     if (!selectedCharge || attemptRef.current || isPending || isSubmitting) return
     let request
     try {
