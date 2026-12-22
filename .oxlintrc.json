@@ -1303,6 +1303,39 @@
     },
     {
       "files": [
+        "{backend,cloudflare-worker,lambdas,ts-shared,monitors}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "excludeFiles": [
+        "**/{__tests__,tests,integration-tests,test-helpers,fixtures,storybook,.storybook,scripts,dev,ci,build,static-code-analysis}/**",
+        "**/*.{test,spec,stories,story,fixture,fixtures,test-helper,test-helpers}.*",
+        "**/{build,dev,vitest.config,esbuild.config}.*",
+        "backend/dependency-cruiser-rules/**",
+        "backend/check-gemini-batch.mts",
+        "backend/services/localization/compile-cli.mts",
+        "lambdas/{dev-server,playwright-podcast-cover}.mts",
+        // Commands and both worker startup modules must finish initialization before continuing.
+        "backend/entrypoints/api/executable.mts",
+        "backend/entrypoints/api/healthcheck.mts",
+        "backend/entrypoints/api/migrate.mts",
+        "backend/entrypoints/api/schema-reset.mts",
+        "backend/entrypoints/api/serve.mts",
+        "backend/entrypoints/api/valkey-admin.mts",
+        "backend/entrypoints/api/verify-ipv6-egress.mts",
+        "backend/entrypoints/worker-cpu/check-native-addons.mts",
+        "backend/entrypoints/worker-cpu/executable.mts",
+        "backend/entrypoints/worker-cpu/index.mts",
+        "backend/entrypoints/worker-cpu/serve.mts",
+        "backend/entrypoints/worker-io/executable.mts",
+        "backend/entrypoints/worker-io/index.mts",
+        "backend/entrypoints/worker-io/serve.mts",
+        "backend/worker-runtime/enqueue-heartbeat.mts"
+      ],
+      "rules": {
+        "no-mistakes/no-top-level-await": "error"
+      }
+    },
+    {
+      "files": [
         "**/.github/workflows/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/api/{__tests__,activitypub,bluesky,oauth}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/api/{response-types,v1}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

@@ -161,6 +161,17 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/{__tests__,tests,integration-tests,test-helpers,fixtures,storybook,.storybook,scripts,dev,ci,build,static-code-analysis}/**",
+        "**/*.{test,spec,stories,story,fixture,fixtures,test-helper,test-helpers}.*",
+        "**/{build,dev,vitest.config,esbuild.config}.*"
+      ],
+      "rules": {
+        "no-mistakes/no-top-level-await": "error"
+      }
+    },
+    {
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }
