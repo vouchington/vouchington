@@ -33,7 +33,7 @@ describe('elected relation merge queries', () => {
   it.each(elected)('routes merge SQL to the source and mapping tables for %s', async table => {
     await using transaction = await beginTransaction()
     const { work } = topicMergeRelationWorkTables(table)
-    const sql = relationQueries(work)
+    const sql = relationQueries(table)
     const operation = randomUUID()
     const subject = randomUUID()
 

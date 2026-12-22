@@ -93,7 +93,7 @@ export async function processTopicMergeRelationPage(
     )
     return { cursor: { ...initialTopicMergeRelationCursor, phase: 1 }, hasMore: true }
   }
-  const { rows: parents } = await relationQueries(work).parents(query, [operationId])
+  const { rows: parents } = await relationQueries(table).parents(query, [operationId])
   const anchor = parents[0]!
   if (!anchor) throw new Error('Topic merge relation mapping missing')
   if (cursor.phase === 1 || cursor.phase === 2) {

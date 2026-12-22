@@ -1,7 +1,7 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import {
   electedRelations,
-  type TopicMergeRelationMappingTable,
+  type TopicMergeRelationTable,
   type TopicMergeRelationWorkItem,
 } from './merge-relation-page-types.mts'
 import { relationReferences } from './merge-relations.mts'
@@ -11,9 +11,9 @@ const directions = [
   { column: 'subject_id', other: 'object_id' },
 ] as const
 
-export function relationQueries(work: TopicMergeRelationMappingTable) {
-  const relation = electedRelations.find(item => item.work === work)
-  if (!relation) throw new TypeError(`Unknown mapping table: ${work}`)
+export function relationQueries(table: TopicMergeRelationTable) {
+  const relation = electedRelations.find(item => item.table === table)
+  if (!relation) throw new TypeError(`Unknown relation: ${table}`)
   return {
     sources: relationReferences[relation.table].map(column => {
       const direction = directions.find(item => item.column === column)
