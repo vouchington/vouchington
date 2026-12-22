@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import type { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -11,6 +11,11 @@ export function useCommentReplyPreview(
 ) {
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
+  const showPreviewError = useEffectEvent(() => {
+    setPreviewHtml(
+      `<p class="text-sm text-muted-foreground">${t('extracted.comments.commentReplyForm.previewUnavailableTryAgain_7ece44e2')}</p>`,
+    )
+  })
   useEffect(() => {
     if (!showPreview) return undefined
     const controller = new AbortController()
@@ -20,9 +25,7 @@ export function useCommentReplyPreview(
         .then(({ html }) => setPreviewHtml(html))
         .catch((err: unknown) => {
           if (!(err instanceof DOMException && err.name === 'AbortError')) {
-            setPreviewHtml(
-              `<p class="text-sm text-muted-foreground">${t('extracted.comments.commentReplyForm.previewUnavailableTryAgain_7ece44e2')}</p>`,
-            )
+            showPreviewError()
           }
         })
         .finally(() => setPreviewLoading(false))
@@ -32,6 +35,6 @@ export function useCommentReplyPreview(
       controller.abort()
       queueMicrotask(() => setPreviewLoading(false))
     }
-  }, [showPreview, markdown, t])
+  }, [showPreview, markdown])
   return { previewHtml, previewLoading }
 }

@@ -7,6 +7,8 @@ files:
   - 'web/**/*.ts'
 ignores:
   - 'web/storybook/**'
+# Only track local useTranslations bindings. A parameter named t can be a request
+# input. Calls such as previewMarkdown with a passed translator need manual review.
 rule:
   all:
     - pattern: useEffect($BODY, $DEPS)
