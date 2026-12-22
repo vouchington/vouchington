@@ -1,12 +1,12 @@
 'use client'
 
-import { ApiError } from '@vouchington/api-client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { applyToCommunity } from '@/lib/api/client'
+import onError from '@/lib/on-error'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { CommunityApplicationQuestion } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -41,11 +41,15 @@ export function ApplicationForm({ communityId, communitySlug, questions }: Appli
       push(createCommunityPathname(communitySlug))
     } catch (err) {
       setError(
-        err instanceof ApiError && err.code === 'COMMUNITY_APPLICATION_RECIPIENT_CHANGED'
-          ? t('extracted.communities.applicationForm.recipientChanged')
-          : err instanceof Error
-            ? err.message
-            : t('extracted.communities.applicationForm.failedToSubmitApplication_f7750bae'),
+        onError(err, {
+          fallback: t('extracted.communities.applicationForm.failedToSubmitApplication_f7750bae'),
+          displayMessageByCode: {
+            COMMUNITY_APPLICATION_RECIPIENT_CHANGED: t(
+              'extracted.communities.applicationForm.recipientChanged',
+            ),
+          },
+          display: 'inline',
+        }),
       )
       setLoading(false)
     }

@@ -67,7 +67,7 @@ export async function persistPostLinkEdit(
   return { ...changes, url_id: destination.id }
 }
 
-/** Apply the community link policy to a content edit before it is persisted. */
+/** Require community contribution access and apply link policy to an edit; administrator moderation-only changes skip both. */
 export async function assertCommunityLinkEditAllowed(
   creator: PrivateUser,
   post: Post,

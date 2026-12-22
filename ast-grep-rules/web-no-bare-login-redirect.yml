@@ -4,6 +4,8 @@ severity: error
 message: Use redirect(await requestLoginHref()) to return to this page after sign-in.
 files:
   - web/app/**/page.tsx
+  - web/app/**/layout.ts
+  - web/app/**/layout.tsx
   - web/components/**/*.tsx
   - web/lib/routes/**/*.tsx
 ignores:
@@ -11,8 +13,7 @@ ignores:
   - '**/*.test.tsx'
   # The /my layout owns signed-out redirects and sends a bare /login (web/app/(my)/AGENTS.md).
   - web/app/*/my/**
-  # Temporary (#9326): remove once the Apply page uses requestLoginHref().
-  - web/app/*/communities/*/apply/page.tsx
+  - web/app/(my)/layout.tsx
 rule:
   any:
     - pattern: redirect('/login')
@@ -27,6 +28,12 @@ examples:
     isValid: true
   - code: redirect('/login')
     file: web/app/(my)/my/privacy/page.tsx
+    isValid: true
+  - code: redirect('/login')
+    file: web/app/(posts)/layout.tsx
+    isValid: false
+  - code: redirect('/login')
+    file: web/app/(my)/layout.tsx
     isValid: true
   - code: redirect('/login')
     file: web/components/posts/edit-post-page.tsx

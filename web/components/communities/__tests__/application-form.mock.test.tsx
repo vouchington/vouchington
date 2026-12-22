@@ -77,6 +77,23 @@ describe('ApplicationForm', () => {
     expect(mockRouterPush).not.toHaveBeenCalled()
   })
 
+  it.each([
+    [500, 'Internal Server Error', 'Failed to submit application'],
+    [422, 'Answer is too long', 'Answer is too long'],
+  ])('shows the right message when the server answers %i', async (status, reason, shown) => {
+    mockApplyToCommunity.mockRejectedValueOnce(new ApiError(reason, status))
+    render(
+      <ApplicationForm
+        communitySlug='test-community'
+        communityId='original'
+        questions={[]}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to Join' }))
+    expect(await screen.findByText(shown)).toBeInTheDocument()
+    expect(mockRouterPush).not.toHaveBeenCalled()
+  })
+
   it('renders message textarea when there are no questions', () => {
     render(
       <ApplicationForm

@@ -14,9 +14,6 @@ ignores:
   - '**/*.test.tsx'
   # The batch failure details go to diagnostics. The UI shows the localized action fallback.
   - web/components/admin/reports-clustered-actions.ts
-  # Pending private-community changes in #9316 and #9318.
-  - web/components/communities/application-form.tsx
-  - web/components/communities/invite-manager.tsx
 rule:
   any:
     - pattern: '$ERR instanceof Error ? $ERR.message : $FALLBACK'
