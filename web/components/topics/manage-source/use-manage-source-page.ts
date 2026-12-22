@@ -1,5 +1,5 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { useEffect, useReducer, useRef } from 'react'
+import { useEffectEvent, useEffect, useReducer, useRef } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { getRssFeedCrawls } from '@/lib/api/client'
 import { fetchRssFeeds, fetchTopic, updateTopic } from '@/lib/api/client/topics'
@@ -21,6 +21,7 @@ import {
 
 export function useManageSourcePage(id: string, initialData?: Partial<ManageSourceState>) {
   const t = useTranslations()
+  const loadFailureMessage = useEffectEvent(() => t('shared.requestError.sourceLoad'))
   const [state, dispatch] = useReducer(manageSourceReducer, {
     ...initialManageSourceState,
     ...initialData,
@@ -41,13 +42,13 @@ export function useManageSourcePage(id: string, initialData?: Partial<ManageSour
     // previous topic: reset that state immediately rather than leaving it to the
     // (now-stale-gated) settlement of the old request, which may never touch it again.
     dispatch({ loadingMoreHostnames: false, hostnamesFetchError: null })
-    void loadManageSourceState(id, t('requestError.sourceLoad')).then(nextState => {
+    void loadManageSourceState(id, loadFailureMessage()).then(nextState => {
       if (!lifetime.signal.aborted) dispatch(nextState)
     })
     return () => {
       lifetime.abort()
     }
-  }, [id, t])
+  }, [id])
 
   const handlePrimaryHostnameSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()

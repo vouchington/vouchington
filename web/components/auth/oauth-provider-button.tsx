@@ -47,7 +47,7 @@ export function ProviderButton({
       await onToken(await getToken())
     } catch (err) {
       if (!(err instanceof OAuthCancelledError)) {
-        onError(err, { fallback: t('requestError.authentication') })
+        onError(err, { fallback: t('shared.requestError.authentication') })
       }
     } finally {
       submittingRef.current = false

@@ -77,7 +77,7 @@ export function AdminReviewQueueClient({
         toast.success(status === 'approved' ? 'Post approved' : 'Post rejected')
       }
     } catch (err) {
-      onError(err, { fallback: t('requestError.postUpdate') })
+      onError(err, { fallback: t('shared.requestError.postUpdate') })
     } finally {
       setActionPostId(null)
     }

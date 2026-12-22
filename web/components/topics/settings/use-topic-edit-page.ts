@@ -1,5 +1,5 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffectEvent, useEffect, useReducer, useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
   updateSpendingCategoryAttributes,
@@ -33,6 +33,7 @@ export function useTopicEditPage(
   initialData?: Partial<TopicEditState>,
 ) {
   const t = useTranslations()
+  const loadFailureMessage = useEffectEvent(() => t('shared.requestError.topicLoad'))
   const [state, dispatch] = useReducer(reducer, { ...initialTopicEditState, ...initialData })
   const initialIdRef = useRef(id)
   const hasInitialDataRef = useRef(initialData !== undefined)
@@ -51,13 +52,13 @@ export function useTopicEditPage(
     if (hasInitialDataRef.current && !hasLeftInitialIdRef.current) return undefined
     if (!isValidTopicType) return undefined
     const lifetime = new AbortController()
-    void loadTopicEditState(id, t('requestError.topicLoad')).then(nextState => {
+    void loadTopicEditState(id, loadFailureMessage()).then(nextState => {
       if (!lifetime.signal.aborted) dispatch(nextState)
     })
     return () => {
       lifetime.abort()
     }
-  }, [id, isValidTopicType, t])
+  }, [id, isValidTopicType])
   const handleBasicSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     dispatch({ basicSaving: true })

@@ -3,7 +3,7 @@
 import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { CopyrightTargetLookupError } from '@/lib/api/client/copyright-target-lookup-error'
-import { useEffect, useState } from 'react'
+import { useEffectEvent, useEffect, useState } from 'react'
 import {
   resolveCopyrightNoticeTargets,
   type CopyrightNoticeResolvedTarget,
@@ -18,6 +18,7 @@ export function useCopyrightEmailApprovalTargetResolution(
   onChange: (draft: CopyrightEmailApprovalDraft) => void,
 ) {
   const t = useTranslations()
+  const loadFailureMessage = useEffectEvent(() => t('shared.requestError.resolveUrl'))
   const [resolved, setResolved] = useState<Record<string, CopyrightNoticeResolvedTarget[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   useEffect(() => {
@@ -26,26 +27,29 @@ export function useCopyrightEmailApprovalTargetResolution(
     )
     if (pending.length === 0) return undefined
     let current = true
-    void Promise.all(
-      pending.map(target => resolveTarget(target, t('requestError.resolveUrl'))),
-    ).then(results => {
-      if (!current) return
-      const failed = new Map(results.filter(isFailure))
-      setResolved(previous => ({ ...previous, ...Object.fromEntries(results.filter(isResolved)) }))
-      setErrors(previous => ({ ...previous, ...Object.fromEntries(failed) }))
-      onChange({
-        ...draft,
-        targets: draft.targets.map(target =>
-          results.some(([id]) => id === target.id)
-            ? { ...target, resolution_status: failed.has(target.id) ? 'failed' : 'resolved' }
-            : target,
-        ),
-      })
-    })
+    void Promise.all(pending.map(target => resolveTarget(target, loadFailureMessage()))).then(
+      results => {
+        if (!current) return
+        const failed = new Map(results.filter(isFailure))
+        setResolved(previous => ({
+          ...previous,
+          ...Object.fromEntries(results.filter(isResolved)),
+        }))
+        setErrors(previous => ({ ...previous, ...Object.fromEntries(failed) }))
+        onChange({
+          ...draft,
+          targets: draft.targets.map(target =>
+            results.some(([id]) => id === target.id)
+              ? { ...target, resolution_status: failed.has(target.id) ? 'failed' : 'resolved' }
+              : target,
+          ),
+        })
+      },
+    )
     return () => {
       current = false
     }
-  }, [draft, onChange, t])
+  }, [draft, onChange])
   return { errors, resolved }
 }
 

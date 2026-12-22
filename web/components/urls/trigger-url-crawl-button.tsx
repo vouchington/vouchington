@@ -25,7 +25,7 @@ export function TriggerUrlCrawlButton({ id, urlType, rssFeedId }: TriggerUrlCraw
       await enqueueUrlCrawl(id)
       toast.success('Crawl enqueued')
     } catch (err) {
-      onError(err, { fallback: t('requestError.crawl') })
+      onError(err, { fallback: t('shared.requestError.crawl') })
     } finally {
       setIsCrawling(false)
     }
@@ -38,7 +38,7 @@ export function TriggerUrlCrawlButton({ id, urlType, rssFeedId }: TriggerUrlCraw
       await refreshRssFeed(rssFeedId, {})
       toast.success('RSS sync triggered')
     } catch (err) {
-      onError(err, { fallback: t('requestError.rssSync') })
+      onError(err, { fallback: t('shared.requestError.rssSync') })
     } finally {
       setIsSyncing(false)
     }

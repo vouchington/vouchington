@@ -80,7 +80,9 @@ export function usePostgreSQLAdminState() {
       }
     } catch (err) {
       if (requestRevision === revision.current) {
-        setError(onError(err, { display: 'inline', fallback: t('requestError.databaseStatus') }))
+        setError(
+          onError(err, { display: 'inline', fallback: t('shared.requestError.databaseStatus') }),
+        )
       }
     } finally {
       loadDataPendingRef.current = false

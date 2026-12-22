@@ -73,7 +73,9 @@ export function useCommunitySettingsForm(
       }
     } catch (err) {
       /* c8 ignore next 2 -- error path requires injecting an update failure */
-      setError(onError(err, { display: 'inline', fallback: t('requestError.communityUpdate') }))
+      setError(
+        onError(err, { display: 'inline', fallback: t('shared.requestError.communityUpdate') }),
+      )
       setLoading(false)
     }
   }
@@ -105,7 +107,9 @@ export function useCommunitySettingsForm(
       })
     } catch (err) {
       /* c8 ignore next 2 -- error path requires injecting an archive failure */
-      setError(onError(err, { display: 'inline', fallback: t('requestError.archiveUpdate') }))
+      setError(
+        onError(err, { display: 'inline', fallback: t('shared.requestError.archiveUpdate') }),
+      )
       setLoading(false)
     }
   }

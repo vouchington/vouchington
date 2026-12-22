@@ -87,7 +87,9 @@ function useValkeyData() {
       }
     } catch (err) {
       if (requestRevision === revision.current) {
-        setError(onError(err, { display: 'inline', fallback: t('requestError.cacheGroups') }))
+        setError(
+          onError(err, { display: 'inline', fallback: t('shared.requestError.cacheGroups') }),
+        )
       }
     } finally {
       loadDataPendingRef.current = false

@@ -1,7 +1,7 @@
 'use client'
 
 import onError from '@/lib/on-error'
-import { useEffect, useState } from 'react'
+import { useEffectEvent, useEffect, useState } from 'react'
 
 import {
   AlertDialog,
@@ -46,6 +46,7 @@ export function PartitionConfirmDialog({
   setPendingAction: (action: PartitionAction | null) => void
 }) {
   const t = useTranslations()
+  const loadFailureMessage = useEffectEvent(() => t('shared.requestError.partitionStatus'))
   const [partitionStatus, setPartitionStatus] = useState<PartitionStatusResponseBody | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
 
@@ -58,14 +59,12 @@ export function PartitionConfirmDialog({
       })
       .catch((err: unknown) => {
         if (active)
-          setStatusError(
-            onError(err, { display: 'inline', fallback: t('requestError.partitionStatus') }),
-          )
+          setStatusError(onError(err, { display: 'inline', fallback: loadFailureMessage() }))
       })
     return () => {
       active = false
     }
-  }, [pendingAction, t])
+  }, [pendingAction])
 
   const selectedRange = pendingClassifierRange ?? pendingRequestRange
   const selectedSuffix = selectedRange
