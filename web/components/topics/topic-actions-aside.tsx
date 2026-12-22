@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Card } from '@/components/ui/card'
 import { useAuth } from '@/lib/auth/context'
+import { buildLoginHref } from '@/lib/auth/login-url'
 import { useLoginHref } from '@/hooks/use-login-href'
 import type { TopicTypes } from '@/types/topics'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -34,7 +35,10 @@ export function TopicActionsAside({
   const muteLoginHref = useLoginHref('mute')
   const showReview = allowReviews !== false
   const showExperience = EXPERIENCE_ELIGIBLE_TYPES.has(topicType)
-  const topicParam = `?topic_id=${encodeURIComponent(topicId)}`
+  const createHref = (section: 'reviews' | 'experiences' | 'discussions') => {
+    const href = `/${section}/create?topic_id=${encodeURIComponent(topicId)}`
+    return currentUser ? href : buildLoginHref({ next: href })
+  }
   /* c8 ignore start -- icon aliases are covered by Vitest; selected browser coverage does not visit topic aside actions */
   const ShareExperienceIcon = EntityActionIcons.shareExperience
   const StartDiscussionIcon = EntityActionIcons.startDiscussion
@@ -79,46 +83,12 @@ export function TopicActionsAside({
           </Button>
         )}
       </ButtonGroup>
-      {currentUser && (
-        <div className='border-t mt-3 pt-3'>
-          <p className='mb-2 text-xs text-muted-foreground'>
-            {t('extracted.topics.topicActionsAside.contribute_97b0c61b')}
-          </p>
-          <div className='flex flex-col gap-1'>
-            {showReview && (
-              <Button
-                variant='ghost'
-                size='sm'
-                className='h-auto justify-start gap-2 px-2 py-2'
-                asChild
-              >
-                <Link
-                  data-pw='topic-actions-aside-write-review'
-                  href={`/reviews/create${topicParam}`}
-                  prefetch={false}
-                >
-                  <WriteReviewIcon data-icon='inline-start' />
-                  {t('extracted.topics.topicActionsAside.writeAReview_95627b89')}
-                </Link>
-              </Button>
-            )}
-            {showExperience && (
-              <Button
-                variant='ghost'
-                size='sm'
-                className='h-auto justify-start gap-2 px-2 py-2'
-                asChild
-              >
-                <Link
-                  data-pw='topic-actions-aside-share-experience'
-                  href={`/experiences/create${topicParam}`}
-                  prefetch={false}
-                >
-                  <ShareExperienceIcon data-icon='inline-start' />
-                  {t('extracted.topics.topicActionsAside.shareAExperience_9215baa0')}
-                </Link>
-              </Button>
-            )}
+      <div className='border-t mt-3 pt-3'>
+        <p className='mb-2 text-xs text-muted-foreground'>
+          {t('extracted.topics.topicActionsAside.contribute_97b0c61b')}
+        </p>
+        <div className='flex flex-col gap-1'>
+          {showReview && (
             <Button
               variant='ghost'
               size='sm'
@@ -126,17 +96,49 @@ export function TopicActionsAside({
               asChild
             >
               <Link
-                data-pw='topic-actions-aside-start-discussion'
-                href={`/discussions/create${topicParam}`}
+                data-pw='topic-actions-aside-write-review'
+                href={createHref('reviews')}
                 prefetch={false}
               >
-                <StartDiscussionIcon data-icon='inline-start' />
-                {t('extracted.topics.topicActionsAside.startADiscussion_b007cae1')}
+                <WriteReviewIcon data-icon='inline-start' />
+                {t('extracted.topics.topicActionsAside.writeAReview_95627b89')}
               </Link>
             </Button>
-          </div>
+          )}
+          {showExperience && (
+            <Button
+              variant='ghost'
+              size='sm'
+              className='h-auto justify-start gap-2 px-2 py-2'
+              asChild
+            >
+              <Link
+                data-pw='topic-actions-aside-share-experience'
+                href={createHref('experiences')}
+                prefetch={false}
+              >
+                <ShareExperienceIcon data-icon='inline-start' />
+                {t('extracted.topics.topicActionsAside.shareAExperience_9215baa0')}
+              </Link>
+            </Button>
+          )}
+          <Button
+            variant='ghost'
+            size='sm'
+            className='h-auto justify-start gap-2 px-2 py-2'
+            asChild
+          >
+            <Link
+              data-pw='topic-actions-aside-start-discussion'
+              href={createHref('discussions')}
+              prefetch={false}
+            >
+              <StartDiscussionIcon data-icon='inline-start' />
+              {t('extracted.topics.topicActionsAside.startADiscussion_b007cae1')}
+            </Link>
+          </Button>
         </div>
-      )}
+      </div>
     </Card>
   )
 }

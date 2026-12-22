@@ -233,12 +233,24 @@ describe('TopicActionsAside', () => {
       expect(captureEntityBookmarkButtonProps.mock.calls).toHaveLength(0)
     })
 
-    it('hides the contribute section (create pages do not preserve topic_id after login)', () => {
-      render(<TopicActionsAside {...baseProps} />)
+    it('sends each contribute link through sign-in and back to its form with the topic', () => {
+      render(
+        <TopicActionsAside
+          {...baseProps}
+          topicId='a b&c'
+        />,
+      )
 
-      expect(screen.queryByRole('link', { name: 'Write a Review' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'Share an Experience' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'Start a Discussion' })).not.toBeInTheDocument()
+      for (const [name, section] of [
+        ['Write a Review', 'reviews'],
+        ['Share an Experience', 'experiences'],
+        ['Start a Discussion', 'discussions'],
+      ]) {
+        const href = screen.getByRole('link', { name }).getAttribute('href')
+        const login = new URL(href ?? '', 'https://voucha.invalid')
+        expect(login.pathname).toBe('/login')
+        expect(login.searchParams.get('next')).toBe(`/${section}/create?topic_id=a%20b%26c`)
+      }
     })
   })
 })
