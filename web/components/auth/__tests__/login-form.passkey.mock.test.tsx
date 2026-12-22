@@ -1,3 +1,7 @@
+import { toast } from 'sonner'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ReactNode } from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -159,11 +163,18 @@ describe('LoginForm — discoverable passkey sign-in', () => {
     })
   })
 
-  it('redirects to / after successful passkey sign-in', async () => {
-    render(<LoginForm />)
-    fireEvent.click(screen.getByRole('button', { name: /sign in with a passkey/i }))
+  it('confirms sign-in in Spanish and redirects to /', async () => {
+    mergeMessages('es', esMessages)
+    const success = vi.spyOn(toast, 'success')
+    render(
+      <UiLocaleProvider uiLocale='es'>
+        <LoginForm />
+      </UiLocaleProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /iniciar sesión con una llave de acceso/i }))
 
     await waitFor(() => {
+      expect(success).toHaveBeenCalledWith('Sesión iniciada')
       expect(mockRouter.replace).toHaveBeenCalledWith('/')
       expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
     })

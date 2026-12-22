@@ -1,6 +1,8 @@
 /* oxlint-disable no-mistakes/playwright-literals -- Checkout button ID interpolates the plan slug; one substitution is the ast-grep limit, so it cannot be a single literal. */
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
+import onError from '@/lib/on-error'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createMembershipPurchaseIntent } from '@/lib/api/client'
@@ -13,6 +15,7 @@ interface CheckoutButtonProps {
 }
 
 export function CheckoutButton({ planSlug, productId, planName, onCheckout }: CheckoutButtonProps) {
+  const t = useTranslations()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -26,12 +29,12 @@ export function CheckoutButton({ planSlug, productId, planName, onCheckout }: Ch
         crypto.randomUUID(),
       )
       if (purchase_intent.launch.kind !== 'stripe_checkout') {
-        setError('Failed to create checkout session. Please try again.')
+        setError(t('extracted.actions.checkoutFailed_bc505ce8'))
         return
       }
       const checkoutUrl = purchase_intent.launch.checkout_url
       if (new URL(checkoutUrl).protocol !== 'https:') {
-        setError('Checkout redirect URL is not secure. Please try again.')
+        setError(t('extracted.actions.checkoutRedirectInsecure_88a496ad'))
         return
       }
       if (onCheckout) {
@@ -39,8 +42,10 @@ export function CheckoutButton({ planSlug, productId, planName, onCheckout }: Ch
         return
       }
       window.location.assign(checkoutUrl)
-    } catch {
-      setError('Something went wrong. Please try again.')
+    } catch (err) {
+      setError(
+        onError(err, { display: 'inline', fallback: t('shared.requestError.operationFailed') }),
+      )
     } finally {
       setLoading(false)
     }

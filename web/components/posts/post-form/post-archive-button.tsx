@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -13,6 +14,7 @@ interface PostArchiveButtonProps {
 }
 
 export function PostArchiveButton({ postIdOrSlug, archivedAt }: PostArchiveButtonProps) {
+  const t = useTranslations()
   const { refresh } = useRouter()
   const archiveKey = `${postIdOrSlug}:${archivedAt ?? ''}`
   const [archiveState, setArchiveState] = useState(() => ({
@@ -36,8 +38,8 @@ export function PostArchiveButton({ postIdOrSlug, archivedAt }: PostArchiveButto
       setArchiveState({ key: archiveKey, isArchived: !next })
       toast.error(
         next
-          ? 'Failed to archive post. Please try again.'
-          : 'Failed to unarchive post. Please try again.',
+          ? t('extracted.actions.failedToArchivePostPleaseTry_6e860d12')
+          : t('extracted.actions.failedToUnarchivePostPleaseTry_73fb9a98'),
       )
     } finally {
       setIsPending(false)

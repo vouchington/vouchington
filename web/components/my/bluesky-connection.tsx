@@ -17,16 +17,17 @@ import type { BlueskyAccountInfo } from '@/types/user'
 
 // Mirrors the bluesky_error codes GET /api/v1/auth/bluesky/callback redirects with — see
 // backend/api/v1/sessions-authentication/auth-bluesky.mts.
-const BLUESKY_ERROR_MESSAGES: Record<string, string> = {
-  invalid_request: 'The Bluesky sign-in link was invalid or expired. Please try again.',
-  session_expired: 'Your Bluesky sign-in session expired. Please try again.',
-  already_linked: 'That Bluesky account is already linked to a different Voucha account.',
-  account_suspended: 'Your Voucha account is suspended. Your Bluesky account was not connected.',
-  not_logged_in:
-    'You were signed out before Bluesky sign-in finished. Please log in and try again.',
-  session_mismatch:
-    'This Bluesky sign-in was started from a different session. Please try again from this account.',
-  unknown: 'Failed to link your Bluesky account. Please try again.',
+function blueskyErrorMessage(t: ReturnType<typeof useTranslations>, code: string) {
+  const messages: Record<string, string> = {
+    invalid_request: t('extracted.actions.theBlueskySignInLinkWas_506c00d4'),
+    session_expired: t('extracted.actions.yourBlueskySignInSessionExpired_5000dab8'),
+    already_linked: t('extracted.actions.thatBlueskyAccountIsAlreadyLinked_286e47e3'),
+    account_suspended: t('extracted.actions.yourVouchaAccountIsSuspendedYour_d6328f68'),
+    not_logged_in: t('extracted.actions.youWereSignedOutBeforeBluesky_4c2b7f96'),
+    session_mismatch: t('extracted.actions.thisBlueskySignInWasStarted_c1e80815'),
+    unknown: t('extracted.actions.failedToLinkYourBlueskyAccount_e6c3b2dc'),
+  }
+  return messages[code] ?? messages.unknown
 }
 
 interface Props {
@@ -64,15 +65,16 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
     if (!linked && !error) return
     callbackHandledRef.current = true
 
-    if (linked === 'linked') toast.success('Bluesky account connected')
-    else if (error) toast.error(BLUESKY_ERROR_MESSAGES[error] ?? BLUESKY_ERROR_MESSAGES.unknown)
+    if (linked === 'linked')
+      toast.success(t('extracted.actions.labelAccountConnected_1c8b7910', { label: 'Bluesky' }))
+    else if (error) toast.error(blueskyErrorMessage(t, error))
 
     const params = new URLSearchParams(searchParams.toString())
     params.delete('bluesky')
     params.delete('bluesky_error')
     const query = params.toString()
     router.replace(query ? `?${query}` : window.location.pathname, { scroll: false })
-  }, [fediverseEnabled, searchParams, router])
+  }, [fediverseEnabled, searchParams, router, t])
 
   if (!fediverseEnabled) return null
 
@@ -86,7 +88,7 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
       // Defense in depth against an open-redirect-shaped response — mirrors CheckoutButton's
       // Stripe redirect guard (web/components/memberships/checkout-button.tsx).
       if (new URL(redirect_url).protocol !== 'https:') {
-        toast.error('Bluesky sign-in redirect URL is not secure. Please try again.')
+        toast.error(t('extracted.actions.blueskySignInRedirectUrlIs_65d1a69d'))
         setLinking(false)
         return
       }
@@ -105,7 +107,7 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
     try {
       await disconnectBlueskyAccount(reAuthToken)
       setAccount(null)
-      toast.success('Bluesky account disconnected')
+      toast.success(t('extracted.actions.labelAccountDisconnected_3aa792a8', { label: 'Bluesky' }))
     } catch (err) {
       /* c8 ignore next 3 -- error path requires injecting a Bluesky disconnect failure */
       onError(err, { fallback: t('shared.requestError.disconnect', { label: 'Bluesky' }) })

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { getConfiguredOAuthProviders, type OAuthProvidersResponse } from '@/lib/api/client'
 import { isOAuthBrokerProvider } from '@/lib/auth/oauth-broker-provider'
 import onError from '@/lib/on-error'
@@ -10,11 +11,15 @@ export function useConfiguredOAuthProviders(runtimePublicProviders: OAuthProvide
   providers: OAuthProvider[]
   brokerCapabilities: OAuthProvidersResponse['broker_capabilities']
 } {
+  const t = useTranslations()
   const [configuration, setConfiguration] = useState<OAuthProvidersResponse>({
     providers: [],
     broker_capabilities: {},
   })
 
+  const loadFailureMessage = useEffectEvent(() =>
+    t('extracted.actions.unableToLoadSignInProviders_91534252'),
+  )
   useEffect(() => {
     let ignore = false
     getConfiguredOAuthProviders()
@@ -30,7 +35,7 @@ export function useConfiguredOAuthProviders(runtimePublicProviders: OAuthProvide
         if (!ignore) {
           setConfiguration({ providers: [], broker_capabilities: {} })
           onError(err, {
-            fallback: 'Unable to load sign-in providers.',
+            fallback: loadFailureMessage(),
             tags: { form: 'auth-login', action: 'load-oauth-providers' },
           })
         }

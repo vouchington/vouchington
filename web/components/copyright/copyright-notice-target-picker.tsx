@@ -24,7 +24,7 @@ export function CopyrightNoticeTargetPicker({
   targets,
   onChange,
   initialUrl = '',
-  legend = 'Hosted material',
+  legend,
   hint,
   postImagesOnly = false,
   lockUrl = false,
@@ -114,11 +114,13 @@ export function CopyrightNoticeTargetPicker({
 
   return (
     <fieldset className='space-y-3 rounded border p-3'>
-      <legend className='px-1 text-sm font-medium'>{legend}</legend>
+      <legend className='px-1 text-sm font-medium'>
+        {legend ?? t('extracted.actions.hostedMaterial_1b4103d8')}
+      </legend>
       <p className='text-sm text-muted-foreground'>
         {postImagesOnly
           ? 'Paste a Voucha post URL and select each image named in the notice.'
-          : 'Paste the URL of a Voucha post, profile, topic or community, then select each image that uses your work.'}
+          : t('extracted.actions.pasteTheUrlOfAVoucha_66da7edf')}
       </p>
       <div className='flex gap-2'>
         <div className='flex-1'>
@@ -127,7 +129,7 @@ export function CopyrightNoticeTargetPicker({
           ) : (
             <LabeledInput
               id={`${instanceId}-copyright-target-url`}
-              label='Hosted use URL'
+              label={t('extracted.actions.hostedUseUrl_dc33ca70')}
               type='url'
               value={targetUrl}
               onChange={event => updateUrl(event.target.value)}
@@ -142,7 +144,9 @@ export function CopyrightNoticeTargetPicker({
           disabled={!targetUrl.trim() || resolving}
           onClick={resolve}
         >
-          {resolving ? 'Finding material…' : 'Find hosted material'}
+          {resolving
+            ? t('extracted.actions.findingMaterial_26d67b1a')
+            : t('extracted.actions.findHostedMaterial_e584e07e')}
         </Button>
       </div>
       {!lockUrl && !targetUrl.trim() && (
@@ -158,10 +162,15 @@ export function CopyrightNoticeTargetPicker({
           {resolvedTargets.map((target, index) => {
             const key = copyrightNoticeTargetKey(target)
             const id = `${instanceId}-copyright-notice-target-${index}`
-            const label = target.caption.trim() || `Image ${target.order_index + 1}`
+            const label =
+              target.caption.trim() ||
+              t('extracted.actions.imageIndex_4107c019', { index: target.order_index + 1 })
             return (
               <Label
-                aria-label={`Hosted image ${index + 1}: ${label}`}
+                aria-label={t('extracted.actions.hostedImageIndexLabel_4cf64b26', {
+                  index: index + 1,
+                  label,
+                })}
                 className='flex items-center gap-2 text-sm'
                 htmlFor={id}
                 key={key}
@@ -183,8 +192,7 @@ export function CopyrightNoticeTargetPicker({
       )}
       {maxTargets !== undefined && resolvedTargets.length > maxTargets && (
         <p className='text-sm text-muted-foreground'>
-          A notice can identify up to {maxTargets} images. Deselect an image to choose a different
-          one.
+          {t('extracted.actions.aNoticeCanIdentifyUpTo_671a75b8', { count: maxTargets })}
         </p>
       )}
     </fieldset>

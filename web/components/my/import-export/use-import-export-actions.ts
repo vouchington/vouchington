@@ -46,7 +46,9 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
       )
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return
-      onError(err, { fallback: 'Import stream disconnected' })
+      onError(err, {
+        fallback: t('extracted.sources.createSourceForm.importStreamDisconnected_2a261662'),
+      })
     } finally {
       if (!controller.signal.aborted) dispatch({ importingFeeds: false })
     }
@@ -59,9 +61,9 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
         const url = exportTopics()
         await preflightExport(url)
         triggerDownload(url)
-        onSuccess('Topics exported')
+        onSuccess(t('extracted.actions.topicsExported_c3d0b1b6'))
       } catch (err) {
-        onError(err, { fallback: 'Failed to export topics' })
+        onError(err, { fallback: t('extracted.actions.failedToExportTopics_cbed1fa2') })
       } finally {
         dispatch({ exportingTopics: false })
       }
@@ -71,9 +73,9 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
         const url = exportRssFeeds(selectedType === 'all' ? undefined : selectedType, format)
         await preflightExport(url)
         triggerDownload(url)
-        onSuccess('RSS feeds exported')
+        onSuccess(t('extracted.actions.rssFeedsExported_f73d15bb'))
       } catch (err) {
-        onError(err, { fallback: 'Failed to export RSS feeds' })
+        onError(err, { fallback: t('extracted.actions.failedToExportRssFeeds_3b231ae4') })
       } finally {
         dispatch({ exportingFeeds: false })
       }
@@ -83,7 +85,11 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
   async function handleImport() {
     const items = state.rssFeedUrls.split('\n').flatMap(u => (u.trim() ? [u.trim()] : []))
     if (items.length === 0) {
-      toast.error(isTopics ? 'Enter at least one topic name' : 'Enter at least one URL')
+      toast.error(
+        isTopics
+          ? t('extracted.actions.enterAtLeastOneTopicName_ae0d999c')
+          : t('extracted.actions.enterAtLeastOneUrl_4c83343e'),
+      )
       return
     }
     dispatch({ importingFeeds: true, importProgress: null })
@@ -99,10 +105,10 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
           )
         } else if (failed > 0) {
           onError(new Error(`${failed}/${results.length} topic(s) failed`), {
-            fallback: 'Some topics failed to import',
+            fallback: t('extracted.actions.someTopicsFailedToImport_c7faf260'),
           })
         } else {
-          onSuccess(`${results.length} topic(s) imported`)
+          onSuccess(t('extracted.actions.countTopicSImported_81893336', { count: results.length }))
         }
       } else {
         const data = await importRssFeeds({ urls: items, should_follow_imported_feeds: true })
@@ -111,7 +117,9 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
       }
     } catch (err) {
       onError(err, {
-        fallback: isTopics ? 'Failed to import topics' : 'Failed to import RSS feeds',
+        fallback: isTopics
+          ? t('extracted.actions.failedToImportTopics_0103ae39')
+          : t('extracted.actions.failedToImportRssFeeds_c4aade9e'),
       })
       dispatch({ importingFeeds: false })
     }
@@ -123,7 +131,7 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
     try {
       // The server enforces the configured limit; this only keeps a huge file from being buffered.
       if (file.size > MAX_IMPORT_FILE_BYTES) {
-        toast.error('File is too large to import')
+        toast.error(t('extracted.actions.fileIsTooLargeToImport_eda9c7d0'))
         dispatch({ importingFeeds: false })
         return
       }
@@ -134,7 +142,11 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
       const data = await importRssFeeds(body)
       await startImportStream(data.import.id, data.import.total_rows)
     } catch (err) {
-      onError(err, { fallback: `Failed to import ${isCsv ? 'CSV' : 'OPML'}` })
+      onError(err, {
+        fallback: t('extracted.actions.failedToImportFormat_3ffe55e9', {
+          format: isCsv ? 'CSV' : 'OPML',
+        }),
+      })
       dispatch({ importingFeeds: false })
     }
   }

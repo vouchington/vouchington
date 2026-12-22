@@ -47,7 +47,7 @@ export function useStartStoryDiscussionAction(props: StartStoryDiscussionProps |
             emailRecovery?.openEmailVerificationRecovery()
           } else {
             onError(err_, {
-              fallback: 'Failed to create discussion',
+              fallback: t('extracted.actions.failedToCreateDiscussion_32b8240f'),
               displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err_, 'post'),
               tags: { action: 'start-story-discussion' },
             })
@@ -57,7 +57,7 @@ export function useStartStoryDiscussionAction(props: StartStoryDiscussionProps |
         router.refresh()
       } else {
         onError(err, {
-          fallback: 'Failed to create story discussion',
+          fallback: t('extracted.actions.failedToCreateStoryDiscussion_a913b916'),
           displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err, 'post'),
           tags: { action: 'start-story-discussion' },
         })

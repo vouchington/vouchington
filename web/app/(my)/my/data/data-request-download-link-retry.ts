@@ -7,7 +7,7 @@ interface DownloadLinkRetryOptions {
   isCurrent: () => boolean
   load: () => Promise<DataRequest | null>
   apply: (request: DataRequest | null) => void
-  setError: (error: string) => void
+  onExhausted: () => void
 }
 
 export function needsDownloadLinkRetry(request: DataRequest | null): boolean {
@@ -18,7 +18,7 @@ export function createDownloadLinkRetry({
   isCurrent,
   load,
   apply,
-  setError,
+  onExhausted,
 }: DownloadLinkRetryOptions) {
   let timer: ReturnType<typeof setTimeout> | null = null
   let count = 0
@@ -32,7 +32,7 @@ export function createDownloadLinkRetry({
   function schedule() {
     if (!isCurrent() || timer !== null) return
     if (count >= RETRY_LIMIT) {
-      setError('Your export is ready but the download link could not be fetched. Please refresh.')
+      onExhausted()
       return
     }
     count += 1

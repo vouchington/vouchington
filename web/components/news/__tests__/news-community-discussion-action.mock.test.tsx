@@ -192,6 +192,7 @@ describe('NewsCommunityDiscussionAction', () => {
     await waitFor(() => {
       expect(mockCreateLinkedCommunityDiscussion).toHaveBeenCalledWith(rewards, relatedUrls, {
         isPrivateCommunity: false,
+        linkFailureMessage: 'Discussion created, but some article links failed to attach.',
         itemTitle: 'Article',
         recaptchaToken: 'recaptcha',
         turnstileToken: 'turnstile',

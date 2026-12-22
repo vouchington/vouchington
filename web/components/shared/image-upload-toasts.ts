@@ -1,3 +1,4 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import { ImageBlockedError, ImageProcessingTimeoutError } from '@/lib/api/client/images'
 import onError from '@/lib/on-error/on-error'
 import { toast } from 'sonner'
@@ -11,25 +12,34 @@ export function countRejected(
   ).length
 }
 
-export function showModerationAndTimeoutErrors(blockedCount: number, timeoutCount: number) {
+export function showModerationAndTimeoutErrors(
+  t: Translator,
+  blockedCount: number,
+  timeoutCount: number,
+) {
   if (blockedCount > 0) {
     toast.error(
       blockedCount === 1
-        ? 'Image blocked by content moderation.'
-        : `${blockedCount} images blocked by content moderation.`,
+        ? t('extracted.actions.imageBlockedByContentModeration_5a4d1745')
+        : t('extracted.actions.countImagesBlockedByContentModeration_74284f26', {
+            count: blockedCount,
+          }),
     )
   }
 
   if (timeoutCount > 0) {
     toast.error(
       timeoutCount === 1
-        ? 'Image is still processing. Please refresh in a moment.'
-        : `${timeoutCount} images are still processing. Please refresh in a moment.`,
+        ? t('extracted.actions.imageIsStillProcessingPleaseRefresh_6f3958ea')
+        : t('extracted.actions.countImagesAreStillProcessingPlease_c68688c7', {
+            count: timeoutCount,
+          }),
     )
   }
 }
 
 export function showOtherMultipleUploadErrors(
+  t: Translator,
   validFileCount: number,
   failCount: number,
   blockedCount: number,
@@ -42,21 +52,26 @@ export function showOtherMultipleUploadErrors(
   if (successCount === 0 && blockedCount === 0 && timeoutCount === 0) {
     toast.error(
       validFileCount === 1
-        ? 'Failed to upload image. Please try again.'
-        : 'Failed to upload images. Please try again.',
+        ? t('shared.requestError.image')
+        : t('extracted.actions.failedToUploadImagesPleaseTry_f6983f3d'),
     )
     return
   }
 
-  toast.error(`${otherFailCount} of ${validFileCount} images failed to upload or process.`)
+  toast.error(
+    t('extracted.actions.failedOfTotalImagesFailedTo_18da2c5f', {
+      failed: otherFailCount,
+      total: validFileCount,
+    }),
+  )
 }
 
-export function showSingleUploadError(err: unknown, fallback: string) {
+export function showSingleUploadError(err: unknown, t: Translator) {
   if (err instanceof ImageBlockedError) {
-    toast.error('Image blocked by content moderation.')
+    toast.error(t('extracted.actions.imageBlockedByContentModeration_5a4d1745'))
   } else if (err instanceof ImageProcessingTimeoutError) {
-    toast.error('Image is still processing. Please refresh in a moment.')
+    toast.error(t('extracted.actions.imageIsStillProcessingPleaseRefresh_6f3958ea'))
   } else {
-    onError(err, { fallback })
+    onError(err, { fallback: t('shared.requestError.image') })
   }
 }

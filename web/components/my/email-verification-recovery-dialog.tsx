@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef, useState } from 'react'
 import {
   Dialog,
@@ -24,6 +25,7 @@ export function EmailVerificationRecoveryDialog({
   onOpenChange: (open: boolean) => void
   onVerified: () => void
 }) {
+  const t = useTranslations()
   const [step, setStep] = useState<'add' | 'verify'>('add')
   const [email, setEmail] = useState('')
   const [pendingEmail, setPendingEmail] = useState('')
@@ -47,7 +49,7 @@ export function EmailVerificationRecoveryDialog({
       setStep('verify')
     } catch (err) {
       onError(err, {
-        fallback: 'Failed to send verification code.',
+        fallback: t('extracted.my.emailManager.failedToSendVerificationCode_6401f8f4'),
         tags: { form: 'email-recovery-add' },
       })
     } finally {
@@ -66,7 +68,7 @@ export function EmailVerificationRecoveryDialog({
       onVerified()
     } catch (err) {
       onError(err, {
-        fallback: 'Invalid or expired verification code.',
+        fallback: t('extracted.my.emailManager.invalidOrExpiredVerificationCode_9b5b98fe'),
         tags: { form: 'email-recovery-verify' },
       })
     } finally {

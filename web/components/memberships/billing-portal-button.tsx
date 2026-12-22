@@ -1,10 +1,13 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
+import onError from '@/lib/on-error'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createBillingPortalSession } from '@/lib/api/client'
 
 export function BillingPortalButton() {
+  const t = useTranslations()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -14,16 +17,18 @@ export function BillingPortalButton() {
     try {
       const { portal_session } = await createBillingPortalSession('/plans')
       if (!portal_session?.url) {
-        setError('Failed to open billing portal. Please try again.')
+        setError(t('extracted.actions.billingPortalFailed_cb74c49e'))
         return
       }
       if (new URL(portal_session.url).protocol !== 'https:') {
-        setError('Billing portal redirect URL is not secure. Please try again.')
+        setError(t('extracted.actions.billingRedirectInsecure_49f20d11'))
         return
       }
       window.location.assign(portal_session.url)
-    } catch {
-      setError('Something went wrong. Please try again.')
+    } catch (err) {
+      setError(
+        onError(err, { display: 'inline', fallback: t('shared.requestError.operationFailed') }),
+      )
     } finally {
       setLoading(false)
     }

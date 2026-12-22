@@ -1,3 +1,4 @@
+import { HouseholdManager } from '../household-manager'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
@@ -19,6 +20,9 @@ vi.mock(import('sonner'), async importOriginal => {
   }
 })
 vi.mock(import('@/lib/api/client'), () => ({
+  createHousehold: vi.fn<VitestLooseMock>().mockResolvedValue({
+    household: { id: 'new', owner_user_id: 'owner', updated_at: '2026-07-02T00:00:00Z' },
+  }),
   getHouseholdMembershipsClient: mockLoad,
   removeHouseholdMembership: mockRemove,
 }))
@@ -49,6 +53,26 @@ describe('household messages in Spanish', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mergeMessages('es', esMessages)
+  })
+
+  it('confirms household creation', async () => {
+    render(
+      <UiLocaleProvider uiLocale='es'>
+        <HouseholdManager
+          initialOwnedSection={null}
+          initialSharedPage={{
+            results: [],
+            page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+          }}
+          ownedProbeSucceeded
+          sharedLoadError={false}
+        />
+      </UiLocaleProvider>,
+    )
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create household' }))
+    })
+    expect(toastMock.success).toHaveBeenCalledExactlyOnceWith('Hogar creado')
   })
 
   it('restores the member and explains a failed removal', async () => {

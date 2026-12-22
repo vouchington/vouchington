@@ -78,10 +78,10 @@ export function HouseholdManager({
         membershipLoadError: false,
       })
       onHouseholdCreated?.(household)
-      onSuccess('Household created')
+      onSuccess(t('extracted.actions.householdCreated_a6f94d37'))
     } catch (err) {
       onError(err, {
-        fallback: 'Failed to create household',
+        fallback: t('extracted.actions.failedToCreateHousehold_3280dee9'),
         displayMessageByCode: householdLimitDisplayMessages(t, 'create'),
       })
     } finally {
@@ -100,7 +100,7 @@ export function HouseholdManager({
       setSharedLoadError(false)
     } catch (err) {
       if (sharedRetryVersion.current !== requestVersion) return
-      onError(err, { fallback: 'Failed to load shared households' })
+      onError(err, { fallback: t('extracted.actions.failedToLoadSharedHouseholds_73b62b1b') })
     } finally {
       if (sharedRetryVersion.current === requestVersion) setRetryingShared(false)
     }
@@ -142,7 +142,7 @@ export function HouseholdManager({
       {sharedLoadError ? (
         <PaginatedListFooter
           mode='retry-only'
-          fetchError={new Error('Failed to load shared households')}
+          fetchError={new Error(t('extracted.actions.failedToLoadSharedHouseholds_73b62b1b'))}
           canLoadMore
           loadingMore={retryingShared}
           clearError={() => undefined}

@@ -25,6 +25,8 @@ vi.mock(import('@/lib/on-error'), () => ({
   default: vi.fn<VitestLooseMock>(),
 }))
 
+const linkFailureMessage = 'Discussion created, but some article links failed to attach.'
+
 const mockCreateEntityRelation = vi.mocked(createEntityRelation)
 const mockLoadMyCommunities = vi.mocked(loadMyCommunities)
 const mockCreateCommunityPost = vi.mocked(createCommunityPost)
@@ -109,6 +111,7 @@ describe('news community discussion helpers', () => {
         { id: 'url-2', url: 'https://example.com/other' },
       ],
       {
+        linkFailureMessage,
         isPrivateCommunity: false,
         itemTitle: 'My Article',
         recaptchaToken: 'recaptcha',
@@ -145,7 +148,7 @@ describe('news community discussion helpers', () => {
       'url-2',
     )
     expect(mockOnError).toHaveBeenCalledWith(null, {
-      fallback: 'Discussion created, but some article links failed to attach.',
+      fallback: linkFailureMessage,
       skipSentry: true,
     })
     expect(result).toEqual({ post, communityPostReview: null })
@@ -168,7 +171,10 @@ describe('news community discussion helpers', () => {
       createLinkedCommunityDiscussion(
         { id: 'community-1', name: 'Rewards', slug: 'rewards', visibility: 'public' },
         [{ id: 'url-linked', url: 'https://example.com/linked' }],
-        { isPrivateCommunity: false },
+        {
+          linkFailureMessage,
+          isPrivateCommunity: false,
+        },
       ),
     ).resolves.toEqual({ post, communityPostReview: null })
 
@@ -197,6 +203,7 @@ describe('news community discussion helpers', () => {
       },
       [],
       {
+        linkFailureMessage,
         isPrivateCommunity: true,
         itemTitle: null,
         recaptchaToken: null,

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useReducer } from 'react'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 
 export interface SimilarEntitiesResult<T> {
@@ -18,13 +19,8 @@ interface UseSimilarEntitiesOptions<T> {
 
 /**
  * Debounced, abortable hook for fetching similarity-ranked entities.
- * Used by admin duplicate-detection panels on topic create and topic
- * recommendation review surfaces.
- *
- * `fetcher` is kept in a ref so its identity does not drive effect re-runs.
- * The React Compiler memoizes inline arrow-function fetchers in production;
- * test environments run without the compiler, so the ref prevents infinite
- * re-runs when the inline function recreates each render.
+ * Shared by topic recommendations and admin duplicate checks.
+ * Effect events read the latest fetcher and translation without restarting the debounce.
  *
  * Errors are routed through @/lib/on-error (search-form rule: no success toast).
  */
@@ -50,6 +46,8 @@ export function useSimilarEntities<T>({
       isLoading: false,
     },
   )
+  const translate = useTranslations()
+  const t = useEffectEvent(translate)
   const runFetcher = useEffectEvent(fetcher)
   const trimmed = query.trim()
   const canFetch = enabled && trimmed.length >= minLength
@@ -69,7 +67,10 @@ export function useSimilarEntities<T>({
         .catch((err: unknown) => {
           if (!controller.signal.aborted) {
             setResult({ query: trimmed, data: null, isLoading: false })
-            onError(err, { fallback: 'Failed to load similar items', skipSentry: true })
+            onError(err, {
+              fallback: t('extracted.actions.similarItemsFailed_9e3cb058'),
+              skipSentry: true,
+            })
           }
         })
     }, debounceMs)

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { useCandidatePages } from './landing-pages-manager/use-candidate-pages'
 import type { LandingPageCandidatesResponseBody } from '@/types/api-responses'
@@ -30,6 +31,7 @@ export function useLandingPageEditorController(
   initialPage: LandingPageWithItems,
   initialCandidates: LandingPageCandidatesResponseBody,
 ) {
+  const t = useTranslations()
   const router = useRouter()
   const candidatePages = useCandidatePages(initialCandidates)
   const candidates = candidatePages.data.candidates
@@ -104,7 +106,7 @@ export function useLandingPageEditorController(
     event.preventDefault()
     if (loading) return
     setLoading(true)
-    await persistLandingPageDetails({ page, title, subtitle, slug, setPage, router })
+    await persistLandingPageDetails({ t, page, title, subtitle, slug, setPage, router })
     setLoading(false)
   }
 
@@ -112,6 +114,7 @@ export function useLandingPageEditorController(
     if (loading) return
     setLoading(true)
     await persistLandingPageItems({
+      t,
       pageId: page.id,
       draftItems,
       setPage,
@@ -124,14 +127,14 @@ export function useLandingPageEditorController(
   async function handleSetDefault() {
     if (loading) return
     setLoading(true)
-    await persistDefaultLandingPage({ pageId: page.id, setPage })
+    await persistDefaultLandingPage({ t, pageId: page.id, setPage })
     setLoading(false)
   }
 
   async function handleDelete() {
     if (loading) return
     setLoading(true)
-    await deleteLandingPageEditorPage({ pageId: page.id, router, setLoading })
+    await deleteLandingPageEditorPage({ t, pageId: page.id, router, setLoading })
   }
 
   return {

@@ -1,4 +1,7 @@
 'use client'
+
+import type { Translator } from '@ts-shared/ui-messages'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -18,9 +21,15 @@ interface UseDataRequestOptions {
   initialLoadError?: boolean
 }
 
-function getInitialError(initialRequest: DataRequest | null, initialLoadError: boolean) {
-  if (initialLoadError) return 'Failed to load export status. Please refresh.'
-  return initialRequest?.status === 'failed' ? 'Your data export failed. Please try again.' : null
+function getInitialError(
+  t: Translator,
+  initialRequest: DataRequest | null,
+  initialLoadError: boolean,
+) {
+  if (initialLoadError) return t('extracted.actions.failedToLoadExportStatusPlease_f850cc2d')
+  return initialRequest?.status === 'failed'
+    ? t('extracted.actions.yourDataExportFailedPleaseTry_bb265bc6')
+    : null
 }
 
 export function useDataRequest({
@@ -28,11 +37,12 @@ export function useDataRequest({
   initialRequest,
   initialLoadError = false,
 }: UseDataRequestOptions) {
+  const t = useTranslations()
   const router = useRouter()
   const [request, setRequest] = useState<DataRequest | null>(initialRequest)
   const [requesting, setRequesting] = useState(false)
   const [error, setError] = useState<string | null>(() =>
-    getInitialError(initialRequest, initialLoadError),
+    getInitialError(t, initialRequest, initialLoadError),
   )
 
   function applyRequest(data: DataRequest | null) {
@@ -42,7 +52,11 @@ export function useDataRequest({
       return
     }
     setRequest(data)
-    setError(data.status === 'failed' ? 'Your data export failed. Please try again.' : null)
+    setError(
+      data.status === 'failed'
+        ? t('extracted.actions.yourDataExportFailedPleaseTry_bb265bc6')
+        : null,
+    )
   }
 
   useDataRequestStream({ userId, request, applyRequest, setError })
@@ -53,7 +67,7 @@ export function useDataRequest({
     try {
       const data = await createUserDataRequest(userId)
       if (isDataRequestResponse(data)) {
-        onSuccess('Data export requested')
+        onSuccess(t('extracted.actions.dataExportRequested_906fe52f'))
         setRequest({
           id: data.id,
           status: data.status,
@@ -65,8 +79,8 @@ export function useDataRequest({
         return
       }
       setError(
-        onError(new Error(data.error ?? 'Failed to request export'), {
-          fallback: data.error ?? 'Failed to request export',
+        onError(new Error(data.error ?? t('extracted.actions.failedToRequestExport_9f558ca4')), {
+          fallback: data.error ?? t('extracted.actions.failedToRequestExport_9f558ca4'),
           tags: { form: 'my-data-export' },
           skipSentry: true,
         }),
@@ -75,7 +89,7 @@ export function useDataRequest({
       if (err instanceof ApiError && err.status === 409) {
         const data = err.data as CreateOrConflictDataRequestResponse
         if (isDataRequestResponse(data)) {
-          onSuccess('Data export request already in progress')
+          onSuccess(t('extracted.actions.dataExportRequestAlreadyInProgress_d2c77bb0'))
           setRequest({
             id: data.id,
             status: data.status,
@@ -88,17 +102,17 @@ export function useDataRequest({
         }
         try {
           applyRequest(await loadDataRequest(userId))
-          onSuccess('Data export request already in progress')
+          onSuccess(t('extracted.actions.dataExportRequestAlreadyInProgress_d2c77bb0'))
           router.refresh()
           return
         } catch {
-          setError(data.error ?? 'A data export is already in progress')
+          setError(data.error ?? t('extracted.actions.dataExportRequestAlreadyInProgress_d2c77bb0'))
           return
         }
       }
       setError(
         onError(err, {
-          fallback: 'An unexpected error occurred',
+          fallback: t('extracted.data.deleteAccountDialog.anUnexpectedErrorOccurred_6615bf1c'),
           tags: { form: 'my-data-export' },
         }),
       )

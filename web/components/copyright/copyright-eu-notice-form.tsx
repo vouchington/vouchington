@@ -54,13 +54,13 @@ export function CopyrightEuNoticeForm() {
         }
         onSuccess(
           notice.is_duplicate
-            ? 'This notice was already received.'
-            : 'Notice received. We will email you about the decision.',
+            ? t('extracted.actions.thisNoticeWasAlreadyReceived_eec69af2')
+            : t('extracted.actions.noticeReceivedWeWillEmailYou_3e3a5007'),
         )
         router.push(`/copyright/notices/${notice.notice_id}`)
       } catch (err) {
         onError(err, {
-          fallback: 'We could not submit this notice. Please try again.',
+          fallback: t('extracted.actions.weCouldNotSubmitThisNotice_a6f85140'),
           displayMessageByCode: {
             copyright_submission_in_progress: t('shared.copyrightSubmissionInProgress'),
           },
@@ -90,12 +90,11 @@ export function CopyrightEuNoticeForm() {
       }}
     >
       <p className='text-sm text-muted-foreground'>
-        A moderator reviews each notice. We send a receipt and the decision to the email address you
-        provide.
+        {t('extracted.actions.aModeratorReviewsEachNoticeWe_ec826e7c')}
       </p>
       <LabeledInput
         id='eu-notifier-name'
-        label='Your name'
+        label={t('extracted.actions.yourName_2c6b2e25')}
         value={values.name}
         onChange={set('name')}
         maxLength={200}
@@ -103,7 +102,7 @@ export function CopyrightEuNoticeForm() {
       />
       <LabeledInput
         id='eu-notifier-email'
-        label='Email address'
+        label={t('extracted.communities.inviteManager.emailAddress_f2488fd4')}
         type='email'
         value={values.email}
         onChange={set('email')}
@@ -112,28 +111,28 @@ export function CopyrightEuNoticeForm() {
       />
       <LabeledTextarea
         id='eu-contact'
-        label='Contact details'
+        label={t('extracted.actions.contactDetails_9681395d')}
         value={values.contact}
         onChange={set('contact')}
         required
       />
       <LabeledTextarea
         id='eu-work'
-        label='Copyrighted work'
+        label={t('extracted.actions.copyrightedWork_b7b0361f')}
         value={values.work}
         onChange={set('work')}
         required
       />
       <LabeledTextarea
         id='eu-grounds'
-        label='Why this use infringes your rights'
+        label={t('extracted.actions.whyThisUseInfringesYourRights_54de8dff')}
         value={values.grounds}
         onChange={set('grounds')}
         required
       />
       <LabeledInput
         id='eu-hosted-use-url'
-        label='Exact URL of the material on Voucha'
+        label={t('extracted.actions.exactUrlOfTheMaterialOn_a82073d0')}
         type='url'
         value={values.hostedUseUrl}
         onChange={set('hostedUseUrl')}
@@ -155,7 +154,7 @@ export function CopyrightEuNoticeForm() {
         type='submit'
         disabled={pending || !turnstile.token || !values.goodFaith}
       >
-        Submit EU notice
+        {t('extracted.actions.submitEuNotice_46645b82')}
       </Button>
     </form>
   )

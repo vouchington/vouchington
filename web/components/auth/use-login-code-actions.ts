@@ -62,9 +62,13 @@ export function useLoginCodeActions({
       handleLoginSuccess()
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        onError(err, { fallback: 'Invalid or expired verification code' })
+        onError(err, {
+          fallback: t('extracted.my.emailManager.invalidOrExpiredVerificationCode_9b5b98fe'),
+        })
       } else {
-        onError(err, { fallback: 'Unable to connect. Please try again.' })
+        onError(err, {
+          fallback: t('extracted.auth.loginForm.unableToConnectPleaseTryAgain_a2f03233'),
+        })
       }
     } finally {
       submitting.current = false
@@ -89,7 +93,7 @@ export function useLoginCodeActions({
         uiLocale,
       )
       cooldown.startFromResponse(result)
-      toast.info(`Verification code resent to ${email}`)
+      toast.info(t('extracted.actions.verificationCodeResentToEmail_e679621c', { email }))
       handleTurnstileReset()
     } catch (err) {
       cooldown.startFromError(err)

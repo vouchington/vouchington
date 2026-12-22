@@ -25,9 +25,6 @@ vi.mock(import('@/lib/api/client/email-preferences'), () => ({
   updateMyEmailPreferences: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => key,
-}))
 
 function renderForm({
   preferences = defaultPreferences,

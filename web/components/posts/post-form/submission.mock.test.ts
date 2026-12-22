@@ -1,7 +1,11 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { updatePost } from '@/lib/api/client/post-mutations'
 import type { Post } from '@/types/posts'
 import { submitPost, type SubmitPostInput } from './submission'
+
+const t = createTranslator('en-US', enMessages)
 
 vi.mock(import('@/lib/api/client/post-mutations'), async importOriginal => {
   const actual = await importOriginal()
@@ -55,7 +59,7 @@ describe('submitPost experience updates', () => {
     const input = buildInput()
     mockUpdatePost.mockResolvedValue({ post: input.post! } as never)
 
-    await submitPost(input)
+    await submitPost(input, t)
 
     const changes = mockUpdatePost.mock.calls[0]![1]
     expect(changes).not.toHaveProperty('experience_template_key')
@@ -68,7 +72,7 @@ describe('submitPost experience updates', () => {
     input.structuredData = { ...input.structuredData, topic_ids: ['topic-2'] }
     mockUpdatePost.mockResolvedValue({ post: input.post! } as never)
 
-    await submitPost(input)
+    await submitPost(input, t)
 
     expect(mockUpdatePost.mock.calls[0]![1]).toMatchObject({
       experience_template_key: 'credit_card',
@@ -88,7 +92,7 @@ describe('submitPost experience updates', () => {
     input.contentLocked = true
     mockUpdatePost.mockResolvedValue({ post: story } as never)
 
-    await submitPost(input)
+    await submitPost(input, t)
 
     const changes = mockUpdatePost.mock.calls[0]![1]
     expect(changes).not.toHaveProperty('experience_template_key')
