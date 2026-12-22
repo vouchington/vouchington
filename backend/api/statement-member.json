@@ -1052,7 +1052,7 @@
   },
   "GET /api/v1/posts/:idOrSlug": {
     "cold": 13,
-    "warm": 7,
+    "warm": 6,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/ancestors": {
@@ -1394,7 +1394,7 @@
   },
   "GET /api/v1/users/:idOrSlug": {
     "cold": 10,
-    "warm": 2,
+    "warm": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/communities/:listType": {

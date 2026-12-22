@@ -49,6 +49,7 @@
     "valkyries": "^0.17.0"
   },
   "devDependencies": {
+    "@services/data-retention": "workspace:^",
     "@services/images": "workspace:^",
     "@voucha/test-helpers": "workspace:^"
   }

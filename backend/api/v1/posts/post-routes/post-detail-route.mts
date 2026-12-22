@@ -6,7 +6,7 @@ import { maybeSanitizeElection } from '@services/elections-votes/shared/sanitize
 import { getPostElectionByIdCachedBatch, getPostMetricsByAnyCached } from '@services/entity-fetch'
 import renderMarkdown from '@services/markdown'
 import { getAdminUserIdsFromPosts } from '@services/markdown/admin-users'
-import { listProfileLinks } from '@services/my'
+import { getProfileLinksCached } from '@services/my'
 import { getCommunityMember } from '@services/communities/members/get'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import type { CommunityMemberRole } from '@services/communities/types'
@@ -90,7 +90,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
 
   const adminIdsPromise = getAdminUserIdsFromPosts([post])
   const authorBioPromise = authorId ? getUserMarkdown(authorId) : Promise.resolve(null)
-  const profileLinksPromise = authorId ? listProfileLinks(authorId) : Promise.resolve([])
+  const profileLinksPromise = authorId ? getProfileLinksCached(authorId) : Promise.resolve([])
   const isFollowingPromise =
     currentUser && authorId && currentUser.id !== authorId
       ? isFollowingUser(currentUser.id, authorId)

@@ -17,6 +17,7 @@ export const CACHE_TTLS_SECONDS = {
   user_metrics: ONE_HOUR_IN_SECONDS,
   // Third-party root changes reach the owner's comment count only through this TTL.
   user_metrics_owner: ONE_HOUR_IN_SECONDS,
+  profile_links: ONE_HOUR_IN_SECONDS,
   topics: ONE_HOUR_IN_SECONDS,
   topics_with_redirect: ONE_HOUR_IN_SECONDS,
   topic_metrics: ONE_HOUR_IN_SECONDS,

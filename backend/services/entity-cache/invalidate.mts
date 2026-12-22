@@ -42,6 +42,9 @@ export const invalidate = {
   entity_relation_elections: wrap(async (...keys: EntityRelationElectionCacheKey[]) => {
     await deleteFromCachesInChunks([{ cache: caches.entity_relation_elections, keys }])
   }),
+  profile_links: wrap(async (...userIds: string[]) => {
+    await deleteFromCachesInChunks([{ cache: caches.profile_links, keys: userIds }])
+  }),
   community_list_item_counts: wrap(async (...ids: string[]) => {
     await deleteFromCachesInChunks([{ cache: caches.community_list_item_counts, keys: ids }])
   }),
