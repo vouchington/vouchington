@@ -61,7 +61,7 @@
     "@services/web-risk": "workspace:^",
     "@ts-shared/languages": "workspace:^",
     "@voucha/config": "workspace:^",
-    "@vouchington/http-transport": "^0.2.1",
+    "@vouchington/http-transport": "^0.2.2",
     "@vouchington/postgres": "^0.8.0",
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",
