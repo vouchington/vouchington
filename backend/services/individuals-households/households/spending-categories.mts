@@ -2,12 +2,9 @@ import {
   currentUserCanEditUsersSpendingCategories,
   currentUserCanUpdateHousehold,
 } from '../authorization.mts'
-import { spendingFrequencyTypes } from '../types.mts'
+import { assertCanEditSpendingEntry, assertSpendingFrequency } from './spending-category-checks.mts'
 import { getOrCreateIndividual } from '../individuals/individuals.mts'
-import {
-  getHouseholdSpendingCategoryById,
-  getSpendingEntryOwnership,
-} from './spending-categories-get.mts'
+import { getHouseholdSpendingCategoryById } from './spending-categories-get.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
@@ -23,6 +20,23 @@ type UpdateSpendingCategoryData = {
   spending_frequency?: 'monthly' | 'annually'
   note?: string | null
 }
+
+const ownerColumns = ['household_id', 'individual_id'] as const
+const optionalFields = [
+  { columns: 'currency_code', binds: '$4' },
+  { columns: 'currency_code, spending_frequency', binds: '$4, $5' },
+  { columns: 'currency_code, note', binds: '$4, $5' },
+  { columns: 'currency_code, spending_frequency, note', binds: '$4, $5, $6' },
+] as const
+const spendingColumns = ownerColumns.flatMap(owner =>
+  optionalFields.map(option => ({
+    key: `${owner}:${option.columns}`,
+    owner,
+    columns: option.columns,
+    binds: option.binds,
+  })),
+)
+
 export async function createHouseholdSpendingCategory(
   currentUser: PrivateUser | null,
   user: PrivateUser,
@@ -32,7 +46,7 @@ export async function createHouseholdSpendingCategory(
 ) {
   assert(currentUser, 401)
   assert(isMoney(data.amount), 422, 'amount is required and must be valid money')
-  let ownerField: string
+  let ownerField: (typeof ownerColumns)[number]
   let ownerValue: string
   if (householdId) {
     assert(await currentUserCanUpdateHousehold(currentUser, householdId), 403)
@@ -54,7 +68,7 @@ export async function createHouseholdSpendingCategory(
     ownerField = 'individual_id'
     ownerValue = individual.id
   }
-  const fields = [ownerField, 'spending_category_topic_id', 'amount_minor_units', 'currency_code']
+  const fields = ['currency_code']
   const values: unknown[] = [
     ownerValue,
     spendingCategoryId,
@@ -62,13 +76,7 @@ export async function createHouseholdSpendingCategory(
     data.amount.currency,
   ]
   if (typeof data.spending_frequency === 'string') {
-    assert(
-      Object.keys(spendingFrequencyTypes).includes(data.spending_frequency),
-      422,
-      `spending_frequency must be one of: ${Object.keys(spendingFrequencyTypes)
-        .map(x => spendingFrequencyTypes[x as keyof typeof spendingFrequencyTypes].slug)
-        .join(', ')}`,
-    )
+    assertSpendingFrequency(data.spending_frequency)
     fields.push('spending_frequency')
     values.push(data.spending_frequency)
   }
@@ -76,6 +84,10 @@ export async function createHouseholdSpendingCategory(
     fields.push('note')
     values.push(data.note)
   }
+  const key = `${ownerField}:${fields.join(', ')}`
+  const plan = spendingColumns.find(entry => entry.key === key)
+  if (!plan) throw new Error('Unsupported spending entry columns')
+  const { owner, columns, binds } = plan
   let rows: { id: string }[]
   try {
     await using query = await beginTransaction()
@@ -83,8 +95,8 @@ export async function createHouseholdSpendingCategory(
       `/* createHouseholdSpendingCategory */
       -- Dynamic optional columns still produce exactly one spending-entry VALUES row.
       /* no-mistakes: deadlock-safe */
-      INSERT INTO spending_entries (${fields.join(', ')})
-      VALUES (${values.map((_value, index) => `$${index + 1}`).join(', ')})
+      INSERT INTO spending_entries (${owner}, spending_category_topic_id, amount_minor_units, ${columns})
+      VALUES ($1, $2, $3, ${binds})
       RETURNING id
     `,
       values,
@@ -120,13 +132,7 @@ export async function updateHouseholdSpendingCategoryById(
   const values: unknown[] = []
 
   if (data.spending_frequency !== undefined) {
-    assert(
-      Object.keys(spendingFrequencyTypes).includes(data.spending_frequency),
-      422,
-      `spending_frequency must be one of: ${Object.keys(spendingFrequencyTypes)
-        .map(x => spendingFrequencyTypes[x as keyof typeof spendingFrequencyTypes].slug)
-        .join(', ')}`,
-    )
+    assertSpendingFrequency(data.spending_frequency)
     sets.push(`spending_frequency = $${values.push(data.spending_frequency)}`)
   }
 
@@ -142,18 +148,7 @@ export async function updateHouseholdSpendingCategoryById(
 
   assert(sets.length > 0, 422, 'No valid fields provided')
 
-  const ownership = await getSpendingEntryOwnership(householdSpendingCategoryId)
-  assert(ownership, 404, 'Not found')
-
-  if (ownership.household_id) {
-    assert(await currentUserCanUpdateHousehold(currentUser, ownership.household_id), 403)
-  } else {
-    assert(
-      currentUser.roles.includes('administrator') ||
-        ownership.individual_id === currentUser.individual_id,
-      403,
-    )
-  }
+  await assertCanEditSpendingEntry(currentUser, householdSpendingCategoryId)
 
   const query = `/* updateHouseholdSpendingCategoryById */
     UPDATE spending_entries
@@ -173,18 +168,7 @@ export async function deleteHouseholdSpendingCategoryById(
 ) {
   assert(currentUser, 401)
 
-  const ownership = await getSpendingEntryOwnership(householdSpendingCategoryId)
-  assert(ownership, 404, 'Not found')
-
-  if (ownership.household_id) {
-    assert(await currentUserCanUpdateHousehold(currentUser, ownership.household_id), 403)
-  } else {
-    assert(
-      currentUser.roles.includes('administrator') ||
-        ownership.individual_id === currentUser.individual_id,
-      403,
-    )
-  }
+  await assertCanEditSpendingEntry(currentUser, householdSpendingCategoryId)
 
   const { rows } = await write(
     `/* deleteHouseholdSpendingCategoryById */
