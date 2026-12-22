@@ -12,9 +12,9 @@ function viewerColumns(viewerId: string | null, flags: ViewerFlags) {
       ) AS has_pending_application`
       : sql`, NULL::boolean AS has_pending_application`
   const ban = flags.includeActiveBan
-    ? sql`, cm.id IS NOT NULL AND EXISTS (
+    ? sql`, EXISTS (
       SELECT 1 FROM community_bans cb
-      WHERE cb.community_id = cm.community_id AND cb.user_id = cm.user_id
+      WHERE cb.community_id = c.id AND cb.user_id = ${viewerId}::uuid
         AND cb.lifted_at IS NULL
         AND COALESCE(cb.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
     ) AS has_active_ban`

@@ -41,21 +41,42 @@ export async function loadCommunityForViewer(
   return loaded
 }
 
-// Only for the community detail route — applicants can view the community page without being members
+// A preview alone does not authorize community bookmarks.
 export async function loadCommunityForViewerOrApplicant(
   currentUser: PrivateUser | null,
   idOrSlug: string,
   options?: QueryOptions,
 ): Promise<LoadedCommunity> {
+  const detail = await loadCommunityDetail(currentUser, idOrSlug, options)
+  assert(!detail.applicationOnly, 404, 'Community not found')
+  return detail
+}
+
+export async function loadCommunityDetail(
+  currentUser: PrivateUser | null,
+  idOrSlug: string,
+  options?: QueryOptions,
+) {
   const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
     includePendingApplication: true,
     includeActiveBan: !currentUser?.roles.includes('administrator'),
   })
   const { community, membership, hasPendingApplication, hasActiveBan } = loaded
   const canView = currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)
+  if (community.visibility === 'private') {
+    assert(currentUser && !hasActiveBan && !community.archived_at, 404, 'Community not found')
+    if (!canView && !hasPendingApplication) {
+      return { ...loaded, applicationOnly: true }
+    }
+  }
   const isApplicant = !canView && community.visibility === 'private' && hasPendingApplication
   assert(canView || isApplicant, 404, 'Community not found')
-  return { ...loaded, membership: canView ? membership : null, hasPendingApplication: isApplicant }
+  return {
+    ...loaded,
+    applicationOnly: false,
+    membership: canView ? membership : null,
+    hasPendingApplication: isApplicant,
+  }
 }
 
 export async function loadCommunityForModerator(

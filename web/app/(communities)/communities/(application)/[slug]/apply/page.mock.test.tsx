@@ -5,8 +5,12 @@ import { generateMetadata } from './page'
 const { mockGetCommunity } = vi.hoisted(() => ({ mockGetCommunity: vi.fn<VitestLooseMock>() }))
 
 vi.mock(import('@/lib/api/server'), () => ({
-  getCommunity: mockGetCommunity,
+  getCommunityDetail: mockGetCommunity,
   getCommunityApplicationQuestions: vi.fn<VitestLooseMock>(),
+}))
+
+vi.mock(import('@/lib/auth/get-current-user'), () => ({
+  getCurrentUser: vi.fn<VitestLooseMock>().mockResolvedValue({}),
 }))
 
 describe('CommunityApplyPage metadata', () => {

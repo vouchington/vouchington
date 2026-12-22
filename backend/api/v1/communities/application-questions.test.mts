@@ -63,6 +63,18 @@ describe('Community Application Questions Routes', () => {
             .get(`/api/v1/communities/${community.slug}/application-questions`)
             .expect(allowed ? 200 : 404)
           expect(response.body.questions?.[0]?.id).toBe(allowed ? questions[0]!.id : undefined)
+          if (visibility === 'private') {
+            const detail = await request
+              .get(`/api/v1/communities/${community.slug}`)
+              .expect(allowed ? 200 : 404)
+            if (role === 'applicant' || role === 'removed-applicant') {
+              expect(detail.body).toEqual({
+                application: { name: community.name, markdown: community.markdown },
+              })
+            } else if (allowed) {
+              expect(detail.body.community.id).toBe(community.id)
+            }
+          }
           if (visibility === 'private' && (role === 'applicant' || role === 'removed-applicant')) {
             await request
               .post(`/api/v1/communities/${community.slug}/applications`)
@@ -81,7 +93,7 @@ describe('Community Application Questions Routes', () => {
     )
 
     it.each(['eligible', 'archived', 'banned', 'removed'] as const)(
-      'preserves question access for a pending applicant after %s eligibility state',
+      'checks question access for a pending applicant after %s eligibility state',
       async state => {
         const owner = await createTestUser()
         const caller = await createTestUser()
@@ -117,6 +129,13 @@ describe('Community Application Questions Routes', () => {
         }
         const request = createRequest()
         await request.authenticateAs(caller)
+        if (state === 'archived' || state === 'banned') {
+          await request
+            .get(`/api/v1/communities/${community.slug}/application-questions`)
+            .expect(404)
+          await request.get(`/api/v1/communities/${community.slug}`).expect(404)
+          return
+        }
         const response = await request
           .get(`/api/v1/communities/${community.slug}/application-questions`)
           .expect(200)
@@ -157,6 +176,7 @@ describe('Community Application Questions Routes', () => {
         const response = await request
           .get(`/api/v1/communities/${community.id}/application-questions`)
           .expect(404)
+        await request.get(`/api/v1/communities/${community.id}`).expect(404)
         expect(response.body).not.toHaveProperty('questions')
         expect(response.headers['cache-control']).toBeUndefined()
       },

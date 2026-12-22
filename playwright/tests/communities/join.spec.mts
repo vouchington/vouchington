@@ -1,6 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
+import { loginAsUser } from '../../helpers/auth.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
   randomSuffix,
@@ -97,7 +97,7 @@ test.describe('Community Join/Leave', () => {
     await expect(page.getByTestId('community-join-button')).toBeVisible()
   })
 
-  test('signed-in staff non-member applies to a private community and owner sees the application', async ({
+  test('signed-in non-member applies to a private community and owner sees the application', async ({
     page,
     withMonitoredPage,
   }) => {
@@ -109,17 +109,14 @@ test.describe('Community Join/Leave', () => {
       prefix: 'join-private',
       visibility: 'private',
     })
-    const staffApplicant = requireTestValue(
-      await createTestUser({ username: `apply-staff-${suffix}`, administrator: true }),
-      'Failed to create staff applicant',
+    const applicant = requireTestValue(
+      await createTestUser({ username: `apply-${suffix}` }),
+      'Failed to create applicant',
     )
 
-    await loginAsMfaUser(page, staffApplicant.id)
+    await loginAsUser(page, applicant.id)
     await navigateTo(page, `/communities/${privateSlug}`)
 
-    await expect(page.getByTestId('join-button-apply-to-join')).toBeVisible()
-
-    await page.getByTestId('join-button-apply-to-join').click()
     await expect(page).toHaveURL(`/communities/${privateSlug}/apply`)
 
     await page.getByRole('textbox').pressSequentially('Excited to join and contribute.')

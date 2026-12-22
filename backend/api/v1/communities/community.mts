@@ -12,7 +12,7 @@ import {
   currentUserCanUpdateCommunity,
   deleteCommunity,
   getCommunityMetrics,
-  loadCommunityForViewerOrApplicant,
+  loadCommunityDetail,
   loadCommunityWithViewer,
   setCommunityArchiveState,
   type UpdateCommunityInput,
@@ -31,9 +31,14 @@ app
     validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug', { path: ctx.params })
     const { idOrSlug } = ctx.params as { idOrSlug: string }
 
-    const { community, membership, hasPendingApplication } =
-      await loadCommunityForViewerOrApplicant(currentUser, idOrSlug)
+    const { community, membership, hasPendingApplication, applicationOnly } =
+      await loadCommunityDetail(currentUser, idOrSlug)
 
+    if (applicationOnly) {
+      ctx.set('Cache-Control', 'private, no-store')
+      ctx.json({ application: { name: community.name, markdown: community.markdown } })
+      return
+    }
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
     const { owner, ...communityData } = community

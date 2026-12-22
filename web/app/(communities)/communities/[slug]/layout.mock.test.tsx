@@ -42,7 +42,7 @@ vi.mock(import('next/navigation'), () => ({
 
 vi.mock(import('@/lib/api/server'), () => ({
   getCommunityPosts: mockPosts,
-  getCommunity: mockGetCommunity,
+  getCommunityDetail: mockGetCommunity,
   getCommunityListItemCounts: mockGetCommunityListItemCounts,
   getCommunityMembers: mockGetCommunityMembers,
 }))

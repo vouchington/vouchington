@@ -4,8 +4,8 @@ import { Suspense, type ComponentProps } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { CommunityContributeActions } from '@/components/communities/community-contribute-actions'
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
-import { notFound } from 'next/navigation'
-import { getCommunity, getCommunityPosts, getMyContributionStatus } from '@/lib/api/server'
+import { notFound, redirect } from 'next/navigation'
+import { getCommunityDetail, getCommunityPosts, getMyContributionStatus } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { CommunityFeed } from '@/components/communities/community-feed'
 import { getContributionWait } from '@/lib/api/contribution-limit-message'
@@ -32,8 +32,8 @@ const VALID_SORTS = new Set(['hot', 'new'])
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const data = await getCommunity(slug)
-  if (!data) return {}
+  const data = await getCommunityDetail(slug)
+  if (!data || 'application' in data) return {}
   // Sitemap eligibility is public communities only; keep web indexability aligned.
   if (data.community.visibility !== 'public') return createNoIndexMetadata(data.community.name)
   return createPageMetadata({
@@ -91,10 +91,14 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
     typeof resolvedSearchParams.sort === 'string' ? resolvedSearchParams.sort : undefined
   const sort = requestedSort && VALID_SORTS.has(requestedSort) ? requestedSort : 'new'
   const [communityData, currentUser, t] = await Promise.all([
-    getCommunity(slug),
+    getCommunityDetail(slug),
     getCurrentUser(),
     getTranslations(),
   ])
+
+  if (communityData && 'application' in communityData) {
+    redirect(`${communityHref({ slug })}/apply`)
+  }
 
   if (!communityData) {
     notFound()
