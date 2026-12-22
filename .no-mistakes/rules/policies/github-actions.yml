@@ -583,3 +583,111 @@
 - name: Actions jobs do not inherit workflow write permissions
   rule: github-actions-job-permissions
   scope: repository
+
+- name: AWS emulator cache keys include the platform and pin digest
+  rule: github-actions-cache-key-policy
+  scope: repository
+  options:
+    allowHashFiles: true
+    caches:
+      - path: .cache/aws-emulator
+        lockfile: backend/test-helpers/aws-emulator-pin.mts
+        keyParts: [runner.os, runner.arch]
+
+- name: Playwright caches use the shared Chromium key
+  rule: github-actions-cache-setup-policy
+  scope: repository
+  include: [.github/actions/setup-chromium/action.yml]
+  options:
+    caches:
+      - uses: actions/cache/restore
+        path: ~/.cache/ms-playwright
+        keyPattern: &chromiumKey '^playwright-browsers-\$\{\{\s*runner\.os\s*\}\}-\$\{\{\s*runner\.arch\s*\}\}-\$\{\{\s*steps\.inputs\.outputs\.version\s*\}\}-chromium$'
+      - uses: actions/cache/save
+        path: ~/.cache/ms-playwright
+        keyPattern: *chromiumKey
+
+- name: GitHub Actions pins BASH_ENV to /dev/null
+  rule: github-actions-env-policy
+  scope: repository
+  options:
+    required:
+      BASH_ENV: /dev/null
+
+- name: Jobs do not poll GitHub runs or checks
+  rule: github-actions-no-poll-wait-job
+  scope: repository
+  options:
+    pollCommands:
+      - gh api
+      - gh run view
+      - gh run list
+      - gh pr checks
+
+- name: Pull request diffs use the merge base
+  rule: github-actions-pr-diff-range
+  scope: repository
+
+- name: Reusable workflow callers grant the required permissions
+  rule: github-actions-reusable-workflow-permissions
+  scope: repository
+
+- name: Vitest projects run without positional test files
+  rule: github-actions-vitest-project-selection
+  scope: repository
+  options:
+    projects:
+      - project: backend-anthropic
+        workflows: &vitestWorkflows ['.github/workflows/*.yml', '.github/workflows/*.yaml']
+      - project: backend-aws
+        workflows: *vitestWorkflows
+      - project: backend-contract-artifacts
+        workflows: *vitestWorkflows
+      - project: backend-email-templates
+        workflows: *vitestWorkflows
+      - project: backend-lightpanda
+        workflows: *vitestWorkflows
+      - project: backend-modules
+        workflows: *vitestWorkflows
+      - project: backend-no-data-mocks
+        workflows: *vitestWorkflows
+      - project: backend-openai
+        workflows: *vitestWorkflows
+      - project: backend-postgres-schema
+        workflows: *vitestWorkflows
+      - project: backend-test-helpers
+        workflows: *vitestWorkflows
+      - project: backend/data-stores/analytics
+        workflows: *vitestWorkflows
+      - project: backend/services/analytics
+        workflows: *vitestWorkflows
+      - project: cloudflare-worker
+        workflows: *vitestWorkflows
+      - project: cloudflare-worker-mocks
+        workflows: *vitestWorkflows
+      - project: i18n-route-bounds
+        workflows: *vitestWorkflows
+      - project: lambdas
+        workflows: *vitestWorkflows
+      - project: lambdas-mocks
+        workflows: *vitestWorkflows
+      - project: ts-shared
+        workflows: *vitestWorkflows
+      - project: web
+        workflows: *vitestWorkflows
+      - project: web-api
+        workflows: *vitestWorkflows
+      - project: web-integration
+        workflows: *vitestWorkflows
+      - project: web-storybook
+        workflows: *vitestWorkflows
+      - project: web-storybook-browser
+        workflows: *vitestWorkflows
+
+# This rule covers only native on.<event>.paths filters.
+# workflow-script-ownership-policy.mts checks .github/ci-path-filters.yml.
+- name: Workflow path filters cover CI scripts
+  rule: github-actions-workflow-script-paths
+  scope: repository
+  options:
+    scriptDirs: [ci]
