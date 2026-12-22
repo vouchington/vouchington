@@ -1,7 +1,7 @@
 'use client'
 import { getFormText } from '@/lib/form-data'
 import { clientApi } from './instance'
-import type { Workspace, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
+import type { Workspace, Suite, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
 export class EvalValidationError extends Error {}
 
 const root = '/api/v1/evals'
@@ -13,15 +13,61 @@ export const evals = {
     query: { versionBefore: string } | { versionId: string },
     communityId?: string,
   ) => clientApi.get<Workspace>(root, { searchParams: { setId, ...query, communityId } }),
-  create: (classifier: string, communityId?: string) =>
-    clientApi.post<{ id: string }>(root, { classifier, communityId }),
+  create: (
+    input:
+      | { classifier: string; communityId?: string }
+      | { graderKind: Exclude<Suite['grader_kind'], 'classifier'> },
+  ) => clientApi.post<{ id: string }>(root, input),
   floor: (id: string, floor: number) => clientApi.patch(`${root}/${id}`, { floor }),
   archive: (id: string) => clientApi.delete(`${root}/${id}`),
   cases: (id: string, before?: string) =>
     clientApi.get<Page<Example>>(`${root}/${id}/cases`, { searchParams: { before } }),
-  add: (id: string, data: FormData, pilotPromptVersionId?: string) => {
+  add: (
+    id: string,
+    data: FormData,
+    pilotPromptVersionId?: string,
+    grader: Suite['grader_kind'] = 'classifier',
+  ) => {
     const source = getFormText(data, 'kind') ?? ''
     const value = (getFormText(data, 'source') ?? '').trim()
+    if (grader !== 'classifier') {
+      const text = (name: string) => getFormText(data, name)?.trim() ?? ''
+      const expected = text('expected')
+      const candidates = []
+      if (source === 'custom') {
+        for (let i = 0; data.has(`title${i}`); i++) {
+          const title = text(`title${i}`)
+          candidates.push({
+            key: grader === 'story_post' ? `article_${i + 1}` : text(`key${i}`),
+            title,
+            body: grader === 'topics' ? title : text(`body${i}`),
+          })
+        }
+      }
+      return clientApi.post(`${root}/${id}/cases`, {
+        priority: data.get('priority'),
+        required: data.has('required'),
+        candidates,
+        source:
+          source !== 'custom'
+            ? { kind: source, id: value }
+            : grader === 'story_post'
+              ? { kind: source, title: value, publishedAt: text('publishedAt') }
+              : { kind: source, title: '', body: value },
+        expectedLabels:
+          grader === 'story_post'
+            ? []
+            : grader === 'topics'
+              ? expected.split(/[\s,]+/).filter(Boolean)
+              : expected
+                ? [
+                    source === 'custom' || expected === 'none' || expected.includes(':')
+                      ? expected
+                      : `story:${expected}`,
+                  ]
+                : undefined,
+      })
+    }
     const firstKey = (getFormText(data, 'key0') ?? '').trim() || 'a'
     const first = (getFormText(data, 'rules') ?? '').trim()
     const second = (getFormText(data, 'second') ?? '').trim()

@@ -11,6 +11,25 @@ contracts. This page records only the decisions code cannot show.
 - Authorization runs before the limiter, so forbidden requests are not charged.
 - Request validation runs through the generated contract, so a malformed body is a 422 and never a 500.
 
+## Evaluation sets
+
+POST `/api/v1/evals` accepts `classifier` for a classifier set. Only this form accepts
+`communityId`, which selects the community moderation classifier. Administrators can instead
+send `graderKind` alone. The server binds each grader to its seeded prompt family.
+
+POST `/api/v1/evals/:setId/cases` takes `source`, `priority`, `required` and `candidates`.
+Send an empty candidate array for live capture. The authorized set determines what gets frozen.
+
+| Grader         | Live source              | Expected labels                                                                                                                               |
+| -------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `story_choice` | `rss` feed item          | One frozen key such as `story:<id>` or `none`. Omit to use current membership. A missing current story in the slate needs an explicit answer. |
+| `story_post`   | `story` or linked `post` | Empty array. The judge checks the generated post against frozen articles.                                                                     |
+| `topics`       | `post` or `rss`          | Array of topic IDs from the captured candidates.                                                                                              |
+
+Custom fixtures supply their own candidates and explicit labels. Story posts take a title and
+optional `publishedAt` instead of a body. Community cases retain the existing post and custom
+classifier workflow, including pilot admission.
+
 ## Response patterns
 
 Submitting an RSS feed returns a pending, user-owned import with a status URL. The URL is also the

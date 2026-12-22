@@ -12,14 +12,16 @@ import { TableCell, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { Archive } from './display'
 import { Button } from '@/components/ui/button'
-import type { Example } from '@/types/evals'
+import type { Example, Suite } from '@/types/evals'
 import { Priority } from './cases'
 export function CaseRow({
+  grader,
   example,
   edit,
   remove,
   pilot,
 }: {
+  grader: Suite['grader_kind']
   example: Example
   edit?: (data: FormData) => void
   remove?: () => void
@@ -43,7 +45,9 @@ export function CaseRow({
         </div>
       </TableCell>
       <TableCell className='whitespace-normal wrap-anywhere'>
-        {example.expected_labels.join(', ') || t('evals.noMatch')}
+        {grader === 'story_post'
+          ? t('evals.rubric')
+          : example.expected_labels.join(', ') || t('evals.noMatch')}
       </TableCell>
       {edit && (
         <TableCell>

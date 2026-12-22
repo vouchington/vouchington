@@ -26,7 +26,7 @@ export default async function AdminEvalsPage() {
         })}
       />
       <AdminPageHeader
-        title={t('evals.heading')}
+        title={t('evals.title')}
         description={t('evals.description')}
       />
       <EvalWorkspace initial={initial} />

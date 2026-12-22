@@ -51680,20 +51680,37 @@
     },
     "POST:/api/v1/evals": {
       "body": {
-        "additionalProperties": false,
-        "properties": {
-          "classifier": {
-            "maxLength": 10000,
-            "minLength": 1,
-            "type": "string"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "classifier": {
+                "maxLength": 10000,
+                "minLength": 1,
+                "type": "string"
+              },
+              "communityId": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "graderKind": {
+                "enum": ["classifier"]
+              }
+            },
+            "required": ["classifier"],
+            "type": "object"
           },
-          "communityId": {
-            "format": "uuid",
-            "type": "string"
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "graderKind": {
+                "enum": ["story_choice", "story_post", "topics"]
+              }
+            },
+            "required": ["graderKind"]
           }
-        },
-        "required": ["classifier"],
-        "type": "object"
+        ]
       }
     },
     "POST:/api/v1/evals/:setId/cases": {
@@ -51735,7 +51752,10 @@
             "maxItems": 100,
             "type": "array"
           },
-          "pilotPromptVersionId": { "format": "uuid", "type": "string" },
+          "pilotPromptVersionId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "priority": {
             "enum": ["critical", "high", "medium", "low"]
           },
@@ -51752,7 +51772,7 @@
                     "type": "string"
                   },
                   "kind": {
-                    "enum": ["post", "rss"]
+                    "enum": ["post", "rss", "story"]
                   }
                 },
                 "required": ["kind", "id"],
@@ -51776,11 +51796,30 @@
                 },
                 "required": ["kind", "title", "body"],
                 "type": "object"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "enum": ["custom"]
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "publishedAt": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "required": ["kind", "title"]
               }
             ]
           }
         },
-        "required": ["priority", "required", "source", "expectedLabels", "candidates"],
+        "required": ["priority", "required", "source", "candidates"],
         "type": "object"
       },
       "path": {

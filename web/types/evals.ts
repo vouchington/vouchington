@@ -5,7 +5,7 @@ export type Page<T> = {
 export type Suite = {
   id: string
   classifier: string
-  grader_kind: 'classifier' | 'topics'
+  grader_kind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
   created_at: string
   prompt_id: string | null
   versions_next_cursor: string | null
@@ -40,6 +40,7 @@ export type Example = {
 export type HistoryItem = {
   id: string
   created_at: string
+  judge_model?: string | null
   verdict: string
   attempts_per_arm: number
   status: string
@@ -68,6 +69,8 @@ export type Detail = {
     arms: {
       promptVersionId: string
       rates: { plain: Rate; weighted: Rate } | null
+      topics?: { topic: string; precision: number | null; recall: number | null }[]
+      rubric?: { rule: string; source: string; passed: number; total: number; critical: boolean }[]
       cases: CaseResult[]
     }[]
   }
@@ -84,6 +87,6 @@ export type Curve = {
   lower: Point[]
   upper: Point[]
   precisionFloor: number
-  suggestion: { lower: number; upper: number } | null
+  suggestion: { lower: number; upper: number | null } | null
   reason: string | null
 }

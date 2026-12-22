@@ -25,6 +25,46 @@ describe('Evaluation results', () => {
     )
     expect(screen.getByText('provider · HTTP 429 · rate_limit_exceeded')).toBeVisible()
   })
+  it('shows topic precision and recall, judge counts and automatic checks', () => {
+    render(
+      <Results
+        run={{
+          id: 'r',
+          created_at: '2026-01-01',
+          status: 'completed',
+          verdict: 'met',
+          attempts_per_arm: 3,
+          arms: [],
+        }}
+        detail={{
+          labels: {},
+          versions: { a: '2026-01-01' },
+          failures: [],
+          score: {
+            pilot: false,
+            verdict: 'met',
+            targets: [],
+            gap: null,
+            arms: [
+              {
+                promptVersionId: 'a',
+                rates: null,
+                cases: [],
+                topics: [{ topic: 'news', precision: 0.5, recall: null }],
+                rubric: [
+                  { source: 'judge', rule: 'accuracy', passed: 2, total: 3, critical: true },
+                  { source: 'deterministic', rule: 'length', passed: 3, total: 3, critical: false },
+                ],
+              },
+            ],
+          },
+        }}
+      />,
+    )
+    expect(screen.getByText(/news · Precision 50.0% · Recall —/)).toBeVisible()
+    expect(screen.getByText(/Judge · accuracy · 2\/3/)).toBeVisible()
+    expect(screen.getByText(/Automatic check · length · 3\/3/)).toBeVisible()
+  })
   it('explains why a partial sample cannot be applied', () => {
     render(
       <Calibration

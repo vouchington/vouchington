@@ -61,11 +61,12 @@ export function EvalWorkspace({ initial, communityId }: Props) {
             </TabsList>
             <TabsContent value='settings'>
               <Card className='space-y-4 p-4'>
-                {!write && (
-                  <p>
-                    {t('evals.minimumPrecision')} · {suite.precision_floor}
-                  </p>
-                )}
+                {!write &&
+                  (suite.grader_kind === 'classifier' || suite.grader_kind === 'story_choice') && (
+                    <p>
+                      {t('evals.minimumPrecision')} · {suite.precision_floor}
+                    </p>
+                  )}
                 {write && (
                   <form
                     className='flex flex-wrap items-end gap-2'
@@ -77,7 +78,8 @@ export function EvalWorkspace({ initial, communityId }: Props) {
                       )
                     }
                   >
-                    {suite.grader_kind === 'classifier' && (
+                    {(suite.grader_kind === 'classifier' ||
+                      suite.grader_kind === 'story_choice') && (
                       <>
                         <Label className='grid gap-1.5'>
                           {t('evals.minimumPrecision')}{' '}
