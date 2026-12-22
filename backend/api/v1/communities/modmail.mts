@@ -160,7 +160,7 @@ app.route('/api/v1/communities/:idOrSlug/modmail/:conversationId').patch(async (
   } else if (body.resolved === false) {
     const alreadyOpen = await hasOpenModmailThread(
       thread.community_id!,
-      thread.subject_user_id!,
+      thread.subject_user_id,
       conversationId,
     )
     ctx.assert(!alreadyOpen, 409, 'Another open thread already exists for this subject')

@@ -12561,7 +12561,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "subject_user_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "title": {
                           "anyOf": [
@@ -23419,7 +23419,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "subject_user_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "title": {
                           "$ref": "#/$defs/S3"

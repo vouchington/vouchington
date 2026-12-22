@@ -6,6 +6,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
   getTestConversationParticipants,
+  hardDeleteTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
@@ -131,6 +132,20 @@ describe('modmail API', () => {
         subject_user_id: subject.id,
         subject_username: null,
         subject_deleted: true,
+      })
+    })
+
+    it('keeps a purged subject thread with null user ids', async () => {
+      const subject = await createTestUser()
+      await insertTestCommunityMember({ communityId: community.id, userId: subject.id })
+      const { id } = await openModmailThread(subject.id, community.id, subject.id)
+      await hardDeleteTestUser(subject.id)
+      const response = await readModmail(community.slug, id, 'thread', mod)
+      expect(response.body.thread).toMatchObject({
+        subject_user_id: null,
+        subject_username: null,
+        subject_deleted: false,
+        created_by_id: null,
       })
     })
 

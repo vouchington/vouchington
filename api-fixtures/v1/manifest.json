@@ -13226,7 +13226,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/modmail": {
       "bodyKind": "content",
-      "hash": "f80cf424fc92efe663d5a54c9dff01af58aad659dd6d04c0dea650a26385a47b",
+      "hash": "5b92e843c3c9461a9e14bbfdc063c64bf8d3193cec0e9b66c7def48960d61333",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -13420,7 +13420,15 @@
                     "subject_user_id": {
                       "required": true,
                       "schema": {
-                        "type": "string"
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
                       }
                     },
                     "subject_username": {
@@ -13464,7 +13472,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/modmail/:threadId": {
       "bodyKind": "content",
-      "hash": "2fcd836515f053a7bc585d0389d95293dd9fb73b82791eada7dd30c449f78453",
+      "hash": "9963c05c2324f6b0cff74713bfcfa1d55f6fd162065314629cecae2c6cf71009",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -13609,7 +13617,15 @@
                   "subject_user_id": {
                     "required": true,
                     "schema": {
-                      "type": "string"
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
                     }
                   },
                   "subject_username": {
@@ -107361,7 +107377,7 @@
       "migratedFrom": ["backend/api/v1/communities/modmail.mts"],
       "path": "/api/v1/communities/test-community/modmail",
       "responseSchema": {
-        "hash": "dd7451adb237df530436c63ff43a30fb09a05e759e23f53367cdf72f1e2af32a",
+        "hash": "5ff856fec52327e626dc8aee5cc7719c92e06363be208e4b5a102a3da3b06dd6",
         "key": "web.communities.modmail.names"
       },
       "route": {

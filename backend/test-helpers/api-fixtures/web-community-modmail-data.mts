@@ -57,4 +57,12 @@ export const namedModmailThreads = [
     assigned_moderator_username: null,
     assigned_moderator_deleted: true,
   },
+  // The subject's account was purged: the foreign keys null both user ids.
+  {
+    ...modmailThread,
+    id: '00000000-0000-7000-8000-000000000507',
+    subject_user_id: null,
+    subject_username: null,
+    created_by_id: null,
+  },
 ]
