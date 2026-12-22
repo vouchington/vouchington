@@ -1,15 +1,22 @@
-import { write, type TransactionQuery } from '@data-stores/psql'
+import { registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { enqueueBulkDeliverNotificationPushIntents } from '@queues/notifications/enqueues'
 
 export async function createPostRemovedNotification(
   authorUserId: string,
   postId: string,
-  removal: { changeId: string; communityId?: string; query?: TransactionQuery },
+  removal: { query: TransactionQuery } & (
+    | { communityId: string; changeId: string }
+    | { communityId?: never }
+  ),
 ): Promise<void> {
-  const execute = removal.query ?? write
-  const eventKey = `post-removed:${removal.changeId}`
-  const { rows } = await execute(sql`/* createPostRemovedNotification */
+  // Consecutive site rejections confirm the same removal. Only a transition out of
+  // rejected state starts a new interval. The caller already holds the post write lock.
+  const communityKey = removal.communityId ? `post-removed:${removal.changeId}` : null
+  const { rows } = await removal.query<{
+    user_id: string
+    id: string
+  }>(sql`/* createPostRemovedNotification */
     INSERT INTO notifications (
       user_id,
       entity_type,
@@ -28,15 +35,23 @@ export async function createPostRemovedNotification(
       'post_removed',
       'subscription',
       '/my/removed-posts',
-      ${eventKey}
+      COALESCE(${communityKey}::text,
+        'post-removed:site:' || ${postId}::text || ':' || COALESCE((
+          SELECT id::text FROM post_clearance_changes
+          WHERE post_id = ${postId} AND change_type <> 'reject'
+          ORDER BY id DESC LIMIT 1
+        ), 'initial')
+      )
     )
     ON CONFLICT DO NOTHING
     RETURNING user_id, id
   `)
-  const row = rows[0] as { user_id: string; id: string } | undefined
-  if (row && !removal.query) {
-    await enqueueBulkDeliverNotificationPushIntents([
-      { userId: row.user_id, notificationId: row.id },
-    ])
+  const row = rows[0]
+  if (row) {
+    registerPostCommitAction(removal.query, async () => {
+      await enqueueBulkDeliverNotificationPushIntents([
+        { userId: row.user_id, notificationId: row.id },
+      ])
+    })
   }
 }

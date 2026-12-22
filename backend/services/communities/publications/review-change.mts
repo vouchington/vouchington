@@ -1,4 +1,4 @@
-import { registerPostCommitAction, write, type TransactionQuery } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export type PublicationReviewAction = 'approve' | 'reject' | 'unpublish' | 'restore'
@@ -29,13 +29,12 @@ export async function recordPublicationReviewChange(
   const change = rows[0]
   const authorId = change?.post_author_user_id
   if (input.action === 'unpublish' && !input.alreadyUnpublished && authorId) {
-    registerPostCommitAction(query, async () => {
-      const { createPostRemovedNotification } =
-        await import('@services/notifications/create-post-removed-notification')
-      await createPostRemovedNotification(authorId, input.postId, {
-        changeId: change.id,
-        communityId: input.communityId,
-      })
+    const { createPostRemovedNotification } =
+      await import('@services/notifications/create-post-removed-notification')
+    await createPostRemovedNotification(authorId, input.postId, {
+      query,
+      changeId: change.id,
+      communityId: input.communityId,
     })
   }
 }

@@ -1,7 +1,5 @@
-import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 import assert from 'http-assert'
-import { beginTransaction, read } from '@data-stores/psql'
-import onError from '@modules/on-error'
+import { beginTransaction } from '@data-stores/psql'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { invalidate } from '@services/entity-cache/invalidate'
 import {
@@ -30,14 +28,14 @@ export async function updateClearanceStatus(
 ): Promise<void> {
   await using transaction = await beginTransaction()
   const { rows: beforeRows } = await transaction<{
-    system_rejection: boolean
+    author_id: string | null
     rejected_at: Date | null
     in_review_at: Date | null
     automated_moderation_signal: boolean
   }>(
     `/* updateClearanceStatus:previousState */
       SELECT rejected_at, in_review_at,
-        EXISTS (SELECT 1 FROM users WHERE id = posts.clearance_changed_by_id AND username = $2) AS system_rejection,
+        CASE WHEN deleted_at IS NULL THEN created_by_id END AS author_id,
         EXISTS (
           SELECT 1
           FROM post_moderation_versions pmv
@@ -55,7 +53,7 @@ export async function updateClearanceStatus(
       FROM posts
       WHERE id = $1
       LIMIT 1`,
-    [postId, MODERATION_SYSTEM_USERNAME],
+    [postId],
   )
   const previousState = beforeRows[0]
   if (decision.reportId) {
@@ -91,35 +89,21 @@ export async function updateClearanceStatus(
       { query: transaction },
     )
   }
+  if (status === 'rejected' && updatedById && change && previousState?.author_id) {
+    const { createPostRemovedNotification } =
+      await import('@services/notifications/create-post-removed-notification')
+    await createPostRemovedNotification(previousState.author_id, postId, { query: transaction })
+  }
   await transaction.commit()
   if (change) void enqueueRefreshTopHashtags()
   await invalidate.posts(postId)
   const actionType = CLEARANCE_MODLOG_ACTIONS[status]
   if (actionType && updatedById) {
-    const { rows } = await read<{ community_id: string | null; created_by_id: string | null }>(
-      `/* updateClearanceStatus:postMeta */ SELECT community_id, created_by_id FROM posts WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
-      [postId],
-    )
-    const communityId = rows[0]?.community_id ?? null
-    const authorUserId = rows[0]?.created_by_id ?? null
     await recordModeratorAction(updatedById, {
       actionType,
       postId,
-      communityId,
+      communityId: change?.community_id ?? null,
       reportId: decision.reportId ?? null,
     })
-    // A system rejection can precede the first staff decision without notifying the author.
-    if (
-      status === 'rejected' &&
-      authorUserId &&
-      change &&
-      (!previousState?.rejected_at || previousState.system_rejection)
-    ) {
-      await import('@services/notifications/create-post-removed-notification')
-        .then(module =>
-          module.createPostRemovedNotification(authorUserId, postId, { changeId: change.id }),
-        )
-        .catch(onError)
-    }
   }
 }
