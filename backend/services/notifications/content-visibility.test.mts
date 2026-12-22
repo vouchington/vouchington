@@ -1,4 +1,3 @@
-import { beginTransaction } from '@data-stores/psql'
 import { renderListedNotification } from '../../test-helpers/services/notifications/render-listed-notification.mts'
 import { describe, expect, it } from 'vitest'
 import { bookmarkEntity } from '@services/bookmarks/upsert'
@@ -9,6 +8,7 @@ import { reconcileNotificationsForPost } from './reconcile-post.mts'
 import { reconcileNotificationsForRssFeedItem } from './reconcile-rss-feed-item.mts'
 import { cleanupRetainedIdentityRoots } from '../data-retention/cleanup-retained-identities.mts'
 import {
+  beginTransaction,
   createTestManualPostNotification,
   createTestManualRssFeedItemNotification,
   createTestPost,
