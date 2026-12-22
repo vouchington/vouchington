@@ -1,6 +1,7 @@
 'use client'
 
 import { formatUtcDate } from '@ts-shared/utils/format'
+import { UserLink } from '@/components/users/user-link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { CommunityInvite } from '@/types/api-responses/pagination-and-entities'
@@ -9,11 +10,12 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
   invite: CommunityInvite
+  recipient?: { id: string; username?: string | null }
   loading: boolean
   onRevoke: (inviteId: string) => void
 }
 
-export function InviteItem({ invite, loading, onRevoke }: Props) {
+export function InviteItem({ invite, recipient, loading, onRevoke }: Props) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const isPending = !invite.revoked_at && !invite.accepted_at && !invite.declined_at
@@ -38,7 +40,15 @@ export function InviteItem({ invite, loading, onRevoke }: Props) {
     <div className='flex items-center justify-between rounded-md border bg-card p-4'>
       <div>
         <p className='text-sm font-medium'>
-          {invite.invited_email ?? t('extracted.communities.inviteItem.unknownRecipient_5c401ba0')}
+          {invite.invited_email ??
+            (recipient?.username ? (
+              <UserLink
+                user={recipient}
+                className='hover:underline'
+              />
+            ) : (
+              t('shared.user.deletedUser')
+            ))}
         </p>
         <p className='text-xs text-muted-foreground'>
           {t('extracted.communities.inviteItem.sentDate', {
