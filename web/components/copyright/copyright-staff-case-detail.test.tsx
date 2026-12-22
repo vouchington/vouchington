@@ -60,7 +60,7 @@ describe('CopyrightStaffCorrespondence', () => {
 })
 
 describe('CopyrightStaffComplaint', () => {
-  it('wraps long URLs, contact text, and SHA-256 hashes on narrow viewports', () => {
+  it('shows the work, claimant, image URL and SHA-256 digest', () => {
     const notice = makeCopyrightStaffQueueItem({
       work_description: `Photograph at ${LONG_HOSTED_URL}`,
       targets: [
@@ -87,13 +87,9 @@ describe('CopyrightStaffComplaint', () => {
 
     render(<CopyrightStaffComplaint notice={notice} />)
 
-    expect(screen.getByText(`Photograph at ${LONG_HOSTED_URL}`)).toHaveClass(
-      '[overflow-wrap:anywhere]',
-    )
-    expect(screen.getByText(/claimant@example\.test/)).toHaveClass('[overflow-wrap:anywhere]')
-    expect(screen.getByText(new RegExp(`Post image · ${LONG_HOSTED_URL}`))).toHaveClass(
-      '[overflow-wrap:anywhere]',
-    )
-    expect(screen.getByText(new RegExp(SHA256_HEX))).toHaveClass('[overflow-wrap:anywhere]')
+    expect(screen.getByText(`Photograph at ${LONG_HOSTED_URL}`)).toBeVisible()
+    expect(screen.getByText(/claimant@example\.test/)).toBeVisible()
+    expect(screen.getByText(new RegExp(`Post image · ${LONG_HOSTED_URL}`))).toBeVisible()
+    expect(screen.getByText(new RegExp(SHA256_HEX))).toBeVisible()
   })
 })

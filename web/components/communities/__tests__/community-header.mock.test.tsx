@@ -61,10 +61,10 @@ describe('CommunityHeader', () => {
     mockJoinButton.mockReset()
   })
 
-  it('wraps an unbroken name at the length limit', () => {
+  it('shows the full heading for an unbroken name at the length limit', () => {
     const name = 'a'.repeat(100)
     render(<CommunityHeader community={{ ...community, name }} />)
-    expect(screen.getByRole('heading', { name, level: 1 })).toHaveClass('wrap-anywhere')
+    expect(screen.getByRole('heading', { name, level: 1 })).toBeVisible()
   })
 
   it('renders the canonical proxy bookmark control without viewer props', () => {

@@ -46,7 +46,7 @@ function makeCommentPost(overrides: Partial<Post> = {}): Post {
 }
 
 describe('CommentNodeContent', () => {
-  it('applies the shared Markdown table styles', () => {
+  it('renders a keyboard-focusable Markdown table', () => {
     const { getByRole } = render(
       <CommentNodeContent
         html='<table><tbody><tr><td>Wide</td></tr></tbody></table>'
@@ -54,7 +54,9 @@ describe('CommentNodeContent', () => {
         post={makeCommentPost()}
       />,
     )
-    expect(getByRole('table').parentElement).toHaveClass('markdown-content')
+    const table = getByRole('table')
+    expect(table).toHaveTextContent('Wide')
+    expect(table).toHaveAttribute('tabindex', '0')
   })
 
   it('sets content lang on plain-text comments using declared language before detected language', () => {

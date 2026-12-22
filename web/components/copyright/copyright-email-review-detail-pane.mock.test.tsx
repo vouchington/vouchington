@@ -49,7 +49,7 @@ vi.mock(import('./copyright-email-legal-process-action'), () => ({
 }))
 
 describe('CopyrightEmailReviewDetailPane', () => {
-  it('constrains the responsive grid and both columns with min-w-0 to prevent 390px overflow', () => {
+  it('shows the queue alongside the selected email detail', () => {
     render(
       <CopyrightEmailReviewDetailPane
         items={[makeCopyrightEmailQueueItem()]}
@@ -60,12 +60,7 @@ describe('CopyrightEmailReviewDetailPane', () => {
       </CopyrightEmailReviewDetailPane>,
     )
 
-    const queueCell = screen.getByTestId('queue-stub').parentElement
-    const detailCell = screen.getByTestId('detail-stub').parentElement
-    const grid = queueCell?.parentElement
-
-    expect(grid).toHaveClass('grid', 'grid-cols-1', 'md:grid-cols-2')
-    expect(queueCell).toHaveClass('min-w-0')
-    expect(detailCell).toHaveClass('min-w-0', 'space-y-4')
+    expect(screen.getByText('Queue list')).toBeVisible()
+    expect(screen.getByText('Detail content')).toBeVisible()
   })
 })

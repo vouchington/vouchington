@@ -57,18 +57,6 @@ describe('AsideColumn', () => {
     expect(container.querySelector('aside')).toBeNull()
   })
 
-  it('sticks at 4rem, where the aside starts below the navbar and main padding', () => {
-    const { container } = render(
-      <Wrapper>
-        <AsideColumn>
-          <div>Content</div>
-        </AsideColumn>
-      </Wrapper>,
-    )
-    const sticky = container.querySelector('aside > div')
-    expect(sticky).toHaveClass('lg:sticky', 'lg:top-16')
-  })
-
   it('renders aside when children are provided', () => {
     render(
       <Wrapper>

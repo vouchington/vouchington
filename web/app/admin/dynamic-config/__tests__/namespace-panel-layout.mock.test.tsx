@@ -16,8 +16,8 @@ const cookieMocks = vi.hoisted(() => ({
 
 vi.mock(import('@/lib/feature-flags/cookies'), () => cookieMocks)
 
-describe('DynamicConfigNamespacePanel mobile layout constraints', () => {
-  it('constrains namespace panel, field controls, and change history against mobile horizontal overflow', () => {
+describe('DynamicConfigNamespacePanel', () => {
+  it('shows current field values and the previous and next history values', () => {
     const { container } = render(
       <DynamicConfigNamespacePanel
         details={{
@@ -81,33 +81,14 @@ describe('DynamicConfigNamespacePanel mobile layout constraints', () => {
       />,
     )
 
-    const panelRoot = container.firstElementChild
-    expect(panelRoot).toHaveClass('min-w-0')
-
-    const panelCard = container.querySelector('[data-pw="dynamic-config-namespace-panel"]')
-    expect(panelCard).toHaveClass('min-w-0')
-
-    const longFieldLabel = screen.getByText('automaticProvisionalWithholdingSince', {
-      selector: 'label',
-    })
-    expect(longFieldLabel).toHaveClass('break-all')
-
     const stringInput = screen.getByRole('textbox', {
       name: 'automaticProvisionalWithholdingSince',
     })
-    expect(stringInput).toHaveClass('w-full', 'sm:w-48')
-    expect(stringInput.parentElement).toHaveClass('min-w-0', 'flex-wrap')
-
-    const numberInput = screen.getByRole('textbox', { name: 'rollout_percent' })
-    expect(numberInput).toHaveClass('w-full', 'sm:w-36')
-    expect(numberInput.parentElement).toHaveClass('min-w-0', 'flex-wrap')
-
-    const historyRow = container.querySelector('[data-pw="dynamic-config-history-entry"] dl > div')
-    expect(historyRow).toHaveClass('grid', 'grid-cols-1')
-    const historyTerms = historyRow?.querySelectorAll('dt, dd') ?? []
-    expect(historyTerms).toHaveLength(3)
-    for (const term of historyTerms) {
-      expect(term).toHaveClass('min-w-0', 'break-all')
-    }
+    expect(stringInput).toHaveValue('2026-10-23T08:30:00.000Z')
+    expect(screen.getByRole('textbox', { name: 'rollout_percent' })).toHaveValue('10')
+    const history = container.querySelector('[data-pw="dynamic-config-history-entry"]')
+    expect(history).toHaveTextContent('automaticProvisionalWithholdingSince')
+    expect(history).toHaveTextContent('2026-10-22T08:30:00.000Z')
+    expect(history).toHaveTextContent('2026-10-23T08:30:00.000Z')
   })
 })

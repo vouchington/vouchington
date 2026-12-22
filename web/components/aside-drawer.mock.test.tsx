@@ -163,23 +163,4 @@ describe('AsideDrawer', () => {
 
     expect(screen.getByTestId('page-aside-drawer')).toBeInTheDocument()
   })
-
-  it('floats the toggle without taking layout height', () => {
-    render(
-      <Wrapper>
-        <AsideDrawer showFooter>
-          <div>Infinite scroll content</div>
-        </AsideDrawer>
-      </Wrapper>,
-    )
-
-    const button = screen.getByRole('button', { name: 'Toggle page sidebar' })
-    const floatingSlot = button.parentElement
-    const outerWrapper = floatingSlot?.parentElement?.parentElement
-    expect(floatingSlot).toHaveClass('absolute', 'top-1', 'right-0', 'lg:right-[334px]')
-    // Sticky at every viewport (also lg+) so the aside can be collapsed after scrolling; `top`
-    // equals where the aside starts unstuck (3rem navbar + 0.5rem/1rem main padding).
-    expect(outerWrapper).toHaveClass('sticky', 'top-14', 'sm:top-16', 'h-0')
-    expect(outerWrapper).not.toHaveClass('lg:static')
-  })
 })

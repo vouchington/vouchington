@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, within } from 'storybook/test'
 import { ContentContainer } from '@/components/layout/content-container'
 import { HoverableCard } from '@/components/shared/hoverable-card'
 import { PageHeader } from '@/components/shared/page-header'
@@ -21,6 +22,50 @@ export const PageHeaderDefault: Story = {
       <PageHeader title='Discussions' />
     </Frame>
   ),
+}
+
+export const PageHeaderTitleSizes: Story = {
+  render: () => (
+    <Frame>
+      <PageHeader title='Default' />
+      <PageHeader
+        title='Explicit size'
+        titleClassName='text-2xl'
+      />
+      <PageHeader
+        title='Size with line height'
+        titleClassName='text-xl/7'
+      />
+      <PageHeader
+        title='Pixel size with line height'
+        titleClassName='text-[24px]/8'
+      />
+      <PageHeader
+        title='Tracking only'
+        titleClassName='tracking-tight'
+      />
+      <div className='bg-slate-50 p-2'>
+        <PageHeader
+          title='Color only'
+          titleClassName='text-[#123456]'
+        />
+      </div>
+    </Frame>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const fontSize = (name: string) =>
+      getComputedStyle(canvas.getByRole('heading', { level: 1, name })).fontSize
+    const defaultSize = fontSize('Default')
+    await expect(defaultSize).toBe(
+      window.matchMedia('(min-width: 40rem)').matches ? '30px' : '24px',
+    )
+    await expect(fontSize('Explicit size')).toBe('24px')
+    await expect(fontSize('Size with line height')).toBe('20px')
+    await expect(fontSize('Pixel size with line height')).toBe('24px')
+    await expect(fontSize('Tracking only')).toBe(defaultSize)
+    await expect(fontSize('Color only')).toBe(defaultSize)
+  },
 }
 
 export const PageHeaderWithDescription: Story = {

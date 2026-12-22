@@ -882,6 +882,7 @@
     "no-mistakes/no-import-only-test-files": "error",
     "no-mistakes/no-placeholder-never-type-exports": "error",
     "no-mistakes/test-no-async-to-throw": "error",
+    "no-mistakes/test-no-style-class-assertion": "error",
     "no-mistakes/test-no-wall-time-assertions": "error",
     "no-mistakes/test-no-nullish-tolerant-assertion": "error",
     "no-mistakes/test-no-delayed-rejects": "error",

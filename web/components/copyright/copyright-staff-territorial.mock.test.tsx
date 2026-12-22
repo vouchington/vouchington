@@ -203,7 +203,7 @@ describe('CopyrightStaffTerritorial', () => {
     },
   )
 
-  it('wraps long URLs, grounds, decision text, and details button for narrow viewports', () => {
+  it('shows the hosted use, grounds, decision text and details action', () => {
     const base = makeItem(openAcknowledgment, 'eu_dsa')
     const item = {
       ...base,
@@ -231,15 +231,12 @@ describe('CopyrightStaffTerritorial', () => {
     )
     expect(
       screen.getByRole('link', { name: 'https://voucha.ai/discussion/park-photo' }),
-    ).toHaveClass('break-all')
-    expect(screen.getByText('The post uses the photograph without permission.')).toHaveClass(
-      'whitespace-pre-wrap',
-      '[overflow-wrap:anywhere]',
-    )
-    expect(screen.getByText(/Internal rationale with/)).toHaveClass('[overflow-wrap:anywhere]')
-    expect(screen.getByText(/Public explanation with/)).toHaveClass('[overflow-wrap:anywhere]')
+    ).toBeVisible()
+    expect(screen.getByText('The post uses the photograph without permission.')).toBeVisible()
+    expect(screen.getByText(/Internal rationale with/)).toBeVisible()
+    expect(screen.getByText(/Public explanation with/)).toBeVisible()
     expect(
       screen.getByRole('button', { name: 'View deliveries, complaints and settlements' }),
-    ).toHaveClass('whitespace-normal')
+    ).toBeVisible()
   })
 })

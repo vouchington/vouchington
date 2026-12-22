@@ -62,63 +62,17 @@ describe('ThemeProvider', () => {
     expect(captured!.theme).toBe('dark')
   })
 
-  it('setTheme writes to localStorage', () => {
+  it.each(['light', 'dark', 'system'] as const)('publishes and stores a change to %s', theme => {
+    localStorage.setItem('theme', theme === 'dark' ? 'light' : 'dark')
     let captured: ReturnType<typeof useTheme> | null = null
     render(
       <ThemeProvider>
         <ThemeConsumer onRender={v => (captured = v)} />
       </ThemeProvider>,
     )
-    act(() => captured!.setTheme('dark'))
-    expect(localStorage.getItem('theme')).toBe('dark')
-  })
-
-  it('setTheme to dark adds .dark class to html', () => {
-    let captured: ReturnType<typeof useTheme> | null = null
-    render(
-      <ThemeProvider>
-        <ThemeConsumer onRender={v => (captured = v)} />
-      </ThemeProvider>,
-    )
-    act(() => captured!.setTheme('dark'))
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-  })
-
-  it('setTheme to light removes .dark class from html', () => {
-    document.documentElement.classList.add('dark')
-    let captured: ReturnType<typeof useTheme> | null = null
-    render(
-      <ThemeProvider>
-        <ThemeConsumer onRender={v => (captured = v)} />
-      </ThemeProvider>,
-    )
-    act(() => captured!.setTheme('light'))
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
-  })
-
-  it('setTheme to system applies dark when prefers-color-scheme is dark', () => {
-    setupMatchMedia(true)
-    let captured: ReturnType<typeof useTheme> | null = null
-    render(
-      <ThemeProvider>
-        <ThemeConsumer onRender={v => (captured = v)} />
-      </ThemeProvider>,
-    )
-    act(() => captured!.setTheme('system'))
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-  })
-
-  it('setTheme to system removes dark when prefers-color-scheme is light', () => {
-    document.documentElement.classList.add('dark')
-    setupMatchMedia(false)
-    let captured: ReturnType<typeof useTheme> | null = null
-    render(
-      <ThemeProvider>
-        <ThemeConsumer onRender={v => (captured = v)} />
-      </ThemeProvider>,
-    )
-    act(() => captured!.setTheme('system'))
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    act(() => captured!.setTheme(theme))
+    expect(captured!.theme).toBe(theme)
+    expect(localStorage.getItem('theme')).toBe(theme)
   })
 
   it('registers prefers-color-scheme listener when theme is system', () => {
@@ -142,36 +96,14 @@ describe('ThemeProvider', () => {
   })
 
   it('syncs state from localStorage on mount when value differs from default', () => {
-    localStorage.setItem('theme', 'dark')
+    localStorage.setItem('theme', 'light')
     let captured: ReturnType<typeof useTheme> | null = null
     render(
       <ThemeProvider>
         <ThemeConsumer onRender={v => (captured = v)} />
       </ThemeProvider>,
     )
-    expect(captured!.theme).toBe('dark')
-  })
-
-  it('applies dark class to html on mount when stored theme is dark', () => {
-    // Verify mount-time restoration: ThemeProvider re-applies the class after
-    // React hydration wipes the html element's class attribute.
-    localStorage.setItem('theme', 'dark')
-    render(
-      <ThemeProvider>
-        <ThemeConsumer onRender={() => {}} />
-      </ThemeProvider>,
-    )
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-  })
-
-  it('does not add dark class to html on mount when stored theme is light', () => {
-    localStorage.setItem('theme', 'light')
-    render(
-      <ThemeProvider>
-        <ThemeConsumer onRender={() => {}} />
-      </ThemeProvider>,
-    )
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expect(captured!.theme).toBe('light')
   })
 
   it('uses default when localStorage has invalid value', () => {

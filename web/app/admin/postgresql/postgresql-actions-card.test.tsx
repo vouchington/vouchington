@@ -186,9 +186,7 @@ describe('PartitionSummary', () => {
     )
     const items = screen.getAllByRole('listitem')
     expect(items[0]).toHaveTextContent('topic_classifier_results')
-    expect(screen.getByRole('button', { name: 'Create classifier range' })).toHaveClass(
-      'bg-destructive',
-    )
+    expect(screen.getByRole('button', { name: 'Create classifier range' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Create export request range' })).toBeDisabled()
     expect(items[2]).toHaveTextContent('user_data_requests is below its minimum row count of 10.')
     expect(items[1]?.querySelector('button')).toBeNull()

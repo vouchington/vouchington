@@ -215,7 +215,6 @@ describe('PostDetail byline and layout', () => {
     const link = screen.getByRole('link', { name: new RegExp(`Posted by ${username}`, 'i') })
     expect(link).toBeInTheDocument()
     expect(link).toHaveAttribute('href', `/user/${username}`)
-    expect(screen.getByText(`Posted by ${username}`)).toHaveClass('wrap-anywhere')
   })
 
   it('renders anonymous byline as plain text without a link', () => {
