@@ -28,11 +28,11 @@ interface PageProps {
 }
 
 export default async function WebSearchPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const query = typeof params.query === 'string' ? params.query.trim() : undefined
 
-  const [currentUser, searchResult] = await Promise.all([
+  const [t, currentUser, searchResult] = await Promise.all([
+    getTranslations(),
     getCurrentUser(),
     query && query.length >= 3
       ? getWebSearch({ searchParams: { query } }).catch((err: unknown) => {

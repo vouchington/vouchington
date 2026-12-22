@@ -109,7 +109,6 @@ describe('CommunityModerationPage rendering', () => {
     mockGetCommunityClassifierSlot.mockRejectedValueOnce(error)
     render(await CommunityModerationPage({ params: Promise.resolve({ slug: 'test-community' }) }))
     expect(screen.getByText(/Classifier slot/)).toBeVisible()
-    expect(screen.getByText('automod-action-form')).toBeVisible()
     expect(mockCaptureException).toHaveBeenCalledWith(error, { tags: { panel: 'classifierSlot' } })
   })
 
@@ -209,7 +208,6 @@ describe('CommunityModerationPage rendering', () => {
     render(jsx)
 
     expect(screen.getByText('mod-queue')).toBeInTheDocument()
-    expect(screen.getByText('automod-action-form')).toBeInTheDocument()
   })
 
   it('passes a valid report sort to the moderation queue fetch and component', async () => {

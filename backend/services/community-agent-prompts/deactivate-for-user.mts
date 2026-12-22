@@ -30,7 +30,7 @@ export async function deactivateCommunityPromptsForUser(
         cap.id,
         cap.community_id,
         cap.created_by_id,
-        cap.is_slot_allocated,
+        cap.automod_action, cap.is_slot_allocated,
         cap.activated_at,
         cap.deactivated_at,
         cap.deleted_at,

@@ -64,7 +64,7 @@ export async function requestClassifierRuns(
       .append(
         input.rearmOnSameContent === false
           ? ' DO UPDATE SET stale_at = NULL WHERE classifier_run_requests.stale_at IS NOT NULL'
-          : ' DO UPDATE SET run_identity_id = NULL, run_settled_at = NULL, no_work_at = NULL, stale_at = NULL, cursor_community_prompt_activated_at = NULL, cursor_community_prompt_id = NULL, sweep_upper_bound_community_prompt_activated_at = NULL, sweep_upper_bound_community_prompt_id = NULL, has_flagged_community_prompt = false, has_new_community_prompt_decision = false, community_prompt_completed_at = NULL',
+          : ' DO UPDATE SET run_identity_id = NULL, run_settled_at = NULL, no_work_at = NULL, stale_at = NULL, cursor_community_prompt_activated_at = NULL, cursor_community_prompt_id = NULL, sweep_upper_bound_community_prompt_activated_at = NULL, sweep_upper_bound_community_prompt_id = NULL, community_prompt_traversal = classifier_run_requests.community_prompt_traversal + 1, has_new_community_prompt_decision = false, community_prompt_completed_at = NULL',
       ),
   )
 }

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CommunityMembersPage, { generateMetadata } from './page'
 
@@ -92,5 +93,16 @@ describe('CommunityMembersPage', () => {
       CommunityMembersPage({ params: Promise.resolve({ slug: 'rewards' }) }),
     ).rejects.toThrow('notFound')
     expect(mockGetCommunityMembers).not.toHaveBeenCalled()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the community read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    await renderWhileTranslationsPend(mockGetCommunity, () =>
+      CommunityMembersPage({ params: Promise.resolve({ slug: 'rewards' }) }),
+    )
+
+    expect(mockGetCommunity).toHaveBeenCalled()
   })
 })

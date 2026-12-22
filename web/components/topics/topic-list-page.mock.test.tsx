@@ -2,6 +2,8 @@ import { renderToString } from 'react-dom/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { makeAsideUser } from '@/test-helpers/aside-user'
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
+import type { TopicRouteConfig } from '@/lib/route-configs'
 import type { ComponentType, ReactNode } from 'react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render } from '@testing-library/react'
@@ -280,5 +282,18 @@ describe('TopicListPage', () => {
       nextPageParams: { q: 'social', sort: 'new', topic_types: 'fediverse_instance' },
       normalizeFediversePages: true,
     })
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the topic list read before translations resolve', async () => {
+    await renderWhileTranslationsPend(vi.mocked(getTopics), () =>
+      TopicListPage({
+        config: { pluralPath: 'cards' } as TopicRouteConfig,
+        searchParams: Promise.resolve({}),
+      }),
+    )
+
+    expect(vi.mocked(getTopics)).toHaveBeenCalled()
   })
 })

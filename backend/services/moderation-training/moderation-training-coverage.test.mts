@@ -38,6 +38,7 @@ describe('moderation-training feedback coverage', () => {
       is_flagged: true,
       categories: ['spam', 123, 'abuse'],
       model_output: null,
+      automod_action: null,
       current_state: 'rejected',
       feedback_label: null,
     } satisfies RawRecentAutomodAction

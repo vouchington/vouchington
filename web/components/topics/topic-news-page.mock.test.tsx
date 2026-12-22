@@ -2,6 +2,7 @@ import { captureException } from '@sentry/nextjs'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { makeAsideUser } from '@/test-helpers/aside-user'
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { renderTopicNewsPage } from './topic-news-page'
@@ -160,5 +161,15 @@ describe('renderTopicNewsPage', () => {
     expect(
       screen.getByText('modal:/topic/topic-1/news:{"q":"#missing","rss_item":"article"}'),
     ).toBeInTheDocument()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the signed-out news read before translations resolve', async () => {
+    await renderWhileTranslationsPend(mockGetRssFeedItems, () =>
+      renderTopicNewsPage({ id: 'topic-1', pathname: '/topic/a/news', searchParams: {} }),
+    )
+
+    expect(mockGetRssFeedItems).toHaveBeenCalled()
   })
 })

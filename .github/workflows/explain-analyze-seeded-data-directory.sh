@@ -92,10 +92,17 @@ case "${1:-}" in
     ls -l "$archive"
     ;;
   start)
+    started=$SECONDS
+    stage() {
+      echo "PostgreSQL +$((SECONDS - started))s: $1" >&2
+    }
+    stage "Pulling image"
     pull_postgres
+    stage "Unpacking data directory"
     docker volume create explain-pgdata >/dev/null
     zstd -dc "$archive" | docker run --rm -i -v "explain-pgdata:$data_root" "$PG_IMAGE" \
       tar -C "$data_root" -xpf -
+    stage "Checking for clean shutdown"
     require_clean_shutdown -v "explain-pgdata:$data_root:ro"
     rm -f "$archive"
     # The data directory exists, so the entrypoint skips initdb and starts the server.
@@ -105,8 +112,10 @@ case "${1:-}" in
     # The server is discarded with the job, so it skips fsync. CREATE DATABASE ... STRATEGY
     # FILE_COPY otherwise syncs each of the seed's ~5,000 files, and a slow runner disk pushed
     # that copy past its 90s statement timeout (run 50937197641).
+    stage "Starting server"
     docker run -d --name explain-postgres -p 127.0.0.1::5432 -v "explain-pgdata:$data_root" \
       "$PG_IMAGE" postgres -c fsync=off >/dev/null
+    stage "Waiting for server readiness"
     # $0 expands inside the bounded readiness command.
     # shellcheck disable=SC2016
     readiness_command='until docker exec "$0" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 0.5; done'
@@ -115,6 +124,7 @@ case "${1:-}" in
       docker logs explain-postgres 2>&1 | tail -n 50
       exit 1
     fi
+    stage "Server ready"
     port="$(docker port explain-postgres 5432/tcp | head -n 1 | sed 's/.*://')"
     if ! [[ "$port" =~ ^[0-9]+$ ]]; then
       echo "::error::Could not resolve the published PostgreSQL host port"

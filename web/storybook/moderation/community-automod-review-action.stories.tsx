@@ -30,6 +30,7 @@ const sampleAction: CommunityAutomodAction = {
   is_flagged: true,
   categories: ['spam', 'promotional'],
   model_output: null,
+  automod_action: null,
   current_state: 'rejected',
   feedback_label: null,
 }

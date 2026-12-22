@@ -8,18 +8,19 @@ import {
   recordCommunityAgentPromptChange,
   snapshotCommunityAgentPrompt,
 } from '@services/community-agent-prompt-audit'
-import { getLockedActiveCommunityMember } from './get-locked-community-member.mts'
+import { getCommunityAgentPrompt } from './get.mts'
+import type { CommunityMemberRole } from '@services/communities/types'
 
-/** `existing` is the row the caller already loaded and matched to the community. */
 export async function updateCommunityAgentPrompt(
   currentUser: PrivateUser,
-  existing: CommunityAgentPrompt,
+  target: Pick<CommunityAgentPrompt, 'id' | 'community_id'>,
   updates: {
     prompt?: string
+    automod_action?: CommunityAgentPrompt['automod_action']
   },
 ): Promise<CommunityAgentPrompt> {
-  const promptId = existing.id
-  const community = await getCommunity(existing.community_id)
+  const { id: promptId, community_id: communityId } = target
+  const community = await getCommunity(communityId)
   assert(community, 404, 'Community not found')
   assert(!community.archived_at, 403, 'Community is archived')
   const trimmedPrompt = updates.prompt?.trim()
@@ -34,67 +35,77 @@ export async function updateCommunityAgentPrompt(
   await using query = await beginTransaction()
 
   const options = { query }
-  const membership = await getLockedActiveCommunityMember(
-    existing.community_id,
-    currentUser.id,
-    options,
-  )
-  const canUpdate =
-    existing.created_by_id === currentUser.id &&
-    (currentUser.roles.includes('administrator') || membership !== null)
-  assert(canUpdate, 403, 'Forbidden')
-
-  const updateResult = await write(
-    sql`/* updateCommunityAgentPrompt */
-    WITH updated_prompt AS (
-      UPDATE agent_prompts
-      SET prompt = COALESCE(${trimmedPrompt ?? null}, prompt),
-          updated_by_id = ${currentUser.id}
-      WHERE id = ${promptId}
-        AND deleted_at IS NULL
-      RETURNING id, agent_id, prompt, model_name, model_provider, created_at, updated_at
-    )
-    SELECT
-      cap.id,
-      cap.community_id,
-      cap.created_by_id,
-      cap.is_slot_allocated,
-      cap.activated_at,
-      cap.deactivated_at,
-      cap.deleted_at,
-      cap.deleted_by_id,
-      up.agent_id,
-      up.prompt,
-      up.model_name,
-      up.model_provider,
-      up.created_at,
-      up.updated_at
-    FROM community_agent_prompts cap
-    JOIN updated_prompt up ON up.id = cap.id
-    WHERE cap.created_by_id = ${currentUser.id}
-      AND cap.deleted_at IS NULL
+  const { rows } = await write<{ created_by_id: string | null; role: CommunityMemberRole | null }>(
+    sql`/* getCommunityAgentPromptEditAccess */
+      SELECT cap.created_by_id, member.role
+      FROM community_agent_prompts cap
+      JOIN agent_prompts ap ON ap.id = cap.id AND ap.deleted_at IS NULL
+      LEFT JOIN community_members member ON member.community_id = cap.community_id
+        AND member.user_id = ${currentUser.id} AND member.removed_at IS NULL
+      WHERE cap.id = ${promptId} AND cap.community_id = ${communityId}
+        AND cap.deleted_at IS NULL
     `,
     options,
   )
+  const access = rows[0]
+  assert(access, 404, 'Prompt not found')
+  const previous: Partial<CommunityAgentPrompt> = {}
+  const admin = currentUser.roles.includes('administrator')
+  if (trimmedPrompt !== undefined || updates.automod_action === undefined) {
+    assert(
+      access.created_by_id === currentUser.id && (admin || access.role !== null),
+      403,
+      'Forbidden',
+    )
+  }
+  if (updates.automod_action !== undefined) {
+    assert(admin || access.role === 'owner' || access.role === 'moderator', 403, 'Forbidden')
+    const result = await write<{ previous_action: CommunityAgentPrompt['automod_action'] }>(
+      sql`/* updateCommunityAgentPromptAction */
+      UPDATE community_agent_prompts cap
+      SET automod_action = ${updates.automod_action}
+      WHERE cap.id = ${promptId} AND cap.community_id = ${communityId}
+        AND cap.deleted_at IS NULL
+        AND EXISTS (SELECT 1 FROM communities c WHERE c.id = cap.community_id
+          AND c.archived_at IS NULL AND c.deleted_at IS NULL)
+      RETURNING OLD.automod_action AS previous_action
+    `,
+      options,
+    )
+    assert(result.rows[0], 404, 'Prompt not found')
+    previous.automod_action = result.rows[0].previous_action
+  }
+  if (trimmedPrompt !== undefined) {
+    const result = await write<{ previous_prompt: string }>(
+      sql`/* updateCommunityAgentPrompt */
+      UPDATE agent_prompts ap SET prompt = ${trimmedPrompt}, updated_by_id = ${currentUser.id}
+      FROM community_agent_prompts cap
+      WHERE ap.id = ${promptId} AND ap.deleted_at IS NULL AND cap.id = ap.id
+        AND cap.created_by_id = ${currentUser.id} AND cap.deleted_at IS NULL
+      RETURNING OLD.prompt AS previous_prompt
+    `,
+      options,
+    )
+    assert(result.rows[0], 404, 'Prompt not found')
+    previous.prompt = result.rows[0].previous_prompt
+  }
 
-  await query.commit()
-  const { rows } = updateResult
-
-  assert(rows[0], 404, 'Prompt not found')
-  const updated = rows[0] as CommunityAgentPrompt
-
-  const prev = snapshotCommunityAgentPrompt(existing)
+  const updated = await getCommunityAgentPrompt(promptId, options)
+  assert(updated, 404, 'Prompt not found')
+  const prev = snapshotCommunityAgentPrompt({ ...updated, ...previous })
   const next = snapshotCommunityAgentPrompt(updated)
   if (JSON.stringify(prev) !== JSON.stringify(next)) {
     await recordCommunityAgentPromptChange(
       currentUser.id,
-      existing.community_id,
+      communityId,
       promptId,
       'updated',
       prev,
       next,
+      options,
     )
   }
 
+  await query.commit()
   return updated
 }

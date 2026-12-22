@@ -29,7 +29,6 @@ export type Community = {
   post_approval_required_at: Date | null
   should_allow_review_posts: boolean
   should_allow_experience_posts: boolean
-  automod_action: CommunityAutomodAction
   trusted_at: Date | null
   profile_image_id: string | null
   banner_image_id: string | null

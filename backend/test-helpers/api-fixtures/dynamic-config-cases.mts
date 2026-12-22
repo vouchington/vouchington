@@ -1,3 +1,4 @@
+import { voteWeightConflictCurrent } from './dynamic-config-data.mts'
 import { responseBody } from './static-response-bodies.mts'
 import type { ApiFixtureAuthMode, ApiFixtureCase } from './types.mts'
 
@@ -137,6 +138,30 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
       current: { fediverse: false },
     },
     migratedFrom: ['backend/api/v1/dynamic-config/dynamic-config.test.mts'],
+  },
+  {
+    id: 'native.dynamic-config.update.conflict-related-settings',
+    auth: 'fixture-developer',
+    consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
+    pending: true,
+    method: 'PATCH',
+    path: '/api/v1/dynamic-config/namespaces/vote-weight-config',
+    route: {
+      routeTemplate: '/api/v1/dynamic-config/namespaces/:namespace',
+      pathParams: { namespace: 'vote-weight-config' },
+    },
+    requestBody: {
+      config: { threshold_30_days_ms: 1_296_000_000 },
+      expected: { threshold_30_days_ms: 2_592_000_000 },
+    },
+    status: 409,
+    backendResponseContractKey: 'PATCH:/api/v1/dynamic-config/namespaces/:namespace#conflict',
+    body: {
+      code: 'DYNAMIC_CONFIG_CONFLICT',
+      message: 'Dynamic config changed during editing',
+      current: voteWeightConflictCurrent,
+    },
+    migratedFrom: ['backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts'],
   },
   {
     id: 'native.dynamic-config.update.saved-without-history',

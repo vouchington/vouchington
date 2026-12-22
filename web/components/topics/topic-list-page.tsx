@@ -57,7 +57,6 @@ export async function TopicListPage({
   includeTopicTypeFilter = true,
   normalizeFediversePages = false,
 }: TopicListPageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const resolvedIntentId = getActiveIntent(`/${config.pluralPath}`)
   const showRecommendedTopics = resolvedIntentId === 'topics'
@@ -77,10 +76,11 @@ export async function TopicListPage({
   }
 
   // Fetch page 1 server-side; subsequent pages are fetched client-side by TopicList
+  const translations = getTranslations()
   const request = loadPage({ searchParams: queryParams })
   const viewer = getCurrentUser()
   observeSectionRequest(request, 'topics/topic-list', viewer)
-  const currentUser = await viewer
+  const [t, currentUser] = await Promise.all([translations, viewer])
   const breadcrumbItems = buildBreadcrumbsForPath(`/${config.pluralPath}`, {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],

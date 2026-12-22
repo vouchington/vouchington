@@ -119,17 +119,8 @@ export async function hasOtherActiveAutomodSignals({
         AND cpr.automod_action = 'unpublish'
         AND cpr.automod_flagged_content_sha256 = p.llm_moderation_content_sha256
         AND cpr.unpublished_at = cpr.automod_flagged_at
-        AND NOT EXISTS (
-          SELECT 1
-          FROM agent_moderations newer_am
-          JOIN community_agent_prompts newer_cap ON newer_cap.id = newer_am.prompt_id
-          WHERE newer_am.post_id = am.post_id
-            AND newer_cap.community_id = cap.community_id
-            AND newer_am.is_flagged IS TRUE
-            AND newer_am.deleted_at IS NULL
-            AND newer_am.input_sha256 IS NOT DISTINCT FROM p.llm_moderation_content_sha256
-            AND (newer_am.created_at, newer_am.id) > (am.created_at, am.id)
-        )
+        AND am.prompt_id = cpr.automod_community_agent_prompt_id
+        AND am.input_sha256 = cpr.automod_flagged_content_sha256
         AND NOT EXISTS (
           SELECT 1
           FROM moderation_training_feedbacks mtf

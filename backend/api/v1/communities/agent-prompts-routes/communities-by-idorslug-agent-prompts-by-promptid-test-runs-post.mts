@@ -85,5 +85,5 @@ app
     }
 
     // The classifier answers with a probability, not a reason, so the response is the verdict alone.
-    ctx.json({ flagged: verdict.flagged })
+    ctx.json({ flagged: verdict.flagged, automod_action: prompt.automod_action })
   })

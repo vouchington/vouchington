@@ -41,7 +41,9 @@ app
     ctx.assert(prompt, 404, 'Prompt not found')
     ctx.assert(prompt.community_id === community.id, 404, 'Prompt not found')
 
-    ctx.json({ community_agent_prompt: prompt })
+    ctx.json({
+      community_agent_prompt: { ...prompt, can_edit_text: prompt.created_by_id === currentUser.id },
+    })
   })
   .patch(async (ctx: Context) => {
     const currentUser = await requireAuth(
@@ -53,21 +55,30 @@ app
     const community = await getCommunityOrThrow(ctx, idOrSlug)
     validateUUIDParam(ctx, 'promptId')
 
-    const prompt = await getCommunityAgentPrompt(promptId)
-    ctx.assert(prompt, 404, 'Prompt not found')
-    ctx.assert(prompt.community_id === community.id, 404, 'Prompt not found')
-
-    const body = (await parseJsonBody(ctx, '1mb')) as { prompt?: string }
+    const body = (await parseJsonBody(ctx, '1mb')) as {
+      automod_action?: import('@voucha/types').CommunityAutomodAction
+      prompt?: string
+    }
     validateRequestContract(ctx, 'PATCH:/api/v1/communities/:idOrSlug/agent-prompts/:promptId', {
       path: ctx.params,
       body,
     })
 
-    const updated = await updateCommunityAgentPrompt(currentUser, prompt, {
-      prompt: body.prompt,
-    })
+    const updated = await updateCommunityAgentPrompt(
+      currentUser,
+      { id: promptId, community_id: community.id },
+      {
+        automod_action: body.automod_action,
+        prompt: body.prompt,
+      },
+    )
 
-    ctx.json({ community_agent_prompt: updated })
+    ctx.json({
+      community_agent_prompt: {
+        ...updated,
+        can_edit_text: updated.created_by_id === currentUser.id,
+      },
+    })
   })
   .delete(async (ctx: Context) => {
     const currentUser = await requireAuth(

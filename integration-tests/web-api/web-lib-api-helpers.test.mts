@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
 import serverApp from '../../backend/entrypoints/api/index.mts'
@@ -6,7 +6,9 @@ import { createWebApiTestServer, buildWebApiTestProxyHeaders } from './routes.mt
 import { createLoopbackClientFetch } from 'vouchington-tooling/integration-test-helpers'
 import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 import { ApiError } from '@vouchington/api-client'
-import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
+import { enMessages } from '../../ts-shared/test-helpers/locale-catalogs.mts'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { getRateLimitMessage, setRateLimitTranslator } from '@/lib/api/rate-limit-error'
 import { buildWorkerSecretHeader } from '@/lib/api/worker-secret'
 import { clientFetch } from '@/test-helpers/api-fixture-fetch'
 import { recordCommunityAutomodFeedback } from '@/lib/api/client/community-automod'
@@ -103,6 +105,13 @@ describe('web/lib/api utility helpers — integration', () => {
   // ─── rate-limit-error.ts ─────────────────────────────────────────────────
 
   describe('getRateLimitMessage', () => {
+    beforeEach(() => {
+      setRateLimitTranslator(createTranslator('en', enMessages))
+    })
+    afterEach(() => {
+      setRateLimitTranslator(null)
+    })
+
     it('returns plural "seconds" when retry_after is greater than 1', () => {
       const error = new ApiError('Too many requests', 429, { retry_after: 5 })
       expect(getRateLimitMessage(error)).toBe(

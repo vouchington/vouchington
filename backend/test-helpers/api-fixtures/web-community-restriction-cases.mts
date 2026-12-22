@@ -61,7 +61,6 @@ const pastCommunityRestrictions = [
 export const webCommunityRestrictionApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'web.communities.restrictions.active',
-    pending: true,
     method: 'GET',
     path: `/api/v1/communities/${community.slug}/restrictions`,
     query: { status: 'active' },
@@ -90,7 +89,6 @@ export const webCommunityRestrictionApiFixtureCases: ApiFixtureCase[] = [
   },
   {
     id: 'web.communities.restrictions.past',
-    pending: true,
     method: 'GET',
     path: `/api/v1/communities/${community.slug}/restrictions`,
     query: { status: 'past' },

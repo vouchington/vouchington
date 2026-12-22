@@ -25,7 +25,6 @@ const MEMBER_REPORT_STATUS_FILTERS = new Set([
 
 /** The reports this member submitted, for every role: staff use `/reports` for the queue. */
 export default async function MyReportsPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const after = typeof params.after === 'string' ? params.after : undefined
   const before = typeof params.before === 'string' ? params.before : undefined
@@ -33,7 +32,8 @@ export default async function MyReportsPage({ searchParams }: PageProps) {
   const statusFilter = rawStatus && MEMBER_REPORT_STATUS_FILTERS.has(rawStatus) ? rawStatus : 'all'
   const sort = params.sort === 'created_at_asc' ? 'created_at_asc' : 'created_at_desc'
 
-  const [data, currentUser] = await Promise.all([
+  const [t, data, currentUser] = await Promise.all([
+    getTranslations(),
     getMemberPendingModerationReports({
       searchParams: {
         limit: 50,

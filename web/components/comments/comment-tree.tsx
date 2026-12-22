@@ -11,6 +11,7 @@ import { CommentNode } from './comment-node'
 import { CommentReplyForm } from './comment-reply-form'
 import { buildQuoteMarkdown } from './comment-tree-utils'
 import { useCommentTreeState } from './use-comment-tree-state'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useAuth } from '@/lib/auth/context'
 import type { CommentTreeViewModel } from './comment-tree-view-model'
 import type { Post } from '@/types/posts'
@@ -40,6 +41,7 @@ export function CommentTree({
   const currentUserId = currentUser?.id ?? null
   const comments = useCommentTreeState({ currentUserId, data, isAdmin, rootPostId })
   const isThreadLocked = rootLockedAt != null
+  const hydrated = useDidHydrate()
 
   function handleQuote(comment: Post) {
     if (isThreadLocked || comment.locked_at != null) return
@@ -48,7 +50,11 @@ export function CommentTree({
   }
 
   return (
-    <div className='space-y-4'>
+    <div
+      data-pw='comment-tree'
+      data-hydrated={hydrated ? 'true' : 'false'}
+      className='space-y-4'
+    >
       <div className='flex items-center justify-between'>
         <h2
           className='text-lg font-semibold'

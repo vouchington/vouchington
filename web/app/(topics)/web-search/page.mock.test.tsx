@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -112,5 +113,15 @@ describe('WebSearchPage', () => {
     const ui = await WebSearchPage({ searchParams: Promise.resolve({ query: 'example' }) })
     render(ui)
     expect(screen.getByText('Search is temporarily unavailable')).toBeInTheDocument()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the search before translations resolve', async () => {
+    await renderWhileTranslationsPend(mockGetWebSearch, () =>
+      WebSearchPage({ searchParams: Promise.resolve({ query: 'cards' }) }),
+    )
+
+    expect(mockGetWebSearch).toHaveBeenCalled()
   })
 })

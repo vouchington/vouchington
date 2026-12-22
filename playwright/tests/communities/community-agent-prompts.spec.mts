@@ -169,7 +169,7 @@ function makeSimulationResponse({ matched }: { matched: boolean }) {
       time_window_hours: 168,
       sample_count: matched ? 1 : 0,
       would_flag_count: matched ? 1 : 0,
-      community_automod_action: 'record_only',
+      automod_action: 'record_only',
       false_positive_estimate: {
         sampled_flagged_count: 0,
         sampled_approved_count: 0,

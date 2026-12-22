@@ -28,6 +28,8 @@ describe('community agent prompt dates', () => {
         <CommunityAgentPromptStatus
           prompt={
             {
+              automod_action: 'record_only',
+              can_edit_text: true,
               is_slot_allocated: true,
               activated_at: timestamp,
               deactivated_at: timestamp,

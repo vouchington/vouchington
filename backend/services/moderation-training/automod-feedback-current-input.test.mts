@@ -115,7 +115,6 @@ describe('automod feedback current input matching', () => {
       postId,
       unpublishedAt: flaggedAt,
     })
-    await setTestCommunityPostReviewAutomodFlag({ postId, action: 'unpublish', flaggedAt })
     const olderModerationId = await insertTestAgentModeration({
       postId,
       agentId: olderPrompt.agent_id,
@@ -129,6 +128,12 @@ describe('automod feedback current input matching', () => {
       promptId: currentPrompt.id,
       flagged: true,
       results: { flagged: true, confidence_score: 0.4 },
+    })
+    await setTestCommunityPostReviewAutomodFlag({
+      postId,
+      action: 'unpublish',
+      flaggedAt,
+      ruleId: currentPrompt.id,
     })
 
     const actions = await searchRecentAutomodActions(community.id, {

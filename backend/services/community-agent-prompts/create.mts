@@ -19,6 +19,7 @@ export async function createCommunityAgentPrompt(
   currentUserId: string,
   communityId: string,
   options: {
+    automod_action?: CommunityAgentPrompt['automod_action']
     prompt: string
     modelName?: string
     modelProvider?: string
@@ -60,13 +61,13 @@ export async function createCommunityAgentPrompt(
       )
       RETURNING id, agent_id, prompt, model_name, model_provider, created_at, updated_at
     ), inserted_community_agent_prompt AS (
-      INSERT INTO community_agent_prompts (id, community_id, created_by_id)
-      SELECT id, ${communityId}, ${currentUserId}
+      INSERT INTO community_agent_prompts (id, community_id, created_by_id, automod_action)
+      SELECT id, ${communityId}, ${currentUserId}, ${options.automod_action ?? 'record_only'}::community_automod_actions
       FROM inserted_agent_prompt
-      RETURNING id, community_id, created_by_id, is_slot_allocated, activated_at, deactivated_at,
+      RETURNING id, automod_action, community_id, created_by_id, is_slot_allocated, activated_at, deactivated_at,
         deleted_at, deleted_by_id
     )
-    SELECT cap.id, cap.community_id, cap.created_by_id, cap.is_slot_allocated, cap.activated_at,
+    SELECT cap.id, cap.automod_action, cap.community_id, cap.created_by_id, cap.is_slot_allocated, cap.activated_at,
       cap.deactivated_at, cap.deleted_at, cap.deleted_by_id, ap.agent_id, ap.prompt,
       ap.model_name, ap.model_provider, ap.created_at, ap.updated_at
     FROM inserted_community_agent_prompt cap
@@ -76,8 +77,6 @@ export async function createCommunityAgentPrompt(
   const result = rows[0]
   assert(result, 500, 'Failed to create agent prompt')
 
-  await query.commit()
-
   // Use the transaction result directly — avoids a read-replica read that could race with the write.
   await recordCommunityAgentPromptChange(
     currentUserId,
@@ -86,7 +85,9 @@ export async function createCommunityAgentPrompt(
     'created',
     {},
     snapshotCommunityAgentPrompt(result),
+    { query },
   )
+  await query.commit()
 
   return result
 }

@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 const exec = promisify(execFile)
 
 describe('static workflow safety scan', () => {
-  it('passes an owned workflow tree and rejects a broken shell policy through the CLI', async () => {
+  it('passes an owned workflow tree and rejects broken runner policies through the CLI', async () => {
     const root = await mkdtemp(join(tmpdir(), 'workflow-safety-fixture-'))
     onTestFinished(() => rm(root, { recursive: true, force: true }))
     await exec('git', ['init', '--quiet', root])
@@ -40,15 +40,6 @@ describe('static workflow safety scan', () => {
       stderr: expect.stringMatching(
         /computed: runs-on must be a literal label.*delegate cannot set runs-on.*setup-backend.*org\/docker\/build/s,
       ),
-    })
-    await writeFile(
-      dequeued,
-      'on: pull_request\njobs:\n  update:\n    runs-on: ubuntu-latest\n    steps:\n      - run: git push origin update\n',
-    )
-    await expect(exec(process.execPath, [command, root])).rejects.toMatchObject({
-      code: 1,
-      stderr:
-        'cancel-dequeued-merge-group-runs#update step 0: branch update must use -c core.hooksPath=/dev/null\n',
     })
   })
 

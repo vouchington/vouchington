@@ -47,7 +47,7 @@ export async function readPartitionSizes(query: QueryExecutor, operator?: Operat
     const thresholds = PARTITION_POLICIES.splitThresholds.get(name)
     if (!thresholds) throw new Error(`Missing partition thresholds for ${name}`)
     const row = byName.get(name)
-    const splitOperator: Operator | null = families.classifier.includes(name)
+    const splitOperator: Operator | null = families.classifier.some(table => table === name)
       ? 'classifier'
       : families['user-data-request'].some(table => table === name)
         ? 'user-data-request'

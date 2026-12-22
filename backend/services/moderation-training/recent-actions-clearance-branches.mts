@@ -72,6 +72,7 @@ function clearanceRejectionSelect(mode: ClearanceFeedbackMode) {
         TRUE AS is_flagged,
         '[]'::jsonb AS categories,
         disposition.evidence AS model_output,
+        NULL::community_automod_actions AS automod_action,
         'rejected'::text AS current_state,
         `
     .append(clearanceFeedbackLabel(mode))
@@ -140,6 +141,7 @@ function spamDetectionSelect(mode: ClearanceFeedbackMode) {
         TRUE AS is_flagged,
         '[]'::jsonb AS categories,
         disposition.evidence AS model_output,
+        NULL::community_automod_actions AS automod_action,
         'rejected'::text AS current_state,
         `
     .append(clearanceFeedbackLabel(mode))

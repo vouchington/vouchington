@@ -21,7 +21,7 @@ export function DraftItemsList({
 }) {
   const t = useTranslations()
   return (
-    <div className='space-y-3'>
+    <div className='space-y-3 wrap-anywhere'>
       {draftItems.length === 0 ? (
         <p className='text-sm text-muted-foreground'>
           {t('extracted.landingPagesManager.draftItemsList.noItemsYet_866f1e2f')}
@@ -116,7 +116,7 @@ function ItemActions({
 }) {
   const t = useTranslations()
   return (
-    <div className='flex gap-1'>
+    <div className='flex shrink-0 gap-1'>
       <Button
         data-pw='draft-items-list-move-item-up'
         type='button'

@@ -169,7 +169,7 @@ CREATE TABLE IF NOT EXISTS classifier_run_requests (
   cursor_community_prompt_id UUID,
   sweep_upper_bound_community_prompt_activated_at TIMESTAMPTZ,
   sweep_upper_bound_community_prompt_id UUID,
-  has_flagged_community_prompt BOOLEAN NOT NULL DEFAULT false,
+  community_prompt_traversal BIGINT NOT NULL DEFAULT 0,
   has_new_community_prompt_decision BOOLEAN NOT NULL DEFAULT false,
   community_prompt_completed_at TIMESTAMPTZ,
   run_settled_at TIMESTAMPTZ,
@@ -192,6 +192,20 @@ CREATE TABLE IF NOT EXISTS classifier_run_requests (
   CONSTRAINT chk_classifier_run_requests__sweep_upper_bound_prompt_pair
     CHECK ((sweep_upper_bound_community_prompt_activated_at IS NULL) = (sweep_upper_bound_community_prompt_id IS NULL))
 );
+
+CREATE TABLE IF NOT EXISTS classifier_run_request_matches (
+  request_id UUID NOT NULL REFERENCES classifier_run_requests (id) ON DELETE CASCADE,
+  community_agent_prompt_id UUID NOT NULL REFERENCES community_agent_prompts (id) ON DELETE CASCADE,
+  traversal BIGINT NOT NULL,
+  CONSTRAINT pk_classifier_run_request_matches PRIMARY KEY (request_id, community_agent_prompt_id)
+);
+CREATE INDEX IF NOT EXISTS idx_classifier_run_request_matches__prompt
+  ON classifier_run_request_matches (community_agent_prompt_id, request_id);
+COMMENT ON TABLE classifier_run_request_matches IS
+  'Last traversal in which each rule matched. Removed with its request or rule.';
+COMMENT ON COLUMN classifier_run_request_matches.request_id IS 'Request owning the moderation traversal.';
+COMMENT ON COLUMN classifier_run_request_matches.community_agent_prompt_id IS 'Rule whose action is read on completion.';
+COMMENT ON COLUMN classifier_run_request_matches.traversal IS 'Request traversal that last flagged this rule.';
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_classifier_run_requests__identity_post
   ON classifier_run_requests (classifier_id, post_id, input_sha256)
@@ -361,8 +375,8 @@ COMMENT ON COLUMN classifier_run_requests.sweep_upper_bound_community_prompt_act
   'Activation timestamp of the upper position fixed when community prompt traversal starts.';
 COMMENT ON COLUMN classifier_run_requests.sweep_upper_bound_community_prompt_id IS
   'Tie-break key for the fixed upper position; no foreign key because a retention cascade may delete the source prompt while this request position survives. Never joined or used for authorization.';
-COMMENT ON COLUMN classifier_run_requests.has_flagged_community_prompt IS
-  'Whether a completed page in this community prompt traversal flagged the post.';
+COMMENT ON COLUMN classifier_run_requests.community_prompt_traversal IS
+  'Incremented at rearm so previous matches never apply to a new traversal.';
 COMMENT ON COLUMN classifier_run_requests.has_new_community_prompt_decision IS
   'Whether this traversal completed a newly evaluated community prompt decision; replayed receipts do not set it.';
 COMMENT ON COLUMN classifier_run_requests.community_prompt_completed_at IS

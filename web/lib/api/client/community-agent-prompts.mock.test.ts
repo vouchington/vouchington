@@ -45,7 +45,7 @@ describe('community-agent-prompts client api helpers', () => {
 
   it('requests an opaque continuation with an encoded community slug', async () => {
     const response: Awaited<ReturnType<typeof fetchCommunityAgentPrompts>> = {
-      ...agentPromptsFixture,
+      ...(agentPromptsFixture as Awaited<ReturnType<typeof fetchCommunityAgentPrompts>>),
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     }
     await expectApiWrapperCall({

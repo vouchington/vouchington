@@ -13,11 +13,13 @@ import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/t
 import { sponsorCommunityModerationFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-sponsorship'
 import { spendCapConfig } from '@services/ai-usage'
 import { communityAgentPromptsConfig } from '@services/community-agent-prompts/config'
+import { updateCommunityAgentPrompt } from '@services/community-agent-prompts/update'
 import { getActiveCommunityAgentPromptPage } from '@services/community-agent-prompts/get-active-prompts'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import {
   getCommunityPostReviewAutomodState,
   getCommunityPostReviewStatus,
+  insertTestAgentModeration,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
 import {
@@ -25,7 +27,7 @@ import {
   classifierRunJobFor,
 } from '@voucha/test-helpers/classifier-run-worker'
 import {
-  COMMUNITY_MODERATION_CLASSIFIER_SLUG,
+  COMMUNITY_MODERATION_CLASSIFIER_SLUG as SLUG,
   createCommunityModerationFixture,
   editTestCommunityRule,
   readCommunityModerationProjection,
@@ -53,15 +55,13 @@ vi.mock<typeof import('@modules/structured-decisions/transport')>(
 )
 
 const provider = vi.mocked(fetchStructuredDecisionProvider)
-const handler = getClassifierRunHandler(COMMUNITY_MODERATION_CLASSIFIER_SLUG)
+const handler = getClassifierRunHandler(SLUG)
 type AnswerOptions = NonNullable<Parameters<typeof answerCommunityQuestions>[1]>
 
 const processRun = (run: Parameters<typeof toClassifierRunJobData>[1]) =>
-  processClassifierRun(
-    classifierRunJobFor(toClassifierRunJobData(COMMUNITY_MODERATION_CLASSIFIER_SLUG, run)),
-  )
+  processClassifierRun(classifierRunJobFor(toClassifierRunJobData(SLUG, run)))
 
-/** A published post whose first prompt is flagged under the given community action. */
+/** A published post and the first rule to flag. */
 async function flaggedFixture(action: 'record_only' | 'review_queue' | 'unpublish') {
   const fixture = await createCommunityModerationFixture({ automodAction: action })
   const flaggedId = fixture.prompts[0]!.id
@@ -71,6 +71,14 @@ async function flaggedFixture(action: 'record_only' | 'review_queue' | 'unpublis
 function answerWith(options: AnswerOptions) {
   provider.mockImplementation(async (_url, init) => answerCommunityQuestions(init, options))
 }
+
+const restorePost = ({ community, postId }: Parameters<typeof stateOf>[0]) =>
+  updateTestCommunityPostReviewState({
+    communityId: community.id,
+    postId,
+    approvedAt: new Date(),
+    unpublishedAt: null,
+  })
 
 const stateOf = async (fixture: { postId: string; community: { id: string } }) => ({
   review: await getCommunityPostReviewStatus(fixture.community.id, fixture.postId),
@@ -132,19 +140,35 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     expect(provider).toHaveBeenCalledOnce()
   })
 
-  it('unpublishes as the moderation system user under unpublish and records the flag', async () => {
-    const { fixture, flaggedId } = await flaggedFixture('unpublish')
-    answerWith({ flagged: new Set([flaggedId]) })
+  it.each(['review_queue', 'unpublish'] as const)(
+    'applies the winning rule against %s even with a soft-deleted moderation',
+    async action => {
+      const { fixture } = await flaggedFixture(action)
+      const { creator, prompts, postId, inputSha256 } = fixture
+      const rule = prompts[1]!
+      await insertTestAgentModeration({
+        postId,
+        promptId: rule.id,
+        agentId: rule.agent_id,
+        inputSha256,
+        flagged: true,
+        deletedAt: new Date(),
+      })
+      await updateCommunityAgentPrompt(creator, rule, { automod_action: 'unpublish' })
+      const ids = prompts.map(prompt => prompt.id)
+      answerWith({ flagged: new Set(ids) })
+      await processRun(await reserveCommunityModerationFixtureRun(fixture))
 
-    await processRun(await reserveCommunityModerationFixtureRun(fixture))
-
-    const { review, flag } = await stateOf(fixture)
-    expect(review).toMatchObject({
-      unpublished_at: expect.any(Date),
-      unpublished_by_id: await getModerationSystemUserId(),
-    })
-    expect(flag?.automod_action).toBe('unpublish')
-  })
+      const { review, flag } = await stateOf(fixture)
+      expect(review?.unpublished_at).toEqual(expect.any(Date))
+      expect(review?.unpublished_by_id).toBe(await getModerationSystemUserId())
+      const winner = action === 'unpublish' ? ids.toSorted()[0] : rule.id
+      expect(flag).toMatchObject({
+        automod_action: 'unpublish',
+        automod_community_agent_prompt_id: winner,
+      })
+    },
+  )
 
   it.each(['review_queue', 'unpublish'] as const)(
     'takes no %s action when no prompt flags the post',
@@ -196,20 +220,24 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     ).toHaveLength(1)
   })
 
-  it('waits for the final page before applying a flag from an earlier page', async () => {
+  it('resolves the earlier match at completion even when its action changes between pages', async () => {
     await communityAgentPromptsConfig.waitForInitialization()
     onTestFinished(
       overrideDynamicConfigFieldsForTest(communityAgentPromptsConfig, { moderation_page_size: 1 }),
     )
-    const { fixture } = await flaggedFixture('unpublish')
+    const { fixture } = await flaggedFixture('review_queue')
     const firstPage = await getActiveCommunityAgentPromptPage(fixture.community.id, null, 1)
-    answerWith({ flagged: new Set([firstPage.items[0]!.id]) })
+    answerWith({ flagged: new Set(fixture.prompts.map(rule => rule.id)) })
     await processRun(await reserveCommunityModerationFixtureRun(fixture))
     expect((await stateOf(fixture)).review).toMatchObject({ unpublished_at: null })
 
+    await updateCommunityAgentPrompt(fixture.creator, firstPage.items[0]!, {
+      automod_action: 'unpublish',
+    })
     const second = await handler.reserve(fixture.subject)
     if (second.kind !== 'reserved') throw new Error('final moderation page was not reserved')
     await processRun(second.run)
+    expect(provider).toHaveBeenCalledTimes(2)
     expect((await stateOf(fixture)).review).toMatchObject({
       unpublished_at: expect.any(Date),
     })
@@ -234,12 +262,7 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     answerWith({ flagged: new Set([flaggedId]) })
     const run = await reserveCommunityModerationFixtureRun(fixture)
     await processRun(run)
-    await updateTestCommunityPostReviewState({
-      communityId: fixture.community.id,
-      postId: fixture.postId,
-      approvedAt: new Date(),
-      unpublishedAt: null,
-    })
+    await restorePost(fixture)
 
     await expect(processRun(run)).resolves.toEqual({ kind: 'replay' })
     await requestCommunityModerationFixtureRun(fixture)
@@ -253,28 +276,16 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     const { fixture, flaggedId } = await flaggedFixture('unpublish')
     answerWith({ flagged: new Set([flaggedId]) })
     await processRun(await reserveCommunityModerationFixtureRun(fixture))
-    await updateTestCommunityPostReviewState({
-      communityId: fixture.community.id,
-      postId: fixture.postId,
-      approvedAt: new Date(),
-      unpublishedAt: null,
-    })
+    await restorePost(fixture)
     await editTestCommunityRule(flaggedId, 'Changed rule after completion')
 
     const dispatch = () =>
-      processClassifierRunDispatcher(
-        classifierRunDispatcherJobFor(fixture.postId, COMMUNITY_MODERATION_CLASSIFIER_SLUG),
-      )
+      processClassifierRunDispatcher(classifierRunDispatcherJobFor(fixture.postId, SLUG))
     await expect(dispatch()).resolves.toEqual({ kind: 'not-ready' })
-    expect(
-      await getClassifierRunFacts(fixture.postId, COMMUNITY_MODERATION_CLASSIFIER_SLUG),
-    ).toHaveLength(1)
+    expect(await getClassifierRunFacts(fixture.postId, SLUG)).toHaveLength(1)
     expect(provider).toHaveBeenCalledOnce()
     expect((await stateOf(fixture)).review).toMatchObject({ unpublished_at: null })
-    const [settled] = await getClassifierRunRequestFacts(
-      fixture.postId,
-      COMMUNITY_MODERATION_CLASSIFIER_SLUG,
-    )
+    const [settled] = await getClassifierRunRequestFacts(fixture.postId, SLUG)
     expect(settled?.run_settled_at).not.toBeNull()
 
     await requestCommunityModerationFixtureRun(fixture)

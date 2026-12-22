@@ -8,6 +8,7 @@ import {
   insertTestAgentModeration,
   insertTestAgentPrompt,
   insertTestCommunity,
+  insertTestCommunityAgentPrompt,
   insertTestCommunityMember,
   insertTestPost,
   setPostSpamDetectionResults,
@@ -18,6 +19,36 @@ import { recordAutomodActionFeedback } from '@services/moderation-training/autom
 import { getModerationAnalytics } from './get-moderation-analytics.mts'
 
 describe('automod feedback transparency attribution', () => {
+  it('counts community flags by source without assigning a publication action to each flag', async () => {
+    const owner = await createTestUser()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    const rule = await insertTestCommunityAgentPrompt({
+      communityId: community.id,
+      createdById: owner.id,
+      slotAllocated: true,
+    })
+    const postId = await insertTestPost({
+      title: 'Flagged discussion',
+      slug: `flagged-${crypto.randomUUID()}`,
+      markdown: 'Discount offer',
+      createdById: owner.id,
+      postType: 'discussion',
+    })
+    await insertTestAgentModeration({
+      postId,
+      agentId: rule.agent_id,
+      promptId: rule.id,
+      flagged: true,
+    })
+    const metrics = await getModerationAnalytics('7d', {
+      type: 'community',
+      communityId: community.id,
+    })
+    expect(metrics.automod_performance.sources).toEqual([
+      { source_type: 'community_prompt', count: 1 },
+    ])
+  })
+
   it('keeps every jointly flagged post-level source when an agent feedback removal is confirmed', async () => {
     const suffix = crypto.randomUUID().slice(0, 8)
     const owner = await createTestUser()

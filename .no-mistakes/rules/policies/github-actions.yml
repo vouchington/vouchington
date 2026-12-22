@@ -782,3 +782,15 @@
         - AWS_TEST_ROLE_ARN
         - S3_BUCKET_IMAGES
         - S3_BUCKET_IMAGE_UPLOADS
+
+- name: Workflow commits and pushes disable Git hooks
+  rule: github-actions-run-command-policy
+  scope: repository
+  options:
+    commands:
+      - command: [git, commit]
+        valueFlags: [-c, -C, --git-dir, --work-tree]
+        requireArgs: [[-c, core.hooksPath=/dev/null]]
+      - command: [git, push]
+        valueFlags: [-c, -C, --git-dir, --work-tree]
+        requireArgs: [[-c, core.hooksPath=/dev/null]]

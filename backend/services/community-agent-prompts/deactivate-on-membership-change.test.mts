@@ -8,6 +8,7 @@ import {
 import * as entityListenerEnqueues from '../../queues/entity-listeners/enqueues.mts'
 import { updateMemberRole } from '@services/communities/members/update-role'
 import { removeMember } from '@services/communities/members/remove'
+import { updateCommunityAgentPrompt } from './update.mts'
 import { getCommunityAgentPrompt } from './get.mts'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '@services/communities/types'
@@ -73,6 +74,12 @@ describe('deactivateCommunityPromptsForUser via membership changes', () => {
       expect(p!.is_slot_allocated).toBe(false)
       expect(p!.deactivated_at).not.toBeNull()
       expect(p!.activated_at).toBeNull()
+      await expect(
+        updateCommunityAgentPrompt(mod, p!, { automod_action: 'unpublish' }),
+      ).rejects.toMatchObject({ status: 403 })
+      await expect(
+        updateCommunityAgentPrompt(mod, p!, { prompt: 'edited' }),
+      ).resolves.toMatchObject({ prompt: 'edited', automod_action: 'record_only' })
     })
 
     it('demoting a moderator to member does not affect their prompts in other communities', async () => {

@@ -836,13 +836,17 @@
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunitySurface.swift"
           ],
-          "behaviorTests": ["swift-clients/ui/Tests/VouchaUITests/CommunitySurfaceViewTests.swift"]
+          "behaviorTests": [
+            "swift-clients/ui/Tests/VouchaUITests/CommunitySurfaceViewTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/CommunityRestrictionStatusTests.swift"
+          ]
         },
         "dotnet": {
           "status": "partial",
           "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/CommunityDetailPage.cs"],
           "behaviorTests": [
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityDetailViewModelSurfaceTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityDetailViewModelSurfaceTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRestrictionStatusTests.cs"
           ]
         }
       },
@@ -1382,7 +1386,8 @@
             "swift-clients/ui/Sources/VouchaFeatures/LandingPages/LandingPageAnalyticsSection.swift"
           ],
           "behaviorTests": [
-            "swift-clients/ui/Tests/VouchaUITests/LandingPagesAnalyticsViewTests.swift"
+            "swift-clients/ui/Tests/VouchaUITests/LandingPagesAnalyticsViewTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/LandingPagesAnalyticsPendingTests.swift"
           ]
         },
         "dotnet": {
@@ -1391,7 +1396,9 @@
             "dotnet-clients/src/Voucha.Client.App/Pages/LandingPageAnalyticsPage.xaml"
           ],
           "behaviorTests": [
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPageAnalyticsViewModelTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPageAnalyticsViewModelTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPageAnalyticsViewModelPendingTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/LandingPages/LandingPagesViewModelPendingAnalyticsTests.cs"
           ]
         }
       }
@@ -2425,7 +2432,7 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET save conditionally and keep refused drafts, but use other texts than the web for a conflict, the stored value and a missing history entry, and a conflict shows only the saved field's current value, not the related settings the web lists.",
+        "summary": "Swift and .NET save conditionally and keep refused drafts, but use other texts than the web for a conflict, the stored value and a missing history entry, and a conflict shows only the saved field's current value, not the related settings the web lists (https://github.com/vouchington/vouchington-clients/issues/978).",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/971"
       }
     },
@@ -2689,24 +2696,36 @@
         "swift": {
           "status": "partial",
           "uiEvidence": [
-            "swift-clients/ui/Sources/VouchaFeatures/PodcastPlayback/PodcastMiniPlayerView.swift"
+            "swift-clients/ui/Sources/VouchaFeatures/PodcastPlayback/PodcastMiniPlayerView.swift",
+            "swift-clients/ui/Sources/VouchaDesignSystem/ProviderEmbedPreview.swift",
+            "swift-clients/ui/Sources/VouchaDesignSystem/DirectVideoPlayer.swift"
           ],
           "behaviorTests": [
-            "swift-clients/ui/Tests/VouchaUITests/PodcastPlaybackControllerTests.swift"
+            "swift-clients/ui/Tests/VouchaUITests/PodcastPlaybackControllerTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/ProviderEmbedPreviewTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/DirectVideoSessionTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/VideoFeedPlaybackTests.swift"
           ]
         },
         "dotnet": {
           "status": "partial",
-          "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/MediaPlaybackPage.xaml"],
-          "behaviorTests": [],
+          "uiEvidence": [
+            "dotnet-clients/src/Voucha.Client.App/Pages/MediaPlaybackPage.xaml",
+            "dotnet-clients/src/Voucha.Client.App/Pages/EmbedPlayerPage.cs"
+          ],
+          "behaviorTests": [
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Content/UrlEmbedPlaybackTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/NewsFeedsViewModelVideoFeedTests.cs"
+          ],
           "sourceAuditTests": [
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/MediaPlaybackPageSourceTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/MediaPlaybackPageSourceTests.cs",
+            "dotnet-clients/tests/Voucha.Client.App.Tests/ProviderEmbedPlayerSourceTests.cs"
           ]
         }
       },
       "gap": {
-        "summary": "Swift and .NET adoption of mp4_url for approved MP4 playback and playback_session_id and sequence for podcast position saves is pending.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/928"
+        "summary": "Swift and .NET do not send playback_session_id and sequence with podcast position saves, which the API requires.",
+        "trackingIssue": "https://github.com/vouchington/vouchington/issues/8960"
       }
     },
     {
@@ -3405,7 +3424,7 @@
     },
     {
       "id": "community-automod-flags",
-      "title": "Community automod flag review and action setting",
+      "title": "Community automod flag review and rule actions",
       "domain": "Community",
       "intents": [],
       "requirements": [],
@@ -3420,42 +3439,43 @@
           "status": "full",
           "uiEvidence": [
             "web/components/communities/community-automod-flags-panel.tsx",
-            "web/components/communities/community-automod-action-form.tsx",
+            "web/components/communities/community-rule-action.tsx",
             "web/app/(communities)/communities/[slug]/settings/moderation/page.tsx"
           ],
           "behaviorTests": [
             "web/components/communities/__tests__/community-automod-flags-panel.mock.test.tsx",
-            "web/components/communities/__tests__/community-automod-action-form.mock.test.tsx"
+            "web/components/communities/__tests__/community-agent-prompt-form.mock.test.tsx",
+            "web/components/communities/__tests__/community-agent-prompt-item.test.tsx"
           ]
         },
         "swift": {
-          "status": "full",
+          "status": "partial",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityAutomodWorkspaceView.swift",
-            "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityAutomodActionForm.swift",
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityDetailActionPanel.swift"
           ],
           "behaviorTests": [
             "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodWorkspaceTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodRenderedControlsTests.swift",
-            "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodActionVisibilityTests.swift",
             "swift-clients/core/Tests/VouchaCoreTests/ApiFixtureCoverage.CommunityAutomod.swift"
           ]
         },
         "dotnet": {
-          "status": "full",
+          "status": "partial",
           "uiEvidence": [
             "dotnet-clients/src/Voucha.Client.App/Pages/CommunityAutomodFlagsView.cs",
-            "dotnet-clients/src/Voucha.Client.App/Pages/CommunityAutomodActionView.cs",
             "dotnet-clients/src/Voucha.Client.App/Pages/CommunitySectionPage.AutomodFlags.cs"
           ],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityAutomodFlagLifecycleTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityAutomodFlagsViewTests.cs",
-            "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityAutomodActionViewTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityModerationPageAutomodNavigationTests.cs"
           ]
         }
+      },
+      "gap": {
+        "summary": "Swift and .NET support flag review. Choosing and editing an action for each rule is pending on both clients.",
+        "trackingIssue": "https://github.com/vouchington/vouchington/issues/9402"
       }
     },
     {

@@ -23,7 +23,6 @@ const communityColumnNames = Object.keys({
   post_approval_required_at: true,
   should_allow_review_posts: true,
   should_allow_experience_posts: true,
-  automod_action: true,
   trusted_at: true,
   profile_image_id: true,
   banner_image_id: true,
