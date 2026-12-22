@@ -67,9 +67,39 @@ describe('blocklist file diff', () => {
     }
   })
 
+  it('creates, loads and indexes each diff table in order', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'blocklist-stage-'))
+    try {
+      const addedPath = join(directory, 'added')
+      const removedPath = join(directory, 'removed')
+      writeFileSync(addedPath, 'new.example\n')
+      writeFileSync(removedPath, 'old.example\n')
+      const { queries } = await observeTestPostgresClientQueries(async () => {
+        await using query = await beginTransaction()
+        await stageBothDiffFiles(query.client, addedPath, removedPath)
+      })
+      expect(
+        queries
+          .filter(({ text }) => text.includes('tmp_domain_blacklist_'))
+          .map(({ text }) => text),
+      ).toEqual(
+        ['tmp_domain_blacklist_added_domains', 'tmp_domain_blacklist_removed_domains'].flatMap(
+          table => [
+            `/* syncDomainsWithDatabase */ CREATE TEMP TABLE ${table} (domain TEXT NOT NULL)`,
+            `/* syncDomainsWithDatabase */ COPY ${table} (domain) FROM STDIN`,
+            `/* syncDomainsWithDatabase */ CREATE INDEX ON ${table} (domain)`,
+          ],
+        ),
+      )
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   it('persists staged additions idempotently without removing an omitted writer domain', async () => {
     const suffix = sourceNameSuffix()
     const kept = `kept-${suffix}.example`
+    const removed = `removed-${suffix}.example`
     const present = `present-${suffix}.example`
     const added = `added-${suffix}.example`
     const name = `stale-diff-${suffix}`
@@ -82,10 +112,11 @@ describe('blocklist file diff', () => {
     try {
       await insertTestDomainBlacklist(kept, name)
       await insertTestDomainBlacklist(present, name)
+      await insertTestDomainBlacklist(removed, name)
       const addedPath = join(directory, 'added')
       const removedPath = join(directory, 'removed')
       writeFileSync(addedPath, `${added}\n${present}\n`)
-      writeFileSync(removedPath, '')
+      writeFileSync(removedPath, `${removed}\n`)
       await using query = await beginTransaction()
       await stageBothDiffFiles(query.client, addedPath, removedPath)
       await persistDomainDiff(query, sourceId, 'url')
