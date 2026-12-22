@@ -1,4 +1,3 @@
-import { navigateTo } from 'vouchington-tooling/playwright'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { expectStableLayout } from '../../helpers/layout-shift.mts'
@@ -25,7 +24,8 @@ for (const [title, width, height] of [
     await page.route('**/streamed-document', route =>
       route.fulfill({ contentType: 'text/html', body: '' }),
     )
-    await navigateTo(page, '/streamed-document')
+    const blank = await page.goto('/streamed-document')
+    expect(blank?.status()).toBe(200)
     // The position of the search button as first painted, or null while it is not painted.
     const painted = await page.evaluate(
       async ([start, first, rest]) => {
