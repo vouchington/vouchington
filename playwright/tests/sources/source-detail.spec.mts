@@ -56,8 +56,8 @@ test.describe('Source detail page', () => {
       'href',
       /\/login\?.*intent=mute/,
     )
-    await expect(aside.getByTestId('topic-actions-aside-write-review')).toHaveCount(0)
-    await expect(aside.getByTestId('topic-actions-aside-start-discussion')).toHaveCount(0)
+    await expect(aside.getByTestId('topic-actions-aside-write-review')).toBeVisible()
+    await expect(aside.getByTestId('topic-actions-aside-start-discussion')).toBeVisible()
     await expect(aside.getByTestId('topic-actions-aside-share-experience')).toHaveCount(0)
 
     await sourceDomainLink.click()

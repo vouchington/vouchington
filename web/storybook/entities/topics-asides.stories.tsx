@@ -36,7 +36,7 @@ export const ActionsAsideSourceTopic: Story = {
 
 export const ActionsAsideLoggedOut: Story = {
   render: () => (
-    <EntityStoryFrame title='Topic Actions aside (logged-out — RSS only)'>
+    <EntityStoryFrame title='Topic Actions aside (logged-out)'>
       <AsideStack>
         <TopicActionsAside
           topicId='topic-0'
