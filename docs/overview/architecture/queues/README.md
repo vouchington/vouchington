@@ -29,6 +29,7 @@ flowchart LR
 - When a permanent RSS redirect hides a source topic, the entity listener evicts its cache keys
   after commit. Feed publication looks up live slugs, so it can miss the deleted topic’s slug
   and name. Both paths request the same debounced top-hashtag refresh.
+- [Firehose retention](../../../../backend/queues/psql/README.md) hands off one Iceberg table per psql job. The daily seed fixes the UTC date and each job checks the deletion switch.
 - Daily retention seeds operational tombstones, AI retention and terminal ActivityPub families.
   Each family lane owns its first page and every continuation. Each follower distribution
   invocation shares one child page across deliveries and selected recipients, then revisits the

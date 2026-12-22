@@ -1,3 +1,4 @@
+import type { AnalyticsTableName } from '@data-stores/analytics/tables'
 import type { NamedQueueJob } from '@data-stores/valkey-glide-mq'
 import type {
   ModerationRecordCleanupKind,
@@ -164,6 +165,8 @@ export type VoteRetentionContinuationData = {
   userAgentStrings: boolean
 }
 
+export type AthenaRetentionData = { runDate: string; table: AnalyticsTableName }
+
 /** One source of truth for every PSQL job name and its producer payload. */
 export type PsqlJobPayloads = {
   runMigrations: Record<string, never>
@@ -176,6 +179,7 @@ export type PsqlJobPayloads = {
   cleanupVerifiedMembershipProviderEvidence: MembershipProviderEvidenceRetentionData
   cleanupTerminalActivityIdentities: TerminalActivityRetentionData
   moderationRetentionCleanup: ModerationRetentionJobData
+  continueAthenaRetention: AthenaRetentionData
   aiRetentionContinuation: AIRetentionContinuationData
   continueVoteRetentionCleanup: VoteRetentionContinuationData
   /** Reserved name still rejected by the processor; no current producer. */

@@ -20,7 +20,7 @@ export type DataRetentionLimits = {
 
 const DATA_RETENTION_CONFIG_KEY = 'data-retention-config'
 
-export const DEFAULT_DATA_RETENTION_CONFIG = {
+const NUMERIC_DEFAULTS = {
   batch_size: 500,
   ai_usage_raw_retention_days: AI_USAGE_RAW_RETENTION.default,
   ai_rerun_retention_days: 90,
@@ -50,7 +50,7 @@ export const DEFAULT_DATA_RETENTION_CONFIG = {
   long_window_lock_retry_limit: 3,
 } satisfies Record<string, number>
 
-export type DataRetentionConfig = Record<keyof typeof DEFAULT_DATA_RETENTION_CONFIG, number>
+export type DataRetentionConfig = Record<keyof typeof NUMERIC_DEFAULTS, number>
 
 export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   batch_size: 5_000,
@@ -83,12 +83,14 @@ export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
 }
 
 const DATA_RETENTION_FIELD_TYPES = Object.fromEntries(
-  Object.keys(DEFAULT_DATA_RETENTION_CONFIG).map(key => [key, 'number' as const]),
+  Object.keys(NUMERIC_DEFAULTS).map(key => [key, 'number' as const]),
 ) as Record<keyof DataRetentionConfig, 'number'>
+
+export const DEFAULT_DATA_RETENTION_CONFIG = { ...NUMERIC_DEFAULTS, athena_cleanup_enabled: false }
 
 export const dataRetentionConfig = new DynamicConfig({
   key: DATA_RETENTION_CONFIG_KEY,
-  fieldTypes: DATA_RETENTION_FIELD_TYPES,
+  fieldTypes: { ...DATA_RETENTION_FIELD_TYPES, athena_cleanup_enabled: 'boolean' },
   defaultFields: DEFAULT_DATA_RETENTION_CONFIG,
 })
 

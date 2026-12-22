@@ -31,6 +31,7 @@ import { dataRetentionConfig, getDataRetentionLimits } from '@services/data-rete
 import { reconcilePostVoteDrift } from '@services/elections-votes/shared'
 import { releaseModerationTransparencyDays } from '@services/moderation-analytics/release-moderation-transparency-days'
 import { cleanupExperienceSeries } from '@services/data-retention/cleanup-experience-series'
+import { cleanupAnalyticsAthena } from '@services/data-retention/cleanup-analytics-athena'
 import { AI_RETENTION_FAMILIES, type PsqlJobs, type PsqlJobPayloads } from '@queues/psql/types'
 import {
   processCopyrightRetentionContinuation,
@@ -105,6 +106,8 @@ export default async function processPsql(
       return releaseModerationTransparencyDays()
     case 'copyright.history-retention':
       return processCopyrightHistoryRetention(data, options.copyright?.limits)
+    case 'continueAthenaRetention':
+      return cleanupAnalyticsAthena(data)
     case 'aiRetentionContinuation':
     case 'cleanupRejectedMembershipProviderEvidence':
     case 'cleanupVerifiedMembershipProviderEvidence':
@@ -174,7 +177,7 @@ async function processRetention(
       )
   await admitDataRetentionContinuations(result, data.continuation, jobId)
   await startAgentModerationRetentionContinuation(result.agentModerations.continuation, jobId)
-  // Only the initial job seeds vote work and runs the global series sweep.
+  // Only the initial job seeds vote work and runs global sweeps.
   if (!data.continuation) {
     if (selected === undefined)
       await (dependencies.cleanupExperienceSeries ?? cleanupExperienceSeries)(

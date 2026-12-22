@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cleanupAnalyticsAthena > deletes strictly before each UTC cutoff and never fetches a header or rows 1`] = `
+[
+  "DELETE FROM analytics.crawler_requests WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.valkey_cache_calls WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.queue_jobs WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.queue_workers WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.rss_feed_processing WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.ai_calls WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.web_page_view WHERE event_date < DATE '2025-04-02' OR (event_date < DATE '2026-03-03' AND page_kind IS DISTINCT FROM 'landing_page')",
+  "DELETE FROM analytics.web_click WHERE event_date < DATE '2025-04-02'",
+  "DELETE FROM analytics.auth_sessions WHERE event_date < DATE '2025-04-02'",
+  "DELETE FROM analytics.contribution_admission WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.api_usage WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.mcp_tool_call WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.pg_query_timing WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.pg_pool_stats WHERE event_date < DATE '2026-01-02'",
+  "DELETE FROM analytics.pg_vote_drift WHERE event_date < DATE '2026-01-02'",
+]
+`;

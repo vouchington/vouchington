@@ -162,7 +162,7 @@ export const scheduledJobManifest = defineScheduledJobManifest(QUEUE_NAME, [
         kind: 'scheduled-jobs',
         id: DATA_RETENTION_SCHEDULER_ID,
         schedule: DATA_RETENTION_CRON,
-        description: 'Enforce database and local analytics retention policies',
+        description: 'Enforce database and analytics retention policies',
         trigger: enqueueDataRetentionCleanup,
       },
     ],
