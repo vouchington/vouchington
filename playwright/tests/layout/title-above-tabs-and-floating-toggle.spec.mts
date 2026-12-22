@@ -141,19 +141,23 @@ test.describe('Aside toggle does not cover the title or header actions', () => {
     ['mobile', MOBILE],
   ] as const) {
     test.describe(name, () => {
-      test('/news toggle is clear of the title and Add News Source', async ({ page }) => {
-        await page.setViewportSize(viewport)
-        await navigateTo(page, '/news')
+      for (const path of ['/news', '/feed/news'] as const) {
+        test.describe(path, () => {
+          test('toggle is clear of the title and Add News Source', async ({ page }) => {
+            await page.setViewportSize(viewport)
+            await navigateTo(page, path)
 
-        await expect(page.getByTestId('aside-toggle-button')).toBeVisible()
-        await expect(page.getByTestId('add-source-button')).toBeVisible()
-        const toggleBox = await boxOf(page.getByTestId('aside-toggle-button'))
-        const titleBox = await textBoxOf(page.getByRole('heading', { level: 1 }).first())
-        const actionBox = await boxOf(page.getByTestId('add-source-button'))
+            await expect(page.getByTestId('aside-toggle-button')).toBeVisible()
+            await expect(page.getByTestId('add-source-button')).toBeVisible()
+            const toggleBox = await boxOf(page.getByTestId('aside-toggle-button'))
+            const titleBox = await textBoxOf(page.getByRole('heading', { level: 1 }).first())
+            const actionBox = await boxOf(page.getByTestId('add-source-button'))
 
-        expect(overlaps(toggleBox, titleBox)).toBe(false)
-        expect(overlaps(toggleBox, actionBox)).toBe(false)
-      })
+            expect(overlaps(toggleBox, titleBox)).toBe(false)
+            expect(overlaps(toggleBox, actionBox)).toBe(false)
+          })
+        })
+      }
     })
   }
 

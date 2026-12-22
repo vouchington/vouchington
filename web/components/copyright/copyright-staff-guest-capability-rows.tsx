@@ -55,7 +55,7 @@ export function CopyrightGuestCapabilityRows({
             key={row.id}
             className='flex flex-wrap items-center justify-between gap-2 p-2'
           >
-            <span>{describeCapability(row, uiLocale)}</span>
+            <span className='[overflow-wrap:anywhere]'>{describeCapability(row, uiLocale)}</span>
             {row.status === 'active' && (
               <span className='flex flex-wrap gap-2'>
                 <Button
