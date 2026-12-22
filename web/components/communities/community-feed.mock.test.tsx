@@ -1,3 +1,4 @@
+import { CommunityContributeActions } from './community-contribute-actions'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -115,9 +116,14 @@ describe('CommunityFeed', () => {
       <CommunityFeed
         data={data}
         communitySlug='rewards'
-        canCreatePost
-        allowReviewPosts
-        allowExperiencePosts
+        contributeActions={
+          <CommunityContributeActions
+            communitySlug='rewards'
+            allowReviewPosts
+            allowExperiencePosts
+            contributionWait={null}
+          />
+        }
       />,
     )
 
@@ -140,8 +146,14 @@ describe('CommunityFeed', () => {
       <CommunityFeed
         data={data}
         communitySlug='rewards'
-        canCreatePost
-        contributionWait={{ kind: 'account', seconds: 4 * 86_400 }}
+        contributeActions={
+          <CommunityContributeActions
+            communitySlug='rewards'
+            allowReviewPosts={false}
+            allowExperiencePosts={false}
+            contributionWait={{ kind: 'account', seconds: 4 * 86_400 }}
+          />
+        }
       />,
     )
 
@@ -153,8 +165,14 @@ describe('CommunityFeed', () => {
       <CommunityFeed
         data={data}
         communitySlug='rewards'
-        canCreatePost
-        contributionWait={{ kind: 'limit', seconds: 1563 }}
+        contributeActions={
+          <CommunityContributeActions
+            communitySlug='rewards'
+            allowReviewPosts={false}
+            allowExperiencePosts={false}
+            contributionWait={{ kind: 'limit', seconds: 1563 }}
+          />
+        }
       />,
     )
 
@@ -168,7 +186,14 @@ describe('CommunityFeed', () => {
       <CommunityFeed
         data={data}
         communitySlug='rewards'
-        canCreatePost
+        contributeActions={
+          <CommunityContributeActions
+            communitySlug='rewards'
+            allowReviewPosts={false}
+            allowExperiencePosts={false}
+            contributionWait={null}
+          />
+        }
       />,
     )
 
