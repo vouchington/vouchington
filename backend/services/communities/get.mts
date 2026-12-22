@@ -48,27 +48,15 @@ export async function loadCommunityDetail(
 ) {
   const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
     includePendingApplication: true,
-    includeActiveBan: !!currentUser,
+    includeActiveBan: !currentUser?.roles.includes('administrator'),
   })
   const { community, membership, hasPendingApplication, hasActiveBan } = loaded
-  const canView = currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)
-  if (community.visibility === 'private') {
-    assert(currentUser && !hasActiveBan, 404, 'Community not found')
-    if (community.archived_at && !membership && !hasPendingApplication) {
-      assert(currentUser.roles.includes('administrator'), 404, 'Community not found')
-    }
-    if (!canView && !hasPendingApplication) {
-      return { ...loaded, applicationOnly: true }
-    }
+  if (currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)) {
+    return { ...loaded, applicationOnly: false, hasPendingApplication: false }
   }
-  const isApplicant = !canView && community.visibility === 'private' && hasPendingApplication
-  assert(canView || isApplicant, 404, 'Community not found')
-  return {
-    ...loaded,
-    applicationOnly: false,
-    membership: canView ? membership : null,
-    hasPendingApplication: isApplicant,
-  }
+  assert(currentUser && !hasActiveBan, 404, 'Community not found')
+  assert(!community.archived_at || hasPendingApplication, 404, 'Community not found')
+  return { ...loaded, applicationOnly: !hasPendingApplication, membership: null }
 }
 
 export async function loadCommunityForModerator(
