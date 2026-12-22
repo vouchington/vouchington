@@ -1,0 +1,62 @@
+import '@/test-helpers/i18n/mock-json-messages'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getTranslations } from '@/lib/i18n/get-translations'
+import { renderUserAsides } from '../render-user-asides'
+
+const { communities, tags, context, captureException } = vi.hoisted(() => ({
+  communities: vi.fn<VitestLooseMock>(async () => null),
+  tags: vi.fn<VitestLooseMock>(async () => null),
+  context: vi.fn<VitestLooseMock>(async () => null),
+  captureException: vi.fn<VitestLooseMock>(),
+}))
+
+vi.mock(import('@/lib/api/server'), () => ({ getUserVouchContext: context }))
+vi.mock(import('@sentry/nextjs'), () => ({ captureException }))
+vi.mock(import('@/components/asides/popular-communities-aside'), () => ({
+  PopularCommunitiesAside: communities,
+}))
+vi.mock(import('../user-tags-aside'), () => ({ UserTagsAside: tags }))
+vi.mock(import('../user-vouch-election-aside'), () => ({ UserVouchElectionAside: () => <div /> }))
+vi.mock(import('../user-vouch-follow-context'), () => ({ default: () => null }))
+
+const hidden = { isVisible: false, canManageUserTags: false, canCreateTrustSignal: false }
+
+describe('profile sidebar requests', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+  it('keeps anonymous reads in the existing server component', async () => {
+    renderUserAsides('alice', 'Alice', hidden, false, await getTranslations())
+    expect(context).not.toHaveBeenCalled()
+    expect(tags).not.toHaveBeenCalled()
+    expect(communities).not.toHaveBeenCalled()
+  })
+
+  it('starts only popular communities on the viewer’s own profile', async () => {
+    renderUserAsides('alice', 'Alice', hidden, true, await getTranslations())
+    expect(context).not.toHaveBeenCalled()
+    expect(tags).not.toHaveBeenCalled()
+    expect(communities).toHaveBeenCalledOnce()
+  })
+
+  it('starts all sections together and reports one shared vouch failure', async () => {
+    const failure = new Error('unavailable')
+    const pending = Promise.withResolvers<null>()
+    context.mockReturnValueOnce(pending.promise)
+    renderUserAsides(
+      'alice',
+      'Alice',
+      { ...hidden, isVisible: true },
+      false,
+      await getTranslations(),
+    )
+    expect(context).toHaveBeenCalledExactlyOnceWith('alice')
+    expect(tags).toHaveBeenCalledOnce()
+    expect(communities).toHaveBeenCalledOnce()
+    pending.reject(failure)
+    await expect(pending.promise).rejects.toBe(failure)
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
+      tags: { context: 'user-vouch-context' },
+    })
+  })
+})

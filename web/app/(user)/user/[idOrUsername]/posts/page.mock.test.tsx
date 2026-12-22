@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
 vi.mock(import('@/components/users/user-posts-page'), () => ({
-  UserPostsPage: vi.fn<VitestLooseMock>(({ idOrUsername }: { idOrUsername: string }) => (
+  renderUserPostsPage: vi.fn<VitestLooseMock>(({ idOrUsername }: { idOrUsername: string }) => (
     <div data-testid='user-posts-page'>{idOrUsername}</div>
   )),
 }))
@@ -18,7 +18,7 @@ describe('UserPostsAllRoute', () => {
     expect(dynamic).toBe('force-dynamic')
   })
 
-  it('renders UserPostsPage with idOrUsername from params', async () => {
+  it('passes the route identifier to the posts renderer', async () => {
     const result = await UserPostsAllRoute({
       params: Promise.resolve({ idOrUsername: 'alice' }),
       searchParams: Promise.resolve({}),

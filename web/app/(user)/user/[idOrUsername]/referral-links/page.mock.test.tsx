@@ -2,14 +2,17 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ListResponse, UserReferralLinkSummary } from '@/types/api-responses'
 
-const { mockGetUserProfile, mockGetUserReferralLinksList, mockNotFound } = vi.hoisted(() => ({
-  mockGetUserProfile: vi.fn<VitestLooseMock>(),
-  mockGetUserReferralLinksList: vi.fn<VitestLooseMock>(),
-  mockNotFound: vi.fn<VitestLooseMock>(() => {
-    throw new Error('NEXT_NOT_FOUND')
-  }),
-}))
+const { mockGetCurrentUser, mockGetUserProfile, mockGetUserReferralLinksList, mockNotFound } =
+  vi.hoisted(() => ({
+    mockGetCurrentUser: vi.fn<VitestLooseMock>(),
+    mockGetUserProfile: vi.fn<VitestLooseMock>(),
+    mockGetUserReferralLinksList: vi.fn<VitestLooseMock>(),
+    mockNotFound: vi.fn<VitestLooseMock>(() => {
+      throw new Error('NEXT_NOT_FOUND')
+    }),
+  }))
 
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(
   import('next/navigation'),
   () => ({ notFound: mockNotFound }) as unknown as typeof import('next/navigation'),
@@ -77,6 +80,34 @@ describe('UserReferralLinksRoute', () => {
     mockNotFound.mockImplementation(() => {
       throw new Error('NEXT_NOT_FOUND')
     })
+  })
+
+  it('starts the signed-in UUID list while the profile is pending', async () => {
+    const id = '01934e28-0080-783b-9fd8-b2a58bb63282'
+    const profile = Promise.withResolvers<{ user: { id: string } }>()
+    const started = Promise.withResolvers<void>()
+    mockGetCurrentUser.mockResolvedValueOnce({ id })
+    mockGetUserProfile.mockReturnValueOnce(profile.promise)
+    mockGetUserReferralLinksList.mockImplementationOnce(async () => {
+      started.resolve()
+      return links
+    })
+    const page = UserReferralLinksRoute({ params: Promise.resolve({ idOrUsername: id }) })
+    await started.promise
+    profile.resolve({ user: { id } })
+    await page
+    expect(mockGetUserReferralLinksList).toHaveBeenCalledExactlyOnceWith(id)
+  })
+
+  it('skips the UUID list for a missing anonymous profile', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(null)
+    mockGetUserProfile.mockResolvedValueOnce(null)
+    await expect(
+      UserReferralLinksRoute({
+        params: Promise.resolve({ idOrUsername: '01934e28-0080-783b-9fd8-b2a58bb63282' }),
+      }),
+    ).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(mockGetUserReferralLinksList).not.toHaveBeenCalled()
   })
 
   it('calls notFound when the profile is missing', async () => {

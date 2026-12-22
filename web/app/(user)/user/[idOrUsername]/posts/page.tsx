@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { UserPostsPage } from '@/components/users/user-posts-page'
+import { renderUserPostsPage } from '@/components/users/user-posts-page'
 import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 
 export const dynamic = 'force-dynamic'
@@ -21,10 +21,5 @@ interface PageProps {
 export default async function UserPostsAllRoute({ params, searchParams }: PageProps) {
   const { idOrUsername } = await params
   const { time_range } = await searchParams
-  return (
-    <UserPostsPage
-      idOrUsername={idOrUsername}
-      timeRange={time_range}
-    />
-  )
+  return renderUserPostsPage({ idOrUsername, timeRange: time_range })
 }

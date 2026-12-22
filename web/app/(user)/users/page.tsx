@@ -1,3 +1,4 @@
+import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -24,7 +25,8 @@ export default async function UsersPage({ searchParams }: PageProps) {
 
   const params = await searchParams
   const query = typeof params.q === 'string' ? params.q.trim() : ''
-  const data = query ? await getUsersSearchResults({ q: query, limit: 25 }) : null
+  const request = query ? getUsersSearchResults({ q: query, limit: 25 }) : null
+  if (request) observeTopicRequest(request, 'user-search')
   const isAdmin = currentUser.roles.includes('administrator')
 
   const breadcrumbItems = buildBreadcrumbsForPath('/users', {
@@ -53,15 +55,17 @@ export default async function UsersPage({ searchParams }: PageProps) {
           className='max-w-2xl'
           inputClassName='min-w-0'
         />
-        {query && data ? (
-          <PaginatedUserSearchResults
-            initialData={data}
-            query={query}
-            emptyTitle={t('extracted.users.page.noUsersFound_1e9a4c72')}
-            emptyDescription={t('extracted.users.page.tryAnotherUsername_5f3b8d10')}
-            showAdminAffordances={isAdmin}
-            currentUserId={currentUser.id}
-          />
+        {request ? (
+          await renderTopicList(true, request, t, data => (
+            <PaginatedUserSearchResults
+              initialData={data}
+              query={query}
+              emptyTitle={t('extracted.users.page.noUsersFound_1e9a4c72')}
+              emptyDescription={t('extracted.users.page.tryAnotherUsername_5f3b8d10')}
+              showAdminAffordances={isAdmin}
+              currentUserId={currentUser.id}
+            />
+          ))
         ) : (
           <EmptyState
             title={t('extracted.users.page.searchForUsers_90b650de')}

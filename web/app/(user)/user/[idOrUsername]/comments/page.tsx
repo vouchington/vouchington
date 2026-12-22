@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { UserPostsPage } from '@/components/users/user-posts-page'
+import { renderUserPostsPage } from '@/components/users/user-posts-page'
 import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 
 export const dynamic = 'force-dynamic'
@@ -22,11 +22,5 @@ export default async function UserCommentsPageRoute({ params, searchParams }: Pa
   const { idOrUsername } = await params
   const { time_range } = await searchParams
 
-  return (
-    <UserPostsPage
-      idOrUsername={idOrUsername}
-      timeRange={time_range}
-      postTypes='comment'
-    />
-  )
+  return renderUserPostsPage({ idOrUsername, timeRange: time_range, postTypes: 'comment' })
 }

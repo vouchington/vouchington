@@ -1,4 +1,4 @@
-import { UserUserRelationRoute } from '@/components/users/user-user-relation-route'
+import { TopicSection } from '@/components/topics/topic-section'
 import { Suspense } from 'react'
 import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi } from 'vitest'
@@ -49,10 +49,10 @@ describe('UserFollowingUsersRoute', () => {
     render(heading)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Following Users')
     expect(boundary.type).toBe(Suspense)
-    expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+    expect(mockGetUserUsersCollection).toHaveBeenCalledTimes(1)
     const rows = boundary.props.children
-    expect(rows.type).toBe(UserUserRelationRoute)
-    render(await UserUserRelationRoute(rows.props))
+    expect(rows.type).toBe(TopicSection)
+    render(await TopicSection(rows.props))
     expect(mockGetUserUsersCollection).toHaveBeenCalledWith('alice', 'following', { limit: 25 })
     expect(screen.getByTestId('user-list')).toHaveTextContent('current-user-1')
   })
@@ -63,7 +63,7 @@ describe('UserFollowingUsersRoute', () => {
     const result = await UserFollowingUsersRoute({
       params: Promise.resolve({ idOrUsername: 'alice' }),
     })
-    expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+    expect(mockGetUserUsersCollection).toHaveBeenCalledTimes(1)
     expect(result.props.children[1].type).toBe(Suspense)
   })
 })
