@@ -80,6 +80,39 @@ describe('concurrent config saves', () => {
     },
   )
 
+  it('keeps a late write when a missing-history reread returns stale data', async () => {
+    const initial = snapshot(0, 0)
+    vi.mocked(api.fetchDynamicConfigNamespaces).mockResolvedValue({ namespaces: [initial] })
+    vi.mocked(api.fetchDynamicConfigNamespaceHistory).mockReset().mockResolvedValue({ history: [] })
+    const reread = Promise.withResolvers<{ namespace: api.DynamicConfigNamespace }>()
+    const started = Promise.withResolvers<void>()
+    vi.mocked(api.fetchDynamicConfigNamespace)
+      .mockReset()
+      .mockResolvedValueOnce({ namespace: initial })
+      .mockImplementationOnce(() => {
+        started.resolve()
+        return reread.promise
+      })
+    const { result } = renderHook(useDynamicConfigState)
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    const first =
+      Promise.withResolvers<Awaited<ReturnType<typeof api.updateDynamicConfigNamespace>>>()
+    const error = new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY' })
+    vi.mocked(api.updateDynamicConfigNamespace)
+      .mockReturnValueOnce(first.promise)
+      .mockRejectedValueOnce(error)
+    await act(async () => {
+      const a = result.current.updateField('a', 1, 0)
+      const b = result.current.updateField('b', 2, 0).catch((err: unknown) => err)
+      await started.promise
+      first.resolve({ changed: true, namespace: snapshot(1, 2) })
+      await a
+      reread.resolve({ namespace: snapshot(0, 2) })
+      expect(await b).toBe(error)
+    })
+    expect(result.current.details).toEqual(snapshot(1, 2))
+  })
+
   it.each(['ai-model-routing', 'limits'])(
     'scopes the routing lock during a save in %s',
     namespace => {

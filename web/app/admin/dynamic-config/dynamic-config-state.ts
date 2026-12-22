@@ -35,6 +35,7 @@ export function useDynamicConfigState() {
   const snapshotId = useRef(0)
   const selectionId = useRef(0)
   const fieldIds = useRef(new Map<string, number>())
+  const lastAppliedId = useRef(0)
   const historyId = useRef(0)
 
   const loadNamespace = useCallback(async (namespace: string) => {
@@ -109,6 +110,7 @@ export function useDynamicConfigState() {
   ) {
     if (requestId < selectionId.current || requestId < (fieldIds.current.get(field) ?? 0)) return
     fieldIds.current.set(field, requestId)
+    lastAppliedId.current = requestId
     // Commit order can differ from request order. A late save owns only its field.
     const late = requestId < snapshotId.current
     if (late || !snapshot)
@@ -120,7 +122,7 @@ export function useDynamicConfigState() {
     if (late) return
     snapshotId.current = requestId
     const fresh = snapshot ?? (await readSavedNamespace(namespace))
-    if (fresh && snapshotId.current === requestId) {
+    if (fresh && requestId >= selectionId.current && lastAppliedId.current === requestId) {
       setDetails(fresh)
       setLoadedAt(new Date().toISOString())
     }
