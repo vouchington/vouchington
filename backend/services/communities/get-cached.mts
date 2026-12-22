@@ -33,11 +33,6 @@ export async function getCommunityByAnyCachedBatch(
   return (await getCommunitiesFromCache(identifiers)).map(reviveDates)
 }
 
-export async function getCommunityByAnyCached(identifier: string) {
-  const [community] = await getCommunityByAnyCachedBatch([identifier])
-  return community ?? null
-}
-
 /**
  * Reads through the entity cache unless the caller needs the primary or its own transaction, where
  * a cached snapshot would hide the caller's uncommitted or just-committed writes.

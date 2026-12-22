@@ -2,7 +2,8 @@ import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
 import assert from 'http-assert'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import { viewerExtra, type ViewerFlags } from './viewer-columns.mts'
+import sql from 'sql-template-strings'
 import type { CommunityMember } from './types.mts'
 import {
   mapCommunityWithOwner,
@@ -11,7 +12,7 @@ import {
 } from './get-mapping.mts'
 import { selectCommunityWithOwner } from './select-community.mts'
 import { needsLiveRead } from './get-by-any-batch.mts'
-import { getCommunityByAnyCached } from './get-cached.mts'
+import { getCommunityByAnyCachedBatch } from './get-cached.mts'
 
 export type LoadedCommunity = {
   community: CommunityWithOwner
@@ -19,8 +20,6 @@ export type LoadedCommunity = {
   hasPendingApplication: boolean
   hasActiveBan: boolean
 }
-
-type ViewerFlags = { includePendingApplication?: boolean; includeActiveBan?: boolean }
 
 type ViewerRow = CommunityRowWithOwner & {
   membership_id: string | null
@@ -34,42 +33,6 @@ type ViewerRow = CommunityRowWithOwner & {
   membership_removed_by_id: string | null
   has_pending_application: boolean | null
   has_active_ban?: boolean
-}
-
-function viewerColumns(viewerId: string | null, flags: ViewerFlags) {
-  // Same predicate as getPendingApplicationForUser in applications/pending.mts.
-  const pending: SQLStatement =
-    flags.includePendingApplication && viewerId
-      ? sql`, EXISTS (
-        SELECT 1 FROM community_applications ca
-        WHERE ca.community_id = c.id AND ca.user_id = ${viewerId}
-          AND ca.approved_at IS NULL AND ca.rejected_at IS NULL
-      ) AS has_pending_application`
-      : sql`, NULL::boolean AS has_pending_application`
-  const ban = flags.includeActiveBan
-    ? sql`, cm.id IS NOT NULL AND EXISTS (
-      SELECT 1 FROM community_bans cb
-      WHERE cb.community_id = cm.community_id AND cb.user_id = cm.user_id
-        AND cb.lifted_at IS NULL
-        AND COALESCE(cb.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-    ) AS has_active_ban`
-    : sql``
-  return sql`,
-    cm.id AS membership_id, cm.community_id AS membership_community_id,
-    cm.user_id AS membership_user_id, cm.role AS membership_role,
-    cm.approved_by_id AS membership_approved_by_id, cm.created_at AS membership_created_at,
-    cm.updated_at AS membership_updated_at, cm.removed_at AS membership_removed_at,
-    cm.removed_by_id AS membership_removed_by_id`
-    .append(pending)
-    .append(ban)
-}
-
-function viewerExtra(viewerId: string | null, flags: ViewerFlags = {}) {
-  return {
-    columns: viewerColumns(viewerId, flags),
-    join: sql` LEFT JOIN community_members cm
-    ON cm.community_id = c.id AND cm.user_id = ${viewerId}::uuid AND cm.removed_at IS NULL`,
-  }
 }
 
 async function queryCommunityWithViewer(
@@ -100,23 +63,49 @@ async function queryCachedCommunityWithViewer(
   viewerId: string | null,
   flags: ViewerFlags,
 ): Promise<LoadedCommunity | null> {
-  const community = await getCommunityByAnyCached(idOrSlug)
-  if (!community) return null
-  if (!viewerId)
-    return { community, membership: null, hasPendingApplication: false, hasActiveBan: false }
-  const includeActiveBan = flags.includeActiveBan && community.visibility !== 'public'
+  const [loaded] = await queryCachedCommunitiesWithViewer([idOrSlug], viewerId, flags)
+  return loaded ?? null
+}
+
+export async function queryCachedCommunitiesWithViewer(
+  identifiers: string[],
+  viewerId: string | null,
+  flags: ViewerFlags,
+): Promise<(LoadedCommunity | null)[]> {
+  const communities = await getCommunityByAnyCachedBatch(identifiers)
+  const ids = communities.flatMap(c => (c ? [c.id] : []))
+  if (!viewerId || !ids.length)
+    return communities.map(
+      community =>
+        community && {
+          community,
+          membership: null,
+          hasPendingApplication: false,
+          hasActiveBan: false,
+        },
+    )
+  const includeActiveBan =
+    flags.includeActiveBan && communities.some(c => c && c.visibility !== 'public')
   const extra = viewerExtra(viewerId, { ...flags, includeActiveBan })
   const statement = (
-    isUUID(idOrSlug)
-      ? sql`/* getCommunityViewerStateById */ SELECT TRUE AS present`
-      : sql`/* getCommunityViewerStateBySlug */ SELECT TRUE AS present`
+    identifiers.every(isUUID)
+      ? sql`/* getCommunityViewerStateById */ SELECT c.id`
+      : sql`/* getCommunityViewerStateBySlug */ SELECT c.id`
   )
     .append(extra.columns)
-    .append(sql` FROM (SELECT ${community.id}::uuid AS id) c`)
+    .append(sql` FROM unnest(${ids}::uuid[]) AS c(id)`)
     .append(extra.join)
-  const loadViewerState = () => read<ViewerStateRow>(statement)
+  const loadViewerState = () => read<ViewerStateRow & { id: string }>(statement)
   const { rows } = await (includeActiveBan ? withPrimaryReads(loadViewerState) : loadViewerState())
-  return { community, ...mapViewerState(rows[0] as ViewerStateRow) }
+  const states = new Map(rows.map(row => [row.id, mapViewerState(row)]))
+  return communities.map(
+    community =>
+      community && {
+        community,
+        ...states.get(community.id)!,
+        hasActiveBan: community.visibility !== 'public' && states.get(community.id)!.hasActiveBan,
+      },
+  )
 }
 
 /** Community and viewer membership on the community row lock, after membership is already locked. */

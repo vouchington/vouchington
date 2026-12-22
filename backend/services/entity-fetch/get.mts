@@ -10,6 +10,7 @@ import {
 } from '@services/users/get'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { getTopicByAnyWithRedirect } from '@services/topics/get'
+import { getTopicsByAnyWithRedirectBatch } from '@services/topics/get-with-redirect-batch'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
 import { getTopicMetricsByAnyBatch } from '@services/topics/metrics-batch'
 import { getAgentModerationElectionsByIdBatch } from '@services/elections-votes/agent-moderation/get-election-batch'
@@ -70,6 +71,9 @@ export const getUserPublicByAnyCachedBatch = caches.users_public.cacheGetByAnyBa
 export { getTopicByAnyCached, getTopicByAnyCachedBatch } from '@services/topics/get-cached'
 export const getTopicByAnyWithRedirectCached =
   caches.topics_with_redirect.cacheGetByAny(getTopicByAnyWithRedirect)
+export const getTopicByAnyWithRedirectCachedBatch = caches.topics_with_redirect.cacheGetByAnyBatch(
+  getTopicsByAnyWithRedirectBatch,
+)
 export const getTopicMetricsByAnyCached = caches.topic_metrics.cacheGetByAny(getTopicMetricsByAny)
 export const getTopicMetricsByAnyCachedBatch =
   caches.topic_metrics.cacheGetByAnyBatch(getTopicMetricsByAnyBatch)

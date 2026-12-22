@@ -8,21 +8,11 @@ import type {
   EntityRelationEntityType,
   EntityRelationPredicateType,
 } from '@services/entity-relations/config'
-import { entityRelationMetadatum } from '@services/entity-relations/metadata'
 import { assertNotSuspended } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
-import { currentUserCanBookmarkTarget } from './authorization.mts'
+import { visibleBookmarkTargets, type BookmarkActionInput } from './authorization.mts'
 import type { EntityRelationActionAuthority } from './create.mts'
-import { assertPostTargetAccess } from './post-target-access.mts'
-import { getTopicByAnyWithRedirectCached } from '@services/entity-fetch'
-
-export type BookmarkActionInput = {
-  readonly entityType: string
-  readonly entityId: string
-  readonly predicate: string
-  /** The caller read this live, visible entity by name through its cache; skip the guard's read by id. */
-  readonly resolved?: boolean
-}
+import { loadPostTargetGuards } from './post-target-access.mts'
 
 /** Resolve and authorize each input independently for callers reporting per-target errors. */
 export async function prepareBookmarkActions(
@@ -31,41 +21,20 @@ export async function prepareBookmarkActions(
   inputs: readonly BookmarkActionInput[],
 ) {
   assertNotSuspended(currentUser)
+  const visible = await visibleBookmarkTargets(currentUser, inputs)
+  const postIds = visible.flatMap(r =>
+    r.status === 'fulfilled' && r.value.type === 'post' ? [r.value.targetId] : [],
+  )
+  const guards =
+    authority.kind === 'delegated' && postIds.length
+      ? loadPostTargetGuards(currentUser, authority, [...new Set(postIds)])
+      : undefined
   return Promise.allSettled(
-    inputs.map(async input => {
-      const { entityType, entityId, predicate } = input
-      assert(isUUID(entityId), 422, 'Invalid entity ID')
-      const relation = entityRelationMetadatum.find(
-        candidate =>
-          candidate.subject_type === 'user' &&
-          candidate.object_type === entityType &&
-          candidate.predicate === predicate &&
-          candidate.is_bookmark,
-      )
-      assert(relation, 422, 'Invalid bookmark type.')
-      const type = entityType as EntityRelationEntityType
-      const targetId =
-        type === 'topic' && !input.resolved
-          ? (await getTopicByAnyWithRedirectCached(entityId))?.topic.id
-          : entityId
-      assert(targetId, 404, 'Entity not found')
-      let visible = !!input.resolved
-      // no-mistakes-disable-next-line query-reached-per-item: KEEP, work differs per entity type (topic redirect resolution above, then this type-specific currentUserCanBookmarkTarget check); read-only, no lock held across items (runs before relation-limit admission and the batched writes); capped at 500 (SET_BOOKMARK_LIMIT mcp/set-bookmark-batch.mts:26, MAX_IMPORT_ITEMS user-import-export/import-topics.mts:21)
-      visible ||= await currentUserCanBookmarkTarget(currentUser, type, targetId, predicate)
-      assert(visible, 404, 'Entity not found')
-      let guard: Awaited<ReturnType<typeof assertPostTargetAccess>> | undefined
-      if (type === 'post' && authority.kind === 'delegated') {
-        // no-mistakes-disable-next-line query-reached-per-item: KEEP, delegated post-access guard is per post (per-target 403/404 consent refusal); read-only, no lock held across items (runs before relation-limit admission and the batched writes); capped at 500 (SET_BOOKMARK_LIMIT mcp/set-bookmark-batch.mts:26)
-        guard = await assertPostTargetAccess(currentUser, authority, entityId)
-      }
-      return {
-        userId: currentUser.id,
-        relation,
-        type,
-        targetId,
-        predicate: predicate as EntityRelationPredicateType,
-        guard,
-      }
+    visible.map(async result => {
+      if (result.status === 'rejected') throw result.reason
+      const item = result.value
+      const guard = item.type === 'post' && guards ? (await guards)(item.targetId) : undefined
+      return { ...item, guard }
     }),
   )
 }

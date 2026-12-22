@@ -1,4 +1,10 @@
-import { commentPlaceholderHasValidReply } from '@services/comments/placeholder-state'
+import { getPostsOrDeletedCommentStubs } from './deleted-comment-stubs.mts'
+import { canViewPostsBatch } from './check-privacy-access-batch.mts'
+import { BLOCKED_POST_TYPES } from '@voucha/types/entities/post'
+import {
+  commentsWithValidReplies,
+  commentPlaceholderHasValidReply,
+} from '@services/comments/placeholder-state'
 import type { PrivateUser } from '@services/users/types'
 import { canViewPost } from './check-privacy-access.mts'
 import { getCommentPlaceholderState } from './comment-placeholder.mts'
@@ -35,4 +41,43 @@ export async function getCommentReadStateUnderReadableRoot(
 ): Promise<'readable' | 'placeholder' | null> {
   if (!getCommentPlaceholderState(comment, viewer)) return 'readable'
   return (await commentPlaceholderHasValidReply(viewer, rootId, comment.id)) ? 'placeholder' : null
+}
+
+/** Hide can name a placeholder under a readable root. Other bookmarks need direct access. */
+export async function getBookmarkPostVisibility(
+  viewer: PrivateUser,
+  targets: readonly { entityId: string; predicate: string }[],
+) {
+  const posts = await getPostsOrDeletedCommentStubs(targets.map(t => t.entityId))
+  const rootIds = [
+    ...new Set(posts.flatMap(post => (post?.root_post_id ? [post.root_post_id] : []))),
+  ]
+  const roots = await getPostsOrDeletedCommentStubs(rootIds)
+  const byId = new Map(roots.map(root => [root?.id, root]))
+  const candidates = posts.map((post, index) => {
+    if (!post || BLOCKED_POST_TYPES.has(post.post_type)) return null
+    const root = post.root_post_id ? byId.get(post.root_post_id) : post
+    if (!root || root.deleted_at || BLOCKED_POST_TYPES.has(root.post_type)) return null
+    if (post.post_type === 'comment' && targets[index]!.predicate === 'hide') {
+      if (!post.root_post_id) return null
+      return {
+        id: root.id,
+        placeholder: getCommentPlaceholderState(post, viewer)
+          ? { commentId: post.id, rootId: root.id }
+          : null,
+      }
+    }
+    return post.deleted_at ? null : { id: post.id, placeholder: null }
+  })
+  const visible = await canViewPostsBatch(
+    viewer,
+    candidates.flatMap(c => (c ? [c] : [])),
+  )
+  const replies = await commentsWithValidReplies(
+    viewer,
+    candidates.flatMap(c => (c?.placeholder && visible.get(c.id) ? [c.placeholder] : [])),
+  )
+  return candidates.map(
+    c => !!c && !!visible.get(c.id) && (!c.placeholder || replies.has(c.placeholder.commentId)),
+  )
 }

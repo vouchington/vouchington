@@ -76,3 +76,14 @@ async function readPublicUserBatchRows(
   const { rows } = await query<PublicUser & { input_order: number }>(statement, values, options)
   return rows
 }
+
+/** Match the public profile's active-user filter without projecting profiles for an existence check. */
+export async function getActiveUserIds(ids: readonly string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set()
+  const { rows } = await read<{ id: string }>(
+    `/* getActiveUserIds */
+   SELECT id FROM users WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL`,
+    [ids],
+  )
+  return new Set(rows.map(row => row.id))
+}

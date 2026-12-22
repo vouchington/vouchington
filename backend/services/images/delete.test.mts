@@ -178,6 +178,7 @@ describe('paged image deletion', () => {
   it('keeps a failed middle page fenced, resumes without resetting completed posts, and matches one-page deletion', async () => {
     const paged = await createImageDeletionFixture()
     const baseline = await createImageDeletionFixture()
+    const revisionCounts = () => Promise.all(paged.postIds.map(countPostImageRevisions))
     await markTestImageUploadStaged(paged.imageId)
     const images = await Promise.all(
       [paged, baseline].map(fixture => getImageByIdFromPrimary(fixture.imageId)),
@@ -189,9 +190,7 @@ describe('paged image deletion', () => {
     const restore = overrideDynamicConfigFieldsForTest(imagesWorkConfig, { deletion_page_size: 1 })
     try {
       await deleteImageById(paged.imageId, { beginTransaction: transactions.beginTransaction })
-      await expect(Promise.all(paged.postIds.map(countPostImageRevisions))).resolves.toEqual([
-        0, 0, 0,
-      ])
+      await expect(revisionCounts()).resolves.toEqual([0, 0, 0])
       const processed = new Set<string>()
       for (let remaining = paged.postIds.length; remaining > 0; remaining--) {
         const data = await getNextTestImageDeletionRetirementPage(paged.imageId, processed)
@@ -202,9 +201,7 @@ describe('paged image deletion', () => {
       }
       expect(transactions.statements[0]!.join('\n')).not.toMatch(/FROM posts\b|UPDATE posts\b/i)
       await expect(getImageByAny(paged.imageId)).resolves.toBeNull()
-      await expect(Promise.all(paged.postIds.map(countPostImageRevisions))).resolves.toEqual([
-        1, 0, 0,
-      ])
+      await expect(revisionCounts()).resolves.toEqual([1, 0, 0])
       const firstPageState = await getPostModerationResetState(paged.postIds[0]!)
       await expect(storage.deleted()).resolves.toEqual([])
       const continuation = await background.getJob(
@@ -222,15 +219,11 @@ describe('paged image deletion', () => {
       ).rejects.toThrow('injected middle deletion page failure')
       await expect(cleanupStagedUploadSources([paged.imageId])).resolves.toBe(0)
       await expect(getImageByAny(paged.imageId)).resolves.toBeNull()
-      await expect(Promise.all(paged.postIds.map(countPostImageRevisions))).resolves.toEqual([
-        1, 0, 0,
-      ])
+      await expect(revisionCounts()).resolves.toEqual([1, 0, 0])
       await expect(storage.deleted()).resolves.toEqual([])
 
       await processImageDeletionPage(paged.imageId, { retirement: { family: 'complete' } })
-      await expect(Promise.all(paged.postIds.map(countPostImageRevisions))).resolves.toEqual([
-        1, 1, 0,
-      ])
+      await expect(revisionCounts()).resolves.toEqual([1, 1, 0])
       await expect(getPostModerationResetState(paged.postIds[0]!)).resolves.toEqual(firstPageState)
       await expect(storage.deleted()).resolves.toEqual([])
       const pageJobs = (await readAllQueueJobs(entitiesListeners)).filter(
@@ -244,9 +237,7 @@ describe('paged image deletion', () => {
 
       await processImageDeletionPage(paged.imageId, { retirement: { family: 'complete' } })
       await processImageDeletionPage(paged.imageId, { retirement: { family: 'complete' } })
-      await expect(Promise.all(paged.postIds.map(countPostImageRevisions))).resolves.toEqual([
-        1, 1, 1,
-      ])
+      await expect(revisionCounts()).resolves.toEqual([1, 1, 1])
       const completed = await Promise.all(paged.postIds.map(getPostModerationResetState))
       await processImageDeletionPage(paged.imageId, { retirement: { family: 'complete' } })
       await expect(Promise.all(paged.postIds.map(getPostModerationResetState))).resolves.toEqual(
@@ -276,13 +267,14 @@ describe('paged image deletion', () => {
           retirement: (retirement!.data as ImageDeletionPageData).retirement,
         })
         for (const operation of [
+          'resetPostClearance:advanceVersion',
+          '/* resetPostClearance */',
           'getPostModerationInputs',
           'processImageDeletionPage:rehash',
           'processImageDeletionPage:revisions',
         ]) {
-          expect(
-            batch.statements.flat().filter(statement => statement.includes(operation)),
-          ).toHaveLength(1)
+          const matches = batch.statements.flat().filter(sql => sql.includes(operation))
+          expect(matches).toHaveLength(1)
         }
         await expect(Promise.all(baseline.postIds.map(countPostImageRevisions))).resolves.toEqual([
           1, 1, 1,

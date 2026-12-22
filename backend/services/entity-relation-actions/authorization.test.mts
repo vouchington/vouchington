@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  countCapturedQueriesByAnnotation,
+  withCapturedTestQueries,
   createTestPost,
+  createTestUrlWithHostname,
   createTestUser,
   deleteTestPost,
   insertTestCommunity,
@@ -8,11 +11,68 @@ import {
 } from '@voucha/test-helpers'
 import { rejectPostgresReadForTest } from '@voucha/test-helpers/injected-failures'
 import { upsertTestHostnameId } from '@voucha/test-helpers/entities/email-domain-hostname'
+import { makeRelationParticipantPrivateForTest } from '@voucha/test-helpers/relation-read-context'
 import { invalidate } from '../entity-cache/invalidate.mts'
-import { currentUserCanBookmarkTarget } from './authorization.mts'
+import type { PrivateUser } from '@services/users/types'
+import type { EntityRelationEntityType } from '@services/entity-relations/config'
+import { resolveBookmarkTargets } from './authorization.mts'
 import { prepareBookmarkActions, upsertPreparedBookmarkActions } from './bookmark.mts'
 
 describe('bookmark target authorization', () => {
+  it('checks active users in one query without loading public profiles', async () => {
+    const viewer = await createTestUser()
+    const target = await createTestUser()
+    const inputs = [target.id, crypto.randomUUID(), target.id].map(entityId => ({
+      entityType: 'user',
+      entityId,
+      predicate: 'follow',
+    }))
+    const { result, queries } = await withCapturedTestQueries(() =>
+      prepareBookmarkActions(viewer, { kind: 'first_party' }, inputs),
+    )
+    expect(result).toMatchObject([
+      { status: 'fulfilled', value: { targetId: target.id } },
+      { status: 'rejected', reason: { status: 404 } },
+      { status: 'fulfilled', value: { targetId: target.id } },
+    ])
+    expect(queries).toHaveLength(1)
+    expect(countCapturedQueriesByAnnotation(queries, 'getActiveUserIds')).toBe(1)
+  })
+
+  it('checks delegated posts once and preserves duplicate positions and individual refusals', async () => {
+    const user = await createTestUser()
+    const allowed = await createTestPost({ user })
+    const denied = await createTestPost({ user })
+    await makeRelationParticipantPrivateForTest(denied.id)
+    const inputs = [allowed.id, denied.id, crypto.randomUUID(), allowed.id].map(entityId => ({
+      entityType: 'post',
+      entityId,
+      predicate: 'save',
+    }))
+    const urlId = await createTestUrlWithHostname()
+    inputs.splice(1, 0, { entityType: 'url', entityId: urlId, predicate: 'save' })
+    const { result, queries } = await withCapturedTestQueries(() =>
+      prepareBookmarkActions(
+        user,
+        { kind: 'delegated', credentialOwnerId: user.id, grantedScopes: [] },
+        inputs,
+      ),
+    )
+    expect(result).toMatchObject([
+      { status: 'fulfilled', value: { targetId: allowed.id } },
+      { status: 'fulfilled', value: { targetId: urlId } },
+      { status: 'rejected', reason: { statusCode: 403, message: 'Forbidden' } },
+      { status: 'rejected', reason: { statusCode: 404, message: 'Entity not found' } },
+      { status: 'fulfilled', value: { targetId: allowed.id } },
+    ])
+    for (const annotation of [
+      'canViewPostsBatch',
+      'assertPostMutationAccess',
+      'getDeletedCommentStubs',
+    ])
+      expect(countCapturedQueriesByAnnotation(queries, annotation)).toBe(1)
+  })
+
   it('shows a private community to its owner and hides it from strangers', async () => {
     const owner = await createTestUser()
     const stranger = await createTestUser()
@@ -109,3 +169,13 @@ describe('bookmark target authorization', () => {
     )
   })
 })
+
+async function currentUserCanBookmarkTarget(
+  currentUser: PrivateUser,
+  entityType: EntityRelationEntityType,
+  entityId: string,
+  predicate: string,
+): Promise<boolean> {
+  const target = { type: entityType, entityId, predicate }
+  return !!(await resolveBookmarkTargets(currentUser, [target]).get(target))
+}

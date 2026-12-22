@@ -1,10 +1,10 @@
-import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, withTransactionOptions, type TransactionQuery } from '@data-stores/psql'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { enqueueBulkOnPostUpdated } from '@queues/entity-listeners/enqueues'
 import type { ImageDeletionRetirementCursor } from '@queues/background/enqueues/image-deletion-jobs'
 import { enqueueImageDeletionPage } from '@queues/background/enqueues/image-deletion'
 import { invalidate } from '@services/entity-cache/invalidate'
-import { resetPostClearance } from '@services/post-clearance'
+import { resetLockedPostClearances } from '@services/post-clearance'
 import { recordPostPublicationChanges } from '@services/post-publication'
 import { createPostRevisions } from '@services/post-revisions'
 import sql from 'sql-template-strings'
@@ -158,14 +158,9 @@ async function resetDeletionPostPage(
   imageId: string,
   postIds: readonly string[],
 ): Promise<void> {
-  const changed = new Set<string>()
-  /* oxlint-disable no-await-in-loop -- acquire clearance versions in ascending post ID order */
-  for (const postId of postIds) {
-    // no-mistakes-disable-next-line query-reached-per-item: each locked post in the capped page needs its conditional version advance before the reset receipt and publication capture. Proof-expiry rejections must stay in force
-    const clearanceChanged = await resetPostClearance(postId, null, { query: transaction })
-    if (clearanceChanged) changed.add(postId)
-  }
-  /* oxlint-enable no-await-in-loop */
+  const changed = await withTransactionOptions({ query: transaction }, query =>
+    resetLockedPostClearances(query, postIds),
+  )
   const revisions = await prepareImageDeletionPostRevisions(transaction, postIds, imageId)
   if (!revisions.length) return
   const ids = revisions.map(row => row.postId)

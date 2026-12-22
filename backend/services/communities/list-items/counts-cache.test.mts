@@ -9,7 +9,7 @@ import {
   insertTestTopic,
 } from '@voucha/test-helpers'
 import { caches } from '@services/entity-cache/caches'
-import { getCommunityByAnyCached } from '../get-cached.mts'
+import { getCommunityByAnyCachedBatch } from '../get-cached.mts'
 import { addCommunityListItem } from './add.mts'
 import { removeCommunityListItem } from './remove.mts'
 import { getCommunityListItemCountsCached } from './get.mts'
@@ -65,7 +65,7 @@ describe('community list count cache', () => {
             })
           : null
       const before = action === 'add' ? 0 : 1
-      const entity = await getCommunityByAnyCached(community.id)
+      const [entity] = await getCommunityByAnyCachedBatch([community.id])
       await caches.communities.set(community.id, entity)
       await caches.communities.set(community.slug, entity)
       await caches.community_list_item_counts.set(community.id, {
