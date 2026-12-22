@@ -7,11 +7,12 @@ const URL = '/api/v1/dynamic-config/namespaces/feature-flags'
 
 describe('PATCH /api/v1/dynamic-config/namespaces/:namespace request contract', () => {
   registerStaffRequestContractTests([
-    ['missing config', 'patch', URL, {}],
-    ['null config', 'patch', URL, { config: null }],
-    ['array config', 'patch', URL, { config: [] }],
-    ['scalar config', 'patch', URL, { config: 'on' }],
-    ['unknown key', 'patch', URL, { config: {}, extra: 1 }],
+    ['missing expected', 'patch', URL, { config: { memberships: true } }],
+    ['missing config', 'patch', URL, { expected: {} }],
+    ['null config', 'patch', URL, { config: null, expected: {} }],
+    ['array config', 'patch', URL, { config: [], expected: {} }],
+    ['scalar config', 'patch', URL, { config: 'on', expected: {} }],
+    ['unknown key', 'patch', URL, { config: {}, expected: {}, extra: 1 }],
   ])
 
   it('writes no audit row for a malformed body and keeps the semantic 400', async () => {
@@ -20,13 +21,17 @@ describe('PATCH /api/v1/dynamic-config/namespaces/:namespace request contract', 
     await request.authenticateAs(admin)
     const before = await countDynamicConfigAuditRows('feature-flags')
 
-    await request.patch(URL).send({ config: 'on' }).expect(422)
-    await request.patch(URL).send({ config: {}, extra: 1 }).expect(422)
+    await request.patch(URL).send({ config: 'on', expected: {} }).expect(422)
+    await request.patch(URL).send({ config: {}, expected: {}, extra: 1 }).expect(422)
     await request
       .patch(URL)
-      .send({ config: { memberships: 'yes' } })
+      .send({ config: { memberships: 'yes' }, expected: { memberships: false } })
       .expect(400)
 
+    await request
+      .patch(URL)
+      .send({ config: { memberships: true }, expected: { fediverse: false } })
+      .expect(400)
     expect(await countDynamicConfigAuditRows('feature-flags')).toBe(before)
   })
 

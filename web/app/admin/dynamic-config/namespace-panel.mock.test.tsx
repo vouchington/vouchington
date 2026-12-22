@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DynamicConfigNamespacePanel } from './namespace-panel'
 import type { DynamicConfigFieldValue } from '@/lib/api/client/dynamic-config'
 
-type UpdateField = (field: string, value: DynamicConfigFieldValue) => Promise<void>
+type UpdateField = (
+  field: string,
+  value: DynamicConfigFieldValue,
+  expected: DynamicConfigFieldValue,
+) => Promise<void>
 
 const cookieMocks = vi.hoisted(() => ({
   emptyFeatureFlags: {},
@@ -140,13 +144,13 @@ describe('DynamicConfigNamespacePanel', () => {
     )
 
     fireEvent.click(screen.getByRole('switch', { name: 'memberships' }))
-    expect(updateField).toHaveBeenCalledWith('memberships', true)
+    expect(updateField).toHaveBeenCalledWith('memberships', true, false)
 
     const input = screen.getByRole('textbox', { name: 'rollout_percent' })
     fireEvent.change(input, { target: { value: '25' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(updateField).toHaveBeenCalledWith('rollout_percent', 25)
+    expect(updateField).toHaveBeenCalledWith('rollout_percent', 25, 10)
   })
 
   it('keeps numeric drafts when saving fails', async () => {
@@ -166,7 +170,7 @@ describe('DynamicConfigNamespacePanel', () => {
     fireEvent.change(input, { target: { value: '25' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(updateField).toHaveBeenCalledWith('rollout_percent', 25))
+    await waitFor(() => expect(updateField).toHaveBeenCalledWith('rollout_percent', 25, 10))
     expect(input).toHaveValue('25')
   })
 
@@ -186,7 +190,7 @@ describe('DynamicConfigNamespacePanel', () => {
     fireEvent.change(input, { target: { value: '25' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(updateField).toHaveBeenCalledWith('rollout_percent', 25))
+    await waitFor(() => expect(updateField).toHaveBeenCalledWith('rollout_percent', 25, 10))
 
     rerender(
       <DynamicConfigNamespacePanel
@@ -232,7 +236,9 @@ describe('DynamicConfigNamespacePanel', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(updateField).toHaveBeenCalledWith('request_signing_mode', 'observe'))
+    await waitFor(() =>
+      expect(updateField).toHaveBeenCalledWith('request_signing_mode', 'observe', 'off'),
+    )
   })
 
   it('keeps string draft when saving fails', async () => {
@@ -265,7 +271,9 @@ describe('DynamicConfigNamespacePanel', () => {
     fireEvent.change(input, { target: { value: 'observe' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(updateField).toHaveBeenCalledWith('request_signing_mode', 'observe'))
+    await waitFor(() =>
+      expect(updateField).toHaveBeenCalledWith('request_signing_mode', 'observe', 'off'),
+    )
     expect(input).toHaveValue('observe')
   })
 

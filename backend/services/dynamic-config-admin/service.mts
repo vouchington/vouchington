@@ -1,5 +1,7 @@
+import { applyConditionalUpdate } from './conditional-update.mts'
 import { read } from '@data-stores/psql'
 import {
+  type DynamicConfigFields,
   normalizeFields,
   toAdminNamespaceSummary,
   toAdminNamespaceView,
@@ -63,6 +65,7 @@ export async function updateDynamicConfigNamespace(
     precision: number
     recall: number
   },
+  expected?: DynamicConfigFields,
 ): Promise<DynamicConfigUpdateResult | null> {
   const entry = dynamicConfigRegistry.get(namespace)
   if (!entry || !currentUserCanAccessDynamicConfigNamespace(currentUser, entry, 'update')) {
@@ -74,6 +77,10 @@ export async function updateDynamicConfigNamespace(
     throw new DynamicConfigValidationError(
       'automaticProvisionalWithholdingSince is managed by the switch',
     )
+  }
+  if (expected) {
+    const changed = await applyConditionalUpdate(currentUser.id, entry, changes, expected)
+    return { changed, namespace: toAdminNamespaceView(entry, { can_view: true, can_update: true }) }
   }
   const previous = normalizeFields(entry, entry.config.getFields())
   const validated = validateDynamicConfigUpdate(entry, previous, changes)

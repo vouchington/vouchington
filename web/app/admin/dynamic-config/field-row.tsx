@@ -1,7 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { useFieldEdit, type UpdateField } from './use-field-edit'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,7 +13,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { removeFeatureFlagOverride, setFeatureFlagOverride } from '@/lib/feature-flags/cookies'
-import type { DynamicConfigField, DynamicConfigFieldValue } from '@/lib/api/client/dynamic-config'
+import type { DynamicConfigField } from '@/lib/api/client/dynamic-config'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface DynamicConfigFieldRowProps {
@@ -25,7 +24,7 @@ interface DynamicConfigFieldRowProps {
   localOverrides: Record<string, boolean>
   refreshLocalOverrides: () => void
   saving: boolean
-  updateField: (field: string, value: DynamicConfigFieldValue) => Promise<void>
+  updateField: UpdateField
 }
 
 export function DynamicConfigFieldRow({
@@ -39,27 +38,9 @@ export function DynamicConfigFieldRow({
   updateField,
 }: DynamicConfigFieldRowProps) {
   const t = useTranslations()
-  const [draft, setDraft] = useState<string | undefined>(undefined)
-  const displayValue = draft ?? String(field.value)
-  const parsedNumber = Number(displayValue)
-  const numberValid =
-    displayValue.trim() !== '' &&
-    Number.isFinite(parsedNumber) &&
-    (!field.integer || Number.isInteger(parsedNumber)) &&
-    (field.min_value === undefined || parsedNumber >= field.min_value) &&
-    (field.max_value === undefined || parsedNumber <= field.max_value)
-  const numberDirty = draft !== undefined && draft !== String(field.value)
-  const localOverride =
-    field.name in localOverrides ? (localOverrides[field.name] ? 'enabled' : 'disabled') : 'none'
-  const saveNumberField = async () => {
-    try {
-      await updateField(field.name, parsedNumber)
-      setDraft(undefined)
-    } catch {
-      // Keep the draft value visible so the admin can retry after a failed save.
-    }
-  }
-
+  const { baseline, current, historyMissing, showBaseline, displayValue, dirty, save, setDraft } =
+    useFieldEdit(field, updateField)
+  const parsedNumber = field.type === 'number' ? parseNumberDraft(field, displayValue) : undefined
   return (
     <tr>
       <td className='px-4 py-3 align-top'>
@@ -69,8 +50,8 @@ export function DynamicConfigFieldRow({
       <td className='px-4 py-3 align-top'>
         {field.type === 'boolean' ? (
           <Switch
-            checked={Boolean(field.value)}
-            onCheckedChange={value => updateField(field.name, value).catch(Sentry.captureException)}
+            checked={Boolean(baseline)}
+            onCheckedChange={value => save(value)}
             disabled={!canUpdate || saving}
             aria-label={field.name}
             data-pw='dynamic-config-boolean-field'
@@ -81,7 +62,7 @@ export function DynamicConfigFieldRow({
               className='w-full min-w-32 max-w-48 font-mono text-sm sm:w-48'
               value={displayValue}
               onChange={event => setDraft(event.target.value)}
-              disabled={!canUpdate}
+              disabled={!canUpdate || saving}
               aria-label={field.name}
               data-pw='dynamic-config-string-field'
             />
@@ -89,19 +70,11 @@ export function DynamicConfigFieldRow({
               <Button
                 size='sm'
                 disabled={
-                  draft === undefined ||
-                  draft === String(field.value) ||
-                  (!draft.trim() && !(allowEmptyString && draft === '')) ||
+                  !dirty ||
+                  (!displayValue.trim() && !(allowEmptyString && displayValue === '')) ||
                   saving
                 }
-                onClick={async () => {
-                  try {
-                    await updateField(field.name, displayValue)
-                    setDraft(undefined)
-                  } catch {
-                    // Keep draft visible so the admin can retry.
-                  }
-                }}
+                onClick={() => save(displayValue)}
                 data-pw='dynamic-config-string-save-field'
               >
                 {t('extracted.dynamicConfig.fieldRow.save_1509f561')}
@@ -115,15 +88,15 @@ export function DynamicConfigFieldRow({
               value={displayValue}
               inputMode={field.integer ? 'numeric' : 'decimal'}
               onChange={event => setDraft(event.target.value)}
-              disabled={!canUpdate}
+              disabled={!canUpdate || saving}
               aria-label={field.name}
               data-pw='dynamic-config-number-field'
             />
             {canUpdate && (
               <Button
                 size='sm'
-                disabled={!numberDirty || !numberValid || saving}
-                onClick={saveNumberField}
+                disabled={!dirty || parsedNumber === undefined || saving}
+                onClick={() => parsedNumber !== undefined && save(parsedNumber)}
                 data-pw='dynamic-config-save-field'
               >
                 {t('extracted.dynamicConfig.fieldRow.save_1509f561')}
@@ -131,42 +104,89 @@ export function DynamicConfigFieldRow({
             )}
           </div>
         )}
+        {showBaseline && (
+          <p className='mt-2 break-words text-sm'>
+            {t('extracted.dynamicConfig.fieldRow.storedValue', { value: JSON.stringify(baseline) })}
+          </p>
+        )}
+        {historyMissing && (
+          <p
+            role='alert'
+            className='mt-2 break-words text-sm'
+          >
+            {t('extracted.dynamicConfig.fieldRow.historyMissing')}
+          </p>
+        )}
+        {current !== undefined && (
+          <p
+            role='alert'
+            className='mt-2 break-words text-sm'
+          >
+            {t('extracted.dynamicConfig.fieldRow.conflict', { value: JSON.stringify(current) })}
+          </p>
+        )}
       </td>
       {isFeatureFlags && canUpdate && (
-        <td className='px-4 py-3 align-top'>
-          <Select
-            value={localOverride}
-            onValueChange={value => {
-              if (value === 'none') removeFeatureFlagOverride(field.name)
-              else setFeatureFlagOverride(field.name, value === 'enabled')
-              refreshLocalOverrides()
-            }}
-          >
-            <SelectTrigger
-              className='w-full min-w-32 max-w-40 sm:w-40'
-              aria-label={t('extracted.dynamicConfig.fieldRow.localOverrideForFieldname_053ef4ec', {
-                fieldName: field.name,
-              })}
-              data-pw='dynamic-config-feature-override'
-            >
-              <SelectValue
-                placeholder={t('extracted.dynamicConfig.fieldRow.noOverride_e30b60bf')}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='none'>
-                {t('extracted.dynamicConfig.fieldRow.noOverride_e30b60bf')}
-              </SelectItem>
-              <SelectItem value='enabled'>
-                {t('extracted.dynamicConfig.fieldRow.enabled_92c1cdfd')}
-              </SelectItem>
-              <SelectItem value='disabled'>
-                {t('extracted.dynamicConfig.fieldRow.disabled_75081b59')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </td>
+        <LocalOverrideCell
+          field={field}
+          localOverrides={localOverrides}
+          refreshLocalOverrides={refreshLocalOverrides}
+        />
       )}
     </tr>
+  )
+}
+
+function parseNumberDraft(field: DynamicConfigField, displayValue: string) {
+  const parsedNumber = Number(displayValue)
+  const numberValid =
+    displayValue.trim() !== '' &&
+    Number.isFinite(parsedNumber) &&
+    (!field.integer || Number.isInteger(parsedNumber)) &&
+    (field.min_value === undefined || parsedNumber >= field.min_value) &&
+    (field.max_value === undefined || parsedNumber <= field.max_value)
+  return numberValid ? parsedNumber : undefined
+}
+
+function LocalOverrideCell({
+  field,
+  localOverrides,
+  refreshLocalOverrides,
+}: Pick<DynamicConfigFieldRowProps, 'field' | 'localOverrides' | 'refreshLocalOverrides'>) {
+  const t = useTranslations()
+  const localOverride =
+    field.name in localOverrides ? (localOverrides[field.name] ? 'enabled' : 'disabled') : 'none'
+  return (
+    <td className='px-4 py-3 align-top'>
+      <Select
+        value={localOverride}
+        onValueChange={value => {
+          if (value === 'none') removeFeatureFlagOverride(field.name)
+          else setFeatureFlagOverride(field.name, value === 'enabled')
+          refreshLocalOverrides()
+        }}
+      >
+        <SelectTrigger
+          className='w-full min-w-32 max-w-40 sm:w-40'
+          aria-label={t('extracted.dynamicConfig.fieldRow.localOverrideForFieldname_053ef4ec', {
+            fieldName: field.name,
+          })}
+          data-pw='dynamic-config-feature-override'
+        >
+          <SelectValue placeholder={t('extracted.dynamicConfig.fieldRow.noOverride_e30b60bf')} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value='none'>
+            {t('extracted.dynamicConfig.fieldRow.noOverride_e30b60bf')}
+          </SelectItem>
+          <SelectItem value='enabled'>
+            {t('extracted.dynamicConfig.fieldRow.enabled_92c1cdfd')}
+          </SelectItem>
+          <SelectItem value='disabled'>
+            {t('extracted.dynamicConfig.fieldRow.disabled_75081b59')}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </td>
   )
 }

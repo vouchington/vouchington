@@ -1,0 +1,7 @@
+{
+  "code": "DYNAMIC_CONFIG_CONFLICT",
+  "current": {
+    "fediverse": false
+  },
+  "message": "Dynamic config changed during editing"
+}

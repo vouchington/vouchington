@@ -1204,6 +1204,14 @@
       "fixtureIds": ["native.dynamic-config.update.changed", "native.dynamic-config.update.no-op"],
       "hash": "7c528fd14a6f1eaefa1fea2f7f7bf7f306425ab1885f600e4910835c8599e8d4"
     },
+    "PATCH:/api/v1/dynamic-config/namespaces/:namespace#conflict": {
+      "fixtureIds": ["native.dynamic-config.update.conflict"],
+      "hash": "9ba975b1cc3bacd88b1ae4f8072a935f34d8900b4f51e9214e8a6fdcafef2527"
+    },
+    "PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-without-history": {
+      "fixtureIds": ["native.dynamic-config.update.saved-without-history"],
+      "hash": "5ed0b59342c5466b9e0cc09c84d82f682b97e86f542b2f584910f9963ca21e76"
+    },
     "PATCH:/api/v1/hostnames/:id#block": {
       "fixtureIds": ["web.hostname-block-admission.default"],
       "hash": "b4f4073d6a5bdf413b5f303c909ba1b915e15ff43e2b33b78a4da2801888feb7"
@@ -2226,9 +2234,17 @@
       "fixtureIds": ["native.dynamic-config.update.changed"],
       "hash": "f8d1de82d42fb3db2853a80edb83ee7fcd2d9b9198caedf5862cc40831c7ccfe"
     },
+    "native.dynamic-config.update.conflict": {
+      "fixtureIds": ["native.dynamic-config.update.conflict"],
+      "hash": "060b2361a8f49f8c5bc41cd3a2f14c3e0928c2f33de97b7c6ca55117e5b00d63"
+    },
     "native.dynamic-config.update.no-op": {
       "fixtureIds": ["native.dynamic-config.update.no-op"],
       "hash": "f8d1de82d42fb3db2853a80edb83ee7fcd2d9b9198caedf5862cc40831c7ccfe"
+    },
+    "native.dynamic-config.update.saved-without-history": {
+      "fixtureIds": ["native.dynamic-config.update.saved-without-history"],
+      "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f"
     },
     "native.entity-relations.post.category.topic.create.default": {
       "fixtureIds": ["native.entity-relations.post.category.topic.create.default"],

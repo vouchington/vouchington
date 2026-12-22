@@ -35,6 +35,18 @@ Swift (`pending: true`) and .NET (`pending: true`) still need to decode all five
 fields and use them in the inbox and thread header.
 [Clients #938](https://github.com/vouchington/vouchington-clients/issues/938) tracks both clients.
 
+## Dynamic config edits
+
+Web sends the visible baseline for each edited field in `expected` alongside `config` on
+`PATCH /api/v1/dynamic-config/namespaces/:namespace`. HTTP 409 with
+`DYNAMIC_CONFIG_CONFLICT` returns `current` for all compared fields, including validator
+dependencies. Reload replaces the conflict snapshot and keeps drafts alongside the new baseline.
+HTTP 500 with `DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY` means the setting changed but the history
+insert failed. Web warns the admin and reloads the setting without replaying the write.
+Swift and .NET adoption of the request, codes, values and copy is pending (`pending: true`)
+in [vouchington-clients#942](https://github.com/vouchington/vouchington-clients/issues/942).
+The MCP update tool and embedding calibration remain unconditional.
+
 ## Batched analytics events
 
 Web sends RSS feed, RSS item and landing page views and landing page clicks to

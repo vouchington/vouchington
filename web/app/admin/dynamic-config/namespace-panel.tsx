@@ -1,5 +1,7 @@
 'use client'
 
+import type { UpdateField } from './use-field-edit'
+
 import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
@@ -10,7 +12,6 @@ import {
   getFeatureFlagSnapshot,
 } from '@/lib/feature-flags/cookies'
 import type {
-  DynamicConfigFieldValue,
   DynamicConfigHistoryEntry,
   DynamicConfigNamespace,
 } from '@/lib/api/client/dynamic-config'
@@ -23,7 +24,7 @@ interface DynamicConfigNamespacePanelProps {
   history: DynamicConfigHistoryEntry[]
   loading: boolean
   savingFields: Record<string, boolean>
-  updateField: (field: string, value: DynamicConfigFieldValue) => Promise<void>
+  updateField: UpdateField
 }
 
 export function DynamicConfigNamespacePanel({
@@ -110,7 +111,7 @@ export function DynamicConfigNamespacePanel({
               <tbody className='divide-y'>
                 {details.fields.map(field => (
                   <DynamicConfigFieldRow
-                    key={field.name}
+                    key={`${details.namespace}:${field.name}`}
                     field={field}
                     allowEmptyString={
                       details.namespace === 'ai-model-routing' && field.default_value === ''

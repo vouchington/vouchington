@@ -38,7 +38,13 @@ function getValkeyAppIntegrationState(): ValkeyAppIntegrationState {
 function initializeValkeyAppIntegration(): void {
   const state = getValkeyAppIntegrationState()
 
-  setValkeyErrorHandler(onError)
+  setValkeyErrorHandler(error => {
+    try {
+      onError(error)
+    } catch {
+      // A reporting failure must never reject an already committed Valkey write.
+    }
+  })
 
   state.bridge ??= emitValkeyCacheCallMetric
   markValkeyCacheMetricBridge(state.bridge)

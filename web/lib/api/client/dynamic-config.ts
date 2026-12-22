@@ -59,9 +59,11 @@ export function fetchDynamicConfigNamespace(
 export function updateDynamicConfigNamespace(
   namespace: string,
   config: Record<string, DynamicConfigFieldValue>,
+  expected: Record<string, DynamicConfigFieldValue>,
 ): Promise<{ namespace: DynamicConfigNamespace; changed: boolean }> {
   return clientApi.patch(`/api/v1/dynamic-config/namespaces/${encodeURIComponent(namespace)}`, {
     config,
+    expected,
   })
 }
 

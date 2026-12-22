@@ -37403,9 +37403,12 @@
       "properties": {
         "config": {
           "$ref": "#/components/schemas/Record_string_unknown"
+        },
+        "expected": {
+          "$ref": "#/components/schemas/DynamicConfigFields"
         }
       },
-      "required": ["config"],
+      "required": ["config", "expected"],
       "type": "object"
     },
     "UpdateHostnameBody": {

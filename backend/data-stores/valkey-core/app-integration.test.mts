@@ -247,12 +247,13 @@ describe('valkey app integration', () => {
     }
   })
 
-  it('routes valkyries error handling through onError', async () => {
+  it('reports Valkey errors without propagating a reporter failure', async () => {
     const { handleValkeyError } = await import('valkyries')
     const error = new Error('valkey bridge failure')
-
-    handleValkeyError(error)
-
+    captureException.mockImplementationOnce(() => {
+      throw new Error('reporting failed')
+    })
+    expect(() => handleValkeyError(error)).not.toThrow()
     expect(captureException).toHaveBeenCalledWith(error, expect.anything())
   })
 
