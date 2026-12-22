@@ -54,21 +54,16 @@ export function createCommunityModerationRunAdapter(): CommunityModerationRunAda
       if (input.subject.postId === null) {
         throw new Error('community moderation replay subject must be a post')
       }
-      const progress = await replayCompletedCommunityModerationPage(query, {
+      const requestId = await replayCompletedCommunityModerationPage(query, {
         runId: input.runId,
         postId: input.subject.postId,
         inputSha256: input.inputSha256,
         nextCursor: input.resolved.configuration.nextCursor,
         decisionBatchId: input.decisionBatchId,
       })
-      if (
-        progress.advanced &&
-        !progress.hasMore &&
-        progress.flaggedPromptIds.length > 0 &&
-        progress.hasNewDecision
-      ) {
+      if (requestId) {
         await applyCommunityModerationAction(query, {
-          flaggedPromptIds: progress.flaggedPromptIds,
+          requestId,
           communityId: input.resolved.configuration.communityId,
           postId: input.subject.postId,
           inputSha256: input.inputSha256,

@@ -32,12 +32,7 @@ export async function applyCommunityModerationEffects(
   const results = readPromptResults(outcomes)
   await recordAgentModerations(query, { postId, inputSha256: lease.inputSha256, results })
   const flaggedPromptIds = results.flatMap(result => (result.flagged ? [result.promptId] : []))
-  const {
-    flaggedPromptIds: matched,
-    hasMore,
-    hasNewDecision,
-    advanced,
-  } = await advanceCommunityModerationRequest(query, {
+  const requestId = await advanceCommunityModerationRequest(query, {
     runId: lease.runId,
     postId,
     inputSha256: lease.inputSha256,
@@ -45,11 +40,10 @@ export async function applyCommunityModerationEffects(
     flaggedPromptIds,
     newDecision: outcomes.remoteDecision !== null,
   })
-  if (!advanced || hasMore || matched.length === 0 || !hasNewDecision)
-    return { flaggedPromptIds, appliedAction: null }
+  if (!requestId) return { flaggedPromptIds, appliedAction: null }
   const { communityId, actorId } = lease.resolved.configuration
   const appliedAction = await applyCommunityModerationAction(query, {
-    flaggedPromptIds: matched,
+    requestId,
     communityId,
     postId,
     inputSha256: lease.inputSha256,
@@ -62,14 +56,14 @@ export async function applyCommunityModerationEffects(
 export async function applyCommunityModerationAction(
   query: OwnedTransaction,
   input: {
-    flaggedPromptIds: string[]
+    requestId: string
     communityId: string
     postId: string
     inputSha256: Buffer
     actorId: string
   },
 ): Promise<CommunityModerationEffects['appliedAction']> {
-  const action = await readCommunityAutomodAction(query, input.communityId, input.flaggedPromptIds)
+  const action = await readCommunityAutomodAction(query, input.communityId, input.requestId)
   const target = {
     communityId: input.communityId,
     postId: input.postId,
@@ -147,14 +141,18 @@ async function recordAgentModerations(
 async function readCommunityAutomodAction(
   query: OwnedTransaction,
   communityId: string,
-  matched: string[],
+  requestId: string,
 ): Promise<CommunityAutomodAction> {
   const { rows } = await query<{ automod_action: CommunityAutomodAction }>(sql`
     /* readCommunityAutomodAction */
-    SELECT automod_action FROM community_agent_prompts
-    WHERE community_id = ${communityId} AND id = ANY(${matched}::uuid[])
-      AND deleted_at IS NULL AND is_slot_allocated AND deactivated_at IS NULL
-    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, id
+    SELECT rule.automod_action
+    FROM classifier_run_requests request
+    JOIN classifier_run_request_matches matched ON matched.request_id = request.id
+      AND matched.traversal = request.community_prompt_traversal
+    JOIN community_agent_prompts rule ON rule.id = matched.community_agent_prompt_id
+    WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
+      AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
+    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, rule.id
     LIMIT 1
   `)
   return rows[0]?.automod_action ?? 'record_only'
