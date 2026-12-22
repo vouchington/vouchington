@@ -19,6 +19,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { ApiError } from '@vouchington/api-client'
 import { toast } from 'sonner'
+import {
+  TurnstileAlwaysApproveProvider,
+  TURNSTILE_ALWAYS_APPROVE_TOKEN,
+} from '@/hooks/use-turnstile-always-approve'
 import { LoginForm } from '../login-form'
 
 vi.mock(
@@ -76,6 +80,21 @@ describe('LoginForm', () => {
   afterEach(() => {
     clearRuntimePublicConfigForTest()
     vi.restoreAllMocks()
+  })
+
+  it('shows the verification error when the server no longer accepts the rendered setting', async () => {
+    mockSendEmailLoginToken.mockRejectedValueOnce(new ApiError('CAPTCHA verification failed', 400))
+    render(
+      <TurnstileAlwaysApproveProvider value>
+        <LoginForm />
+      </TurnstileAlwaysApproveProvider>,
+    )
+    const email = screen.getByLabelText(/email/i)
+    fireEvent.change(email, { target: { value: 'tests+stale-captcha@voucha.ai' } })
+    fireEvent.submit(email.closest('form')!)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('CAPTCHA verification failed'))
+    expect(mockSendEmailLoginToken.mock.calls[0]?.[1]).toBe(TURNSTILE_ALWAYS_APPROVE_TOKEN)
+    expect(email).toBeVisible()
   })
 
   it('should redirect to / after successful email login', async () => {

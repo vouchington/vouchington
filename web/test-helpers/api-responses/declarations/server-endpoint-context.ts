@@ -18,6 +18,7 @@ export interface WebFixtureServerEndpointContext {
   >
   readonly apiKeys: Pick<typeof import('@/lib/api/server/api-keys'), 'getMyApiKeys'>
   readonly hackerNewsConfig: typeof import('@/lib/api/server/hacker-news-config')
+  readonly captchaConfig: typeof import('@/lib/api/server/captcha-config')
   readonly contentLimits: typeof import('@/lib/api/server/content-limits')
   readonly communities: Pick<
     typeof import('@/lib/api/server/communities'),

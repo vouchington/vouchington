@@ -35,6 +35,7 @@ describe('RootAppShell auth boundary', () => {
     }
 
     const tree = RootAppShell({
+      alwaysApprove: false,
       contentLimits: null,
       currentUser: privateUser,
       globalFeatureFlags: {},

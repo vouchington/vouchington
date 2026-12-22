@@ -1,3 +1,4 @@
+import { TurnstileAlwaysApproveProvider } from '@/hooks/use-turnstile-always-approve'
 import { ContentLimitsProvider } from '@/components/content-limits/content-limits-provider'
 import type { ContentLimitsResponse } from '@/lib/content-limits'
 import { StrictMode, type ReactNode } from 'react'
@@ -37,6 +38,7 @@ import { LocalizedRouteBoundary } from '@/lib/i18n/localized-route-boundary'
 import type { EnCatalog } from '@ts-shared/ui-messages'
 
 interface RootAppShellProps {
+  alwaysApprove: boolean
   contentLimits: ContentLimitsResponse | null
   currentUser: User | null
   globalFeatureFlags: FeatureFlags
@@ -49,6 +51,7 @@ interface RootAppShellProps {
 }
 
 export function RootAppShell({
+  alwaysApprove,
   contentLimits,
   currentUser,
   globalFeatureFlags,
@@ -70,65 +73,67 @@ export function RootAppShell({
       >
         <HydrationMarker />
         <RuntimePublicConfigProvider config={runtimePublicConfig}>
-          <ContentLimitsProvider limits={contentLimits}>
-            <ThemeProvider>
-              <TooltipProvider delayDuration={0}>
-                <ListStyleProvider>
-                  <FeedStyleProvider>
-                    <UiLocaleProvider uiLocale={uiLocale}>
-                      <FeatureFlagsProvider globalFlags={globalFeatureFlags}>
-                        <AuthProvider initialUser={clientAuthUser}>
-                          <SettingsSync />
-                          <EmailVerificationRecoveryProvider>
-                            <VoteStoreProvider>
-                              {isStandaloneLandingPage ? (
-                                <div className='min-h-svh bg-background'>
-                                  <LocalizedRouteBoundary
-                                    initialCatalog={uiMessages}
-                                    initialLocale={uiLocale}
-                                    catalogPathname={catalogPathname}
-                                  >
-                                    {mainContent}
-                                  </LocalizedRouteBoundary>
-                                </div>
-                              ) : (
-                                <NavIntentProvider>
-                                  <AsideProvider>
-                                    <SignedInMessagesSidebarProvider>
-                                      <SidebarProvider defaultOpen>
-                                        <div className='flex min-h-svh w-full'>
-                                          <AppSidebar siteFooter={<SidebarSiteFooter />} />
-                                          <SidebarInset className='min-w-0 flex-1 flex-col'>
-                                            <PodcastPlayerProvider>
-                                              <Navbar profileMenuUser={profileMenuUser} />
-                                              <SuspensionBanner notice={suspensionNotice} />
-                                              <LocalizedRouteBoundary
-                                                initialCatalog={uiMessages}
-                                                initialLocale={uiLocale}
-                                                catalogPathname={catalogPathname}
-                                              >
-                                                {mainContent}
-                                              </LocalizedRouteBoundary>
-                                              <PodcastPlayerSpacer />
-                                            </PodcastPlayerProvider>
-                                          </SidebarInset>
-                                        </div>
-                                      </SidebarProvider>
-                                    </SignedInMessagesSidebarProvider>
-                                  </AsideProvider>
-                                </NavIntentProvider>
-                              )}
-                            </VoteStoreProvider>
-                          </EmailVerificationRecoveryProvider>
-                        </AuthProvider>
-                      </FeatureFlagsProvider>
-                    </UiLocaleProvider>
-                  </FeedStyleProvider>
-                </ListStyleProvider>
-              </TooltipProvider>
-              <Toaster />
-            </ThemeProvider>
-          </ContentLimitsProvider>
+          <TurnstileAlwaysApproveProvider value={alwaysApprove}>
+            <ContentLimitsProvider limits={contentLimits}>
+              <ThemeProvider>
+                <TooltipProvider delayDuration={0}>
+                  <ListStyleProvider>
+                    <FeedStyleProvider>
+                      <UiLocaleProvider uiLocale={uiLocale}>
+                        <FeatureFlagsProvider globalFlags={globalFeatureFlags}>
+                          <AuthProvider initialUser={clientAuthUser}>
+                            <SettingsSync />
+                            <EmailVerificationRecoveryProvider>
+                              <VoteStoreProvider>
+                                {isStandaloneLandingPage ? (
+                                  <div className='min-h-svh bg-background'>
+                                    <LocalizedRouteBoundary
+                                      initialCatalog={uiMessages}
+                                      initialLocale={uiLocale}
+                                      catalogPathname={catalogPathname}
+                                    >
+                                      {mainContent}
+                                    </LocalizedRouteBoundary>
+                                  </div>
+                                ) : (
+                                  <NavIntentProvider>
+                                    <AsideProvider>
+                                      <SignedInMessagesSidebarProvider>
+                                        <SidebarProvider defaultOpen>
+                                          <div className='flex min-h-svh w-full'>
+                                            <AppSidebar siteFooter={<SidebarSiteFooter />} />
+                                            <SidebarInset className='min-w-0 flex-1 flex-col'>
+                                              <PodcastPlayerProvider>
+                                                <Navbar profileMenuUser={profileMenuUser} />
+                                                <SuspensionBanner notice={suspensionNotice} />
+                                                <LocalizedRouteBoundary
+                                                  initialCatalog={uiMessages}
+                                                  initialLocale={uiLocale}
+                                                  catalogPathname={catalogPathname}
+                                                >
+                                                  {mainContent}
+                                                </LocalizedRouteBoundary>
+                                                <PodcastPlayerSpacer />
+                                              </PodcastPlayerProvider>
+                                            </SidebarInset>
+                                          </div>
+                                        </SidebarProvider>
+                                      </SignedInMessagesSidebarProvider>
+                                    </AsideProvider>
+                                  </NavIntentProvider>
+                                )}
+                              </VoteStoreProvider>
+                            </EmailVerificationRecoveryProvider>
+                          </AuthProvider>
+                        </FeatureFlagsProvider>
+                      </UiLocaleProvider>
+                    </FeedStyleProvider>
+                  </ListStyleProvider>
+                </TooltipProvider>
+                <Toaster />
+              </ThemeProvider>
+            </ContentLimitsProvider>
+          </TurnstileAlwaysApproveProvider>
         </RuntimePublicConfigProvider>
       </UiMessagesHydrator>
     </StrictMode>

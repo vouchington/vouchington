@@ -15,7 +15,6 @@ export interface WebFixtureClientEndpointContext {
     'createApiKey' | 'getApiKeys' | 'rotateApiKey'
   >
   readonly auth: Pick<typeof import('@/lib/api/client/auth'), 'acknowledgeOAuthAuthorization'>
-  readonly captchaConfig: typeof import('@/lib/api/client/captcha-config')
   readonly communities: Pick<
     typeof import('@/lib/api/client/communities'),
     'fetchCommunityPinnedPosts' | 'getCommunityApplication' | 'updateCommunityPostTypeSettings'

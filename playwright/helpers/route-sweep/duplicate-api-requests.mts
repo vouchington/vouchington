@@ -3,10 +3,7 @@
  * an exact path and query. Each entry names why the repeat is intended (polling) or the issue that
  * tracks removing it. Pagination with a different cursor is a different URL and needs no entry.
  */
-const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {
-  '/api/v1/captcha-config':
-    'useTurnstileAlwaysApprove fetches once per Turnstile form, and post pages render several; #8720.',
-}
+const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {}
 
 export interface RecordedApiRequest {
   method: string

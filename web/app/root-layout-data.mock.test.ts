@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadRootLayoutData } from './root-layout-data'
 
-const { getContentLimitsMock, captureExceptionMock } = vi.hoisted(() => ({
+const { getCaptchaConfigMock, getContentLimitsMock, captureExceptionMock } = vi.hoisted(() => ({
+  getCaptchaConfigMock: vi.fn<VitestLooseMock>(),
   getContentLimitsMock: vi.fn<VitestLooseMock>(),
   captureExceptionMock: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('@/lib/api/server/captcha-config'), () => ({
+  getCaptchaConfig: getCaptchaConfigMock,
+}))
 vi.mock(import('next/headers'), () => ({ headers: vi.fn<VitestLooseMock>() }) as never)
 vi.mock(import('@sentry/nextjs'), () => ({ captureException: captureExceptionMock }) as never)
 vi.mock(import('@/lib/api/server/content-limits'), () => ({
@@ -24,7 +28,8 @@ vi.mock(import('@/lib/i18n/get-translations'), () => ({
 
 describe('loadRootLayoutData', () => {
   beforeEach(() => {
-    getContentLimitsMock.mockReset()
+    getContentLimitsMock.mockReset().mockResolvedValue(null)
+    getCaptchaConfigMock.mockReset().mockResolvedValue({ always_approve: true })
     captureExceptionMock.mockReset()
   })
 
@@ -37,8 +42,18 @@ describe('loadRootLayoutData', () => {
     }
     getContentLimitsMock.mockResolvedValue(limits)
 
-    await expect(loadRootLayoutData()).resolves.toMatchObject({ contentLimits: limits })
+    await expect(loadRootLayoutData()).resolves.toMatchObject({
+      contentLimits: limits,
+      alwaysApprove: true,
+    })
     expect(captureExceptionMock).not.toHaveBeenCalled()
+  })
+
+  it('keeps real verification enabled and reports a failed captcha read', async () => {
+    const failure = new Error('captcha config unavailable')
+    getCaptchaConfigMock.mockRejectedValue(failure)
+    await expect(loadRootLayoutData()).resolves.toMatchObject({ alwaysApprove: false })
+    expect(captureExceptionMock).toHaveBeenCalledWith(failure)
   })
 
   it('degrades to no client-side caps and reports the error when the read fails', async () => {

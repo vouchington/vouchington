@@ -3,7 +3,7 @@ import * as clientAdmin from '../../../lib/api/client/admin'
 import * as clientAdminOAuthClients from '../../../lib/api/client/admin-oauth-clients'
 import * as clientApiKeys from '../../../lib/api/client/api-keys'
 import * as clientAuth from '../../../lib/api/client/auth'
-import * as clientCaptchaConfig from '../../../lib/api/client/captcha-config'
+import * as serverCaptchaConfig from '../../../lib/api/server/captcha-config'
 import * as clientCommunities from '../../../lib/api/client/communities'
 import * as clientCommunityBans from '../../../lib/api/client/community-bans'
 import * as clientCommunityAgentPrompts from '../../../lib/api/client/community-agent-prompts'
@@ -83,7 +83,6 @@ export const WEB_FIXTURE_ENDPOINT_CONTEXT = {
     adminOAuthClients: clientAdminOAuthClients,
     apiKeys: clientApiKeys,
     auth: clientAuth,
-    captchaConfig: clientCaptchaConfig,
     communities: clientCommunities,
     communityBans: clientCommunityBans,
     communityAgentPrompts: clientCommunityAgentPrompts,
@@ -135,6 +134,7 @@ export const WEB_FIXTURE_ENDPOINT_CONTEXT = {
     communityModeratorVacation: serverCommunityModeratorVacation,
     communityRestrictions: serverCommunityRestrictions,
     hackerNewsConfig: serverHackerNewsConfig,
+    captchaConfig: serverCaptchaConfig,
     contentLimits: serverContentLimits,
     entityRelations: serverEntityRelations,
     featureFlags: serverFeatureFlags,

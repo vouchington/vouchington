@@ -64,7 +64,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const { t, user, headersList, uiLocale, globalFeatureFlags, contentLimits } =
+  const { t, user, headersList, uiLocale, globalFeatureFlags, contentLimits, alwaysApprove } =
     await loadRootLayoutData()
   const nonce = headersList.get('x-nonce') ?? undefined
   const runtimePublicConfig = getServerRuntimePublicConfig(process.env, {
@@ -166,6 +166,7 @@ export default async function RootLayout({
         <ServiceWorkerRegistrar currentUserId={user?.id} />
         <ScrollToTop />
         <RootAppShell
+          alwaysApprove={alwaysApprove}
           contentLimits={contentLimits}
           currentUser={user}
           globalFeatureFlags={globalFeatureFlags}
