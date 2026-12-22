@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense } from 'react'
 import { ListFilters } from '@/components/shared/list-filters'
 import {
   Select,
@@ -18,7 +19,15 @@ interface SourcesFilterFormProps {
 
 const ALL_PUBLISHER_TYPES = '__all__'
 
-export function SourcesFilterForm({ defaultPublisherType }: SourcesFilterFormProps) {
+export function SourcesFilterForm(props: SourcesFilterFormProps) {
+  return (
+    <Suspense fallback={null}>
+      <SourcesFilterFormContent {...props} />
+    </Suspense>
+  )
+}
+
+function SourcesFilterFormContent({ defaultPublisherType }: SourcesFilterFormProps) {
   const t = useTranslations()
   const { push } = useRouter()
   const searchParams = useSearchParams()
