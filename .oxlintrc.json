@@ -1331,6 +1331,8 @@
         "backend/worker-runtime/enqueue-heartbeat.mts"
       ],
       "rules": {
+        // Bun's bundler doesn't await `export * from` targets that use top-level await, even
+        // transitively, so importers can read uninitialized bindings (#4238, #4401).
         "no-mistakes/no-top-level-await": "error"
       }
     },
