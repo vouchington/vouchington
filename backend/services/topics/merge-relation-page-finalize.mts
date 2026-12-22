@@ -76,7 +76,7 @@ export async function processTopicMergeRelationFinalizationPage(
   }
   if (cursor.phase !== 7) throw new Error('Invalid topic relation merge phase')
   // The owner scratch is empty after metric pages. Four mapping rows are the finite control set.
-  await relationQueries[relation.work].cleanup(query, [operationId])
+  await relationQueries(table).cleanup(query, [operationId])
   return { cursor: initialTopicMergeRelationCursor, hasMore: true }
 }
 

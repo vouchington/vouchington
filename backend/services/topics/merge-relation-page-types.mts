@@ -82,7 +82,6 @@ export const electedRelations = [
     owners: 'topic_merge_user_category_topic_vote_owners',
   },
 ] as const
-export type TopicMergeRelationMappingTable = (typeof electedRelations)[number]['work']
 
 export type TopicMergeRelationCursor = {
   phase: number

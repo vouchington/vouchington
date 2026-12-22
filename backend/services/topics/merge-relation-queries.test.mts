@@ -33,17 +33,18 @@ describe('elected relation merge queries', () => {
   it.each(elected)('routes merge SQL to the source and mapping tables for %s', async table => {
     await using transaction = await beginTransaction()
     const { work } = topicMergeRelationWorkTables(table)
-    const sql = relationQueries[work]
+    const sql = relationQueries(table)
     const operation = randomUUID()
     const subject = randomUUID()
 
-    function targeting(...identifiers: string[]) {
+    function targeting(values: unknown[], ...fragments: string[]) {
       return new Proxy(transaction, {
         apply(target, receiver, args: Parameters<TransactionQuery>) {
           const input = args[0]
           const statement = typeof input === 'string' ? input : input.text
-          const words = statement.split(/\s+/)
-          for (const identifier of identifiers) expect(words).toContain(identifier)
+          expect(args[1]).toEqual(values)
+          const normalized = statement.replace(/\s+/g, ' ')
+          for (const fragment of fragments) expect(normalized).toContain(fragment)
           return Reflect.apply(target, receiver, args)
         },
       })
@@ -52,11 +53,24 @@ describe('elected relation merge queries', () => {
     expect(sql.sources).toHaveLength(relationReferences[table].length)
     for (const [index, column] of relationReferences[table].entries()) {
       const scan = sql.sources[index]!
-      const result = await scan(targeting(table, column), [subject, null, 1])
-      expect(result.rows).toEqual([])
+      const other = column === 'subject_id' ? 'object_id' : 'subject_id'
+      for (const cursor of [null, randomUUID()]) {
+        const result = await scan(
+          targeting(
+            [subject, cursor, 2],
+            `FROM ${table} WHERE ${column} = $1::uuid AND ${other} > COALESCE($2::uuid,`,
+            `ORDER BY ${other} LIMIT $3::integer`,
+          ),
+          [subject, cursor, 2],
+        )
+        expect(result.rows).toEqual([])
+      }
     }
     for (const probe of [sql.parents, sql.effects, sql.cleanup]) {
-      const result = await probe(targeting(work), [operation])
+      const result = await probe(
+        targeting([operation], `FROM ${work} WHERE operation_id = $1::uuid`),
+        [operation],
+      )
       expect(result.rowCount).toBe(0)
     }
   })
