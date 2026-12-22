@@ -4,7 +4,7 @@
 
 Authorization: tiered — Author (time-boxed content-edit window, `POST_CONTENT_EDIT_WINDOW_EXPIRED`) → Signed-in users → CM/CO (lock, unpublish, pin, community mod queue) → SM/SA (site review queue) → SA (any post).
 
-New posts wait for review before publication unless an administrator bypasses moderation.
+User posts wait for site review before publication. Administrator posts bypass site review. Community approval still applies where required.
 
 Spec paths relative to `playwright/tests/`.
 
