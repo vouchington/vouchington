@@ -9,7 +9,6 @@ ignores:
   - 'backend/data-stores/psql/config-driven/__tests__/0000-00-01b-entity-relation-indexes.test.mts'
   - 'backend/data-stores/psql/config-driven/__tests__/generated-ddl-insert-invariants-trigger-safety.test.mts'
   - 'backend/data-stores/psql/config-driven/__tests__/on-conflict-excluded-provenance.test.mts'
-  - 'backend/test-helpers/data-stores/psql/config-driven/generated-ddl-execute-helpers.mts'
   - 'backend/test-helpers/data-stores/psql/config-driven/generated-ddl-schema-invariants.mts'
   - 'backend/test-helpers/post-search-query-syntax.test.mts'
   - 'ci/generated-ddl-inserts/generated-ddl-insert-invariants.mts'

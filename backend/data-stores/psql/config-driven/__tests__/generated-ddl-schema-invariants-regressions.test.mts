@@ -72,8 +72,8 @@ END $$;`),
     )
     expect(
       // A DO-block candidate statement carrying a PostgreSQL table modifier (UNLOGGED,
-      // TEMP/TEMPORARY) must still be recognized as a CREATE TABLE, mirroring the same
-      // modifier alternation `generated-ddl-guard-helpers.mts`'s top-level guard already uses.
+      // TEMP/TEMPORARY) must still be recognized as a CREATE TABLE, mirroring the
+      // top-level case.
       await findFirstUuidv7CreatedAtViolation(`DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_tables WHERE tablename = 'vote_edges') THEN
     CREATE UNLOGGED TABLE vote_edges (id UUID PRIMARY KEY DEFAULT uuidv7(), created_at TIMESTAMPTZ DEFAULT now());
@@ -178,7 +178,7 @@ END $$;`),
 
   it('fails closed on dynamic EXECUTE while ignoring a trigger function reference', async () => {
     expect(await findFirstUuidv7CreatedAtViolation('DO $$ BEGIN EXECUTE ddl; END $$;')).toBe(
-      'EXECUTE statements must use literal SQL payloads',
+      'Procedural SQL facts are incomplete',
     )
     expect(
       await findFirstUuidv7CreatedAtViolation(

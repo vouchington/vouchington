@@ -364,9 +364,9 @@ examples:
   - code: "expect(entry).toEqual({ sql: 'SELECT id FROM users' })"
     isValid: true
     file: 'backend/services/auth/auth.test.mts'
-  - code: "await findFirstGeneratedDdlViolation('CREATE TABLE vote_edges (id UUID);')"
+  - code: "await findFirstUuidv7CreatedAtViolation('CREATE TABLE vote_edges (id UUID);')"
     isValid: true
-    file: 'backend/data-stores/psql/config-driven/__tests__/generated-ddl-guard-regressions.test.mts'
+    file: 'backend/data-stores/psql/config-driven/__tests__/generated-ddl-schema-invariants-regressions.test.mts'
   - code: "it('delete a post and update its status', () => {})"
     isValid: true
     file: 'backend/services/posts/delete.test.mts'

@@ -238,6 +238,8 @@ postgres-schema:
   - '.squawk.toml'
   - 'static-code-analysis/run-squawk.mts'
   - 'static-code-analysis/check-generated-view-sql.mts'
+  - 'static-code-analysis/check-generated-config-driven-sql.mts'
+  - 'ci/generated-ddl-inserts/load-generated-config-driven-sql.mts'
   - 'vitest.config.mts'
   - 'package.json'
   - 'pnpm-lock.yaml'
