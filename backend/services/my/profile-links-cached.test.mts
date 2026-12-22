@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import {
@@ -31,7 +31,10 @@ import {
 /** Fills the entry, and proves it: the next read issues no statement. */
 async function primeCache(userId: string): Promise<void> {
   await getProfileLinksCached(userId)
-  expect(await captureScopedTestQueries(() => getProfileLinksCached(userId))).toEqual([])
+  // A fill writes to Valkey without being awaited, so wait for the first hit.
+  await vi.waitFor(async () => {
+    expect(await captureScopedTestQueries(() => getProfileLinksCached(userId))).toEqual([])
+  })
 }
 
 const names = async (userId: string) => (await getProfileLinksCached(userId)).map(link => link.name)
