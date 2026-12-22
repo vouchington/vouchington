@@ -8,7 +8,7 @@ import {
 import { createRequest } from '@voucha/test-helpers/api/server'
 
 describe('GET /api/v1/posts/:idOrSlug experience referral topics', () => {
-  it('includes only referral topics for web and preserves the native response', async () => {
+  it('includes only referral topics for both web and native clients', async () => {
     const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const slug = `experience-topic-${crypto.randomUUID()}`
     const topicId = await insertTestTopic({ name: slug, slug, createdById: user.id })
@@ -41,7 +41,9 @@ describe('GET /api/v1/posts/:idOrSlug experience referral topics', () => {
       'x-voucha-app-version': 'test',
     })
     const native = await request.get(path).expect(200)
-    expect(native.body.post.post_type).toBe('discussion')
-    expect(native.body.post).not.toHaveProperty('experience_referral_topics')
+    expect(native.body.post.post_type).toBe('experience')
+    expect(native.body.post.experience_referral_topics).toEqual(
+      web.body.post.experience_referral_topics,
+    )
   })
 })

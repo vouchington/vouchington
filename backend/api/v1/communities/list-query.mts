@@ -1,4 +1,3 @@
-import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import type { Context } from '@jongleberry/api-server'
 import type { PrivateUser } from '@services/users/types'
 import {
@@ -21,9 +20,7 @@ export function parseEligiblePostType(
   ctx: Context,
   currentUser: PrivateUser | null,
 ): CommunityRootPostType | undefined {
-  const rawType = ctx.query.eligible_post_type
-  const eligiblePostTypeParam =
-    rawType === 'data_point' && isNativeClientTransportRequest(ctx.req) ? 'experience' : rawType
+  const eligiblePostTypeParam = ctx.query.eligible_post_type
   if (eligiblePostTypeParam === undefined) return undefined
   ctx.assert(
     typeof eligiblePostTypeParam === 'string' && isCommunityRootPostType(eligiblePostTypeParam),

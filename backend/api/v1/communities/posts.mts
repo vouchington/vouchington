@@ -1,7 +1,6 @@
 import { getAnonymousCommunityPostsCached } from '@services/posts/anonymous-snapshot'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
 import { clampAnonLimit } from '@services/pagination'
-import { experienceFeedWire } from '../../native-experience-response.mts'
 import app from '../../app.mts'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { apiQuery } from '../../api-query-contract.mts'
@@ -142,7 +141,7 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   }
 
   ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(experienceFeedWire(ctx, output)))
+  await ctx.pipeline(streamJsonObject(output))
 })
 
 app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context) => {
@@ -196,5 +195,5 @@ app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context
   }
 
   ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(experienceFeedWire(ctx, output)))
+  await ctx.pipeline(streamJsonObject(output))
 })

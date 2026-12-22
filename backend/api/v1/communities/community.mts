@@ -1,8 +1,4 @@
 import app from '../../app.mts'
-import {
-  experienceCommunityRequest,
-  experienceCommunityWire,
-} from '../../native-experience-response.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import {
   parseJsonBody,
@@ -46,7 +42,7 @@ app
     ctx.setType('json')
     await ctx.pipeline(
       streamJsonObject({
-        community: experienceCommunityWire(ctx, labelledCommunity),
+        community: labelledCommunity,
         user: owner,
         membership,
         community_metrics: getCommunityMetrics(community.id),
@@ -65,7 +61,7 @@ app
     // Establish community authority before the parser exposes body-shape diagnostics.
     ctx.assert(canUpdate || canArchive, 403, 'Forbidden')
 
-    const parsedBody = experienceCommunityRequest(ctx, await parseJsonBody(ctx, '1mb'))
+    const parsedBody = await parseJsonBody(ctx, '1mb')
     const body = parsedBody as Record<string, unknown>
     const { archive, ...updateBody } = body
     const hasUpdateFields = Object.keys(updateBody).length > 0
@@ -125,10 +121,7 @@ app
     const { owner: _owner, ...communityData } = updated
 
     ctx.json({
-      community: experienceCommunityWire(
-        ctx,
-        await attachWrittenCommunityProvenance(communityData, currentUser),
-      ),
+      community: await attachWrittenCommunityProvenance(communityData, currentUser),
     })
   })
   .delete(async (ctx: Context) => {

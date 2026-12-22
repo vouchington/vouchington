@@ -132,8 +132,8 @@ Web can create a follow-up using `follow_up_to_post_id` and shows the latest fiv
 search, feed, and community cards and up to five earlier and five later members on an experience page. MCP accepts
 the same follow-up input. Saving an experience uses the existing bookmark write on all clients.
 The server applies series notification eligibility using the existing subscription delivery type.
-Swift and .NET series composition and navigation are pending producer adoption. Released native
-clients keep their existing experience representation and can open follow-ups as ordinary posts.
+Swift and .NET receive the same series previews and neighbors as web. Native series composition
+and navigation remain pending.
 
 Web lists series follows and subscriptions on My Followed Posts through
 `GET /api/v1/my/experience-series` and removes either through
@@ -1083,8 +1083,10 @@ do not gate this repository. Topic experience insights use MCP `read_topic` with
 request those resource scopes.
 
 Swift and .NET adoption of the renamed post discriminator, search fields, template key, topic
-counts, and community settings is pending. Declared Swift and .NET REST transports use their
-released wire contract while the web, MCP, and general REST contracts use the experience names.
+counts, and community settings is pending. All REST clients use `post_type=experience`,
+`experience_template_key`, the `experience_*` search filters, and `should_allow_experience_posts`.
+Topic responses use `experience_insights` and count `experiences`. Activity digests use
+`params.experiences`, and growth metrics use `posts_by_type.experience`.
 
 ## Topic experience timeline and summary
 
@@ -1093,10 +1095,9 @@ returned in `post_experience_facts` and follows the keyset continuation of the e
 topic experience search. The outcome summary uses the bounded public
 insights cohort and is available at `GET /api/v1/topics/:idOrSlug/experience-summary`. Free-form
 reports count together and pending outcomes are excluded. Post detail provides referral topic
-links for web and general REST clients.
+links for all REST clients.
 
-Swift and .NET adoption of the timeline, summary, and referral links is pending. Released native
-clients continue to use their existing experience search, post detail, and topic navigation.
+Swift and .NET adoption of the timeline, summary, and referral links is pending.
 MCP keeps the existing topic insights option.
 
 ## Household experience subjects

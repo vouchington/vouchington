@@ -1,4 +1,3 @@
-import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import app from '../../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { currentUserCanViewGrowthMetrics, getGrowthMetrics } from '@services/growth-metrics'
@@ -32,17 +31,5 @@ app.route('/api/v1/growth-metrics').get(async (ctx: Context) => {
   const metrics = await getGrowthMetrics(range)
 
   const response = apiResponse('GET:/api/v1/growth-metrics', metrics)
-  if (!isNativeClientTransportRequest(ctx.req)) {
-    ctx.json(response)
-    return
-  }
-
-  const { experience, ...otherCounts } = metrics.content_production.posts_by_type
-  ctx.json({
-    ...response,
-    content_production: {
-      ...metrics.content_production,
-      posts_by_type: { ...otherCounts, data_point: experience },
-    },
-  })
+  ctx.json(response)
 })

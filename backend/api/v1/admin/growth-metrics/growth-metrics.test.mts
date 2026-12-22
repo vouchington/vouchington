@@ -96,14 +96,13 @@ describe('growth-metrics', () => {
       expect(content_production.posts_by_type).toHaveProperty('story')
     })
 
-    it('keeps the released native post type count key', async () => {
+    it('returns the experience count for native clients', async () => {
       const request = createRequest()
       await request.authenticateAs(adminUser)
       request.setClientInfo({ 'x-voucha-client': 'dotnet', 'x-voucha-platform': 'windows' })
       const response = await request.get('/api/v1/growth-metrics?range=30d').expect(200)
 
-      expect(response.body.content_production.posts_by_type).toHaveProperty('data_point')
-      expect(response.body.content_production.posts_by_type).not.toHaveProperty('experience')
+      expect(response.body.content_production.posts_by_type).toHaveProperty('experience')
     })
 
     it('network_effects has expected fields', async () => {
