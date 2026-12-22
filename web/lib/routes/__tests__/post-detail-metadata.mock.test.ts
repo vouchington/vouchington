@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi } from 'vitest'
 import { getPost } from '@/lib/api/server'
 import { basePost, basePostResponse } from '@/test-helpers/lib/routes/post-detail-fixtures'
