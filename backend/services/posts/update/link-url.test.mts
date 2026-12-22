@@ -60,6 +60,25 @@ describe('post link URL-ID policy', () => {
     expect((await getPostByAny(post.id, { readOnly: false }))?.url_id).toBe(owner.id)
   })
 
+  it('holds an unchanged terminal URL until the link edit commits even without aliases', async () => {
+    const { user, post } = await createPostLinkEditFixtureForTest()
+    const terminal = await createTestUrlWithHostname()
+    const next = await createTestUrlWithHostname()
+    const assessment = await assessPostLinkEdit(post, { url_id: terminal })
+    if (!assessment.urls) throw new Error('Expected an assessed destination')
+    expect(
+      await persistPostLinkWhileCanonicalRewriteForTest(
+        user.id,
+        assessment.changes,
+        assessment.urls,
+        terminal,
+        next,
+        'setCanonicalUrl',
+      ),
+    ).toEqual({ selectedId: terminal, rewrittenId: next })
+    expect((await getUrlById(terminal, { readOnly: false }))?.canonical_url_id).toBe(next)
+  })
+
   it.each([false, true])(
     'lets a canonical rewrite wait for a post link edit (alias first: %s)',
     async aliasFirst => {
@@ -86,6 +105,7 @@ describe('post link URL-ID policy', () => {
           assessment.urls,
           terminal.id,
           nextDestination,
+          'flattenCanonicalChain',
         ),
       ).toEqual({ selectedId: terminal.id, rewrittenId: nextDestination })
       expect((await getUrlById(alias.id, { readOnly: false }))?.canonical_url_id).toBe(

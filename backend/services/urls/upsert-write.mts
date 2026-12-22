@@ -1,10 +1,11 @@
 import { write } from '@data-stores/psql'
-import type { QueryOptions } from '@data-stores/psql/types'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import type { ViewUrl } from './types.mts'
 
 export type UpsertedUrlRow = ViewUrl & {
   hostname_id: string
   inserted: boolean
+  media_type_changed: boolean
   canonical_hostname_id: string | null
 }
 
@@ -12,6 +13,7 @@ const hydratedUrlSelect = `
   SELECT
     'url' AS __entity_type,
     upserted.inserted,
+    upserted.media_type_changed,
     upserted.hostname_id,
     upserted.id,
     upserted.url,
@@ -29,6 +31,43 @@ const hydratedUrlSelect = `
 `
 
 export async function upsertUrlRows(
+  values: [string[], ...unknown[]],
+  contentTypeIds: string[] | null,
+  queryOptions: QueryOptions & { query: TransactionQuery },
+): Promise<UpsertedUrlRow[]> {
+  // Link edits rely on ON CONFLICT DO UPDATE locking even unchanged aliases and
+  // destinations until commit. The WHERE guard skips the rewrite and RETURNING.
+  const written = await writeUrlRows(values, contentTypeIds, queryOptions)
+  if (written.length === values[0].length)
+    return attachDistinctCanonicalHostnames(written, queryOptions)
+
+  const byUrl = new Map(written.map(row => [row.url, row]))
+  const missing = values[0].filter(url => !byUrl.has(url))
+  // A competing insert may have committed after the write took its snapshot.
+  const { rows } = await write<UpsertedUrlRow>(
+    `/* addUrls.unchanged */
+      WITH upserted AS (
+        SELECT id, url, hostname_id, pathname, search_params, canonical_url_id,
+          false AS inserted, false AS media_type_changed
+        FROM urls WHERE url = ANY($1::text[])
+      )
+      ${hydratedUrlSelect}
+    `,
+    [missing],
+    queryOptions,
+  )
+  for (const row of rows) byUrl.set(row.url, row)
+  return attachDistinctCanonicalHostnames(
+    values[0].map(url => {
+      const row = byUrl.get(url)
+      if (!row) throw new Error('Missing URL after upsert')
+      return row
+    }),
+    queryOptions,
+  )
+}
+
+async function writeUrlRows(
   values: unknown[],
   contentTypeIds: string[] | null,
   queryOptions: QueryOptions,
@@ -51,14 +90,16 @@ export async function upsertUrlRows(
           ON CONFLICT (url)
           DO UPDATE
           SET hostname_id = EXCLUDED.hostname_id
-          RETURNING id, url, hostname_id, pathname, search_params, canonical_url_id, (xmax = 0) AS inserted
+          WHERE urls.hostname_id IS DISTINCT FROM EXCLUDED.hostname_id
+          RETURNING id, url, hostname_id, pathname, search_params, canonical_url_id, old.id IS NULL AS inserted,
+            false AS media_type_changed
         )
         ${hydratedUrlSelect}
       `,
       values,
       queryOptions,
     )
-    return attachDistinctCanonicalHostnames(rows, queryOptions)
+    return rows
   }
 
   const { rows } = await write<UpsertedUrlRow>(
@@ -95,19 +136,22 @@ export async function upsertUrlRows(
         SET
           hostname_id = EXCLUDED.hostname_id,
           media_type_id = EXCLUDED.media_type_id
-        RETURNING id, url, hostname_id, pathname, search_params, canonical_url_id, (xmax = 0) AS inserted
+        WHERE urls.hostname_id IS DISTINCT FROM EXCLUDED.hostname_id
+           OR urls.media_type_id IS DISTINCT FROM EXCLUDED.media_type_id
+        RETURNING id, url, hostname_id, pathname, search_params, canonical_url_id, old.id IS NULL AS inserted,
+          old.id IS NOT NULL AND old.media_type_id IS DISTINCT FROM new.media_type_id AS media_type_changed
       )
       ${hydratedUrlSelect}
     `,
     [...values, contentTypeIds],
     queryOptions,
   )
-  return attachDistinctCanonicalHostnames(rows, queryOptions)
+  return rows
 }
 
 /**
- * The upsert statement's snapshot is taken before its row-lock wait. A canonical target committed
- * during that wait is visible only to a later statement.
+ * Resolve distinct targets after combining written and unchanged rows. A target committed
+ * during the conflict wait can be absent from the write snapshot even for a returned row.
  */
 export async function attachDistinctCanonicalHostnames(
   rows: UpsertedUrlRow[],
