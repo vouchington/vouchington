@@ -7,6 +7,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { getPosts } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostList } from '@/components/posts/post-list'
+import { FILTER_CONTROL_HEIGHT } from '@/components/shared/filter-control-height'
 import { PostTimeRangeSelect } from '@/components/posts/post-time-range-select'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
 import { postTimeRangeParams } from '@/lib/posts/time-range'
@@ -53,7 +54,10 @@ export async function renderUserPostsPage({
 
   return (
     <div className='space-y-4'>
-      <PostTimeRangeSelect />
+      {/* The select can suspend independently while the first page is already visible. */}
+      <div className={FILTER_CONTROL_HEIGHT}>
+        <PostTimeRangeSelect />
+      </div>
       {list}
     </div>
   )
