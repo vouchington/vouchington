@@ -8,9 +8,7 @@ import {
   insertTestPost,
   setTestPostClearanceStatus,
 } from '@voucha/test-helpers'
-import { seedPlaywrightCleanupAndUsers } from './playwright-seed-cleanup-and-users.mts'
-import { seedPlaywrightCoreData } from './playwright-seed-core.mts'
-import { createPlaywrightSeedQuery } from './playwright-seed-data.mts'
+import { cleanupPlaywrightUrls } from './playwright-seed-cleanup-and-users.mts'
 import { approveSeedPosts } from './playwright-seed-rows.mts'
 
 describe('approveSeedPosts', () => {
@@ -44,48 +42,54 @@ describe('approveSeedPosts', () => {
   })
 })
 
-describe('seedPlaywrightCoreData', () => {
-  it('reclaims fixture hostnames and removes only landing links to their URLs on reseed', async () => {
-    await using transaction = await beginTransaction()
-    const query = createPlaywrightSeedQuery(transaction)
-    // Clear prior Playwright rows before creating the conflicting hostname.
-    await seedPlaywrightCleanupAndUsers(query, 'tests@voucha.ai')
-    const existing = await query(
-      "INSERT INTO url_hostnames (hostname) VALUES ('example.com') RETURNING id",
-    )
-    expect(existing.rows[0].id).not.toBe('019c64e6-1000-7000-b000-000000000001')
-
-    await seedPlaywrightCoreData(query, 'tests@voucha.ai')
-    const hostname = `independent-${randomUUID()}.example.org`
-    const {
-      rows: [other],
-    } = await query<{ id: string }>(
-      `
-      WITH host AS (INSERT INTO url_hostnames (hostname) VALUES ($1) RETURNING id)
-      INSERT INTO urls (url, hostname_id, pathname, search_params)
-      SELECT $2, id, '/', '{}'::jsonb FROM host RETURNING id`,
-      [hostname, `https://${hostname}/`],
-    )
+describe('cleanupPlaywrightUrls', () => {
+  it('deletes only the selected hostname, URL and landing link', async () => {
+    const user = await createTestUser()
+    await using query = await beginTransaction()
     const {
       rows: [page],
-    } = await query<{ id: string }>(`
+    } = await query<{ id: string }>(
+      `/* testCleanupPlaywrightUrls */
       INSERT INTO user_landing_pages (user_id, title, slug)
-      VALUES ('00000000-0000-0000-0000-000000000001', 'Independent', 'independent')
-      RETURNING id`)
-    await query(
-      `
-      INSERT INTO user_landing_page_items (landing_page_id, item_type, sort_order, link_label, url_id)
-      VALUES ($1, 'link', 0, 'Fixture', '019c64e6-2000-7000-8000-000000000001'),
-             ($1, 'link', 1, 'Independent', $2)`,
-      [page.id, other.id],
+      VALUES ($1, 'Links', 'links') RETURNING id`,
+      [user.id],
     )
+    async function addLink(hostname: string, position: number) {
+      const {
+        rows: [item],
+      } = await query<{ id: string; url_id: string }>(
+        `/* testCleanupPlaywrightUrls */
+        WITH host AS (
+          INSERT INTO url_hostnames (hostname) VALUES ($1) RETURNING id
+        ), link AS (
+          INSERT INTO urls (url, hostname_id, pathname, search_params)
+          SELECT $2, id, '/', '{}'::jsonb FROM host RETURNING id
+        )
+        INSERT INTO user_landing_page_items (landing_page_id, item_type, sort_order, link_label, url_id)
+        SELECT $3, 'link', $4, 'Link', id FROM link RETURNING id, url_id`,
+        [hostname, `https://${hostname}/`, page.id, position],
+      )
+      return item
+    }
+    const hostname = `fixture-${randomUUID()}.example.org`
+    const fixture = await addLink(hostname, 0)
+    const other = await addLink(`independent-${randomUUID()}.example.org`, 1)
 
-    await seedPlaywrightCoreData(query, 'tests@voucha.ai')
+    await cleanupPlaywrightUrls(query, [hostname])
 
-    const { rows } = await query(
-      'SELECT url_id FROM user_landing_page_items WHERE landing_page_id = $1',
+    const hosts = await query(
+      '/* testCleanupPlaywrightUrls */ SELECT id FROM url_hostnames WHERE hostname = $1',
+      [hostname],
+    )
+    const urls = await query('/* testCleanupPlaywrightUrls */ SELECT id FROM urls WHERE id = $1', [
+      fixture.url_id,
+    ])
+    const items = await query(
+      '/* testCleanupPlaywrightUrls */ SELECT id, url_id FROM user_landing_page_items WHERE landing_page_id = $1',
       [page.id],
     )
-    expect(rows).toEqual([{ url_id: other.id }])
+    expect(hosts.rows).toEqual([])
+    expect(urls.rows).toEqual([])
+    expect(items.rows).toEqual([other])
   })
 })

@@ -2,6 +2,34 @@ import type { TransactionQuery } from '@data-stores/psql'
 import { hashToken } from '@modules/token-secrets'
 import { resolveEmailDomainHostnameId } from '../services/email-address-validator/email-domain-context.mts'
 
+export async function cleanupPlaywrightUrls(
+  query: TransactionQuery,
+  hostnames: readonly string[],
+): Promise<void> {
+  // Landing items and link posts restrict URL deletion. Group members cascade with the item.
+  await query(
+    `/* cleanupPlaywrightUrls */ DELETE FROM user_landing_page_items
+     WHERE url_id IN (SELECT u.id FROM urls u JOIN url_hostnames h ON h.id = u.hostname_id
+                      WHERE h.hostname = ANY($1::text[]))`,
+    [hostnames],
+  )
+  await query(
+    `/* cleanupPlaywrightUrls */ DELETE FROM posts
+     WHERE url_id IN (SELECT u.id FROM urls u JOIN url_hostnames h ON h.id = u.hostname_id
+                      WHERE h.hostname = ANY($1::text[]))`,
+    [hostnames],
+  )
+  await query(
+    `/* cleanupPlaywrightUrls */ DELETE FROM urls
+     WHERE hostname_id IN (SELECT id FROM url_hostnames WHERE hostname = ANY($1::text[]))`,
+    [hostnames],
+  )
+  await query(
+    `/* cleanupPlaywrightUrls */ DELETE FROM url_hostnames WHERE hostname = ANY($1::text[])`,
+    [hostnames],
+  )
+}
+
 async function seedPlaywrightCleanupAndUsers(
   query: TransactionQuery,
   testUserEmail: string,
@@ -30,21 +58,13 @@ async function seedPlaywrightCleanupAndUsers(
   await query(
     `/* seedPlaywrightCleanupAndUsers */ DELETE FROM topics WHERE slug IN ('test-news-source', 'credit-card-news', 'doctor-of-credit-news')`,
   )
-  // Landing links restrict URL deletion. Their group members cascade with the item.
-  await query(
-    `/* seedPlaywrightCleanupAndUsers */ DELETE FROM user_landing_page_items WHERE url_id IN ( SELECT id FROM urls WHERE hostname_id IN ( SELECT id FROM url_hostnames WHERE hostname IN ('example.com', 'test.org', 'blocked-site.com', 'www.doctorofcredit.com', 'thepointsguy.com') ) )`,
-  )
-  // Delete link posts that reference these URLs before deleting the URLs themselves
-  // (posts.url_id → urls.id has ON DELETE RESTRICT).
-  await query(
-    `/* seedPlaywrightCleanupAndUsers */ DELETE FROM posts WHERE url_id IN ( SELECT id FROM urls WHERE hostname_id IN ( SELECT id FROM url_hostnames WHERE hostname IN ('example.com', 'test.org', 'blocked-site.com', 'www.doctorofcredit.com', 'thepointsguy.com') ) )`,
-  )
-  await query(
-    `/* seedPlaywrightCleanupAndUsers */ DELETE FROM urls WHERE hostname_id IN ( SELECT id FROM url_hostnames WHERE hostname IN ('example.com', 'test.org', 'blocked-site.com', 'www.doctorofcredit.com', 'thepointsguy.com') )`,
-  )
-  await query(
-    `/* seedPlaywrightCleanupAndUsers */ DELETE FROM url_hostnames WHERE hostname IN ('example.com', 'test.org', 'blocked-site.com', 'www.doctorofcredit.com', 'thepointsguy.com')`,
-  )
+  await cleanupPlaywrightUrls(query, [
+    'example.com',
+    'test.org',
+    'blocked-site.com',
+    'www.doctorofcredit.com',
+    'thepointsguy.com',
+  ])
   await query(
     `/* seedPlaywrightCleanupAndUsers */ UPDATE users SET username = 'tests-legacy-nil-id' WHERE id = '00000000-0000-0000-0000-000000000000' AND LOWER(username) = 'tests'`,
   )
