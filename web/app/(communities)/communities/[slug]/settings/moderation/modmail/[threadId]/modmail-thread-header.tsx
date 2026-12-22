@@ -1,26 +1,12 @@
 'use client'
 
-import Link from 'next/link'
-import { createUserPathname } from '@/lib/links/entity-href'
+import { ModmailProfileLabel } from '@/components/communities/modmail-profile-label'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { resolveModmailThread, type ModmailThread } from '@/lib/api/client/modmail'
 import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
-
-function ProfileLabel({ username, label }: { username: string | null; label: string }) {
-  return username ? (
-    <Link
-      href={createUserPathname(username)}
-      className='hover:underline'
-    >
-      {label}
-    </Link>
-  ) : (
-    label
-  )
-}
 
 export function ModmailThreadHeader({
   communitySlug,
@@ -53,11 +39,16 @@ export function ModmailThreadHeader({
           {!isMod ? (
             thread.community_name
           ) : thread.subject_user_id ? (
-            <ProfileLabel
+            <ModmailProfileLabel
+              subject
+              userId={thread.subject_user_id}
               username={thread.subject_username}
-              label={t('extracted.threadid.modmailThreadClient.memberSubjectuserid_d67b2b8c', {
-                subjectUserId: thread.subject_username ?? t('shared.user.deletedUser'),
-              })}
+              deleted={thread.subject_deleted}
+              formatName={name =>
+                t('extracted.threadid.modmailThreadClient.memberSubjectuserid_d67b2b8c', {
+                  subjectUserId: name,
+                })
+              }
             />
           ) : (
             t('extracted.communities.modmailInbox.anonymousRequest_66f732e1')
@@ -65,11 +56,15 @@ export function ModmailThreadHeader({
         </p>
         {thread.assigned_moderator_user_id && (
           <p>
-            <ProfileLabel
+            <ModmailProfileLabel
+              userId={thread.assigned_moderator_user_id}
               username={thread.assigned_moderator_username}
-              label={t('extracted.threadid.modmailThreadClient.assignedToAssignedmodid_3baaa2ab', {
-                assignedModId: thread.assigned_moderator_username ?? t('shared.user.deletedUser'),
-              })}
+              deleted={thread.assigned_moderator_deleted}
+              formatName={name =>
+                t('extracted.threadid.modmailThreadClient.assignedToAssignedmodid_3baaa2ab', {
+                  assignedModId: name,
+                })
+              }
             />
           </p>
         )}

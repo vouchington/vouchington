@@ -1,3 +1,4 @@
+import { deleteUser } from '@services/users/delete'
 import { openModmailThread } from '@services/modmail'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
@@ -112,6 +113,25 @@ describe('modmail API', () => {
       const warm = await loadInbox()
       expect(cold.annotations.filter(name => name === 'getPublicUsersByAnyBatch')).toHaveLength(1)
       expect(warm.annotations).not.toContain('getPublicUsersByAnyBatch')
+    })
+
+    it('distinguishes an unnamed member from a deleted one', async () => {
+      const subject = await createTestUser({ noUsername: true })
+      await insertTestCommunityMember({ communityId: community.id, userId: subject.id })
+      const { id } = await openModmailThread(subject.id, community.id, subject.id)
+      const active = await readModmail(community.slug, id, 'thread', mod)
+      expect(active.body.thread).toMatchObject({
+        subject_user_id: subject.id,
+        subject_username: null,
+        subject_deleted: false,
+      })
+      await deleteUser(subject, subject)
+      const deleted = await readModmail(community.slug, id, 'thread', mod)
+      expect(deleted.body.thread).toMatchObject({
+        subject_user_id: subject.id,
+        subject_username: null,
+        subject_deleted: true,
+      })
     })
 
     it('returns member own threads for a regular member', async () => {

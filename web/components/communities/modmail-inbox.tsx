@@ -1,17 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import { Badge } from '@/components/ui/badge'
+import { ModmailInboxRow } from './modmail-inbox-row'
 import { Button } from '@/components/ui/button'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { TimeAgo } from '@/components/shared/time-ago'
 import {
   getModmailInboxClient,
   type ModmailInboxResponseBody,
   type ModmailThread,
 } from '@/lib/api/client/modmail'
-import { createCommunityPathname } from '@/lib/links/entity-href'
 import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -110,44 +107,11 @@ export function ModmailInbox({ communitySlug, initialData }: Props) {
         {threads.length > 0 ? (
           <div className='divide-y rounded-lg border bg-card'>
             {threads.map(thread => (
-              <Link
+              <ModmailInboxRow
                 key={thread.id}
-                href={createCommunityPathname(
-                  communitySlug,
-                  `/settings/moderation/modmail/${thread.id}`,
-                )}
-                prefetch={false}
-                className='flex items-center justify-between p-4 hover:bg-muted/50'
-                data-pw='modmail-inbox-item'
-              >
-                <div className='space-y-1'>
-                  <p className='text-sm font-medium'>
-                    {thread.subject_user_id
-                      ? t('extracted.communities.modmailInbox.userSubjectuserid_8254fa04', {
-                          subjectUserId: thread.subject_username ?? t('shared.user.deletedUser'),
-                        })
-                      : t('extracted.communities.modmailInbox.anonymousRequest_66f732e1')}
-                  </p>
-                  <p className='text-xs text-muted-foreground'>
-                    {t('extracted.communities.modmailInbox.opened_b19fb8d1')}{' '}
-                    <TimeAgo date={thread.created_at} />
-                    {thread.assigned_moderator_user_id
-                      ? ` ${t(
-                          'extracted.communities.modmailInbox.assignedToAssignedmodid_8de12935',
-                          {
-                            assignedModId:
-                              thread.assigned_moderator_username ?? t('shared.user.deletedUser'),
-                          },
-                        )}`
-                      : ''}
-                  </p>
-                </div>
-                <Badge variant={thread.resolved_at ? 'secondary' : 'default'}>
-                  {thread.resolved_at
-                    ? t('extracted.communities.modmailInbox.resolved_dc676b42')
-                    : t('extracted.communities.modmailInbox.open_2348f998')}
-                </Badge>
-              </Link>
+                communitySlug={communitySlug}
+                thread={thread}
+              />
             ))}
           </div>
         ) : null}

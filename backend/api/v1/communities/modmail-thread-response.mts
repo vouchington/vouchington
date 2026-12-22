@@ -15,6 +15,9 @@ export async function withModmailNames(threads: ModmailThread[], communityName: 
   return threads.map(thread => ({
     ...thread,
     community_name: communityName,
+    subject_deleted: Boolean(thread.subject_user_id) && !names.has(thread.subject_user_id),
+    assigned_moderator_deleted:
+      thread.assigned_moderator_user_id !== null && !names.has(thread.assigned_moderator_user_id),
     subject_username: names.get(thread.subject_user_id) ?? null,
     assigned_moderator_username: thread.assigned_moderator_user_id
       ? (names.get(thread.assigned_moderator_user_id) ?? null)

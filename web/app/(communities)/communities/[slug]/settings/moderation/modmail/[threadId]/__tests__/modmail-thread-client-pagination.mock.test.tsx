@@ -60,6 +60,8 @@ function makeThread(id: string): ModmailThread {
     community_name: 'Community name',
     subject_username: 'alex',
     assigned_moderator_username: null,
+    subject_deleted: false,
+    assigned_moderator_deleted: false,
     subject_user_id: 'subject-1',
     assigned_moderator_user_id: null,
     assigned_at: null,

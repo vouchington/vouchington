@@ -22,6 +22,8 @@ const openThread: ModmailThread = {
   community_name: 'Community name',
   subject_username: 'alex',
   assigned_moderator_username: null,
+  subject_deleted: false,
+  assigned_moderator_deleted: false,
   subject_user_id: publicUsers[0]!.id,
   assigned_moderator_user_id: storyCurrentUser.id,
   assigned_at: '2026-05-21T15:00:00.000Z',
