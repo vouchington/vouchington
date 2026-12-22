@@ -6,6 +6,7 @@ describe('session renewal navigation', () => {
     undefined,
     '//example.com',
     '/\\example.com',
+    '/..//example.com',
     '/login',
     '/login?next=/news',
     '/session-renewal',

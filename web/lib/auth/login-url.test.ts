@@ -31,6 +31,20 @@ describe('login-url', () => {
     expect(sanitizeLoginNext(login.searchParams.get('next') ?? undefined)).toBe(next)
   })
 
+  it.each([
+    '/..//example.com/path',
+    '/.//example.com/path',
+    '/news/..//example.com/path',
+    '/%2e%2e//example.com/path',
+    '/%2e/%2Fexample.com/path',
+  ])('rejects a path that normalizes to another host: %s', next => {
+    expect(sanitizeLoginNext(next)).toBe('/')
+  })
+
+  it('normalizes dot segments that stay on the site', () => {
+    expect(sanitizeLoginNext('/news/../topics?page=2')).toBe('/topics?page=2')
+  })
+
   it('preserves query string encoding on valid URLs', () => {
     expect(sanitizeLoginNext('/search?query=apples%26oranges')).toBe(
       '/search?query=apples%26oranges',
