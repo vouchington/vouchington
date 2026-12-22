@@ -24,6 +24,8 @@ Load `test-authoring`, `testing-rules` first.
 
 ## Helper for each boundary
 
+- In `beforeAll`, clear the fork-local queue with `await queue.obliterate({ force: true })` before
+  `await import(...)`. A live worker immediately consumes earlier tests’ jobs. Return `() => worker.close()`.
 - Queue assertions read the enqueued job by returned id (`readEnqueuedJob`, `readAllQueueJobs`), not the `waiting` state.
 - AWS calls reach a local [AWS Emulator](../../../docs/development/reference-tests-parallel-safety-and-test-root-hygiene.md#aws-calls-reach-the-aws-emulator), not a mock. Other provider wire behavior is replayed with `createProviderReplay()`.
 - Route tests use `createRequest()`, which assigns a unique forwarded IP per agent so rate-limit buckets stay isolated; a test that asserts shared rate limiting overrides `x-forwarded-for` itself.
