@@ -1,3 +1,5 @@
+import { ApiError } from '@vouchington/api-client'
+import { useFieldEdit } from './use-field-edit'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -19,31 +21,7 @@ vi.mock(import('@/lib/api/client/dynamic-config'), () => ({
   updateDynamicConfigNamespace: vi.fn<DynamicConfigClient['updateDynamicConfigNamespace']>(),
 }))
 
-const { toastMock } = vi.hoisted(() => {
-  const mock = Object.assign(vi.fn<VitestLooseMock>(), {
-    error: vi.fn<VitestLooseMock>(),
-    success: vi.fn<VitestLooseMock>(),
-  })
-  return { toastMock: mock }
-})
-
-vi.mock(
-  import('sonner'),
-  () =>
-    ({
-      toast: toastMock,
-    }) as unknown as typeof import('sonner'),
-)
-
-vi.mock(import('@/lib/on-error'), () => ({
-  default: (err: unknown, options: { fallback: string }) => {
-    toastMock.error(options.fallback)
-    return err instanceof Error ? err.message : options.fallback
-  },
-  onSuccess: (message: string) => {
-    toastMock.success(message)
-  },
-}))
+vi.mock(import('sonner'))
 
 const mockedFetchNamespace = vi.mocked(fetchDynamicConfigNamespace)
 const mockedFetchHistory = vi.mocked(fetchDynamicConfigNamespaceHistory)
@@ -70,60 +48,36 @@ const featureFlagsNamespace = {
   ],
 }
 
-function defer<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>(res => {
-    resolve = res
-  })
-  return { promise, resolve }
+async function assertRejection(save: Promise<void>, error: ApiError) {
+  await expect(save).rejects.toBe(error)
+}
+
+function deferredUpdate() {
+  return Promise.withResolvers<Awaited<ReturnType<typeof updateDynamicConfigNamespace>>>()
+}
+
+const recaptcha = { ...featureFlagsNamespace, namespace: 'recaptcha-config', label: 'reCAPTCHA' }
+const updated = {
+  changed: true,
+  namespace: {
+    ...featureFlagsNamespace,
+    config: { memberships: true },
+    fields: [{ ...featureFlagsNamespace.fields[0]!, value: true }],
+  },
 }
 
 describe('useDynamicConfigState', () => {
   beforeEach(() => {
-    mockedFetchNamespaces.mockResolvedValue({
-      namespaces: [
-        {
-          namespace: 'feature-flags',
-          label: 'Feature Flags',
-          description: 'Runtime feature toggles',
-          field_count: 1,
-          can_view: true,
-          can_update: true,
-        },
-        {
-          namespace: 'recaptcha-config',
-          label: 'reCAPTCHA',
-          description: 'Runtime reCAPTCHA controls',
-          field_count: 2,
-          can_view: true,
-          can_update: true,
-        },
-      ],
-    })
+    mockedFetchNamespaces.mockResolvedValue({ namespaces: [featureFlagsNamespace, recaptcha] })
     mockedFetchNamespace.mockImplementation(async namespace => ({
-      namespace:
-        namespace === 'recaptcha-config'
-          ? {
-              ...featureFlagsNamespace,
-              namespace: 'recaptcha-config',
-              label: 'reCAPTCHA',
-            }
-          : featureFlagsNamespace,
+      namespace: namespace === 'recaptcha-config' ? recaptcha : featureFlagsNamespace,
     }))
     mockedFetchHistory.mockResolvedValue({ history: [] })
-    mockedUpdateNamespace.mockResolvedValue({
-      changed: true,
-      namespace: {
-        ...featureFlagsNamespace,
-        config: { memberships: true },
-        fields: [{ ...featureFlagsNamespace.fields[0]!, value: true }],
-      },
-    })
+    mockedUpdateNamespace.mockResolvedValue(updated)
   })
 
   afterEach(() => {
     vi.clearAllMocks()
-    vi.useRealTimers()
   })
 
   it('loads namespace summaries, first namespace details, and history', async () => {
@@ -151,9 +105,13 @@ describe('useDynamicConfigState', () => {
 
   it('ignores stale refresh responses after manually switching namespaces', async () => {
     const staleDetails =
-      defer<Awaited<ReturnType<DynamicConfigClient['fetchDynamicConfigNamespace']>>>()
+      Promise.withResolvers<
+        Awaited<ReturnType<DynamicConfigClient['fetchDynamicConfigNamespace']>>
+      >()
     const staleHistory =
-      defer<Awaited<ReturnType<DynamicConfigClient['fetchDynamicConfigNamespaceHistory']>>>()
+      Promise.withResolvers<
+        Awaited<ReturnType<DynamicConfigClient['fetchDynamicConfigNamespaceHistory']>>
+      >()
 
     const { result } = renderHook(() => useDynamicConfigState())
     await waitFor(() => expect(result.current.loading).toBe(false))
@@ -161,13 +119,7 @@ describe('useDynamicConfigState', () => {
 
     mockedFetchNamespace.mockImplementation(namespace => {
       if (namespace === 'feature-flags') return staleDetails.promise
-      return Promise.resolve({
-        namespace: {
-          ...featureFlagsNamespace,
-          namespace: 'recaptcha-config',
-          label: 'reCAPTCHA',
-        },
-      })
+      return Promise.resolve({ namespace: recaptcha })
     })
     mockedFetchHistory.mockImplementation(namespace => {
       if (namespace === 'feature-flags') return staleHistory.promise
@@ -210,8 +162,82 @@ describe('useDynamicConfigState', () => {
     expect(result.current.details?.config.memberships).toBe(true)
   })
 
+  it('commits the draft and retries against the saved value when history fails', async () => {
+    const { result } = renderHook(() => {
+      const state = useDynamicConfigState()
+      const edit = useFieldEdit(
+        state.details?.fields[0] ?? featureFlagsNamespace.fields[0]!,
+        state.updateField,
+      )
+      return { state, edit }
+    })
+    await waitFor(() => expect(result.current.state.loading).toBe(false))
+    mockedFetchHistory.mockRejectedValueOnce(new Error('offline'))
+    act(() => result.current.edit.setDraft('true'))
+    await act(() => result.current.edit.save(true))
+    expect(mockedToast.success).toHaveBeenCalledWith('Dynamic config updated')
+    expect(mockedToast.error).toHaveBeenCalledWith('Failed to load history')
+    expect(result.current.edit.showBaseline).toBe(false)
+    expect(result.current.edit.baseline).toBe(true)
+    await act(() => result.current.edit.save(false))
+    expect(mockedUpdateNamespace).toHaveBeenLastCalledWith(
+      'feature-flags',
+      { memberships: false },
+      { memberships: true },
+    )
+  })
+
+  it.each([
+    [
+      new ApiError('Conflict', 409, {
+        code: 'DYNAMIC_CONFIG_CONFLICT',
+        current: { memberships: true },
+      }),
+      'Another admin',
+    ],
+    [
+      new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY' }),
+      'history entry is missing',
+    ],
+  ] as const)('names the original setting after a switch for %s', async (error, message) => {
+    const pending = deferredUpdate()
+    mockedUpdateNamespace.mockReturnValueOnce(pending.promise)
+    const { result } = renderHook(() => useDynamicConfigState())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(async () => {
+      const rejected = assertRejection(
+        result.current.updateField('memberships', true, false),
+        error,
+      )
+      await result.current.selectNamespace('recaptcha-config')
+      pending.reject(error)
+      await rejected
+    })
+    expect(mockedToast.error).toHaveBeenCalledWith(
+      expect.stringContaining('feature-flags.memberships'),
+      { description: expect.stringContaining(message) },
+    )
+  })
+
+  it('keeps the newer snapshot when the first save resolves last', async () => {
+    const pending = deferredUpdate()
+    mockedUpdateNamespace.mockReturnValueOnce(pending.promise)
+    const { result } = renderHook(() => useDynamicConfigState())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(async () => {
+      const first = result.current.updateField('other', true, false)
+      await result.current.updateField('memberships', true, false)
+      pending.resolve({
+        changed: true,
+        namespace: { ...featureFlagsNamespace, config: { memberships: false, other: true } },
+      })
+      await first
+    })
+    expect(result.current.details?.config.memberships).toBe(true)
+  })
+
   it('ignores stale save responses after switching namespaces', async () => {
-    const update = defer<Awaited<ReturnType<DynamicConfigClient['updateDynamicConfigNamespace']>>>()
+    const update = deferredUpdate()
     mockedUpdateNamespace.mockReturnValueOnce(update.promise)
 
     const { result } = renderHook(() => useDynamicConfigState())
@@ -227,14 +253,7 @@ describe('useDynamicConfigState', () => {
     })
 
     await act(async () => {
-      update.resolve({
-        changed: true,
-        namespace: {
-          ...featureFlagsNamespace,
-          config: { memberships: true },
-          fields: [{ ...featureFlagsNamespace.fields[0]!, value: true }],
-        },
-      })
+      update.resolve(updated)
       await savePromise!
     })
 
@@ -243,7 +262,7 @@ describe('useDynamicConfigState', () => {
   })
 
   it('skips background refresh while a save is in flight', async () => {
-    const update = defer<Awaited<ReturnType<DynamicConfigClient['updateDynamicConfigNamespace']>>>()
+    const update = deferredUpdate()
     mockedUpdateNamespace.mockReturnValueOnce(update.promise)
 
     const { result } = renderHook(() => useDynamicConfigState())
@@ -263,14 +282,7 @@ describe('useDynamicConfigState', () => {
     expect(mockedFetchNamespaces).not.toHaveBeenCalled()
 
     await act(async () => {
-      update.resolve({
-        changed: true,
-        namespace: {
-          ...featureFlagsNamespace,
-          config: { memberships: true },
-          fields: [{ ...featureFlagsNamespace.fields[0]!, value: true }],
-        },
-      })
+      update.resolve(updated)
       await savePromise!
     })
   })

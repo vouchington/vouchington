@@ -9,7 +9,7 @@ export function savedWithoutHistory(err: unknown): boolean {
   )
 }
 
-export function conflictValue(error: unknown, field: string): DynamicConfigFieldValue | undefined {
+export function readConflict(error: unknown, field: string) {
   if (
     !(error instanceof ApiError) ||
     error.status !== 409 ||
@@ -20,8 +20,14 @@ export function conflictValue(error: unknown, field: string): DynamicConfigField
   if (!data || typeof data !== 'object' || !('current' in data)) return
   const current = data.current
   if (!current || typeof current !== 'object') return
-  const value: unknown = Reflect.get(current, field)
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
-    return value
-  return undefined
+  const values = new Map<string, DynamicConfigFieldValue>()
+  for (const [name, value] of Object.entries(current)) {
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
+      values.set(name, value)
+  }
+  const value = values.get(field)
+  if (value === undefined) return
+  values.delete(field)
+  const related = Array.from(values, ([name, stored]) => `${name}: ${JSON.stringify(stored)}`)
+  return { value, description: [JSON.stringify(value), ...related].join(', ') }
 }

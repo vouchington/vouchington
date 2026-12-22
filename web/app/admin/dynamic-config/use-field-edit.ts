@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { conflictValue, savedWithoutHistory } from './conflict'
+import { readConflict, savedWithoutHistory } from './conflict'
 import type { DynamicConfigField, DynamicConfigFieldValue } from '@/lib/api/client/dynamic-config'
 
 export type UpdateField = (
@@ -12,14 +12,15 @@ export type UpdateField = (
 
 export function useFieldEdit(field: DynamicConfigField, updateField: UpdateField) {
   const [draft, setDraft] = useState<string>()
-  const [conflict, setConflict] = useState<{
-    field: DynamicConfigField
-    value: DynamicConfigFieldValue
-  }>()
+  const [conflict, setConflict] = useState<ReturnType<typeof readConflict>>()
   const [historyMissing, setHistoryMissing] = useState(false)
-  // A namespace response replaces field objects even when their values are unchanged.
-  // Only the response the edit was submitted against can display its conflict snapshot.
-  const current = conflict?.field === field ? conflict.value : undefined
+  // Discard warnings already visible at reload, including when the value is unchanged.
+  const [previousField, setPreviousField] = useState(field)
+  if (previousField !== field) {
+    setPreviousField(field)
+    setConflict(undefined)
+  }
+  const current = conflict?.value
   const baseline = current ?? field.value
   const displayValue = draft ?? String(baseline)
 
@@ -29,8 +30,8 @@ export function useFieldEdit(field: DynamicConfigField, updateField: UpdateField
       setHistoryMissing(false)
     } catch (err) {
       if (!savedWithoutHistory(err)) {
-        const stored = conflictValue(err, field.name)
-        if (stored !== undefined) setConflict({ field, value: stored })
+        const stored = readConflict(err, field.name)
+        if (stored !== undefined) setConflict(stored)
         return
       }
       setHistoryMissing(true)
@@ -41,7 +42,7 @@ export function useFieldEdit(field: DynamicConfigField, updateField: UpdateField
 
   return {
     baseline,
-    current,
+    conflict,
     historyMissing,
     showBaseline: draft !== undefined && current === undefined,
     displayValue,
