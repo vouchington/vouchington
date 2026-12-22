@@ -1,8 +1,6 @@
-import { expect, test } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
-
-import type { Page } from '@playwright/test'
 
 async function openTopic(page: Page, path: string) {
   await withCleanUser(page)

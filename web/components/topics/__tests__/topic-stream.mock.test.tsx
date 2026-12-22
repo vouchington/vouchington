@@ -17,6 +17,7 @@ import { observeTopicRequest, topicSectionError } from '../topic-stream'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 vi.mock(import('@/lib/api/server/hostnames'), () => ({ getHostnames: vi.fn<VitestLooseMock>() }))
+vi.mock(import('@/components/shared/follow-button'), () => ({ FollowButton: () => null }))
 vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 vi.mock(import('@/lib/api/server'), () => ({
   getPosts: vi.fn<VitestLooseMock>(),

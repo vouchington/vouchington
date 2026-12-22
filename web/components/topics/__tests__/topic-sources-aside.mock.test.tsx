@@ -117,7 +117,12 @@ describe('TopicSourcesAside', () => {
   it('loads descendant hostnames for the sources aside', async () => {
     vi.mocked(getHostnames).mockResolvedValue(makeEmptyHostnames())
     render(
-      await TopicRouteSources({ topicId: 'topic-1', t, rssFeeds: makeRssFeedsWithoutHostname() }),
+      await TopicRouteSources({
+        topicId: 'topic-1',
+        t,
+        stream: false,
+        rssFeeds: Promise.resolve(makeRssFeedsWithoutHostname()),
+      }),
     )
     expect(getHostnames).toHaveBeenCalledExactlyOnceWith({
       searchParams: { topic: 'topic-1', include_descendants: true, limit: 6 },
