@@ -282,7 +282,7 @@ describe('classifier threshold tuning', () => {
         candidateId: fixture.topicCandidateId,
         override: { lower: 0.4, upper: 0.85 },
       }),
-    ).rejects.toMatchObject({ status: 409 })
+    ).resolves.toMatchObject({ outcome: 'conflict', chart: { isProductionEquivalent: true } })
     await removeEvalCaseFixture(borderlineCaseId)
     const incomplete = {
       evalSetId,

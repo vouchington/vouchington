@@ -136,13 +136,25 @@ export function evalKeyProvider(
   return openRouterDecision(arm.model) ? 'openrouter' : arm.provider
 }
 
+export function isProductionDecision(kind: string, provider: string, model: string) {
+  return (
+    (kind === 'classifier' || kind === 'story_choice') &&
+    (provider === 'openai' || model === GEMINI_DECISION_MODEL)
+  )
+}
+
 export function evalSelection(
   kind: string,
   provider: import('./run-types.mts').Run['arms'][number]['provider'],
   model: string,
   key?: PersonalProvider,
 ) {
+  if (kind === 'story_choice' && model === GEMINI_DECISION_MODEL) {
+    assert(!key || key === provider, 400, 'Key provider must match the selected prompt version')
+    return { provider, model }
+  }
   if (kind !== 'classifier') {
+    assert(model !== GEMINI_DECISION_MODEL, 400, 'Unsupported grader model')
     assert(key !== 'openrouter' && provider !== 'typesafe', 400, 'Unsupported grader provider')
     return key ? { provider: key, model: personalModels[key] } : { provider, model }
   }
@@ -152,6 +164,11 @@ export function evalSelection(
     'Key provider must match the selected prompt version',
   )
   assert(provider !== 'anthropic', 400, 'Anthropic does not support Decisions')
+  assert(
+    provider !== 'gemini' || model === GEMINI_DECISION_MODEL,
+    400,
+    'Select a Gemini decision prompt',
+  )
   if (key === 'openrouter') {
     const entry = openRouterDecisions.find(
       row =>
@@ -161,5 +178,5 @@ export function evalSelection(
     return entry
   }
   assert(provider !== 'typesafe', 400, 'Jev requires a personal OpenRouter key')
-  return { provider, model: provider === 'gemini' ? GEMINI_DECISION_MODEL : 'gpt-6-luna' }
+  return { provider, model }
 }

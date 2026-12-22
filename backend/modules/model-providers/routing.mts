@@ -1,4 +1,4 @@
-import { resolvePromptModel } from './prompt-model.mts'
+import { resolveTextPromptModel } from './prompt-model.mts'
 import { getPricedModels, isPricedModel } from './pricing.mts'
 import { MODEL_PROVIDERS, type ModelProvider, type ModelSelection } from './types.mts'
 
@@ -19,7 +19,7 @@ export type DirectServiceSlug = (typeof DIRECT_SERVICE_SLUGS)[number]
 type ModelServiceSlug = (typeof MODEL_SERVICE_SLUGS)[number]
 
 /** Direct routes default to Haiku. Versioned agents inherit their prompt model. */
-export const DEFAULT_MODEL_SELECTION: Readonly<ModelSelection> = resolvePromptModel(
+export const DEFAULT_MODEL_SELECTION: Readonly<ModelSelection> = resolveTextPromptModel(
   'claude/haiku',
   '5.5',
 )
@@ -48,7 +48,7 @@ export function resolvePromptOverride(slug: PromptServiceSlug, fields: Record<st
   const [family, version, extra] = value.split(':')
   if (!family || extra !== undefined || (version !== undefined && !version.trim()))
     throw new RangeError('Expected a model class or class:version')
-  return resolvePromptModel(family, version ?? null)
+  return resolveTextPromptModel(family, version ?? null)
 }
 
 function isProvider(value: unknown): value is ModelProvider {

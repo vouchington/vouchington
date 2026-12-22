@@ -1,5 +1,5 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
-import { resolvePromptModel } from '@modules/model-providers/prompt-model'
+import { resolveTextPromptModel } from '@modules/model-providers/prompt-model'
 import assert from 'http-assert'
 
 const STORY_POST_JUDGE_SLUG = 'story-post-judge'
@@ -49,7 +49,7 @@ export async function loadJudgePrompt(
     400,
     'Judge prompt must pin a model version',
   )
-  const selection = resolvePromptModel(row.model_class, row.model_version)
+  const selection = resolveTextPromptModel(row.model_class, row.model_version)
   return { id: row.id, prompt: row.prompt, provider: selection.provider, model: selection.model }
 }
 

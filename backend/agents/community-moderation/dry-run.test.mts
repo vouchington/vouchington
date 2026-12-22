@@ -1,3 +1,8 @@
+import { geminiOutage, geminiSelection } from '@voucha/test-helpers/agents/classifiers/gemini'
+import {
+  createCommunityModerationFixture,
+  readCommunityModerationProjection,
+} from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { randomUUID } from 'node:crypto'
 import { Response } from 'undici'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -134,6 +139,43 @@ describe('community prompt dry run', () => {
     })
   })
 
+  it('bills direct Gemini Decisions input at the Gemini API rate', async () => {
+    await withReservedAiUsageDay(1_000_000, async () => {
+      const selection = await geminiSelection()
+      const prompt = { id: randomUUID(), text: 'No spam' }
+      const owner = await createTestUser()
+      const community = await insertTestCommunity({ createdById: owner.id })
+      const dryRun = await prepareCommunityPromptDryRun(
+        { communityId: community.id, prompt },
+        {
+          apiKey: 'test-key',
+          getConfiguration: async () => ({
+            ...configuration,
+            modelProvider: selection.provider,
+            modelName: selection.model,
+          }),
+          fetch: async () =>
+            Response.json({
+              id: randomUUID(),
+              answers: { [prompt.id]: { type: 'noul', noul: 0.9, confidence: 0.9 } },
+              usage: { total_input_tokens: 1000 },
+            }),
+        },
+      )
+      await expect(dryRun.classify(parts)).resolves.toMatchObject({ flagged: true })
+      expect(
+        await findAiUsageRecordForCommunity(community.id, 'community-moderation-dry-run'),
+      ).toMatchObject({
+        model_provider: 'gemini',
+        model: selection.model,
+        service_tier_id: 'gemini-api',
+        input_tokens: 1000,
+        output_tokens: 0,
+        cost_microunits: '100',
+      })
+    })
+  })
+
   it('refuses before any request when the daily spend cap is breached', async () => {
     await withReservedAiUsageDay(0, async () => {
       const fetch = vi.fn<StructuredDecisionFetch>()
@@ -141,6 +183,29 @@ describe('community prompt dry run', () => {
 
       await expect(dryRun.classify(parts)).rejects.toBeInstanceOf(SpendCapBreachError)
       expect(fetch).not.toHaveBeenCalled()
+    })
+  })
+
+  it('returns no preview verdict or moderation on a Gemini outage', async () => {
+    await withReservedAiUsageDay(1_000_000, async () => {
+      const { selection, options, expectFailure } = await geminiOutage()
+      const fixture = await createCommunityModerationFixture({ ruleTexts: ['No spam'] })
+      const dryRun = await prepareCommunityPromptDryRun(
+        {
+          communityId: fixture.community.id,
+          prompt: { id: fixture.prompts[0]!.id, text: 'No spam' },
+        },
+        {
+          ...options,
+          getConfiguration: async () => ({
+            ...configuration,
+            modelName: selection.model,
+            modelProvider: selection.provider,
+          }),
+        },
+      )
+      await expectFailure(dryRun.classify(parts))
+      expect(await readCommunityModerationProjection(fixture.postId)).toEqual([])
     })
   })
 

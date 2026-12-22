@@ -1,3 +1,4 @@
+import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions/openrouter'
 import { loadEvalJobActor as actorOf } from '@services/evals/authorization'
 import { storeCredential } from './personal.mts'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
@@ -33,7 +34,6 @@ import { deleteUser } from '../users/delete.mts'
 import type { Dependencies } from './dispatch.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.mts'
-
 async function personal(provider: 'openrouter' | 'gemini' | 'anthropic' | 'openai' = 'gemini') {
   const fixture = await setup(true, provider === 'gemini' ? 'gemini' : 'openai')
   onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
@@ -214,7 +214,7 @@ describe('personal eval admission', () => {
   })
   it.each([
     ['openai', 'https://api.openai.com/v1/decisions', 'gpt-6-luna'],
-    ['gemini', 'https://generativelanguage.googleapis.com/v1beta/decisions', 'gemini-decision-2'],
+    ['gemini', 'https://generativelanguage.googleapis.com/v1beta/decisions', GEMINI_DECISION_MODEL],
     ['openrouter', 'https://openrouter.ai/api/v1/decisions', 'openai/gpt-6-luna-decisions'],
   ] as const)(
     'bills all three %s attempts as personal Decisions usage',
@@ -285,7 +285,7 @@ describe('personal eval admission', () => {
     await processEvalJob(job, { decisionFetch: generate, checkCap })
     expect(generate).toHaveBeenCalledTimes(1)
     expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'Eval personal failed (unknown)' }),
+      expect.objectContaining({ message: 'Eval personal failed (provider-error)' }),
       expect.objectContaining({
         extra: expect.objectContaining({ stage: 'personal', jobId: job }),
       }),
@@ -295,6 +295,6 @@ describe('personal eval admission', () => {
     expect(checkCap).not.toHaveBeenCalled()
     const results = await history()
     expect(JSON.stringify(results)).not.toContain(key)
-    expect(results.run.arms).toMatchObject([{ provider: 'gemini', model: 'gemini-decision-2' }])
+    expect(results.run.arms).toMatchObject([{ provider: 'gemini', model: GEMINI_DECISION_MODEL }])
   })
 })

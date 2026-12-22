@@ -1,3 +1,4 @@
+import { isStructuredDecisionError } from '@vouchington/ai/structured-decisions'
 import { collectBatchUsage, checkpointPaidAttempt, type UsageWriter } from './usage.mts'
 import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import onError from '@modules/on-error'
@@ -19,13 +20,14 @@ export function reportFailure(job: EvalJob, stage: string, error: unknown) {
     error instanceof Error && 'status' in error && typeof error.status === 'number'
       ? error.status
       : undefined
-  const code = isModelProviderError(error)
-    ? error.code
-    : error instanceof TypeError
-      ? 'type_error'
-      : error instanceof Error && error.name === 'TimeoutError'
-        ? 'timeout'
-        : 'unknown'
+  const code =
+    isModelProviderError(error) || isStructuredDecisionError(error)
+      ? error.code
+      : error instanceof TypeError
+        ? 'type_error'
+        : error instanceof Error && error.name === 'TimeoutError'
+          ? 'timeout'
+          : 'unknown'
   const detail = { stage, status, code, jobId: job.id, provider: arm.provider, model: arm.model }
   const report: Error & { extra?: typeof detail } = new Error(
     `Eval ${stage} failed (${status ?? code})`,

@@ -1,3 +1,4 @@
+import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions/openrouter'
 import { runPlatformDecision, type PlatformDecisionDependencies } from './platform-decision.mts'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
@@ -62,6 +63,7 @@ export async function scoreDecisions(
         const keyId = p.keyId
         if (
           keyId !== null &&
+          arm.model !== GEMINI_DECISION_MODEL &&
           (snapshot.grader_kind === 'topics' || snapshot.grader_kind === 'story_choice')
         ) {
           const provider = arm.provider

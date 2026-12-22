@@ -65,7 +65,7 @@ export async function personalOptions(actor: EvalActor, communityId: string, bef
  ) summary
  WHERE s.community_id=$1 AND s.archived_at IS NULL AND s.grader_kind='classifier' AND s.id<$2
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
- AND p.model_class <> 'claude/haiku'
+ AND p.model_class IN ('openai/luna','gemini/decision','typesafe/jev')
  ORDER BY s.id DESC LIMIT $3`,
     [
       communityId,

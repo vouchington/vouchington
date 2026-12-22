@@ -1,11 +1,13 @@
-import { recordAgentResponseUsage, structuredDecisionUsageRecord } from '@agents/_shared'
 import {
-  createStructuredDecisionClient,
-  structuredDecisionApiKey,
-  type StructuredDecisionAttemptHooks,
-  type StructuredDecisionClient,
-  type StructuredDecisionFetch,
-  type StructuredDecisionModelSelection,
+  createLiveDecisionClient,
+  recordAgentResponseUsage,
+  structuredDecisionUsageRecord,
+} from '@agents/_shared'
+import type {
+  StructuredDecisionAttemptHooks,
+  StructuredDecisionClient,
+  StructuredDecisionFetch,
+  StructuredDecisionModelSelection,
 } from '@modules/structured-decisions'
 import { assertDailySpendCapNotBreached, SpendCapBreachError } from '@services/ai-usage'
 
@@ -52,11 +54,9 @@ export function createCommunityPromptDryRunClient(
   input: { communityId: string; selection: StructuredDecisionModelSelection },
   options: CommunityPromptDryRunClientOptions = {},
 ): StructuredDecisionClient {
-  return createStructuredDecisionClient({
-    transport: input.selection.provider,
-    model: input.selection.model,
-    apiKey: structuredDecisionApiKey(input.selection.provider, options.apiKey),
-    fetch: options.fetch,
-    hooks: createDryRunBillingHooks(input.communityId),
-  })
+  return createLiveDecisionClient(
+    input.selection,
+    options,
+    createDryRunBillingHooks(input.communityId),
+  )
 }

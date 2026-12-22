@@ -1,3 +1,12 @@
+import { geminiOutage } from '@voucha/test-helpers/agents/classifiers/gemini'
+import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
+import { createStoryClusteringClient } from './client.mts'
+import {
+  readItemStoryId,
+  claimStoryClusteringLease,
+  createStoryClusteringItem,
+  makeStoryClusteringVectors,
+} from '@voucha/test-helpers/data-stores/psql/classifier-runs/story-clustering-fixture'
 import { describe, expect, it } from 'vitest'
 import { createStoryClusteringRunAdapter } from '@services/stories'
 import { completeClassifierRun } from '@services/classifier-runs'
@@ -5,11 +14,6 @@ import { getRssFeedItemById } from '@services/rss-feed-items/get'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
 import { insertTestStory, setTestItemStoryId } from '@voucha/test-helpers'
 import { createFakeChoiceClient } from '@voucha/test-helpers/agents/story-clustering/fake-choice-client'
-import {
-  claimStoryClusteringLease,
-  createStoryClusteringItem,
-  makeStoryClusteringVectors,
-} from '@voucha/test-helpers/data-stores/psql/classifier-runs/story-clustering-fixture'
 import { softDeleteRssFeedItemForTest } from '@voucha/test-helpers/data-stores/psql/classifier-runs/story-clustering-edits'
 import { getSubjectClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import { executeStoryClusteringRun } from './execute.mts'
@@ -32,6 +36,22 @@ async function incomingWithNeighbors(count: number) {
 }
 
 describe('executeStoryClusteringRun (real PG)', () => {
+  it('leaves both items unclustered on a Gemini outage', async () => {
+    await withReservedAiUsageDay(1_000_000, async () => {
+      const { selection, options, expectFailure } = await geminiOutage()
+      const { incoming, neighbors } = await incomingWithNeighbors(1)
+      const lease = await claimStoryClusteringLease(incoming)
+      await expectFailure(
+        executeStoryClusteringRun(
+          { adapter, lease, maxAttempts: 3, signal },
+          { createClient: hooks => createStoryClusteringClient({ ...hooks, selection }, options) },
+        ),
+      )
+      expect(await readItemStoryId(incoming.itemId)).toBeNull()
+      expect(await readItemStoryId(neighbors[0]!.itemId)).toBeNull()
+    })
+  })
+
   it('bills one provider attempt, persists the decision, and replays without calling again', async () => {
     const { incoming } = await incomingWithNeighbors(2)
     const lease = await claimStoryClusteringLease(incoming)

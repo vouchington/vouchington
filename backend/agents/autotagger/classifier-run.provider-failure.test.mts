@@ -1,4 +1,7 @@
-import { describe } from 'vitest'
+import { geminiOutage } from '@voucha/test-helpers/agents/classifiers/gemini'
+import { readSubjectTopicRelationFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/subject-topic-relations'
+import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
+import { it, expect, describe } from 'vitest'
 import { createAutotaggerRunAdapter } from '@services/autotagger'
 import { claimClassifierRun } from '@services/classifier-runs'
 import { describeClassifierProviderFailures } from '@voucha/test-helpers/classifier-provider-failure-tests'
@@ -15,6 +18,35 @@ import { OPENAI_DECISION_SELECTION } from '@voucha/test-helpers/agents/classifie
 const adapter = createAutotaggerRunAdapter()
 
 describe('autotagger provider failures (real receipts, real client)', () => {
+  it.each([true, false])(
+    'leaves tags and votes unchanged when Gemini fails (enabled %s)',
+    async enabled => {
+      await withReservedAiUsageDay(1_000_000, async () => {
+        const { selection, options, expectFailure, expectDisabled } = await geminiOutage(enabled)
+        const fixture = await createAutotaggerPostFixture({ topicCount: 1 })
+        const lease = await claimAutotaggerLease(fixture)
+        const before = await readSubjectTopicRelationFacts(fixture.subject)
+        const call = executeAutotaggerRun(
+          { adapter, lease, maxAttempts: 3, signal: AbortSignal.timeout(30000) },
+          {
+            createClient: hooks =>
+              createAutotaggerClient({ ...hooks, selection, postId: fixture.post.id }, options),
+          },
+        )
+        if (enabled) await expectFailure(call)
+        else await expectDisabled(call)
+        expect(await getSubjectClassifierRunFacts(fixture.subject)).toMatchObject([
+          {
+            provider_attempts_started: enabled ? 1 : 0,
+            lease_token: null,
+            outcomes_persisted_at: null,
+          },
+        ])
+        expect(await readSubjectTopicRelationFacts(fixture.subject)).toEqual(before)
+      })
+    },
+  )
+
   describeClassifierProviderFailures({
     slug: TAGGING_CLASSIFIER_SLUG,
     async prepare() {

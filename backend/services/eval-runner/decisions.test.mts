@@ -1,3 +1,4 @@
+import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions/openrouter'
 import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
 import { loadRecordedResponse } from '../../test-helpers/recorded-response.mts'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
@@ -43,7 +44,7 @@ describe('classifier Decisions evals', () => {
           jam: { type: 'score', score: 0, legend, probabilities: { 0: 1, 1: 0 }, confidence: 1 },
         },
       }
-      const response = await runEvalDecision('gemini-decision-2', request, {
+      const response = await runEvalDecision(GEMINI_DECISION_MODEL, request, {
         apiKey: 'gemini-test',
         fetch: async () =>
           makeStructuredDecisionResponse({
@@ -71,7 +72,7 @@ describe('classifier Decisions evals', () => {
         { key: 'is_damaged', title: 'Damage', body: 'Did the item arrive damaged?' },
       ],
     })
-    const result = await runEvalDecision('gemini-decision-2', request, {
+    const result = await runEvalDecision(GEMINI_DECISION_MODEL, request, {
       fetch: async (url, init) => {
         expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'gemini-test' })
         const response = await replay.fetch(url, {
@@ -87,7 +88,7 @@ describe('classifier Decisions evals', () => {
       'https://generativelanguage.googleapis.com/v1beta/decisions',
     )
     expect(replay.requests[0]?.json()).toEqual({
-      model: 'gemini-decision-2',
+      model: GEMINI_DECISION_MODEL,
       input: request.state,
       questions: Object.fromEntries(
         request.questions.map(q => [q.id, { type: 'noul', instructions: q.question }]),
@@ -97,7 +98,7 @@ describe('classifier Decisions evals', () => {
       result: {
         provider: 'gemini',
         transport: 'direct',
-        model: 'gemini-decision-2',
+        model: GEMINI_DECISION_MODEL,
         serviceTier: 'gemini-api',
         usage: { inputTokens: 100, outputTokens: 0 },
         output: { scores: [{ key: 'is_damaged', probability: 0.99 }] },
@@ -105,7 +106,7 @@ describe('classifier Decisions evals', () => {
     })
   })
   it.each([
-    ['google/gemini-decision-2', 'gemini', 0.0001],
+    [`google/${GEMINI_DECISION_MODEL}`, 'gemini', 0.0001],
     ['typesafe/jev-1.13', 'typesafe', 0.000042],
     ['typesafe/jev-1.14', 'typesafe', 0.000042],
   ] as const)('routes %s over personal OpenRouter Decisions', async (model, provider, cost) => {

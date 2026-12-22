@@ -109,11 +109,9 @@ export async function scoreEvalRun(
     if (!arm) throw new Error('Unknown eval arm')
     const sampling = run.is_complete_suite
       ? 'fixed'
-      : arm.is_production_equivalent === false
-        ? 'batch'
-        : arm.provider === 'openai'
-          ? 'synchronous'
-          : 'batch'
+      : (arm.is_production_equivalent ?? arm.provider === 'openai')
+        ? 'synchronous'
+        : 'batch'
     const observations = Map.groupBy(
       results.filter(r => r.prompt_version_id === promptVersionId),
       r => r.eval_case_id,

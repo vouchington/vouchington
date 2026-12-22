@@ -1,11 +1,9 @@
-import { createStructuredDecisionBillingHooks } from '@agents/_shared'
-import {
-  createStructuredDecisionClient,
-  structuredDecisionApiKey,
-  type StructuredDecisionAttemptHooks,
-  type StructuredDecisionClient,
-  type StructuredDecisionFetch,
-  type StructuredDecisionModelSelection,
+import { createLiveDecisionClient, createStructuredDecisionBillingHooks } from '@agents/_shared'
+import type {
+  StructuredDecisionAttemptHooks,
+  StructuredDecisionClient,
+  StructuredDecisionFetch,
+  StructuredDecisionModelSelection,
 } from '@modules/structured-decisions'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-classifier'
 
@@ -36,17 +34,15 @@ export function createPostClassifierClient(
   },
   options: PostClassifierClientOptions = {},
 ): StructuredDecisionClient {
-  return createStructuredDecisionClient({
-    transport: input.selection.provider,
-    model: input.selection.model,
-    apiKey: structuredDecisionApiKey(input.selection.provider, options.apiKey),
-    fetch: options.fetch,
-    hooks: createStructuredDecisionBillingHooks({
+  return createLiveDecisionClient(
+    input.selection,
+    options,
+    createStructuredDecisionBillingHooks({
       workload: POST_CLASSIFIER_SYSTEM_USERNAME,
       classifierRunId: input.classifierRunId,
       postId: input.postId,
       communityId: input.communityId,
       beforeAttempt: input.beforeAttempt,
     }),
-  })
+  )
 }
