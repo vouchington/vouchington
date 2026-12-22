@@ -209,6 +209,27 @@ describe('CommunityNewsPage', () => {
     expect(html).toContain('data-testid="rss-modal" data-community-target=""')
   })
 
+  it.each(['public', 'private'] as const)(
+    'offers a non-member administrator discussion in a %s community only when public',
+    async visibility => {
+      mockGetCurrentUser.mockResolvedValue({ id: 'admin', roles: ['administrator'] })
+      mockGetCommunity.mockResolvedValue({
+        ...communityData,
+        community: { ...communityData.community, visibility },
+      })
+      const result = await CommunityNewsAllPage({
+        params: Promise.resolve({ slug: 'rewards' }),
+        searchParams: Promise.resolve({}),
+      })
+      const stream = await renderToReadableStream(result)
+      await stream.allReady
+      const html = await new Response(stream).text()
+      const target = visibility === 'public' ? 'rewards' : ''
+      expect(html).toContain(`data-testid="news-list" data-community-target="${target}"`)
+      expect(html).toContain(`data-testid="rss-modal" data-community-target="${target}"`)
+    },
+  )
+
   it('passes a community discussion target to members', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [] })
     mockGetCommunity.mockResolvedValue({

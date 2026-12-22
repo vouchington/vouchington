@@ -1,3 +1,4 @@
+import { noActiveCommunityViewerBanSql } from '@modules/feed-query-builders/community-contribution'
 import type { PrivateUser } from '@services/users/types'
 import { isModerationStaff } from '@services/users'
 import { createCodedError } from '@vouchington/sentry'
@@ -117,13 +118,4 @@ export function communityViewerVisibilitySql(
     .append(sql`))`)
 }
 
-export function noActiveCommunityViewerBanSql(viewerId: string): SQLStatement {
-  // A scalar probe with the active-expiry index order keeps generic plans from
-  // choosing a per-community history scan when ban rows are skewed toward one user.
-  return sql`(SELECT TRUE FROM community_bans ban
-    WHERE ban.community_id = c.id AND ban.user_id = ${viewerId}
-      AND ban.lifted_at IS NULL
-      AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-    ORDER BY COALESCE(ban.expires_at, 'infinity'::timestamptz), ban.id
-    LIMIT 1) IS NOT TRUE`
-}
+export { noActiveCommunityViewerBanSql }

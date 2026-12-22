@@ -1,5 +1,10 @@
 import createError from 'http-errors'
-import { resolveEntityRelationElectionTargetById } from './resolve-election-target.mts'
+import type { PrivateUser } from '@services/users/types'
+import {
+  assertRelationVoteAccess,
+  resolveRelationParticipants,
+  resolveEntityRelationElectionTargetById,
+} from './resolve-election-target.mts'
 import { getEntityRelationElectionVote } from './votes-get.mts'
 import {
   refreshUserTagVoteStats,
@@ -16,14 +21,17 @@ import {
  * is resolved by latest ballot wins.
  */
 export async function retractEntityRelationVote(
-  userId: string,
+  user: PrivateUser,
   relationId: string,
   beforeMutation?: () => Promise<void>,
 ): Promise<void> {
   const id = relationId.toLowerCase()
-  if (!(await resolveEntityRelationElectionTargetById(id))) {
+  const userId = user.id
+  const participants = await resolveRelationParticipants(id)
+  if (!participants) {
     throw createError(404, 'Entity relation not found')
   }
+  await assertRelationVoteAccess(user, participants.postIds)
   await beforeMutation?.()
   const target = await resolveEntityRelationElectionTargetById(id)
   if (!target || (await getEntityRelationElectionVote(userId, id, target)) === null) {

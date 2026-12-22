@@ -33,6 +33,22 @@ export async function getCommunityPostRestrictionDecision({
   return { requiresPostApproval: active.has('require_post_approval') }
 }
 
+export async function assertCommunityContributionAllowed(
+  currentUser: BasicUser,
+  communityId: string | null,
+  options?: QueryOptions,
+): Promise<CommunityMember | null> {
+  if (!communityId) return null
+  const { community, membership, hasActiveBan } = await loadCommunityWithViewer(
+    communityId,
+    currentUser.id,
+    options,
+    { includeActiveBan: true },
+  )
+  assert(community.visibility === 'public' || (membership && !hasActiveBan), 403, 'Forbidden')
+  return membership
+}
+
 export async function assertCommunityNoLinksAllowed({
   communityId,
   currentUser,
@@ -44,13 +60,7 @@ export async function assertCommunityNoLinksAllowed({
   options?: QueryOptions
   updates: CreatePostInput
 }): Promise<void> {
-  const { community, membership, hasActiveBan } = await loadCommunityWithViewer(
-    communityId,
-    currentUser.id,
-    options,
-    { includeActiveBan: true },
-  )
-  assert(community.visibility === 'public' || (membership && !hasActiveBan), 403, 'Forbidden')
+  const membership = await assertCommunityContributionAllowed(currentUser, communityId, options)
   if (canBypassBlockRestrictions(currentUser, membership)) return
   const restrictions = await getActiveCommunityRestrictions(communityId, options)
   await assertNoLinks(activeRestrictionSet(restrictions), updates)

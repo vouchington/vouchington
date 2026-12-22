@@ -189,9 +189,16 @@ describe('communities', () => {
         expect(ids).not.toContain(nonMemberCommunity.id)
       })
 
-      it('includes eligible communities for administrators without membership', async () => {
+      it('offers only public communities to administrators without membership', async () => {
         const random = createRandomString(8)
         const adminUser = await createTestUser({ administrator: true })
+        const hidden = await insertTestCommunity({
+          createdById: user.id,
+          name: `Private Review ${random}`,
+          slug: `private-review-${random}`,
+          visibility: 'private',
+          should_allow_review_posts: true,
+        })
         const reviewCommunity = await insertTestCommunity({
           createdById: user.id,
           name: `Admin Review Eligible ${random}`,
@@ -207,6 +214,7 @@ describe('communities', () => {
 
         const ids = response.body.results.map((r: { id: string }) => r.id)
         expect(ids).toContain(reviewCommunity.id)
+        expect(ids).not.toContain(hidden.id)
       })
 
       it('filters eligible review and experience communities by post-type flags', async () => {

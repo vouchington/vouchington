@@ -38,7 +38,7 @@ const tool: Tool<ToolArgs, { success: true }> = {
   },
   function: (currentUser: BasicUser) => async (args: ToolArgs, context?: ToolInvocationContext) => {
     const user = await requireActiveToolUser(currentUser)
-    await retractEntityRelationVote(user.id, args.id, async () => {
+    await retractEntityRelationVote(user, args.id, async () => {
       if (!context?.mcpRateLimit) return
       const { limited, retryAfterSeconds } = await chargeElectionVoteRateLimit(
         ENTITY_RELATION_VOTE_RATE_LIMIT_PREFIX,

@@ -1,3 +1,4 @@
+import { assertCommunityContributionAllowed } from '@services/communities/restrictions/enforce'
 import { enqueueOnPostUpdated } from '@queues/entity-listeners/enqueues'
 import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
 import { findRssFeedIdsByTopicIds } from '@services/entity-relations/rss-feed-ids-by-topic-ids'
@@ -38,14 +39,19 @@ export async function settlePostRatingEffects(postId: string, topicIds: string[]
 
 type NewPostRating = { topic_id: string; rating: number; order_index: number }
 
+export async function assertPostRatingWriteAllowed(user: PrivateUser, post: Post) {
+  assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
+  await assertCommunityContributionAllowed(user, post.community_id)
+  assert(post.post_type === 'review', 422, 'Post is not a review')
+}
+
 export async function addPostRating(
   user: PrivateUser,
   post: Post,
   input: NewPostRating,
   membershipPlan: ContributionLimitMembershipPlan = null,
 ) {
-  assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
-  assert(post.post_type === 'review', 422, 'Post is not a review')
+  await assertPostRatingWriteAllowed(user, post)
   assert(isUUID(input.topic_id), 422, 'Invalid topic_id')
   assert(
     Number.isInteger(input.rating) && input.rating >= 1 && input.rating <= 5,
@@ -127,8 +133,7 @@ export async function updatePostRating(
   topicId: string,
   changes: { rating?: number; order_index?: number },
 ) {
-  assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
-  assert(post.post_type === 'review', 422, 'Post is not a review')
+  await assertPostRatingWriteAllowed(user, post)
   assert(isUUID(topicId), 422, 'Invalid topic_id')
   assert(
     changes.rating !== undefined || changes.order_index !== undefined,
@@ -184,8 +189,7 @@ export async function updatePostRating(
   await settlePostRatingEffects(post.id, [topicId])
 }
 export async function deletePostRating(user: PrivateUser, post: Post, topicId: string) {
-  assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
-  assert(post.post_type === 'review', 422, 'Post is not a review')
+  await assertPostRatingWriteAllowed(user, post)
   assert(isUUID(topicId), 422, 'Invalid topic_id')
   await deletePostRatingRecord(user.id, post.id, topicId)
   await settlePostRatingEffects(post.id, [topicId])

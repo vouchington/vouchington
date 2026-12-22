@@ -13,6 +13,8 @@ import {
   getEntityRelationElectionVote,
   refreshUserTagVoteStats,
   refreshVoteStatsAfterNoop,
+  assertRelationVoteAccess,
+  resolveRelationParticipants,
   resolveEntityRelationElectionTargetById,
   upsertEntityRelationVotesById,
 } from '@services/elections-votes/entity-relation'
@@ -37,10 +39,11 @@ import type { ElectionVoteRequest } from '@voucha/types/entities/election'
 // belongs to (or 409s when the id exists in several relation tables), so the qualified cache read
 // and the id-keyed vote reads/writes below can only touch that relation.
 async function getEntityRelationElectionForRoute(id: string) {
-  const target = await resolveEntityRelationElectionTargetById(id)
-  if (!target) return null
+  const participants = await resolveRelationParticipants(id)
+  if (!participants) return null
+  const { target, postIds } = participants
   const [election] = await getEntityRelationElectionByTargetCachedBatch([target])
-  return election ? { ...election, target } : null
+  return election ? { ...election, target, postIds } : null
 }
 
 async function getEntityRelationElectionForVoteRoute(id: string) {
@@ -74,13 +77,17 @@ const entityRelationVoteOptions: CreateVoteHandlerOptions = {
   shouldBypassContributionGating: (currentUser, entity) =>
     isAdminUser(currentUser) && Boolean((entity as EntityRelationVoteRouteEntity).userTagRelation),
   assertAccess: async (_ctx, currentUser, entity) => {
-    const relation = (entity as EntityRelationVoteRouteEntity).userTagRelation
+    const { postIds, userTagRelation: relation } = entity as EntityRelationVoteRouteEntity
+    await assertRelationVoteAccess(currentUser, postIds)
     if (relation) {
       assertNotSuspended(currentUser)
       await assertUserTagAllowed(currentUser, relation.subject_id, relation.object_id)
     }
   },
-  assertClearAccess: (_ctx, currentUser) => assertNotSuspended(currentUser),
+  assertClearAccess: async (_ctx, currentUser, entity) => {
+    assertNotSuspended(currentUser)
+    await assertRelationVoteAccess(currentUser, (entity as EntityRelationVoteRouteEntity).postIds)
+  },
   onVote: async (_currentUser, relationId, _score, entity) => {
     if (!(entity as EntityRelationVoteRouteEntity).userTagRelation) return
     await refreshUserTagVoteStats(relationId, { confirmed: true })

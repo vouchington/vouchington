@@ -67,7 +67,8 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
   const pathname = filter.segment ? `${basePath}/${filter.segment}` : basePath
   const canDiscussInCommunity = Boolean(
     currentUser &&
-    (currentUser.roles.includes('administrator') ||
+    !community.archived_at &&
+    ((community.visibility === 'public' && currentUser.roles.includes('administrator')) ||
       (communityData.membership && !communityData.membership.removed_at)),
   )
   const communityDiscussionTarget = canDiscussInCommunity
