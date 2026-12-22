@@ -1,3 +1,4 @@
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { describe, expect, it } from 'vitest'
 import {
   getCanonicalPostPath,
@@ -95,37 +96,37 @@ describe('getCanonicalPostPath', () => {
 describe('getPostTitle', () => {
   it('returns post title when set', () => {
     const post = makePost({ title: 'My Post Title' })
-    expect(getPostTitle(post)).toBe('My Post Title')
+    expect(getPostTitle(post, defaultTranslator)).toBe('My Post Title')
   })
 
   it('returns Untitled Review for review type', () => {
     const post = makePost({ post_type: 'review' })
-    expect(getPostTitle(post)).toBe('Untitled Review')
+    expect(getPostTitle(post, defaultTranslator)).toBe('Untitled Review')
   })
 
   it('returns Untitled Experience for experience type', () => {
     const post = makePost({ post_type: 'experience' })
-    expect(getPostTitle(post)).toBe('Untitled Experience')
+    expect(getPostTitle(post, defaultTranslator)).toBe('Untitled Experience')
   })
 
   it('returns Untitled Comment for comment type', () => {
     const post = makePost({ post_type: 'comment' })
-    expect(getPostTitle(post)).toBe('Untitled Comment')
+    expect(getPostTitle(post, defaultTranslator)).toBe('Untitled Comment')
   })
 
   it('returns Untitled Discussion for discussion type', () => {
     const post = makePost({ post_type: 'discussion' })
-    expect(getPostTitle(post)).toBe('Untitled Discussion')
+    expect(getPostTitle(post, defaultTranslator)).toBe('Untitled Discussion')
   })
 
   it('returns Untitled Link for link type', () => {
     const post = makePost({ post_type: 'link' })
-    expect(getPostTitle(post)).toBe('Untitled Link')
+    expect(getPostTitle(post, defaultTranslator)).toBe('Untitled Link')
   })
 
-  it('returns Untitled Discussion for unknown type', () => {
-    const post = makePost({ post_type: 'unknown_type' as any })
-    expect(getPostTitle(post)).toBe('Untitled Discussion')
+  it('returns Untitled Article for a blank article title', () => {
+    const post = makePost({ post_type: 'article', title: '   ' })
+    expect(getPostTitle(post, defaultTranslator)).toBe('Untitled Article')
   })
 })
 
