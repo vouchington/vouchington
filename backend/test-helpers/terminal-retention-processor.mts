@@ -19,7 +19,11 @@ import { withCommittedPostgresTransactionForTest } from './postgres-transaction.
 export async function createScopedTerminalRetentionProcessorForTest() {
   const actor = await createRemoteActorFixture()
   let userId: string | null = null
-  const recordedActivityIds: string[] = []
+  const activities = [1, 2].map(() => ({
+    id: `https://remote.example/activities/${randomUUID()}`,
+    undoId: `https://remote.example/activities/${randomUUID()}`,
+  }))
+  const activityIds = activities.map(activity => activity.id)
   let closeQueue: (() => Promise<void>) | undefined
   let cleanupPromise: Promise<void> | undefined
   const cleanup = () =>
@@ -30,24 +34,20 @@ export async function createScopedTerminalRetentionProcessorForTest() {
         actorId: actor.id,
         actorUri: actor.actor_uri,
         userId,
-        activityIds: recordedActivityIds,
+        activityIds: [...activityIds, ...activities.map(activity => activity.undoId)],
       })
     })())
   onTestFinished(cleanup)
   userId = (await createFederatedUser()).id
   const target = getActorUri(userId)
-  const activityIds = [1, 2].map(() => `https://remote.example/activities/${randomUUID()}`)
-  recordedActivityIds.push(...activityIds)
   const oldAt = new Date(Date.now() - (getTerminalActivityIdentityRetentionDays() + 1) * 86_400_000)
-  for (const id of activityIds) {
+  for (const { id, undoId } of activities) {
     await dispatchInboundActivity(actor, {
       id,
       type: 'Follow',
       actor: actor.actor_uri,
       object: target,
     })
-    const undoId = `https://remote.example/activities/${randomUUID()}`
-    recordedActivityIds.push(undoId)
     await dispatchInboundActivity(actor, {
       id: undoId,
       type: 'Undo',

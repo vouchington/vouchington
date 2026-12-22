@@ -1,3 +1,4 @@
+import { buffer } from 'node:stream/consumers'
 import { createServer, request as sendHttpRequest } from 'node:http'
 import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 import type { DeviceTokenPayload } from '../../ts-shared/session-jwt/types.mts'
@@ -47,10 +48,8 @@ export async function sendRequestClientInfo(
         headers: options.headers,
       })
       request.on('response', response => {
-        const body: Buffer[] = []
-        response.on('data', chunk => body.push(Buffer.from(chunk)))
-        response.on('end', () =>
-          resolve(new Response(Buffer.concat(body), { status: response.statusCode ?? 500 })),
+        resolve(
+          buffer(response).then(body => new Response(body, { status: response.statusCode ?? 500 })),
         )
       })
       request.on('error', reject)

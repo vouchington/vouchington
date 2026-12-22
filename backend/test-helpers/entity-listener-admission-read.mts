@@ -38,11 +38,11 @@ export function withEntityListenerAdmissionRead<T>(
   }
   const added = Promise.withResolvers<{ id: string; name: string; data: unknown }>()
   const admitted = Promise.withResolvers<EnqueueAdmission>()
-  const matchingJobs: { id: string; name: string; data: unknown }[] = []
-  const matchingAdmissions: EnqueueAdmission[] = []
+  let matchingJobs = 0
+  let matchingAdmissions = 0
   const onAdded = (job: { id: string; name: string; data: unknown }) => {
     if (job.name !== jobName || entityListenerInputId(job.data) !== target.entityId) return
-    matchingJobs.push(job)
+    matchingJobs++
     added.resolve(job)
   }
   let off = () => {}
@@ -64,7 +64,7 @@ export function withEntityListenerAdmissionRead<T>(
           event.jobName === jobName &&
           event.inputs.some(input => entityListenerInputId(input) === target.entityId)
         ) {
-          matchingAdmissions.push(event)
+          matchingAdmissions++
           admitted.resolve(event)
         }
         return undefined
@@ -114,8 +114,8 @@ export function withEntityListenerAdmissionRead<T>(
         if (receipt!.status === 'fulfilled') {
           const job = receipt!.value
           if (
-            matchingJobs.length !== 1 ||
-            matchingAdmissions.length !== 1 ||
+            matchingJobs !== 1 ||
+            matchingAdmissions !== 1 ||
             !job ||
             typeof job !== 'object' ||
             !('id' in job) ||

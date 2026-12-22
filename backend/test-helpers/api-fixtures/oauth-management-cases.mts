@@ -28,6 +28,23 @@ const issuedApiKeyBody = {
   raw_key: 'fixture-raw-api-key',
 }
 
+const createdApiKeyFixture: ApiFixtureCase = {
+  id: 'native.my.api-keys.create',
+  method: 'POST',
+  path: '/api/v1/my/api-keys',
+  route: { routeTemplate: '/api/v1/my/api-keys' },
+  auth: 'fixture-user',
+  requestBody: {
+    type: 'mcp',
+    label: 'Coding agent',
+    permissions: ['mcp.user:read', 'mcp.user:write'],
+  },
+  status: 201,
+  body: issuedApiKeyBody,
+  consumers: [...clientConsumers],
+  migratedFrom: ['backend/api/v1/my/api-keys.test.mts'],
+}
+
 export const oauthManagementApiFixtureCases: ApiFixtureCase[] = [
   {
     id: 'shared.scopes.catalog',
@@ -43,22 +60,7 @@ export const oauthManagementApiFixtureCases: ApiFixtureCase[] = [
     consumers: [...clientConsumers],
     migratedFrom: ['backend/api/v1/scopes/scopes.test.mts'],
   },
-  {
-    id: 'native.my.api-keys.create',
-    method: 'POST',
-    path: '/api/v1/my/api-keys',
-    route: { routeTemplate: '/api/v1/my/api-keys' },
-    auth: 'fixture-user',
-    requestBody: {
-      type: 'mcp',
-      label: 'Coding agent',
-      permissions: ['mcp.user:read', 'mcp.user:write'],
-    },
-    status: 201,
-    body: issuedApiKeyBody,
-    consumers: [...clientConsumers],
-    migratedFrom: ['backend/api/v1/my/api-keys.test.mts'],
-  },
+  createdApiKeyFixture,
   {
     id: 'native.my.oauth-grants.paginated',
     method: 'GET',
@@ -105,21 +107,17 @@ export const oauthManagementApiFixtureCases: ApiFixtureCase[] = [
     consumers: [...clientConsumers],
     migratedFrom: ['backend/api/v1/my/oauth-grants.test.mts'],
   },
-]
-
-const createdApiKeyFixture = oauthManagementApiFixtureCases.find(
-  fixture => fixture.id === 'native.my.api-keys.create',
-)!
-oauthManagementApiFixtureCases.push({
-  ...createdApiKeyFixture,
-  id: 'native.my.api-keys.rotate',
-  path: `/api/v1/my/api-keys/${apiKeyId}/rotate`,
-  route: { routeTemplate: '/api/v1/my/api-keys/:id/rotate', pathParams: { id: apiKeyId } },
-  requestBody: undefined,
-  body: {
-    ...issuedApiKeyBody,
-    api_key: { ...issuedApiKeyBody.api_key, id: '00000000-0000-7000-8000-000000000702' },
-    raw_key: 'fixture-rotated-api-key',
+  {
+    ...createdApiKeyFixture,
+    id: 'native.my.api-keys.rotate',
+    path: `/api/v1/my/api-keys/${apiKeyId}/rotate`,
+    route: { routeTemplate: '/api/v1/my/api-keys/:id/rotate', pathParams: { id: apiKeyId } },
+    requestBody: undefined,
+    body: {
+      ...issuedApiKeyBody,
+      api_key: { ...issuedApiKeyBody.api_key, id: '00000000-0000-7000-8000-000000000702' },
+      raw_key: 'fixture-rotated-api-key',
+    },
+    migratedFrom: ['backend/api/v1/my/api-keys-lifecycle.test.mts'],
   },
-  migratedFrom: ['backend/api/v1/my/api-keys-lifecycle.test.mts'],
-})
+]

@@ -36,12 +36,12 @@ async function findFirstStatementViolation(
   selectExecutableSql: (fragment: string) => string[] | null,
   initialPrecheckStack: PrecheckFrame[] = [],
 ): Promise<string | null> {
-  const precheckStack: PrecheckFrame[] = [...initialPrecheckStack]
+  let precheckStack = initialPrecheckStack
   for (const statement of splitSqlStatements(sql)) {
     const ddlStatement = maskSqlLiterals(statement)
     if (/^\s*ELS(?:E|IF\b)/is.test(ddlStatement)) {
-      precheckStack.pop()
-      if (/^\s*ELSE\b/is.test(ddlStatement)) precheckStack.push(null)
+      precheckStack = precheckStack.slice(0, -1)
+      if (/^\s*ELSE\b/is.test(ddlStatement)) precheckStack = [...precheckStack, null]
     }
     const startedIfBlocks = readStartedIfBlocks(ddlStatement)
     const activePrecheckStack = [...precheckStack, ...startedIfBlocks]
@@ -115,8 +115,8 @@ async function findFirstStatementViolation(
       ) {
         return 'DO blocks with structural DDL must guard each action with a pre-check'
       }
-      precheckStack.push(...startedIfBlocks)
-      if (/\bEND\s+IF\b/is.test(statement)) precheckStack.pop()
+      precheckStack = activePrecheckStack
+      if (/\bEND\s+IF\b/is.test(statement)) precheckStack = precheckStack.slice(0, -1)
     } else if (/\bALTER\b/is.test(ddlStatement)) {
       return /\bALTER\s+TABLE\b/is.test(ddlStatement)
         ? 'ALTER TABLE outside a DO block must be guarded'
