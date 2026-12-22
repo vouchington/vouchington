@@ -1245,12 +1245,11 @@
   },
   "overrides": [
     {
-      "files": ["**/backend/**/*.mts", "**/scripts/**/*.mts"],
+      "files": ["**/scripts/**/*.mts"],
       "excludeFiles": [
         "**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**",
         "**/*.test.mts",
-        "**/*.spec.mts",
-        "**/backend/modules/openai-utils/{client,moderate}.mts"
+        "**/*.spec.mts"
       ],
       "rules": {
         "no-mistakes/restricted-api-usage": [
@@ -1260,6 +1259,31 @@
               {
                 "constructNamePattern": "^OpenAI$",
                 "message": "Use the shared OpenAI transport client."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    // The worker override below leaves the rate-limit owner subject to these two checks.
+    {
+      "files": ["**/backend/modules/queue-errors/**/*.mts"],
+      "excludeFiles": ["**/*.test.mts", "**/*.spec.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
               }
             ]
           }
@@ -1339,6 +1363,58 @@
         ]
       }
     },
+    // Scheduler calls belong to the manifest. Its owners still use the shared client and rate-limit helper.
+    {
+      "files": ["**/backend/modules/scheduled-job-manifest/{runtime,types}.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "**/backend/**/*.spec.mts",
+        "**/backend/modules/openai-utils/{client,moderate}.mts"
+      ],
+      "excludeFiles": ["**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              }
+            ]
+          }
+        ]
+      }
+    },
     {
       "files": ["**/backend/**/*.mts"],
       "excludeFiles": [
@@ -1346,7 +1422,8 @@
         "**/*.test.mts",
         "**/*.spec.mts",
         "**/backend/modules/openai-utils/{client,moderate}.mts",
-        "**/backend/modules/queue-errors/rate-limit.mts"
+        "**/backend/modules/queue-errors/rate-limit.mts",
+        "**/backend/modules/scheduled-job-manifest/{runtime,types}.mts"
       ],
       "rules": {
         "no-mistakes/restricted-api-usage": [
@@ -1362,6 +1439,13 @@
               {
                 "constructNamePattern": "^OpenAI$",
                 "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
               }
             ]
           }

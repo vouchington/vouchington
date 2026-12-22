@@ -154,7 +154,7 @@
     "no-await-in-loop": "off"
   },
   "overrides": [
-    // Oxlint replaces options on overlap. Keep the worker rate-limit policy alongside OpenAI.
+    // Oxlint replaces options on overlap. Keep the worker and scheduler checks in both scopes.
     {
       "files": ["**/*.mts"],
       "excludeFiles": ["**/*.test.mts", "**/__tests__/**"],
@@ -170,6 +170,31 @@
               }
             ],
             "message": "Use createWorker or createBatchWorker for retries, timeouts and shutdown registration."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.spec.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              }
+            ]
           }
         ]
       }
@@ -191,6 +216,13 @@
               {
                 "constructNamePattern": "^OpenAI$",
                 "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
               }
             ]
           }
