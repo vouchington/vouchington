@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestRssFeed } from '../../../backend/test-helpers/entities/rss-feeds.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
@@ -6,7 +5,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { expectStableLayout } from '../../helpers/layout-shift.mts'
 import { cleanupTestRssFeedFixture } from '../../helpers/rss-article-fixture.mts'
-import { expect, test } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 
 const CASES = [
   {
