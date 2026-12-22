@@ -9,15 +9,15 @@ export async function readHostnameCandidatePage(
 ): Promise<{ results: ViewHostname[]; page_info: PageInfo }> {
   const seek = cursor ? ' AND (hostname > $1 OR (hostname = $1 AND id > $2))' : ''
   const pageValues = cursor ? [cursor.name, cursor.id, limit + 1] : [limit + 1]
-  const { rows } = await read(
+  const { rows } = await read<ViewHostname>(
     `/* readHostnameCandidatePage */
     WITH candidate_hostnames AS MATERIALIZED (
-      SELECT id, hostname, votes_score_sort AS cursor_score FROM url_hostnames
+      SELECT id, hostname FROM url_hostnames
       WHERE is_blocked${seek}
       ORDER BY hostname ASC, id ASC
       LIMIT ${cursor ? '$3' : '$1'}
     )
-    SELECT hydrated.*, candidate.cursor_score FROM candidate_hostnames candidate
+    SELECT hydrated.* FROM candidate_hostnames candidate
     JOIN LATERAL (
       SELECT * FROM view_url_hostnames WHERE id = candidate.id LIMIT 1
     ) hydrated ON true
@@ -25,12 +25,11 @@ export async function readHostnameCandidatePage(
     pageValues,
   )
 
-  const all = rows as (ViewHostname & { cursor_score: number })[]
-  const results = all.slice(0, limit)
+  const results = rows.slice(0, limit)
   return {
-    results: results.map(({ cursor_score: _cursorScore, ...hostname }) => hostname),
+    results,
     page_info: buildPageInfo(results, {
-      hasNextPage: all.length > limit,
+      hasNextPage: rows.length > limit,
       getCursor: h => ({ name: h.hostname, id: h.id }),
     }),
   }
