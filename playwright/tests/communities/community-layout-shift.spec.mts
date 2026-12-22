@@ -42,6 +42,7 @@ async function openCommunity(page: Page, scenario: 'posts' | 'empty' | 'moderato
   await page.waitForLoadState('load')
   await expect(page.getByTestId('community-nav-posts')).toBeVisible()
   await expect(page.getByTestId('community-moderators-aside')).toBeVisible()
+  await expect(page.getByTestId('sidebar-site-footer')).toBeVisible()
 }
 
 test('signed-in community layout shift with posts', async ({ page }) => {
