@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { ModmailInboxRow } from '../../components/communities/modmail-inbox-row'
 import { ModmailInbox } from '../../components/communities/modmail-inbox'
 import type { ModmailInboxResponseBody, ModmailThread } from '@/lib/api/client/modmail'
 import { communities } from '@/storybook/entities/fixtures/communities'
@@ -58,6 +59,18 @@ export const Empty: Story = {
   render: args => (
     <StoryFrame>
       <ModmailInbox {...args} />
+    </StoryFrame>
+  ),
+}
+
+export const UnnamedMemberAndDeletedModerator: Story = {
+  args: { communitySlug: communities[0]!.slug, initialData: null },
+  render: ({ communitySlug }) => (
+    <StoryFrame>
+      <ModmailInboxRow
+        communitySlug={communitySlug}
+        thread={{ ...openThread, subject_username: null, assigned_moderator_deleted: true }}
+      />
     </StoryFrame>
   ),
 }
