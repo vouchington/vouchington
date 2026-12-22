@@ -43,7 +43,8 @@ test.describe('News Sources Import / Export — /my/news-sources/import-export',
     await navigateTo(page, '/my/news-sources/import-export')
 
     const textarea = page.getByLabel('Source URLs to import')
-    await textarea.fill('https://example.com/feed.xml\nnot a url')
+    await expect(textarea).toBeEnabled()
+    await textarea.pressSequentially('https://example.com/feed.xml\nnot a url')
     await page.getByTestId('import-urls-button').click()
 
     await expect(page.getByTestId('import-failures')).toContainText('not a url')

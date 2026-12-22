@@ -20,11 +20,12 @@ describe('summarizeTopicImport', () => {
     })
   })
 
-  it('returns the names that failed or were skipped, and says why some were skipped', () => {
+  it('returns each name that failed or was skipped once, and says why some were skipped', () => {
     expect(
       summarizeTopicImport(t, [
         { input: 'Tech', status: 'error', error: 'boom' },
         { input: 'Finance', status: 'skipped', error_code: 'RELATION_LIMIT_REACHED' },
+        { input: 'finance', status: 'skipped', error_code: 'RELATION_LIMIT_REACHED' },
       ]),
     ).toStrictEqual({
       message: 'Not imported, still in the box: 2. 1 skipped because the follow limit was reached.',
