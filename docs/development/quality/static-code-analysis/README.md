@@ -49,6 +49,26 @@ When a guard flags many existing files, split the rollout so reviewers can verif
 
 Oxlint has no baseline mechanism and runs with `--deny-warnings`, so warnings fail like errors. Stage an existing Oxlint backlog as an explicit `"off"` entry that links its remediation issue, then move it straight to `"error"` when remediation lands. Do not build a repository-owned baseline for an off-the-shelf Oxlint rule. `oxlint -D plugin/rule` does not reliably override an explicit `"off"` entry, and jsPlugin rules can report a false zero until the config sets `"error"`, so verify any jsPlugin enable with a full `pnpm exec oxlint --type-aware --deny-warnings` run. An `"off"` rule is a staged or intentional policy choice, not necessarily a backlog.
 
+### Retest the pending policies after a no-mistakes upgrade
+
+Use the [standalone trial config](policy-trial.yml) from the repository root to reproduce
+[#8898](https://github.com/vouchington/vouchington/issues/8898). It runs outside CI.
+
+```sh
+pnpm exec no-mistakes check --config docs/development/quality/static-code-analysis/policy-trial.yml \
+  --only container-image-policy --only docker-build-secrets \
+  --only dynamodb-access-safety --only csp-allowed-origins
+```
+
+Compare blocking diagnostics with the last measurement on the issue. The standalone config
+also reports directives for unrelated rules as out of scope. Verify those against the normal
+repository config before editing any directive.
+
+For each clean rule, introduce a temporary violation in its scope and confirm the diagnostic
+points to it. Remove the probe, move the rule into `.no-mistakes/rules/policies/`, and rerun
+that rule with `--only` and the default config. Remove the trial file and this section when
+the last rule graduates.
+
 ## Nested .oxlintrc.json
 
 Nested Oxlint configs do not inherit ancestor `overrides` or `plugins`: they restate the root `plugins` array (including `node`), and a narrow override such as the production-only `typescript/no-explicit-any` is repeated in `web/.oxlintrc.json`. Changing a root override or plugin means checking every nested config; a fixture should assert the effective behavior in nested workspaces, not only the root.

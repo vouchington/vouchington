@@ -1,0 +1,29 @@
+rules:
+  - name: Container images use the pinned dependency mirror
+    rule: container-image-policy
+    scope: repository
+    options:
+      allowedRegistries: [ghcr.io/vouchington/]
+      requireDigest: true
+
+  - name: Docker builds keep secrets out of arguments and image layers
+    rule: docker-build-secrets
+    scope: repository
+    options:
+      secretNames: [SENTRY_AUTH_TOKEN]
+      reportSecretExpressions: true
+
+  - name: DynamoDB operations use bounded access
+    rule: dynamodb-access-safety
+    scope: repository
+    include:
+      - backend/modules/aws/**
+      - lambdas/image-resize/**
+
+  - name: Web origins match the worker CSP
+    rule: csp-allowed-origins
+    scope: repository
+    include:
+      - web/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}
+    options:
+      cspFiles: [cloudflare-worker/src/csp.mts]
