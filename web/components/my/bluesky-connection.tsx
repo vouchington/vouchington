@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { MfaReauthDialog } from './mfa-reauth-dialog'
 import { useFreshAuthentication } from './use-fresh-authentication'
 import { Suspense, useEffect, useRef, useState } from 'react'
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { beginBlueskyAccountLink, disconnectBlueskyAccount } from '@/lib/api/client'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import type { BlueskyAccountInfo } from '@/types/user'
 
@@ -41,6 +42,7 @@ export function BlueskyConnection(props: Props) {
 }
 
 function BlueskyConnectionContent({ initialAccount }: Props) {
+  const t = useTranslations()
   const authentication = useFreshAuthentication()
   const featureFlags = useFeatureFlags()
   const fediverseEnabled = featureFlags.fediverse === true
@@ -91,8 +93,7 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
       window.location.assign(redirect_url)
     } catch (err) {
       /* c8 ignore next 3 -- error path requires injecting a Bluesky link-begin failure */
-      const message = err instanceof ApiError ? err.message : 'Failed to start Bluesky sign-in'
-      toast.error(message)
+      onError(err, { fallback: t('shared.requestError.bluesky') })
       setLinking(false)
     }
   }
@@ -107,8 +108,7 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
       toast.success('Bluesky account disconnected')
     } catch (err) {
       /* c8 ignore next 3 -- error path requires injecting a Bluesky disconnect failure */
-      const message = err instanceof ApiError ? err.message : 'Failed to disconnect Bluesky account'
-      toast.error(message)
+      onError(err, { fallback: t('shared.requestError.disconnect', { label: 'Bluesky' }) })
     } finally {
       setDisconnecting(false)
     }

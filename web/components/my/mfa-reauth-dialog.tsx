@@ -2,7 +2,6 @@
 
 import { LOGIN_CODE_PATTERN } from '@ts-shared/utils/login-code'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,7 +12,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { verifyReAuthEmail, verifyReAuthTotp } from '@/lib/api/client'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import type { MfaStatus } from '@/types/user'
 import { MethodSelector } from './mfa-reauth-dialog/method-selector'
 import { availableReAuthMethods, type ReauthMethod } from './mfa-reauth-dialog/methods'
@@ -82,8 +81,7 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
       handleClose()
     } catch (err) {
       /* c8 ignore next 3 -- error path requires injecting a TOTP verify failure */
-      const message = err instanceof ApiError ? err.message : 'Failed to verify code'
-      toast.error(message)
+      onError(err, { fallback: t('extracted.my.totpManager.failedToVerifyCode_eff1b93c') })
       setTotpCode('')
     } finally {
       setLoading(false)
@@ -100,8 +98,7 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
       handleClose()
     } catch (err) {
       /* c8 ignore next 3 -- error path requires injecting an email verify failure */
-      const message = err instanceof ApiError ? err.message : 'Failed to verify code'
-      toast.error(message)
+      onError(err, { fallback: t('extracted.my.totpManager.failedToVerifyCode_eff1b93c') })
       setEmailCode('')
     } finally {
       setLoading(false)

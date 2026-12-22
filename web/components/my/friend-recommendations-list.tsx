@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { bookmarkEntity } from '@/lib/api/client/bookmarks'
 import { getRelationLimitMessage } from '@/lib/api/relation-limit-error'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { FriendRecommendationsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -49,9 +49,10 @@ export function FriendRecommendationsList({
       setFollowed(prev => without(prev, userId))
       const message =
         getRelationLimitMessage(err, 'follow', t) ??
-        (err instanceof ApiError
-          ? err.message
-          : t('extracted.my.friendRecommendationsList.failedToFollowUser_f5a7643b'))
+        onError(err, {
+          fallback: t('extracted.my.friendRecommendationsList.failedToFollowUser_f5a7643b'),
+          display: 'inline',
+        })
       toast.error(message)
     } finally {
       actionInFlightRef.current.delete(userId)
@@ -73,11 +74,9 @@ export function FriendRecommendationsList({
     } catch (err) {
       setDismissed(prev => without(prev, userId))
       /* c8 ignore next 2 -- error path requires injecting a dismiss failure */
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : t('extracted.my.friendRecommendationsList.failedToDismiss_78d9fad2')
-      toast.error(message)
+      onError(err, {
+        fallback: t('extracted.my.friendRecommendationsList.failedToDismiss_78d9fad2'),
+      })
     } finally {
       actionInFlightRef.current.delete(userId)
       setActionInFlight(prev => {

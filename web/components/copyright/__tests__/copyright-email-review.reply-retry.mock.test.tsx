@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -94,7 +95,7 @@ describe('CopyrightEmailReview reply retry', () => {
   })
 
   it('shows the server error and keeps the retry available when it fails', async () => {
-    intakesClient.replayCopyrightEmailIntakeReply.mockRejectedValue(new Error('Forbidden'))
+    intakesClient.replayCopyrightEmailIntakeReply.mockRejectedValue(new ApiError('Forbidden', 403))
     renderQueue()
 
     await confirmRetry()

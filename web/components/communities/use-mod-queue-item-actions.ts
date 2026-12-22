@@ -146,15 +146,18 @@ export function useModQueueItemActions({
       dispatch({ type: 'report-resolved', reportId: report.id })
       clearSelected(`report:${report.id}`)
       onSuccess(t('extracted.communities.modQueueReports.contentRemoved_c6d085f3'))
-      startTransition(() => {
-        refresh()
-      })
+      startTransition(refresh)
     } catch (err) {
       if (contentRemoved) {
-        onSuccess(t('extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91'))
-        startTransition(() => {
-          refresh()
+        const fallback = t(
+          'extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91',
+        )
+        const reason = onError(err, { fallback, display: 'inline' })
+        dispatch({
+          type: 'fail',
+          message: reason === fallback ? fallback : `${fallback} ${reason}`,
         })
+        startTransition(refresh)
       } else {
         dispatch({
           type: 'fail',

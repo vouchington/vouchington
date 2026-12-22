@@ -1,5 +1,5 @@
 import { ImageBlockedError, ImageProcessingTimeoutError } from '@/lib/api/client/images'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import { toast } from 'sonner'
 
 export function countRejected(
@@ -51,14 +51,12 @@ export function showOtherMultipleUploadErrors(
   toast.error(`${otherFailCount} of ${validFileCount} images failed to upload or process.`)
 }
 
-export function showSingleUploadError(err: unknown) {
+export function showSingleUploadError(err: unknown, fallback: string) {
   if (err instanceof ImageBlockedError) {
     toast.error('Image blocked by content moderation.')
   } else if (err instanceof ImageProcessingTimeoutError) {
     toast.error('Image is still processing. Please refresh in a moment.')
-  } else if (err instanceof ApiError) {
-    toast.error(err.message || 'Failed to upload image. Please try again.')
   } else {
-    toast.error('Failed to upload image. Please try again.')
+    onError(err, { fallback })
   }
 }

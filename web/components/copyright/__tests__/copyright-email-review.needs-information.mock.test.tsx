@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -143,7 +144,9 @@ describe('CopyrightEmailReview request information', () => {
   })
 
   it('keeps the typed message when the request fails and clears it for another intake', async () => {
-    mockRequest.mockRejectedValue(new Error('Needs-information responses require a message'))
+    mockRequest.mockRejectedValue(
+      new ApiError('Needs-information responses require a message', 422),
+    )
     mockGet.mockResolvedValueOnce({ copyright_email_intake: makeIntake() })
     mockGet.mockResolvedValueOnce({ copyright_email_intake: makeIntake(otherIntakeId) })
     render(

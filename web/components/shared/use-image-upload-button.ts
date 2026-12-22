@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useEffect, useRef, useState } from 'react'
 import {
   ImageBlockedError,
@@ -30,6 +31,7 @@ export function useImageUploadButton({
   onUploadEnd,
   onUploadStart,
 }: UseImageUploadButtonOptions) {
+  const t = useTranslations()
   const [uploading, setUploading] = useState(false)
   const [uploadingCount, setUploadingCount] = useState(0)
   const [processingCount, setProcessingCount] = useState(0)
@@ -102,7 +104,8 @@ export function useImageUploadButton({
       if (uploads.current?.signal.aborted) return
       await onUploaded(imageId, file)
     } catch (err) {
-      if (!uploads.current?.signal.aborted) showSingleUploadError(err)
+      if (!uploads.current?.signal.aborted)
+        showSingleUploadError(err, t('shared.requestError.image'))
     } finally {
       resetUploadState()
     }

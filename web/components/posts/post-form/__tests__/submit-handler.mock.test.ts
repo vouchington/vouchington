@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
@@ -46,20 +47,6 @@ vi.mock(import('@/lib/on-error'), () => ({
   },
 }))
 
-vi.mock(import('@vouchington/api-client'), async importOriginal => {
-  class ApiError extends Error {
-    status: number
-    code?: string
-    constructor(message: string, status: number, code?: string) {
-      super(message)
-      this.name = 'ApiError'
-      this.status = status
-      this.code = code
-    }
-  }
-  return { ...(await importOriginal()), ApiError }
-})
-
 const mockedSubmitPost = vi.mocked(submitPost)
 
 function buildInput(): SubmitPostInput {
@@ -91,14 +78,9 @@ describe('usePostFormSubmit', () => {
   })
 
   it('opens the username dialog when submit fails with IDENTITY_REQUIRED', async () => {
-    const { ApiError } = await import('@vouchington/api-client')
     const router = { push: vi.fn<VitestLooseMock>() }
     mockedSubmitPost.mockRejectedValueOnce(
-      new (ApiError as unknown as new (msg: string, status: number, code: string) => Error)(
-        'Identity required',
-        409,
-        'IDENTITY_REQUIRED',
-      ),
+      new ApiError('Identity required', 409, { code: 'IDENTITY_REQUIRED' }),
     )
 
     const { result } = renderHook(() =>
@@ -122,13 +104,8 @@ describe('usePostFormSubmit', () => {
   })
 
   it('shows image placement recovery guidance when post creation hits the limit', async () => {
-    const { ApiError } = await import('@vouchington/api-client')
     mockedSubmitPost.mockRejectedValueOnce(
-      new (ApiError as unknown as new (msg: string, status: number, code: string) => Error)(
-        'Image placement limit reached',
-        409,
-        'IMAGE_PLACEMENT_LIMIT_REACHED',
-      ),
+      new ApiError('Image placement limit reached', 409, { code: 'IMAGE_PLACEMENT_LIMIT_REACHED' }),
     )
     const router = { push: vi.fn<VitestLooseMock>() }
     const { result } = renderHook(() =>
@@ -177,32 +154,36 @@ describe('usePostFormSubmit', () => {
     expect(router.push).not.toHaveBeenCalled()
   })
 
-  it('routes to the saved post and shows toast on PostSavedWithRatingError', async () => {
-    const router = { push: vi.fn<VitestLooseMock>() }
-    const savedPost = { id: 'post-1', post_type: 'discussion' } as never
-    mockedSubmitPost.mockRejectedValueOnce(
-      new PostSavedWithRatingError(savedPost, new Error('rating failed')),
-    )
+  it.each([
+    [new Error('rating failed'), 'Post saved, but some rating changes may not have saved'],
+    [
+      new ApiError('internal server error', 503),
+      'Post saved, but some rating changes may not have saved',
+    ],
+    [new ApiError('Invalid rating', 422), 'Post saved, but some ratings failed: Invalid rating'],
+  ] as const)(
+    'routes to the saved post and explains the rating failure for %s',
+    async (cause, message) => {
+      const router = { push: vi.fn<VitestLooseMock>() }
+      const savedPost = { id: 'post-1', post_type: 'discussion' } as never
+      mockedSubmitPost.mockRejectedValueOnce(new PostSavedWithRatingError(savedPost, cause))
 
-    const { result } = renderHook(() =>
-      usePostFormSubmit({
-        isEdit: false,
-        router,
-        submitInput: buildInput,
-      }),
-    )
-
-    await act(async () => {
-      await result.current.handleSubmitPost()
-    })
-
-    await waitFor(() => {
-      expect(toastMock.error).toHaveBeenCalledWith(
-        expect.stringContaining('Post saved, but some rating changes may not have saved'),
+      const { result } = renderHook(() =>
+        usePostFormSubmit({
+          isEdit: false,
+          router,
+          submitInput: buildInput,
+        }),
       )
-    })
-    expect(router.push).toHaveBeenCalledWith('/discussion/post-1')
-  })
+
+      await act(async () => {
+        await result.current.handleSubmitPost()
+      })
+
+      expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining(message))
+      expect(router.push).toHaveBeenCalledWith('/discussion/post-1')
+    },
+  )
 
   it('routes raid-mode pending community submissions from response metadata', async () => {
     const router = { push: vi.fn<VitestLooseMock>() }
@@ -256,14 +237,9 @@ describe('usePostFormSubmit', () => {
   })
 
   it('closing the username dialog leaves the form usable', async () => {
-    const { ApiError } = await import('@vouchington/api-client')
     const router = { push: vi.fn<VitestLooseMock>() }
     mockedSubmitPost.mockRejectedValueOnce(
-      new (ApiError as unknown as new (msg: string, status: number, code: string) => Error)(
-        'Identity required',
-        409,
-        'IDENTITY_REQUIRED',
-      ),
+      new ApiError('Identity required', 409, { code: 'IDENTITY_REQUIRED' }),
     )
 
     const { result } = renderHook(() =>

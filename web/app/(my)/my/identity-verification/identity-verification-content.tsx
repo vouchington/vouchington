@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import {
   startMyIdentityVerificationCheckout,
   getMyIdentityVerificationSessionUrl,
@@ -36,6 +36,10 @@ export function IdentityVerificationContent({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const emailRecovery = useEmailVerificationRecovery()
 
+  function showVerificationError(err: unknown, fallback: string) {
+    setErrorMessage(onError(err, { fallback, display: 'inline' }))
+  }
+
   async function handleStartVerification() {
     setErrorMessage(null)
     await runWithLoadingId('start-verification', async () => {
@@ -44,8 +48,7 @@ export function IdentityVerificationContent({
         window.location.href = url
       } catch (err) {
         if (isEmailVerificationRequired(err)) emailRecovery?.openEmailVerificationRecovery()
-        else
-          setErrorMessage(err instanceof ApiError ? err.message : 'Failed to start verification.')
+        else showVerificationError(err, t('shared.requestError.startVerification'))
       }
     })
   }
@@ -99,9 +102,7 @@ export function IdentityVerificationContent({
         const { url } = await getMyIdentityVerificationSessionUrl()
         window.location.href = url
       } catch (err) {
-        setErrorMessage(
-          err instanceof ApiError ? err.message : 'Failed to retrieve verification session.',
-        )
+        showVerificationError(err, t('shared.requestError.retrieveVerification'))
       }
     })
   }

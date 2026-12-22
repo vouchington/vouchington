@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import {
   AlertDialog,
@@ -39,6 +40,7 @@ export function CopyrightEmailReplyRetry({
   setError: (value: string | null) => void
   setSuccess: (value: string | null) => void
 }) {
+  const t = useTranslations()
   const [retrying, setRetrying] = useState(false)
 
   async function retry() {
@@ -54,7 +56,7 @@ export function CopyrightEmailReplyRetry({
           : 'That reply was no longer waiting to be retried.',
       )
     } catch (err) {
-      setError(copyrightEmailActionError(err, 'We could not retry that reply.'))
+      setError(copyrightEmailActionError(err, t('shared.requestError.reply')))
     } finally {
       setRetrying(false)
     }

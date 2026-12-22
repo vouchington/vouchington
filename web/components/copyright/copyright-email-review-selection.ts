@@ -1,3 +1,4 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef } from 'react'
 import {
   getCopyrightEmailIntake,
@@ -34,6 +35,7 @@ export function useCopyrightEmailReviewSelection({
   setReplyEmail: (value: string) => void
   setSuccess: (value: string | null) => void
 }) {
+  const t = useTranslations()
   const selectedIntakeRequest = useRef(0)
 
   return async function selectIntake(intakeId: string) {
@@ -58,7 +60,7 @@ export function useCopyrightEmailReviewSelection({
       )
     } catch (err) {
       if (request === selectedIntakeRequest.current) {
-        setError(copyrightEmailActionError(err, 'We could not load that copyright email intake.'))
+        setError(copyrightEmailActionError(err, t('shared.requestError.intake')))
       }
     } finally {
       if (request === selectedIntakeRequest.current) setLoading(false)

@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { copyrightEmailIntakesClientMock as intakesClient } from '@/test-helpers/components/copyright/copyright-email-client-mocks'
@@ -113,7 +114,7 @@ describe('CopyrightEmailLegalProcessAction', () => {
   })
 
   it('shows the server refusal and keeps the typed reason when recording fails', async () => {
-    mockRecord.mockRejectedValue(new Error('Copyright email intake was already decided'))
+    mockRecord.mockRejectedValue(new ApiError('Copyright email intake was already decided', 409))
     const onRecorded = renderAction()
 
     openConfirmation()

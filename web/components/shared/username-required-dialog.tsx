@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { updateMyIdentity } from '@/lib/api/client/my'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import {
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
@@ -79,11 +79,9 @@ export function UsernameRequiredDialog({
       clearUsername()
       onUsernameSet()
     } catch (err) {
-      toast.error(
-        err instanceof ApiError
-          ? err.message
-          : t('extracted.shared.usernameRequiredDialog.failedToCreateUsername_8854373c'),
-      )
+      onError(err, {
+        fallback: t('extracted.shared.usernameRequiredDialog.failedToCreateUsername_8854373c'),
+      })
     } finally {
       setLoading(false)
     }

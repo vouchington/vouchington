@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { bookmarkEntity } from '@/lib/api/client/bookmarks'
 import { getRelationLimitMessage } from '@/lib/api/relation-limit-error'
-import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error/on-error'
 import { topicHref } from '@/lib/links/entity-href'
 import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import type { Topic } from '@/types/api-responses/shared'
@@ -56,9 +56,12 @@ export function RecommendedTopicsAsideContent({
     } catch (err) {
       const message =
         getRelationLimitMessage(err, 'follow', t) ??
-        (err instanceof ApiError
-          ? err.message
-          : t('extracted.asides.recommendedTopicsAsideContent.failedToFollowTopic_82dd9258'))
+        onError(err, {
+          fallback: t(
+            'extracted.asides.recommendedTopicsAsideContent.failedToFollowTopic_82dd9258',
+          ),
+          display: 'inline',
+        })
       toast.error(message)
     } finally {
       setActionInFlight(prev => {
@@ -77,11 +80,9 @@ export function RecommendedTopicsAsideContent({
       setDismissed(prev => new Set([...prev, topicId]))
     } catch (err) {
       /* c8 ignore next 2 -- error path requires injecting a dismiss failure */
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : t('extracted.asides.recommendedTopicsAsideContent.failedToDismiss_78d9fad2')
-      toast.error(message)
+      onError(err, {
+        fallback: t('extracted.asides.recommendedTopicsAsideContent.failedToDismiss_78d9fad2'),
+      })
     } finally {
       setActionInFlight(prev => {
         const next = new Set(prev)

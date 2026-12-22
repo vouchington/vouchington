@@ -18,7 +18,9 @@ ignores:
   - web/components/communities/application-form.tsx
   - web/components/communities/invite-manager.tsx
 rule:
-  pattern: '$ERR instanceof Error ? $ERR.message : $FALLBACK'
+  any:
+    - pattern: '$ERR instanceof Error ? $ERR.message : $FALLBACK'
+    - pattern: '$ERR instanceof ApiError ? $ERR.message : $FALLBACK'
 examples:
   - code: "setError(err instanceof Error ? err.message : t('failed'))"
     file: web/components/form.tsx
@@ -29,3 +31,6 @@ examples:
   - code: "setError(onError(err, { fallback: t('failed'), display: 'inline' }))"
     file: web/components/form.tsx
     isValid: true
+  - code: "toast.error(err instanceof ApiError ? err.message : t('failed'))"
+    file: web/components/form.tsx
+    isValid: false

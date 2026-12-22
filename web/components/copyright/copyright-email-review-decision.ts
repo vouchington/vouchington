@@ -1,3 +1,4 @@
+import onError from '@/lib/on-error/on-error'
 import type { CopyrightEmailIntake } from '@/lib/api/client/copyright-email-intakes'
 
 // What every staff decision on an email intake records: the rationale, and the agent
@@ -25,5 +26,5 @@ export function copyrightEmailReplyOutcome(response: { reply_queued: boolean }) 
 }
 
 export function copyrightEmailActionError(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback
+  return onError(error, { fallback, display: 'inline' })
 }
