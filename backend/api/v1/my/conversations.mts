@@ -23,7 +23,6 @@ import {
 } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
-import { assertNotSuspended } from '@services/users'
 import {
   buildPageInfo,
   decodeUuidCursor,
