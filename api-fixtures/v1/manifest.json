@@ -107522,6 +107522,62 @@
     },
     {
       "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/restrictions",
+      "bodyFile": "responses/web.communities.restrictions.active.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "web.communities.restrictions.active",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/restrictions.mts"],
+      "path": "/api/v1/communities/test-community/restrictions",
+      "pending": true,
+      "query": {
+        "status": "active"
+      },
+      "responseSchema": {
+        "hash": "db68c045108a775c0602a197170e8ca5878354a5e8e3ffe3c05f0cc6941056c9",
+        "key": "web.communities.restrictions.active"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/restrictions"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/restrictions",
+      "bodyFile": "responses/web.communities.restrictions.past.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "web.communities.restrictions.past",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/restrictions.mts"],
+      "path": "/api/v1/communities/test-community/restrictions",
+      "pending": true,
+      "query": {
+        "status": "past"
+      },
+      "responseSchema": {
+        "hash": "f37b497ee4e8b87d0514cb434f572b1a6beb320654a388e023db85110de96100",
+        "key": "web.communities.restrictions.past"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/restrictions"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/modmail",
       "bodyFile": "responses/web.communities.modmail.default.json",
       "consumers": ["web", "swift-core", "swift-ui", "dotnet-core"],
@@ -110857,6 +110913,31 @@
       "responseSchema": {
         "hash": "dd677a87134bccd741eacc75c7677e1f6ce549f31cdc4d5f962b62a02a2b21b9",
         "key": "native.landing-page-analytics.default"
+      },
+      "route": {
+        "pathParams": {
+          "pageId": "landing-page-1"
+        },
+        "routeTemplate": "/api/v1/my/landing-pages/:pageId/analytics"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-landing-page-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/my/landing-pages/:pageId/analytics",
+      "bodyFile": "responses/native.landing-page-analytics.pending.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.landing-page-analytics.pending",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/my/landing-page-analytics.mts"],
+      "path": "/api/v1/my/landing-pages/landing-page-1/analytics",
+      "pending": true,
+      "responseSchema": {
+        "hash": "f6a17b65429f7b312b2f94b75449236f8b28c3ba5b129ceb3955eff4bf9c1944",
+        "key": "native.landing-page-analytics.pending"
       },
       "route": {
         "pathParams": {

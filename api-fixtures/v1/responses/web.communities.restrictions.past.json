@@ -1,0 +1,45 @@
+{
+  "community_restrictions": {
+    "00000000-0000-7000-8000-000000000601": {
+      "activated_at": "2026-01-01T00:00:00.000Z",
+      "activated_by_id": "user-1",
+      "community_id": "community-1",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "expires_at": "2026-01-02T00:00:00.000Z",
+      "id": "00000000-0000-7000-8000-000000000601",
+      "lifted_at": null,
+      "lifted_by_id": null,
+      "reason": null,
+      "restriction_type": "no_new_member_posts",
+      "updated_at": "2026-01-01T00:00:00.000Z"
+    },
+    "00000000-0000-7000-8000-000000000602": {
+      "activated_at": "2026-01-02T00:00:00.000Z",
+      "activated_by_id": "user-1",
+      "community_id": "community-1",
+      "created_at": "2026-01-02T00:00:00.000Z",
+      "expires_at": "2026-01-09T00:00:00.000Z",
+      "id": "00000000-0000-7000-8000-000000000602",
+      "lifted_at": "2026-01-03T00:00:00.000Z",
+      "lifted_by_id": "user-1",
+      "reason": "Brigading",
+      "restriction_type": "approved_members_only",
+      "updated_at": "2026-01-03T00:00:00.000Z"
+    }
+  },
+  "page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": "eyJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDYwMiIsInNjb3BlIjoiY29tbXVuaXR5LXJlc3RyaWN0aW9uczp2MTpjb21tdW5pdHktMTpwYXN0OmlkLWRlc2MifQ"
+  },
+  "results": [
+    {
+      "__entity_type": "community_restriction",
+      "id": "00000000-0000-7000-8000-000000000602"
+    },
+    {
+      "__entity_type": "community_restriction",
+      "id": "00000000-0000-7000-8000-000000000601"
+    }
+  ]
+}

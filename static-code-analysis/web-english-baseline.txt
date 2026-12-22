@@ -584,8 +584,6 @@ web/components/moderation/exposure-cooldown-modal.tsx 'I understand, continue'
 web/components/moderation/exposure-cooldown-modal.tsx 'Please wait…'
 web/components/moderation/moderation-queue-badges.tsx 's'
 web/components/moderation/moderation-queue-badges.tsx report
-web/components/my/analytics-pending-notice.tsx 'Analytics are still being computed. Reload this page in a minute.'
-web/components/my/analytics-pending-notice.tsx 'Computing your analytics. This page updates when they are ready.'
 web/components/my/bluesky-connection.tsx 'Connect'
 web/components/my/bluesky-connection.tsx 'Connecting...'
 web/components/my/bluesky-connection.tsx 'Disconnect'

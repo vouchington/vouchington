@@ -320,7 +320,11 @@
       "hash": "fc9672e91eaefc0c453bcfc085700979e5619c857cad3373050156ba4912286d"
     },
     "GET:/api/v1/communities/:communitySlug/restrictions": {
-      "fixtureIds": ["web.communities.restrictions.default"],
+      "fixtureIds": [
+        "web.communities.restrictions.active",
+        "web.communities.restrictions.default",
+        "web.communities.restrictions.past"
+      ],
       "hash": "9fc4bb21b15dae87f7fb7e45743df5ecef3b3d5551b33a06ae927c308694a307"
     },
     "GET:/api/v1/communities/:communitySlug/saved-replies": {
@@ -730,7 +734,10 @@
       "hash": "3073ecc6b7ca7a6567f42c2352da5285b1685a802de37548d7c7948a6e0bfd74"
     },
     "GET:/api/v1/my/landing-pages/:pageId/analytics": {
-      "fixtureIds": ["native.landing-page-analytics.default"],
+      "fixtureIds": [
+        "native.landing-page-analytics.default",
+        "native.landing-page-analytics.pending"
+      ],
       "hash": "173b459a40e5f6e34374895a8380e9b52a072dc38d5d9d418d6f77a0c573ece3"
     },
     "GET:/api/v1/my/landing-pages/candidates": {
@@ -2414,6 +2421,10 @@
       "fixtureIds": ["native.landing-page-analytics.default"],
       "hash": "dd677a87134bccd741eacc75c7677e1f6ce549f31cdc4d5f962b62a02a2b21b9"
     },
+    "native.landing-page-analytics.pending": {
+      "fixtureIds": ["native.landing-page-analytics.pending"],
+      "hash": "f6a17b65429f7b312b2f94b75449236f8b28c3ba5b129ceb3955eff4bf9c1944"
+    },
     "native.landing-page-candidates.default": {
       "fixtureIds": ["native.landing-page-candidates.default"],
       "hash": "546ed77efa904ec94ecc1c372e1313307a839722f3ec8089181fd6c6acfc952d"
@@ -3698,9 +3709,17 @@
       "fixtureIds": ["web.communities.posts.default"],
       "hash": "9cf7a6fd427abed1968b9094c848167bd2ad9d777cb638efd475316324fe2e06"
     },
+    "web.communities.restrictions.active": {
+      "fixtureIds": ["web.communities.restrictions.active"],
+      "hash": "db68c045108a775c0602a197170e8ca5878354a5e8e3ffe3c05f0cc6941056c9"
+    },
     "web.communities.restrictions.default": {
       "fixtureIds": ["web.communities.restrictions.default"],
       "hash": "5bfc816fa6faf0125f953b655e9869c01b2e0fdb99a59ab31d4a97abe36857f4"
+    },
+    "web.communities.restrictions.past": {
+      "fixtureIds": ["web.communities.restrictions.past"],
+      "hash": "f37b497ee4e8b87d0514cb434f572b1a6beb320654a388e023db85110de96100"
     },
     "web.communities.saved-replies.default": {
       "fixtureIds": ["web.communities.saved-replies.default"],

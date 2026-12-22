@@ -1,5 +1,6 @@
 import { nativeCommunityModerationApiFixtureCases } from './native-community-moderation-cases.mts'
 import { community, pageInfo, timestamp, user } from './web-community-data.mts'
+import { webCommunityRestrictionApiFixtureCases } from './web-community-restriction-cases.mts'
 import type { ApiFixtureCase } from './types.mts'
 
 export const webCommunityMemberModerationApiFixtureCases: ApiFixtureCase[] = [
@@ -138,4 +139,5 @@ export const webCommunityMemberModerationApiFixtureCases: ApiFixtureCase[] = [
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/communities/restrictions.mts'],
   },
+  ...webCommunityRestrictionApiFixtureCases,
 ]

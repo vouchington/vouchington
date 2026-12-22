@@ -135,3 +135,22 @@ export const nativeLandingPageAnalytics = {
     visit_to_click_rate: 0.3333333333,
   },
 }
+
+/** A cache miss: the worker has not computed this page yet, so everything is zero or empty. */
+export const nativeLandingPageAnalyticsComputing = {
+  total_visits: 0,
+  total_clicks: 0,
+  unique_visitors: 0,
+  ctr: 0,
+  item_clicks: [],
+  daily_stats: [],
+  utm_sources: [],
+  status: 'pending',
+  computed_at: null,
+  conversion_funnel: {
+    total_visits: 0,
+    total_clicks: 0,
+    total_signups: 0,
+    visit_to_click_rate: 0,
+  },
+}
