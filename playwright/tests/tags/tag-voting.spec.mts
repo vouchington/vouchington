@@ -66,6 +66,12 @@ test.describe('Tag Voting', () => {
     await navigateToTagVotingDiscussion(page, tagVotingDiscussionIds, { authenticated: false })
     await page.setViewportSize({ width: 1280, height: 720 })
 
+    await expect(
+      page
+        .getByTestId('post-related-topics-aside')
+        .getByTestId('tag-item-link')
+        .filter({ hasText: 'American Express Gold' }),
+    ).toBeVisible()
     await expect(tagConfirmButton(page)).toHaveCount(0)
     await expect(tagDisputeButton(page)).toHaveCount(0)
   })

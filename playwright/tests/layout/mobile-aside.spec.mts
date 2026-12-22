@@ -96,6 +96,7 @@ test.describe('Mobile aside behavior', () => {
 
       const aside = page.locator('main aside')
       // The aside exists in DOM but is CSS-hidden (hidden lg:block)
+      await expect(page.getByTestId('list-filters-sort-trigger')).toBeVisible()
       await expect(aside).toBeHidden()
     })
   })
@@ -107,6 +108,7 @@ test.describe('Mobile aside behavior', () => {
 
       // No aside element should be rendered
       const aside = page.locator('main aside')
+      await expect(page.getByTestId('login-form-heading')).toBeVisible()
       await expect(aside).toHaveCount(0)
 
       await assertNoHorizontalScroll(page)
@@ -117,6 +119,7 @@ test.describe('Mobile aside behavior', () => {
       await navigateTo(page, '/login')
 
       const toggleBtn = page.getByTestId('aside-toggle-button')
+      await expect(page.getByTestId('login-form-heading')).toBeVisible()
       await expect(toggleBtn).toHaveCount(0)
     })
   })

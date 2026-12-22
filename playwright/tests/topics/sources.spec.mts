@@ -20,6 +20,7 @@ test.describe('Sources Page', () => {
   test('should not show Submit Source button to anonymous users', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/sources')
+    await expect(page.getByTestId('list-filters-search-input')).toBeVisible()
     await expect(page.getByTestId('sources-submit-source-button')).toBeHidden()
   })
 

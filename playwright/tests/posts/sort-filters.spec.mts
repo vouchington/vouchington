@@ -16,6 +16,7 @@ test.describe('Post sort filters', () => {
     await navigateTo(page, '/discussions')
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
+    await expect(page.getByTestId('list-filters-sort-option-new')).toBeVisible()
     await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeHidden()
   })
 

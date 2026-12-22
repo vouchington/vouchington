@@ -52,6 +52,7 @@ test.describe('Referral Program Validations', () => {
     )
     // requireAdmin() redirects to `/`, which for a signed-in user resolves to the
     // logged-in home — assert the admin content never renders rather than a fixed URL.
+    await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
     await expect(page.getByTestId('referral-link-validations-table')).not.toBeAttached()
     await expect(page.getByTestId('referral-link-validations-new-button')).not.toBeAttached()
   })

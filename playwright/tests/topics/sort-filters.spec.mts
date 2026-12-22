@@ -17,6 +17,7 @@ test.describe('Topic sort filters', () => {
     await navigateTo(page, '/cards')
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
+    await expect(page.getByTestId('list-filters-sort-option-new')).toBeVisible()
     await expect(page.getByTestId('list-filters-sort-option-trending')).toBeHidden()
   })
 
@@ -24,6 +25,7 @@ test.describe('Topic sort filters', () => {
     await navigateTo(page, '/cards')
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
+    await expect(page.getByTestId('list-filters-sort-option-new')).toBeVisible()
     await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeHidden()
   })
 

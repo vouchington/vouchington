@@ -97,6 +97,7 @@ test.describe('Cookie Consent Banner', () => {
     await navigateTo(page, '/')
 
     const banner = page.getByTestId('cookie-consent-banner')
+    await expect(page.getByTestId('landing-hero-heading')).toBeVisible()
     await expect(banner).toBeHidden()
   })
 })

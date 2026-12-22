@@ -241,6 +241,7 @@ test.describe('Admin Manage Source', () => {
     await page.context().clearCookies()
     await navigateTo(page, `/${SEEDED_TOPIC_TYPE}/${SEEDED_TOPIC_ID}`)
 
+    await expect(page.getByTestId('topic-detail-header')).toBeVisible()
     await expect(page.getByTestId('topic-detail-tab-settings')).toBeHidden()
   })
 

@@ -148,6 +148,7 @@ test.describe('News page modal and layout checks', () => {
 
   test('/news paginated-list-retry is not visible on initial load', async ({ page }) => {
     await navigateTo(page, '/news')
+    await expect(page.getByTestId('news-item-card').first()).toBeVisible()
     await expect(page.getByTestId('paginated-list-retry')).toHaveCount(0)
   })
 })

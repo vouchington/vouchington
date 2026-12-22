@@ -18,6 +18,7 @@ test.describe('Save button on /news cards', () => {
   test('save button is absent for signed-out users', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/news')
+    await expect(page.getByTestId('news-item-card').first()).toBeVisible()
     await expect(page.getByTestId('save-button')).toHaveCount(0)
   })
 })

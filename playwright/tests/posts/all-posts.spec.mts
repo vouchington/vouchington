@@ -44,6 +44,7 @@ test.describe('All Posts Page', () => {
   test('does not show a separate Post Type filter', async ({ page }) => {
     await navigateTo(page, '/posts')
 
+    await expect(page.getByTestId('list-filters-sort-trigger')).toBeVisible()
     await expect(page.getByTestId('post-filters-type-trigger')).toHaveCount(0)
   })
 })

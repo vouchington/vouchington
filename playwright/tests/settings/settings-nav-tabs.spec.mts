@@ -33,6 +33,7 @@ test.describe('Settings Nav Tabs', () => {
 
   test('Account dropdown does not contain About Me (moved to Profile)', async ({ page }) => {
     await page.getByTestId('settings-nav-account-tab').click()
+    await expect(page.getByTestId('settings-nav-dropdown-identity')).toBeVisible()
     await expect(page.getByTestId('settings-nav-dropdown-about-me')).toHaveCount(0)
   })
 
@@ -92,11 +93,13 @@ test.describe('Settings Nav Tabs', () => {
 
   test('no Preferences sub-items directly visible as second row', async ({ page }) => {
     // With dropdown-only nav, there's no second pill row of links
+    await expect(page.getByTestId('settings-nav-preferences-tab')).toBeVisible()
     await expect(page.getByTestId('settings-nav-link-preferences')).toHaveCount(0)
     await expect(page.getByTestId('settings-nav-link-api-keys')).toHaveCount(0)
   })
 
   test('Landing Pages is not shown in settings nav', async ({ page }) => {
+    await expect(page.getByTestId('settings-nav-account-tab')).toBeVisible()
     await expect(page.getByTestId('settings-nav-dropdown-landing-pages')).toHaveCount(0)
   })
 

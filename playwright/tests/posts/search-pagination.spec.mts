@@ -123,6 +123,13 @@ test.describe('Post search and pagination', () => {
       await navigateTo(page, '/articles')
 
       const main = page.locator('main')
+      await expect(main.getByTestId('post-type-title-dropdown-trigger')).toContainText('Articles')
+      await expect(
+        main
+          .getByTestId('post-card-type-badge-article')
+          .or(main.getByTestId('empty-state-title'))
+          .first(),
+      ).toBeVisible()
       await expect(main.getByTestId('post-card-type-badge-review')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-discussion')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-blog_post')).toHaveCount(0)
@@ -133,6 +140,15 @@ test.describe('Post search and pagination', () => {
       await navigateTo(page, '/blog')
 
       const main = page.locator('main')
+      await expect(main.getByTestId('post-type-title-dropdown-trigger')).toContainText(
+        'Voucha Blog',
+      )
+      await expect(
+        main
+          .getByTestId('post-card-type-badge-blog_post')
+          .or(main.getByTestId('empty-state-title'))
+          .first(),
+      ).toBeVisible()
       await expect(main.getByTestId('post-card-type-badge-article')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-review')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-discussion')).toHaveCount(0)
@@ -143,6 +159,13 @@ test.describe('Post search and pagination', () => {
       await navigateTo(page, '/reviews')
 
       const main = page.locator('main')
+      await expect(main.getByTestId('post-type-title-dropdown-trigger')).toContainText('Reviews')
+      await expect(
+        main
+          .getByTestId('post-card-type-badge-review')
+          .or(main.getByTestId('empty-state-title'))
+          .first(),
+      ).toBeVisible()
       await expect(main.getByTestId('post-card-type-badge-article')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-discussion')).toHaveCount(0)
       await expect(main.getByTestId('post-card-type-badge-blog_post')).toHaveCount(0)

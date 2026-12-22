@@ -36,6 +36,9 @@ test.describe('Comment Save', () => {
   test('signed-out user sees no Save button on comment', async ({ page }) => {
     await navigateTo(page, `/discussion/${rootPostId}`)
 
+    await expect(
+      page.getByTestId('comment-node').filter({ hasText: `Comment for save test ${suffix}` }),
+    ).toBeVisible()
     await expect(page.getByTestId('comment-save-button')).toHaveCount(0)
   })
 

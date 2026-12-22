@@ -62,6 +62,7 @@ test.describe('User mute aside — structural absence', () => {
   test('signed-in viewer sees no mute button on their own profile', async ({ page }) => {
     await navigateTo(page, `/user/${TEST_USER_USERNAME}`)
 
+    await expect(page.getByTestId('user-profile-header')).toBeVisible()
     await expect(page.getByTestId('user-mute-button')).toHaveCount(0)
   })
 })

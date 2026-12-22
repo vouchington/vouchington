@@ -93,6 +93,7 @@ test.describe('Explore Communities Page', () => {
 
     test('should not show Create Community button to anonymous users', async ({ page }) => {
       await navigateTo(page, '/communities')
+      await expect(page.getByTestId('communities-page-heading')).toBeVisible()
       await expect(page.getByTestId('communities-create-cta')).toBeHidden()
     })
   })

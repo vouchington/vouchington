@@ -101,6 +101,7 @@ test.describe('Topics Import / Export — /my/topics/import-export', () => {
 
   test('does not show source-type dropdown', async ({ page }) => {
     await navigateTo(page, '/my/topics/import-export')
+    await expect(page.getByTestId('settings-page-header')).toBeVisible()
     await expect(page.getByTestId('import-export-type-select')).toBeHidden()
   })
 })

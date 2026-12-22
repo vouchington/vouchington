@@ -74,6 +74,7 @@ test.describe('Official Referral Links — admin management', () => {
     await page.context().clearCookies()
     await loginAsUser(page, nonAdminId)
     await navigateTo(page, `/referral-program/${program.referralProgramTopicSlug}/referral-links`)
+    await expect(page.getByTestId('topic-detail-header')).toBeVisible()
     await expect(page.getByTestId('official-referral-link-form')).not.toBeAttached()
   })
 })
