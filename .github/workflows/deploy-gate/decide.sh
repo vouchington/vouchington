@@ -20,6 +20,19 @@
 # have concluded success). This reads state once; it never waits.
 set -euo pipefail
 
+# Buffer each GET so a failed paginated read cannot leak partial results into the retry.
+read_dir=$(mktemp -d)
+trap 'rm -rf "$read_dir"' EXIT
+github_get() {
+  if gh api "$@" > "$read_dir/body" 2> "$read_dir/error"; then
+    cat "$read_dir/body"
+    return
+  fi
+  cat "$read_dir/error" >&2
+  grep -Eq '\(HTTP 5[0-9]{2}\)' "$read_dir/error" || return 1
+  gh api "$@"
+}
+
 emit() {
   { echo "proceed=$1"; echo "base=$2"; } >> "$GITHUB_OUTPUT"
 }
@@ -28,7 +41,7 @@ if [ "${MODE:-}" = recheck ]; then
   gate_conclusion=success
 elif [ -n "${GATE_JOB:-}" ]; then
   # The jobs list holds every attempt; the newest attempt of the gate job decides.
-  gate=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$TESTS_RUN_ID/jobs?filter=all&per_page=100" \
+  gate=$(github_get --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$TESTS_RUN_ID/jobs?filter=all&per_page=100" \
     --jq '.jobs[] | select(.name == env.GATE_JOB) | "\(.run_attempt) \(.conclusion)"' | sort -n | tail -n 1)
   gate_conclusion=${gate#* }
 else
@@ -41,11 +54,11 @@ if [ "$gate_conclusion" != success ]; then
 fi
 
 deployed=''
-artifacts=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=deploy-intent-$AREA&per_page=10" \
+artifacts=$(github_get "repos/$GITHUB_REPOSITORY/actions/artifacts?name=deploy-intent-$AREA&per_page=10" \
   --jq '.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main") | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
 while read -r run_id run_sha; do
   [ -n "$run_id" ] || continue
-  source_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '"\(.path) \(.event) \(.status) \(.conclusion)"')
+  source_run=$(github_get "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '"\(.path) \(.event) \(.status) \(.conclusion)"')
   if [ "$source_run" = ".github/workflows/$WORKFLOW_FILE workflow_run completed success" ]; then
     deployed=$run_sha
     break
@@ -70,7 +83,7 @@ else
   # Reruns keep their original position in the run list. The completed run's update time bounds
   # its job completion times from above, so visit runs in update order and stop once no remaining
   # run can match the best intent completion. Use the actual job timestamps to pick the winner.
-  earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=100" \
+  earlier=$(github_get "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_FILE/runs?branch=main&status=success&per_page=100" \
     --jq '.workflow_runs[] | select(.id != (env.SELF_RUN_ID | tonumber)) | "\(.updated_at | fromdateiso8601) \(.id) \(.head_sha)"')
   if [ -z "$earlier" ]; then
     echo "No earlier run of this workflow; treating $TESTED_SHA as never deployed."
@@ -83,7 +96,7 @@ else
   by_update_time=$(sort -s -k1,1nr <<<"$earlier")
   while read -r updated_at run_id run_sha; do
     [ "$updated_at" -ge "$latest_intent_completion" ] || break
-    intent_completions=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=all&per_page=100" \
+    intent_completions=$(github_get --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?filter=all&per_page=100" \
       --jq '.jobs[] | select(.name == (env.AREA + "-deploy-intent") and .conclusion == "success") | .completed_at | fromdateiso8601')
     while read -r completed_at; do
       if [ -n "$completed_at" ] && [ "$completed_at" -gt "$latest_intent_completion" ]; then
@@ -115,7 +128,7 @@ else
   fi
 fi
 
-status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$baseline...$TESTED_SHA" --jq .status)
+status=$(github_get "repos/$GITHUB_REPOSITORY/compare/$baseline...$TESTED_SHA" --jq .status)
 [ "$status" = ahead ] || decline "$TESTED_SHA is $status relative to $baseline"
 [ "${MODE:-}" = recheck ] && exit 0
 emit true "$deployed"

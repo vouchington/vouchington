@@ -12,9 +12,12 @@ const SHA = 'a'.repeat(40)
 
 // Each fake logs its target, then fails as the scenario asks.
 const FAKE_DOCKER = `#!/usr/bin/env bash
-target=\${3#ghcr.io/*/}; target=\${target%%:*}
-echo "docker $target $3" >> "$CALLS_PATH"
+[[ "$1 $2 $3 $4" == "buildx imagetools inspect --raw" ]] || exit 2
+target=\${5#ghcr.io/*/}; target=\${target%%:*}
+echo "docker $target $5" >> "$CALLS_PATH"
 case " $FAKE_MISSING " in *" $target "*) echo 'manifest unknown' >&2; exit 1 ;; esac
+if [ "$FAKE_RECOVER" = true ] && [ -f "$CALLS_PATH.failed" ]; then exit 0; fi
+touch "$CALLS_PATH.failed"
 if [ -n "$FAKE_INSPECT_ERROR" ]; then echo "$FAKE_INSPECT_ERROR" >&2; exit 1; fi
 `
 const FAKE_GH = `#!/usr/bin/env bash
@@ -26,6 +29,7 @@ case " $FAKE_UNTRUSTED " in *" $target "*) echo 'verification failed' >&2; exit 
 
 type Scenario = {
   group?: string
+  recover?: boolean
   inspectError?: string
   missing?: string[]
   untrusted?: string[]
@@ -54,6 +58,7 @@ describe('resolve-published-images', () => {
       env: {
         ARGS_DIR: argsDir,
         CALLS_PATH: paths.calls,
+        FAKE_RECOVER: String(scenario.recover),
         FAKE_INSPECT_ERROR: scenario.inspectError ?? '',
         FAKE_MISSING: (scenario.missing ?? []).join(' '),
         FAKE_UNTRUSTED: (scenario.untrusted ?? []).join(' '),
@@ -147,15 +152,20 @@ describe('resolve-published-images', () => {
     expect(result.ok && result.stdout).toContain('Reusing ghcr.io/vouchington/worker-io')
   })
 
-  it('fails closed on any registry error other than an absent manifest', async () => {
-    const { calls, output, result } = await run({
-      inspectError: 'unauthorized: authentication required',
-    })
-
-    expect(result.ok).toBe(false)
-    expect(result.stderr).toContain('unauthorized')
-    expect(calls.filter(call => call.startsWith('gh'))).toEqual([])
-    expect(output).toBe('')
+  it.each([
+    ['registry unavailable', true, 2, true, '[]'],
+    ['registry unavailable', false, 2, false, ''],
+    ['manifest unknown', false, 1, true, '["web"]'],
+    [`ghcr.io/vouchington/web:sha-${SHA}: not found`, false, 1, true, '["web"]'],
+    ['unauthorized: authentication required', false, 1, false, ''],
+    ['403 Forbidden', false, 1, false, ''],
+    ['denied: access denied', false, 1, false, ''],
+  ] as const)('handles %s (recovery %s)', async (inspectError, recover, attempts, ok, missing) => {
+    const { calls, output, result } = await run({ group: 'web', inspectError, recover })
+    expect(calls.filter(call => call.startsWith('docker'))).toHaveLength(attempts)
+    expect(result.ok).toBe(ok)
+    expect(output).toBe(missing ? `missing_targets=${missing}\n` : '')
+    expect(result.stderr).toContain(inspectError)
   })
 
   it.each([

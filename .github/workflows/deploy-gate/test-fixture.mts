@@ -80,6 +80,12 @@ export function run(fixture: Fixture, env: Record<string, string> = {}) {
   writeFileSync(
     join(bin, 'gh'),
     `#!/usr/bin/env bash
+if [ -n "$FAIL_FIRST" ] && [ ! -e "${root}/failed" ]; then
+  touch "${root}/failed"
+  echo '99 failure'
+  echo "gh: Server Error (HTTP $FAIL_FIRST)" >&2
+  exit 1
+fi
 url=$2; [ "$1" = api ] && [ "$2" = --paginate ] && url=$3
 for a in "$@"; do if [ "$prev" = --jq ]; then filter=$a; fi; prev=$a; done
 case "$url" in
