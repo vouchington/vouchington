@@ -186,5 +186,5 @@ export async function deleteDuringPostCreation(userId: string, create: () => Pro
   const creation = create().catch((err: unknown) => err)
   await waitForContendingWrite(holder, 'lockActiveUserSubjectsForMutation', creation)
   await holder.commit()
-  return creation
+  return await creation
 }
