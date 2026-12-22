@@ -119,7 +119,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/discussion/[id]/tags/[objectType]", selectorId: "web.route.2bee081676e8cccc.628730595456d65e", hasMembership: true },
   { pattern: "/discussions", selectorId: "web.route.24e9b2c75dcb950f.3948385dc86a0c4b", hasMembership: true },
   { pattern: "/discussions/create", selectorId: "web.route.3e44dde29dc96384.470bdc65af68018b", hasMembership: true },
-  { pattern: "/disputes", selectorId: "web.route.993ebf60fd0c93bf.bd912ef6457b87bc", hasMembership: true },
+  { pattern: "/disputes", selectorId: "web.route.993ebf60fd0c93bf.23bc9b1bbd17c7c2", hasMembership: true },
   { pattern: "/domain/[id]", selectorId: "web.route.b0af4827324315fc.96b0dbc199408b21", hasMembership: true },
   { pattern: "/domains", selectorId: "web.route.198303c8662a1083.cdd0ebda4ed9466c", hasMembership: true },
   { pattern: "/domains/compare", selectorId: "web.route.8a53d9b8f43b4183.d61a31429e1d715a", hasMembership: true },

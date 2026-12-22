@@ -1,5 +1,6 @@
+import { render, screen } from '@testing-library/react'
 import '@/test-helpers/i18n/mock-json-messages'
-import { describe, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { registerAppealsDisputesPageCases } from '@/test-helpers/app/reports/appeals-disputes-page-cases'
 
 const { mockGetModerationAppeals, mockGetCurrentUser, mockHeaders } = vi.hoisted(() => ({
@@ -36,11 +37,17 @@ const baseResponse = {
 }
 
 describe('ModerationAppealsPage', () => {
+  it('renders the member description for a non-staff user', async () => {
+    mockGetCurrentUser.mockResolvedValue({ roles: [] })
+    mockGetModerationAppeals.mockResolvedValueOnce(baseResponse)
+    render(await ModerationAppealsPage({ searchParams: Promise.resolve({}) }))
+    expect(screen.getByText('Appeals against moderation decisions on this platform.')).toBeVisible()
+  })
+
   registerAppealsDisputesPageCases({
     Page: ModerationAppealsPage,
     title: 'Moderation Appeals',
     staffCopy: 'Review appeals filed by members against moderation decisions.',
-    memberCopy: 'Appeals against moderation decisions on this platform.',
     getCurrentUser: mockGetCurrentUser,
     fetchList: mockGetModerationAppeals,
     baseResponse,
