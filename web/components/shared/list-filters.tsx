@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useId, useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { TooltipButton } from '@/components/ui/_button-tooltip'
@@ -29,17 +29,7 @@ interface ListFiltersProps<T extends string = string, U extends string = T> {
   children?: ReactNode
 }
 
-export function ListFilters<T extends string = string, U extends string = T>(
-  props: ListFiltersProps<T, U>,
-) {
-  return (
-    <Suspense fallback={null}>
-      <ListFiltersContent {...props} />
-    </Suspense>
-  )
-}
-
-function ListFiltersContent<T extends string = string, U extends string = T>({
+export function ListFilters<T extends string = string, U extends string = T>({
   placeholder,
   defaultSort,
   sortOptions,

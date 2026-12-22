@@ -7,7 +7,6 @@ import { useHackerNewsConfig } from '@/components/hacker-news/hacker-news-config
  * Horizontal scrollable filter chips for mobile-friendly filtering
  */
 
-import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { HACKER_NEWS_FILTER_PARAM } from '@/components/hacker-news/hacker-news-filter-param'
 import { hackerNewsPostTimeRange, POST_TIME_RANGES } from '@/lib/posts/time-range'
@@ -28,15 +27,7 @@ interface PostFiltersProps {
   showHackerNewsFilter?: boolean
 }
 
-export function PostFilters(props: PostFiltersProps) {
-  return (
-    <Suspense fallback={null}>
-      <PostFiltersContent {...props} />
-    </Suspense>
-  )
-}
-
-function PostFiltersContent({
+export function PostFilters({
   showSearch = true,
   showSort = true,
   sortOptions,
