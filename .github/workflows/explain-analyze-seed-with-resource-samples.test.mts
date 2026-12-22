@@ -41,7 +41,6 @@ function survivingSleeps(logPath: string): string[] {
 
 function runSeedSampler(nodeExitCode: number): {
   orphans: string[]
-  startedSampler: boolean
   status: number | null
 } {
   const cwd = mkdtempSync(join(tmpdir(), 'explain-seed-sampler-'))
@@ -53,7 +52,16 @@ function runSeedSampler(nodeExitCode: number): {
   chmodSync(join(bin, 'sleep'), 0o755)
   writeFileSync(
     join(bin, 'node'),
-    `#!/usr/bin/env bash\n"$SAMPLER_SLEEP_BIN" 0.5\nexit ${nodeExitCode}\n`,
+    `#!/usr/bin/env bash
+SECONDS=0
+while (( SECONDS < 3 )); do
+  if read -r pid duration < "$SAMPLER_SLEEP_LOG" && [[ "$duration" == 2 ]]; then
+    exit ${nodeExitCode}
+  fi
+  "$SAMPLER_SLEEP_BIN" 0.02
+done
+exit 124
+`,
   )
   chmodSync(join(bin, 'node'), 0o755)
   for (const command of ['docker', 'timeout']) {
@@ -80,21 +88,22 @@ function runSeedSampler(nodeExitCode: number): {
     .some(line => line.trim().endsWith(' 2'))
   const orphans = survivingSleeps(sleepLog)
   rmSync(cwd, { force: true, recursive: true })
-  return { orphans, startedSampler, status: result.status }
+  if (!startedSampler || result.status === 124) {
+    throw new Error('Seed timed out waiting for the sampler to record sleep 2')
+  }
+  return { orphans, status: result.status }
 }
 
 describe('explain-analyze seed resource sampler', () => {
   it('reaps the sampler sleep before the step exits', () => {
-    const { orphans, startedSampler, status } = runSeedSampler(0)
+    const { orphans, status } = runSeedSampler(0)
     expect(status).toBe(0)
-    expect(startedSampler).toBe(true)
     expect(orphans).toEqual([])
   })
 
   it('keeps a seed failure when the sampler is running', () => {
-    const { orphans, startedSampler, status } = runSeedSampler(7)
+    const { orphans, status } = runSeedSampler(7)
     expect(status).toBe(7)
-    expect(startedSampler).toBe(true)
     expect(orphans).toEqual([])
   })
 })
