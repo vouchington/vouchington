@@ -96,17 +96,9 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
     getTranslations(),
   ])
 
-  if (communityData && 'application' in communityData) {
-    redirect(`${communityHref({ slug })}/apply`)
-  }
-
-  if (!communityData) {
-    notFound()
-  }
-
-  if (communityData.has_pending_application) {
-    return PENDING_APPLICATION_MESSAGE
-  }
+  if (!communityData) notFound()
+  if ('application' in communityData) redirect(`${communityHref({ slug })}/apply`)
+  if (communityData.has_pending_application) return PENDING_APPLICATION_MESSAGE
 
   const nextPageParams = {
     limit: 25,
