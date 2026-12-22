@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   ListResponseBody,
@@ -19,7 +20,7 @@ export const getList = cache(
   ): Promise<ListResponseBody | null> => {
     return returnNullForMissingEntity(
       serverApi.get<ListResponseBody>(`/api/v1/lists/${listId}`, options),
-      { nullStatusCodes: [404, 422] },
+      UNKNOWN_IDENTIFIER,
     )
   },
 )

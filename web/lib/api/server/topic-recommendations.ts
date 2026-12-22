@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type { PostResponseBody, PostsResponseBody } from '@/types/api-responses'
 import type { TopHashtagsResponseBody } from '../client/topic-recommendations'
@@ -34,5 +35,8 @@ export const getTopicRecommendation = cache(function getTopicRecommendation(
   id: string,
   options?: { headers?: Record<string, string> },
 ): Promise<PostResponseBody | null> {
-  return returnNullForMissingEntity(serverApi.get(`/api/v1/posts/${id}`, options))
+  return returnNullForMissingEntity(
+    serverApi.get(`/api/v1/posts/${encodeURIComponent(id)}`, options),
+    UNKNOWN_IDENTIFIER,
+  )
 })

@@ -1,12 +1,12 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 import { assertPathIdentifier, returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   CommunitiesListResponseBody,
   DataRequest,
   HostnamesListResponseBody,
   PostsListResponseBody,
-  PublicLandingPageResponseBody,
   RssFeedsListResponseBody,
   TopicsListResponseBody,
   UrlsListResponseBody,
@@ -15,23 +15,12 @@ import type {
   UsersListResponseBody,
   UsersSearchResponseBody,
 } from '@/types/api-responses'
-import type { PublicLandingPage } from '@/types/landing-pages'
 import type { UserProfileCollection } from '@ts-shared/user-profile-collections'
 
 type CollectionRouteListType<Segment extends string> = Extract<
   UserProfileCollection,
   { routeSegment: Segment }
 >['routeListType']
-
-export const getUserLandingPage = cache(
-  async (username: string, slug?: string): Promise<PublicLandingPage | null> => {
-    const path = slug
-      ? `/api/v1/users/${encodeURIComponent(username)}/landing-pages/${encodeURIComponent(slug)}`
-      : `/api/v1/users/${encodeURIComponent(username)}/landing-page`
-
-    return returnNullForMissingEntity(serverApi.get<PublicLandingPageResponseBody>(path))
-  },
-)
 
 export const GET_USER_PROFILE_WITH_BIO = { includeBio: true } as const
 export const getUsersSearchResults = cache(
@@ -58,6 +47,7 @@ export const getUserProfile = cache(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}${qs}`,
         Object.keys(rest).length > 0 ? rest : undefined,
       ),
+      UNKNOWN_IDENTIFIER,
     )
   },
 )
@@ -73,7 +63,7 @@ export const getUserTopicsCollection = cache(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}/topics/${encodeURIComponent(listType)}`,
         options?.limit ? { searchParams: { limit: options.limit } } : undefined,
       ),
-      { nullStatusCodes: [401, 403, 404] },
+      { nullStatusCodes: [401, 403, 404, 422] },
     )
   },
 )
@@ -89,7 +79,7 @@ export const getUserUsersCollection = cache(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}/users/${encodeURIComponent(listType)}`,
         options?.limit ? { searchParams: { limit: options.limit } } : undefined,
       ),
-      { nullStatusCodes: [401, 403, 404] },
+      { nullStatusCodes: [401, 403, 404, 422] },
     )
   },
 )
@@ -106,7 +96,7 @@ export const getUserRssFeedsCollection = cache(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}/rss-feeds/${encodeURIComponent(listType)}`,
         options?.feedType || options?.limit ? { searchParams } : undefined,
       ),
-      { nullStatusCodes: listType === 'following' ? [403, 404] : [401, 403, 404] },
+      { nullStatusCodes: listType === 'following' ? [403, 404, 422] : [401, 403, 404, 422] },
     )
   },
 )
@@ -117,7 +107,7 @@ export const getUserVouchContext = cache(
       serverApi.get<UserVouchContextResponseBody>(
         `/api/v1/users/${encodeURIComponent(id)}/vouch-context`,
       ),
-      { nullStatusCodes: [401, 403, 404] },
+      { nullStatusCodes: [401, 403, 404, 422] },
     )
   },
 )
@@ -136,7 +126,7 @@ export const getUserPostsCollection = cache(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}/posts/${encodeURIComponent(listType)}`,
         options?.after || options?.limit ? { searchParams } : undefined,
       ),
-      { nullStatusCodes: [401, 403, 404] },
+      { nullStatusCodes: [401, 403, 404, 422] },
     )
   },
 )
@@ -152,7 +142,7 @@ export const getUserUrlsCollection = cache(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}/urls/${encodeURIComponent(listType)}`,
         options?.limit ? { searchParams: { limit: options.limit } } : undefined,
       ),
-      { nullStatusCodes: [401, 403, 404] },
+      { nullStatusCodes: [401, 403, 404, 422] },
     )
   },
 )
@@ -168,7 +158,7 @@ export const getUserHostnamesCollection = cache(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}/domains/${encodeURIComponent(listType)}`,
         options?.limit ? { searchParams: { limit: options.limit } } : undefined,
       ),
-      { nullStatusCodes: [401, 403, 404] },
+      { nullStatusCodes: [401, 403, 404, 422] },
     )
   },
 )
@@ -184,7 +174,7 @@ export const getUserCommunitiesCollection = cache(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}/communities/${encodeURIComponent(listType)}`,
         options?.limit ? { searchParams: { limit: options.limit } } : undefined,
       ),
-      { nullStatusCodes: [401, 403, 404] },
+      { nullStatusCodes: [401, 403, 404, 422] },
     )
   },
 )
