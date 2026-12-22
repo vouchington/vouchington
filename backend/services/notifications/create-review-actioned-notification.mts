@@ -4,11 +4,11 @@ import { enqueueBulkDeliverNotificationPushIntents } from '@queues/notifications
 
 /**
  * Notifies the review post's *author* (not the disputant) that a moderator annotated their review.
- * Fire-and-forget — do not await at the call site.
  */
 export async function createReviewActionedNotification(
   postAuthorUserId: string,
   disputeId: string,
+  postId: string,
 ): Promise<void> {
   const { rows } = await write(sql`/* createReviewActionedNotification */
     INSERT INTO notifications (
@@ -25,7 +25,7 @@ export async function createReviewActionedNotification(
       ${disputeId},
       'review_actioned_note',
       'subscription',
-      '/my/disputes'
+      ${`/review/${postId}`}
     )
     ON CONFLICT DO NOTHING
     RETURNING user_id, id

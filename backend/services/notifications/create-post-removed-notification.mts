@@ -39,7 +39,7 @@ export async function createPostRemovedNotification(
       ${disputeId ?? null}::uuid,
       ${disputeId ? 'review_actioned_removed' : 'post_removed'},
       'subscription',
-      ${disputeId ? '/my/disputes' : '/my/removed-posts'},
+      '/my/removed-posts',
       COALESCE(${communityKey}::text,
         'post-removed:site:' || ${postId}::text || ':' || COALESCE((
           SELECT id::text FROM post_clearance_changes
