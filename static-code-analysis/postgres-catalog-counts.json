@@ -1881,6 +1881,7 @@
     "community_post_reviews.idx_comm_post_reviews__queue_pending",
     "community_post_reviews.idx_comm_post_reviews__user_removed",
     "community_post_reviews.idx_community_post_reviews__approved_visible_post",
+    "community_post_reviews.idx_community_post_reviews__automod_community_agent_prompt_id",
     "community_post_reviews.idx_community_post_reviews__automod_dismissed_by_id",
     "community_post_reviews.idx_community_post_reviews__escalated_by_id",
     "community_post_reviews.idx_community_post_reviews__platform_override_by_id",

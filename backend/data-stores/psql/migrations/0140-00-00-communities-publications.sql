@@ -607,6 +607,9 @@ ALTER TABLE community_post_reviews
   NOT VALID;
 ALTER TABLE community_post_reviews
   VALIDATE CONSTRAINT fk_community_post_reviews__automod_community_agent_prompt_id;
+CREATE INDEX IF NOT EXISTS idx_community_post_reviews__automod_community_agent_prompt_id
+  ON community_post_reviews (automod_community_agent_prompt_id)
+  WHERE automod_community_agent_prompt_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_community_agent_prompts__deleted_by_id
   ON community_agent_prompts (deleted_by_id) WHERE deleted_by_id IS NOT NULL;
