@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { workerQueueCommandClient } from '@data-stores/valkey-glide-mq'
 import {
   cleanUpSpendCapDay,
@@ -21,6 +21,21 @@ describe('AI spend-cap delayed-job registration result handling', () => {
       )
     },
   )
+
+  it('does not recreate an expired registry when the job update finishes', async () => {
+    const day = uniqueSpendCapDay()
+    cleanUpSpendCapDay(day)
+    const key = spendCapDelayedRegistryKey(day)
+    const job = spendCapDelayableJob('report-judgement', {})
+    vi.mocked(job.updateData).mockImplementation(async () => {
+      await workerQueueCommandClient.pexpire(key, 0)
+    })
+
+    await expect(registerSpendCapDelayedJob(job, day)).rejects.toThrow(
+      'Lost AI spend-cap delayed-job reservation',
+    )
+    await expect(workerQueueCommandClient.pttl(key)).resolves.toBe(-2)
+  })
 
   it('aborts the reservation when the job data write fails', async () => {
     const day = uniqueSpendCapDay()
