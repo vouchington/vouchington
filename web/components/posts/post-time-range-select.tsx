@@ -5,7 +5,6 @@
  * survives reloads and sharing; the default range leaves the param out.
  */
 
-import { Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Select,
@@ -31,15 +30,7 @@ interface PostTimeRangeSelectProps {
   value?: PostTimeRange
 }
 
-export function PostTimeRangeSelect(props: PostTimeRangeSelectProps) {
-  return (
-    <Suspense fallback={null}>
-      <PostTimeRangeSelectContent {...props} />
-    </Suspense>
-  )
-}
-
-function PostTimeRangeSelectContent({
+export function PostTimeRangeSelect({
   options = POST_TIME_RANGES,
   preserveDefault = false,
   value,

@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Card } from '@/components/ui/card'
 import {
   Accordion,
@@ -12,7 +12,6 @@ import {
 interface AsideAccordionProps {
   title: string
   defaultOpen?: boolean
-  animateOpen?: boolean
   children: ReactNode
   'data-pw'?: string
 }
@@ -20,10 +19,13 @@ interface AsideAccordionProps {
 export function AsideAccordion({
   title,
   defaultOpen = true,
-  animateOpen = true,
   children,
   'data-pw': dataPw,
 }: AsideAccordionProps) {
+  // A section already open in the server HTML would grow from zero height on first paint and push
+  // everything below it down, so opening animates only once the reader has toggled it.
+  const [toggled, setToggled] = useState(false)
+
   return (
     <Card
       className='px-4'
@@ -33,6 +35,7 @@ export function AsideAccordion({
         type='single'
         collapsible
         defaultValue={defaultOpen ? 'item' : undefined}
+        onValueChange={() => setToggled(true)}
       >
         <AccordionItem
           value='item'
@@ -41,7 +44,10 @@ export function AsideAccordion({
           <AccordionTrigger {...(dataPw && { 'data-pw': `${dataPw}-trigger` })}>
             {title}
           </AccordionTrigger>
-          <AccordionContent className={animateOpen ? undefined : 'data-[state=open]:animate-none'}>
+          <AccordionContent
+            className={toggled ? undefined : 'data-[state=open]:animate-none'}
+            data-animates={toggled}
+          >
             {children}
           </AccordionContent>
         </AccordionItem>
