@@ -8,6 +8,7 @@ import { getPostByAny } from '@services/posts/get'
 import { createTopic, readCreatedTopic } from '@services/topics/create'
 import { getTopicByAny } from '@services/topics/get'
 import { addUrl, addUrls } from '@services/urls/upsert'
+import { upsertMediaTypes } from '@services/urls/media-types'
 import { updateUserFields } from '@services/users/update-fields'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
@@ -101,6 +102,9 @@ async function runUrlUpsertHydration(): Promise<void> {
     ],
   })
   const href = 'https://www.seed-host-0.example.com/request-fold'
+  // Replay uses the captured media type ID after the capture transaction rolls back.
+  const contentType = 'application/pdf'
+  await upsertMediaTypes(contentType)
   await addUrl(seedUser.id, href, { content_type: 'text/html' })
   await runAndCapture(
     'url-upsert-hydration',
@@ -113,7 +117,7 @@ async function runUrlUpsertHydration(): Promise<void> {
       })
       if (!known?.hostname.id || !inserted?.hostname.id || known.id === inserted.id)
         throw new Error('Expected both the unchanged and inserted URL with hostnames')
-      const typed = await addUrl(seedUser.id, href, { query, content_type: 'application/pdf' })
+      const typed = await addUrl(seedUser.id, href, { query, content_type: contentType })
       if (typed?.id !== known.id) throw new Error('Expected the same URL after a media change')
     },
     undefined,
