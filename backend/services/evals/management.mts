@@ -1,3 +1,4 @@
+import { STORY_CLUSTERING_CLASSIFIER_SLUG } from '@voucha/types/entities/story-clustering-classifier'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import {
@@ -43,7 +44,7 @@ export async function listEvalSets(
   const { rows } = await write<{
     id: string
     classifier: string
-    grader_kind: 'classifier' | 'topics'
+    grader_kind: 'classifier' | keyof typeof graderSlugs
     created_at: Date
     prompt_id: string | null
     active_provider: string | null
@@ -71,7 +72,7 @@ export async function listEvalSets(
  FROM eval_sets s JOIN classifiers c ON c.id=s.classifier_id
  LEFT JOIN classifier_prompt_versions p ON p.classifier_id=c.id AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
  WHERE (s.community_id=$1 OR ($1::uuid IS NULL AND s.community_id IS NULL)) AND s.archived_at IS NULL
- AND (s.grader_kind='classifier' OR (s.grader_kind='topics' AND s.community_id IS NULL))
+ AND (s.grader_kind='classifier' OR (s.community_id IS NULL AND s.grader_kind IN ('topics','story_choice','story_post')))
  AND ($6::uuid IS NULL OR s.id=$6) AND s.id<$2 AND c.deleted_at IS NULL ORDER BY s.id DESC LIMIT $3`,
     [
       community,
@@ -113,14 +114,28 @@ export async function listEvalSets(
   return { ...page, results, administrator, slot, quota, keys, enabled }
 }
 
-export async function createClassifierSet(
+const graderSlugs = {
+  story_choice: STORY_CLUSTERING_CLASSIFIER_SLUG,
+  story_post: 'story-post',
+  topics: 'autotagger-agent',
+}
+
+export function createManagedEvalSet(
   actor: EvalActor,
-  communityId: string | null,
-  slug: string,
+  input:
+    | { classifier: string; communityId?: string; graderKind?: 'classifier' }
+    | { graderKind: keyof typeof graderSlugs },
 ) {
+  if (input.graderKind && input.graderKind !== 'classifier') {
+    return createEvalSet(actor, {
+      communityId: null,
+      classifierSlug: graderSlugs[input.graderKind],
+      graderKind: input.graderKind,
+    })
+  }
   return createEvalSet(actor, {
-    communityId,
-    classifierSlug: communityId ? 'community-moderation' : slug,
+    communityId: input.communityId ?? null,
+    classifierSlug: input.communityId ? 'community-moderation' : input.classifier,
     graderKind: 'classifier',
   })
 }

@@ -18,12 +18,14 @@ function FeedAside() {
   return (
     <>
       <NewsHistorySlot />
-      <SequentialAsideSuspense>
-        <FollowTopicsAside />
-        <FindPeopleAside />
-        <ConnectSocialAside />
+      <SequentialAsideSuspense showSkeleton={false}>
         <DiscoverCommunitiesAside />
-        <UpgradeMembershipAside />
+        <>
+          <FollowTopicsAside />
+          <FindPeopleAside />
+          <ConnectSocialAside />
+          <UpgradeMembershipAside />
+        </>
       </SequentialAsideSuspense>
     </>
   )

@@ -10,13 +10,19 @@ interface Pool {
   include: string[]
   exclude?: string[]
   min: number
+  baselineFile?: string
 }
 
 // Each area downloads only its own reports. Keep portability paths with their producing suite.
 const pools: Record<string, Pool[]> = {
   backend: [
     { include: [`email-templates/${sources}`], min: 100 },
-    { include: [`backend/${sources}`], exclude: ['backend/scripts/**'], min: 95 },
+    {
+      include: [`backend/${sources}`],
+      exclude: ['backend/scripts/**'],
+      min: 95,
+      baselineFile: 'static-code-analysis/crap-baseline.json',
+    },
   ],
   web: [
     { include: [`web/lib/api/${sources}`], min: 100 },
@@ -58,6 +64,7 @@ export function areaCoverageRules(area: string, base: string, head: string, lcov
           options: {
             scope: { kind: 'diff', base },
             max: 30,
+            baselineFile: pool.baselineFile,
             unknownCoverage: 'complexity',
             lcovFiles,
           },

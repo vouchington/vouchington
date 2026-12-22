@@ -7,13 +7,13 @@ import {
   validateUUIDParam,
 } from '../response-helpers.mts'
 import { assertNotSuspended } from '@services/users'
-import { addEvalCase } from '@services/evals'
+import { addManagedEvalCase } from '@services/eval-runner/managed-case'
 import { listEvalCases } from '@services/evals/case-reads'
 import {
   archiveEvalSet,
   updateEvalCase,
   archiveEvalCase,
-  createClassifierSet,
+  createManagedEvalSet,
   listEvalSets,
 } from '@services/evals/management'
 import { updateEvalSetPrecisionFloor } from '@services/evals/precision-floor'
@@ -48,10 +48,10 @@ app.route('/api/v1/evals').post(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'POST:/api/v1/evals')
   ctx.set('Cache-Control', 'private, no-store')
   assertNotSuspended(user)
-  const body = await parseJsonBody<{ classifier: string; communityId?: string }>(ctx)
+  const body = await parseJsonBody<Parameters<typeof createManagedEvalSet>[1]>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/evals', { body })
 
-  ctx.json({ id: await createClassifierSet(user, body.communityId ?? null, body.classifier) })
+  ctx.json({ id: await createManagedEvalSet(user, body) })
 })
 app.route('/api/v1/evals/:setId').patch(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'PATCH:/api/v1/evals/:setId')
@@ -95,11 +95,11 @@ app.route('/api/v1/evals/:setId/cases').post(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'POST:/api/v1/evals/:setId/cases')
   ctx.set('Cache-Control', 'private, no-store')
   assertNotSuspended(user)
-  const body = await parseJsonBody<Omit<Parameters<typeof addEvalCase>[1], 'evalSetId'>>(ctx)
+  const body = await parseJsonBody<Omit<Parameters<typeof addManagedEvalCase>[1], 'evalSetId'>>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/evals/:setId/cases', { path: ctx.params, body })
   const setId = validateUUIDParam(ctx, 'setId')
 
-  ctx.json({ id: await addEvalCase(user, { ...body, evalSetId: setId }) })
+  ctx.json({ id: await addManagedEvalCase(user, { ...body, evalSetId: setId }) })
 })
 app.route('/api/v1/evals/:setId/cases/:caseId').patch(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'PATCH:/api/v1/evals/:setId/cases/:caseId')

@@ -171,7 +171,7 @@ describe('post-images', () => {
         const response = await request
           .put(`/api/v1/posts/${putPostIds[2]}/images`)
           .send({
-            images: [{ image_id: creatorImageIds[0], order_index: 0, caption: 'A nice caption' }],
+            images: [{ image_id: creatorImageIds[0], order_index: 0, caption: 'A nice caption ' }],
           })
           .expect(200)
 

@@ -1,5 +1,4 @@
 import type { Context } from '@jongleberry/api-server'
-import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import {
   attachExperienceSeriesPreviews,
   readExperienceSeries,
@@ -9,7 +8,6 @@ import type { Post } from '@voucha/types/entities/post'
 import type { ExperienceSeriesMember } from '@voucha/types/entities/experience'
 import { getPrivateExperienceSubject } from '@services/experiences/subjects'
 import { setPublicCacheHeaders } from './cache-headers.mts'
-import { nativePostResponse } from './native-experience-response.mts'
 
 export async function postListWithExperienceSeries<T extends Post | null | undefined>(
   ctx: Context,
@@ -17,7 +15,6 @@ export async function postListWithExperienceSeries<T extends Post | null | undef
   rawPosts: Promise<T[]>,
   allowPublicCache: boolean,
 ) {
-  if (isNativeClientTransportRequest(ctx.req)) return { posts: rawPosts }
   const posts = rawPosts.then(rows => attachExperienceSeriesPreviews(currentUser, rows))
   if (!currentUser && allowPublicCache) {
     // A preview embeds other posts whose visibility can change independently of this list.
@@ -28,14 +25,13 @@ export async function postListWithExperienceSeries<T extends Post | null | undef
 }
 
 export function postDetailExperienceFields(
-  ctx: Context,
   currentUser: PrivateUser | null,
   post: Post,
   response: Record<string, unknown>,
   canUpdatePost: boolean,
 ) {
-  if (post.post_type !== 'experience' || isNativeClientTransportRequest(ctx.req)) {
-    return { post: nativePostResponse(ctx, response) }
+  if (post.post_type !== 'experience') {
+    return { post: response }
   }
   const experienceSubject = getPrivateExperienceSubject(currentUser, post)
   return {

@@ -37,14 +37,8 @@ type CreatePostRequestBody = CreatePostInput & {
   recaptcha_token?: string
 }
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
-import { isNativeClientTransportRequest } from '@modules/request-client-info'
-import {
-  nativeExperiencePostResponse,
-  normalizeNativeExperiencePostBody,
-} from '@modules/request-client-info/native-experience-wire'
 
 app.route('/api/v1/posts').post(async (ctx: Context) => {
-  const isNativeRequest = isNativeClientTransportRequest(ctx.req)
   apiRequestContract<'POST:/api/v1/posts', CreatePostRequestBody>('POST:/api/v1/posts')
   apiHeaders('POST:/api/v1/posts', {
     request: { 'Idempotency-Key': { type: 'string', format: 'uuid' } },
@@ -78,10 +72,7 @@ app.route('/api/v1/posts').post(async (ctx: Context) => {
   const provenance = getRequestContentProvenance()
   assertNotSuspended(currentUser)
   const membershipPlan = await getAuthorizedPostContributionMembershipPlan(currentUser)
-  const parsedBody = await parseJsonBody(ctx, '1mb')
-  const body = (
-    isNativeRequest ? normalizeNativeExperiencePostBody(parsedBody) : parsedBody
-  ) as CreatePostRequestBody
+  const body = (await parseJsonBody(ctx, '1mb')) as CreatePostRequestBody
   if (!currentUserCanCreatePostWrite(currentUser, body)) {
     ctx.throw(403, 'An identity is required to create posts', IDENTITY_REQUIRED)
   }
@@ -113,7 +104,7 @@ app.route('/api/v1/posts').post(async (ctx: Context) => {
       created_at: now,
       updated_at: now,
     }
-    ctx.json({ post: isNativeRequest ? nativeExperiencePostResponse(post) : post })
+    ctx.json({ post })
     return
   }
 
@@ -193,6 +184,6 @@ app.route('/api/v1/posts').post(async (ctx: Context) => {
   )
   const responsePost = recommendation ? projectPublicTopicRecommendation(recommendation) : post
   ctx.json({
-    post: isNativeRequest ? nativeExperiencePostResponse(responsePost) : responsePost,
+    post: responsePost,
   })
 })

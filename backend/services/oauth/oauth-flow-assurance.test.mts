@@ -1,3 +1,4 @@
+import { observeLoginClaims } from '@voucha/test-helpers/transaction-boundary'
 import { describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
 import {
@@ -26,10 +27,12 @@ describe('completed OAuth issuance preserves original assurance', () => {
       sessionId: v7(),
       deviceContext,
     }
+    const observations = observeLoginClaims(user.id)
     const results = await Promise.all([
       createOAuthFlowResultForUser(options),
       createOAuthFlowResultForUser({ ...options, refreshAuthenticatedSession: true }),
     ])
+    expect(observations).toEqual([false, false])
     const [first, replay] = results
     if (first.mfaRequired || replay.mfaRequired)
       throw new Error('Expected completed credential issuance')

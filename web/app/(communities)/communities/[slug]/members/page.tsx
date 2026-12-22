@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic'
 
-import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getCommunity, getCommunityMembers } from '@/lib/api/server'
@@ -31,7 +31,7 @@ export default async function CommunityMembersPage({ params }: PageProps) {
 
   const request = getCommunityMembers(slug)
   const viewer = getCurrentUser()
-  observeTopicRequest(request, 'community-members', viewer)
+  observeSectionRequest(request, 'community-members', viewer)
   const currentUser = await viewer
 
   return (
@@ -41,7 +41,7 @@ export default async function CommunityMembersPage({ params }: PageProps) {
           communityName: communityData.community.name,
         })}
       </h1>
-      {await renderTopicList(!!currentUser, request, t, membersData => (
+      {await renderStreamedSection(!!currentUser, request, t, membersData => (
         <CommunityMembersManager
           community={communityData.community}
           currentUserMembership={communityData.membership}

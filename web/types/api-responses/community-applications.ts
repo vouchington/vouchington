@@ -33,4 +33,5 @@ export interface CommunityInvitesResponseBody {
   results: Array<{ __entity_type: 'community_invite'; id: string }>
   page_info: PageInfo
   community_invites: Record<string, CommunityInvite>
+  users: Record<string, Pick<PublicUser, 'id' | 'username'>>
 }

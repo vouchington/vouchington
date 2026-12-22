@@ -1,7 +1,3 @@
-import {
-  experienceCommunityRequest,
-  experienceCommunityWire,
-} from '../../native-experience-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit } from '@services/pagination'
 import { validateTopicSearchTerms, resolveCommunityHashtagQuery } from '@services/search-params'
@@ -139,9 +135,7 @@ app
     const output: Record<string, unknown> = {
       results: searchResults,
       page_info: result.page_info,
-      communities: indexById(
-        labelledCommunities.map(community => experienceCommunityWire(ctx, community)),
-      ),
+      communities: indexById(labelledCommunities),
       users: result.users,
       community_metrics: result.community_metrics,
     }
@@ -169,10 +163,7 @@ app
 
     ctx.setStatus(201)
     ctx.json({
-      community: experienceCommunityWire(
-        ctx,
-        await attachWrittenCommunityProvenance(communityData, currentUser),
-      ),
+      community: await attachWrittenCommunityProvenance(communityData, currentUser),
     })
   })
 
@@ -180,10 +171,7 @@ async function prepareCommunityCreateInput(
   ctx: Context,
   currentUser: PrivateUser,
 ): Promise<CreateCommunityInput> {
-  const raw = experienceCommunityRequest(ctx, await parseJsonBody(ctx, '1mb')) as Record<
-    string,
-    unknown
-  >
+  const raw = (await parseJsonBody(ctx, '1mb')) as Record<string, unknown>
   validateRequestContract(ctx, 'POST:/api/v1/communities', { body: raw })
   const body = raw as CreateCommunityInput
   body.member_invites_allowed_at = raw.member_invites_allowed_at ? new Date() : null

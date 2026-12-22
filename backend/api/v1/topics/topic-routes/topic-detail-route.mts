@@ -1,7 +1,6 @@
 import { apiQuery } from '../../../api-query-contract.mts'
 import { defineQueryContract, queryString } from '@vouchington/pagination'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
-import { experienceTopicWire } from '../../../native-experience-response.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 // Side-effect import: registers the image-exists guard consulted when updateTopic
 // receives logo_image_id/hero_image_id changes (topics cannot depend on images).
@@ -119,7 +118,7 @@ app
       )
     }
     ctx.setType('json')
-    await ctx.pipeline(streamJsonObject(experienceTopicWire(ctx, output)))
+    await ctx.pipeline(streamJsonObject(output))
   })
   .patch(async (ctx: Context) => {
     const currentUser = await requireAuth(ctx, 'PATCH:/api/v1/topics/:idOrSlug')

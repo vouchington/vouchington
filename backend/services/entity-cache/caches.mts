@@ -73,7 +73,7 @@ export const caches = {
     ttlSeconds: CACHE_TTLS_SECONDS.users_public,
   }),
   user_metrics: new ValkeyCache({
-    prefix: 'user_metrics:v2',
+    prefix: 'user_metrics:v3',
     ttlSeconds: CACHE_TTLS_SECONDS.user_metrics,
   }),
   // The owner's own view of their profile metrics, keyed by user id only. Only the owner's own

@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic'
 
-import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { notFound } from 'next/navigation'
 import {
   getCommunity,
@@ -94,7 +94,7 @@ export default async function CommunityListItemTypePage({ params }: PageProps) {
 
   const viewer = getCurrentUser()
   const request = fetchListData(slug, itemType)
-  observeTopicRequest(request, 'community-list', viewer)
+  observeSectionRequest(request, 'community-list', viewer)
   const [currentUser, t] = await Promise.all([viewer, getTranslations()])
 
   const { community, membership } = communityData
@@ -109,7 +109,7 @@ export default async function CommunityListItemTypePage({ params }: PageProps) {
           itemType={config.apiType}
         />
       )}
-      {await renderTopicList(!!currentUser, request, t, listData => (
+      {await renderStreamedSection(!!currentUser, request, t, listData => (
         <CommunityListItemsList
           initialData={listData}
           endpoint={config.endpoint(community.slug)}

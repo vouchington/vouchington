@@ -1,3 +1,5 @@
+import '@/test-helpers/i18n/mock-json-messages'
+import { RequestSection } from '@/components/shared/request-section'
 import { Suspense } from 'react'
 import { renderProfileUserList } from '../render-profile-user-list'
 import { describe, expect, it, vi } from 'vitest'
@@ -6,6 +8,7 @@ import type { RelationManagementActionConfig } from '../relation-management-acti
 import { UserUserRelationRoute } from '../user-user-relation-route'
 
 const {
+  mockCapture,
   mockCanView,
   mockGetCurrentUser,
   mockGetUserUsersCollection,
@@ -13,20 +16,22 @@ const {
   mockNotFound,
   mockUserList,
 } = vi.hoisted(() => ({
+  mockCapture: vi.fn<VitestLooseMock>(),
   mockCanView: vi.fn<VitestLooseMock>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetUserUsersCollection: vi.fn<VitestLooseMock>(),
   mockGetOwnerRelationAction: vi.fn<VitestLooseMock>(),
-  mockNotFound: vi.fn<VitestLooseMock>(() => {
+  mockNotFound: vi.fn<() => never>(() => {
     throw new Error('notFound')
   }),
   mockUserList: vi.fn<VitestLooseMock>(() => <div>User list</div>),
 }))
 
-vi.mock(
-  import('next/navigation'),
-  () => ({ notFound: mockNotFound }) as unknown as typeof import('next/navigation'),
-)
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: mockCapture }))
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  notFound: mockNotFound,
+}))
 vi.mock(import('@/lib/api/server'), () => ({
   canViewUserFollowList: mockCanView,
   getUserUsersCollection: mockGetUserUsersCollection,
@@ -111,15 +116,35 @@ describe('UserUserRelationRoute', () => {
     it('defers rows until after the signed-in viewer passes the access check', async () => {
       mockGetCurrentUser.mockResolvedValue({ id: 'viewer' })
       mockCanView.mockReset().mockResolvedValue(true)
-      mockGetUserUsersCollection.mockClear()
+      const pending = Promise.withResolvers<{ results: never[] }>()
+      mockGetUserUsersCollection.mockReset().mockReturnValue(pending.promise)
 
       const list = await renderProfileUserList(props)
 
       expect(mockCanView).toHaveBeenCalledExactlyOnceWith('alice', listType)
-      expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+      expect(mockGetUserUsersCollection).toHaveBeenCalledExactlyOnceWith('alice', listType, {
+        limit: 25,
+      })
       expect(list.type).toBe(Suspense)
-      expect(list.props.children.type).toBe(UserUserRelationRoute)
-      expect(list.props.children.props).toMatchObject(props)
+      expect(list.props.children.type).toBe(RequestSection)
+      pending.resolve({ results: [] })
+      const rows = await list.props.children.props.request
+      expect(rows.type).toBe(mockUserList)
+      expect(mockGetUserUsersCollection).toHaveBeenCalledTimes(1)
+    })
+
+    it('reports a failed list once and renders its local alert', async () => {
+      const failure = new Error('list failed')
+      mockCapture.mockClear()
+      mockGetCurrentUser.mockResolvedValue({ id: 'viewer' })
+      mockCanView.mockResolvedValue(true)
+      mockGetUserUsersCollection.mockRejectedValueOnce(failure)
+      const list = await renderProfileUserList(props)
+      const { getByRole } = render(await RequestSection(list.props.children.props))
+      expect(getByRole('alert')).toHaveTextContent(/something went wrong/i)
+      expect(mockCapture).toHaveBeenCalledExactlyOnceWith(failure, {
+        tags: { context: `profile-${listType}` },
+      })
     })
 
     it('returns a 404 before loading hidden rows', async () => {
@@ -130,6 +155,15 @@ describe('UserUserRelationRoute', () => {
       await expect(renderProfileUserList(props)).rejects.toThrow('notFound')
       expect(mockCanView).toHaveBeenCalledExactlyOnceWith('alice', listType)
       expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+    })
+
+    it('propagates signed-out failures without reporting them locally', async () => {
+      mockGetCurrentUser.mockResolvedValue(null)
+      const failure = new Error('list unavailable')
+      mockCapture.mockClear()
+      mockGetUserUsersCollection.mockRejectedValueOnce(failure)
+      await expect(renderProfileUserList(props)).rejects.toBe(failure)
+      expect(mockCapture).not.toHaveBeenCalled()
     })
 
     it('awaits the complete anonymous list without a separate access check', async () => {

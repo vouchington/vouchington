@@ -9,6 +9,7 @@ import createHttpError from 'http-errors'
 import {
   createDeviceAndSessionTokens,
   getEnrichedSessionClaims,
+  loadLoginContext,
   getSessionResponseUser,
   type DeviceClass,
   type DeviceContext,
@@ -40,7 +41,8 @@ export async function createOAuthFlowResultForUser(options: {
   loginAttemptId?: string
   authOrigin?: 'web' | 'native'
 }): Promise<OAuthFlowResult> {
-  return runWithTransaction(undefined, async query => {
+  const login = await loadLoginContext(options.user.id)
+  const issued = await runWithTransaction(undefined, async query => {
     await lockLoginCredentialAdmission(options.user.id, options.firstFactor, query)
     const loaded = await getPrivateUserByAny(options.user.id, { query })
     if (!loaded) throw createHttpError(401, 'Sign-in account no longer exists')
@@ -51,17 +53,20 @@ export async function createOAuthFlowResultForUser(options: {
           { query },
         )
       : null
-    if (original) {
-      const claims = await getEnrichedSessionClaims(loaded, original)
-      return issuePreparedOAuthFlowResult({ ...options, user: loaded, claims, query })
-    }
-    const result = await prepareOAuthFlowResultForUser({ ...options, user: loaded, query })
-    if (result.mfaRequired) return result
-    return issuePreparedOAuthFlowResult({ ...options, ...result, query })
+    if (!original && (await userHasMfa(loaded.id, { query }))) return null
+    const claims = await getEnrichedSessionClaims(loaded, original ?? {}, login)
+    return issuePreparedOAuthFlowResult({
+      ...options,
+      user: loaded,
+      claims,
+      query,
+      revokedBefore: login.revokedBefore,
+    })
   })
+  return issued ?? createOAuthLoginAttempt(options)
 }
 
-export async function prepareOAuthFlowResultForUser(options: {
+type OAuthLoginOptions = {
   user: PrivateUser
   firstFactor: VerifiedLoginFirstFactor
   deviceId: string
@@ -69,31 +74,33 @@ export async function prepareOAuthFlowResultForUser(options: {
   deviceClass?: DeviceClass
   loginAttemptId?: string
   authOrigin?: 'web' | 'native'
-  query?: TransactionQuery
-}) {
+}
+
+export async function prepareOAuthFlowResultForUser(options: OAuthLoginOptions) {
   const { user } = options
+  if (await userHasMfa(user.id)) return createOAuthLoginAttempt(options)
   const claims = await getEnrichedSessionClaims(user)
-
-  if (await userHasMfa(user.id, { query: options.query })) {
-    const loginAttemptId = await createLoginAttempt(
-      {
-        userId: user.id,
-        firstFactor: options.firstFactor,
-        deviceId: options.deviceId,
-        sessionId: options.sessionId,
-        deviceClass: options.deviceClass,
-        authOrigin: options.authOrigin,
-      },
-      options.loginAttemptId ? { id: options.loginAttemptId } : undefined,
-    )
-    return { mfaRequired: true as const, loginAttemptId }
-  }
-
   return { mfaRequired: false as const, user, claims, firstFactor: options.firstFactor }
+}
+
+async function createOAuthLoginAttempt(options: OAuthLoginOptions) {
+  const loginAttemptId = await createLoginAttempt(
+    {
+      userId: options.user.id,
+      firstFactor: options.firstFactor,
+      deviceId: options.deviceId,
+      sessionId: options.sessionId,
+      deviceClass: options.deviceClass,
+      authOrigin: options.authOrigin,
+    },
+    options.loginAttemptId ? { id: options.loginAttemptId } : undefined,
+  )
+  return { mfaRequired: true as const, loginAttemptId }
 }
 
 async function issuePreparedOAuthFlowResult(options: {
   user: PrivateUser
+  revokedBefore: number | null
   claims: Awaited<ReturnType<typeof getEnrichedSessionClaims>>
   query: TransactionQuery
   deviceId: string
@@ -104,6 +111,7 @@ async function issuePreparedOAuthFlowResult(options: {
   authOrigin?: 'web' | 'native'
 }): Promise<Extract<OAuthFlowResult, { mfaRequired: false }>> {
   const tokens = await createDeviceAndSessionTokens({
+    revokedBefore: options.revokedBefore,
     did: options.deviceId,
     sid: options.authenticatedSessionId,
     uid: options.user.id,

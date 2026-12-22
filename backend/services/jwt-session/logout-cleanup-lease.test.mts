@@ -1,3 +1,4 @@
+import { observeLogoutAdmission } from '@voucha/test-helpers/transaction-boundary'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import { isSessionRevoked } from './revocation.mts'
@@ -24,16 +25,16 @@ describe('logout cleanup lease', () => {
 
     await expect(logoutCleanupLease.release(sid, 'abandoned-token')).resolves.toBe(true)
 
-    let cleanupCalls = 0
+    const observations = observeLogoutAdmission()
+    const cleanup = vi.fn<() => Promise<void>>(async () => {})
     await runLogoutPushCleanupAndRevoke(
       sid,
       { userId, issuedAt: Math.floor(Date.now() / 1000) },
-      async () => {
-        cleanupCalls += 1
-      },
+      cleanup,
     )
 
-    expect(cleanupCalls).toBe(1)
+    expect(observations).toEqual([false])
+    expect(cleanup).toHaveBeenCalledOnce()
     await expect(isSessionRevoked(sid)).resolves.toBe(true)
   })
 

@@ -75,7 +75,7 @@ describe('DELETE /api/v1/my/notifications/push-subscriptions/:id', () => {
 
 describe('GET /api/v1/my/notifications', () => {
   it(
-    'returns the released native digest count name',
+    'returns the experiences digest count for native clients',
     withTestDigestClock(async now => {
       const user = await createTestUser()
       const community = await insertTestCommunity({ createdById: user.id })
@@ -109,8 +109,7 @@ describe('GET /api/v1/my/notifications', () => {
         notification => notification.kind === 'community_activity_digest',
       )
 
-      expect(digest?.params.data_points).toBe(0)
-      expect(digest?.params).not.toHaveProperty('experiences')
+      expect(digest?.params.experiences).toBe(0)
     }),
   )
 

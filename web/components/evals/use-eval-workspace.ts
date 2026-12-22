@@ -143,7 +143,7 @@ export function useEvalWorkspace({
     const data = new FormData(form)
     change(
       async () => {
-        await evals.add(suite.id, data, communityId ? promptId : undefined)
+        await evals.add(suite.id, data, communityId ? promptId : undefined, suite.grader_kind)
         form.reset()
         close()
       },

@@ -94,9 +94,10 @@ export async function rejectPublication(
   currentUser: PrivateUser,
   communityId: string,
   postId: string,
-  reason?: string,
+  rawReason?: string,
   evidenceOptions: PublicationTrainingOptions = {},
 ): Promise<void> {
+  const reason = rawReason?.trim() || undefined
   const access = await assertPublicationModeratorAccess(currentUser, communityId)
   if (access.isPlatformModerator) {
     await overridePublication(currentUser, communityId, postId, {
@@ -106,7 +107,7 @@ export async function rejectPublication(
     })
     return
   }
-  if (reason) assertReasonText(reason, 1000, 'Reason')
+  if (reason) assert(reason.length <= 1000, 422, 'Reason must be at most 1000 characters')
 
   const publication = await assertCommunityPublicationCanChange(communityId, postId)
   assert(
@@ -169,9 +170,4 @@ async function assertCommunityPublicationCanChange(communityId: string, postId: 
     'This publication has a platform moderation override',
   )
   return publication
-}
-
-function assertReasonText(value: string, maxLength: number, name: string): void {
-  assert(value.trim() === value, 422, `${name} must not have leading or trailing whitespace`)
-  assert(value.length <= maxLength, 422, `${name} must be at most ${maxLength} characters`)
 }

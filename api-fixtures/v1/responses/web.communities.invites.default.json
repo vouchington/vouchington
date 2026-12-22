@@ -9,8 +9,8 @@
       "declined_at": null,
       "id": "invite-1",
       "invited_by_id": "user-1",
-      "invited_email": "invitee@example.test",
-      "invited_user_id": null,
+      "invited_email": null,
+      "invited_user_id": "user-2",
       "revoked_at": null
     }
   },
@@ -24,5 +24,11 @@
       "__entity_type": "community_invite",
       "id": "invite-1"
     }
-  ]
+  ],
+  "users": {
+    "user-2": {
+      "id": "user-2",
+      "username": "river"
+    }
+  }
 }

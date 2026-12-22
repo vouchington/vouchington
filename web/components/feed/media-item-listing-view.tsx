@@ -18,7 +18,7 @@ export type MediaItemListingDataPw = 'localization-smoke-news-page'
 export interface MediaItemListingViewProps {
   collectionSchema: StructuredDataValue
   breadcrumbSchema: StructuredDataValue | null
-  itemListSchema: StructuredDataValue
+  itemListSchema: StructuredDataValue | null
   breadcrumbItems: BreadcrumbNavItem[]
   routeKey: MediaItemListingRouteKey
   headerActions: ReactNode
@@ -42,7 +42,7 @@ export function MediaItemListingView({
     <>
       <AnonymousStructuredDataScript data={collectionSchema} />
       {breadcrumbSchema !== null && <AnonymousStructuredDataScript data={breadcrumbSchema} />}
-      <AnonymousStructuredDataScript data={itemListSchema} />
+      {itemListSchema !== null && <AnonymousStructuredDataScript data={itemListSchema} />}
       <Breadcrumbs items={breadcrumbItems} />
       <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between pr-12'>
         <BrowsePageHeader

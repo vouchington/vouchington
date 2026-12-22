@@ -86,10 +86,6 @@ CREATE INDEX idx_identity_verification_attempts__granted_by
   ON identity_verification_attempts (granted_by_id)
   WHERE granted_by_id IS NOT NULL;
 
-CREATE INDEX idx_identity_verification_attempts__checkout_session
-  ON identity_verification_attempts (checkout_session_id)
-  WHERE checkout_session_id IS NOT NULL;
-
 COMMENT ON TABLE identity_verification_attempts IS 'Durable identity-verification payment-attempt and entitlement audit. Support grants are parent entitlements; each Checkout is an immutable child attempt.
 Retention window: Kept while the owning account exists. After account deletion the row is pseudonymized to the deleted-user identity and deleted 84 calendar months after created_at (identity_attempt_retention_months, never below 84, at most 1200), and only once no child Checkout attempt references it as its grant entitlement.
 Retention owner: runDataRetentionCleanup, legal record cleanup (cleanupLegalRecords); pseudonymizeIdentityVerificationAttempts at account deletion';

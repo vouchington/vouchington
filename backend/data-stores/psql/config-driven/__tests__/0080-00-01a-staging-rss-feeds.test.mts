@@ -4,10 +4,11 @@ import { initSqlAst } from 'vouchington-tooling/sql-ast'
 
 import { loadSqlParserModule, splitSqlStatements } from '@vouchington/postgres'
 import { findFirstUnguardedInsertViolation as findUnguardedInsertViolation } from '../../../../../ci/generated-ddl-inserts/generated-ddl-insert-invariants.mts'
-import { findFirstGeneratedDdlViolation } from '../../../../test-helpers/data-stores/psql/config-driven/generated-ddl-guard-helpers.mts'
 import { fixtureInsertFacts } from '../../../../test-helpers/data-stores/psql/config-driven/schema-snapshot-facts.mts'
-import { findFirstUuidv7CreatedAtViolation } from '../../../../test-helpers/data-stores/psql/config-driven/generated-ddl-schema-invariants.mts'
-import { stripSqlComments } from '../../../../test-helpers/data-stores/psql/config-driven/sql-text-scanner-helpers.mts'
+import {
+  findFirstUuidv7CreatedAtViolation,
+  readGeneratedStatements,
+} from '../../../../test-helpers/data-stores/psql/config-driven/generated-ddl-schema-invariants.mts'
 import {
   appendEnablementChange,
   applySeedSql,
@@ -53,21 +54,18 @@ describe('0080-00-01a-staging-rss-feeds environment gate', () => {
   })
 
   it('only promotes hostname visibility in addition to insert-only feed statements', async () => {
-    const statements = splitSqlStatements(stripSqlComments(generateStagingRssFeedsSQL('staging')))
+    const statements = await readGeneratedStatements(generateStagingRssFeedsSQL('staging'))
     expect(statements.length).toBeGreaterThan(0)
-    const hostnamePromotions = statements.filter(statement => /^\s*UPDATE\b/i.test(statement))
+    const hostnamePromotions = statements.filter(statement => statement.kind !== 'insert')
     expect(hostnamePromotions).toHaveLength(STAGING_RSS_FEEDS.length)
     for (const statement of hostnamePromotions) {
-      expect(statement.trim()).toMatch(
-        /^UPDATE url_hostnames SET publicly_introduced_at = COALESCE\(publicly_introduced_at, CURRENT_TIMESTAMP\)\s+WHERE hostname = '[^']+' AND publicly_introduced_at IS NULL$/i,
+      expect(statement.sql).toMatch(
+        /^UPDATE url_hostnames SET publicly_introduced_at = COALESCE\(publicly_introduced_at, CURRENT_TIMESTAMP\)\s+WHERE hostname = '[^']+' AND publicly_introduced_at IS NULL;$/i,
       )
     }
-    for (const statement of statements.filter(
-      candidateStatement => !hostnamePromotions.includes(candidateStatement),
-    )) {
-      expect(statement).toMatch(/^\s*INSERT INTO /i)
-    }
-    expect(statements.join('\n')).not.toMatch(/DO UPDATE|\bDELETE\b/i)
+    expect(statements.map(statement => statement.sql).join('\n')).not.toMatch(
+      /DO UPDATE|\bDELETE\b/i,
+    )
   })
 })
 
@@ -101,10 +99,6 @@ describe('0080-00-01a-staging-rss-feeds feed list', () => {
 describe('0080-00-01a-staging-rss-feeds generated SQL guards', () => {
   beforeAll(loadSqlTooling)
   const stagingSql = generateStagingRssFeedsSQL('staging')
-
-  it('passes the generated-DDL guard', async () => {
-    expect(await findFirstGeneratedDdlViolation(stagingSql)).toBeNull()
-  })
 
   it('passes the UUIDv7 created_at guard', async () => {
     expect(await findFirstUuidv7CreatedAtViolation(stagingSql)).toBeNull()

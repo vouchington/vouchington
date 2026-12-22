@@ -28,8 +28,9 @@ const {
 
 vi.mock(
   import('next/navigation'),
-  () =>
+  async importOriginal =>
     ({
+      ...(await importOriginal()),
       notFound: mockNotFound,
       redirect: vi.fn<VitestLooseMock>(),
     }) as unknown as typeof import('next/navigation'),

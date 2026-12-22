@@ -1,3 +1,5 @@
+import { getTestOAuthAccessTokenWriteState } from '@voucha/test-helpers/entities/oauth-access-tokens'
+import { revokeAtSessionCheck } from '@voucha/test-helpers/transaction-boundary'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { v7 } from 'uuid'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -204,6 +206,17 @@ describe('native session MCP token mint', () => {
     for (let seed = 0; seed < 29; seed += 1)
       await limiter.addAndCheck([`user:${userLimited.user.id}`], 30)
     await mint(userLimited.cookies).expect(429)
+  })
+
+  it('rejects a Valkey-only revocation after commit without recording use', async () => {
+    const native = await sessionCookies('native')
+    const { body } = await mint(native.cookies).expect(200)
+    const before = await getTestOAuthAccessTokenWriteState(body.access_token)
+    expect(before?.last_used_at).toBeNull()
+    const observations = revokeAtSessionCheck(native.sid)
+    await expect(validateOAuthAccessToken(body.access_token, 'user')).resolves.toBeNull()
+    expect(observations).toEqual([false])
+    expect(await getTestOAuthAccessTokenWriteState(body.access_token)).toEqual(before)
   })
 
   it('cuts off a minted token when its session is revoked', async () => {

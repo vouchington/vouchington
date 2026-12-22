@@ -53,7 +53,7 @@ export async function getLockedPostImagePublicationState(
     LEFT JOIN bank_account_experiences bank_experience ON bank_experience.post_id = experience.post_id
     WHERE post.id = ${postId}
     -- lock-reason: prevents: publishing images using clearance or owner state that changed during the write; writer: post image updates and moderation clearance.
-    FOR UPDATE OF post
+    FOR NO KEY UPDATE OF post
   `)
   assert(rows.length > 0, 404, 'Post not found')
   return rows[0]

@@ -48,6 +48,7 @@ const mockNav = createNavMock()
 const baseData: CommunityInvitesResponseBody = {
   results: [],
   page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+  users: {},
   community_invites: {},
 }
 
@@ -103,6 +104,7 @@ describe('InviteManager — keyboard submit convention', () => {
         data={{
           results: [{ __entity_type: 'community_invite', id: 'invite-1' }],
           page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+          users: {},
           community_invites: { 'invite-1': makeInvite() },
         }}
         communitySlug='c-slug'

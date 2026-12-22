@@ -1,3 +1,5 @@
+import { renderUserAsides, type UserDetailAsides } from './render-user-asides'
+import type { Translator } from '@ts-shared/ui-messages'
 import dynamic from 'next/dynamic'
 import type { User, ProfileLink } from '@/types/user'
 import type { UserMetrics } from '@/types/user-metrics'
@@ -9,11 +11,6 @@ import { UserProfileHeader } from './user-profile-header'
 import { UserProfileTabs } from './user-profile-tabs'
 import { PageWithAside } from '@/components/page-with-aside'
 import { ShareLandingPageBanner } from './share-landing-page-banner'
-import { PopularCommunitiesAside } from '@/components/asides/popular-communities-aside'
-import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
-import UserVouchFollowContext from './user-vouch-follow-context'
-import { UserTagsAside } from './user-tags-aside'
-import { UserVouchElectionAside } from './user-vouch-election-aside'
 import type { UserActionsAside as UserActionsAsideComponent } from './user-actions-aside'
 
 const UserActionsAside = dynamic<Parameters<typeof UserActionsAsideComponent>[0]>(() =>
@@ -21,6 +18,7 @@ const UserActionsAside = dynamic<Parameters<typeof UserActionsAsideComponent>[0]
 )
 
 interface UserDetailLayoutProps {
+  t: Translator
   user: User
   deletedUserLabel: string
   metrics?: UserMetrics
@@ -37,13 +35,8 @@ interface UserDetailViewer {
   isOwner: boolean
 }
 
-interface UserDetailAsides {
-  isVisible: boolean
-  canCreateTrustSignal: boolean
-  canManageUserTags: boolean
-}
-
 export function UserDetailLayout({
+  t,
   user,
   deletedUserLabel,
   metrics,
@@ -65,23 +58,7 @@ export function UserDetailLayout({
             <ShareLandingPageBanner username={user.username} />
           ) : null}
           {asides.isVisible && <UserActionsAside userId={user.id} />}
-          <SequentialAsideSuspense>
-            {asides.isVisible && (
-              <UserVouchElectionAside
-                userId={user.id}
-                displayName={displayName}
-                canCreateTrustSignal={asides.canCreateTrustSignal}
-              />
-            )}
-            {asides.isVisible && <UserVouchFollowContext id={user.id} />}
-            {asides.isVisible && (
-              <UserTagsAside
-                userId={user.id}
-                canManageUserTags={asides.canManageUserTags}
-              />
-            )}
-            <PopularCommunitiesAside />
-          </SequentialAsideSuspense>
+          {renderUserAsides(user.id, displayName, asides, viewer.isOwner, t)}
         </>
       }
     >

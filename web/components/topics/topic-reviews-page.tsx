@@ -1,4 +1,4 @@
-import { observeTopicRequest, renderTopicList } from './topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { getPosts } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostList } from '@/components/posts/post-list'
@@ -36,7 +36,7 @@ export async function renderTopicReviewsPage({
     if (!message) throw err
     return { error: message }
   })
-  if (stream && currentUser) observeTopicRequest(request, 'topic-reviews')
+  if (stream && currentUser) observeSectionRequest(request, 'topic-reviews')
 
   return (
     <div className='space-y-4'>
@@ -47,7 +47,7 @@ export async function renderTopicReviewsPage({
           showTimeRange
         />
       </div>
-      {await renderTopicList(!!stream && !!currentUser, request, t, dataResult =>
+      {await renderStreamedSection(!!stream && !!currentUser, request, t, dataResult =>
         isListSearchErrorResult(dataResult) ? (
           <ListSearchError
             t={t}

@@ -66,6 +66,20 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
             {run.arms.find(a => a.prompt_version_id === arm.promptVersionId)?.model} ·{' '}
             {t('evals.arm', { number: i + 1 })} · <Stamp value={versions[arm.promptVersionId]!} />
           </h4>
+          {arm.topics?.map(row => (
+            <p key={row.topic}>
+              {row.topic} · {t('evals.precision')}{' '}
+              {row.precision === null ? '—' : percent(row.precision)} · {t('evals.recall')}{' '}
+              {row.recall === null ? '—' : percent(row.recall)}
+            </p>
+          ))}
+          {arm.rubric?.map(row => (
+            <p key={`${row.source}:${row.rule}`}>
+              {row.source === 'judge' ? t('evals.judge') : t('evals.automaticCheck')} ·{' '}
+              {row.rule.replaceAll('_', ' ')} · {row.passed}/{row.total}
+              {row.critical && <> · {t('evals.required')}</>}
+            </p>
+          ))}
           {arm.rates &&
             Object.entries(arm.rates).map(([name, r]) => (
               <p key={name}>

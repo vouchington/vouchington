@@ -65,11 +65,12 @@ export async function seedAccountMessagingFixture(query: TransactionQuery) {
   const { rows: messages } = await query<{ id: string; kind: string; deleted_at: Date | null }>(sql`
     /* seedAccountModmailTranscript */
     INSERT INTO conversation_messages (conversation_id, created_by_id, created_via,
-      kind, direction, body_text, deleted_at)
+      kind, content, body_text, deleted_at)
     SELECT ${transcriptId}, CASE WHEN n % 9 <> 0 THEN ${subjectId}::uuid END, 'system',
-      CASE WHEN n % 8 = 0 THEN 'note'::conversation_message_kinds ELSE 'message' END,
-      CASE WHEN n % 8 = 0 THEN 'outbound'::conversation_message_directions END,
-      'Explain transcript entry ' || n, CASE WHEN n % 7 = 0 THEN CURRENT_TIMESTAMP END
+      CASE WHEN n % 8 = 0 THEN 'chat'::conversation_message_kinds ELSE 'message' END,
+      CASE WHEN n % 8 = 0 THEN '{"role":"user","content":"Explain chat"}'::jsonb END,
+      CASE WHEN n % 8 <> 0 THEN 'Explain transcript entry ' || n END,
+      CASE WHEN n % 7 = 0 THEN CURRENT_TIMESTAMP END
     FROM generate_series(1, 240) n
     RETURNING id, kind, deleted_at`)
   await query(sql`/* seedAccountModmailBackgroundMessages */

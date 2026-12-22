@@ -35,11 +35,6 @@ export function assertApplicationQuestionInputs(questions: ApplicationQuestionIn
   }
   for (const question of questions) {
     assert(
-      question.question && question.question.trim() === question.question,
-      422,
-      'Question must not have leading or trailing whitespace',
-    )
-    assert(
       question.question.length >= 1 && question.question.length <= 500,
       422,
       'Question must be between 1 and 500 characters',
@@ -67,12 +62,9 @@ export function assertApplicationQuestionInputs(questions: ApplicationQuestionIn
       }
       for (const label of question.options) {
         assert(
-          typeof label === 'string' &&
-            label.trim() === label &&
-            label.length >= 1 &&
-            label.length <= 500,
+          typeof label === 'string' && label.length >= 1 && label.length <= 500,
           422,
-          'Options must be strings between 1 and 500 characters without surrounding whitespace',
+          'Options must be strings between 1 and 500 characters',
         )
       }
       assert(

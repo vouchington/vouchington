@@ -163,9 +163,12 @@ describe('experience submission', () => {
 
     authorRequest.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })
     const native = await authorRequest.get(`/api/v1/posts/${created.body.post.id}`).expect(200)
-    expect(native.body.post).toMatchObject({ post_type: 'discussion', markdown: post.markdown })
-    expect(native.body.post).not.toHaveProperty('structured_data')
-    expect(native.body.post).not.toHaveProperty('experience_template_key')
-    expect(native.body.post).not.toHaveProperty('data_point_vertical')
+    expect(native.body.post).toMatchObject({
+      post_type: 'experience',
+      markdown: post.markdown,
+      experience_template_key: 'employer',
+      structured_data: { topic_ids: [topic.body.topic.id], result: 'offer' },
+      experience_series_neighbors: { previous: [], next: [] },
+    })
   })
 })

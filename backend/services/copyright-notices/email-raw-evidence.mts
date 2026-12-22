@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { GetObjectCommand } from '@aws-sdk/client-s3'
-import { beginTransaction } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { discardAwsResponseBody, S3ImagesClient } from '@modules/aws'
 import { createCodedError } from '@vouchington/sentry'
 import { COPYRIGHT_EMAIL_QUARANTINED } from '@modules/on-error/error-codes'
@@ -62,8 +62,7 @@ export async function loadCopyrightEmailRawEvidence(
 }
 
 async function getRawEvidenceRecord(intakeId: string): Promise<RawEvidenceRecord | null> {
-  await using transaction = await beginTransaction()
-  const { rows } = await transaction<RawEvidenceRecord>(sql`/* getCopyrightEmailRawEvidence */
+  const { rows } = await write<RawEvidenceRecord>(sql`/* getCopyrightEmailRawEvidence */
     SELECT object.storage_key AS raw_storage_key,
       (SELECT mime_type FROM media_types WHERE id = intake.raw_media_type_id) AS raw_mime_type,
       intake.raw_byte_size, intake.raw_sha256, intake.virus_verdict
@@ -73,7 +72,6 @@ async function getRawEvidenceRecord(intakeId: string): Promise<RawEvidenceRecord
     LEFT JOIN copyright_notice_storage_objects object ON object.id = intake.raw_storage_object_id
     WHERE intake.id = ${intakeId}
   `)
-  await transaction.commit()
   return rows[0] ?? null
 }
 

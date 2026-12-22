@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic'
 import { Suspense, type ComponentProps } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { CommunityContributeActions } from '@/components/communities/community-contribute-actions'
-import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { notFound } from 'next/navigation'
 import { getCommunity, getCommunityPosts, getMyContributionStatus } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -121,7 +121,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
       return { error: message }
     },
   )
-  if (currentUser) observeTopicRequest(postsRequest, 'community-posts')
+  if (currentUser) observeSectionRequest(postsRequest, 'community-posts')
   const contributionRequest =
     canCreatePost && currentUser
       ? getMyContributionStatus({ action: 'discussion' }).catch((err: unknown) => {
@@ -149,7 +149,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
       />
     </Suspense>
   )
-  const posts = await renderTopicList(!!currentUser, postsRequest, t, result =>
+  const posts = await renderStreamedSection(!!currentUser, postsRequest, t, result =>
     isListSearchErrorResult(result) ? (
       <ListSearchError
         t={t}

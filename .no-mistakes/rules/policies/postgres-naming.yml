@@ -308,3 +308,21 @@
         reason: 'Decision 14 reviewed tombstone key: no foreign key because alias deletion must leave reconciliation work to clear stale mappings.'
       - object: 'column:membership_ineligible_purchase_reversal_refund_scans.cursor_stripe_refund_id'
         reason: 'Stripe page cursor is provider text, not a UUID keyset position; see the A3 probe and decision 14.'
+- name: Monetary column names and storage
+  rule: postgres-column-naming
+  scope: repository
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    nameTypeRules:
+      - namePattern: '_(minor_units|microunits)(_per_[a-z][a-z0-9_]*)?$'
+        types: [bigint]
+        hint: use scalar bigint for integer money
+      - namePattern: 'currency_code$'
+        types: [currency_codes]
+        hint: use the currency_codes enum
+    forbiddenColumnNames:
+      - pattern: '(^|_)(cents|dollars)(_|$)|^cost_usd$'
+        hint: use *_minor_units or *_microunits
+    allow:
+      - object: column:membership_refunds.currency_code
+        reason: Refunds preserve the raw provider currency code as text.

@@ -28,11 +28,9 @@ export function parseStaffClearanceDecision(value: unknown): StaffClearanceDecis
   )
   assert(
     body['private_note'] === undefined ||
-      (typeof body['private_note'] === 'string' &&
-        body['private_note'].trim() === body['private_note'] &&
-        body['private_note'].length <= 4000),
+      (typeof body['private_note'] === 'string' && body['private_note'].trim().length <= 4000),
     422,
-    'private_note must be trimmed and at most 4000 characters',
+    'private_note must be at most 4000 characters',
   )
   assert(
     body['report_id'] === undefined ||
@@ -43,7 +41,7 @@ export function parseStaffClearanceDecision(value: unknown): StaffClearanceDecis
   return {
     status: body['status'] as ClearanceStatus,
     reason_code: body['reason_code'],
-    private_note: body['private_note'] as string | undefined,
+    private_note: body['private_note']?.trim() || undefined,
     report_id: body['report_id'] as string | undefined,
   }
 }

@@ -59,7 +59,7 @@ async function applyClearanceDecision(
         WHERE post.id = $1
           AND post.deleted_at IS NULL
         -- lock-reason: prevents: recording a clearance decision for content or an override that changed mid-check; writer: post edits and moderation clearance decisions.
-        FOR UPDATE OF post
+        FOR NO KEY UPDATE OF post
       ),
       latest_dispositions AS (
         SELECT DISTINCT ON (disposition.source)

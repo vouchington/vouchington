@@ -1,5 +1,6 @@
 import { nativeUserProfileHeaderApiFixtureCases } from './native-user-profile-header-cases.mts'
 import type { ApiFixtureCase } from './types.mts'
+import { profileListsVisible } from './profile-lists-visible.mts'
 
 const ownerProfile = nativeUserProfileHeaderApiFixtureCases.find(
   c => c.id === 'native.users.profile.default',
@@ -79,6 +80,7 @@ export const nativeUserProfilePrivateCountApiFixtureCases: ApiFixtureCase[] = [
           rss_feeds_following: false,
           communities_member: false,
         },
+        lists_visible: profileListsVisible(true),
         private_count: privateCounts,
         private_count_capped: privateCountCapped,
       },

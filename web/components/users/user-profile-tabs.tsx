@@ -10,11 +10,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { UserMetrics } from '@/types/user-metrics'
 import { getActiveTabValue } from './user-detail-tab-active'
 import { buildUserProfileDropdownItems } from './user-detail-tab-definitions'
-import {
-  getVisibleTopLevelTabs,
-  getActiveTopLevelTab,
-  getTopLevelTabHref,
-} from './user-profile-tabs-config'
+import { getVisibleTopLevelTabs, getActiveTopLevelTab } from './user-profile-tabs-config'
 
 interface UserProfileTabsProps {
   usernameOrId: string
@@ -28,13 +24,13 @@ export function UserProfileTabs({ usernameOrId, metrics }: UserProfileTabsProps)
   const uiLocale = useUiLocale()
   const activeTopLevel = getActiveTopLevelTab(pathname, usernameOrId)
   const activeSubValue = getActiveTabValue(pathname)
-  const visibleTabs = getVisibleTopLevelTabs()
+  const visibleTabs = getVisibleTopLevelTabs(usernameOrId, metrics?.lists_visible)
   const currentFeedType = searchParams.get('feed_type') ?? undefined
 
   return (
     <EntityMenubarNav
       ariaLabel={t('extracted.users.userProfileTabs.userProfileNavigation_92fbb7a5')}
-      items={visibleTabs.map(tab => {
+      items={visibleTabs.map(({ tab, href }) => {
         const dropdownItems = buildUserProfileDropdownItems(
           t,
           tab.name,
@@ -88,7 +84,7 @@ export function UserProfileTabs({ usernameOrId, metrics }: UserProfileTabsProps)
           key: tab.name,
           content: (
             <Link
-              href={getTopLevelTabHref(tab, usernameOrId)}
+              href={href}
               prefetch={false}
               scroll={false}
               aria-current={tab.name === activeTopLevel ? 'page' : undefined}

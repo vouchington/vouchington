@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { NewsListRows } from '@/components/news/news-list-skeleton'
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
@@ -5,6 +7,7 @@ import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { Suspense, type ReactNode } from 'react'
 import { DiscoveryAsides } from '@/components/asides/discovery-asides'
+import { loadMediaItems } from './load-media-items'
 import {
   MediaItemListingView,
   type MediaItemListingDataPw,
@@ -14,19 +17,15 @@ import {
 import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
 import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
 import { ListSearchError } from '@/components/shared/list-search-error'
-import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
-import { HACKER_NEWS_FILTER_PARAM } from '@/components/hacker-news/hacker-news-filter-param'
-import { getRssFeedItems } from '@/lib/api/server'
+import { isListSearchErrorResult } from '@/lib/api/list-search-error'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
-import { joinSearchParamValues } from '@/lib/search-param-values'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import type { ItemListInput } from '@vouchington/utils/json-ld'
 import { createCollectionPageSchema, createItemListSchema } from '@/lib/seo/structured-data'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 
-const MEDIA_ITEM_LISTING_LIMIT = 25
 const NEXT_PAGE_ENDPOINT = '/api/v1/rss-feed-items'
 
 export interface MediaItemListingPageConfig {
@@ -78,38 +77,30 @@ function mediaItemListEntries(data: RssFeedItemsFeedResponseBody | null): ItemLi
 
 export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
   const params = await config.searchParams
-  const q = typeof params.q === 'string' ? params.q : undefined
-  const topics = config.includeTopics ? joinSearchParamValues(params.topics) : undefined
   const configPromise = getHackerNewsConfig()
-  async function loadItems() {
-    const filter = params[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
-    const queryParams = {
-      ...(q ? { q } : {}),
-      ...(topics ? { topics } : {}),
-      ...(filter?.references_visible ? { has_hacker_news_references: true } : {}),
-      media_type: config.mediaType,
-      limit: MEDIA_ITEM_LISTING_LIMIT,
-    }
-    const dataResult = await getRssFeedItems({
-      searchParams: queryParams,
-    }).catch((err: unknown) => {
-      const message = getListSearchErrorMessage(err)
-      if (!message) throw err
-      return { error: message }
-    })
-    return { queryParams, dataResult }
-  }
-
-  const [t, hnConfig, { queryParams, dataResult }, currentUser, headerActions] = await Promise.all([
-    getTranslations(),
-    configPromise,
-    loadItems(),
-    getCurrentUser(),
-    config.headerActions(),
-  ])
-  const hasSearchError = isListSearchErrorResult(dataResult)
-  const searchError = hasSearchError ? dataResult.error : null
-  const data = hasSearchError ? null : dataResult
+  const translations = getTranslations()
+  const request = loadMediaItems(params, config.mediaType, config.includeTopics, configPromise)
+  const viewer = getCurrentUser()
+  const actions = config.headerActions()
+  observeSectionRequest(request, 'feed/media-item-listing', viewer)
+  if (actions instanceof Promise) observeSectionRequest(actions, 'media-header', viewer)
+  const [t, hnConfig, currentUser] = await Promise.all([translations, configPromise, viewer])
+  const anonymous = currentUser ? null : await Promise.all([request, actions])
+  const anonymousItems = anonymous?.[0]
+  const headerActions = anonymous
+    ? anonymous[1]
+    : actions instanceof Promise
+      ? await renderStreamedSection(
+          true,
+          actions,
+          t,
+          value => value,
+          <div
+            aria-hidden
+            className='h-9 w-64 max-w-full'
+          />,
+        )
+      : actions
   const breadcrumbItems = buildBreadcrumbsForPath(config.path, {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
@@ -134,32 +125,52 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
       breadcrumbSchema={
         breadcrumbItems.length > 0 ? createBreadcrumbSchema(breadcrumbItems, t) : null
       }
-      itemListSchema={createItemListSchema(mediaItemListEntries(data), t(config.titleKey))}
+      itemListSchema={
+        anonymousItems
+          ? createItemListSchema(
+              mediaItemListEntries(
+                isListSearchErrorResult(anonymousItems.dataResult)
+                  ? null
+                  : anonymousItems.dataResult,
+              ),
+              t(config.titleKey),
+            )
+          : null
+      }
       breadcrumbItems={breadcrumbItems}
       routeKey={config.routeKey}
       headerActions={headerActions}
       dataPw={config.dataPw}
-      feed={
-        data ? (
-          <NewsItemClusterList
-            data={projectMediaListing(data)}
-            nextPageEndpoint={NEXT_PAGE_ENDPOINT}
-            nextPageParams={{
-              ...queryParams,
-            }}
-          >
-            {modal}
-          </NewsItemClusterList>
-        ) : (
-          <>
-            <ListSearchError
-              t={t}
-              message={searchError ?? 'Search failed'}
-            />
-            {modal}
-          </>
-        )
-      }
+      feed={await renderStreamedSection(
+        !!currentUser,
+        request,
+        t,
+        ({ queryParams, dataResult }) => {
+          const hasSearchError = isListSearchErrorResult(dataResult)
+          const searchError = hasSearchError ? dataResult.error : null
+          const data = hasSearchError ? null : dataResult
+          return data ? (
+            <NewsItemClusterList
+              data={projectMediaListing(data)}
+              nextPageEndpoint={NEXT_PAGE_ENDPOINT}
+              nextPageParams={{
+                ...queryParams,
+              }}
+            >
+              {modal}
+            </NewsItemClusterList>
+          ) : (
+            <>
+              <ListSearchError
+                t={t}
+                message={searchError ?? 'Search failed'}
+              />
+              {modal}
+            </>
+          )
+        },
+        <NewsListRows />,
+      )}
     />
   )
   return (

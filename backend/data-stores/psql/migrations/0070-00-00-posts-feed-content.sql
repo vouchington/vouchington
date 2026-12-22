@@ -716,11 +716,6 @@ WHERE activated_at IS NOT NULL
   AND deactivated_at IS NULL
   AND deleted_at IS NULL;
 
--- Index for looking up by system_user_id
-CREATE INDEX IF NOT EXISTS idx_agents__system_user_id
-ON agents (system_user_id)
-WHERE deleted_at IS NULL;
-
 CREATE TABLE IF NOT EXISTS agent_prompts (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
 

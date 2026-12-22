@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { TopicListRows } from '@/components/topics/topic-list-skeleton'
 /**
  * Topic list page component (Server Component)
  * Fetches topics data and renders filters, sort, and list
@@ -75,15 +77,10 @@ export async function TopicListPage({
   }
 
   // Fetch page 1 server-side; subsequent pages are fetched client-side by TopicList
-  const [loadResult, currentUser] = await Promise.all([
-    loadPage({ searchParams: queryParams }),
-    getCurrentUser(),
-  ])
-  const data = 'data' in loadResult ? loadResult.data : loadResult
-  const resolvedNextPageEndpoint =
-    ('data' in loadResult && loadResult.nextPageEndpoint) || nextPageEndpoint
-  const resolvedNextPageParams = ('data' in loadResult && loadResult.nextPageParams) || queryParams
-
+  const request = loadPage({ searchParams: queryParams })
+  const viewer = getCurrentUser()
+  observeSectionRequest(request, 'topics/topic-list', viewer)
+  const currentUser = await viewer
   const breadcrumbItems = buildBreadcrumbsForPath(`/${config.pluralPath}`, {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
@@ -126,12 +123,28 @@ export async function TopicListPage({
         <TopicFilters allowedTypes={config.topicTypes} />
 
         {/* Topic list */}
-        <TopicList
-          data={data}
-          nextPageEndpoint={resolvedNextPageEndpoint}
-          nextPageParams={resolvedNextPageParams}
-          normalizeFediversePages={normalizeFediversePages}
-        />
+        {await renderStreamedSection(
+          !!currentUser,
+          request,
+          t,
+          loadResult => {
+            const data = 'data' in loadResult ? loadResult.data : loadResult
+            const resolvedNextPageEndpoint =
+              ('data' in loadResult && loadResult.nextPageEndpoint) || nextPageEndpoint
+            const resolvedNextPageParams =
+              ('data' in loadResult && loadResult.nextPageParams) || queryParams
+
+            return (
+              <TopicList
+                data={data}
+                nextPageEndpoint={resolvedNextPageEndpoint}
+                nextPageParams={resolvedNextPageParams}
+                normalizeFediversePages={normalizeFediversePages}
+              />
+            )
+          },
+          <TopicListRows />,
+        )}
       </div>
     </PageWithAside>
   )

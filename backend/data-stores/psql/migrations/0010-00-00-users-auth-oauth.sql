@@ -644,10 +644,8 @@ COMMENT ON COLUMN auth_session_retention_cleanup_cursors.sweep_cutoff_at IS 'Fix
 COMMENT ON COLUMN auth_session_retention_cleanup_cursors.updated_at IS 'Most recent committed checkpoint.';
 
 -- ============================================================================
--- authorization (roles & permissions)
+-- authorization (roles)
 -- ============================================================================
--- The granular permission tables are reserved near-term RBAC schema. Runtime authorization still
--- reads role slugs; retain these tables so role-to-permission rollout does not require a redesign.
 
 CREATE TABLE IF NOT EXISTS user_role_types (
   id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
@@ -663,37 +661,6 @@ CREATE TABLE IF NOT EXISTS user_role_types (
 
 CREATE OR REPLACE TRIGGER trigger_user_role_types_updated_at
 BEFORE UPDATE ON user_role_types
-FOR EACH ROW
-EXECUTE FUNCTION fn_update_updated_at();
-
-CREATE TABLE IF NOT EXISTS user_permission_types (
-  id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-
-  slug TEXT UNIQUE NOT NULL,
-  CHECK (slug = LOWER(slug)),
-  CHECK (char_length(slug) <= 255),
-  CHECK (slug ~ '^[a-z0-9_]+$'),
-
-  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE OR REPLACE TRIGGER trigger_user_permission_types_updated_at
-BEFORE UPDATE ON user_permission_types
-FOR EACH ROW
-EXECUTE FUNCTION fn_update_updated_at();
-
-CREATE TABLE IF NOT EXISTS user_role_permissions (
-  role_type_id BIGINT REFERENCES user_role_types ON DELETE CASCADE,
-  permission_type_id BIGINT REFERENCES user_permission_types ON DELETE CASCADE,
-  PRIMARY KEY (role_type_id, permission_type_id),
-
-  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE OR REPLACE TRIGGER trigger_user_role_permissions_updated_at
-BEFORE UPDATE ON user_role_permissions
 FOR EACH ROW
 EXECUTE FUNCTION fn_update_updated_at();
 
@@ -729,37 +696,12 @@ EXECUTE FUNCTION fn_update_updated_at();
 
 CREATE INDEX IF NOT EXISTS idx_user_roles__role_type_id ON user_roles (role_type_id, user_id);
 
-CREATE TABLE IF NOT EXISTS user_permissions (
-  user_id UUID REFERENCES users ON DELETE CASCADE,
-  permission_type_id BIGINT REFERENCES user_permission_types ON DELETE CASCADE,
-  PRIMARY KEY (user_id, permission_type_id),
-
-  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE OR REPLACE TRIGGER trigger_user_permissions_updated_at
-BEFORE UPDATE ON user_permissions
-FOR EACH ROW
-EXECUTE FUNCTION fn_update_updated_at();
-
 COMMENT ON TABLE user_role_types IS 'Lookup table of role types (e.g. administrator) that can be assigned to users.';
 COMMENT ON COLUMN user_role_types.slug IS 'Unique lowercase identifier for this role type.';
-
-COMMENT ON TABLE user_permission_types IS 'Lookup table of granular permission types that can be granted to roles or users.';
-COMMENT ON COLUMN user_permission_types.slug IS 'Unique lowercase identifier for this permission type.';
-
-COMMENT ON TABLE user_role_permissions IS 'Join table mapping role types to their granted permission types.';
-COMMENT ON COLUMN user_role_permissions.role_type_id IS 'The role type that has this permission.';
-COMMENT ON COLUMN user_role_permissions.permission_type_id IS 'The permission type granted to this role.';
 
 COMMENT ON TABLE user_roles IS 'Join table assigning role types to users.';
 COMMENT ON COLUMN user_roles.user_id IS 'The user who has this role.';
 COMMENT ON COLUMN user_roles.role_type_id IS 'The role type assigned to this user.';
-
-COMMENT ON TABLE user_permissions IS 'Direct permission grants to individual users, bypassing roles.';
-COMMENT ON COLUMN user_permissions.user_id IS 'The user who has this permission.';
-COMMENT ON COLUMN user_permissions.permission_type_id IS 'The permission type granted to this user.';
 
 INSERT INTO user_role_types (slug)
 VALUES ('administrator'), ('investor'), ('moderator'), ('developer')
@@ -1366,13 +1308,5 @@ WHERE user_id IS NULL;
 CREATE INDEX IF NOT EXISTS idx_user_consents__user_id__foreign_key
   ON user_consents (user_id)
   WHERE user_id IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_user_permissions__permission_type_id
-  ON user_permissions (permission_type_id)
-  WHERE permission_type_id IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_user_role_permissions__permission_type_id
-  ON user_role_permissions (permission_type_id)
-  WHERE permission_type_id IS NOT NULL;
 
 COMMENT ON COLUMN facebook_friends.last_observed_at IS 'Database timestamp of the latest provider friend-sync observation; stale observations are removed against the exact sync-start clock.';

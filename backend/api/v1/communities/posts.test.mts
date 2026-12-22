@@ -220,7 +220,7 @@ describe('Community Posts Routes', () => {
         .send({
           status: 'approved',
           reason_code: 'staff_reviewed',
-          private_note: 'Platform policy review complete',
+          private_note: 'Platform policy review complete ',
         })
         .expect(204)
     })

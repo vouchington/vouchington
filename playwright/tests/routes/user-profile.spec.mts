@@ -6,7 +6,7 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 import { updateUserFields } from '../../../backend/services/users/update-fields.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { loginAsTestUser, TEST_USER_USERNAME } from '../../helpers/auth.mts'
+import { loginAsTestUser, loginAsUser, TEST_USER_USERNAME } from '../../helpers/auth.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 import { userSignalChoice } from '../../helpers/semantic-vote.mts'
@@ -47,6 +47,34 @@ test.describe('User profile page', () => {
     await expect(page.getByTestId('user-profile-header')).toBeVisible()
     await expect(page.getByTestId('user-tags-aside')).toHaveCount(0)
     await expect(page.getByTestId('user-vouch-election-card')).toHaveCount(0)
+  })
+
+  test('shows the Communities tab only to people allowed to see memberships', async ({ page }) => {
+    const suffix = randomSuffix()
+    const username = `profile-hidden-owner-${suffix}`
+    const [owner, follower] = await Promise.all([
+      createTestUser({ username }),
+      createTestUser({ username: `profile-hidden-follower-${suffix}` }),
+    ])
+    await Promise.all([
+      updateUserFields(owner.id, { community_memberships_visibility: 'followers' }),
+      insertEntityRelation('relation__user__follow__user', follower.id, owner.id),
+    ])
+    const communitiesTab = page.getByTestId('user-profile-tab-communities')
+
+    await navigateTo(page, `/user/${username}`)
+    await expect(page.getByTestId('user-profile-tab-topics')).toBeVisible()
+    await expect(communitiesTab).toHaveCount(0)
+    const hiddenList = await page.goto(`/user/${username}/communities/member`)
+    expect(hiddenList?.status()).toBe(404)
+
+    for (const viewer of [follower, owner]) {
+      await loginAsUser(page, viewer.id)
+      await navigateTo(page, `/user/${username}`)
+      await communitiesTab.click()
+      await expect(page).toHaveURL(`/user/${username}/communities/member`)
+      await expect(page.getByTestId('empty-state-title')).toHaveText('No member communities')
+    }
   })
 
   test('returns 404 for non-existent user', async ({ page }) => {

@@ -13,6 +13,15 @@ vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
     .mockResolvedValue({ references_visible: true, post_time_range_cap: '1y' }),
 }))
 
+// Resolve the server section before mounting its client children in jsdom.
+vi.mock(import('@/components/shared/stream-section'), async importOriginal => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    renderStreamedSection: <T,>(...args: Parameters<typeof actual.renderStreamedSection<T>>) =>
+      actual.renderStreamedSection(false, args[1], args[2], args[3]),
+  }
+})
 const { mockGetRssFeedItemsFeed } = vi.hoisted(() => ({
   mockGetRssFeedItemsFeed: vi.fn<VitestLooseMock>(),
 }))

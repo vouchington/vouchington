@@ -79,6 +79,13 @@
       "users_following": false
     },
     "counts_are_minimum": true,
-    "id": "user-abc"
+    "id": "user-abc",
+    "lists_visible": {
+      "communities_member": true,
+      "rss_feeds_following": true,
+      "topics_following": true,
+      "users_followers": true,
+      "users_following": true
+    }
   }
 }

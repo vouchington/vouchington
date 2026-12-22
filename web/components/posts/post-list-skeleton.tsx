@@ -11,6 +11,14 @@ export function PostListSkeleton() {
         <Skeleton className='h-9 w-64' />
       </div>
       {/* Content rows */}
+      <PostListRows />
+    </div>
+  )
+}
+
+export function PostListRows() {
+  return (
+    <div className='space-y-4'>
       {Array.from({ length: 5 }).map((_, i) => (
         <Skeleton
           key={i}

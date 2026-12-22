@@ -18,14 +18,8 @@ import {
   getRoutePostByAnyCached,
   getRouteRootAccessPost,
 } from '@services/posts/route-access'
-import { isNativeClientTransportRequest } from '@modules/request-client-info'
-import {
-  nativeExperiencePostResponse,
-  normalizeNativeExperiencePostBody,
-} from '@modules/request-client-info/native-experience-wire'
 
 app.route('/api/v1/posts/:idOrSlug').patch(async (ctx: Context) => {
-  const isNativeRequest = isNativeClientTransportRequest(ctx.req)
   apiRequestContract<'PATCH:/api/v1/posts/:idOrSlug', UpdatePostChanges>(
     'PATCH:/api/v1/posts/:idOrSlug',
   )
@@ -39,10 +33,7 @@ app.route('/api/v1/posts/:idOrSlug').patch(async (ctx: Context) => {
   ctx.assert(await canViewPost(currentUser, privacyPost), 404, 'Post not found')
   ctx.assert(currentUserCanUpdatePost(currentUser, post), 403, 'Forbidden')
 
-  const parsedChanges = await parseJsonBody(ctx, '1mb')
-  const changes = (
-    isNativeRequest ? normalizeNativeExperiencePostBody(parsedChanges) : parsedChanges
-  ) as UpdatePostChanges
+  const changes = (await parseJsonBody(ctx, '1mb')) as UpdatePostChanges
   ctx.assert(
     changes.slug === undefined || isAdminUser(currentUser),
     403,
@@ -61,7 +52,7 @@ app.route('/api/v1/posts/:idOrSlug').patch(async (ctx: Context) => {
 
   const responsePost = await attachWrittenPostProvenance(updated, currentUser)
   ctx.json({
-    post: isNativeRequest ? nativeExperiencePostResponse(responsePost) : responsePost,
+    post: responsePost,
   })
 })
 

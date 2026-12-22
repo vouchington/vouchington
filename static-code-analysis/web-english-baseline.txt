@@ -752,6 +752,3 @@ web/lib/keyboard-shortcuts.ts 'Toggle aside'
 web/lib/keyboard-shortcuts.ts 'Toggle moderation selection'
 web/lib/keyboard-shortcuts.ts 'Toggle selection'
 web/lib/keyboard-shortcuts.ts 'Toggle sidebar'
-web/lib/routes/post-comment-factories.tsx 'Comment'
-web/lib/routes/post-comment-factories.tsx `Comment on ${rootPost.title || 'Untitled Post'}`
-web/lib/routes/post-comment-factories.tsx `Comment on ${rootPost.title || 'Untitled Post'}`

@@ -37,6 +37,7 @@ async function captureWithAdminPool(names: readonly string[]): Promise<void> {
     max: 1,
     statement_timeout: 90_000,
   })
+  admin.on('error', error => console.error('Fixture admin pool error', error))
   try {
     await captureOnDatabaseCopy(admin, source, sourceName, names)
   } finally {

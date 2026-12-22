@@ -12,6 +12,7 @@ import {
   redeemInviteCode,
   type CreateInviteInput,
 } from '@services/communities'
+import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { indexById } from '@modules/utils'
 
 app
@@ -34,6 +35,10 @@ app
 
     const result = await searchInvites(community.id, { limit, after })
 
+    const recipientIds = result.results.flatMap(invite =>
+      invite.invited_user_id ? [invite.invited_user_id] : [],
+    )
+    const recipients = await getUserPublicByAnyCachedBatch([...new Set(recipientIds)])
     const searchResults = result.results.map(i => ({
       __entity_type: 'community_invite' as const,
       id: i.id,
@@ -43,6 +48,9 @@ app
       results: searchResults,
       page_info: result.page_info,
       community_invites: indexById(result.results),
+      users: indexById(
+        recipients.flatMap(user => (user ? [{ id: user.id, username: user.username }] : [])),
+      ),
     }
 
     ctx.setType('json')

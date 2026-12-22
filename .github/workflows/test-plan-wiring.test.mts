@@ -10,7 +10,7 @@ type Job = {
   outputs?: Record<string, string>
   'runs-on'?: string
   permissions?: Record<string, string>
-  steps?: Array<{ name?: string; env?: Record<string, string> }>
+  steps?: Array<{ id?: string; run?: string; name?: string; env?: Record<string, string> }>
   with?: Record<string, unknown>
 }
 
@@ -35,13 +35,14 @@ describe('PR test planner wiring', () => {
     const unit = parse(readFileSync('.github/workflows/tests-backend-unit.yml', 'utf8')) as {
       jobs: Record<string, Job>
     }
-    const [selectionInput] =
-      Object.entries(jobs['test-backend-unit']?.with ?? {}).find(
-        ([, value]) => value === '${{ needs.plan.outputs.backend-unit }}',
-      ) ?? []
-    expect(selectionInput).toBeDefined()
+    const prep = unit.jobs['prep']
+    const assignment = prep?.steps?.find(step => step.run?.includes('ci/vitest/shard-files.mts'))
+    const evidence = Object.entries(prep?.outputs ?? {}).find(
+      ([, value]) => value === `\${{ steps.${assignment?.id}.outputs.full-suite }}`,
+    )?.[0]
+    expect(evidence).toBeDefined()
     expect(unit.jobs['check-query-profile-baseline']?.if).toContain(
-      `inputs.${selectionInput} == ''`,
+      `needs.prep.outputs.${evidence} == 'true' && needs.backend-tests.result == 'success'`,
     )
   })
 

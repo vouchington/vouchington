@@ -149,40 +149,49 @@ describe('Community Applications Routes', () => {
   })
 
   describe('PATCH /api/v1/communities/:slug/applications/:id', () => {
-    it('approves application as mod and returns 204', async () => {
-      const [owner, applicant] = await Promise.all([createTestUser(), createTestUser()])
-      const random = createRandomString(8)
-      const community = await insertTestCommunity({
-        createdById: owner!.id,
-        slug: `apps-approve-ok-${random}`,
-        visibility: 'private',
-      })
-      await insertTestCommunityMember({
-        communityId: community.id,
-        userId: owner!.id,
-        role: 'owner',
-      })
+    it.each(['approved', 'rejected'])(
+      'returns 204 for an application %s by a moderator',
+      async status => {
+        const [owner, applicant] = await Promise.all([createTestUser(), createTestUser()])
+        const random = createRandomString(8)
+        const community = await insertTestCommunity({
+          createdById: owner!.id,
+          slug: `apps-approve-ok-${random}`,
+          visibility: 'private',
+        })
+        await insertTestCommunityMember({
+          communityId: community.id,
+          userId: owner!.id,
+          role: 'owner',
+        })
 
-      // Create application as applicant
-      const applicantRequest = createRequest()
-      await applicantRequest.authenticateAs(applicant!)
-      const appResponse = await applicantRequest
-        .post(`/api/v1/communities/${community.slug}/applications`)
-        .set('Content-Type', 'application/json')
-        .send({ answers: {} })
-        .expect(201)
+        // Create application as applicant
+        const applicantRequest = createRequest()
+        await applicantRequest.authenticateAs(applicant!)
+        const appResponse = await applicantRequest
+          .post(`/api/v1/communities/${community.slug}/applications`)
+          .set('Content-Type', 'application/json')
+          .send({ answers: {} })
+          .expect(201)
 
-      const applicationId = appResponse.body.community_application.id
+        const applicationId = appResponse.body.community_application.id
 
-      // Approve as owner
-      const ownerRequest = createRequest()
-      await ownerRequest.authenticateAs(owner!)
-      await ownerRequest
-        .patch(`/api/v1/communities/${community.slug}/applications/${applicationId}`)
-        .set('Content-Type', 'application/json')
-        .send({ status: 'approved' })
-        .expect(204)
-    })
+        // Review as owner
+        const ownerRequest = createRequest()
+        await ownerRequest.authenticateAs(owner!)
+        await ownerRequest
+          .patch(`/api/v1/communities/${community.slug}/applications/${applicationId}`)
+          .set('Content-Type', 'application/json')
+          .send(status === 'rejected' ? { status, reason: 'Not a fit right now. ' } : { status })
+          .expect(204)
+        const reviewed = await ownerRequest
+          .get(`/api/v1/communities/${community.slug}/applications/${applicationId}`)
+          .expect(200)
+        expect(reviewed.body.community_application.rejection_reason).toBe(
+          status === 'rejected' ? 'Not a fit right now.' : null,
+        )
+      },
+    )
 
     it('returns 403 when rejecting as non-mod', async () => {
       const [owner, applicant, regular] = await Promise.all([

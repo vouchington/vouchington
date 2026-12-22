@@ -132,8 +132,8 @@ Web can create a follow-up using `follow_up_to_post_id` and shows the latest fiv
 search, feed, and community cards and up to five earlier and five later members on an experience page. MCP accepts
 the same follow-up input. Saving an experience uses the existing bookmark write on all clients.
 The server applies series notification eligibility using the existing subscription delivery type.
-Swift and .NET series composition and navigation are pending producer adoption. Released native
-clients keep their existing experience representation and can open follow-ups as ordinary posts.
+Swift and .NET receive the same series previews and neighbors as web. Native series composition
+and navigation remain pending.
 
 Web lists series follows and subscriptions on My Followed Posts through
 `GET /api/v1/my/experience-series` and removes either through
@@ -277,6 +277,12 @@ followed topics and RSS feeds retain their audience restrictions and are exact u
 Swift (`pending: true`) and .NET (`pending: true`) should use `user_metrics.counts_are_minimum`
 to show positive public counts with a plus for signed-in viewers, including the owner. Preserve
 collection privacy and leave private counts unchanged.
+`user_metrics.lists_visible` says whether this viewer may open each audience-restricted list
+(following, followers, followed topics, followed sources, communities). Web hides a profile tab when
+none of its lists are visible, and opens Friends on followers when only following is hidden. Swift
+(`pending: true`) and .NET (`pending: true`) should hide the same entries. The list endpoints still
+answer 404 to a viewer outside the audience.
+
 `user_metrics.count_capped` carries one boolean per count key: `true` means the real total is larger
 and the number holds the cap. Clients show a capped count as a compact number with a plus sign (web
 shows "1K+") and must not add or compare capped numbers as totals. Web profile tabs and the profile
@@ -984,6 +990,12 @@ The producer lands first; existing native settings calls
 without a proof are rejected. Shared email request fixtures include the carrier, and native
 behavioral coverage must exercise successful changes, missing proofs, and revoked sessions.
 
+## Community invite recipients
+
+The invite list returns a `users` map with each recipient's `id` and `username`.
+Web links the username and shows Deleted user for a missing account.
+Swift and .NET support is pending (`pending: true`).
+
 ## Community application review rows
 
 `GET /api/v1/communities/:idOrSlug/applications` and MCP `list_applications` return summary rows
@@ -1071,8 +1083,10 @@ do not gate this repository. Topic experience insights use MCP `read_topic` with
 request those resource scopes.
 
 Swift and .NET adoption of the renamed post discriminator, search fields, template key, topic
-counts, and community settings is pending. Declared Swift and .NET REST transports use their
-released wire contract while the web, MCP, and general REST contracts use the experience names.
+counts, and community settings is pending. All REST clients use `post_type=experience`,
+`experience_template_key`, the `experience_*` search filters, and `should_allow_experience_posts`.
+Topic responses use `experience_insights` and count `experiences`. Activity digests use
+`params.experiences`, and growth metrics use `posts_by_type.experience`.
 
 ## Topic experience timeline and summary
 
@@ -1081,10 +1095,9 @@ returned in `post_experience_facts` and follows the keyset continuation of the e
 topic experience search. The outcome summary uses the bounded public
 insights cohort and is available at `GET /api/v1/topics/:idOrSlug/experience-summary`. Free-form
 reports count together and pending outcomes are excluded. Post detail provides referral topic
-links for web and general REST clients.
+links for all REST clients.
 
-Swift and .NET adoption of the timeline, summary, and referral links is pending. Released native
-clients continue to use their existing experience search, post detail, and topic navigation.
+Swift and .NET adoption of the timeline, summary, and referral links is pending.
 MCP keeps the existing topic insights option.
 
 ## Household experience subjects
@@ -1245,7 +1258,7 @@ GET `/api/v1/evals` lists non-active community prompt versions with `platform_el
 
 GET `/api/v1/evals` includes `case_count`, `active_model`, `active_prompt_created_at` and `last_status`. Run lists include the first arm’s `verdict`. Run details include `failures` with distinct attempt kinds and sanitized provider identifiers or HTTP status when available. Raw provider messages can quote private inputs and are discarded. Swift and .NET support is pending.
 
-GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites support runs on seeded cases. The classifier case form and threshold controls apply only to classifier suites. Swift and .NET support remains pending.
+GET `/api/v1/evals` includes `grader_kind` for each suite. Administrators can POST to `/api/v1/evals` with a classifier slug or a `graderKind` of `story_choice`, `story_post` or `topics`. POST to `/api/v1/evals/:setId/cases` freezes live candidates according to the set. Clustering supports lower thresholds. History includes `judge_model` for judged runs and details include per-arm rubric or topic metrics. Swift and .NET support remains pending.
 
 ### Embedding calibration
 

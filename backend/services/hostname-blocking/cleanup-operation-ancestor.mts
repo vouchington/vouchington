@@ -36,6 +36,7 @@ export async function lockPendingAncestorHostnameBlockCleanup(
       AND root.lifted_at IS NULL AND root.domain_blocklist_source_id IS NULL
       AND root.relation_cleanup_root_block_id = root.id
       AND root.relation_cleanup_completed_at IS NULL
+    -- lock-reason: prevents: attaching a descendant after its ancestor cleanup finishes; writer: hostname cleanup advancing the root stage.
     FOR UPDATE OF root
   `)
   return rows[0] ?? null

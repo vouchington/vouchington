@@ -1,6 +1,6 @@
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { observeTopicRequest, renderTopicList } from './topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { getRssFeedItems } from '@/lib/api/server'
@@ -24,7 +24,7 @@ export async function renderTopicLatestPage({
   })
 
   const viewerRequest = stream ? getCurrentUser() : null
-  if (viewerRequest) observeTopicRequest(request, 'topic-latest', viewerRequest)
+  if (viewerRequest) observeSectionRequest(request, 'topic-latest', viewerRequest)
   const renderList = (data: Awaited<typeof request>) => (
     <NewsItemList
       data={projectMediaListing(data)}
@@ -39,7 +39,9 @@ export async function renderTopicLatestPage({
   )
   const [viewer, t] = stream ? await Promise.all([viewerRequest, getTranslations()]) : [null, null]
   const list =
-    viewer && t ? await renderTopicList(true, request, t, renderList) : renderList(await request)
+    viewer && t
+      ? await renderStreamedSection(true, request, t, renderList)
+      : renderList(await request)
   return (
     <>
       <RecentlyViewedAside />

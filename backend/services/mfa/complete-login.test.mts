@@ -1,3 +1,4 @@
+import { observeLoginClaims } from '@voucha/test-helpers/transaction-boundary'
 import { describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
 import {
@@ -30,12 +31,14 @@ describe('MFA principal admission', () => {
         sessionId: v7(),
       }
       const verifiedAt = Math.floor(Date.now() / 1000) - 60
+      const observations = observeLoginClaims(user.id)
       const result = await completeMfaLoginWithContext(
         attempt,
         (userId, query) => getTestPrivateUserById(userId, { query }),
         { type: 'totp', authenticatorId: factor.id, verifiedAt },
         deviceContext,
       )
+      expect(observations).toEqual([false])
       expect(result.userId).toBe(user.id)
       expect(result.sessionToken.payload).toMatchObject({ uid: user.id, mfa_at: verifiedAt })
       expect(result.sessionToken.payload.sid).not.toBe(attempt.sessionId)

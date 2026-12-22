@@ -15,12 +15,4 @@ export const COPYRIGHT_RETENTION_UUID_COLUMNS_WITHOUT_KEYS: Array<[string, strin
     'copyright_notice_operational_retention_cursors.cursor_child_id',
     'Bounded thread case-link traversal position may outlive its deleted source row.',
   ],
-  [
-    'copyright_notice_operational_retention_cursors.cursor_legal_child_id',
-    'Bounded legal-party source traversal position may outlive its source row.',
-  ],
-  [
-    'copyright_notice_operational_retention_cursors.cursor_blocker_child_id',
-    'Bounded blocker-source traversal position may outlive its source row.',
-  ],
 ]

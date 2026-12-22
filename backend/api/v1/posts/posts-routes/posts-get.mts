@@ -23,7 +23,6 @@ import { isAdminUser } from '@services/users'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { buildLinkEmbedsSidecar } from '../../../post-link-embeds.mts'
-import { resolvePostsWire } from '../../../native-experience-response.mts'
 import app from '../../../app.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
 import { setPublicCacheHeaders } from '../../../cache-headers.mts'
@@ -37,11 +36,10 @@ import type { PostsResponseInput } from './posts-response-types.mts'
 import { postListWithExperienceSeries } from '../../../experience-series-response.mts'
 
 app.route('/api/v1/posts').get(async (ctx: Context) => {
-  const { isNative, query, response } = resolvePostsWire(ctx)
   ctx.set('Cache-Control', 'private, no-store')
   apiQuery('GET:/api/v1/posts', parsePostsSearchParams)
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts')
-  const preparedSearchParams = preparePostsSearchParams(query, getPaginationLimits(25))
+  const preparedSearchParams = preparePostsSearchParams(ctx.query, getPaginationLimits(25))
   validateRequestContract(ctx, 'GET:/api/v1/posts', { query: preparedSearchParams.validationQuery })
   const parsedSearchParams = await resolvePostsSearchParams(preparedSearchParams)
   const { shouldReturnEmpty, searchOptions } = parsedSearchParams
@@ -57,7 +55,7 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
       hasCaller: currentUser !== undefined,
     }))
   ) {
-    if (!currentUser && !isNative) setPublicCacheHeaders(ctx)
+    if (!currentUser) setPublicCacheHeaders(ctx)
     const output: PostsResponseInput = {
       results: [],
       page_info: {
@@ -116,7 +114,7 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
     ctx,
     currentUser,
     postsWithRootsPromise,
-    !isNative,
+    true,
   )
 
   const { moderations: moderationsPromise, elections: electionsPromise } = getPostElectionSidecars(
@@ -150,7 +148,7 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
     ),
   }
 
-  if (!isNative && searchOptions.experience_topic_ids?.length) {
+  if (searchOptions.experience_topic_ids?.length) {
     output.post_experience_facts = postsPromise.then(posts =>
       getPostExperienceFacts(
         posts.flatMap(post => (post?.post_type === 'experience' ? [post.id] : [])),
@@ -196,5 +194,5 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
   }
 
   ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(response(output)))
+  await ctx.pipeline(streamJsonObject(output))
 })

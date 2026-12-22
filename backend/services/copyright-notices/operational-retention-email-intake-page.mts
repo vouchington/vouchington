@@ -16,7 +16,7 @@ export async function markUnlinkedCopyrightEmailIntakeErased(
   // lock-reason: prevents: erasure after a hold becomes active; writer: placeCopyrightEmailReceiptPreservationHold.
   const { rows } = await transaction<{ erased_at: Date | null }>(sql`
     /* markUnlinkedCopyrightEmailIntakeErased:lock */
-    SELECT erased_at FROM copyright_notice_email_intakes WHERE id = ${intakeId} FOR UPDATE
+    SELECT erased_at FROM copyright_notice_email_intakes WHERE id = ${intakeId} FOR NO KEY UPDATE
   `)
   if (!rows[0]) return false
   if (rows[0].erased_at) return true
@@ -64,7 +64,7 @@ export async function eraseCopyrightEmailIntakeEvidence(
   const { rows } = await transaction<{ raw_storage_object_id: string | null }>(sql`
     /* eraseCopyrightEmailIntakeEvidence:ownedObject */
     SELECT raw_storage_object_id FROM copyright_notice_email_intakes
-    WHERE id = ${intakeId} AND erased_at IS NOT NULL FOR UPDATE
+    WHERE id = ${intakeId} AND erased_at IS NOT NULL FOR NO KEY UPDATE
   `)
   if (!rows[0]) return true
   const { rowCount: activeHold } =

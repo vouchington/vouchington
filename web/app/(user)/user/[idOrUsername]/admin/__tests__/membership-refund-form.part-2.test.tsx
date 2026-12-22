@@ -62,6 +62,26 @@ describe('MembershipRefundForm behavior', () => {
     expect(screen.getByText(/5.00 already refunded/)).toBeInTheDocument()
   })
 
+  it.each(['0', '1.001', 'abc'])(
+    'keeps invalid amount %s for correction without saving a refund',
+    value => {
+      renderRefundForm()
+      const amount = screen.getByRole('textbox', { name: /amount/i })
+      fireEvent.change(amount, { target: { value } })
+      fireEvent.click(screen.getByRole('button', { name: 'Issue Refund' }))
+
+      expect(amount).toHaveAccessibleDescription('Please enter a valid amount')
+      expect(amount).toHaveAttribute('aria-invalid', 'true')
+      expect(amount).toHaveFocus()
+      expect(amount).toHaveValue(value)
+      expect(sessionStorage).toHaveLength(0)
+      expect(mockCreateMembershipRefund).not.toHaveBeenCalled()
+
+      fireEvent.change(amount, { target: { value: '1.00' } })
+      expect(screen.queryByText('Please enter a valid amount')).not.toBeInTheDocument()
+    },
+  )
+
   it('submits a goodwill refund and shows success toast', async () => {
     const { container } = renderRefundForm()
 

@@ -1,5 +1,5 @@
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { observeTopicRequest, renderTopicList } from './topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { getRssFeedItems } from '@/lib/api/server'
@@ -31,7 +31,7 @@ export async function renderTopicNewsPage({
   })
 
   const viewerRequest = stream ? getCurrentUser() : null
-  if (viewerRequest) observeTopicRequest(request, 'topic-news', viewerRequest)
+  if (viewerRequest) observeSectionRequest(request, 'topic-news', viewerRequest)
   const currentUser = await viewerRequest
   const modal = (
     <RssFeedItemModal
@@ -45,7 +45,7 @@ export async function renderTopicNewsPage({
       <div className='min-h-11'>
         <NewsFilters />
       </div>
-      {await renderTopicList(!!stream && !!currentUser, request, t, dataResult =>
+      {await renderStreamedSection(!!stream && !!currentUser, request, t, dataResult =>
         isListSearchErrorResult(dataResult) ? (
           <>
             <ListSearchError

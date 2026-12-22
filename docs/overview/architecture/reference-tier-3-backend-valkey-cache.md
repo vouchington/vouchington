@@ -46,7 +46,7 @@ there. Any
 viewer-aware tab counts used for `N+` / `0+` UI are computed at request time for authenticated
 topic detail responses and are not written into the shared entity cache.
 
-All viewers share `user_metrics:v2`, keyed by user ID or username. Posts and community
+All viewers share `user_metrics:v3`, keyed by user ID or username. Posts and community
 memberships count public activity only. Collection totals are masked after lookup using cached
 anonymous visibility or live signed-in permissions. The signed-in minimum flag is set on the
 response. A non-administrator owner reads private totals from `user_metrics_owner:v2` by ID in
@@ -62,9 +62,11 @@ purges during account deletion. Saves, hides, mutes and blocks leave shared entr
 Post writes (including suspension through the `identity_author` publication key), membership
 changes and account deletion evict both entries. The debounced metrics job refreshes shared
 counts and evicts private totals. Each eviction leaves a 60-second marker during which the
-affected entry is computed live without storing the result. A change to someone else's root that the owner commented on (deleted, archived,
-unapproved, made followers-only, or its author suspended) reaches the shared comment count only
-when the one-hour TTL ends. Likewise, when someone else deletes a post, topic or user the owner saved,
+affected entry is computed live without storing the result. When a root post becomes followers-only
+or is deleted, the publication worker walks replies in pages, including nested replies. Each page
+evicts both entries for its authors, so the next profile read recomputes the shared comment count.
+
+When someone else deletes a post, topic or user the owner saved,
 hid, followed, subscribed to, blocked or muted, the owner's `private_count` drops it only when the
 TTL ends: evicting every holder of a relation to a deleted target would be an unbounded fan-out.
 

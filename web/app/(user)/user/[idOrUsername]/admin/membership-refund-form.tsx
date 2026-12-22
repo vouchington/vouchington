@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
+import { MembershipRefundAmount } from './membership-refund-amount.tsx'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -22,7 +22,6 @@ import type {
   MembershipRefundFormState,
 } from './membership-refund-form.types.ts'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { getCurrency } from '@ts-shared/money'
 
 export function MembershipRefundForm(props: MembershipRefundFormProps) {
   const { actorUserId, userId, charges } = props
@@ -51,6 +50,8 @@ function MembershipRefundFormStateful({
 }) {
   const t = useTranslations()
   const id = useId()
+  const amountRef = useRef<HTMLInputElement>(null)
+  const [amountInvalid, setAmountInvalid] = useState(false)
   const refundAttemptRef = useRef(restored?.attempt ?? null)
   const [selectedChargeKey, setSelectedChargeKey] = useState(restored?.selectedChargeKey ?? null)
   const [pendingAttempt, setPendingAttempt] = useState(restored?.attempt ?? null)
@@ -60,8 +61,10 @@ function MembershipRefundFormStateful({
   )
   const selectedCharge =
     charges.find(charge => chargeKey(charge) === selectedChargeKey) ?? charges.at(0)
-  const updateForm = (patch: Partial<MembershipRefundFormState>) =>
+  const updateForm = (patch: Partial<MembershipRefundFormState>) => {
+    if (patch.amountStr !== undefined) setAmountInvalid(false)
     setFormState(state => ({ ...state, ...patch }))
+  }
   const { handleSubmit, isBusy } = useMembershipRefundSubmission({
     actorUserId,
     userId,
@@ -70,6 +73,10 @@ function MembershipRefundFormStateful({
     reconciliationRetryAt,
     attemptRef: refundAttemptRef,
     setPendingAttempt,
+    onInvalidAmount: () => {
+      setAmountInvalid(true)
+      amountRef.current?.focus()
+    },
     resetForm: () => {
       setSelectedChargeKey(null)
       setFormState({ reason: 'goodwill', cancel: false, amountStr: '', note: '' })
@@ -140,27 +147,14 @@ function MembershipRefundFormStateful({
           </SelectContent>
         </Select>
       </div>
-      <div className='flex flex-col gap-2'>
-        <Label htmlFor={`${id}-amount`}>
-          {t('extracted.admin.membershipRefundForm.amountCentsLeaveBlankForFull_209317b3')}
-        </Label>
-        <Input
-          id={`${id}-amount`}
-          type='text'
-          inputMode='decimal'
-          value={formState.amountStr}
-          onChange={e => updateForm({ amountStr: e.target.value })}
-          disabled={intentLocked}
-          data-pw='membership-refund-amount-input'
-          placeholder={t('extracted.admin.membershipRefundForm.forExampleAmount_0286fc9b', {
-            amount:
-              selectedCharge &&
-              getCurrency(selectedCharge.amount.currency).minor_unit_exponent === 0
-                ? '500'
-                : '5.00',
-          })}
-        />
-      </div>
+      <MembershipRefundAmount
+        ref={amountRef}
+        value={formState.amountStr}
+        currency={selectedCharge?.amount.currency}
+        disabled={intentLocked}
+        amountInvalid={amountInvalid}
+        onChange={amountStr => updateForm({ amountStr })}
+      />
       <div className='flex items-center gap-2 text-sm'>
         <Checkbox
           id={`${id}-revoke`}

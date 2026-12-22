@@ -36,10 +36,12 @@ export function getMembershipExpiryClaim(membershipExpiresAt?: Date | null): { m
 export async function getSessionIssuedAt(
   uid: string | null,
   clock: () => number = Date.now,
+  revokedBefore?: number | null,
 ): Promise<number> {
   const now = Math.floor(clock() / 1000)
   if (uid === null) return now
-  const revokedBeforeSeconds = await getUserSessionsRevokedBefore(uid)
+  const revokedBeforeSeconds =
+    revokedBefore === undefined ? await getUserSessionsRevokedBefore(uid) : revokedBefore
   return revokedBeforeSeconds !== null && revokedBeforeSeconds >= now
     ? revokedBeforeSeconds + 1
     : now

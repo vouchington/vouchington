@@ -57,7 +57,7 @@ describe('GET /api/v1/search', () => {
     })
   })
 
-  it('returns experience results with the released native post discriminator', async () => {
+  it('returns experience results with the experience discriminator for native clients', async () => {
     const suffix = createRandomString(10)
     const postId = await insertTestExperience({
       title: `Native experience search ${suffix}`,
@@ -78,7 +78,7 @@ describe('GET /api/v1/search', () => {
       .expect(200)
 
     expect(response.body.posts).toContainEqual(
-      expect.objectContaining({ id: postId, post_type: 'data_point' }),
+      expect.objectContaining({ id: postId, post_type: 'experience' }),
     )
     expect(response.headers['cache-control']).toBe('private, no-store')
   })

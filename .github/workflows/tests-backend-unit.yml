@@ -54,6 +54,7 @@ jobs:
       shard-matrix: ${{ steps.shards.outputs.matrix }}
       shard-total: ${{ steps.shards.outputs.total }}
       shard-files: ${{ steps.shard-files.outputs.shard-files }}
+      full-suite: ${{ steps.shard-files.outputs.full-suite }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -404,7 +405,7 @@ jobs:
   # Freshness needs the union of hits from every test file.
   check-query-profile-baseline:
     needs: [prep, backend-tests]
-    if: ${{ !cancelled() && inputs.test_selection == '' && needs.backend-tests.result == 'success' }}
+    if: ${{ !cancelled() && needs.prep.outputs.full-suite == 'true' && needs.backend-tests.result == 'success' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:

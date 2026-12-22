@@ -1,4 +1,5 @@
-import { TopicSection } from '../topic-section'
+import { notFound, redirect } from 'next/navigation'
+import { RequestSection } from '@/components/shared/request-section'
 import '@/test-helpers/i18n/mock-json-messages'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +14,7 @@ import { makeTopic } from '@/test-helpers/api-responses/topics'
 import { TopicDetailHeader } from '../topic-detail-header'
 import { renderTopicPostsPage } from '../topic-posts-page'
 import { renderTopicExperiencesPage } from '../topic-experiences-page'
-import { observeTopicRequest, topicSectionError } from '../topic-stream'
+import { observeSectionRequest, sectionError } from '@/components/shared/stream-section'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 vi.mock(import('@/lib/api/server/hostnames'), () => ({ getHostnames: vi.fn<VitestLooseMock>() }))
@@ -110,12 +111,25 @@ describe('topic list streaming', () => {
       tags: { context: 'topic-hostnames' },
     })
   })
+  it.each([notFound, () => redirect('/login')])(
+    'propagates Next routing signal %s without reporting it',
+    async interrupt => {
+      const request = Promise.resolve().then(() => interrupt())
+      observeSectionRequest(request, 'routing')
+      const signal = await request.catch((err: unknown) => err)
+      await expect(RequestSection({ request, render: () => null, error: 'failed' })).rejects.toBe(
+        signal,
+      )
+      expect(captureException).not.toHaveBeenCalled()
+    },
+  )
+
   it('reports a rejected request once and renders a translated alert', async () => {
     const error = new Error('unavailable')
     const request = Promise.reject(error)
-    observeTopicRequest(request, 'topic-posts')
+    observeSectionRequest(request, 'topic-posts')
     const t = await getTranslations()
-    const result = await TopicSection({ request, render: () => null, error: topicSectionError(t) })
+    const result = await RequestSection({ request, render: () => null, error: sectionError(t) })
     expect(renderToString(result)).toContain(t('extracted.app.error.somethingWentWrong_ab827e3f'))
     expect(captureException).toHaveBeenCalledExactlyOnceWith(error, {
       tags: { context: 'topic-posts' },

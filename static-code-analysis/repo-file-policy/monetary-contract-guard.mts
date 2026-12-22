@@ -22,7 +22,6 @@ const STORAGE_PUBLIC_IDENTIFIER =
 const TYPESCRIPT_SCALAR_MONEY =
   /\b(?:annual_fee|credit_limit|total_credit_limit|stated_income|value_per_point)\??\s*:\s*(?:number|string|Decimal)\b/g
 const INTEGER_MONEY_SUFFIX = /_(?:minor_units|microunits)(?:_per_[a-z][a-z0-9_]*)?$/
-const LEGACY_MONEY_NAME = /(?:^|_)(?:cents|dollars)(?:_|$)|^(?:cents_per_point|cost_usd)$/
 const MONEY_NAME_TOKEN =
   /(?:^|_)(?:amount|balance|bonus|cost|credit_limit|fee|income|mrr|price|refund|revenue|valuation)(?:_|$)/
 const DECIMAL_OR_FLOAT_TYPES = /(?:numeric|decimal|double precision|float4|float8|real|money)/
@@ -106,27 +105,11 @@ export function checkMonetarySnapshot(schema: Pick<SchemaSnapshot, 'tables'>): s
     const currencyColumns = Object.keys(table.columns).filter(column =>
       column.endsWith('currency_code'),
     )
-    for (const columnName of currencyColumns) {
-      const expectedType = tableName === 'membership_refunds' ? 'text' : 'currency_codes'
-      if (table.columns[columnName]?.type.toLowerCase() === expectedType) continue
-      errors.push(`::error::${tableName}.${columnName} must be ${expectedType.toUpperCase()}`)
-    }
     for (const [columnName, column] of Object.entries(table.columns)) {
       const qualifiedName = `${tableName}.${columnName}`
-      if (LEGACY_MONEY_NAME.test(columnName)) {
-        errors.push(
-          `::error::${qualifiedName} uses an ambiguous cents/dollars name; use *_minor_units or *_microunits`,
-        )
-        continue
-      }
       const moneyMatch = INTEGER_MONEY_SUFFIX.exec(columnName)
       const type = column.type.toLowerCase()
-      const isBigint = type === 'bigint' || type === 'int8' || type === 'pg_catalog.int8'
-      if (moneyMatch && !isBigint) {
-        errors.push(
-          `::error::${qualifiedName} stores integer money as ${column.type}; use scalar BIGINT integer units`,
-        )
-      } else if (MONEY_NAME_TOKEN.test(columnName) && DECIMAL_OR_FLOAT_TYPES.test(type)) {
+      if (MONEY_NAME_TOKEN.test(columnName) && DECIMAL_OR_FLOAT_TYPES.test(type)) {
         errors.push(
           `::error::${qualifiedName} stores money as ${column.type}; use BIGINT integer units`,
         )

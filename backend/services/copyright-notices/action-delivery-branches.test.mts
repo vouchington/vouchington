@@ -1,3 +1,4 @@
+import { observeTransactionBoundary } from '@voucha/test-helpers/transaction-boundary'
 import { readTestCopyrightStatementIntents } from '@voucha/test-helpers/copyright-statement-notices'
 import { closeServer, listen } from '@voucha/test-helpers/api/http-boundary'
 import type { AddressInfo } from 'node:net'
@@ -86,9 +87,11 @@ describe('copyright action delivery branches', () => {
     const advanceGeneration = vi.spyOn(anonymousCacheGeneration, 'advanceAnonymousCacheGeneration')
     const initialGeneration = await anonymousCacheGeneration.getAnonymousCacheGeneration()
     const now = new Date()
+    const boundary = observeTransactionBoundary()
     let requests = 0
     const server = await listen((_request, response) => {
       requests++
+      boundary.sample()
       response.writeHead(requests === 1 ? 503 : 200).end()
     })
     vi.stubEnv('CF_WORKER_ROUTE', `http://127.0.0.1:${(server.address() as AddressInfo).port}`)
@@ -113,6 +116,7 @@ describe('copyright action delivery branches', () => {
         processCopyrightActionIntent(withhold.id, new Date(now.getTime() + 61_000)),
       ).resolves.toBe('applied')
       expect(requests).toBe(2)
+      expect(boundary.observations).toEqual([true, true])
       expect(purge).toHaveBeenCalledTimes(2)
       expect(advanceGeneration).toHaveBeenCalledTimes(2)
       await expect(anonymousCacheGeneration.getAnonymousCacheGeneration()).resolves.not.toBe(

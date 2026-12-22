@@ -1,3 +1,4 @@
+import { observeLoginAttemptWrites } from '@voucha/test-helpers/transaction-boundary'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { getAndDeleteLoginAttempt } from '@services/mfa/login-attempt'
@@ -12,6 +13,7 @@ describe('createOAuthFlowResultForUser', () => {
     if (!user) throw new Error('Failed to create test user')
     await insertTestTotpAuthenticator(user.id, `oauth-flow-${randomUUID()}`)
     const loginAttemptId = randomUUID()
+    const writes = observeLoginAttemptWrites()
     const deviceId = randomUUID()
     const sessionId = randomUUID()
 
@@ -26,6 +28,7 @@ describe('createOAuthFlowResultForUser', () => {
       }),
     ).resolves.toEqual({ mfaRequired: true, loginAttemptId })
 
+    expect(writes).toEqual([false])
     await expect(getAndDeleteLoginAttempt(loginAttemptId)).resolves.toEqual({
       userId: user.id,
       firstFactor: { type: 'email', emailAddress: user.email_address! },

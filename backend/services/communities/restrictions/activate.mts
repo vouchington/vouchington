@@ -19,22 +19,17 @@ export type ActivateCommunityRestrictionsInput = {
 export async function activateCommunityRestrictions(
   currentUser: PrivateUser,
   { community, membership }: Pick<LoadedCommunity, 'community' | 'membership'>,
-  input: ActivateCommunityRestrictionsInput,
+  rawInput: ActivateCommunityRestrictionsInput,
 ): Promise<CommunityRestriction[]> {
+  const input = { ...rawInput, reason: rawInput.reason?.trim() || null }
   const communityId = community.id
   const restrictionTypes = normalizeRestrictionTypes(input.restrictionTypes)
   assert(restrictionTypes.length > 0, 422, 'At least one restriction type is required')
   if (input.expiresAt !== null) {
     assert(input.expiresAt > new Date(), 422, 'expires_at must be in the future')
   }
-  if (input.reason) {
-    assert(
-      input.reason.trim() === input.reason,
-      422,
-      'Reason must not have leading or trailing whitespace',
-    )
-    assert(input.reason.length <= 1000, 422, 'Reason must be at most 1000 characters')
-  }
+  const { reason } = input
+  if (reason) assert(reason.length <= 1000, 422, 'Reason must be at most 1000 characters')
 
   assert(!community.archived_at, 403, 'Community is archived')
   assert(currentUserCanModerateCommunity(currentUser, community, membership), 403, 'Forbidden')
@@ -54,7 +49,7 @@ export async function activateCommunityRestrictions(
     {
       actionType: 'activate_restriction',
       communityId,
-      reason: input.reason ?? null,
+      reason,
       communityRestrictionIds: restrictions.map(restriction => restriction.id),
       metadata: {
         restriction_types: restrictions.map(restriction => restriction.restriction_type),
@@ -90,7 +85,7 @@ async function activateCommunityRestrictionTypes(
       expires_at,
       reason
     )
-      SELECT ${communityId}, restriction_type, ${currentUserId}, statement_timestamp(), ${input.expiresAt}, ${input.reason ?? null}
+      SELECT ${communityId}, restriction_type, ${currentUserId}, statement_timestamp(), ${input.expiresAt}, ${input.reason}
       FROM restriction_input
       WHERE (${input.expiresAt}::timestamptz IS NULL OR ${input.expiresAt}::timestamptz > statement_timestamp())
         AND EXISTS (SELECT 1 FROM users WHERE id = ${currentUserId} AND deleted_at IS NULL)

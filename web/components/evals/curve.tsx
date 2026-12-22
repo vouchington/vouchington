@@ -1,3 +1,4 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -62,6 +63,7 @@ export function Calibration({
   curve: Curve
   apply?: (candidate: string) => void
 }) {
+  const t = useTranslations()
   if (curve.reason === 'incomplete_sample')
     return <p>Some cases are missing from this run. Run the suite again to calibrate thresholds.</p>
   return (
@@ -80,7 +82,15 @@ export function Calibration({
       {curve.suggestion ? (
         <>
           <p>
-            Suggested bounds · {curve.suggestion.lower} to {curve.suggestion.upper}
+            {curve.suggestion.upper === null ? (
+              <>
+                {t('evals.lowerThreshold')} · {curve.suggestion.lower}
+              </>
+            ) : (
+              <>
+                Suggested bounds · {curve.suggestion.lower} to {curve.suggestion.upper}
+              </>
+            )}
           </p>
           {apply && (
             <form action={data => apply((getFormText(data, 'candidate') ?? '').trim())}>

@@ -39,6 +39,13 @@
       "users_following": false
     },
     "counts_are_minimum": false,
-    "id": "user-restricted"
+    "id": "user-restricted",
+    "lists_visible": {
+      "communities_member": false,
+      "rss_feeds_following": false,
+      "topics_following": false,
+      "users_followers": false,
+      "users_following": false
+    }
   }
 }

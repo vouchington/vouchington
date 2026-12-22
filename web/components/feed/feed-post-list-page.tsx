@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { PostListRows } from '@/components/posts/post-list-skeleton'
 /**
  * Feed post list page component (Server Component)
  * Fetches post feed data and renders tabs, sub-filters, and list
@@ -47,16 +49,15 @@ export async function FeedPostListPage({ config, searchParams }: FeedPostListPag
     sort,
     ...(query ? { q: query } : {}),
   }
-  const dataResult = await getPostFeed(config.feedType, { searchParams: queryParams }).catch(
+  const request = getPostFeed(config.feedType, { searchParams: queryParams }).catch(
     (err: unknown) => {
       const message = getListSearchErrorMessage(err)
       if (!message) throw err
       return { error: message }
     },
   )
-  const hasSearchError = isListSearchErrorResult(dataResult)
-  const searchError = hasSearchError ? dataResult.error : null
-  const data = hasSearchError ? null : dataResult
+
+  if (currentUser) observeSectionRequest(request, 'feed/feed-post-list')
 
   const emptyState = (
     <FeedPostEmptyState
@@ -91,19 +92,31 @@ export async function FeedPostListPage({ config, searchParams }: FeedPostListPag
         }
         viewToggle={<PostViewToggle />}
       />
-      {data ? (
-        <PostList
-          data={data}
-          nextPageEndpoint={endpoint}
-          nextPageParams={queryParams}
-          emptyState={emptyState}
-          hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
-        />
-      ) : (
-        <ListSearchError
-          t={t}
-          message={searchError ?? t('extracted.feed.feedPostListPage.searchFailed_01ee45e5')}
-        />
+      {await renderStreamedSection(
+        !!currentUser,
+        request,
+        t,
+        dataResult => {
+          const hasSearchError = isListSearchErrorResult(dataResult)
+          const searchError = hasSearchError ? dataResult.error : null
+          const data = hasSearchError ? null : dataResult
+
+          return data ? (
+            <PostList
+              data={data}
+              nextPageEndpoint={endpoint}
+              nextPageParams={queryParams}
+              emptyState={emptyState}
+              hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
+            />
+          ) : (
+            <ListSearchError
+              t={t}
+              message={searchError ?? t('extracted.feed.feedPostListPage.searchFailed_01ee45e5')}
+            />
+          )
+        },
+        <PostListRows />,
       )}
     </div>
   )

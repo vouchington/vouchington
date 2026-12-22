@@ -23,7 +23,7 @@
   },
   "scripts": {},
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/client-s3": "^3.1190.0",
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
     "@data-stores/valkey-rate-limiter": "workspace:^",
@@ -52,12 +52,12 @@
     "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
-    "@vouchington/http-transport": "^0.2.1",
+    "@vouchington/http-transport": "^0.2.2",
     "@vouchington/sentry": "^0.10.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
-    "ssrf-guard": "^2.2.0",
-    "valkyries": "^0.16.0"
+    "ssrf-guard": "^2.3.0",
+    "valkyries": "^0.17.0"
   },
   "devDependencies": {
     "@queues/background": "workspace:^",

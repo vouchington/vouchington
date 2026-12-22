@@ -96,3 +96,13 @@ export function capS3ImagesClientListPageSizeForTest(bucket: string, maxKeys: nu
     'cap-list-page-size',
   )
 }
+
+export function observeS3ImagesRequest(commandName: string, observe: () => void): void {
+  addInitializeMiddleware(
+    (next, context) => async args => {
+      if (context.commandName === commandName) observe()
+      return next(args)
+    },
+    'observe-request',
+  )
+}

@@ -32,9 +32,9 @@
     "@voucha/config": "workspace:^",
     "@vouchington/crawler-html": "^0.0.1",
     "@vouchington/embeds": "^0.2.0",
-    "@vouchington/http-transport": "^0.2.1",
+    "@vouchington/http-transport": "^0.2.2",
     "@vouchington/sentry": "^0.10.0",
-    "ssrf-guard": "^2.2.0"
+    "ssrf-guard": "^2.3.0"
   },
   "devDependencies": {
     "undici": "^8.14.1"
