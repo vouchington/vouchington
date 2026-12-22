@@ -1,6 +1,7 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { TopicLatestPage } from './topic-latest-page'
+import { renderTopicLatestPage } from './topic-latest-page'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 
 const { mockGetRssFeedItems } = vi.hoisted(() => ({
@@ -53,7 +54,7 @@ vi.mock(
     }) as unknown as typeof import('@/components/rss-feed-items/rss-feed-item-modal'),
 )
 
-describe('TopicLatestPage', () => {
+describe('renderTopicLatestPage', () => {
   beforeEach(() => {
     mockGetRssFeedItems.mockReset()
     mockGetRssFeedItems.mockResolvedValue({
@@ -69,7 +70,7 @@ describe('TopicLatestPage', () => {
   })
 
   it('fetches latest by topic (items from this topic source)', async () => {
-    const ui = await TopicLatestPage({
+    const ui = await renderTopicLatestPage({
       id: 'topic-1',
       pathname: '/topic/topic-1/latest',
       searchParams: { rss_item: 'feed-1:test-guid-1' },

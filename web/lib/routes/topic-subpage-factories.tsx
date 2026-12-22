@@ -1,12 +1,13 @@
 /** Topic subpage route factories. Each closes over a hardcoded topicType/slug. */
 
+import { streamsTopicLists } from '@/components/topics/topic-stream'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
-import { TopicExperiencesPage } from '@/components/topics/topic-experiences-page'
-import { TopicPostsPage } from '@/components/topics/topic-posts-page'
-import { TopicReviewsPage } from '@/components/topics/topic-reviews-page'
+import { renderTopicExperiencesPage } from '@/components/topics/topic-experiences-page'
+import { renderTopicPostsPage } from '@/components/topics/topic-posts-page'
+import { renderTopicReviewsPage } from '@/components/topics/topic-reviews-page'
 import { getTopic } from '@/lib/api/server'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -58,10 +59,12 @@ export function createTopicPostsPage(slug: string) {
       <>
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
-        <TopicPostsPage
-          id={topicData.topic.id}
-          searchParams={resolvedSearchParams}
-        />
+        {await renderTopicPostsPage({
+          stream: streamsTopicLists(slug),
+          id: topicData.topic.id,
+
+          searchParams: resolvedSearchParams,
+        })}
       </>
     )
   }
@@ -111,10 +114,12 @@ export function createTopicReviewsPage(slug: string) {
       <>
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
-        <TopicReviewsPage
-          id={topicData.topic.id}
-          searchParams={resolvedSearchParams}
-        />
+        {await renderTopicReviewsPage({
+          stream: streamsTopicLists(slug),
+          id: topicData.topic.id,
+
+          searchParams: resolvedSearchParams,
+        })}
       </>
     )
   }
@@ -164,11 +169,13 @@ export function createTopicExperiencesPage(slug: string) {
       <>
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
-        <TopicExperiencesPage
-          id={topicData.topic.id}
-          slug={topicData.topic.slug}
-          searchParams={resolvedSearchParams}
-        />
+        {await renderTopicExperiencesPage({
+          stream: streamsTopicLists(slug),
+          id: topicData.topic.id,
+          hasExperiences: (topicData.topic_metrics?.count?.experiences ?? 0) > 0,
+          slug: topicData.topic.slug,
+          searchParams: resolvedSearchParams,
+        })}
       </>
     )
   }

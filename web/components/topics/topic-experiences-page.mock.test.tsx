@@ -11,7 +11,7 @@ import type { PostsResponseBody } from '@/types/api-responses'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
-import { TopicExperiencesPage } from './topic-experiences-page'
+import { renderTopicExperiencesPage } from './topic-experiences-page'
 import { getPaginatedPage } from '@/lib/api/client/paginated'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
@@ -43,12 +43,12 @@ function reportPage({
   }
 }
 
-describe('TopicExperiencesPage', () => {
+describe('renderTopicExperiencesPage', () => {
   installTopicPostListPageDoubles()
   setupInfiniteScrollObserverHarness()
 
   it('uses URL sort and query params for topic experiences', async () => {
-    await TopicExperiencesPage({
+    await renderTopicExperiencesPage({
       id: 'topic-1',
       slug: 'test-topic',
       searchParams: { q: 'balance #cards', sort: 'hot' },
@@ -66,7 +66,7 @@ describe('TopicExperiencesPage', () => {
   })
 
   it('normalizes unsupported URL sorts for topic experiences', async () => {
-    await TopicExperiencesPage({
+    await renderTopicExperiencesPage({
       id: 'topic-1',
       slug: 'test-topic',
       searchParams: { sort: 'unsupported' },
@@ -87,7 +87,7 @@ describe('TopicExperiencesPage', () => {
       new ApiError('Bad Request', 400, { error: 'Topic #missing was not found' }),
     )
 
-    const ui = await TopicExperiencesPage({
+    const ui = await renderTopicExperiencesPage({
       id: 'topic-1',
       slug: 'test-topic',
       searchParams: { q: '#missing' },
@@ -129,7 +129,7 @@ describe('TopicExperiencesPage', () => {
       free_form_count: 1,
     })
 
-    render(await TopicExperiencesPage({ id: 'topic-1', slug: 'test-topic' }))
+    render(await renderTopicExperiencesPage({ id: 'topic-1', slug: 'test-topic' }))
     const summary = screen.getByRole('region', { name: 'Recent public outcomes' })
     const timeline = screen.getByRole('region', { name: 'Experience timeline' })
     expect(within(summary).getByText('2')).toBeInTheDocument()

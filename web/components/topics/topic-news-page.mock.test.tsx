@@ -1,13 +1,22 @@
+import { captureException } from '@sentry/nextjs'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { makeAsideUser } from '@/test-helpers/aside-user'
 import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { TopicNewsPage } from './topic-news-page'
+import { renderTopicNewsPage } from './topic-news-page'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 import { ApiError } from '@vouchington/api-client'
 
 const { mockGetRssFeedItems } = vi.hoisted(() => ({
   mockGetRssFeedItems: vi.fn<VitestLooseMock>(),
 }))
+
+vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
+  getResolvedUiLocale: vi.fn<VitestLooseMock>(async () => 'en'),
+}))
+
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 
 vi.mock(import('@/lib/api/server'), () => ({
   getRssFeedItems: mockGetRssFeedItems,
@@ -59,8 +68,9 @@ vi.mock(
     }) as unknown as typeof import('@/components/rss-feed-items/rss-feed-item-modal'),
 )
 
-describe('TopicNewsPage', () => {
+describe('renderTopicNewsPage', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
     mockGetRssFeedItems.mockReset()
     mockGetRssFeedItems.mockResolvedValue({
       results: [],
@@ -74,8 +84,43 @@ describe('TopicNewsPage', () => {
     } satisfies RssFeedItemsFeedResponseBody)
   })
 
+  function failingNews() {
+    const started = Promise.withResolvers<void>()
+    const auth = Promise.withResolvers<ReturnType<typeof makeAsideUser> | null>()
+    vi.mocked(getCurrentUser, { partial: true }).mockReturnValueOnce(auth.promise)
+    const error = new Error('news unavailable')
+    mockGetRssFeedItems.mockImplementationOnce(async () => {
+      started.resolve()
+      throw error
+    })
+    const page = renderTopicNewsPage({
+      stream: true,
+      id: 'topic-1',
+      pathname: '/topic/topic-1/news',
+      searchParams: {},
+    })
+    return { page, error, started, auth }
+  }
+
+  it('reports a streamed failure once after sign-in resolves', async () => {
+    const { page, error, started, auth } = failingNews()
+    await Promise.all([page, started.promise.then(() => auth.resolve(makeAsideUser()))])
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(error, {
+      tags: { context: 'topic-news' },
+    })
+  })
+
+  it('propagates a signed-out failure without also reporting it locally', async () => {
+    const { page, error, started, auth } = failingNews()
+    await Promise.all([
+      expect(page).rejects.toBe(error),
+      started.promise.then(() => auth.resolve(null)),
+    ])
+    expect(captureException).not.toHaveBeenCalled()
+  })
+
   it('fetches news by category_topic (items about this topic)', async () => {
-    const ui = await TopicNewsPage({
+    const ui = await renderTopicNewsPage({
       id: 'topic-1',
       pathname: '/topic/topic-1/news',
       searchParams: { rss_item: 'feed-1:test-guid-1' },
@@ -103,7 +148,7 @@ describe('TopicNewsPage', () => {
       new ApiError('Bad Request', 400, { error: 'Topic #missing was not found' }),
     )
 
-    const ui = await TopicNewsPage({
+    const ui = await renderTopicNewsPage({
       id: 'topic-1',
       pathname: '/topic/topic-1/news',
       searchParams: { q: '#missing', rss_item: 'article' },

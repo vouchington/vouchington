@@ -1,3 +1,4 @@
+import { observeTopicRequest, topicSectionError } from './topic-stream'
 import { getHostnames } from '@/lib/api/server/hostnames'
 import type { getTranslations } from '@/lib/i18n/get-translations'
 import type { RssFeedsListResponseBody } from '@/types/api-responses'
@@ -6,17 +7,25 @@ import { TopicSourcesAside } from './topic-sources-aside'
 interface Props {
   topicId: string
   t: Awaited<ReturnType<typeof getTranslations>>
-  rssFeeds: RssFeedsListResponseBody
+  stream: boolean
+  rssFeeds: Promise<RssFeedsListResponseBody>
 }
 
-export async function TopicRouteSources({ topicId, t, rssFeeds }: Props) {
-  const hostnames = await getHostnames({
+export async function TopicRouteSources({ topicId, t, rssFeeds, stream }: Props) {
+  const request = getHostnames({
     searchParams: { topic: topicId, include_descendants: true, limit: 6 },
   })
+  if (stream) observeTopicRequest(request, 'topic-hostnames')
+  const result = await Promise.all([rssFeeds, request]).catch((err: unknown) => {
+    if (!stream) throw err
+    return null
+  })
+  if (!result) return topicSectionError(t)
+  const [feeds, hostnames] = result
   return (
     <TopicSourcesAside
       t={t}
-      rssFeeds={rssFeeds}
+      rssFeeds={feeds}
       hostnames={hostnames}
     />
   )

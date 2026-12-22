@@ -12,6 +12,7 @@ import {
 interface AsideAccordionProps {
   title: string
   defaultOpen?: boolean
+  animateOpen?: boolean
   children: ReactNode
   'data-pw'?: string
 }
@@ -19,6 +20,7 @@ interface AsideAccordionProps {
 export function AsideAccordion({
   title,
   defaultOpen = true,
+  animateOpen = true,
   children,
   'data-pw': dataPw,
 }: AsideAccordionProps) {
@@ -39,7 +41,9 @@ export function AsideAccordion({
           <AccordionTrigger {...(dataPw && { 'data-pw': `${dataPw}-trigger` })}>
             {title}
           </AccordionTrigger>
-          <AccordionContent>{children}</AccordionContent>
+          <AccordionContent className={animateOpen ? undefined : 'data-[state=open]:animate-none'}>
+            {children}
+          </AccordionContent>
         </AccordionItem>
       </Accordion>
     </Card>

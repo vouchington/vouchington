@@ -1,3 +1,4 @@
+import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -48,10 +49,11 @@ export function createTopicSourceCrawlsPage() {
 
     const rssFeed = feedData.results[0] ?? null
     const crawls = rssFeed
-      ? await getServerRssFeedCrawls<SourceCrawlSummary>(rssFeed.id, {
+      ? getServerRssFeedCrawls<SourceCrawlSummary>(rssFeed.id, {
           searchParams: { limit: 20 },
         })
       : null
+    if (crawls) observeTopicRequest(crawls, 'source-crawls')
 
     const latestPath = topicHref(topic, 'latest')
     const sourcePath = topicHref(topic)
@@ -89,11 +91,13 @@ export function createTopicSourceCrawlsPage() {
           </Link>
         </div>
         {crawls ? (
-          <SourceCrawlsPage
-            data={crawls}
-            rssFeedId={rssFeed!.id}
-            topic={topic}
-          />
+          await renderTopicList(true, crawls, t, data => (
+            <SourceCrawlsPage
+              data={data}
+              rssFeedId={rssFeed!.id}
+              topic={topic}
+            />
+          ))
         ) : (
           <p className='text-sm text-muted-foreground'>
             {t('extracted.manageSource.crawlHistorySection.noCrawlsYet_12d0f59a')}

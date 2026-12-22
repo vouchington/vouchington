@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { TopicReviewsPage } from './topic-reviews-page'
+import { renderTopicReviewsPage } from './topic-reviews-page'
 import { ApiError } from '@vouchington/api-client'
 
 const { mockGetPosts, mockGetCurrentUser, mockHeaders } = vi.hoisted(() => ({
@@ -36,7 +36,7 @@ vi.mock(import('@/components/posts/post-filters'), () => ({
   PostFilters: () => <div>post filters</div>,
 }))
 
-describe('TopicReviewsPage', () => {
+describe('renderTopicReviewsPage', () => {
   beforeEach(() => {
     mockGetPosts.mockReset()
     mockGetCurrentUser.mockReset()
@@ -57,7 +57,7 @@ describe('TopicReviewsPage', () => {
   it('uses sort=new for logged-out viewers', async () => {
     mockGetCurrentUser.mockResolvedValue(null)
 
-    await TopicReviewsPage({ id: 'topic-1' })
+    await renderTopicReviewsPage({ id: 'topic-1' })
 
     expect(mockGetPosts).toHaveBeenCalledWith({
       searchParams: {
@@ -72,7 +72,7 @@ describe('TopicReviewsPage', () => {
   it('uses sort=following_new for logged-in viewers', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [], membership_plan: null })
 
-    await TopicReviewsPage({ id: 'topic-1' })
+    await renderTopicReviewsPage({ id: 'topic-1' })
 
     expect(mockGetPosts).toHaveBeenCalledWith({
       searchParams: {
@@ -87,7 +87,7 @@ describe('TopicReviewsPage', () => {
   it('uses URL sort and query params for topic reviews', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [], membership_plan: null })
 
-    await TopicReviewsPage({
+    await renderTopicReviewsPage({
       id: 'topic-1',
       searchParams: { q: 'cashback #cards', sort: 'hot' },
     })
@@ -106,7 +106,7 @@ describe('TopicReviewsPage', () => {
   it('normalizes unsupported URL sorts for topic reviews', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [], membership_plan: null })
 
-    await TopicReviewsPage({
+    await renderTopicReviewsPage({
       id: 'topic-1',
       searchParams: { sort: 'unsupported' },
     })
@@ -127,7 +127,7 @@ describe('TopicReviewsPage', () => {
       new ApiError('Bad Request', 400, { error: 'Topic #missing was not found' }),
     )
 
-    const ui = await TopicReviewsPage({ id: 'topic-1', searchParams: { q: '#missing' } })
+    const ui = await renderTopicReviewsPage({ id: 'topic-1', searchParams: { q: '#missing' } })
     render(ui)
 
     expect(screen.getByText('Topic #missing was not found')).toBeInTheDocument()

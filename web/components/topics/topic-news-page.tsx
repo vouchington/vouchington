@@ -1,3 +1,5 @@
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { observeTopicRequest, renderTopicList } from './topic-stream'
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { getRssFeedItems } from '@/lib/api/server'
@@ -8,11 +10,13 @@ import { ListSearchError } from '@/components/shared/list-search-error'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export async function TopicNewsPage({
+export async function renderTopicNewsPage({
+  stream,
   id,
   pathname,
   searchParams,
 }: {
+  stream?: boolean
   id: string
   pathname: string
   searchParams: Record<string, string | string[] | undefined>
@@ -20,13 +24,15 @@ export async function TopicNewsPage({
   const t = await getTranslations()
   const q = typeof searchParams.q === 'string' ? searchParams.q : undefined
   const queryParams = { category_topic: id, ...(q ? { q } : {}), limit: 25 }
-  const dataResult = await getRssFeedItems({ searchParams: queryParams }).catch((err: unknown) => {
+  const request = getRssFeedItems({ searchParams: queryParams }).catch((err: unknown) => {
     const message = getListSearchErrorMessage(err)
     if (!message) throw err
     return { error: message }
   })
-  const hasSearchError = isListSearchErrorResult(dataResult)
 
+  const viewerRequest = stream ? getCurrentUser() : null
+  if (viewerRequest) observeTopicRequest(request, 'topic-news', viewerRequest)
+  const currentUser = await viewerRequest
   const modal = (
     <RssFeedItemModal
       pathname={pathname}
@@ -36,23 +42,27 @@ export async function TopicNewsPage({
   return (
     <div className='space-y-4'>
       <RecentlyViewedAside />
-      <NewsFilters />
-      {hasSearchError ? (
-        <>
-          <ListSearchError
-            t={t}
-            message={dataResult.error}
-          />
-          {modal}
-        </>
-      ) : (
-        <NewsItemList
-          data={projectMediaListing(dataResult)}
-          nextPageEndpoint='/api/v1/rss-feed-items'
-          nextPageParams={queryParams}
-        >
-          {modal}
-        </NewsItemList>
+      <div className='min-h-11'>
+        <NewsFilters />
+      </div>
+      {await renderTopicList(!!stream && !!currentUser, request, t, dataResult =>
+        isListSearchErrorResult(dataResult) ? (
+          <>
+            <ListSearchError
+              t={t}
+              message={dataResult.error}
+            />
+            {modal}
+          </>
+        ) : (
+          <NewsItemList
+            data={projectMediaListing(dataResult)}
+            nextPageEndpoint='/api/v1/rss-feed-items'
+            nextPageParams={queryParams}
+          >
+            {modal}
+          </NewsItemList>
+        ),
       )}
     </div>
   )

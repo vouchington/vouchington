@@ -6,6 +6,11 @@
  * [topicType] dynamic segment.
  */
 
+import {
+  observeTopicRequest,
+  renderTopicList,
+  streamsTopicLists,
+} from '@/components/topics/topic-stream'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -64,8 +69,11 @@ export function createTopicReferralLinksPage(slug: string) {
 
     const isAdministrator = isAdmin(currentUser)
 
-    const [response, myLinks, validationInfo, officialLinksData] = await Promise.all([
-      getPrioritizedReferralLinks(referralProgramId),
+    const stream = !!currentUser && streamsTopicLists(slug)
+    const links = getPrioritizedReferralLinks(referralProgramId)
+    if (stream) observeTopicRequest(links, 'topic-referrals')
+    const [, myLinks, validationInfo, officialLinksData] = await Promise.all([
+      stream ? null : links,
       currentUser ? getMyReferralLinks(referralProgramId) : null,
       getReferralProgramValidationInfo(referralProgramId),
       isAdministrator ? getOfficialReferralLinks(referralProgramId) : null,
@@ -130,10 +138,12 @@ export function createTopicReferralLinksPage(slug: string) {
               )}
             </p>
           )}
-          <ReferralLinkList
-            t={t}
-            response={response}
-          />
+          {await renderTopicList(stream, links, t, response => (
+            <ReferralLinkList
+              t={t}
+              response={response}
+            />
+          ))}
           {currentUser && !isOfficial && (
             <ReferralLinksShowAll referralProgramId={referralProgramId} />
           )}
