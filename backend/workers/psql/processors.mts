@@ -106,6 +106,8 @@ export default async function processPsql(
       return releaseModerationTransparencyDays()
     case 'copyright.history-retention':
       return processCopyrightHistoryRetention(data, options.copyright?.limits)
+    case 'continueAthenaRetention':
+      return cleanupAnalyticsAthena(data)
     case 'aiRetentionContinuation':
     case 'cleanupRejectedMembershipProviderEvidence':
     case 'cleanupVerifiedMembershipProviderEvidence':
@@ -182,7 +184,6 @@ async function processRetention(
         getDataRetentionLimits(),
       )
     await enqueueVoteRetentionContinuationIfNeeded(result, jobId)
-    if (cadence === 'daily' && selected === undefined) await cleanupAnalyticsAthena()
   }
   return result
 }

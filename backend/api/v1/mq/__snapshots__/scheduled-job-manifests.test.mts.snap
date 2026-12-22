@@ -4141,7 +4141,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "deployed",
     "operatorSurfaces": [
       {
-        "description": "Enforce database and local analytics retention policies",
+        "description": "Enforce database and analytics retention policies",
         "id": "data-retention-cleanup-daily",
         "kind": "scheduled-jobs",
         "schedule": "0 4 * * *",
@@ -4810,7 +4810,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Enforce database and local analytics retention policies",
+    "description": "Enforce database and analytics retention policies",
     "id": "data-retention-cleanup-daily",
     "job_name": "dataRetentionCleanup",
     "queue_name": "psql",

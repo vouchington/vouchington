@@ -1,3 +1,4 @@
+import { seedAthenaRetention } from '@services/data-retention/cleanup-analytics-athena'
 import { cleanupActivityPubTerminalIdentities } from '@services/data-retention/cleanup-activitypub-tombstones'
 import { cleanupOperationalTombstones } from '@services/data-retention/cleanup-operational-tombstones'
 import { createOperationalTombstoneRetentionHandlers } from './processors/operational-tombstone-retention.mts'
@@ -52,7 +53,10 @@ async function processPsqlJob(job: PsqlJob): Promise<unknown> {
     return processAIRetentionContinuation(job)
   }
 
-  if (admitsDailyRetentionResults(job)) await seedTerminalActivityRetention()
+  if (admitsDailyRetentionResults(job)) {
+    await seedTerminalActivityRetention()
+    await seedAthenaRetention(job.timestamp)
+  }
   // The named job union correlates these arguments; the tuple keeps that correlation at dispatch.
   return processPsql(...([job.name, job.data, undefined, job.id] as Parameters<typeof processPsql>))
 }

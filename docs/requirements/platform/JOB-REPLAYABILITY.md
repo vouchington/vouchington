@@ -15,6 +15,8 @@ The [`hacker-news-flags` domain](../../../backend/queues/hacker-news-flags/READM
 PostgreSQL references. Scheduled repair covers lost URL refreshes. Readmission rescans due
 lookup rows and enqueues refreshes on `hacker-news`. It skips URLs without a prior lookup.
 
+The [psql Athena retention chain](../../../backend/queues/psql/README.md) recovers through the next enabled daily sweep. Each delete covers every expired date, so replay needs no separate backfill.
+
 ## Rules for new jobs
 
 - Side-effecting external sends (email, push, SMS, third-party webhooks) are excluded from replay,

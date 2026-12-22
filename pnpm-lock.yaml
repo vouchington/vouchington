@@ -3391,6 +3391,9 @@ importers:
 
   backend/queues/psql:
     dependencies:
+      '@data-stores/analytics':
+        specifier: workspace:^
+        version: link:../../data-stores/analytics
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
@@ -6097,6 +6100,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@data-stores/valkey-glide-mq':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey-glide-mq
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -6106,6 +6112,9 @@ importers:
       '@queues/hacker-news-flags':
         specifier: workspace:^
         version: link:../../queues/hacker-news-flags
+      '@queues/psql':
+        specifier: workspace:^
+        version: link:../../queues/psql
       '@services/ap-inbox-activities':
         specifier: workspace:^
         version: link:../ap-inbox-activities
