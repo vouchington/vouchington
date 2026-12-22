@@ -1,22 +1,74 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import CommunityApplyPage, { generateMetadata } from './page'
 
-const { mockGetCommunity, mockGetCurrentUser } = vi.hoisted(() => ({
+const { mockGetCommunity, mockGetCurrentUser, mockQuestions } = vi.hoisted(() => ({
+  mockQuestions: vi.fn<VitestLooseMock>(),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/lib/api/server'), () => ({
   getCommunityDetail: mockGetCommunity,
-  getCommunityApplicationQuestions: vi.fn<VitestLooseMock>(),
+  getCommunityApplicationQuestions: mockQuestions,
 }))
 
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: mockGetCurrentUser,
 }))
 
-describe('CommunityApplyPage metadata', () => {
+vi.mock(import('@/components/communities/application-form'), () => ({
+  ApplicationForm: ({ questions }) => <div>{questions[0]?.question}</div>,
+}))
+
+describe('CommunityApplyPage', () => {
+  const params = Promise.resolve({ slug: 'rewards' })
+
+  it('renders the preview and application questions', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'visitor' })
+    mockGetCommunity.mockResolvedValue({
+      application: { name: 'Rewards', markdown: 'Private group' },
+    })
+    mockQuestions.mockResolvedValue({ questions: [{ question: 'Why join?' }] })
+    render(await CommunityApplyPage({ params }))
+    expect(screen.getByRole('heading', { name: 'Apply to Join Rewards' })).toBeInTheDocument()
+    expect(screen.getByText('Private group')).toBeInTheDocument()
+    expect(screen.getByText('Why join?')).toBeInTheDocument()
+  })
+
+  it('shows pending status instead of a second application', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'applicant' })
+    mockGetCommunity.mockResolvedValue({
+      community: { name: 'Rewards' },
+      has_pending_application: true,
+    })
+    mockQuestions.mockResolvedValue({ questions: [] })
+    render(await CommunityApplyPage({ params }))
+    expect(screen.getByRole('button')).toBeDisabled()
+  })
+
+  it('redirects an active member back to the community', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'member' })
+    mockGetCommunity.mockResolvedValue({
+      community: { name: 'Rewards' },
+      membership: { removed_at: null },
+    })
+    mockQuestions.mockResolvedValue({ questions: [] })
+    await expect(CommunityApplyPage({ params })).rejects.toMatchObject({
+      digest: expect.stringContaining(';/communities/rewards;'),
+    })
+  })
+
+  it('returns 404 when detail is unavailable', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'banned' })
+    mockGetCommunity.mockResolvedValue(null)
+    mockQuestions.mockResolvedValue({ questions: [] })
+    await expect(CommunityApplyPage({ params })).rejects.toMatchObject({
+      digest: 'NEXT_HTTP_ERROR_FALLBACK;404',
+    })
+  })
+
   it.each(['private-rewards', 'missing'])(
     'sends signed-out visitors back to %s after login',
     async slug => {

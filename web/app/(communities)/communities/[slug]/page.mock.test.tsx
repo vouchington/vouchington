@@ -33,6 +33,9 @@ const { mockGetCommunity, mockGetCommunityPosts, mockCommunityFeed, mockViewer, 
 
 vi.mock(import('next/navigation'), async importOriginal => ({
   ...(await importOriginal()),
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`)
+  },
   notFound: vi.fn<() => never>(() => {
     throw new Error('notFound')
   }),
@@ -105,6 +108,14 @@ describe('CommunityPage', () => {
       community: { ...communityData.community, visibility: 'private' },
     })
     expect((await generateMetadata({ params })).robots).toMatchObject({ index: false })
+  })
+
+  it('redirects a preview before loading any posts', async () => {
+    mockGetCommunity.mockResolvedValue({ application: { name: 'Rewards', markdown: null } })
+    await expect(CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })).rejects.toThrow(
+      'redirect:/communities/rewards/apply',
+    )
+    expect(mockGetCommunityPosts).not.toHaveBeenCalled()
   })
 
   it('renders the community posts feed by default', async () => {
