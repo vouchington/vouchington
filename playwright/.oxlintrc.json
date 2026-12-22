@@ -24,7 +24,9 @@
         "registrationPackages": [
           "@playwright/test",
           "../helpers/test.mts",
-          "../../helpers/test.mts"
+          "../../helpers/test.mts",
+          "../../playwright/helpers/test.mts",
+          "./tag-voting-helpers.mts"
         ]
       }
     ],
@@ -34,7 +36,9 @@
         "registrationPackages": [
           "@playwright/test",
           "../helpers/test.mts",
-          "../../helpers/test.mts"
+          "../../helpers/test.mts",
+          "../../playwright/helpers/test.mts",
+          "./tag-voting-helpers.mts"
         ]
       }
     ],
