@@ -1,8 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync } from 'node:fs'
+import { closeSync, mkdtempSync, openSync, rmSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const SCRIPT = '.github/workflows/explain-analyze-background.sh'
 
@@ -37,7 +37,9 @@ describe('explain-analyze background steps', () => {
 
   it('prints the partial log while the command is still blocked', async () => {
     const gate = join(runnerTemp, 'release')
-    execFileSync('mkfifo', [gate])
+    const ready = join(runnerTemp, 'ready')
+    execFileSync('mkfifo', [gate, ready])
+    const readyFd = openSync(ready, 'r+')
     const fd = openSync(gate, 'r+')
     try {
       const begin = run(
@@ -45,11 +47,15 @@ describe('explain-analyze background steps', () => {
         'postgres',
         'bash',
         '-c',
-        'echo unpacking; read -r _ < "$RUNNER_TEMP/release"',
+        'echo unpacking; cat "$RUNNER_TEMP/explain-background/postgres.log" > "$RUNNER_TEMP/ready"; read -r _ < "$RUNNER_TEMP/release"',
       )
       expect(begin.status).toBe(0)
-      const log = join(runnerTemp, 'explain-background', 'postgres.log')
-      await vi.waitFor(() => expect(readFileSync(log, 'utf8')).toContain('unpacking\n'))
+      const line = execFileSync('head', ['-n', '1'], {
+        stdio: [readyFd, 'pipe', 'pipe'],
+        encoding: 'utf8',
+        timeout: 2000,
+      })
+      expect(line).toBe('unpacking\n')
       const partial = run('log', 'postgres')
       expect(partial.status).toBe(0)
       expect(partial.stdout).toContain('still running')
@@ -57,6 +63,7 @@ describe('explain-analyze background steps', () => {
     } finally {
       writeSync(fd, 'release\n')
       const finish = run('finish', 'postgres')
+      closeSync(readyFd)
       closeSync(fd)
       expect(finish.status).toBe(0)
     }
