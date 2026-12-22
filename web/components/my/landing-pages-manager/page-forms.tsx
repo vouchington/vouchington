@@ -9,6 +9,7 @@ import {
   LANDING_PAGE_SUBTITLE_MAX_LENGTH,
   LANDING_PAGE_TITLE_MAX_LENGTH,
 } from '@ts-shared/utils/landing-page-limits'
+import { DeletePageButton } from './delete-page-button'
 import { SlugInput, TextInput } from './page-form-inputs'
 import { isAllowedSlug } from './slug'
 
@@ -127,15 +128,10 @@ export function PageDetailsForm({
               {t('extracted.landingPagesManager.pageForms.makeDefault_f43b9425')}
             </Button>
           ) : null}
-          <Button
-            data-pw='page-forms-delete'
-            type='button'
-            variant='destructive'
-            onClick={onDelete}
+          <DeletePageButton
             disabled={loading}
-          >
-            {t('extracted.landingPagesManager.pageForms.delete_e2d0a549')}
-          </Button>
+            onDelete={onDelete}
+          />
         </div>
       </div>
       <TextInput

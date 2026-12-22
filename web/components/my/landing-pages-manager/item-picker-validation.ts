@@ -1,3 +1,4 @@
+import type { MessageKey } from '@ts-shared/ui-messages'
 import type { LandingPageAddType, LandingPageItemOptions } from './options'
 import { isHttpUrlWithoutFragment } from '@/lib/url/valid-url'
 
@@ -26,14 +27,22 @@ export function isAddItemDisabled(
 export function emptyCandidateMessage(
   addType: LandingPageAddType,
   options: LandingPageItemOptions,
-): string | null {
+  selectedTopicId: string,
+): MessageKey | null {
   if (addType === 'profile_link' && options.availableProfileLinks.length === 0)
-    return 'No profile links available. Add one in Profile settings.'
+    return 'shared.landingPageEditor.noProfileLinks'
   if (addType === 'review' && options.availableReviews.length === 0)
-    return 'No public reviews available. Publish a review first.'
+    return 'shared.landingPageEditor.noReviews'
   if (addType === 'referral_link' && options.availableReferralLinks.length === 0)
-    return 'No active referral links available. Activate one in Referrals.'
+    return 'shared.landingPageEditor.noReferralLinks'
   if (addType === 'topic_group' && options.topicOptions.length === 0)
-    return 'No topics available. Add a review or referral link to a topic first.'
+    return 'shared.landingPageEditor.noTopics'
+  if (
+    addType === 'topic_group' &&
+    selectedTopicId &&
+    options.availableGroupReviews.length === 0 &&
+    options.availableGroupReferralLinks.length === 0
+  )
+    return 'shared.landingPageEditor.emptyGroup'
   return null
 }

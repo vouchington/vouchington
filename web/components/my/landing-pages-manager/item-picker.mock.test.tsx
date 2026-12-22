@@ -147,13 +147,16 @@ describe('LandingPageItemEditor add-item gating', () => {
     expect(emptyHint(container)?.textContent).toMatch(/No topics/)
   })
 
-  it('disables Add for topic_group when a topic is selected but no entries are checked', () => {
+  it('disables Add and says why when a topic has no entries left', () => {
     const options: LandingPageItemOptions = {
       ...emptyOptions,
       topicOptions: [{ id: 't1', name: 'Topic 1', slug: 'topic-1', topic_type: 'topic' }],
     }
     const { container } = renderEditor({ addType: 'topic_group', options, selectedTopicId: 't1' })
     expect(addButton(container).disabled).toBe(true)
+    expect(emptyHint(container)?.textContent).toBe(
+      'All your reviews and referral links for this topic are already on the page.',
+    )
   })
 
   it('enables Add for topic_group with a selected topic and a checked entry', () => {

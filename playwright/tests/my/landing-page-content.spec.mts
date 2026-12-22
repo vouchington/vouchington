@@ -92,6 +92,17 @@ test.describe('Landing page content editing', () => {
     })
   })
 
+  test('deleting a page asks for confirmation first', async ({ page }) => {
+    const { slug } = await createTestLandingPage(TEST_USER_ID, 'Delete Test Page')
+
+    await navigateTo(page, `/my/landing-page/${slug}`)
+    await page.getByTestId('page-forms-delete').click()
+    await page.getByTestId('page-forms-delete-confirm').click()
+
+    await expect(page.getByTestId('landing-pages-create-button')).toBeVisible()
+    await expect(page.getByText(slug)).toHaveCount(0)
+  })
+
   test('add item button is disabled when link label or url is empty', async ({ page }) => {
     const { slug } = await createTestLandingPage(TEST_USER_ID, 'Disabled Test Page')
 
