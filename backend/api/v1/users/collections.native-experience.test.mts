@@ -12,7 +12,7 @@ import { insertTestExperience } from '@voucha/test-helpers/entities/experiences'
 import { updateUserFields } from '@services/users/update-fields'
 
 describe('native user experience collections', () => {
-  it('keeps saved experience posts compatible for native clients and canonical for web', async () => {
+  it('keeps saved experience posts consistent across native and web', async () => {
     const owner = await createTestUser({ username: safeUsername('native-saved-experience') })
     if (!owner) throw new Error('Failed to create owner')
     const postId = await insertTestExperience({
@@ -31,10 +31,9 @@ describe('native user experience collections', () => {
     expect(native.body.results).toHaveLength(1)
     expect(native.body.results[0]).toMatchObject({
       id: postId,
-      post_type: 'data_point',
-      data_point_vertical: 'credit_card',
+      post_type: 'experience',
+      experience_template_key: 'credit_card',
     })
-    expect(native.body.results[0]).not.toHaveProperty('experience_template_key')
     expect(native.headers['cache-control']).toBe('private, no-store')
 
     const webRequest = createRequest()
@@ -49,7 +48,7 @@ describe('native user experience collections', () => {
     expect(web.body.results[0]).not.toHaveProperty('data_point_vertical')
   })
 
-  it('keeps community member and followed collection setting names transport-specific', async () => {
+  it('keeps community member and followed collection settings consistent across transports', async () => {
     const owner = await createTestUser({ username: safeUsername('native-community-list') })
     if (!owner) throw new Error('Failed to create owner')
     await updateUserFields(owner.id, { community_memberships_visibility: 'everyone' })
@@ -69,9 +68,8 @@ describe('native user experience collections', () => {
     expect(member.body.results).toHaveLength(1)
     expect(member.body.results[0]).toMatchObject({
       id: community.id,
-      should_allow_data_point_posts: true,
+      should_allow_experience_posts: true,
     })
-    expect(member.body.results[0]).not.toHaveProperty('should_allow_experience_posts')
     expect(member.headers['cache-control']).toBe('private, no-store')
 
     const followed = await nativeRequest
@@ -80,9 +78,8 @@ describe('native user experience collections', () => {
     expect(followed.body.results).toHaveLength(1)
     expect(followed.body.results[0]).toMatchObject({
       id: community.id,
-      should_allow_data_point_posts: true,
+      should_allow_experience_posts: true,
     })
-    expect(followed.body.results[0]).not.toHaveProperty('should_allow_experience_posts')
     expect(followed.headers['cache-control']).toBe('private, no-store')
 
     const web = await createRequest()

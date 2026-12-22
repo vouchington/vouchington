@@ -21,7 +21,6 @@ import {
   assertSetValue,
   resolveTargetUser,
 } from './collection-route-helpers.mts'
-import { experienceCommunitiesCollectionWire } from '../../native-experience-response.mts'
 
 app.route('/api/v1/users/:idOrSlug/communities/:listType').get(async (ctx: Context) => {
   apiQuery('GET:/api/v1/users/:idOrSlug/communities/:listType', relationCollectionPaginationParser)
@@ -61,10 +60,8 @@ app.route('/api/v1/users/:idOrSlug/communities/:listType').get(async (ctx: Conte
         )
 
   applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser)
-  ctx.json(
-    experienceCommunitiesCollectionWire(ctx, {
-      ...collection,
-      results: await attachCommunityProvenance(collection.results, resolved.currentUser),
-    }),
-  )
+  ctx.json({
+    ...collection,
+    results: await attachCommunityProvenance(collection.results, resolved.currentUser),
+  })
 })

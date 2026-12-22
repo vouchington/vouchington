@@ -1,4 +1,3 @@
-import { experienceFeedWire } from '../../../native-experience-response.mts'
 import { validateTopicSearchTerms } from '@services/search-params'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
@@ -17,7 +16,6 @@ import { getPostFeedIds } from '@services/feeds'
 import { VALID_POST_FEED_TYPES, type PostFeedType } from '@services/feeds/types'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { attachExperienceSeriesPreviews } from '@services/posts/experience-series-read'
-import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import { getUrlEmbedsByUrlIds } from '@services/rss-feed-items/get-url-embed'
 import { isAdminUser } from '@services/users'
@@ -76,9 +74,9 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
   // Use streaming pattern: pass promises directly to allow independent streaming.
   const rawPostsPromise = getPostByAnyCachedBatch(postIds)
   const postsPromise = rawPostsPromise.then(posts => labelAndMaskPosts(posts, currentUser))
-  const postsWithPreviews = isNativeClientTransportRequest(ctx.req)
-    ? postsPromise
-    : postsPromise.then(posts => attachExperienceSeriesPreviews(currentUser, posts))
+  const postsWithPreviews = postsPromise.then(posts =>
+    attachExperienceSeriesPreviews(currentUser, posts),
+  )
   const usersPromise = getUserPublicByAnyCachedBatch(sharedByUserIds)
   const electionsPromise = getPostElectionByIdCachedBatch(postIds).then(indexById)
 
@@ -142,5 +140,5 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
   })
 
   ctx.setType('json')
-  await ctx.pipeline(streamJsonObject(experienceFeedWire(ctx, output)))
+  await ctx.pipeline(streamJsonObject(output))
 })

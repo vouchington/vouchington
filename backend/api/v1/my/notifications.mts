@@ -1,5 +1,3 @@
-import { isNativeClientTransportRequest } from '@modules/request-client-info'
-import { nativeExperiencePostsRecord } from '@modules/request-client-info/native-experience-wire'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import { enqueueDeleteNotification } from '@queues/notifications/enqueues'
@@ -60,19 +58,7 @@ app.route('/api/v1/my/notifications').get(async (ctx: Context) => {
   if (ctx.query.limit !== undefined) query.limit = options.limit
   validateRequestContract(ctx, 'GET:/api/v1/my/notifications', { query })
   const page = await listNotifications(currentUser.id, options)
-  if (!isNativeClientTransportRequest(ctx.req)) {
-    ctx.json(page)
-    return
-  }
-
-  const notifications = Object.fromEntries(
-    Object.entries(page.notifications).map(([id, notification]) => {
-      if (notification.kind !== 'community_activity_digest') return [id, notification]
-      const { experiences, ...params } = notification.params
-      return [id, { ...notification, params: { ...params, data_points: experiences ?? 0 } }]
-    }),
-  )
-  ctx.json({ ...page, posts: nativeExperiencePostsRecord(page.posts), notifications })
+  ctx.json(page)
 })
 
 app.route('/api/v1/my/notifications/unread').get(async (ctx: Context) => {

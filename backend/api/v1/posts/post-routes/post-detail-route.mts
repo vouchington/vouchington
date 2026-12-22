@@ -25,10 +25,8 @@ import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { getRouteAccessPost, getRoutePostByAnyCached } from '@services/posts/route-access'
 import { getAnonymousPostSnapshotByAnyCached } from '@services/posts/anonymous-snapshot'
-import { nativePostResponse } from '../../../native-experience-response.mts'
 import { postDetailExperienceFields } from '../../../experience-series-response.mts'
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
-import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import {
   getPostDetailPermissions,
   getPostExperienceReferralTopics,
@@ -70,7 +68,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     ctx.setType('json')
     await ctx.pipeline(
       streamJsonObject({
-        post: nativePostResponse(ctx, maskedPlaceholder),
+        post: maskedPlaceholder,
         html: '',
         author_aside: null,
         post_metrics: getPostMetricsByAnyCached(post.id).then(
@@ -136,7 +134,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     isFollowingPromise,
     communityMemberPromise,
     authorBioPromise,
-    post.post_type === 'experience' && !isNativeClientTransportRequest(ctx.req)
+    post.post_type === 'experience'
       ? getPostExperienceReferralTopics(post.structured_data)
       : undefined,
   ])
@@ -152,7 +150,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   }
 
   const output: Record<string, unknown> = {
-    ...postDetailExperienceFields(ctx, currentUser, post, postResponse, canUpdatePost),
+    ...postDetailExperienceFields(currentUser, post, postResponse, canUpdatePost),
     html,
     author_aside: authorId
       ? {
