@@ -1,6 +1,8 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi } from 'vitest'
 import { ManageTagsTabs } from '../manage-tags-tabs'
 
+vi.mock(import('../manage-tags-content'), () => ({ ManageTagsContent: () => null }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: async () => null }))
 vi.mock(import('next/headers'), () => ({
   headers: async () =>
