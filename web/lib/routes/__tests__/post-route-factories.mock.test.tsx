@@ -66,15 +66,7 @@ vi.mock(
     }) as unknown as typeof import('@/components/posts/post-detail'),
 )
 vi.mock(import('@/components/posts/post-detail-tabs'), () => ({
-  PostDetailTabs: ({
-    commentCount,
-    postId,
-    postType,
-  }: {
-    commentCount: number
-    postId: string
-    postType: string
-  }) => (
+  PostDetailTabs: ({ commentCount, postId, postType }) => (
     <div
       data-testid='post-detail-tabs'
       data-post-id={postId}
@@ -84,28 +76,16 @@ vi.mock(import('@/components/posts/post-detail-tabs'), () => ({
     </div>
   ),
 }))
-vi.mock(
-  import('@/components/posts/post-comments'),
-  () =>
-    ({
-      PostComments: ({
-        rootPostId,
-        rootPostSlug,
-        rootPostType,
-      }: {
-        rootPostId: string
-        rootPostSlug?: string | null
-        rootPostType: string
-      }) => (
-        <div
-          data-testid='post-comments'
-          data-root-post-id={rootPostId}
-          data-root-post-slug={rootPostSlug ?? ''}
-          data-root-post-type={rootPostType}
-        />
-      ),
-    }) as unknown as typeof import('@/components/posts/post-comments'),
-)
+vi.mock(import('@/components/posts/post-comments'), () => ({
+  PostComments: ({ rootPostId, rootPostSlug, rootPostType }) => (
+    <div
+      data-testid='post-comments'
+      data-root-post-id={rootPostId}
+      data-root-post-slug={rootPostSlug ?? ''}
+      data-root-post-type={rootPostType}
+    />
+  ),
+}))
 vi.mock(
   import('@/components/posts/review-referral-programs'),
   () =>
@@ -117,7 +97,7 @@ vi.mock(
   import('@/components/disputes/review-dispute-entry'),
   () =>
     ({
-      ReviewDisputeEntry: () => null,
+      ReviewDisputeEntry: () => <div data-testid='review-dispute-entry' />,
     }) as unknown as typeof import('@/components/disputes/review-dispute-entry'),
 )
 vi.mock(
@@ -198,9 +178,15 @@ describe('post factory functions', () => {
     it('starts comments while the viewer is pending and reports an early failure once', async () => {
       const viewer = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentUser>>>()
       vi.mocked(getCurrentUser).mockReturnValueOnce(viewer.promise)
+      const reported = Promise.withResolvers<void>()
+      vi.mocked(captureException).mockImplementationOnce(() => {
+        reported.resolve()
+        return 'event-id'
+      })
       vi.mocked(getPostDescendants).mockRejectedValueOnce(new Error('offline'))
       const page = ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })
-      await vi.waitFor(() => expect(getPostDescendants).toHaveBeenCalledWith('post-1'))
+      await reported.promise
+      expect(getPostDescendants).toHaveBeenCalledWith('post-1')
       viewer.resolve({ id: 'viewer', roles: [] } as never)
       const stream = await renderToReadableStream(await page)
       await stream.allReady
@@ -214,11 +200,15 @@ describe('post factory functions', () => {
     it('waits for anonymous comments and passes them to the post JSON-LD', async () => {
       vi.mocked(getPostSchemaKind).mockReturnValueOnce('discussion')
       const pending = Promise.withResolvers<Awaited<ReturnType<typeof getPostDescendants>>>()
-      vi.mocked(getPostDescendants).mockReturnValueOnce(pending.promise)
+      const started = Promise.withResolvers<void>()
+      vi.mocked(getPostDescendants).mockImplementationOnce(() => {
+        started.resolve()
+        return pending.promise
+      })
       const comments = [{ text: 'First reply', datePublished: '2026-01-01' }]
       vi.mocked(buildCommentsForSchema).mockReturnValueOnce(comments)
       const page = ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })
-      await vi.waitFor(() => expect(getPostDescendants).toHaveBeenCalled())
+      await started.promise
       expect(createPostSchema).not.toHaveBeenCalled()
       pending.resolve(emptyDescendants as never)
       render(await page)

@@ -136,10 +136,15 @@ describe('createCommentPermalinkPage', () => {
   it('starts replies while ancestors are pending and handles an early failure even on a 404', async () => {
     const ancestors = Promise.withResolvers<Awaited<ReturnType<typeof getPostAncestors>>>()
     vi.mocked(getPostAncestors).mockReturnValueOnce(ancestors.promise)
+    const reported = Promise.withResolvers<void>()
+    vi.mocked(captureException).mockImplementationOnce(() => {
+      reported.resolve()
+      return 'event-id'
+    })
     vi.mocked(getPostDescendants).mockRejectedValueOnce(new Error('offline'))
     const page = CommentPage({ params: Promise.resolve({ id: 'post-1', commentId: 'missing' }) })
     const outcome = page.catch((err: unknown) => err)
-    await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(1))
+    await reported.promise
     expect(getPostDescendants).toHaveBeenCalledWith('missing')
     ancestors.resolve({
       ...emptyDescendants,
@@ -147,6 +152,7 @@ describe('createCommentPermalinkPage', () => {
       posts: { 'post-1': basePost },
     } as never)
     expect(await outcome).toEqual(new Error('notFound'))
+    expect(captureException).toHaveBeenCalledTimes(1)
     expect(getPostDescendants).toHaveBeenCalledTimes(1)
   })
 
