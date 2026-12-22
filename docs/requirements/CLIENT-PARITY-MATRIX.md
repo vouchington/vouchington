@@ -24,6 +24,16 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 [Client Intent Parity](./navigation/CLIENT-INTENT-PARITY.md), and
 [Native Parity Interactions](../checklists/native-parity-interactions.md).
 
+## Community modmail names
+
+Web uses `community_name`, `subject_username`, `subject_deleted`,
+`assigned_moderator_username` and `assigned_moderator_deleted` from modmail thread
+responses. A missing username alone does not mean the account was deleted. Active
+accounts without usernames link by ID. Deleted accounts have no profile link.
+
+Swift (`pending: true`) and .NET (`pending: true`) still need to decode all five
+fields and use them in the inbox and thread header.
+
 ## Batched analytics events
 
 Web sends RSS feed, RSS item and landing page views and landing page clicks to
