@@ -2,7 +2,16 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CommunityMembersPage, { generateMetadata } from './page'
 
-const { mockGetCommunity, mockGetCommunityMembers } = vi.hoisted(() => ({
+vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
+  getResolvedUiLocale: vi.fn<VitestLooseMock>(async () => 'en'),
+}))
+
+vi.mock(import('@/lib/auth/get-current-user'), () => ({
+  getCurrentUser: mockGetCurrentUser,
+}))
+
+const { mockGetCommunity, mockGetCommunityMembers, mockGetCurrentUser } = vi.hoisted(() => ({
+  mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetCommunityMembers: vi.fn<VitestLooseMock>(),
 }))
@@ -34,6 +43,7 @@ const membersData = { results: [], page_info: { has_next_page: false } }
 
 describe('CommunityMembersPage', () => {
   beforeEach(() => {
+    mockGetCurrentUser.mockReset().mockResolvedValue(null)
     mockGetCommunity.mockReset()
     mockGetCommunityMembers.mockReset()
     mockGetCommunity.mockResolvedValue(communityData)
@@ -50,6 +60,30 @@ describe('CommunityMembersPage', () => {
     const result = await CommunityMembersPage({ params: Promise.resolve({ slug: 'rewards' }) })
     expect(result).toBeTruthy()
     expect(mockGetCommunityMembers).toHaveBeenCalled()
+  })
+
+  it('starts the list alongside the explicit viewer read and returns before list data', async () => {
+    const started = Promise.withResolvers<void>()
+    const viewer = Promise.withResolvers<{ id: string; roles: string[] }>()
+    const list = Promise.withResolvers<typeof membersData>()
+    mockGetCurrentUser.mockReturnValue(viewer.promise)
+    mockGetCommunityMembers.mockImplementation(() => {
+      started.resolve()
+      return list.promise
+    })
+    const page = CommunityMembersPage({ params: Promise.resolve({ slug: 'rewards' }) })
+    await started.promise
+    viewer.resolve({ id: 'user-1', roles: [] })
+    await page
+    expect(mockGetCommunityMembers).toHaveBeenCalledOnce()
+    list.resolve(membersData)
+  })
+
+  it('awaits list errors for signed-out viewers', async () => {
+    mockGetCommunityMembers.mockRejectedValue(new Error('list unavailable'))
+    await expect(
+      CommunityMembersPage({ params: Promise.resolve({ slug: 'rewards' }) }),
+    ).rejects.toThrow('list unavailable')
   })
 
   it('calls notFound when has_pending_application is true', async () => {

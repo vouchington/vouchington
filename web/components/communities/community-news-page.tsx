@@ -1,5 +1,6 @@
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
+import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
 import { notFound } from 'next/navigation'
 import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
 import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
@@ -52,17 +53,14 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
   }
 
   const nextPageParams = { limit: 25, feed_type: filter.feedType, ...(q ? { q } : {}) }
-  const [currentUser, newsDataResult] = await Promise.all([
-    getCurrentUser(),
-    getCommunityNews(slug, { searchParams: nextPageParams }).catch((err: unknown) => {
-      const message = getListSearchErrorMessage(err)
-      if (!message) throw err
-      return { error: message }
-    }),
-  ])
-  const hasSearchError = isListSearchErrorResult(newsDataResult)
-  const searchError = hasSearchError ? newsDataResult.error : null
-  const newsData = hasSearchError ? null : newsDataResult
+  const viewer = getCurrentUser()
+  const request = getCommunityNews(slug, { searchParams: nextPageParams }).catch((err: unknown) => {
+    const message = getListSearchErrorMessage(err)
+    if (!message) throw err
+    return { error: message }
+  })
+  observeTopicRequest(request, 'community-news', viewer)
+  const currentUser = await viewer
 
   const { community } = communityData
   const basePath = createCommunityPathname(community, '/news')
@@ -104,24 +102,26 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
         />
         <NewsFilters />
       </div>
-      {newsData ? (
-        <NewsItemClusterList
-          data={projectMediaListing(newsData)}
-          nextPageEndpoint={`/api/v1/communities/${encodeURIComponent(community.slug)}/news`}
-          nextPageParams={nextPageParams}
-          emptyState={communityNewsEmptyState}
-          communityDiscussionTarget={communityDiscussionTarget}
-        >
-          {modal}
-        </NewsItemClusterList>
-      ) : (
-        <>
-          <ListSearchError
-            t={t}
-            message={searchError ?? 'Search failed'}
-          />
-          {modal}
-        </>
+      {await renderTopicList(!!currentUser, request, t, newsData =>
+        isListSearchErrorResult(newsData) ? (
+          <>
+            <ListSearchError
+              t={t}
+              message={newsData.error}
+            />
+            {modal}
+          </>
+        ) : (
+          <NewsItemClusterList
+            data={projectMediaListing(newsData)}
+            nextPageEndpoint={`/api/v1/communities/${encodeURIComponent(community.slug)}/news`}
+            nextPageParams={nextPageParams}
+            emptyState={communityNewsEmptyState}
+            communityDiscussionTarget={communityDiscussionTarget}
+          >
+            {modal}
+          </NewsItemClusterList>
+        ),
       )}
     </div>
   )
