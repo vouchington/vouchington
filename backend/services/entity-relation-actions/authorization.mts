@@ -1,7 +1,7 @@
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
-import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
+import { getActiveUserIds } from '@services/users/get-public-batch'
 import type { PrivateUser } from '@services/users/types'
 import {
   getUrlSummariesByIdCachedBatch,
@@ -66,7 +66,10 @@ export function resolveBookmarkTargets<T extends Target>(currentUser: PrivateUse
   resolve('topic', async ids =>
     (await getTopicsByAnyWithRedirectBatch(ids)).map(t => t?.topic.id ?? null),
   )
-  resolve('user', async ids => allowed(ids, await getPublicUsersByAnyBatch(ids)))
+  resolve('user', async ids => {
+    const active = await getActiveUserIds(ids)
+    return ids.map(id => (active.has(id.toLowerCase()) ? id : null))
+  })
   resolve('rss_feed', async ids => allowed(ids, await getRssFeedByIdCachedBatch(ids)))
   resolve('rss_feed_item', async ids => allowed(ids, await getRssFeedItemsByIdBatch(ids)))
   resolve('url', async ids => {

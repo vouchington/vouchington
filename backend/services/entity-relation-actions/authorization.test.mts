@@ -19,6 +19,26 @@ import { resolveBookmarkTargets } from './authorization.mts'
 import { prepareBookmarkActions, upsertPreparedBookmarkActions } from './bookmark.mts'
 
 describe('bookmark target authorization', () => {
+  it('checks active users in one query without loading public profiles', async () => {
+    const viewer = await createTestUser()
+    const target = await createTestUser()
+    const inputs = [target.id, crypto.randomUUID(), target.id].map(entityId => ({
+      entityType: 'user',
+      entityId,
+      predicate: 'follow',
+    }))
+    const { result, queries } = await withCapturedTestQueries(() =>
+      prepareBookmarkActions(viewer, { kind: 'first_party' }, inputs),
+    )
+    expect(result).toMatchObject([
+      { status: 'fulfilled', value: { targetId: target.id } },
+      { status: 'rejected', reason: { status: 404 } },
+      { status: 'fulfilled', value: { targetId: target.id } },
+    ])
+    expect(queries).toHaveLength(1)
+    expect(countCapturedQueriesByAnnotation(queries, 'getActiveUserIds')).toBe(1)
+  })
+
   it('checks delegated posts once and preserves duplicate positions and individual refusals', async () => {
     const user = await createTestUser()
     const allowed = await createTestPost({ user })
