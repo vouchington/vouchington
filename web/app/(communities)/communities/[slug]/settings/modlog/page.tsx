@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
 import { getCommunity, getCommunityModlog } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -23,7 +24,7 @@ export default async function CommunityModlogPage({ params }: PageProps) {
   const currentUser = await getCurrentUser()
 
   if (!currentUser) {
-    redirect('/login')
+    redirect(await requestLoginHref())
   }
 
   const communityData = await getCommunity(slug)

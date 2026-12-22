@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getMyContributionStatus, getTopic } from '@/lib/api/server'
@@ -27,7 +28,7 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
   const requestedCommunitySlug = typeof params.community === 'string' ? params.community : undefined
 
   const user = await getCurrentUser()
-  if (!user) redirect('/login')
+  if (!user) redirect(await requestLoginHref())
 
   const [contributionData, topicData, communityData] = await Promise.all([
     getMyContributionStatus({ action: 'review' }).catch(() => null),

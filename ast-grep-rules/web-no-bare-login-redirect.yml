@@ -1,0 +1,24 @@
+id: web-no-bare-login-redirect
+language: Tsx
+severity: error
+message: Use redirect(await requestLoginHref()) to return to this page after sign-in.
+files:
+  - web/app/**/page.tsx
+ignores:
+  - web/app/(my)/**
+  - web/app/(communities)/communities/*/apply/page.tsx
+rule:
+  any:
+    - pattern: redirect('/login')
+    - pattern: redirect("/login")
+    - pattern: redirect(`/login`)
+examples:
+  - code: redirect('/login')
+    file: web/app/posts/create/page.tsx
+    isValid: false
+  - code: redirect(await requestLoginHref())
+    file: web/app/posts/create/page.tsx
+    isValid: true
+  - code: redirect('/login')
+    file: web/app/(my)/my/privacy/page.tsx
+    isValid: true

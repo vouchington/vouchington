@@ -4,6 +4,14 @@ import { getCurrentUser } from './get-current-user'
 import { requireCurrentUser } from './require-current-user'
 
 vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/my' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
+vi.mock(
   import('next/navigation'),
   () =>
     ({

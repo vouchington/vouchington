@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getUrlsByIds, getMyContributionStatus, getTopic } from '@/lib/api/server'
@@ -21,7 +22,7 @@ interface CreateDiscussionPageProps {
 
 export default async function CreateDiscussionPage({ searchParams }: CreateDiscussionPageProps) {
   const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!user) redirect('/login')
+  if (!user) redirect(await requestLoginHref())
 
   const params = await searchParams
   const rawUrlIds = typeof params.related_url_ids === 'string' ? params.related_url_ids : ''

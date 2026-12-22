@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -33,7 +34,7 @@ function FeedAside() {
 
 export default async function FeedLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser()
-  if (!user) redirect('/login')
+  if (!user) redirect(await requestLoginHref())
 
   return (
     <NewsHistoryProvider>

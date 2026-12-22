@@ -23,7 +23,9 @@ const {
     throw new Error('redirect')
   }),
   mockCanCurrentUserSeeDownvotes: vi.fn<VitestLooseMock>().mockReturnValue(false),
-  mockHeaders: vi.fn<VitestLooseMock>().mockResolvedValue({ get: () => null }),
+  mockHeaders: vi
+    .fn<VitestLooseMock>()
+    .mockResolvedValue(new Headers({ 'x-pathname': '/topic-recommendations' })),
 }))
 
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
@@ -117,7 +119,7 @@ describe('TopicRecommendationsPage', () => {
     await expect(TopicRecommendationsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
       'redirect',
     )
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
+    expect(mockRedirect).toHaveBeenCalledWith('/login?next=%2Ftopic-recommendations')
   })
 
   it('redirects when roles is not an array', async () => {
@@ -129,7 +131,7 @@ describe('TopicRecommendationsPage', () => {
     await expect(TopicRecommendationsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
       'redirect',
     )
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
+    expect(mockRedirect).toHaveBeenCalledWith('/login?next=%2Ftopic-recommendations')
   })
 
   it('renders the page heading for authenticated users with roles', async () => {

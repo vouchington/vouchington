@@ -8,6 +8,14 @@ const { mockGetCurrentUser, mockRedirect } = vi.hoisted(() => ({
   }),
 }))
 
+vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/messages' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: mockGetCurrentUser,
 }))
@@ -48,6 +56,6 @@ describe('MessagesLayout', () => {
   it('redirects to /login when user is not logged in', async () => {
     mockGetCurrentUser.mockResolvedValueOnce(null)
     await expect(MessagesLayout({ children: <div>content</div> })).rejects.toThrow('REDIRECT')
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
+    expect(mockRedirect).toHaveBeenCalledWith('/login?next=%2Fmessages')
   })
 })

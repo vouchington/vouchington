@@ -8,6 +8,14 @@ const { mockGetCurrentUser, mockRedirect } = vi.hoisted(() => ({
   }),
 }))
 
+vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/reports' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(
   import('next/navigation'),
@@ -35,6 +43,6 @@ describe('reports layout (signed-in only)', () => {
     mockGetCurrentUser.mockResolvedValue(null)
 
     await expect(ReportsLayout({ children: <span /> })).rejects.toThrow('NEXT_REDIRECT')
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
+    expect(mockRedirect).toHaveBeenCalledWith('/login?next=%2Freports')
   })
 })

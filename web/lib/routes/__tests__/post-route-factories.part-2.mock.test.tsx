@@ -12,6 +12,14 @@ const { mockGetPost, mockNotFound, mockRedirect } = vi.hoisted(() => ({
 }))
 
 vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/reviews/test/edit' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
+vi.mock(
   import('next/navigation'),
   () =>
     ({
@@ -89,7 +97,7 @@ describe('post tag route factory functions', () => {
       await expect(
         TagsPage({ params: Promise.resolve({ id: 'post-1', objectType: 'topic' }) }),
       ).rejects.toThrow('redirect')
-      expect(mockRedirect).toHaveBeenCalledWith('/login')
+      expect(mockRedirect).toHaveBeenCalledWith('/login?next=%2Freviews%2Ftest%2Fedit')
     })
 
     it('calls notFound for invalid objectType', async () => {

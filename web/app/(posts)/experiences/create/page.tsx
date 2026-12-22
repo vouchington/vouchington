@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
 import { toBuiltInExperienceTemplateKey } from '@ts-shared/experiences/template-labels'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -37,7 +38,7 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
   const requestedCommunitySlug = typeof params.community === 'string' ? params.community : undefined
 
   const user = await getCurrentUser()
-  if (!user) redirect('/login')
+  if (!user) redirect(await requestLoginHref())
 
   const followUpPromise = followUpId ? getPost(followUpId) : Promise.resolve(null)
   const [profileResult, subjectsData, contributionData, topicData, communityData, followUpData] =

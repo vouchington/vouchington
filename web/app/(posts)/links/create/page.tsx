@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getMyContributionStatus } from '@/lib/api/server'
@@ -16,7 +17,7 @@ export const metadata: Metadata = createNoIndexMetadata('Submit a Link')
 
 export default async function CreateLinkPage() {
   const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!user) redirect('/login')
+  if (!user) redirect(await requestLoginHref())
 
   const contributionData = await getMyContributionStatus({}).catch(() => null)
   const isGated = isContributionGated(contributionData)

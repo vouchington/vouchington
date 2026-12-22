@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -22,7 +23,7 @@ export const metadata = createNoIndexMetadata()
 
 export default async function UrlDetailPage({ params }: { params: Promise<{ urlValue: string }> }) {
   const currentUser = await getCurrentUser()
-  if (!currentUser) redirect('/login')
+  if (!currentUser) redirect(await requestLoginHref())
   const t = await getTranslations()
 
   const { urlValue } = await params

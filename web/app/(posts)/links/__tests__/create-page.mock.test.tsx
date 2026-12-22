@@ -91,8 +91,13 @@ describe('CreateLinkPage', () => {
 
   it('redirects to /login when unauthenticated', async () => {
     mockGetCurrentUser.mockResolvedValue(null)
+    mockHeaders.mockResolvedValue(
+      new Headers({ 'x-pathname': '/links/create', 'x-search': 'topic=a%26b&via=feed' }),
+    )
     await expect(CreateLinkPage()).rejects.toThrow('redirect')
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
+    expect(mockRedirect).toHaveBeenCalledWith(
+      '/login?next=%2Flinks%2Fcreate%3Ftopic%3Da%2526b%26via%3Dfeed',
+    )
   })
 
   it('renders the submit link form for authenticated user', async () => {

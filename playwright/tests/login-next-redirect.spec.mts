@@ -126,3 +126,13 @@ test.describe('/login page — ?next= handling', () => {
     await expect(page).toHaveURL(/\/feed\/news/)
   })
 })
+
+test('signing in returns to the create page with its query', async ({ page }) => {
+  const user = await createTestUser()
+  const email = requireTestValue(user.email_address, 'Expected test user email address')
+  const destination = '/experiences/create?template=credit_card'
+  await navigateTo(page, destination)
+  await expect(page).toHaveURL(`/login?next=${encodeURIComponent(destination)}`)
+  await signInOnLoginPage(page, email)
+  await expect(page).toHaveURL(destination)
+})

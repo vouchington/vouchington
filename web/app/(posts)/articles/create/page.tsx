@@ -1,3 +1,4 @@
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostForm } from '@/components/posts/post-form'
@@ -12,7 +13,7 @@ export const metadata: Metadata = createNoIndexMetadata('New Article')
 
 export default async function CreateArticlePage() {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!currentUser) redirect('/login')
+  if (!currentUser) redirect(await requestLoginHref())
   if (!currentUser.roles.includes('administrator')) redirect('/')
 
   return (

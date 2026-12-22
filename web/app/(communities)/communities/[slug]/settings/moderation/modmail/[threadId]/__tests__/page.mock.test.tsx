@@ -203,7 +203,9 @@ describe('ModmailThreadPage (communities)', () => {
     mockRedirect.mockImplementation(() => {
       throw new Error('REDIRECT')
     })
-    mockHeaders.mockResolvedValue({ get: () => null })
+    mockHeaders.mockResolvedValue(
+      new Headers({ 'x-pathname': '/communities/test/settings/moderation/modmail/test' }),
+    )
   })
 
   it('renders ModmailThreadClient for a mod', async () => {
@@ -228,7 +230,9 @@ describe('ModmailThreadPage (communities)', () => {
         params: Promise.resolve({ slug: 'test-community', threadId: 't1' }),
       }),
     ).rejects.toThrow('REDIRECT')
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
+    expect(mockRedirect).toHaveBeenCalledWith(
+      '/login?next=%2Fcommunities%2Ftest%2Fsettings%2Fmoderation%2Fmodmail%2Ftest',
+    )
   })
 
   it('calls notFound when thread is missing', async () => {

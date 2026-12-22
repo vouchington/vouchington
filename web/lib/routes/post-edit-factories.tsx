@@ -5,6 +5,7 @@
  * runtime check that was needed in the old catch-all dynamic segment.
  */
 
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 
@@ -65,7 +66,7 @@ export function createPostTagsPage(postType: PostType, slug: string) {
     if (objectType !== 'topic' && objectType !== 'post' && objectType !== 'url') notFound()
 
     const currentUser = await getCurrentUser()
-    if (!currentUser) redirect('/login')
+    if (!currentUser) redirect(await requestLoginHref())
 
     const [postData, t] = await Promise.all([getPost(id), getTranslations()])
     if (!postData || postData.post.post_type !== postType) notFound()
