@@ -38,10 +38,14 @@ async function runAggregate(root: string) {
     join(repository, 'ast-grep-rules', ruleFile),
     join(root, 'ast-grep-rules', ruleFile),
   )
-  return spawnSync(process.execPath, [join(repository, 'static-code-analysis/run-ast-grep.mts')], {
-    cwd: root,
-    encoding: 'utf8',
-  })
+  return spawnSync(
+    process.execPath,
+    [join(repository, 'static-code-analysis/run-ast-grep.mts'), '--scan-only'],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    },
+  )
 }
 
 describe('tracked backend manifest AST guard', () => {

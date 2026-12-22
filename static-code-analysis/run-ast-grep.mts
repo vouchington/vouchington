@@ -57,16 +57,20 @@ const scan = spawnSync(
 const statuses = [
   scan.status ?? 1,
   scanTrackedBackendPackageManifests(),
-  runAstGrepExamples({ ...pack, execute: executeAstGrepWithoutExamples }),
-  runAstGrepExamples({
-    rules: 'ast-grep-rules',
-    config: 'sgconfig.yml',
-    execute: executeAstGrepWithoutExamples,
-  }),
-  runAstGrepExamples({
-    rules: routeAdminExamples,
-    config: sourceConfig,
-    execute: executeAstGrepWithoutExamples,
-  }),
+  ...(process.argv.includes('--scan-only')
+    ? []
+    : [
+        runAstGrepExamples({ ...pack, execute: executeAstGrepWithoutExamples }),
+        runAstGrepExamples({
+          rules: 'ast-grep-rules',
+          config: 'sgconfig.yml',
+          execute: executeAstGrepWithoutExamples,
+        }),
+        runAstGrepExamples({
+          rules: routeAdminExamples,
+          config: sourceConfig,
+          execute: executeAstGrepWithoutExamples,
+        }),
+      ]),
 ]
 process.exitCode = statuses.find(status => status !== 0) ?? 0
