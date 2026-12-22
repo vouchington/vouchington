@@ -1,11 +1,9 @@
-import { createStructuredDecisionBillingHooks } from '@agents/_shared'
-import {
-  createStructuredDecisionClient,
-  structuredDecisionApiKey,
-  type StructuredDecisionAttemptHooks,
-  type StructuredDecisionClient,
-  type StructuredDecisionFetch,
-  type StructuredDecisionModelSelection,
+import { createLiveDecisionClient, createStructuredDecisionBillingHooks } from '@agents/_shared'
+import type {
+  StructuredDecisionAttemptHooks,
+  StructuredDecisionClient,
+  StructuredDecisionFetch,
+  StructuredDecisionModelSelection,
 } from '@modules/structured-decisions'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 
@@ -34,17 +32,15 @@ export function createCommunityModerationClient(
   },
   options: CommunityModerationClientOptions = {},
 ): StructuredDecisionClient {
-  return createStructuredDecisionClient({
-    transport: input.selection.provider,
-    model: input.selection.model,
-    apiKey: structuredDecisionApiKey(input.selection.provider, options.apiKey),
-    fetch: options.fetch,
-    hooks: createStructuredDecisionBillingHooks({
+  return createLiveDecisionClient(
+    input.selection,
+    options,
+    createStructuredDecisionBillingHooks({
       workload: COMMUNITY_MODERATION_CLASSIFIER_SLUG,
       classifierRunId: input.classifierRunId,
       postId: input.postId,
       communityId: input.communityId,
       beforeAttempt: input.beforeAttempt,
     }),
-  })
+  )
 }

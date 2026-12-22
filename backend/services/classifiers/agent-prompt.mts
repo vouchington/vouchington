@@ -1,5 +1,5 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
-import { resolvePromptModel } from '@modules/model-providers/prompt-model'
+import { resolveTextPromptModel } from '@modules/model-providers/prompt-model'
 import { loadPromptModelOverride } from '@services/ai-usage/model-routing-config'
 import type { PromptServiceSlug } from '@modules/model-providers/routing'
 import sql from 'sql-template-strings'
@@ -27,6 +27,6 @@ export async function getActiveAgentPrompt(slug: PromptServiceSlug, query: Query
     prompt: row.prompt,
     selection:
       (await loadPromptModelOverride(slug)) ??
-      resolvePromptModel(row.model_class, row.model_version),
+      resolveTextPromptModel(row.model_class, row.model_version),
   }
 }

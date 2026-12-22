@@ -1,3 +1,5 @@
+import { geminiOutage } from '@voucha/test-helpers/agents/classifiers/gemini'
+import { readSubjectTopicRelationFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/subject-topic-relations'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { claimClassifierRun } from '@services/classifier-runs'
@@ -51,6 +53,28 @@ describe('post classifier provider failures (real receipts, real client)', () =>
     release = await initializePostClassifierExecutionTests()
   })
   afterAll(async () => release?.())
+
+  it('leaves post votes unchanged on a Gemini outage', async () => {
+    await withReservedAiUsageDay(1_000_000, async () => {
+      const { selection, options, expectFailure } = await geminiOutage()
+      const input = await createPostClassifierExecutionFixture(true, false)
+      const subject = { postId: input.post.id, rssFeedItemId: null }
+      const before = await readSubjectTopicRelationFacts(subject)
+      await expectFailure(
+        executePostClassifierRun(input, {
+          detectLocal: async () => {
+            throw new Error('Remote only')
+          },
+          createClient: hooks =>
+            createPostClassifierClient(
+              { ...hooks, selection, postId: input.post.id, communityId: input.community.id },
+              options,
+            ),
+        }),
+      )
+      expect(await readSubjectTopicRelationFacts(subject)).toEqual(before)
+    })
+  })
 
   describeClassifierProviderFailures({
     slug: POST_CLASSIFIER_SYSTEM_USERNAME,

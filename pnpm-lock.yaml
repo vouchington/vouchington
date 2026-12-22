@@ -2416,6 +2416,9 @@ importers:
       '@modules/openai-utils':
         specifier: workspace:^
         version: link:../openai-utils
+      '@modules/structured-decisions':
+        specifier: workspace:^
+        version: link:../structured-decisions
       '@modules/utils':
         specifier: workspace:^
         version: link:../utils

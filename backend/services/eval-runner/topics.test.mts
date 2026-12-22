@@ -132,7 +132,10 @@ describe('topic sets', () => {
   it.each(['anthropic', 'openai', 'gemini'] as const)(
     'batches frozen post topics with %s',
     async provider => {
-      const { id, classifierId, request } = await setup(true, provider)
+      const { id, classifierId, request } = await setup(
+        true,
+        provider === 'gemini' ? 'flash' : provider,
+      )
       const evalSetId = await createEvalSet(await loadEvalJobActor(id), {
         classifierId,
         communityId: null,

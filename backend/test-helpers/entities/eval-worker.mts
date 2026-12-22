@@ -12,7 +12,7 @@ import { createTestUser } from './users.mts'
 
 export async function setup(
   custom = false,
-  provider: 'openai' | 'anthropic' | 'gemini' = 'anthropic',
+  provider: 'openai' | 'anthropic' | 'gemini' | 'flash' = 'anthropic',
   required = false,
   graderKind: 'classifier' | 'story_choice' = 'classifier',
 ) {
@@ -80,7 +80,7 @@ export function setupBatch(
   provider: 'anthropic' | 'gemini' | 'openai' = 'anthropic',
   required = false,
 ) {
-  return setup(custom, provider, required, 'story_choice')
+  return setup(custom, provider === 'gemini' ? 'flash' : provider, required, 'story_choice')
 }
 export function storyResponse(provider: 'anthropic' | 'openai' = 'anthropic') {
   return {

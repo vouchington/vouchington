@@ -1,7 +1,7 @@
 import type { PlannedCase } from './run-types.mts'
 import { assertAdmissionCaseInputs, loadPrompts } from './admission-classifiers.mts'
 import { loadEffectiveBoundsForPrompts } from './bounds.mts'
-import { listPersonalKeys, evalSelection } from './provider-keys.mts'
+import { listPersonalKeys, evalSelection, isProductionDecision } from './provider-keys.mts'
 import createHttpError from 'http-errors'
 import { EVAL_SLOT_REQUIRED } from '@modules/on-error/error-codes'
 import { reserveQuota } from './quota.mts'
@@ -133,9 +133,7 @@ async function admitEvalRun(
         prompt_version_id: id,
         ...evalSelection(set.grader_kind, provider, model, personal?.provider),
         is_production_equivalent:
-          (set.grader_kind === 'classifier' || set.grader_kind === 'story_choice') &&
-          !personal &&
-          provider === 'openai',
+          !personal && isProductionDecision(set.grader_kind, provider, model),
         provider_batch_ids: [],
         ...(boundsByPrompt ? { effective_bounds: boundsByPrompt.get(id) ?? null } : {}),
       })),

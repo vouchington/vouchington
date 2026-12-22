@@ -167,6 +167,8 @@ async function decodeBilledResponse(
       fallbackProvider: options.dispatch.provider,
       isExpectedModel: model => OPENAI_MODEL.test(model),
     })
+  if (options.dispatch.restoreAnswers && record(raw))
+    raw = { ...raw, answers: options.dispatch.restoreAnswers(raw.answers) }
   return decodeResult(raw, options.request, {
     fallbackProvider: options.dispatch.provider,
     isExpectedModel: model => model === options.dispatch.body.model,

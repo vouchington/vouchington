@@ -1,3 +1,4 @@
+import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions/openrouter'
 import type { PriceBand, PriceTable } from '@vouchington/ai/providers'
 import type { ModelProvider } from './types.mts'
 
@@ -83,7 +84,7 @@ export const MODEL_PRICES = {
   // https://cloud.google.com/model-garden/pricing (2026-12-12), non-global Vertex US.
   gemini: {
     // https://aistudio.google.com/docs/pricing — Decisions bills shared input once.
-    'gemini-decision-2': {
+    [GEMINI_DECISION_MODEL]: {
       'gemini-api': [
         {
           maxPromptTokens: ANY_PROMPT,

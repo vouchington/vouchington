@@ -1,3 +1,4 @@
+import { GEMINI_DECISION_MODEL } from './openrouter.mts'
 import { describe, expect, it } from 'vitest'
 import { createTransportRequest } from './transport.mts'
 import type { StructuredDecisionRequest } from '@vouchington/ai/structured-decisions'
@@ -40,7 +41,7 @@ describe('createTransportRequest model', () => {
   })
   it.each([
     ['openai', 'gpt-6-luna'],
-    ['gemini', 'gemini-decision-2'],
+    ['gemini', GEMINI_DECISION_MODEL],
   ] as const)(
     'asks the %s transport its own decision model unless the caller names one',
     (transport, model) => {

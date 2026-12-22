@@ -7,6 +7,7 @@ export type ExistingFiniteValues = {
     'claude/haiku',
     'openai/luna',
     'gemini/flash',
+    'gemini/decision',
     'typesafe/jev',
   ]
   readonly classifier_primitives: readonly ['noul', 'choice', 'score', 'agent', 'generate']

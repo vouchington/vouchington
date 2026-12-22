@@ -1,7 +1,11 @@
 import { runPlatformDecision, type PlatformDecisionDependencies } from './platform-decision.mts'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
-import { claimPersonalCall, evalKeyProvider } from '@services/evals/provider-keys'
+import {
+  claimPersonalCall,
+  evalKeyProvider,
+  usesPersonalTextModel,
+} from '@services/evals/provider-keys'
 import { classifierEvalContext, prepareEvalRequest, evalPilotFailure } from './execution.mts'
 import assert from 'http-assert'
 import { getEvalConfig } from '@services/evals/config'
@@ -12,7 +16,7 @@ import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { saveRunnerAttempt, type UsageWriter } from './usage.mts'
 import { checkpointImmediateStep } from './history.mts'
 import { reportFailure } from './failures.mts'
-import { armGrades, countGrade, decided, type planRequests } from './rounds.mts'
+import { armProgress, countGrade, decided, type planRequests } from './rounds.mts'
 
 export type DecisionDependencies = PlatformDecisionDependencies & {
   personalGenerate?: typeof import('@modules/model-providers').generateJson<unknown>
@@ -32,13 +36,7 @@ export async function scoreDecisions(
 ) {
   const p = job.progress
   const arm = p.arms[p.armIndex]!
-  const observed = new Set<string>()
-  const grades = armGrades(p)
-  for (const attempt of p.attempts) {
-    if (attempt.prompt_version_id !== arm.prompt_version_id) continue
-    const caseId = attempt.eval_case_id
-    observed.add(`${caseId}_${attempt.attempt_number}`)
-  }
+  const { grades, observed } = armProgress(p)
   const { primitive, bounds } = classifierEvalContext(arm, prompt)
   const { decisionsPageSize } = getEvalConfig()
   let count = 0
@@ -60,10 +58,7 @@ export async function scoreDecisions(
       let dispatch: (() => Promise<JsonBatchResult<unknown> | undefined>) | undefined
       try {
         const keyId = p.keyId
-        if (
-          keyId !== null &&
-          (snapshot.grader_kind === 'topics' || snapshot.grader_kind === 'story_choice')
-        ) {
+        if (keyId !== null && usesPersonalTextModel(snapshot.grader_kind, arm.model)) {
           const provider = arm.provider
           assert(provider !== 'typesafe', 403, 'Eval key unavailable')
           const request = await prepareEvalRequest(prompt.prompt, snapshot, job.requested_by_id)

@@ -1,3 +1,4 @@
+import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions/openrouter'
 import { listEvalCases } from '@services/evals/case-reads'
 import { archiveEvalCase } from '@services/evals/management'
 import { response as workerResponse } from '@voucha/test-helpers/entities/eval-worker'
@@ -29,7 +30,6 @@ import {
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-
 describe('personal eval controls', () => {
   it.each([false, true])('denies a non-moderator (administrator %s)', async administrator => {
     const { path } = await setupModerator(true)
@@ -239,10 +239,10 @@ describe('personal eval controls', () => {
       .get('https://generativelanguage.googleapis.com')
       .intercept({
         method: 'GET',
-        path: '/v1beta/models/gemini-decision-2',
+        path: `/v1beta/models/${GEMINI_DECISION_MODEL}`,
         headers: { 'x-goog-api-key': key },
       })
-      .reply(200, { name: 'gemini-decision-2' })
+      .reply(200, { name: GEMINI_DECISION_MODEL })
     const saved = await fixture.run(async () =>
       request.put(path).send({ provider: 'gemini', api_key: key }).expect(200),
     )

@@ -1,3 +1,5 @@
+import { StructuredDecisionError } from '@vouchington/ai/structured-decisions'
+import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { loadEvalJobActor } from '@services/evals/authorization'
 import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import { onTestFinished, describe, expect, it, vi } from 'vitest'
@@ -20,6 +22,35 @@ function decisions() {
 }
 
 describe('synchronous Decisions arms', () => {
+  it('refuses Flash as a classifier instead of substituting a Decisions model', async () => {
+    const { id, request } = await setup(true, 'flash')
+    await expect(
+      requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 }),
+    ).rejects.toMatchObject({ status: 400 })
+  })
+  it('reports only the decision code and status from a rejected request', async () => {
+    const { id, request, caseId, history } = await setup(true, 'openai')
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
+      ...request,
+      pilotCaseId: caseId,
+    })
+    sentryCaptureExceptionMock.mockClear()
+    await processEvalJob(job, {
+      checkCap: async () => null,
+      decide: async () => {
+        throw new StructuredDecisionError('provider-error', 'private request content', 400)
+      },
+    })
+    expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Eval decisions failed (400)' }),
+      expect.objectContaining({
+        extra: expect.objectContaining({ code: 'provider-error', status: 400, jobId: job }),
+      }),
+    )
+    expect(JSON.stringify([sentryCaptureExceptionMock.mock.calls, await history()])).not.toContain(
+      'private request content',
+    )
+  })
   it('refuses a pilot with no frozen predicates before persisting the request', async () => {
     const { id, request } = await setup(false, 'openai')
     const pilotCaseId = await addEvalCase(await loadEvalJobActor(id), {
@@ -143,7 +174,7 @@ describe('synchronous Decisions arms', () => {
     expect((await history()).run.status).toBe('completed')
   })
 
-  it('scores both Decisions arms synchronously and keeps production equivalence separate', async () => {
+  it('scores both Decisions arms synchronously as production-equivalent', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
     const { id, request, history, classifierId } = await setup(false, 'gemini')
     const second = await createEvalPrompt(classifierId, 'openai')
@@ -159,12 +190,12 @@ describe('synchronous Decisions arms', () => {
     expect(decide).toHaveBeenCalledTimes(4)
     const { run, attempts } = await history()
     expect(run.arms).toMatchObject([
-      { provider: 'gemini', is_production_equivalent: false },
+      { provider: 'gemini', is_production_equivalent: true },
       { provider: 'openai', is_production_equivalent: true },
     ])
-    expect(run.is_production_equivalent).toBe(false)
+    expect(run.is_production_equivalent).toBe(true)
     expect(attempts).toHaveLength(2)
-    expect(attempts.every(a => a.passed && !a.is_production_equivalent)).toBe(true)
+    expect(attempts.every(a => a.passed && a.is_production_equivalent)).toBe(true)
   })
 
   it('never resends an ambiguous synchronous attempt and stops when spend is refused', async () => {

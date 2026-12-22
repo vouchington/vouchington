@@ -1,3 +1,4 @@
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import { createEvalSet } from '@services/evals/sets'
 import { listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
@@ -19,7 +20,7 @@ import type { Dependencies } from './dispatch.mts'
 import type { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { addEvalCaseWithStoryCandidates, processEvalJob, requestEvalRun } from './index.mts'
 
-async function createRunSuite(provider: 'openai' | 'anthropic' | 'gemini') {
+async function createRunSuite(provider: 'openai' | 'anthropic' | 'gemini' | 'flash') {
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { storyClassifierId } = await createClassifierFixture()
@@ -40,139 +41,148 @@ async function createRunSuite(provider: 'openai' | 'anthropic' | 'gemini') {
 }
 
 describe('story choice eval runs (real PG)', () => {
-  it('runs a mocked OpenAI Decisions comparison using lower threshold and calibrates the lower bound', async () => {
-    const { admin, promptVersionId, evalSetId } = await createRunSuite('openai')
-    const { unit, at } = makeStoryClusteringVectors()
-    const feed = await createTestRssFeed({})
-    const story = await insertTestStory()
-    const member = await createStoryClusteringItem({
-      feedId: feed.id,
-      embedding: at(0.92),
-      title: 'Member article',
-    })
-    await setTestItemStoryId(member.itemId, story.id)
-    const positiveItem = await createStoryClusteringItem({
-      feedId: feed.id,
-      embedding: unit,
-      title: 'Positive article',
-    })
-    await setTestItemStoryId(positiveItem.itemId, story.id)
-    const noneVectors = makeStoryClusteringVectors()
-    const noneNeighbor = await createStoryClusteringItem({
-      feedId: feed.id,
-      embedding: noneVectors.at(0.88),
-      title: 'Unrelated neighbor',
-    })
-    const noneItem = await createStoryClusteringItem({
-      feedId: feed.id,
-      embedding: noneVectors.unit,
-      title: 'Negative article',
-    })
+  it.each(['openai', 'gemini'] as const)(
+    'calibrates the lower bound with %s Decisions',
+    async provider => {
+      onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+      const { admin, promptVersionId, evalSetId } = await createRunSuite(provider)
+      const { unit, at } = makeStoryClusteringVectors()
+      const feed = await createTestRssFeed({})
+      const story = await insertTestStory()
+      const member = await createStoryClusteringItem({
+        feedId: feed.id,
+        embedding: at(0.92),
+        title: 'Member article',
+      })
+      await setTestItemStoryId(member.itemId, story.id)
+      const positiveItem = await createStoryClusteringItem({
+        feedId: feed.id,
+        embedding: unit,
+        title: 'Positive article',
+      })
+      await setTestItemStoryId(positiveItem.itemId, story.id)
+      const noneVectors = makeStoryClusteringVectors()
+      const noneNeighbor = await createStoryClusteringItem({
+        feedId: feed.id,
+        embedding: noneVectors.at(0.88),
+        title: 'Unrelated neighbor',
+      })
+      const noneItem = await createStoryClusteringItem({
+        feedId: feed.id,
+        embedding: noneVectors.unit,
+        title: 'Negative article',
+      })
 
-    const posCase = await addEvalCaseWithStoryCandidates(admin, {
-      evalSetId,
-      source: { kind: 'rss', id: positiveItem.itemId },
-      priority: 'high',
-      required: true,
-    })
-    const negCase = await addEvalCaseWithStoryCandidates(admin, {
-      evalSetId,
-      source: { kind: 'rss', id: noneItem.itemId },
-      expectedLabels: ['none'],
-      priority: 'medium',
-      required: false,
-    })
+      const posCase = await addEvalCaseWithStoryCandidates(admin, {
+        evalSetId,
+        source: { kind: 'rss', id: positiveItem.itemId },
+        priority: 'high',
+        required: true,
+      })
+      const negCase = await addEvalCaseWithStoryCandidates(admin, {
+        evalSetId,
+        source: { kind: 'rss', id: noneItem.itemId },
+        expectedLabels: ['none'],
+        priority: 'medium',
+        required: false,
+      })
 
-    const job = await requestEvalRun(admin, {
-      evalSetId,
-      promptVersionIds: [promptVersionId],
-      attempts: 3,
-    })
-    // 0.75 clears default_lower_threshold (0.65) even though default_upper_threshold is 0.95.
-    const decide = vi.fn<typeof runEvalDecision>(
-      async (_model: string, req: Awaited<ReturnType<typeof prepareEvalDecision>>) => {
-        const criteria = req.questions[0]!.type === 'choice' ? req.questions[0]!.criteria : []
-        const isPositive = req.state.includes('Positive article')
-        return {
-          result: {
-            ...evalResponse('openai'),
-            output: {
-              scores: criteria.map(key => {
-                if (key === 'none') return { key, probability: isPositive ? 0.25 : 0.45 }
-                if (isPositive && key === `story:${story.id}`) return { key, probability: 0.75 }
-                if (!isPositive && key === `rss_feed_item:${noneNeighbor.itemId}`)
-                  return { key, probability: 0.55 }
-                return { key, probability: 0.05 }
-              }),
+      const job = await requestEvalRun(admin, {
+        evalSetId,
+        promptVersionIds: [promptVersionId],
+        attempts: 3,
+      })
+      // 0.75 clears default_lower_threshold (0.65) even though default_upper_threshold is 0.95.
+      const decide = vi.fn<typeof runEvalDecision>(
+        async (_model: string, req: Awaited<ReturnType<typeof prepareEvalDecision>>) => {
+          const criteria = req.questions[0]!.type === 'choice' ? req.questions[0]!.criteria : []
+          const isPositive = req.state.includes('Positive article')
+          return {
+            result: {
+              ...evalResponse('openai'),
+              provider,
+              model: _model,
+              serviceTier: provider === 'gemini' ? 'gemini-api' : 'default',
+              output: {
+                scores: criteria.map(key => {
+                  if (key === 'none') return { key, probability: isPositive ? 0.25 : 0.45 }
+                  if (isPositive && key === `story:${story.id}`) return { key, probability: 0.75 }
+                  if (!isPositive && key === `rss_feed_item:${noneNeighbor.itemId}`)
+                    return { key, probability: 0.55 }
+                  return { key, probability: 0.05 }
+                }),
+              },
             },
-          },
-        }
-      },
-    )
-    const deps = { decide, checkCap: async () => null }
-    await processEvalJob(job, deps)
-    await processEvalJob(job, deps)
+          }
+        },
+      )
+      const deps = { decide, checkCap: async () => null }
+      await processEvalJob(job, deps)
+      await processEvalJob(job, deps)
 
-    const {
-      results: [run],
-    } = await listEvalRuns(admin, evalSetId)
-    expect(run).toMatchObject({ status: 'completed', is_production_equivalent: true })
+      const {
+        results: [run],
+      } = await listEvalRuns(admin, evalSetId)
+      expect(run).toMatchObject({ status: 'completed', is_production_equivalent: true })
 
-    const posAttempts = await listEvalAttempts(admin, {
-      evalSetId,
-      runId: run!.id,
-      promptVersionId,
-      caseId: posCase,
-    })
-    expect(posAttempts.results).toHaveLength(3)
-    expect(posAttempts.results[0]).toMatchObject({
-      passed: true,
-      candidate_scores: { [`story:${story.id}`]: 0.75 },
-      grader_detail: {
-        kind: 'story_choice',
-        threshold: 0.65,
-        chosen: `story:${story.id}`,
-        expected: `story:${story.id}`,
-      },
-    })
+      const posAttempts = await listEvalAttempts(admin, {
+        evalSetId,
+        runId: run!.id,
+        promptVersionId,
+        caseId: posCase,
+      })
+      expect(posAttempts.results).toHaveLength(3)
+      expect(posAttempts.results[0]).toMatchObject({
+        passed: true,
+        candidate_scores: { [`story:${story.id}`]: 0.75 },
+        grader_detail: {
+          kind: 'story_choice',
+          threshold: 0.65,
+          chosen: `story:${story.id}`,
+          expected: `story:${story.id}`,
+        },
+      })
 
-    const negAttempts = await listEvalAttempts(admin, {
-      evalSetId,
-      runId: run!.id,
-      promptVersionId,
-      caseId: negCase,
-    })
-    expect(negAttempts.results).toHaveLength(2)
-    expect(negAttempts.results[0]).toMatchObject({
-      passed: true,
-      grader_detail: { kind: 'story_choice', chosen: 'none', expected: 'none' },
-    })
+      const negAttempts = await listEvalAttempts(admin, {
+        evalSetId,
+        runId: run!.id,
+        promptVersionId,
+        caseId: negCase,
+      })
+      expect(negAttempts.results).toHaveLength(2)
+      expect(negAttempts.results[0]).toMatchObject({
+        passed: true,
+        grader_detail: { kind: 'story_choice', chosen: 'none', expected: 'none' },
+      })
 
-    const allAttempts = [...posAttempts.results, ...negAttempts.results]
-    const scored = await scoreEvalRun(run!, [promptVersionId], run!.planned_cases, allAttempts)
-    expect(scored.verdict).toBe('met')
+      const allAttempts = [...posAttempts.results, ...negAttempts.results]
+      const scored = await scoreEvalRun(run!, [promptVersionId], run!.planned_cases, allAttempts)
+      expect(scored.verdict).toBe('met')
 
-    const thresholds = await getEvalSetThresholds(
-      admin,
-      evalSetId,
-      promptVersionId,
-      [
-        { id: posCase, expected_labels: [`story:${story.id}`] },
-        { id: negCase, expected_labels: ['none'] },
-      ],
-      allAttempts,
-    )
-    expect(thresholds).toMatchObject({
-      upper: [],
-      suggestion: { lower: 0.75, upper: null },
-      reason: null,
-    })
-  })
+      const thresholds = await getEvalSetThresholds(
+        admin,
+        evalSetId,
+        promptVersionId,
+        [
+          { id: posCase, expected_labels: [`story:${story.id}`] },
+          { id: negCase, expected_labels: ['none'] },
+        ],
+        allAttempts,
+      )
+      expect(thresholds).toMatchObject({
+        upper: [],
+        suggestion: { lower: 0.75, upper: null },
+        reason: null,
+      })
+    },
+  )
 
   it.each(['anthropic', 'gemini'] as const)(
     'batches frozen story_choice cases with %s and excludes non-equivalent scores from thresholds',
     async provider => {
-      const { admin, promptVersionId, evalSetId } = await createRunSuite(provider)
+      const { admin, promptVersionId, evalSetId } = await createRunSuite(
+        provider === 'gemini' ? 'flash' : provider,
+      )
       const caseId = await addEvalCaseWithStoryCandidates(admin, {
         evalSetId,
         source: { kind: 'custom', title: 'Incoming custom', body: 'Body text' },

@@ -1,11 +1,9 @@
-import { createStructuredDecisionBillingHooks } from '@agents/_shared'
-import {
-  createStructuredDecisionClient,
-  structuredDecisionApiKey,
-  type StructuredDecisionAttemptHooks,
-  type StructuredDecisionClient,
-  type StructuredDecisionFetch,
-  type StructuredDecisionModelSelection,
+import { createLiveDecisionClient, createStructuredDecisionBillingHooks } from '@agents/_shared'
+import type {
+  StructuredDecisionAttemptHooks,
+  StructuredDecisionClient,
+  StructuredDecisionFetch,
+  StructuredDecisionModelSelection,
 } from '@modules/structured-decisions'
 
 type StoryClusteringClientOptions = {
@@ -30,16 +28,14 @@ export function createStoryClusteringClient(
   },
   options: StoryClusteringClientOptions = {},
 ): StructuredDecisionClient {
-  return createStructuredDecisionClient({
-    transport: input.selection.provider,
-    model: input.selection.model,
-    apiKey: structuredDecisionApiKey(input.selection.provider, options.apiKey),
-    fetch: options.fetch,
-    hooks: createStructuredDecisionBillingHooks({
+  return createLiveDecisionClient(
+    input.selection,
+    options,
+    createStructuredDecisionBillingHooks({
       workload: 'story-clustering',
       classifierRunId: input.classifierRunId,
       postId: null,
       beforeAttempt: input.beforeAttempt,
     }),
-  })
+  )
 }

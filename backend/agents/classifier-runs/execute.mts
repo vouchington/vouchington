@@ -1,3 +1,4 @@
+import { isModelProviderError } from '@vouchington/ai/providers'
 import { prepareSingleCallClassifierDecision } from '@agents/classifiers/prepare-single-call'
 import type { ExecuteSingleCallClassifierDecisionInput } from '@agents/classifiers/types'
 import { recordClassifierRunAlarm } from '@modules/on-error'
@@ -72,6 +73,21 @@ export async function executeClassifierRun<C, L, E>(
     if (!lease.decisionBatchId)
       throw new Error('Remote classifier run requires a pre-reserved decision batch')
     const phase = { reserved: false, returned: false }
+    const unavailable = async (err: unknown) => {
+      // A disabled provider or missing credential fails identically on every retry, so it
+      // ends the remote half through the recorded path instead of looping the sweep.
+      const failure = await failClassifierClientUnavailable(adapter, { lease, local })
+      if (failure === 'terminal') {
+        recordClassifierRunAlarm({
+          kind: 'client-unavailable',
+          classifier: adapter.slug,
+          runId: lease.runId,
+          // The name only: a construction failure's message can carry a key or a provider payload.
+          errorName: err instanceof Error ? err.name : typeof err,
+        })
+      }
+      return failure
+    }
     let baseClient: StructuredDecisionClient
     try {
       baseClient = inputs.createClient({
@@ -88,19 +104,7 @@ export async function executeClassifierRun<C, L, E>(
         },
       })
     } catch (err) {
-      // A client that cannot be built (missing credentials) fails identically on every retry, so it
-      // ends the remote half through the recorded path instead of looping the sweep.
-      const failure = await failClassifierClientUnavailable(adapter, { lease, local })
-      if (failure === 'terminal') {
-        recordClassifierRunAlarm({
-          kind: 'client-unavailable',
-          classifier: adapter.slug,
-          runId: lease.runId,
-          // The name only: a construction failure's message can carry a key or a provider payload.
-          errorName: err instanceof Error ? err.name : typeof err,
-        })
-      }
-      return failure
+      return unavailable(err)
     }
     try {
       remoteDecision = await prepareSingleCallClassifierDecision({
@@ -117,6 +121,8 @@ export async function executeClassifierRun<C, L, E>(
       })
     } catch (err) {
       if (err instanceof AttemptStopped) return err.outcome
+      if (!phase.reserved && isModelProviderError(err) && err.code === 'client-unavailable')
+        return unavailable(err)
       if (!phase.reserved && err instanceof SpendCapBreachError)
         await releaseClassifierRunLease(adapter, lease)
       const classified = classifyFailure(err, phase, signal)

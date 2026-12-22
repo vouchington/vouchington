@@ -1,10 +1,35 @@
+import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { assertDailySpendCapNotBreached, SpendCapBreachError } from '@services/ai-usage'
 import {
+  createStructuredDecisionClient,
+  structuredDecisionApiKey,
+  type StructuredDecisionModelSelection,
+  type StructuredDecisionFetch,
   openRouterDecision,
   type StructuredDecisionAttemptHooks,
   type StructuredDecisionBilledResponse,
 } from '@modules/structured-decisions'
 import { recordAgentResponseUsage } from './record-response-usage.mts'
+
+export function createLiveDecisionClient(
+  selection: StructuredDecisionModelSelection,
+  options: { apiKey?: string; fetch?: StructuredDecisionFetch },
+  hooks: StructuredDecisionAttemptHooks,
+) {
+  return createStructuredDecisionClient({
+    transport: selection.provider,
+    model: selection.model,
+    apiKey: structuredDecisionApiKey(selection.provider, options.apiKey),
+    fetch: options.fetch,
+    hooks: {
+      ...hooks,
+      beforeAttempt: async attempt => {
+        if (selection.provider === 'gemini') await assertGeminiEnabled()
+        await hooks.beforeAttempt?.(attempt)
+      },
+    },
+  })
+}
 
 type StructuredDecisionBillingSubject = {
   workload: string

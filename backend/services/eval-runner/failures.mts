@@ -1,3 +1,4 @@
+import { isStructuredDecisionError } from '@vouchington/ai/structured-decisions'
 import { collectBatchUsage, checkpointPaidAttempt, type UsageWriter } from './usage.mts'
 import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import onError from '@modules/on-error'
@@ -12,20 +13,24 @@ import {
 import { isModelProviderError } from '@vouchington/ai/providers'
 import { finishEvalAttempt, prepareEvalRequest } from './execution.mts'
 
+function errorStatus(error: unknown) {
+  return error instanceof Error && 'status' in error && typeof error.status === 'number'
+    ? error.status
+    : undefined
+}
+
 // SDK exceptions can include request bodies. Report only machine-readable metadata.
 export function reportFailure(job: EvalJob, stage: string, error: unknown) {
   const arm = job.progress.arms[job.progress.armIndex]!
-  const status =
-    error instanceof Error && 'status' in error && typeof error.status === 'number'
-      ? error.status
-      : undefined
-  const code = isModelProviderError(error)
-    ? error.code
-    : error instanceof TypeError
-      ? 'type_error'
-      : error instanceof Error && error.name === 'TimeoutError'
-        ? 'timeout'
-        : 'unknown'
+  const status = errorStatus(error)
+  const code =
+    isModelProviderError(error) || isStructuredDecisionError(error)
+      ? error.code
+      : error instanceof TypeError
+        ? 'type_error'
+        : error instanceof Error && error.name === 'TimeoutError'
+          ? 'timeout'
+          : 'unknown'
   const detail = { stage, status, code, jobId: job.id, provider: arm.provider, model: arm.model }
   const report: Error & { extra?: typeof detail } = new Error(
     `Eval ${stage} failed (${status ?? code})`,
@@ -41,8 +46,8 @@ export function unavailableReceipt(error: unknown): undefined {
   // A missing GCS generation is not evidence that the Vertex receipt expired.
   if (error instanceof GoogleBatchApiError && error.storage) throw error
   // A permanent client or credential error says nothing about receipt lifetime.
-  if (error instanceof Error && 'status' in error && (error.status === 404 || error.status === 410))
-    return undefined
+  const status = errorStatus(error)
+  if (status === 404 || status === 410) return undefined
   throw error
 }
 

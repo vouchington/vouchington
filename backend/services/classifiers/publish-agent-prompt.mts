@@ -1,5 +1,5 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
-import { resolvePromptModel } from '@modules/model-providers/prompt-model'
+import { resolveTextPromptModel } from '@modules/model-providers/prompt-model'
 import { PROMPT_SERVICE_SLUGS, type PromptServiceSlug } from '@modules/model-providers/routing'
 import sql from 'sql-template-strings'
 
@@ -23,7 +23,7 @@ export async function publishAgentPrompt(
   if (!PROMPT_SERVICE_SLUGS.includes(slug) || !prompt.trim())
     throw new TypeError('Expected an agent and nonblank instructions')
   const pin = input.modelVersion?.trim() || null
-  const selection = resolvePromptModel(modelClass, pin)
+  const selection = resolveTextPromptModel(modelClass, pin)
   const { rows } = await query<{ id: string }>(sql`/* publishAgentPrompt */
  WITH retired AS (
  UPDATE classifier_prompt_versions pv SET deactivated_at=CURRENT_TIMESTAMP

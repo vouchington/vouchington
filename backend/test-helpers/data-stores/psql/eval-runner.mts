@@ -3,7 +3,7 @@ import { write } from '@data-stores/psql'
 
 export async function createEvalPrompt(
   classifierId: string,
-  provider: 'anthropic' | 'openai' | 'gemini' = 'anthropic',
+  provider: 'anthropic' | 'openai' | 'gemini' | 'flash' = 'anthropic',
   prompt = 'Select matching topics.',
   thresholds: { lower: number; upper: number } = { lower: 0.25, upper: 0.75 },
 ) {
@@ -15,10 +15,12 @@ export async function createEvalPrompt(
     [
       classifierId,
       provider === 'gemini'
-        ? 'gemini/flash'
-        : provider === 'openai'
-          ? 'openai/luna'
-          : 'claude/haiku',
+        ? 'gemini/decision'
+        : provider === 'flash'
+          ? 'gemini/flash'
+          : provider === 'openai'
+            ? 'openai/luna'
+            : 'claude/haiku',
       provider === 'openai' ? '6' : null,
       prompt,
       thresholds.lower,
