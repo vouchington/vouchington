@@ -50,7 +50,7 @@ export function useDataRequestStream({
       isCurrent,
       load: () => loadDataRequest(userId),
       apply: updated => applyCurrentRequest(updated),
-      setError: message => setCurrentError(message),
+      onExhausted: () => setCurrentError(t('extracted.actions.downloadLinkUnavailable_f82127be')),
     })
 
     const streamUrl = `/api/v1/users/${userId}/data-request/stream?request_id=${encodeURIComponent(requestId!)}`

@@ -52,7 +52,7 @@ export function checkEnglish(hits: Hit[], expected: string): string[] {
 }
 
 if (import.meta.main) {
-  const hits = scanEnglish(['web/app', 'web/components', 'web/lib'])
+  const hits = scanEnglish(['web/app', 'web/components', 'web/hooks', 'web/lib'])
   const errors = checkEnglish(hits, readFileSync(baseline, 'utf8'))
   for (const error of errors) console.error(error)
   if (errors.length) process.exitCode = 1

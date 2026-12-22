@@ -2,7 +2,7 @@ id: web-english
 language: Tsx
 severity: error
 files:
-  - '**/web/{app,components,lib}/**/*.{ts,tsx,mts,cts}'
+  - '**/web/{app,components,hooks,lib}/**/*.{ts,tsx,mts,cts}'
 message: Use a translated web catalog message for user-visible text.
 ignores:
   - '**/*.{test,spec,stories,story}.*'
@@ -69,7 +69,7 @@ utils:
           kind: call_expression
           has:
             field: function
-            regex: '^(createNoIndexMetadata|onSuccess|toast\.(success|error|info|warning|message))$'
+            regex: '^(createNoIndexMetadata|onSuccess|set[A-Za-z0-9_$]*Error|toast\.(success|error|info|warning|message))$'
       - kind: pair
         has: { field: key, regex: '^["'']?fallback["'']?$' }
         inside:
@@ -242,4 +242,16 @@ examples:
     isValid: true
   - file: web/app/admin/page.tsx
     code: 'toast.error("Staff error")'
+    isValid: true
+  - file: web/hooks/use-check.ts
+    code: 'setError("Try again")'
+    isValid: false
+  - file: web/hooks/use-check.ts
+    code: 'setCheckoutError(failed ? "Payment failed" : null)'
+    isValid: false
+  - file: web/hooks/use-check.ts
+    code: 'setError(t("retry"))'
+    isValid: true
+  - file: web/hooks/use-check.ts
+    code: 'setCheckoutError(failed ? t("failed") : null)'
     isValid: true
