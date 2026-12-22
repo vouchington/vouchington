@@ -35,18 +35,21 @@ describe('backend query-profile evidence', () => {
   it.each([
     ['#9273 bookmark PUT', 4513, 4618],
     ['#8921 signed-in requests', 4550, 4604],
-  ] as const)('runs every file for %s on the original 11 shards', async (_incident, count, total) => {
-    const suite = Array.from({ length: total }, (_, i) => `backend/${i}.test.mts`)
-    const plan = await resolveShardFiles(
-      'test-backend-unit',
-      suite.slice(0, count),
-      11,
-      'merge_group',
-      async () => suite,
-    )
-    expect(plan.fullSuite).toBe(true)
-    expect(plan.files).toEqual(suite)
-  })
+  ] as const)(
+    'runs every file for %s on the original 11 shards',
+    async (_incident, count, total) => {
+      const suite = Array.from({ length: total }, (_, i) => `backend/${i}.test.mts`)
+      const plan = await resolveShardFiles(
+        'test-backend-unit',
+        suite.slice(0, count),
+        11,
+        'merge_group',
+        async () => suite,
+      )
+      expect(plan.fullSuite).toBe(true)
+      expect(plan.files).toEqual(suite)
+    },
+  )
 
   it.each([
     ['merge_group', 4400, 4618],
