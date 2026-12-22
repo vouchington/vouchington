@@ -4,7 +4,7 @@ import { getTopicBySlug } from '@services/topics/get'
 import { createTopicAliases } from '@services/topics/aliases'
 import { buildSourceTopicName } from '@services/rss-feeds/validate'
 import type { PrivateUser } from '@services/users/types'
-import type { CreateTopicUpdates } from '@services/topics/types'
+import type { CreateTopicUpdates, Topic } from '@services/topics/types'
 import type { ImportRow, TopicImportRow } from './types.mts'
 import { processReferralProgramAttributes } from './process-topic-row-referral.mts'
 import {
@@ -38,7 +38,7 @@ export async function processTopicRow(admin: PrivateUser, row: ImportRow): Promi
       ? buildSourceTopicName(baseName, rssFeedUrl)
       : baseName
 
-  let topicId: string
+  let topic: Topic
 
   if (existingTopic) {
     // 2a. Topic exists → UPDATE only the provided non-empty fields
@@ -51,7 +51,7 @@ export async function processTopicRow(admin: PrivateUser, row: ImportRow): Promi
       await updateTopic(admin, existingTopic, changes, { allowTypeChange: true })
     }
 
-    topicId = existingTopic.id
+    topic = existingTopic
   } else {
     // 2b. Topic does not exist → INSERT via createTopic
     const updates: CreateTopicUpdates = {
@@ -62,9 +62,9 @@ export async function processTopicRow(admin: PrivateUser, row: ImportRow): Promi
     if (input.markdown?.trim()) updates.markdown = input.markdown.trim()
 
     // Admin imports run in the admin-imports queue job, not in the uploading request.
-    const topic = await createTopic(admin, SYSTEM_PROVENANCE, updates)
-    topicId = topic.id
+    topic = await createTopic(admin, SYSTEM_PROVENANCE, updates)
   }
+  const topicId = topic.id
 
   await processTopicRssFeed({
     admin,
@@ -87,7 +87,6 @@ export async function processTopicRow(admin: PrivateUser, row: ImportRow): Promi
   // 5. Handle extensions if provided
   if (input.extensions?.trim()) {
     const exts = input.extensions.split('|').flatMap(e => (e.trim() ? [e.trim()] : []))
-    const topic = existingTopic ?? (await getTopicBySlug(slug))!
     await processTopicExtensions(admin, topic, exts)
   }
 

@@ -1,3 +1,4 @@
+import { withPrimaryReads } from '@data-stores/psql'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { requireAuth, parseJsonBody, validateRequestContract } from '../../response-helpers.mts'
@@ -91,7 +92,11 @@ app.route('/api/v1/communities/:idOrSlug/moderator-vacation').put(async (ctx: Co
     communityId: community.id,
     endsAt,
   })
-  ctx.json(await getMyCommunityVacationSettings(currentUser.id, { communityId: community.id }))
+  ctx.json(
+    await withPrimaryReads(() =>
+      getMyCommunityVacationSettings(currentUser.id, { communityId: community.id }),
+    ),
+  )
 })
 
 // DELETE /api/v1/communities/:idOrSlug/moderator-vacation

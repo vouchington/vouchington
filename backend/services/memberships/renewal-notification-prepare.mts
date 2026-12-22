@@ -2,19 +2,27 @@ import type { RenewalBusinessTime } from './renewal-business-time.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-export async function prepareRenewalPriceIncreaseNotification(
-  membershipId: string,
-  userId: string,
-  membershipProviderObservationId: string,
+export async function prepareRenewalPriceIncreaseNotifications(
+  users: readonly {
+    membership_id: string
+    user_id: string
+    membership_provider_observation_id: string
+  }[],
   time?: RenewalBusinessTime,
-): Promise<string | null> {
+): Promise<Map<string, string>> {
+  const membershipIds = users.map(user => user.membership_id)
+  const userIds = users.map(user => user.user_id)
+  const observationIds = users.map(user => user.membership_provider_observation_id)
   const observedAt = time?.iso ?? null
   const { rows } = await write<{
+    membership_id: string
     generation: string
-  }>(sql`/* prepareRenewalPriceIncreaseNotification */
+  }>(sql`/* prepareRenewalPriceIncreaseNotifications */
     WITH candidate AS (
       SELECT m.id AS membership_id, observation.id AS membership_provider_observation_id
-    FROM memberships m
+    FROM unnest(${membershipIds}::uuid[], ${userIds}::uuid[], ${observationIds}::uuid[])
+      AS input(membership_id, user_id, observation_id)
+    JOIN memberships m ON m.id = input.membership_id AND m.user_id = input.user_id
     CROSS JOIN membership_source_states state
     INNER JOIN membership_provider_observations observation
       ON observation.id = state.membership_provider_observation_id
@@ -30,8 +38,7 @@ export async function prepareRenewalPriceIncreaseNotification(
       ON renewal_product.id = observation.renewal_membership_product_id
       AND renewal_product.plan = current_product.plan
       AND renewal_product.billing_interval = current_product.billing_interval
-    WHERE m.id = ${membershipId} AND m.user_id = ${userId}
-      AND observation.id = ${membershipProviderObservationId}
+    WHERE observation.id = input.observation_id
       AND state.membership_source_id = m.membership_source_id
       AND state.membership_product_id = m.membership_product_id
       AND state.source_kind = 'direct' AND state.should_auto_renew = true
@@ -68,7 +75,7 @@ export async function prepareRenewalPriceIncreaseNotification(
       AND (work.lease_token IS NULL OR work.lease_expires_at <= clock_timestamp() )
     ) OR (work.completed_at IS NULL AND work.delivery_attempted_at IS NULL
       AND (work.lease_token IS NULL OR work.lease_expires_at <= clock_timestamp()))
-    RETURNING generation::text
+    RETURNING membership_id, generation::text
   `)
-  return rows[0]?.generation ?? null
+  return new Map(rows.map(row => [row.membership_id, row.generation]))
 }

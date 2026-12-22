@@ -1,7 +1,7 @@
 import { getMembershipWorkLimits } from '@services/memberships/work-limits'
 import {
   getUsersApproachingRenewalWithPriceIncrease,
-  prepareRenewalPriceIncreaseNotification,
+  prepareRenewalPriceIncreaseNotifications,
 } from '@services/memberships'
 import {
   enqueueBulkSendRenewalPriceIncreaseEmail,
@@ -19,27 +19,22 @@ export async function processRenewalNotificationCheckDispatcher(
     if (users.length === 0) return { hasMore: false }
 
     // oxlint-disable-next-line no-await-in-loop -- prepare one bounded page before enqueue.
-    const prepared = await Promise.all(
-      users.map(async user => {
-        const generation = await prepareRenewalPriceIncreaseNotification(
-          user.membership_id,
-          user.user_id,
-          user.membership_provider_observation_id,
-        )
-        return generation
-          ? [
-              {
-                userId: user.user_id,
-                membershipId: user.membership_id,
-                membershipProviderObservationId: user.membership_provider_observation_id,
-                generation,
-              },
-            ]
-          : []
-      }),
-    )
+    const generations = await prepareRenewalPriceIncreaseNotifications(users)
+    const prepared = users.flatMap(user => {
+      const generation = generations.get(user.membership_id)
+      return generation
+        ? [
+            {
+              userId: user.user_id,
+              membershipId: user.membership_id,
+              membershipProviderObservationId: user.membership_provider_observation_id,
+              generation,
+            },
+          ]
+        : []
+    })
     // oxlint-disable-next-line no-await-in-loop -- keyset progress waits for this page's admission.
-    await enqueueBulkSendRenewalPriceIncreaseEmail(prepared.flat())
+    await enqueueBulkSendRenewalPriceIncreaseEmail(prepared)
     if (users.length < batchSize) return { hasMore: false }
     afterId = users.at(-1)!.membership_id
   }

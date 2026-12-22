@@ -1,3 +1,4 @@
+import { withPrimaryReads } from '@data-stores/psql'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { getProfile, updateProfileMarkdown } from '@services/my/profile'
@@ -49,9 +50,7 @@ app.route('/api/v1/my/profile').patch(async (ctx: Context) => {
   const body = (await parseJsonBody(ctx, '100kb')) as UpdateProfileRequest
   validateRequestContract(ctx, 'PATCH:/api/v1/my/profile', { body })
 
-  await updateProfileMarkdown(currentUser.id, body.markdown)
-
-  const profile = await getProfile(currentUser.id)
+  const profile = await updateProfileMarkdown(currentUser.id, body.markdown)
   ctx.json({ profile })
 })
 
@@ -87,7 +86,7 @@ app.route('/api/v1/my/profile/links/order').put(async (ctx: Context) => {
 
   await reorderProfileLinks(currentUser.id, body.ids)
 
-  const links = await listProfileLinks(currentUser.id)
+  const links = await withPrimaryReads(() => listProfileLinks(currentUser.id))
   ctx.json({ results: links })
 })
 

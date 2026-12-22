@@ -5,7 +5,7 @@ import {
   createTestSku,
   updateTestMembershipExpiresAt,
 } from './entities/index.mts'
-import { prepareRenewalPriceIncreaseNotification } from '../services/memberships/renewal-check.mts'
+import { prepareRenewalPriceIncreaseNotification } from './renewal-notification-claims.mts'
 
 export async function createTestRenewalEmail(userId: string) {
   const providerApplicationId = `renewal-email-${randomUUID()}`

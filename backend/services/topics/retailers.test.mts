@@ -1,3 +1,4 @@
+import { observeReplicaStatements } from '@voucha/test-helpers/replica-statements'
 import { it, beforeAll, describe } from 'vitest'
 import assert from 'node:assert/strict'
 import { createTestUser } from '@voucha/test-helpers'
@@ -119,10 +120,12 @@ describe('retailers', () => {
       topic_type: 'topic' as const,
     } as unknown as Topic
 
+    const expectReplicaReads = observeReplicaStatements('getRetailerCountries')
     const countries = await updateRetailerCountries(adminUser, topic, [
       COUNTRY_ID_US,
       COUNTRY_ID_CA,
     ])
+    expectReplicaReads()
 
     assert.equal(countries.length, 2)
     const ids = countries.map(c => c.id)
