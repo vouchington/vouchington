@@ -128,19 +128,17 @@ describe('native consumer usage manifest', () => {
     ).toThrow('unused swift manifest claim "common.cancel"')
   })
 
-  it('does not treat unrelated Swift shorthand enum members as typed localization consumers', () => {
-    expect(() =>
-      validateNativeConsumerUsage(
-        [entry('common.cancel', ['swift'])],
-        [
-          source(
-            'swift-clients/ui/Sources/Feature/View.swift',
-            'let color: Palette = .commonCancel',
-          ),
-        ],
-      ),
-    ).toThrow('unused swift manifest claim "common.cancel"')
-  })
+  it.each(['let color: Palette = .commonCancel', 'navigate(.moderationReports)'])(
+    'ignores unrelated Swift shorthand enum members in %s',
+    statement => {
+      expect(() =>
+        validateNativeConsumerUsage(
+          [],
+          [source('swift-clients/ui/Sources/Feature/View.swift', statement)],
+        ),
+      ).not.toThrow()
+    },
+  )
 
   it.each([
     'let key: UiMessageKey? = .commonCancel',
