@@ -65,6 +65,32 @@ describe('backend query-profile evidence', () => {
 })
 
 describe('shard-files CLI', () => {
+  it.each([
+    ['push', 'all', true],
+    ['merge_group', 39, true],
+    ['merge_group', 1, false],
+  ] as const)('reports backend completeness for %s with selection %s', (event, count, expected) => {
+    using fixture = mkdtempDisposableSync(join(tmpdir(), 'voucha-vitest-shards-'))
+    copyPlanner(fixture.path)
+    writeFileSync(
+      join(fixture.path, 'vitest.config.mts'),
+      "export default { test: { projects: [{ test: { name: 'backend-data-stores', include: ['backend/*.test.mts'] } }] } }",
+    )
+    mkdirSync(join(fixture.path, 'backend'))
+    const suite = Array.from({ length: 40 }, (_, i) => `backend/${i}.test.mts`)
+    for (const file of suite) writeFileSync(join(fixture.path, file), '')
+    const output = join(fixture.path, 'github-output')
+    execFileSync(process.execPath, ['ci/vitest/shard-files.mts', 'test-backend-unit', '1'], {
+      cwd: fixture.path,
+      env: {
+        GITHUB_OUTPUT: output,
+        GITHUB_EVENT_NAME: event,
+        CI_TEST_SELECTION: count === 'all' ? undefined : encodeSelection(suite.slice(0, count)),
+      },
+    })
+    expect(readFileSync(output, 'utf8').split('\n')).toContain(`full-suite=${expected}`)
+  })
+
   it('sizes the matrix for the full suite and runs each file once when selected paths overlap', () => {
     using fixture = mkdtempDisposableSync(join(tmpdir(), 'voucha-vitest-shards-'))
     const selected = ['web/a.test.ts', 'web/nested/web/a.test.ts']
