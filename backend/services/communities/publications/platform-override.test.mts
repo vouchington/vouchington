@@ -63,6 +63,29 @@ describe('platform publication overrides', () => {
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
   })
 
+  it('requires staff to unpublish a published post', async () => {
+    const postId = await insertPost(false)
+    await expect(
+      rejectPublication(siteModerator, community.id, postId, 'Policy'),
+    ).rejects.toMatchObject({ status: 409 })
+    await expect(getPublicationReview(community.id, postId)).resolves.toMatchObject({
+      approved_at: expect.any(Date),
+      rejected_at: null,
+      unpublished_at: null,
+    })
+  })
+
+  it('silently rejects a pending post', async () => {
+    const postId = await insertPost(true)
+    await rejectPublication(siteModerator, community.id, postId, 'Policy')
+    await expect(getPublicationReview(community.id, postId)).resolves.toMatchObject({
+      rejected_at: expect.any(Date),
+      unpublished_at: null,
+    })
+    const page = await listNotifications(member.id, { readOnly: false })
+    expect(Object.values(page.notifications).filter(row => row.post_id === postId)).toEqual([])
+  })
+
   it('lets site moderators override a community decision and prevents a community owner from reversing it', async () => {
     const postId = await insertPost(true)
     await rejectPublication(owner, community.id, postId, 'Not relevant')
