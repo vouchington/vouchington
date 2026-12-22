@@ -9,7 +9,6 @@ import {
   preflightExport,
 } from '@/lib/api/client/import-export'
 import { streamImportProgress } from '@/lib/api/client/import-stream'
-import { toast } from 'sonner'
 import onError from '@/lib/on-error'
 
 vi.mock(import('@/lib/api/client/import-export'), () => ({
@@ -74,7 +73,9 @@ describe('ImportExportManager', () => {
       import: mockImport,
       status_url: `/api/v1/my/import/rss-feeds/${mockImport.id}`,
     })
-    mockImportTopics.mockResolvedValue({ results: [] })
+    mockImportTopics.mockResolvedValue({
+      results: [{ input: 'Tech', status: 'followed', entity_id: 'id-1' }],
+    })
     mockStreamImportProgress.mockResolvedValue(undefined)
   })
 
@@ -152,6 +153,7 @@ describe('ImportExportManager', () => {
         mockImport.id,
         expect.any(Function),
         expect.anything(), // AbortSignal
+        expect.any(Function),
       )
     })
   })
@@ -206,41 +208,6 @@ describe('ImportExportManager', () => {
     fireEvent.click(screen.getByRole('button', { name: /import topics/i }))
     await waitFor(() => {
       expect(mockImportTopics).toHaveBeenCalledWith({ names: ['Tech', 'Finance'] })
-    })
-  })
-
-  it('reports topic follows skipped at the limit without counting them as imported', async () => {
-    mockImportTopics.mockResolvedValue({
-      results: [
-        { input: 'Tech', status: 'followed', entity_id: 'id-1' },
-        { input: 'Finance', status: 'skipped', error_code: 'RELATION_LIMIT_REACHED' },
-      ],
-    })
-    render(<ImportExportManager feedType='topics' />)
-    fireEvent.change(screen.getByLabelText('Topic names to import'), {
-      target: { value: 'Tech\nFinance' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: /import topics/i }))
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith(
-        'Done. 1 imported, 0 failed, 1 skipped. 1 skipped because the follow limit was reached.',
-      )
-    })
-  })
-
-  it('calls onError when some topics fail to import', async () => {
-    mockImportTopics.mockResolvedValue({
-      results: [
-        { input: 'Tech', status: 'followed', entity_id: 'id-1' },
-        { input: 'BadTopic', status: 'error', error: 'not found' },
-      ],
-    })
-    render(<ImportExportManager feedType='topics' />)
-    const textarea = screen.getByLabelText('Topic names to import')
-    fireEvent.change(textarea, { target: { value: 'Tech\nBadTopic' } })
-    fireEvent.click(screen.getByRole('button', { name: /import topics/i }))
-    await waitFor(() => {
-      expect(mockOnError).toHaveBeenCalled()
     })
   })
 

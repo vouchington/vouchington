@@ -22,4 +22,20 @@ describe('ImportProgressBar', () => {
       ),
     ).toBeVisible()
   })
+
+  it('counts every finished row while the import runs', () => {
+    render(
+      <ImportProgressBar
+        progress={{
+          batchId: 'import-1',
+          completed: 1,
+          failed: 1,
+          skipped: 1,
+          total: 6,
+          done: false,
+        }}
+      />,
+    )
+    expect(screen.getByText(/^Processing 3 of 6/)).toBeVisible()
+  })
 })

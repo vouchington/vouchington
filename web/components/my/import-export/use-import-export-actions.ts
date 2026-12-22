@@ -10,10 +10,13 @@ import {
   importTopics,
   preflightExport,
   type RssFeedContentType,
+  type RssFeedImportStatus,
 } from '@/lib/api/client/import-export'
+import { loadImportFailures } from '@/lib/api/client/import-failures'
 import { streamImportProgress } from '@/lib/api/client/import-stream'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { Action, State } from './import-export-state'
+import { summarizeTopicImport } from './topic-import-message'
 
 // The API's absolute ceiling for `import_max_body_bytes`.
 const MAX_IMPORT_FILE_BYTES = 16 * 1024 * 1024
@@ -39,11 +42,16 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
       importProgress: { batchId, completed: 0, failed: 0, skipped: 0, total, done: false },
     })
     try {
+      let finished: RssFeedImportStatus | undefined
       await streamImportProgress(
         batchId,
         progress => dispatch({ importProgress: progress }),
         controller.signal,
+        status => {
+          finished = status
+        },
       )
+      if (finished) await showFailures(finished, controller.signal)
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return
       onError(err, {
@@ -52,6 +60,24 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
     } finally {
       if (!controller.signal.aborted) dispatch({ importingFeeds: false })
     }
+  }
+
+  async function showFailures(status: RssFeedImportStatus, signal: AbortSignal) {
+    try {
+      dispatch({ importFailures: await loadImportFailures(status, signal) })
+    } catch (err) {
+      if (signal.aborted) return
+      onError(err, { fallback: t('shared.importResult.failuresNotLoaded') })
+    }
+  }
+
+  function handlePutBack() {
+    dispatch(({ rssFeedUrls, importFailures }) => ({
+      rssFeedUrls: [rssFeedUrls.trim(), ...importFailures.map(failure => failure.input)]
+        .filter(Boolean)
+        .join('\n'),
+      importFailures: [],
+    }))
   }
 
   async function handleExport(format: 'opml' | 'csv') {
@@ -92,24 +118,14 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
       )
       return
     }
-    dispatch({ importingFeeds: true, importProgress: null })
+    dispatch({ importingFeeds: true, importProgress: null, importFailures: [] })
     try {
       if (isTopics) {
         const { results } = await importTopics({ names: items })
-        const failed = results.filter(r => r.status === 'error').length
-        const skipped = results.filter(r => r.status === 'skipped').length
-        dispatch({ rssFeedUrls: '', importingFeeds: false })
-        if (skipped > 0) {
-          toast.error(
-            `${t('shared.relationLimit.importResult', { completed: results.length - failed - skipped, failed, skipped })} ${t('shared.relationLimit.importSkipped', { count: skipped })}`,
-          )
-        } else if (failed > 0) {
-          onError(new Error(`${failed}/${results.length} topic(s) failed`), {
-            fallback: t('extracted.actions.someTopicsFailedToImport_c7faf260'),
-          })
-        } else {
-          onSuccess(t('extracted.actions.countTopicSImported_81893336', { count: results.length }))
-        }
+        const { message, unfinished } = summarizeTopicImport(t, results)
+        dispatch({ rssFeedUrls: unfinished.join('\n'), importingFeeds: false })
+        if (unfinished.length > 0) toast.error(message)
+        else onSuccess(message)
       } else {
         const data = await importRssFeeds({ urls: items, should_follow_imported_feeds: true })
         dispatch({ rssFeedUrls: '' })
@@ -127,7 +143,7 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
 
   async function handleImportFile(file: File) {
     const isCsv = file.name.toLowerCase().endsWith('.csv')
-    dispatch({ importingFeeds: true, importProgress: null })
+    dispatch({ importingFeeds: true, importProgress: null, importFailures: [] })
     try {
       // The server enforces the configured limit; this only keeps a huge file from being buffered.
       if (file.size > MAX_IMPORT_FILE_BYTES) {
@@ -151,7 +167,7 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
     }
   }
 
-  return { handleExport, handleImport, handleImportFile }
+  return { handleExport, handleImport, handleImportFile, handlePutBack }
 }
 
 function triggerDownload(url: string): void {

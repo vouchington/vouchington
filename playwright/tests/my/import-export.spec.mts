@@ -31,6 +31,27 @@ test.describe('News Sources Import / Export — /my/news-sources/import-export',
     )
   })
 
+  test('lists the addresses that failed and puts them back in the box', async ({ page }) => {
+    await mockCompletedRssFeedImport(page, {
+      completedRows: 1,
+      failedRows: 1,
+      rows: [
+        { id: 'row-1', input: 'https://example.com/feed.xml', status: 'followed' },
+        { id: 'row-2', input: 'not a url', status: 'error', error_code: 'INVALID_URL' },
+      ],
+    })
+    await navigateTo(page, '/my/news-sources/import-export')
+
+    const textarea = page.getByLabel('Source URLs to import')
+    await textarea.fill('https://example.com/feed.xml\nnot a url')
+    await page.getByTestId('import-urls-button').click()
+
+    await expect(page.getByTestId('import-failures')).toContainText('not a url')
+    await expect(page.getByTestId('import-failures')).toContainText('not a valid web address')
+    await page.getByTestId('import-failures-put-back').click()
+    await expect(textarea).toHaveValue('not a url')
+  })
+
   test('shows progress bar when uploading OPML file', async ({ page }) => {
     await mockCompletedRssFeedImport(page, { totalRows: 1 })
 

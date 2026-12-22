@@ -21,7 +21,7 @@ interface RssFeedImportRow {
     | 'recommendation_created'
     | 'already_following'
     | 'error'
-  error?: string
+  error_code?: string
   entity_id?: string
   recommendation_post_id?: string
 }
@@ -78,6 +78,7 @@ export async function mockCompletedRssFeedImport(
       body: JSON.stringify({
         import: importSummary,
         rows: options.rows ?? [],
+        page_info: { has_next_page: false, end_cursor: null },
       }),
     })
   })
