@@ -10,6 +10,15 @@ describe('PostgreSQL processor routing', () => {
     refreshMaterializedView.mockReset()
   })
 
+  it.each(['2026-02-30', 'not-a-date', '9999-12-31'])(
+    'rejects an invalid or future Athena cutoff date %s at dispatch',
+    async runDate => {
+      await expect(
+        processPsql('continueAthenaRetention', { table: 'web_page_view', runDate }),
+      ).rejects.toThrow('Invalid Athena retention date')
+    },
+  )
+
   it('requires a family selection for vote continuations', async () => {
     await expect(processPsql('continueVoteRetentionCleanup')).rejects.toThrow(
       'continueVoteRetentionCleanup job requires family selection',
