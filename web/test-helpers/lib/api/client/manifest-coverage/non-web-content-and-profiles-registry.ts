@@ -65,6 +65,10 @@ export const contentAndProfilesEndpointRegistry = {
     method: 'GET',
     path: '/api/v1/my/landing-pages/landing-page-1/analytics',
   },
+  'native.landing-page-analytics.pending': {
+    method: 'GET',
+    path: '/api/v1/my/landing-pages/landing-page-1/analytics',
+  },
   'native.admin-user-landing-pages.default': {
     method: 'GET',
     path: '/api/v1/admin/users/user-abc/landing-pages',

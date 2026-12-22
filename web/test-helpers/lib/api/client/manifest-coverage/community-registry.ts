@@ -32,6 +32,13 @@ export const communityEndpointRegistry: Record<string, ManifestEndpoint> = {
     '/api/v1/communities/test-community/modmail/00000000-0000-7000-8000-000000000501',
   ),
   'web.communities.modmail.names': endpoint('/api/v1/communities/test-community/modmail'),
+  'web.communities.restrictions.active': endpoint(
+    '/api/v1/communities/test-community/restrictions',
+    { status: 'active' },
+  ),
+  'web.communities.restrictions.past': endpoint('/api/v1/communities/test-community/restrictions', {
+    status: 'past',
+  }),
   'web.communities.modmail.page-2': endpoint('/api/v1/communities/test-community/modmail', {
     after:
       'eyJ0aW1lc3RhbXAiOiIyMDI2LTA3LTAxVDEyOjAwOjAwLjAwMDAwMFoiLCJpZCI6IjAwMDAwMDAwLTAwMDAtNzAwMC04MDAwLTAwMDAwMDAwMDUwMSJ9',

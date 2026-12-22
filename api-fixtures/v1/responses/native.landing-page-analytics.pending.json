@@ -1,0 +1,19 @@
+{
+  "analytics": {
+    "computed_at": null,
+    "conversion_funnel": {
+      "total_clicks": 0,
+      "total_signups": 0,
+      "total_visits": 0,
+      "visit_to_click_rate": 0
+    },
+    "ctr": 0,
+    "daily_stats": [],
+    "item_clicks": [],
+    "status": "pending",
+    "total_clicks": 0,
+    "total_visits": 0,
+    "unique_visitors": 0,
+    "utm_sources": []
+  }
+}

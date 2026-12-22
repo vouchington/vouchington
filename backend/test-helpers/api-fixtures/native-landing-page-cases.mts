@@ -9,6 +9,7 @@ import {
   nativeLandingReferralLink,
   nativeLandingReview,
 } from './native-landing-data.mts'
+import { nativeLandingAnalyticsApiFixtureCases } from './native-landing-analytics-cases.mts'
 import type { ApiFixtureCase } from './types.mts'
 
 export const nativeLandingPageApiFixtureCases: ApiFixtureCase[] = [
@@ -53,6 +54,7 @@ export const nativeLandingPageApiFixtureCases: ApiFixtureCase[] = [
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['web/lib/api/client/my.ts'],
   },
+  ...nativeLandingAnalyticsApiFixtureCases,
   {
     id: 'native.admin-user-landing-pages.default',
     method: 'GET',
