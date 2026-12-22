@@ -1,0 +1,16 @@
+- name: queue rate limit errors carry a positive delay
+  rule: queue-rate-limit-error-delay
+  scope: repository
+  include:
+    - 'backend/**/*.mts'
+  options:
+    targets:
+      - module: glide-mq
+        export: Worker.RateLimitError
+        instanceDelayProperty: delayMs
+      - module: glide-mq
+        export: BroadcastWorker.RateLimitError
+        instanceDelayProperty: delayMs
+      - module: glide-mq
+        export: GroupRateLimitError
+        delayArgument: 0
