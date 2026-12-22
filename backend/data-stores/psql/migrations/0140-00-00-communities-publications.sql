@@ -756,6 +756,7 @@ DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION fn_project_deleted_user_prompt_slot_counts();
 
 COMMENT ON TABLE community_agent_prompts IS 'Extension table linking agent prompts to communities, with slot allocation and activation lifecycle.';
+COMMENT ON COLUMN community_agent_prompts.automod_action IS 'Action for a matching rule at traversal completion. Unpublish takes precedence over review queue and record only. Action edits do not trigger classification.';
 COMMENT ON COLUMN community_agent_prompts.community_id IS 'The community this agent prompt belongs to.';
 COMMENT ON COLUMN community_agent_prompts.is_slot_allocated IS 'Whether this prompt has been allocated a slot for active use.';
 COMMENT ON COLUMN community_agent_prompts.activated_at IS 'When the prompt was activated for community use. Mutually exclusive with deactivated_at.';

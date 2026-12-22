@@ -27,7 +27,7 @@ describe('CommunityAgentPromptItem', () => {
     )
     fireEvent.click(view.getByRole('button', { name: 'Edit' }))
     expect(view.queryByRole('textbox')).toBeNull()
-    fireEvent.change(view.getByRole('combobox'), { target: { value: 'unpublish' } })
+    fireEvent.click(view.getByRole('radio', { name: 'Unpublish' }))
     fireEvent.click(view.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(mocks.updateCommunityAgentPrompt).toHaveBeenCalledWith(COMMUNITY_SLUG, rule.id, {

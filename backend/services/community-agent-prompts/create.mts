@@ -85,7 +85,7 @@ export async function createCommunityAgentPrompt(
     'created',
     {},
     snapshotCommunityAgentPrompt(result),
-    query,
+    { query },
   )
   await query.commit()
 

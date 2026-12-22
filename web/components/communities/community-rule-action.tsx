@@ -1,4 +1,7 @@
 'use client'
+import { useId } from 'react'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Label } from '@/components/ui/label'
 import type { CommunityAutomodActionSetting } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import {
@@ -18,28 +21,35 @@ export function CommunityRuleAction({
   disabled: boolean
 }) {
   const t = useTranslations()
+  const id = useId()
   return (
-    <label className='grid gap-1 text-sm'>
-      <span>{t('extracted.communities.communityAutomodActionForm.automodAction_83211784')}</span>
-      <select
-        className='rounded-md border bg-background p-2'
-        disabled={disabled}
+    <div className='grid gap-2 text-sm'>
+      <span id={id}>
+        {t('extracted.communities.communityAutomodActionForm.automodAction_83211784')}
+      </span>
+      <RadioGroup
+        aria-labelledby={id}
         value={value}
-        onChange={event => {
-          const action = event.target.value
+        disabled={disabled}
+        onValueChange={action => {
           if (isCommunityAutomodActionSetting(action)) onChange(action)
         }}
       >
         {COMMUNITY_AUTOMOD_ACTIONS.map(action => (
-          <option
+          <Label
             key={action}
-            value={action}
+            className='flex items-center gap-2 py-1'
+            htmlFor={`${id}-${action}`}
           >
+            <RadioGroupItem
+              id={`${id}-${action}`}
+              value={action}
+            />
             {communityAutomodActionLabel(action, t)}
-          </option>
+          </Label>
         ))}
-      </select>
+      </RadioGroup>
       <span className='text-muted-foreground'>{communityAutomodActionDescription(value, t)}</span>
-    </label>
+    </div>
   )
 }

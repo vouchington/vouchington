@@ -99,7 +99,7 @@ export async function updateCommunityAgentPrompt(
       'updated',
       prev,
       next,
-      query,
+      options,
     )
   }
 
