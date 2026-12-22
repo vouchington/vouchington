@@ -26,11 +26,9 @@ function findViolation(statements: readonly PostgresSqlStatement[]): string | nu
       const violation = tableViolation(statement)
       if (violation) return violation
     } else if (statement.kind === 'doBlock') {
-      if (hasDynamicExecute(statement.block.occurrences)) {
-        return 'EXECUTE statements must use literal SQL payloads'
-      }
       const violation = findViolation(statement.block.statements)
       if (violation) return violation
+      // A non-literal EXECUTE leaves the block incomplete.
       if (!statement.block.complete || statement.block.diagnostics.length > 0) {
         return 'Procedural SQL facts are incomplete'
       }
@@ -51,12 +49,6 @@ function findViolation(statements: readonly PostgresSqlStatement[]): string | nu
     }
   }
   return null
-}
-
-function hasDynamicExecute(occurrences: readonly PostgresSqlProceduralOccurrence[]): boolean {
-  return occurrences.some(
-    occurrence => occurrence.kind === 'dynamicExecute' || hasDynamicExecute(occurrence.occurrences),
-  )
 }
 
 function hasUnrepresentedUtility(

@@ -178,7 +178,7 @@ END $$;`),
 
   it('fails closed on dynamic EXECUTE while ignoring a trigger function reference', async () => {
     expect(await findFirstUuidv7CreatedAtViolation('DO $$ BEGIN EXECUTE ddl; END $$;')).toBe(
-      'EXECUTE statements must use literal SQL payloads',
+      'Procedural SQL facts are incomplete',
     )
     expect(
       await findFirstUuidv7CreatedAtViolation(
