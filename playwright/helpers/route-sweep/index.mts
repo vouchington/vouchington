@@ -17,4 +17,10 @@ export {
   isAllowedLocalNoiseConsoleError,
   isPageSpecificTitle,
 } from './assert.mts'
+export {
+  isNestedRoutePattern,
+  nestedLinkParent,
+  nestedMalformedLink,
+  resolveNestedLinkParent,
+} from './nested-links.mts'
 export { captureSignedOutNetworkAndConsole } from './signed-out.mts'
