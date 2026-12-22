@@ -154,6 +154,24 @@
     "no-await-in-loop": "off"
   },
   "overrides": [
+    {
+      "files": ["**/*.mts"],
+      "excludeFiles": ["**/*.test.mts", "**/*.spec.mts"],
+      "rules": {
+        "no-mistakes/forbidden-member-chains": [
+          "error",
+          {
+            "chains": [
+              {
+                "receiver": "*",
+                "path": "chat.completions",
+                "message": "Use the Responses API instead of Chat Completions."
+              }
+            ]
+          }
+        ]
+      }
+    },
     // Oxlint replaces options on overlap. Keep the worker and scheduler checks in both scopes.
     {
       "files": ["**/*.mts"],
