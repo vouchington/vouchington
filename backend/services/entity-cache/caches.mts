@@ -82,6 +82,12 @@ export const caches = {
     prefix: 'user_metrics_owner:v2',
     ttlSeconds: CACHE_TTLS_SECONDS.user_metrics_owner,
   }),
+  // A user's profile links by user id, without image placements (see @services/my/profile-links-cached).
+  profile_links: new ValkeyCache({
+    prefix: 'profile_links',
+    ttlSeconds: CACHE_TTLS_SECONDS.profile_links,
+    staleRefresh: false,
+  }),
   topics: new EntityBloomCache('topics', {
     prefix: `topics:${TOPIC_PLACEMENT_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.topics,

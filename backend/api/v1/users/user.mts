@@ -15,7 +15,7 @@ import {
   getOwnerProfileMetricsCached,
   getUserMetricsByAnyCached,
 } from '@services/entity-fetch'
-import { listProfileLinks } from '@services/my/profile-links'
+import { getProfileLinksCached } from '@services/my/profile-links'
 import { createVoteClearHandler, createVoteHandler } from '../../election-vote-handler.mts'
 import { getUserVouchElectionById } from '@services/elections-votes/user-vouch'
 import { userVouchVoteOptions } from '@services/elections-votes/user-vouch/vote-handler-options'
@@ -77,7 +77,7 @@ app
         currentUser?.id === resolvedUser.id && !isAdminViewer
           ? getOwnerProfileMetricsCached(currentUser)
           : getUserMetricsByAnyCached(resolvedUser.id, currentUser ?? undefined),
-        listProfileLinks(resolvedUser.id),
+        getProfileLinksCached(resolvedUser.id),
         includeBio && resolvedUser.markdown ? renderMarkdown(resolvedUser.markdown) : null,
         isAdminViewer ? getUserVouchElectionById(resolvedUser.id) : Promise.resolve(null),
         isUserSearchIndexable(resolvedUser.id),

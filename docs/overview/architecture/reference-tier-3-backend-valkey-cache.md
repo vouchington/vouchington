@@ -28,6 +28,12 @@ including zero-hit lookups. Canonical rewrites evict changed pointers. When a re
 incoming aliases, a new root generation makes old pointers unreachable without enumerating them.
 Transaction and explicit primary reads bypass these caches.
 
+Profile and post detail pages share `profile_links` by user UUID across viewers. A primary query
+fills each miss with the user's links and their URLs. Creating, editing, deleting and reordering a
+link, and purging the account, evict the entry after commit. Image placements stay out of the entry
+because they follow the media-delivery registry and legal withholding: a cached link with an image
+reads its placement live. The owner's editor reads the links live.
+
 Election summaries use the same cached batch contract. Client-facing API responses return election
 data as sidecars (`post_elections`, `topic_elections`, `hostname_elections`,
 `rss_feed_item_elections`, or singular detail sidecars) fetched through `get*ElectionByIdCachedBatch`.

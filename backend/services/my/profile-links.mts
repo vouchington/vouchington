@@ -2,6 +2,7 @@ import { beginTransaction, read } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { addUrl } from '@services/urls/upsert'
+import { invalidate } from '@services/entity-cache/invalidate'
 import {
   assertImagesReadyForSurface,
   syncImageSurfacePlacement,
@@ -22,6 +23,7 @@ export type { ProfileLink } from './profile-links-types.mts'
 
 export { reorderProfileLinks } from './profile-links-reorder.mts'
 export { listProfileLinks } from './profile-links-list.mts'
+export { getProfileLinksCached } from './profile-links-cached.mts'
 export type { ProfileLinkType } from './profile-links-input.mts'
 async function resolveUrlId(
   userId: string,
@@ -87,6 +89,7 @@ export async function createProfileLink(
     row = updated[0]!
   }
   await transaction.commit()
+  await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()
   // Registry projection is asynchronous. Do not advertise a placement route until listProfileLinks
   // can prove its allow record completed.
@@ -139,6 +142,7 @@ export async function updateProfileLink(
   assert(rows.length > 0, 404, 'Profile link not found')
   const row = rows[0] as Omit<ProfileLink, 'url' | 'image_placement'>
   await transaction.commit()
+  await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()
   // For partial updates without url field, fetch the existing url from database
   if (input.url === undefined) {
@@ -172,5 +176,6 @@ export async function deleteProfileLink(userId: string, linkId: string): Promise
       transaction(sql`/* deleteProfileLink */ DELETE FROM user_profile_links WHERE id = ${linkId}`),
   ])
   await transaction.commit()
+  await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()
 }
