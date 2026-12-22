@@ -58,7 +58,6 @@ export function OAuthConnection({
       setAccount(response.oauth_account)
       toast.success(`${label} account connected`)
     } catch (err) {
-      /* c8 ignore next 3 -- error path requires injecting an OAuth connect failure */
       onError(err, { fallback: t('shared.requestError.connect', { label }) })
     }
   }
@@ -72,7 +71,6 @@ export function OAuthConnection({
       setAccount(null)
       toast.success(`${label} account disconnected`)
     } catch (err) {
-      /* c8 ignore next 3 -- error path requires injecting an OAuth disconnect failure */
       onError(err, { fallback: t('shared.requestError.disconnect', { label }) })
     } finally {
       setLoading(false)
