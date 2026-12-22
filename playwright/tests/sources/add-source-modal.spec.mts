@@ -119,7 +119,7 @@ test.describe('Add Source modal', () => {
     )
 
     await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText(
-      'The request was invalid. Please try again.',
+      'No feed was found at this address.',
     )
     await expect(page).toHaveURL('/podcasts')
     await expect(page.getByTestId('add-source-dialog-title')).toBeVisible()

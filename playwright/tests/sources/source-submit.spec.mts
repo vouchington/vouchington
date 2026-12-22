@@ -98,7 +98,7 @@ test.describe('Submit a Source — single-URL redirect', () => {
     const result = (await response.json()) as { import: { id: string } }
     await failSourceImport(result.import.id, 'RSS feed processing exceeded its time budget')
 
-    await expect(page.getByText('The request timed out. Please try again.')).toBeVisible()
+    await expect(page.getByText('The site took too long to answer.')).toBeVisible()
     await expect(page).toHaveURL('/sources')
     await expect(page.getByTestId('submit-source-dialog-title')).toBeVisible()
   })
