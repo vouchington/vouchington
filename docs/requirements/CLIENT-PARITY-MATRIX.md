@@ -31,9 +31,8 @@ Web uses `community_name`, `subject_username`, `subject_deleted`,
 responses. A missing username alone does not mean the account was deleted. Active
 accounts without usernames link by ID. Deleted accounts have no profile link.
 
-Swift (`pending: true`) and .NET (`pending: true`) still need to decode all five
-fields and use them in the inbox and thread header.
-[Clients #938](https://github.com/vouchington/vouchington-clients/issues/938) tracks both clients.
+Swift and .NET decode all five fields and name both people in the inbox and thread header.
+Active accounts link to their profile by username or ID, and deleted accounts have no link.
 
 ## Dynamic config edits
 
@@ -43,8 +42,12 @@ Web sends the visible baseline for each edited field in `expected` alongside `co
 dependencies. Reload replaces the conflict snapshot and keeps drafts alongside the new baseline.
 HTTP 500 with `DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY` means the setting changed but the history
 insert failed. Web warns the admin and reloads the setting without replaying the write.
-Swift and .NET adoption of the request, codes, values and copy is pending (`pending: true`)
-in [vouchington-clients#942](https://github.com/vouchington/vouchington-clients/issues/942).
+Swift and .NET send `expected` for the saved field. A refused draft stays until its conflict is
+resolved, and a save without history publishes only the saved feature flag until the reload
+succeeds. A conflict shows the saved field's current value but not the related settings. Both apps
+use other texts than the web for the conflict, the stored value and the missing history entry
+(`pending: true`,
+[vouchington-clients#971](https://github.com/vouchington/vouchington-clients/issues/971)).
 The MCP update tool and embedding calibration remain unconditional.
 
 ## Batched analytics events
@@ -995,7 +998,9 @@ behavioral coverage must exercise successful changes, missing proofs, and revoke
 
 The invite list returns a `users` map with each recipient's `id` and `username`.
 Web links the username and shows Deleted user for a missing account.
-Swift and .NET support is pending (`pending: true`).
+Swift and .NET do the same. They still show Member where the web shows Unknown user, and Rejected
+where it shows Declined, until they take those two texts (`pending: true`). .NET also shows the
+invite status as an untranslated lowercase English word.
 
 ## Private community applications
 
@@ -1226,7 +1231,8 @@ skipping eligible users. Swift and .NET show the same followed-people preview wi
 lower-bound counts
 ([vouchington-clients#949](https://github.com/vouchington/vouchington-clients/pull/949)). They remain
 partial: neither topic page shows the positive and negative vote groups, the "and N more" overflow
-line or the "Follow this topic" heading.
+line or the "Follow this topic" heading (`pending: true`,
+[vouchington-clients#970](https://github.com/vouchington/vouchington-clients/issues/970)).
 
 ## Personal eval keys
 

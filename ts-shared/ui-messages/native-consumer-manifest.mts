@@ -69,6 +69,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_64_TOPIC_EXPERIENCES } from './native-c
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS } from './native-consumer-manifest/claims-65-login-and-posts.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES } from './native-consumer-manifest/claims-66-modmail-names.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_67_ANALYTICS_AND_RESTRICTIONS } from './native-consumer-manifest/claims-67-analytics-and-restrictions.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY } from './native-consumer-manifest/claims-68-native-follow-up-copy.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -149,6 +150,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_67_ANALYTICS_AND_RESTRICTIONS,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY,
 ]
 
 export const NATIVE_CONSUMER_MANIFEST =
