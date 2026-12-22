@@ -1,11 +1,12 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { ImportExportPage } from '@/components/my/import-export/import-export-page'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata: Metadata = createNoIndexMetadata('Import/Export News Sources')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.importExport.page.importExportNewsSources_bf1ec4ca',
+)
 
 export default async function NewsSourcesImportExportPage() {
   const t = await getTranslations()

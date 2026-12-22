@@ -1,14 +1,15 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getAllMyReferralLinks, getMembership } from '@/lib/api/server'
 import { hasPlusTier } from '@/lib/memberships/has-plus-tier'
 import { ReferralLinksManager } from '@/components/my/referral-links-manager'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata: Metadata = createNoIndexMetadata('Referral Links')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.referralLinks.page.referralLinks_4348d2ad',
+)
 
 export default async function MyReferralLinksPage() {
   const [t, data, membershipData] = await Promise.all([

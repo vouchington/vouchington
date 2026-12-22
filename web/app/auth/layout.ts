@@ -1,7 +1,6 @@
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
-export const metadata: Metadata = createNoIndexMetadata('Authentication')
+export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.authentication')
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return children

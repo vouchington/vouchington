@@ -1,5 +1,4 @@
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getModerationAppeals } from '@/lib/api/server/appeals'
 import { AppealsClient } from '@/components/appeals/appeals-client'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -9,7 +8,9 @@ import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Appeals')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.appeals.page.myAppeals_1e44b863',
+)
 
 export default async function MyAppealsPage() {
   const [t, data, currentUser] = await Promise.all([

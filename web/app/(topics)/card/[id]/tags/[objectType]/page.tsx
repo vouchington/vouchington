@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation'
 import { isTopicTagSegment } from '@/components/tags/tag-relation-configs'
-import type { Metadata } from 'next'
 import { ManageTopicTags } from '@/components/tags/manage-topic-tags'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Manage Tags')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.posts.postDetailTabs.manageTags_7a3cc33f',
+)
 
 export default async function TopicTagsPage({
   params,

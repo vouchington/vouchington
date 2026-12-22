@@ -5,7 +5,7 @@ import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { UrlListPage } from '@/components/urls/url-list-page'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getUrls } from '@/lib/api/server/urls'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
 import { PageHeader } from '@/components/shared/page-header'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
@@ -13,7 +13,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = createNoIndexMetadata('URLs')
+export const generateMetadata = translatedNoIndexMetadata('extracted.urls.page.urls_1240054e')
 
 export default async function UrlsPage({
   searchParams,

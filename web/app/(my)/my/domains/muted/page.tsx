@@ -1,11 +1,13 @@
-import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { UserHostnameRelationRoute } from '@/components/users/user-relation-route-pages'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Muted Domains')
+export const generateMetadata = translatedNoIndexMetadata(
+  bookmarkRouteConfigData['domains/muted'].title,
+)
 
 export default async function MyDomainsMutedPage() {
   const currentUser = await requireCurrentUser()

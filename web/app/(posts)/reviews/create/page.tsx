@@ -6,8 +6,7 @@ import { PostForm } from '@/components/posts/post-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
 import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostsDiscoveryAside } from '@/components/asides/posts-discovery-aside'
 import { getEligibleCommunityPostOptions } from '@/components/posts/post-form/community-options'
@@ -15,7 +14,9 @@ import { isPlatformAccount } from '@/lib/auth/account-type'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('New Review')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.create.page.newReview_629540a6',
+)
 
 interface CreateReviewPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>

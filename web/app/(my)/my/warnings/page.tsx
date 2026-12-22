@@ -1,14 +1,15 @@
-import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getMyWarnings } from '@/lib/api/server'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { MyWarningsClient } from './my-warnings-client'
 import { projectMyWarnings } from './my-warnings-view-model'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Warnings')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.warnings.page.myWarnings_803cd934',
+)
 
 export default async function MyWarningsPage() {
   const t = await getTranslations()

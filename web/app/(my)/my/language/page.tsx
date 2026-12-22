@@ -1,14 +1,13 @@
 export const dynamic = 'force-dynamic'
 
 import { Suspense } from 'react'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { LanguageForm } from '@/components/my/language-form'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 
-export const metadata: Metadata = createNoIndexMetadata('Language')
+export const generateMetadata = translatedNoIndexMetadata('settings.language.title')
 
 export default async function LanguagePage() {
   const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])

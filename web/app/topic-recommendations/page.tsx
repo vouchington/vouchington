@@ -2,12 +2,11 @@ import { requestLoginHref } from '@/lib/auth/request-login-href'
 import Link from 'next/link'
 import nextDynamic from 'next/dynamic'
 import { redirect } from 'next/navigation'
-import type { Metadata } from 'next'
 import { Button } from '@/components/ui/button'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTopHashtags, getTopicRecommendations } from '@/lib/api/server/topic-recommendations'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
 import { PageWithAside } from '@/components/page-with-aside'
 import { TopicRecommendationFilters } from '@/components/topic-recommendations/topic-recommendation-filters'
@@ -19,7 +18,9 @@ import { ListSearchError } from '@/components/shared/list-search-error'
 import type { TopicRecommendationsTable as TopicRecommendationsTableComponent } from '@/components/topic-recommendations/topic-recommendations-table'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('New Topic Recommendations')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.topicRecommendations.page.newTopicRecommendations_a28b10d9',
+)
 
 const TopicRecommendationsTable = nextDynamic<
   Parameters<typeof TopicRecommendationsTableComponent>[0]

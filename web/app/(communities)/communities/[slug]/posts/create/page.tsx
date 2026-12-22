@@ -3,11 +3,10 @@ import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getCommunity } from '@/lib/api/server'
 import { communityHref } from '@/lib/links/entity-href'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
-import type { Metadata } from 'next'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('New Community Post')
+export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.newCommunityPost')
 
 interface PageProps {
   params: Promise<{ slug: string }>

@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { use } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { SeriesRelationships } from './series-relationships'

@@ -7,10 +7,10 @@ import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PrivacyForm } from '@/components/my/privacy-form'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata = createNoIndexMetadata('Privacy Settings')
+export const generateMetadata = translatedNoIndexMetadata('extracted.privacy.page.privacy_54a57c31')
 
 export default async function PrivacyPage() {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
