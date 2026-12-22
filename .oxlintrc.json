@@ -1310,9 +1310,8 @@
         "**/*.{test,spec,stories,story,fixture,fixtures,test-helper,test-helpers}.*",
         "**/{build,dev,vitest.config,esbuild.config}.*",
         "backend/dependency-cruiser-rules/**",
-        "backend/check-gemini-batch.mts",
+        // This one-shot CLI awaits catalog compilation before printing the revision and exiting.
         "backend/services/localization/compile-cli.mts",
-        "lambdas/{dev-server,playwright-podcast-cover}.mts",
         // Commands and both worker startup modules must finish initialization before continuing.
         "backend/entrypoints/api/executable.mts",
         "backend/entrypoints/api/healthcheck.mts",
