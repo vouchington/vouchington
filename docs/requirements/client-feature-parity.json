@@ -36,7 +36,7 @@
       },
       "gap": {
         "summary": "Swift and .NET adoption of community_name, subject_username, subject_deleted, assigned_moderator_username and assigned_moderator_deleted is pending. Link active accounts by username or ID and leave deleted accounts unlinked.",
-        "trackingIssue": "https://github.com/vouchington/vouchington/issues/9251"
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/938"
       }
     },
     {

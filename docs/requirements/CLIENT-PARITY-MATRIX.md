@@ -33,6 +33,7 @@ accounts without usernames link by ID. Deleted accounts have no profile link.
 
 Swift (`pending: true`) and .NET (`pending: true`) still need to decode all five
 fields and use them in the inbox and thread header.
+[Clients #938](https://github.com/vouchington/vouchington-clients/issues/938) tracks both clients.
 
 ## Batched analytics events
 
