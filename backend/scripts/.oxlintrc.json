@@ -18,6 +18,28 @@
     "node"
   ],
   "rules": {
+    // Keep both direct and injected DNS checks from the backend override.
+    "no-mistakes/require-options-on-imported-call": [
+      "error",
+      {
+        "targets": [
+          {
+            "sourceSpecifierPatterns": ["/^ssrf-guard\\/node$/"],
+            "calleeNamePatterns": ["/^validateUrl$/"],
+            "optionsPosition": 2,
+            "requiredProperties": ["timeoutMs", "signal"],
+            "propertyMatch": "any"
+          },
+          {
+            "receiverPatterns": ["deps", "dependencies"],
+            "calleeNamePatterns": ["validateUrl"],
+            "optionsPosition": 2,
+            "requiredProperties": ["timeoutMs", "signal"],
+            "propertyMatch": "any"
+          }
+        ]
+      }
+    ],
     // Keep the backend rate-limit policy in sync with the root override.
     "no-mistakes/restricted-api-usage": [
       "error",
@@ -132,6 +154,49 @@
     "no-await-in-loop": "off"
   },
   "overrides": [
+    // Oxlint replaces options on overlap. Keep the worker rate-limit policy alongside OpenAI.
+    {
+      "files": ["**/*.mts"],
+      "excludeFiles": ["**/*.test.mts", "**/__tests__/**"],
+      "rules": {
+        "no-mistakes/restricted-factory-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "source": "glide-mq",
+                "factories": ["Worker"],
+                "owners": ["backend/data-stores/valkey-glide-mq/glide-mq-factory.mts"]
+              }
+            ],
+            "message": "Use createWorker or createBatchWorker for retries, timeouts and shutdown registration."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.mts"],
+      "excludeFiles": ["**/*.test.mts", "**/*.spec.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              }
+            ]
+          }
+        ]
+      }
+    },
     // #5883 tracks each file with deliberate state. Existing test coverage stays in place below.
     {
       "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],

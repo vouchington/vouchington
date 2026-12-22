@@ -35,8 +35,8 @@ test.describe('RSC aside loading — logged in', { tag: '@smoke' }, () => {
 
     // Navigate and quickly check for skeletons before RSC resolves — use domcontentloaded so
     // RSC hasn't settled yet; navigateTo() would wait for networkidle and miss the skeletons
-    // ast-grep-ignore: playwright-no-raw-goto -- skeleton check requires domcontentloaded; navigateTo() waits for networkidle and RSC content has already settled by then
-    await page.goto('/feed/posts', { waitUntil: 'domcontentloaded' })
+    const response = await page.goto('/feed/posts', { waitUntil: 'domcontentloaded' })
+    expect(response?.ok(), 'The feed must load before counting skeletons').toBe(true)
 
     // Either no skeletons (RSC resolved fast) or at most one parent skeleton card
     const skeletonCards = page.locator('main aside [class*="animate-pulse"]')

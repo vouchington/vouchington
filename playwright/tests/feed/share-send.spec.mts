@@ -1,7 +1,7 @@
-import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
-import { expect, test, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { navigateTo } from '../../helpers/hydration.mts'
+import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { createTestUser, followUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
-import { createDeviceAndSessionTokens } from '../../../backend/services/jwt-session/index.mts'
+import { loginAsUser } from '../../helpers/auth.mts'
 import { processFollowerDistributionChunk } from '../../../backend/services/follower-distributions/index.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
@@ -9,7 +9,6 @@ import {
   countPostFeedShares,
   findLatestFollowerDistributionId,
 } from '../../helpers/follower-distribution.mts'
-import { mintUuidv7 as mintUUIDv7 } from '@vouchington/session-jwt'
 
 let sharerId = ''
 let followerId = ''
@@ -20,37 +19,6 @@ let sharedPostTitle = ''
 let sendPostId = ''
 let sendPostSlug = ''
 let sendPostTitle = ''
-
-async function loginAsUser(page: Page, userId: string) {
-  // ast-grep-ignore: playwright-no-raw-goto -- loginAsUser only needs a fast root-page navigation to establish an origin for cookie injection, and avoids navigateTo()'s broader wait behavior
-  await page.goto('/', { waitUntil: 'load' })
-
-  const { deviceToken, sessionToken } = await createDeviceAndSessionTokens({
-    did: mintUUIDv7(),
-    uid: userId,
-    deviceContext: { user_agent: await page.evaluate(() => navigator.userAgent) },
-  })
-  const origin = new URL(page.url()).origin
-
-  await page.context().addCookies([
-    {
-      name: 'dt',
-      value: deviceToken.token,
-      url: origin,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-    {
-      name: 'st',
-      value: sessionToken.token,
-      url: origin,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ])
-
-  await reloadPage(page)
-}
 
 async function processLatestPostDistribution(action: 'post_share' | 'post_send', postId: string) {
   await expect
