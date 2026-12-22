@@ -37,6 +37,8 @@ describe('seeded topic agent', () => {
       'autotagger-agent': evalSetId,
       tagging: randomUUID(),
       'post-classifier': randomUUID(),
+      'community-moderation': randomUUID(),
+      'story-clustering': randomUUID(),
     }
     await seedGoldenEvals(sets)
     onTestFinished(async () => {

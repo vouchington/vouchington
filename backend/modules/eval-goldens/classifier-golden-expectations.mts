@@ -8,6 +8,8 @@ type ClassifierGoldenExpectation = {
 export type ClassifierGoldenFixture = {
   id: string
   subjectKind: 'post' | 'rss-feed-item'
+  /** Headline the model reads; fixtures without one are seeded under a generic title. */
+  title?: string
   state: string
   candidateSlate: 'production-post-classifier-catalog' | readonly string[]
   rationale: string
@@ -53,3 +55,26 @@ export const autotaggerCandidateSlate = [
   'Home cooking',
   'Road trips',
 ] as const
+
+/** Cases whose ID ends in `-holdout` are kept back to check thresholds chosen on the other cases. */
+export function goldenPost(
+  candidateKeys: readonly string[],
+  {
+    id,
+    title,
+    state,
+    positives,
+    rationale,
+  }: { id: string; title?: string; state: string; positives: string[]; rationale: string },
+): ClassifierGoldenFixture {
+  return {
+    id,
+    subjectKind: 'post',
+    candidateSlate:
+      candidateKeys === postClassifierKeys ? 'production-post-classifier-catalog' : candidateKeys,
+    ...(title === undefined ? {} : { title }),
+    state,
+    rationale,
+    expected: expectations(candidateKeys, positives, rationale, rationale),
+  }
+}

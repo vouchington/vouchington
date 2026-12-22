@@ -8,7 +8,13 @@ import { requestEvalRun } from './admission.mts'
 import { evalConfig } from './config.mts'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { readGoldenCases } from '@voucha/test-helpers/data-stores/psql/eval-cases'
-import { autotaggerGoldenFixtures, postClassifierGoldenFixtures } from '@modules/eval-goldens'
+import {
+  autotaggerGoldenFixtures,
+  communityModerationGoldenFixtures,
+  communityModerationGoldenRules,
+  postClassifierGoldenFixtures,
+  storyChoiceGoldenFixtures,
+} from '@modules/eval-goldens'
 import { seedGoldenEvals } from './seed-golden-evals.mts'
 
 describe('seedGoldenEvals', () => {
@@ -24,12 +30,17 @@ describe('seedGoldenEvals', () => {
       'autotagger-agent': `${prefix}1`,
       tagging: `${prefix}2`,
       'post-classifier': `${prefix}3`,
+      'community-moderation': `${prefix}4`,
+      'story-clustering': `${prefix}5`,
     }
     expect(await seedGoldenEvals(ids)).toBe(
-      2 * autotaggerGoldenFixtures.length + postClassifierGoldenFixtures.length,
+      2 * autotaggerGoldenFixtures.length +
+        postClassifierGoldenFixtures.length +
+        communityModerationGoldenFixtures.length +
+        storyChoiceGoldenFixtures.length,
     )
     expect(await seedGoldenEvals(ids)).toBe(0)
-    const { body } = await request.get(`/api/v1/evals?before=${prefix}4`).expect(200)
+    const { body } = await request.get(`/api/v1/evals?before=${prefix}6`).expect(200)
     expect(body.results).toContainEqual(
       expect.objectContaining({
         id: ids['autotagger-agent'],
@@ -57,6 +68,27 @@ describe('seedGoldenEvals', () => {
     }
     await admit(ids.tagging)
     await admit(ids['post-classifier'])
+    await admit(ids['community-moderation'])
+    await admit(ids['story-clustering'])
+    const community = await readGoldenCases(ids['community-moderation'])
+    expect(community).toHaveLength(communityModerationGoldenFixtures.length)
+    expect(community.find(row => row.input_snapshot.body.includes('SAVE20'))).toMatchObject({
+      slug: 'community-moderation',
+      grader_kind: 'classifier',
+      expected_labels: ['no-referral-links'],
+      candidate_snapshot: expect.arrayContaining([
+        expect.objectContaining({
+          key: 'no-referral-links',
+          body: communityModerationGoldenRules['no-referral-links'],
+        }),
+      ]),
+    })
+    const stories = await readGoldenCases(ids['story-clustering'])
+    expect(stories).toHaveLength(storyChoiceGoldenFixtures.length)
+    expect(stories.find(row => row.expected_labels[0] !== 'none')).toMatchObject({
+      slug: 'story-clustering-classifier',
+      grader_kind: 'story_choice',
+    })
     const topics = await readGoldenCases(ids['autotagger-agent'])
     const tagging = await readGoldenCases(ids.tagging)
     const posts = await readGoldenCases(ids['post-classifier'])
