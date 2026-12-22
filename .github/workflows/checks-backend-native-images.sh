@@ -13,5 +13,5 @@ for target in api worker-cpu worker-io; do
   arguments=()
   if [[ "$target" == worker-io ]]; then arguments+=(io); fi
   timeout 30s docker run --rm --network none --name "voucha-native-$target-$$" \
-    "voucha-native/$target:smoke" image-smoke.mts "${arguments[@]}"
+    "voucha-native/$target:smoke" image-smoke.mts ${arguments[@]+"${arguments[@]}"}
 done
