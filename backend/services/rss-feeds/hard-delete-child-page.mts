@@ -79,7 +79,8 @@ async function mutateChildren(
       values,
     )
   }
-  const target = childDeletes.find(child => child.phase === phase)
+  const deletePhase: (typeof childDeletes)[number]['phase'] = phase
+  const target = childDeletes.find(child => child.phase === deletePhase)
   if (!target) throw new TypeError(`Unsupported RSS feed hard-delete phase ${phase}`)
   return query<ChangedChild>(
     `/* hardDeleteRssFeedChildPage:deleteRows */
