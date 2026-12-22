@@ -1,3 +1,4 @@
+import { isUUID } from '@ts-shared/utils/validation-core'
 import { cache } from 'react'
 import { serverApi } from './instance'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
@@ -38,6 +39,7 @@ export const getServerRssFeedCrawls = cache(
 
 export const getServerRssFeedCrawl = cache(
   async <T = unknown>(rssFeedId: string, crawlId: string): Promise<T | null> => {
+    if (!isUUID(crawlId)) return null
     return returnNullForMissingEntity(
       serverApi.get<T>(
         `/api/v1/rss-feeds/${encodeURIComponent(rssFeedId)}/crawls/${encodeURIComponent(crawlId)}`,

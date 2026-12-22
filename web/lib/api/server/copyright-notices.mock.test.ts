@@ -65,15 +65,17 @@ describe('copyright notice server API helpers', () => {
     mockGet.mockReturnValue(request)
     mockReturnNull.mockResolvedValue(null)
 
-    await expect(getCopyrightParticipantNoticeServer('notice-id')).resolves.toBeNull()
+    await expect(
+      getCopyrightParticipantNoticeServer('019f0000-0000-7000-8000-000000000001'),
+    ).resolves.toBeNull()
     expect(mockReturnNull).toHaveBeenCalledWith(request, { nullStatusCodes: [403, 404] })
   })
 
   it('unwraps public notice and preserves staff queue pagination', async () => {
-    const notice = { id: 'notice-1' } as CopyrightNoticeDetail
+    const notice = { id: '019f0000-0000-7000-8000-000000000001' } as CopyrightNoticeDetail
     mockReturnNull.mockImplementation(async (request: Promise<unknown>) => request)
     const staffPage = {
-      copyright_notices: [{ id: 'notice-1' }],
+      copyright_notices: [{ id: '019f0000-0000-7000-8000-000000000001' }],
       page_info: { has_next_page: true, start_cursor: 'first', end_cursor: 'next' },
     }
     const emailPage = makeCopyrightEmailQueuePage([makeCopyrightEmailQueueItem()], {
@@ -85,7 +87,9 @@ describe('copyright notice server API helpers', () => {
       .mockResolvedValueOnce(staffPage)
       .mockResolvedValueOnce(emailPage)
 
-    await expect(getCopyrightNoticeServer('notice-1')).resolves.toBe(notice)
+    await expect(getCopyrightNoticeServer('019f0000-0000-7000-8000-000000000001')).resolves.toBe(
+      notice,
+    )
     await expect(getCopyrightReviewQueue()).resolves.toBe(staffPage)
     await expect(getCopyrightEmailIntakeReviewQueue()).resolves.toBe(emailPage)
     expect(mockGet).toHaveBeenCalledWith('/api/v1/copyright-notices/review-queue')

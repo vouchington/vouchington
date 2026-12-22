@@ -1,3 +1,4 @@
+import { isUUID } from '@ts-shared/utils/validation-core'
 import { cache } from 'react'
 import { serverApi } from './instance'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
@@ -26,6 +27,7 @@ export const getCopyrightNotices = cache(
 
 export const getCopyrightNoticeServer = cache(
   async (id: string): Promise<CopyrightNoticeDetail | null> => {
+    if (!isUUID(id)) return null
     const response = await returnNullForMissingEntity(
       serverApi.get<{ copyright_notice: CopyrightNoticeDetail }>(`/api/v1/copyright-notices/${id}`),
     )
@@ -35,6 +37,7 @@ export const getCopyrightNoticeServer = cache(
 
 export const getCopyrightParticipantNoticeServer = cache(
   async (id: string): Promise<CopyrightParticipantNoticeDetail | null> => {
+    if (!isUUID(id)) return null
     const response = await returnNullForMissingEntity(
       serverApi.get<{ copyright_notice: CopyrightParticipantNoticeDetail }>(
         `/api/v1/copyright-notices/${id}/participant`,

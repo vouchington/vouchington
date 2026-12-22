@@ -56,22 +56,22 @@ describe('modmail server api helpers', () => {
 
   describe('getModmailThreadServer', () => {
     beforeEach(() => {
-      mockGet.mockResolvedValue({ thread: { id: 'thread-1' } })
+      mockGet.mockResolvedValue({ thread: { id: '019f0000-0000-7000-8000-000000000001' } })
     })
 
     it('calls serverApi.get with thread endpoint and wraps with returnNullForMissingEntity', async () => {
-      await getModmailThreadServer('test-slug', 'thread-1')
+      await getModmailThreadServer('test-slug', '019f0000-0000-7000-8000-000000000001')
       expect(mockGet).toHaveBeenCalledWith(
-        '/api/v1/communities/test-slug/modmail/thread-1',
+        '/api/v1/communities/test-slug/modmail/019f0000-0000-7000-8000-000000000001',
         undefined,
       )
       expect(mockReturnNullForMissingEntity).toHaveBeenCalled()
     })
 
     it('encodes the community slug', async () => {
-      await getModmailThreadServer('my community', 'thread-1')
+      await getModmailThreadServer('my community', '019f0000-0000-7000-8000-000000000001')
       expect(mockGet).toHaveBeenCalledWith(
-        '/api/v1/communities/my%20community/modmail/thread-1',
+        '/api/v1/communities/my%20community/modmail/019f0000-0000-7000-8000-000000000001',
         undefined,
       )
     })
@@ -79,18 +79,18 @@ describe('modmail server api helpers', () => {
 
   describe('getModmailThreadMessagesServer', () => {
     it('calls serverApi.get with messages endpoint and wraps with returnNullForMissingEntity', async () => {
-      await getModmailThreadMessagesServer('test-slug', 'thread-1')
+      await getModmailThreadMessagesServer('test-slug', '019f0000-0000-7000-8000-000000000001')
       expect(mockGet).toHaveBeenCalledWith(
-        '/api/v1/communities/test-slug/modmail/thread-1/messages',
+        '/api/v1/communities/test-slug/modmail/019f0000-0000-7000-8000-000000000001/messages',
         undefined,
       )
       expect(mockReturnNullForMissingEntity).toHaveBeenCalled()
     })
 
     it('encodes the community slug', async () => {
-      await getModmailThreadMessagesServer('my community', 'thread-1')
+      await getModmailThreadMessagesServer('my community', '019f0000-0000-7000-8000-000000000001')
       expect(mockGet).toHaveBeenCalledWith(
-        '/api/v1/communities/my%20community/modmail/thread-1/messages',
+        '/api/v1/communities/my%20community/modmail/019f0000-0000-7000-8000-000000000001/messages',
         undefined,
       )
     })

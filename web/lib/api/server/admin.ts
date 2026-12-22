@@ -1,3 +1,4 @@
+import { isUUID } from '@ts-shared/utils/validation-core'
 import { cache } from 'react'
 import { serverApi } from './instance'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
@@ -31,6 +32,7 @@ export const getCrawlers = cache(
 
 export const getCrawler = cache(
   async <T>(id: string, options?: { headers?: Record<string, string> }): Promise<T | null> => {
+    if (!isUUID(id)) return null
     return returnNullForMissingEntity(serverApi.get<T>(`/api/v1/crawlers/${id}`, options))
   },
 )
