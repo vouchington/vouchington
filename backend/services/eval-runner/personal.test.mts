@@ -214,7 +214,7 @@ describe('personal eval admission', () => {
   })
   it.each([
     ['openai', 'https://api.openai.com/v1/decisions', 'gpt-6-luna'],
-    ['gemini', 'https://generativelanguage.googleapis.com/v1beta/decisions', 'gemini-decision-1'],
+    ['gemini', 'https://generativelanguage.googleapis.com/v1beta/decisions', 'gemini-decision-2'],
     ['openrouter', 'https://openrouter.ai/api/v1/decisions', 'openai/gpt-6-luna-decisions'],
   ] as const)(
     'bills all three %s attempts as personal Decisions usage',
@@ -295,6 +295,6 @@ describe('personal eval admission', () => {
     expect(checkCap).not.toHaveBeenCalled()
     const results = await history()
     expect(JSON.stringify(results)).not.toContain(key)
-    expect(results.run.arms).toMatchObject([{ provider: 'gemini', model: 'gemini-decision-1' }])
+    expect(results.run.arms).toMatchObject([{ provider: 'gemini', model: 'gemini-decision-2' }])
   })
 })

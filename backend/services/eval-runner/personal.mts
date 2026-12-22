@@ -1,3 +1,4 @@
+import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions'
 import { recentPersonalRuns } from './personal-history.mts'
 import { addCommunityRevisionCase, type RevisionCaseInput } from '@services/evals'
 import { getEvalConfig } from '@services/evals/config'
@@ -22,7 +23,10 @@ export function storeCredential(currentUserId: string, provider: PersonalProvide
     validatePersonalCredential(
       name === 'openrouter'
         ? { provider: name }
-        : { provider: name, model: name === 'gemini' ? 'gemini-decision-1' : personalModels[name] },
+        : {
+            provider: name,
+            model: name === 'gemini' ? GEMINI_DECISION_MODEL : personalModels[name],
+          },
       value,
     ),
   )
@@ -75,7 +79,7 @@ export async function personalOptions(actor: EvalActor, communityId: string, bef
     next_cursor: page.next_cursor,
     keys: keys.filter(key => key.provider !== 'anthropic'),
     runs: await recentPersonalRuns(actor.id, communityId),
-    models: { openai: 'gpt-6-luna', gemini: 'gemini-decision-1', openrouter: 'Prompt model' },
+    models: { openai: 'gpt-6-luna', gemini: GEMINI_DECISION_MODEL, openrouter: 'Prompt model' },
     sets: page.results.map(
       ({
         id,

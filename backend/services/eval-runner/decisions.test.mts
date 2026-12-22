@@ -7,6 +7,7 @@ import {
 } from '@voucha/test-helpers/structured-decisions-fixtures'
 import { describe, expect, it, vi } from 'vitest'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
+import { gradeClassifierOutput } from './classifier-grader.mts'
 
 function frozenCase() {
   return {
@@ -21,6 +22,45 @@ function frozenCase() {
 }
 
 describe('classifier Decisions evals', () => {
+  it.each(['noul', 'choice', 'score'] as const)(
+    'grades Gemini %s at both probability endpoints',
+    async primitive => {
+      const snapshot = { ...frozenCase(), expected_labels: ['bread'] }
+      const request = await prepareEvalDecision('Classify', snapshot, false, primitive)
+      const legend = ['does not apply', 'applies']
+      const answers = {
+        noul: { bread: { type: 'noul', noul: 1 }, jam: { type: 'noul', noul: 0 } },
+        choice: {
+          choice: {
+            type: 'choice',
+            choice: 'bread',
+            confidence: 1,
+            probabilities: { bread: 1, jam: 0, none: 0 },
+          },
+        },
+        score: {
+          bread: { type: 'score', score: 1, legend, probabilities: { 0: 0, 1: 1 }, confidence: 1 },
+          jam: { type: 'score', score: 0, legend, probabilities: { 0: 1, 1: 0 }, confidence: 1 },
+        },
+      }
+      const response = await runEvalDecision('gemini-decision-2', request, {
+        apiKey: 'gemini-test',
+        fetch: async () =>
+          makeStructuredDecisionResponse({
+            answers: answers[primitive],
+            usage: { total_input_tokens: 100, total_output_tokens: 0, total_tokens: 100 },
+          }),
+      })
+      if ('error' in response) throw new Error(response.error)
+      expect(
+        gradeClassifierOutput(primitive, snapshot, response.result.output, {
+          default: { lower: 0.25, upper: 0.75 },
+          candidates: {},
+        }),
+      ).toMatchObject({ passed: true, candidate_scores: { bread: 1, jam: 0 } })
+    },
+  )
+
   it('sends Gemini input and keyed questions and records direct input usage', async () => {
     // Scrubbed quickstart response from https://aistudio.google.com/docs/decisions-api.md
     const replay = createProviderReplay()
@@ -31,7 +71,7 @@ describe('classifier Decisions evals', () => {
         { key: 'is_damaged', title: 'Damage', body: 'Did the item arrive damaged?' },
       ],
     })
-    const result = await runEvalDecision('gemini-decision-1', request, {
+    const result = await runEvalDecision('gemini-decision-2', request, {
       fetch: async (url, init) => {
         expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'gemini-test' })
         const response = await replay.fetch(url, {
@@ -47,7 +87,7 @@ describe('classifier Decisions evals', () => {
       'https://generativelanguage.googleapis.com/v1beta/decisions',
     )
     expect(replay.requests[0]?.json()).toEqual({
-      model: 'gemini-decision-1',
+      model: 'gemini-decision-2',
       input: request.state,
       questions: Object.fromEntries(
         request.questions.map(q => [q.id, { type: 'noul', instructions: q.question }]),
@@ -57,7 +97,7 @@ describe('classifier Decisions evals', () => {
       result: {
         provider: 'gemini',
         transport: 'direct',
-        model: 'gemini-decision-1',
+        model: 'gemini-decision-2',
         serviceTier: 'gemini-api',
         usage: { inputTokens: 100, outputTokens: 0 },
         output: { scores: [{ key: 'is_damaged', probability: 0.99 }] },
@@ -65,7 +105,7 @@ describe('classifier Decisions evals', () => {
     })
   })
   it.each([
-    ['google/gemini-decision-1', 'gemini', 0.0001],
+    ['google/gemini-decision-2', 'gemini', 0.0001],
     ['typesafe/jev-1.13', 'typesafe', 0.000042],
     ['typesafe/jev-1.14', 'typesafe', 0.000042],
   ] as const)('routes %s over personal OpenRouter Decisions', async (model, provider, cost) => {

@@ -83,7 +83,7 @@ export const MODEL_PRICES = {
   // https://cloud.google.com/model-garden/pricing (2026-12-12), non-global Vertex US.
   gemini: {
     // https://aistudio.google.com/docs/pricing — Decisions bills shared input once.
-    'gemini-decision-1': {
+    'gemini-decision-2': {
       'gemini-api': [
         {
           maxPromptTokens: ANY_PROMPT,

@@ -1,3 +1,3 @@
 export * from './structured-decisions.mts'
 export { structuredDecisionApiKey } from './transport.mts'
-export { openRouterDecision, openRouterDecisions } from './openrouter.mts'
+export { GEMINI_DECISION_MODEL, openRouterDecision, openRouterDecisions } from './openrouter.mts'

@@ -239,10 +239,10 @@ describe('personal eval controls', () => {
       .get('https://generativelanguage.googleapis.com')
       .intercept({
         method: 'GET',
-        path: '/v1beta/models/gemini-decision-1',
+        path: '/v1beta/models/gemini-decision-2',
         headers: { 'x-goog-api-key': key },
       })
-      .reply(200, { name: 'gemini-decision-1' })
+      .reply(200, { name: 'gemini-decision-2' })
     const saved = await fixture.run(async () =>
       request.put(path).send({ provider: 'gemini', api_key: key }).expect(200),
     )
