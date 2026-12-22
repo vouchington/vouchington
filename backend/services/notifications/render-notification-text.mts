@@ -122,7 +122,7 @@ export function renderNotificationText(
     case 'copyright_redress_decision_notice':
       return {
         title: tk(`${kind}.title`),
-        body: simpleBody(t, notification, hydration, owned, community),
+        body: simpleBody(t, notification, hydration, owned),
       }
   }
 }
