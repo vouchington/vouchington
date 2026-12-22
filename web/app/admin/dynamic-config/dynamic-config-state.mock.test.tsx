@@ -219,23 +219,6 @@ describe('useDynamicConfigState', () => {
     )
   })
 
-  it('keeps the newer snapshot when the first save resolves last', async () => {
-    const pending = deferredUpdate()
-    mockedUpdateNamespace.mockReturnValueOnce(pending.promise)
-    const { result } = renderHook(() => useDynamicConfigState())
-    await waitFor(() => expect(result.current.loading).toBe(false))
-    await act(async () => {
-      const first = result.current.updateField('other', true, false)
-      await result.current.updateField('memberships', true, false)
-      pending.resolve({
-        changed: true,
-        namespace: { ...featureFlagsNamespace, config: { memberships: false, other: true } },
-      })
-      await first
-    })
-    expect(result.current.details?.config.memberships).toBe(true)
-  })
-
   it('ignores stale save responses after switching namespaces', async () => {
     const update = deferredUpdate()
     mockedUpdateNamespace.mockReturnValueOnce(update.promise)

@@ -54,6 +54,11 @@ export function DynamicConfigNamespacePanel({
       </p>
     )
 
+  const savingRoute =
+    details.namespace === 'ai-model-routing' &&
+    Object.entries(savingFields).some(
+      ([key, saving]) => saving && key.startsWith('ai-model-routing.'),
+    )
   const canUpdate = details.can_update
   const refreshLocalOverrides = () => {
     window.dispatchEvent(new Event('feature-flag-overrides-updated'))
@@ -124,7 +129,9 @@ export function DynamicConfigNamespacePanel({
                     }
                     localOverrides={localOverrides}
                     refreshLocalOverrides={refreshLocalOverrides}
-                    saving={Boolean(savingFields[`${details.namespace}.${field.name}`])}
+                    saving={
+                      savingRoute || Boolean(savingFields[`${details.namespace}.${field.name}`])
+                    }
                     updateField={updateField}
                   />
                 ))}

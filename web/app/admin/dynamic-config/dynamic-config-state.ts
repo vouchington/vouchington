@@ -1,5 +1,6 @@
 'use client'
 
+import { withField, readSavedNamespace } from './saved-field'
 import { toast } from 'sonner'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { readConflict, savedWithoutHistory } from './conflict'
@@ -33,13 +34,15 @@ export function useDynamicConfigState() {
   // A namespace selection supersedes both the snapshot and its inline feedback.
   const snapshotId = useRef(0)
   const selectionId = useRef(0)
+  const fieldIds = useRef(new Map<string, number>())
+  const historyId = useRef(0)
 
   const loadNamespace = useCallback(async (namespace: string) => {
     const requestId = ++namespaceRequestIdRef.current
-    // Intent (which namespace is selected) is written synchronously so the latest caller always
-    // wins, even if an older call's fetch resolves later. Only data resolution below is guarded
-    // by requestId — guarding these two writes too would let a stale refresh revert the selection.
+    // Record selection before fetching so stale responses cannot revert it.
     selectionId.current = requestId
+    fieldIds.current.clear()
+    historyId.current++
     snapshotId.current = requestId
     activeNamespaceRef.current = namespace
     setActiveNamespace(namespace)
@@ -97,34 +100,29 @@ export function useDynamicConfigState() {
     }
   }
 
-  async function reloadAppliedField(
+  async function applySave(
     namespace: string,
     field: string,
     value: DynamicConfigFieldValue,
     requestId: number,
+    snapshot?: DynamicConfigNamespace,
   ) {
-    if (requestId < snapshotId.current) return
+    if (requestId < selectionId.current || requestId < (fieldIds.current.get(field) ?? 0)) return
+    fieldIds.current.set(field, requestId)
+    // Commit order can differ from request order. A late save owns only its field.
+    const late = requestId < snapshotId.current
+    if (late || !snapshot)
+      setDetails(prev =>
+        prev?.namespace === namespace
+          ? withField(prev, field, snapshot?.config[field] ?? value)
+          : prev,
+      )
+    if (late) return
     snapshotId.current = requestId
-    setDetails(prev =>
-      prev?.namespace === namespace
-        ? {
-            ...prev,
-            config: { ...prev.config, [field]: value },
-            fields: prev.fields.map(item => (item.name === field ? { ...item, value } : item)),
-          }
-        : prev,
-    )
-    try {
-      const fresh = await fetchDynamicConfigNamespace(namespace)
-      if (snapshotId.current === requestId) {
-        setDetails(fresh.namespace)
-        setLoadedAt(new Date().toISOString())
-      }
-    } catch (err) {
-      onError(err, {
-        fallback: 'Failed to load dynamic config namespace',
-        tags: { form: 'admin-dynamic-config' },
-      })
+    const fresh = snapshot ?? (await readSavedNamespace(namespace))
+    if (fresh && snapshotId.current === requestId) {
+      setDetails(fresh)
+      setLoadedAt(new Date().toISOString())
     }
   }
 
@@ -145,13 +143,12 @@ export function useDynamicConfigState() {
         { [field]: expected },
       )
       onSuccess(data.changed ? 'Dynamic config updated' : 'No change to save')
-      if (requestId < snapshotId.current) return
-      snapshotId.current = requestId
-      setDetails(data.namespace)
-      setLoadedAt(new Date().toISOString())
+      await applySave(namespace, field, value, requestId, data.namespace)
+      if (requestId < selectionId.current) return
+      const readId = ++historyId.current
       try {
         const historyData = await fetchDynamicConfigNamespaceHistory(namespace)
-        if (snapshotId.current === requestId) setHistory(historyData.history)
+        if (historyId.current === readId) setHistory(historyData.history)
       } catch (err) {
         onError(err, {
           fallback: t(
@@ -163,7 +160,7 @@ export function useDynamicConfigState() {
     } catch (err) {
       const conflict = readConflict(err, field)
       if (conflict || savedWithoutHistory(err)) {
-        if (!conflict) await reloadAppliedField(namespace, field, value, requestId)
+        if (!conflict) await applySave(namespace, field, value, requestId)
         if (requestId < selectionId.current) {
           toast.error(`${namespace}.${field}`, {
             description: conflict
