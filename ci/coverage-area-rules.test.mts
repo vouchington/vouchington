@@ -66,7 +66,7 @@ describe('PR patch coverage', () => {
     expect(rules.filter(rule => rule.matches(path))).toEqual([])
   })
 
-  it('limits the existing post edit score to its backend function', () => {
+  it('keeps the backend complexity baseline empty and enforces the shared limit', () => {
     const complexityRules = rules.filter(rule => rule.rule === 'crap')
     for (const rule of complexityRules) expect(rule.options.max).toBe(30)
     const baselineFile = 'static-code-analysis/crap-baseline.json'
@@ -81,15 +81,7 @@ describe('PR patch coverage', () => {
       JSON.parse(readFileSync(new URL(`../${baselineFile}`, import.meta.url), 'utf8')),
     ).toEqual({
       version: 1,
-      entries: [
-        {
-          file: 'backend/services/posts/update.mts',
-          symbol: 'updatePost::updatePostInTransaction::updatePostRows',
-          max: 33,
-          maxComplexity: 33,
-          reason: expect.stringMatching(/\S/),
-        },
-      ],
+      entries: [],
     })
   })
 
