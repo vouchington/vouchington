@@ -1,3 +1,4 @@
+import { untitledPost } from './post-card/untitled-post'
 import type { PinState } from './post-moderation-state'
 import { isModerationStaff } from '@/lib/auth/account-type'
 import type { Translator } from '@ts-shared/ui-messages'
@@ -69,6 +70,7 @@ export function PostDetailWithViewer({
       isModerator={isModerationStaff(currentUser) || isCommunityMod === true}
       currentUserId={currentUser?.id ?? null}
       labels={{
+        untitled: t(untitledPost[post.post_type]),
         underReview: t('extracted.posts.postDetail.underReview_9e8a3b64'),
         badges: {
           postType: t(postTypeKeys[post.post_type]),

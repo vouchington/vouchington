@@ -28,11 +28,14 @@ ignores:
   - '**/web/components/urls/trigger-url-crawl-button.tsx'
   - '**/web/components/topics/settings/**'
 utils:
-  # Neither a ternary test nor a logical left operand is a fallback.
+  # Only ternary tests and the left operand of && are conditions.
   condition:
     any:
       - inside: { kind: ternary_expression, field: condition }
-      - inside: { kind: binary_expression, field: left }
+      - inside:
+          kind: binary_expression
+          field: left
+          has: { field: operator, regex: '^&&$' }
   visible:
     any:
       - kind: jsx_attribute
@@ -180,4 +183,16 @@ examples:
     isValid: true
   - file: web/components/example.tsx
     code: '<Field label={("internal") && name} />'
+    isValid: true
+  - file: web/components/example.tsx
+    code: "<p>{(ready && 'Sign in') || name}</p>"
+    isValid: false
+  - file: web/components/example.tsx
+    code: "<p>{a || 'Guest' || b}</p>"
+    isValid: false
+  - file: web/components/example.tsx
+    code: "<p>{a ?? 'Guest' ?? b}</p>"
+    isValid: false
+  - file: web/components/example.tsx
+    code: "<p>{name === 'Guest'}</p>"
     isValid: true

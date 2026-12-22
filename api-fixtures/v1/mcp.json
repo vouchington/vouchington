@@ -7394,7 +7394,7 @@
           "tool": {
             "name": "read_my_review_disputes",
             "title": "Read My Review Disputes",
-            "description": "list: List the current user's review disputes, newest first. Filter by status: pending (default), resolved or dismissed. Results include disputed post_id and topic_id, reason, status, overdue state, resolution_action and any public_response. Other users' disputes never appear.\nget: Get a review dispute filed by the current user, including disputed post_id and topic_id, reason, status, overdue state, resolution_action and any public_response. Unknown ids return NOT_FOUND; another user's dispute returns FORBIDDEN.",
+            "description": "list: List only the current user's review disputes, newest first. Omit status for pending disputes and decisions from the last 24 months. Filter by pending, resolved or dismissed. Includes resolution_action and any delivered public_response.\nget: Get a review dispute filed by the current user, including disputed post_id and topic_id, reason, status, overdue state, resolution_action and any public_response. Unknown ids return NOT_FOUND; another user's dispute returns FORBIDDEN.",
             "inputSchema": {
               "type": "object",
               "oneOf": [

@@ -17,13 +17,14 @@ export async function runRetentionWithPendingHoldForTest(
   deleteMarker: string,
   retainedId: string,
   cleanup: () => Promise<unknown>,
+  waitMarker = 'lockRetentionPreservationAccounts',
 ) {
   onTestFinished(() => releaseOpenPreservationHoldsForTest([accountId], admin.id))
   return runRetentionWithPendingPreservationForTest({
     holdMarker: '/* lockPreservationHoldUser:userExists */',
     subjectId: accountId,
     placeHold: () => placeUserPreservationHold(admin, accountId, 'matter-retention-race'),
-    waitMarker: 'lockRetentionPreservationAccounts',
+    waitMarker,
     deleteMarker,
     retainedId,
     cleanup,

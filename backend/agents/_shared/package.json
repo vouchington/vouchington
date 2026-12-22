@@ -23,7 +23,6 @@
   },
   "scripts": {},
   "dependencies": {
-    "@jongleberry/vurst-prompt": "^0.5.1",
     "@modules/model-providers": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/openai-utils": "workspace:^",

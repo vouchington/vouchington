@@ -153,6 +153,7 @@
     "backend/services/topics/merge-aliases-snapshot.mts:66#2",
     "backend/services/topics/unlink-topic-alias-category-phase.mts:24#1",
     "backend/services/topics/unlink-topic-alias-recovery.mts:34#1",
+    "backend/services/urls-hostnames/candidate-page.mts:14#1",
     "backend/services/urls-hostnames/top-urls.mts:10#1",
     "backend/services/urls/hacker-news-alias-cleanup.mts:54#1",
     "backend/services/urls/hacker-news-lookup-state.mts:29#1",
@@ -283,6 +284,7 @@
     "backend/services/topics/merge-stage-settlement.mts:49#2",
     "backend/services/topics/merge-topic-votes-page.mts:13#1",
     "backend/services/topics/merge-topic-votes-page.mts:31#2",
+    "backend/services/urls-hostnames/candidate-page.mts:14#1",
     "backend/services/user-referral-program-links/children.mts:32#1",
     "backend/services/user-referral-program-links/children.mts:70#2"
   ]

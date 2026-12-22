@@ -399,12 +399,11 @@
           callee: 'getUsersApproachingRenewalWithPriceIncrease',
           line: 18,
         }
-      # Prepare one generation per membership on each page (up to 5,000 rows across each of at most
-      # 2,000 pages) before bulk enqueue.
+      # One unnest write per keyset page of up to 5,000 memberships, at most 2,000 pages.
       - {
           file: backend/workers/memberships/processors/renewal-notification-check.mts,
-          callee: 'prepareRenewalPriceIncreaseNotification',
-          line: 24,
+          callee: 'prepareRenewalPriceIncreaseNotifications',
+          line: 22,
         }
       # Recompute clearance once per distinct exhausted post on one page capped by reconciliation_batch_size. Each decision reads and updates that post independently.
       - {

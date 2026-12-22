@@ -15,11 +15,11 @@ describe('model routing config', () => {
   it('reads a switched service without a deploy', async () => {
     await modelRoutingConfig.waitForInitialization()
     const restore = overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
-      chat_generate_title_provider: 'openai',
-      chat_generate_title_model: 'gpt-6-luna',
+      copyright_email_intake_provider: 'openai',
+      copyright_email_intake_model: 'gpt-6-luna',
     })
     try {
-      await expect(loadServiceModelSelection('chat-generate-title')).resolves.toEqual({
+      await expect(loadServiceModelSelection('copyright-email-intake')).resolves.toEqual({
         provider: 'openai',
         model: 'gpt-6-luna',
       })

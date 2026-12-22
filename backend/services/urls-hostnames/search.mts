@@ -44,19 +44,8 @@ export async function searchBlockedHostnames(
     1,
     Math.min(100, Number.isFinite(options.limit) ? (options.limit as number) : 25),
   )
-  const values: unknown[] = []
-  const filters: string[] = ['is_blocked']
-
-  if (options.after) {
-    const cursor = decodeUuidCursor(
-      options.after,
-      isNameCursor,
-      'Invalid cursor format: expected name cursor',
-    )
-    const nameIdx = values.push(cursor.name)
-    const idIdx = values.push(cursor.id)
-    filters.push(`(hostname > $${nameIdx} OR (hostname = $${nameIdx} AND id > $${idIdx}))`)
-  }
-
-  return readHostnameCandidatePage({ filters, values, limit, order: 'hostname' })
+  const cursor = options.after
+    ? decodeUuidCursor(options.after, isNameCursor, 'Invalid cursor format: expected name cursor')
+    : undefined
+  return readHostnameCandidatePage(limit, cursor)
 }

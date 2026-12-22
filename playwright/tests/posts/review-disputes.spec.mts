@@ -71,11 +71,11 @@ test.beforeAll(async () => {
   })
 })
 
-test.describe('Review Disputes - public queue', () => {
-  test('disputes list page renders with member tier', async ({ page }) => {
+test.describe('Review Disputes - member history', () => {
+  test('members opening the staff queue reach My Disputes', async ({ page }) => {
     await loginAsUser(page, reviewerId)
     await navigateTo(page, '/disputes')
-    await expect(page.getByTestId('disputes-heading')).toBeVisible()
+    await expect(page).toHaveURL('/my/disputes')
     await expect(page.getByTestId('disputes-list')).toBeVisible()
     await expect(page.getByTestId('member-dispute-row').first()).toBeVisible()
   })
@@ -104,6 +104,7 @@ test.describe('Admin - topic claims and dispute queue', () => {
 
   test('admin disputes queue shows staff row when disputes exist', async ({ page }) => {
     await navigateTo(page, '/disputes')
+    await expect(page.getByTestId('disputes-heading')).toBeVisible()
     await expect(page.getByTestId('disputes-list')).toBeVisible()
     // A dispute was seeded in the module-level beforeAll — this assertion is now deterministic
     const disputeRows = page.getByTestId('dispute-row')

@@ -180,7 +180,6 @@ export const accountExclusions = [
       'POST /conversations/:conversationId/client-generated-chat',
       'PATCH /my/conversations/:conversationId',
       'DELETE /my/conversations/:conversationId',
-      'POST /my/conversations/:conversationId/title',
     ],
   ),
   ...exclusions(

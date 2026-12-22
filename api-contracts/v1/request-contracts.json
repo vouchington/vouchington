@@ -45081,7 +45081,7 @@
             "type": "boolean"
           },
           "status": {
-            "default": "pending",
+            "description": "Omit status for all your disputes, including decisions from the last 24 months. The staff queue defaults to pending unless mine=true. Unknown values use pending.",
             "enum": ["pending", "resolved", "dismissed"],
             "type": "string"
           }
@@ -52273,17 +52273,6 @@
     "POST:/api/v1/my/consents": {
       "body": {
         "$ref": "#/components/schemas/GrantConsentRequest"
-      }
-    },
-    "POST:/api/v1/my/conversations/:conversationId/title": {
-      "path": {
-        "properties": {
-          "conversationId": {
-            "type": "string"
-          }
-        },
-        "required": ["conversationId"],
-        "type": "object"
       }
     },
     "POST:/api/v1/my/email-addresses": {

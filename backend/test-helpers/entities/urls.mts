@@ -186,3 +186,14 @@ export async function getTestUrlCanonicalId(urlId: string): Promise<string | nul
   )
   return (result.rows[0]?.canonical_url_id as string | null | undefined) ?? null
 }
+
+export async function readUrlVersionForTest(id: string) {
+  const { rows } = await write<{ xmin: string; updated_at: string; mime_type: string | null }>(
+    sql`/* readUrlVersionForTest */
+      SELECT urls.xmin::text, urls.updated_at::text, media_types.mime_type
+      FROM urls LEFT JOIN media_types ON media_types.id = urls.media_type_id
+      WHERE urls.id = ${id}`,
+  )
+  if (!rows[0]) throw new Error('Expected a persisted URL')
+  return rows[0]
+}

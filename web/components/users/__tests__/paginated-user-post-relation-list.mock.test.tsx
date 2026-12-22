@@ -11,9 +11,12 @@ type InfiniteScrollProps = Parameters<
   typeof import('@/components/shared/infinite-scroll').InfiniteScroll
 >[0]
 
-const { receiveInfiniteScrollProps } = vi.hoisted(() => ({
+const { receiveInfiniteScrollProps, optionalAuth } = vi.hoisted(() => ({
+  optionalAuth: vi.fn<VitestLooseMock>(),
   receiveInfiniteScrollProps: vi.fn<VitestLooseMock>(),
 }))
+
+vi.mock(import('@/lib/auth/context'), () => ({ useOptionalAuth: optionalAuth }))
 
 vi.mock(import('@/lib/api/client'), () => ({
   getPaginatedPage: vi.fn<VitestLooseMock>(),
@@ -107,6 +110,8 @@ function createDeferred<T>() {
 describe('PaginatedUserPostRelationList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(getPaginatedPage).mockReset()
+    optionalAuth.mockReturnValue(null)
   })
 
   it.each(['saved', 'hidden', 'following', 'subscribed'])(
@@ -145,14 +150,12 @@ describe('PaginatedUserPostRelationList', () => {
       />,
     )
 
-    await act(async () => {
-      await receiveInfiniteScrollProps.mock.calls.at(-1)![0].onLoadMore()
-    })
-
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load more')
     expect(screen.getByText('post-1')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load more')
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled()
     retry.resolve(makePage(['post-2']))
     expect(await screen.findByText('post-2')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
@@ -162,6 +165,28 @@ describe('PaginatedUserPostRelationList', () => {
     expect(getPaginatedPage).toHaveBeenNthCalledWith(2, '/api/v1/users/alice/posts/saved', {
       after: 'cursor-1',
     })
+  })
+
+  it('retries a failed viewer refresh even when there is no next page', async () => {
+    const endpoint = '/api/v1/users/alice/posts/saved'
+    const data = makePage(['post-1'])
+    const retry = createDeferred<PostsListResponseBody>()
+    vi.mocked(getPaginatedPage)
+      .mockRejectedValueOnce(new Error('refresh failed'))
+      .mockReturnValueOnce(retry.promise)
+
+    const view = render(relationList(data, endpoint))
+    optionalAuth.mockReturnValue({ currentUser: { id: 'alice' } })
+    view.rerender(relationList(data, endpoint))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByText('post-1')).toBeInTheDocument()
+    expect(getPaginatedPage).toHaveBeenNthCalledWith(2, endpoint, {})
+    retry.resolve(makePage(['post-2']))
+    expect(await screen.findByText('post-2')).toBeInTheDocument()
+    expect(screen.queryByText('post-1')).toBeNull()
   })
 
   it('suppresses overlapping continuation requests', async () => {

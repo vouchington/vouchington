@@ -1,3 +1,4 @@
+import { observeReplicaStatements } from '@voucha/test-helpers/replica-statements'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
@@ -77,7 +78,9 @@ describe('process-topic-row (extensions and referral)', () => {
       extensions: 'retailer',
     })
 
+    const expectReplicaReads = observeReplicaStatements('getTopicBySlug')
     const topicId = await processTopicRow(admin, row)
+    expectReplicaReads(1)
 
     const topic = await getTopicByAny(topicId)
     const attrs = await getRetailerAttributes(topic!)

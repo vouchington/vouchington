@@ -18,16 +18,17 @@ function memoize<T>(compute: () => T): () => T {
 // appears under more than one job, so a bad model edit fails loudly instead of silently
 // picking a winner.
 export const projectToJob = memoize((): Record<string, string> => {
-  const map: Record<string, string> = {}
-  for (const job of VITEST_OWNERSHIP) {
-    for (const { project } of job.projects) {
-      if (Object.hasOwn(map, project)) {
-        throw new Error(`Vitest project "${project}" is owned by more than one CI job`)
-      }
-      map[project] = job.orchestratorJob
+  const owners = VITEST_OWNERSHIP.flatMap(job =>
+    job.projects.map(({ project }) => [project, job.orchestratorJob] as const),
+  )
+  const seen = new Set<string>()
+  for (const [project] of owners) {
+    if (seen.has(project)) {
+      throw new Error(`Vitest project "${project}" is owned by more than one CI job`)
     }
+    seen.add(project)
   }
-  return map
+  return Object.fromEntries(owners)
 })
 
 // Per-job sharding policy derived from the ownership registry. This makes a missing matrix or

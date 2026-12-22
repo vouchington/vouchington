@@ -1,7 +1,22 @@
 import { randomInt } from 'node:crypto'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
-import { insertTestNativeMintAudit } from '@voucha/test-helpers/entities/oauth-retention-evidence'
-import { describe, expect, it } from 'vitest'
+import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
+import {
+  withCommittedPostgresTransactionForTest,
+  withPostgresTransactionForTest,
+} from '@voucha/test-helpers/postgres-transaction'
+import {
+  deleteTestOAuthClients,
+  getTestOAuthClientRowId,
+} from '@voucha/test-helpers/entities/oauth-client-management'
+import { drainTestOAuthAuthorizationRequestsForClient } from '@voucha/test-helpers/entities/oauth-retention-cascade-fixtures'
+import {
+  deleteTestNativeMintAuditForRetention,
+  deleteTestOldOAuthConsent,
+  testNativeMintAuditExists,
+  insertTestNativeMintAudit,
+} from '@voucha/test-helpers/entities/oauth-retention-evidence'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import { placeTestAccountPreservationHold } from '@voucha/test-helpers/copyright-mcp-audit'
@@ -14,6 +29,7 @@ import {
   releaseTestOpenPreservationHold,
   testOAuthEventExists,
   testRationaleRetentionEligible,
+  withTestSecurityRetentionPosition,
 } from '@voucha/test-helpers/security-retention'
 import { cleanupSecuritySourcePageInTransaction } from './security-record-page.mts'
 import { sourcePlan } from './security-record-plans.mts'
@@ -63,6 +79,69 @@ describe('security evidence preservation', () => {
           values: source === 'oauth_events' ? [[id], new Date('2020-01-01T00:00:00Z')] : [[id]],
         },
       ])
+    },
+  )
+
+  it.each(['oauth_events', 'oauth_native_mints'] as const)(
+    'preserves %s during pending hold placement and deletes it after release',
+    async source => {
+      const admin = await createTestUser({ administrator: true })
+      const user = await createTestUserDirect()
+      // Limit the scan to one millisecond in a historical window owned by this test.
+      const occurredAt = new Date(Date.UTC(1981, 0, 1) + randomInt(365 * 86_400_000))
+      const now = new Date(occurredAt.getTime() + 1)
+      now.setUTCFullYear(now.getUTCFullYear() + 1)
+      const cutoff = sourcePlan(source, now).cutoffAt
+      const pending =
+        source === 'oauth_events' ? await createTestPendingOAuthAuthorization(user) : null
+      if (pending) {
+        const clientId = await getTestOAuthClientRowId(pending.client.client_id)
+        onTestFinished(async () => {
+          await withCommittedPostgresTransactionForTest(query =>
+            drainTestOAuthAuthorizationRequestsForClient(query, clientId),
+          )
+          await deleteTestOAuthClients([clientId])
+        })
+      }
+      const id = await withCommittedPostgresTransactionForTest(query =>
+        pending
+          ? insertTestOldDeniedOAuthEvent(query, {
+              userId: user.id,
+              requestId: pending.requestId,
+              occurredAt,
+            })
+          : insertTestNativeMintAudit(user.id, occurredAt, query),
+      )
+      onTestFinished(() =>
+        pending
+          ? deleteTestOldOAuthConsent(id, cutoff)
+          : deleteTestNativeMintAuditForRetention(id, cutoff),
+      )
+      const exists = () =>
+        pending
+          ? withPostgresTransactionForTest(query => testOAuthEventExists(query, id))
+          : testNativeMintAuditExists(id)
+      const cleanup = () =>
+        withCommittedPostgresTransactionForTest(query =>
+          withTestSecurityRetentionPosition(query, source, getMinUuidv7ForDate(occurredAt), () =>
+            cleanupSecuritySourcePageInTransaction(query, source, 1, now),
+          ),
+        )
+
+      await runRetentionWithPendingHoldForTest(
+        admin,
+        user.id,
+        `deleteSecurityRetentionPage:${source}`,
+        id,
+        cleanup,
+        'lockUsersForShare',
+      )
+      expect(await exists()).toBe(true)
+      await withCommittedPostgresTransactionForTest(query =>
+        releaseTestOpenPreservationHold(query, user.id, admin.id),
+      )
+      await cleanup()
+      expect(await exists()).toBe(false)
     },
   )
 

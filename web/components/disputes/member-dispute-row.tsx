@@ -11,6 +11,21 @@ interface MemberDisputeRowProps {
 
 export function MemberDisputeRow({ dispute }: MemberDisputeRowProps) {
   const t = useTranslations()
+  const status = {
+    pending: t('extracted.disputes.memberDisputeRow.pending'),
+    resolved: t('extracted.disputes.memberDisputeRow.resolved'),
+    dismissed: t('extracted.disputes.memberDisputeRow.dismissed'),
+  }[dispute.status]
+  const action = dispute.resolution_action
+  const outcome =
+    action &&
+    {
+      remove: t('extracted.disputes.memberDisputeRow.removed'),
+      annotate: t('extracted.disputes.memberDisputeRow.annotated'),
+      no_action: t('extracted.disputes.memberDisputeRow.noAction'),
+      dismiss: null,
+    }[action]
+  const reply = dispute.sent_at && dispute.public_response
   return (
     <tr data-pw='member-dispute-row'>
       <td className='whitespace-nowrap px-4 py-3 text-sm tabular-nums'>
@@ -34,18 +49,21 @@ export function MemberDisputeRow({ dispute }: MemberDisputeRowProps) {
       <td className='px-4 py-3 text-sm'>{dispute.reason.replace(/_/g, ' ')}</td>
       <td className='px-4 py-3 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {dispute.status}
+          {status}
         </span>
       </td>
-      {dispute.sent_at && dispute.public_response ? (
-        <td className='max-w-xs px-4 py-3 text-sm'>
-          <p className='text-sm'>{dispute.public_response}</p>
-        </td>
-      ) : (
-        <td className='px-4 py-3 text-xs text-muted-foreground'>
-          {t('extracted.disputes.memberDisputeRow.pendingReview_f1c45f3f')}
-        </td>
-      )}
+      <td className='max-w-xs break-words px-4 py-3 text-sm'>
+        {dispute.status !== 'pending' && outcome && <p className='font-medium'>{outcome}</p>}
+        {reply ? (
+          <p>{reply}</p>
+        ) : (
+          <p className='text-xs text-muted-foreground'>
+            {dispute.status === 'pending'
+              ? t('extracted.disputes.memberDisputeRow.pendingReview_f1c45f3f')
+              : t('extracted.disputes.memberDisputeRow.noReply')}
+          </p>
+        )}
+      </td>
     </tr>
   )
 }

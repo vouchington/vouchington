@@ -16,9 +16,10 @@ export async function positionTestGithubFriendRetentionCursor(
   )
 }
 
-/** Scope a committed rationale sweep to an owned window while restoring its shared cursor. */
-export async function withTestRationaleRetentionPosition<Result>(
+/** Scope a committed ID-based sweep to an owned window while restoring its shared cursor. */
+export async function withTestSecurityRetentionPosition<Result>(
   query: TransactionQuery,
+  source: 'copyright_rationales_attempts' | 'oauth_events' | 'oauth_native_mints',
   beforeId: string,
   sweep: () => Promise<Result>,
 ): Promise<Result> {
@@ -27,26 +28,27 @@ export async function withTestRationaleRetentionPosition<Result>(
     cursor_at: string | null
     cursor_id: string | null
   }>(
-    `/* scopeTestRationaleRetentionPosition */
+    `/* scopeTestSecurityRetentionPosition */
      INSERT INTO security_retention_cleanup_cursors (source, cursor_at, cursor_id)
-     VALUES ('copyright_rationales_attempts', uuid_extract_timestamp($1::uuid), $1::uuid)
+     VALUES ($2::security_retention_sources, uuid_extract_timestamp($1::uuid), $1::uuid)
      ON CONFLICT (source) DO UPDATE SET cursor_at = EXCLUDED.cursor_at, cursor_id = EXCLUDED.cursor_id
      RETURNING OLD.source IS NOT NULL AS existed, OLD.cursor_at::text AS cursor_at, OLD.cursor_id`,
-    [beforeId],
+    [beforeId, source],
   )
   const result = await sweep()
   const original = prior[0]
   if (original?.existed)
     await query(
-      `/* restoreTestRationaleRetentionPosition */
+      `/* restoreTestSecurityRetentionPosition */
        UPDATE security_retention_cleanup_cursors SET cursor_at = $1::timestamptz, cursor_id = $2::uuid
-       WHERE source = 'copyright_rationales_attempts'`,
-      [original.cursor_at, original.cursor_id],
+       WHERE source = $3::security_retention_sources`,
+      [original.cursor_at, original.cursor_id, source],
     )
   else
     await query(
-      `/* removeTestRationaleRetentionPosition */
-       DELETE FROM security_retention_cleanup_cursors WHERE source = 'copyright_rationales_attempts'`,
+      `/* removeTestSecurityRetentionPosition */
+       DELETE FROM security_retention_cleanup_cursors WHERE source = $1::security_retention_sources`,
+      [source],
     )
   return result
 }

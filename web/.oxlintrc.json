@@ -54,6 +54,122 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      // The glob preserves the literal route brackets. Only the top-level app directory qualifies.
+      "files": ["**/app/(user)/user/[[]idOrUsername[]]/admin/use-membership-refund-submission.ts"],
+      "excludeFiles": ["**/*/app/**"],
+      "rules": {
+        // Keep the refund attempt available for retries and clear it after completion.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["attemptRef"] }]
+      }
+    },
+    {
+      "files": ["components/admin/curated-asides/curated-items-table.tsx"],
+      "rules": {
+        // Set the browser drag operation on DataTransfer.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["event.dataTransfer"] }]
+      }
+    },
+    {
+      "files": ["components/admin/growth/date-range-filter.tsx"],
+      "rules": {
+        // Navigate with router.push when the date range changes.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["router"] }]
+      }
+    },
+    {
+      "files": ["components/dialog-primitives.ts"],
+      "rules": {
+        // Set React display names for six dialog primitives.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          {
+            "allow": [
+              "DialogOverlayBase",
+              "DialogContentBase",
+              "DialogHeaderBase",
+              "DialogFooterBase",
+              "DialogTitleBase",
+              "DialogDescriptionBase"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["components/shared/markdown-content-enhancer.tsx"],
+      "rules": {
+        // Apply and restore DOM changes and collect image portals.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["img.style", "portals", "anchor", "portal.original.style"] }
+        ]
+      }
+    },
+    {
+      "files": ["components/shared/search-input.tsx"],
+      "rules": {
+        // Set the forwarded input component display name.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["SearchInput"] }]
+      }
+    },
+    {
+      "files": ["components/shared/upload-image-preview.tsx"],
+      "rules": {
+        // Start image decoding by assigning the preview URL.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["image"] }]
+      }
+    },
+    {
+      "files": ["components/shared/use-image-upload-button.ts"],
+      "rules": {
+        // Clear the native input so selecting the same file fires change again.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["e.target"] }]
+      }
+    },
+    {
+      "files": ["lib/format-unknown-value.ts"],
+      "rules": {
+        // Track active ancestors in the JSON replacer to detect cycles.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["ancestors"] }]
+      }
+    },
+    {
+      "files": ["lib/i18n/load-server-messages.ts"],
+      "rules": {
+        // Share catalog refresh, expiry and retry state across readers.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["entry"] }]
+      }
+    },
+    {
+      "files": ["lib/podcast-player/context.tsx"],
+      "rules": {
+        // Coordinate pending playback updates with in-flight sends.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["state"] }]
+      }
+    },
+    {
+      "files": ["lib/podcast-player/mini-player.tsx"],
+      "rules": {
+        // Set playback rate and seek on the live audio element.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["audio"] }]
+      }
+    },
+    {
+      "files": ["public/service-worker-push.js"],
+      "rules": {
+        // Install success and error callbacks on the IndexedDB request.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["request"] }]
+      }
+    },
+    {
       "files": [
         ".storybook/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "app/(user)/user/[[]idOrUsername[]]/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

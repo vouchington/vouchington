@@ -32,6 +32,49 @@
   },
   "overrides": [
     {
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["check-scheduled-job-schedules.mts"],
+      "rules": {
+        // Collect all schedule manifest and registration mismatches in one report.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["catalogFailures"] }]
+      }
+    },
+    {
+      "files": ["setup-web-integration.mts"],
+      "rules": {
+        // Record each phase duration even when a build step fails.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["timings"] }]
+      }
+    },
+    {
+      "files": ["tooling-test-env.mts"],
+      "rules": {
+        // Preserve process.env identity for Vitest stubs during environment replacement.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["targetEnv"] }]
+      }
+    },
+    {
+      "files": ["workflow-artifact-policy.mts"],
+      "rules": {
+        // Collect effective upload steps during recursive YAML alias traversal.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["blocks"] }]
+      }
+    },
+    {
+      "files": ["workflow-cache-pnpm-policy.mts"],
+      "rules": {
+        // Collect violations across workflows before reporting them together.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["violations"] }]
+      }
+    },
+    {
       "files": [
         "__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "ci-local/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

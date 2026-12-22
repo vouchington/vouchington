@@ -116,9 +116,9 @@ export async function resolveReviewDisputeAnnotate(
     )
     if (row.post_author_id) {
       registerPostCommitAction(query, async () => {
-        import('@services/notifications/create-review-actioned-notification')
+        await import('@services/notifications/create-review-actioned-notification')
           .then(({ createReviewActionedNotification }) =>
-            createReviewActionedNotification(row.post_author_id!, disputeId),
+            createReviewActionedNotification(row.post_author_id!, disputeId, row.post_id),
           )
           .catch(onError)
       })

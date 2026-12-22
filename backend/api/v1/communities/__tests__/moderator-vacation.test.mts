@@ -1,3 +1,4 @@
+import { observeReplicaStatements } from '@voucha/test-helpers/replica-statements'
 import { beforeAll, describe, it, expect } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -133,10 +134,12 @@ describe('moderator vacation routes', () => {
         .patch(`/api/v1/communities/${comm.slug}/moderator-vacation`)
         .send({ should_suppress_community_digests_while_on_vacation: true })
         .expect(200)
+      const expectReplicaReads = observeReplicaStatements('getMyCommunityVacationSettings')
       const response = await request
         .put(`/api/v1/communities/${comm.slug}/moderator-vacation`)
         .send({})
         .expect(200)
+      expectReplicaReads()
 
       expect(response.body).toMatchObject({
         vacation: { user_id: mod.id, community_id: comm.id },

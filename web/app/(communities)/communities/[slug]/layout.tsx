@@ -1,13 +1,16 @@
+import { headers } from 'next/headers'
+import { Suspense, type ComponentProps } from 'react'
+import * as Sentry from '@sentry/nextjs'
+import { CommunityNavSkeleton } from '@/components/communities/community-nav-skeleton'
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
 import { getCommunity, getCommunityListItemCounts } from '@/lib/api/server'
-import { CommunityRoster } from './community-roster'
+import { CommunityAside } from './community-aside'
+import { loadStreamingRoster } from './load-community-role-members'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
-import { CommunityAboutCopy } from '@/components/communities/community-about-copy'
 import { CommunityHeader } from '@/components/communities/community-header'
-import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
 import { CommunityNav } from '@/components/communities/community-nav'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -15,7 +18,6 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { isModerationStaff } from '@/lib/auth/account-type'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { communityHref } from '@/lib/links/entity-href'
-import { formatNumber, type NumberFormatLocale } from '@ts-shared/utils/format'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
@@ -24,70 +26,59 @@ interface LayoutProps {
   children: React.ReactNode
 }
 
-interface AsideProps {
-  community: {
-    markdown?: string | null
-    default_language?: string | null
-    lingua_rs_detected_language?: string | null
-  }
-  community_metrics?: { member_count: number; post_count: number } | null
-  slug: string
-  uiLocale: NumberFormatLocale
-}
+// Other children still have their own redirect or access checks.
+const listRoutes = new Set([
+  '',
+  '/members',
+  '/news',
+  '/news/topics',
+  '/news/sources',
+  '/lists/topics',
+  '/lists/feeds',
+  '/lists/posts',
+  '/lists/domains',
+  '/lists/urls',
+])
 
-async function CommunityAside({ community, community_metrics, slug, uiLocale }: AsideProps) {
+async function CommunityTabs({
+  news,
+  nav,
+}: {
+  news: Promise<boolean | null>
+  nav: Omit<ComponentProps<typeof CommunityNav>, 'newsEnabled'>
+}) {
+  const enabled = await news
+  if (enabled !== null)
+    return (
+      <CommunityNav
+        {...nav}
+        newsEnabled={enabled}
+      />
+    )
   const t = await getTranslations()
   return (
-    <div className='space-y-4'>
-      <div
-        className='rounded-md border bg-card p-4'
-        data-pw='community-about-aside'
+    <>
+      <CommunityNav
+        {...nav}
+        newsEnabled={false}
+      />
+      <p
+        role='alert'
+        className='text-sm text-destructive'
       >
-        <h2 className='mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground'>
-          {t('extracted.slug.layout.about_4efca0d1')}
-        </h2>
-        <CommunityAboutCopy
-          markdown={community.markdown}
-          defaultLanguage={community.default_language}
-          detectedLanguage={community.lingua_rs_detected_language}
-          className='text-sm'
-          emptyClassName='text-sm text-muted-foreground'
-          emptyLabel={t('extracted.slug.layout.noDescriptionYet_6d962a3d')}
-        />
-        {community_metrics && (
-          <div className='mt-4 space-y-1 text-sm'>
-            <div className='flex justify-between'>
-              <span className='text-muted-foreground'>
-                {t('extracted.slug.layout.members_1044a4c0')}
-              </span>
-              <span className='font-medium'>
-                {formatNumber(community_metrics.member_count, uiLocale)}
-              </span>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-muted-foreground'>
-                {t('extracted.slug.layout.posts_a80811cf')}
-              </span>
-              <span className='font-medium'>
-                {formatNumber(community_metrics.post_count, uiLocale)}
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
-      <SequentialAsideSuspense>
-        <CommunityRoster slug={slug} />
-      </SequentialAsideSuspense>
-    </div>
+        {t('extracted.app.error.somethingWentWrong_ab827e3f')}
+      </p>
+    </>
   )
 }
 
 export default async function CommunityLayout({ params, children }: LayoutProps) {
   const { slug } = await params
-  const [communityData, uiLocale, currentUser] = await Promise.all([
+  const [communityData, uiLocale, currentUser, requestHeaders] = await Promise.all([
     getCommunity(slug),
     getResolvedUiLocale(),
     getCurrentUser(),
+    headers(),
   ])
 
   if (!communityData) {
@@ -98,14 +89,45 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
     notFound()
   }
 
-  const listCounts = await returnNullForMissingEntity(getCommunityListItemCounts(slug), {
-    nullStatusCodes: [403, 404],
-  })
-
   const { community, community_metrics, membership } = communityData
   const hasPendingApplication = communityData.has_pending_application ?? false
   const currentUserRole = membership?.removed_at == null ? membership?.role : null
-  const newsEnabled = !!listCounts && listCounts.topic + listCounts.rss_feed > 0
+  const nav = {
+    slug: community.slug,
+    visibility: community.visibility,
+    membership,
+    currentUserRole,
+    hasPendingApplication,
+  }
+  const news =
+    hasPendingApplication && currentUser
+      ? Promise.resolve(false)
+      : returnNullForMissingEntity(getCommunityListItemCounts(slug), {
+          nullStatusCodes: [403, 404],
+        }).then(counts => !!counts && counts.topic + counts.rss_feed > 0)
+  const base = communityHref(community)
+  const path = requestHeaders.get('x-pathname')
+  const stream =
+    currentUser &&
+    !hasPendingApplication &&
+    path?.startsWith(base) &&
+    listRoutes.has(path.slice(base.length))
+  const navigation = stream ? (
+    <Suspense fallback={<CommunityNavSkeleton />}>
+      <CommunityTabs
+        nav={nav}
+        news={news.catch((err: unknown) => {
+          Sentry.captureException(err, { tags: { context: 'community-news-tab' } })
+          return null
+        })}
+      />
+    </Suspense>
+  ) : (
+    <CommunityNav
+      {...nav}
+      newsEnabled={await news}
+    />
+  )
   const breadcrumbItems = buildBreadcrumbsForPath(communityHref(community), {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
@@ -120,6 +142,8 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
       community={community}
       community_metrics={community_metrics}
       slug={slug}
+      hasPendingApplication={hasPendingApplication}
+      roster={stream ? loadStreamingRoster(slug) : undefined}
       uiLocale={uiLocale}
     />
   )
@@ -130,7 +154,7 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
         aside={
           <>
             <NewsHistorySlot />
-            {asideContent}
+            {stream ? <Suspense fallback={null}>{asideContent}</Suspense> : asideContent}
           </>
         }
       >
@@ -142,14 +166,7 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
             membership={membership}
             hasPendingApplication={hasPendingApplication}
           />
-          <CommunityNav
-            slug={community.slug}
-            visibility={community.visibility}
-            newsEnabled={newsEnabled}
-            membership={membership}
-            currentUserRole={currentUserRole}
-            hasPendingApplication={hasPendingApplication}
-          />
+          {navigation}
           {children}
         </div>
       </PageWithAside>

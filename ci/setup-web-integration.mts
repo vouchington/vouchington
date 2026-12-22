@@ -121,10 +121,9 @@ await timeStep('standalone-asset-copy', async () => {
     throw err
   }
 })
-timings.total = performance.now() - totalStart
-writeTimingReport()
+writeTimingReport({ ...timings, total: performance.now() - totalStart })
 
-function writeTimingReport(): void {
+function writeTimingReport(reportTimings = timings): void {
   if (timingReportPath == null || timingReportPath.trim() === '') return
 
   try {
@@ -134,7 +133,7 @@ function writeTimingReport(): void {
         {
           startedAt,
           nextBuildCache,
-          timings,
+          timings: reportTimings,
         },
         null,
         2,

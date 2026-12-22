@@ -26,6 +26,7 @@ export interface PostDetailViewProps {
   isAdmin?: boolean
   currentUserId?: string | null
   labels?: {
+    untitled: string
     underReview: string
     badges: PostDetailBadgeLabels
     ratingAriaLabel: (name: string, rating: number) => string
@@ -45,6 +46,7 @@ export interface PostDetailViewProps {
 
 function defaultPostDetailLabels(post: Post): NonNullable<PostDetailViewProps['labels']> {
   return {
+    untitled: humanizePostType(post.post_type),
     underReview: 'Under review',
     badges: {
       postType: humanizePostType(post.post_type),

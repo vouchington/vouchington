@@ -1,47 +1,24 @@
 'use client'
 
-import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { usePaginatedList } from '@/hooks/use-paginated-list'
-import { mergePageResultsById } from '@ts-shared/utils/collections'
+import { RelationPages, type RelationListProps } from './relation-pages'
 import type { TopicsListResponseBody } from '@/types/api-responses'
 import { UserTopicList } from './user-topic-list'
 
 export function PaginatedUserTopicList({
-  initialData,
-  endpoint,
-  emptyTitle,
-  emptyDescription,
-}: {
-  initialData: TopicsListResponseBody
-  endpoint: string
-  emptyTitle: string
-  emptyDescription: string
-}) {
-  const state = usePaginatedList(initialData, endpoint, {})
-  const handleLoadMore = state.loadMore
-
-  const topics = mergePageResultsById(state.pages)
-  const list = (
-    <UserTopicList
-      topics={topics}
-      emptyTitle={emptyTitle}
-      emptyDescription={emptyDescription}
-    />
-  )
-
+  relationAction,
+  ...props
+}: RelationListProps<TopicsListResponseBody>) {
   return (
-    <InfiniteScroll
-      hasNextPage={state.hasNextPage}
-      endCursor={state.endCursor}
-      onLoadMore={handleLoadMore}
-      loadingMore={state.loadingMore}
-      fetchError={state.fetchError}
-      clearError={state.clearError}
-      resetKey={state.resetKey}
-      itemCount={topics.length}
-      emptyState={list}
-    >
-      {list}
-    </InfiniteScroll>
+    <RelationPages {...props}>
+      {(topics, remove) => (
+        <UserTopicList
+          topics={topics}
+          emptyTitle={props.emptyTitle}
+          emptyDescription={props.emptyDescription}
+          relationAction={relationAction}
+          onRemoved={remove}
+        />
+      )}
+    </RelationPages>
   )
 }

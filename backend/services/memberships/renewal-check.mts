@@ -80,7 +80,7 @@ export async function getUsersApproachingRenewalWithPriceIncrease(
 }
 
 export type RenewalPriceIncreaseNotificationClaim = { leaseToken: string; generation: string }
-export { prepareRenewalPriceIncreaseNotification } from './renewal-notification-prepare.mts'
+export { prepareRenewalPriceIncreaseNotifications } from './renewal-notification-prepare.mts'
 
 export async function claimRenewalPriceIncreaseNotification(
   membershipId: string,

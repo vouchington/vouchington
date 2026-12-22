@@ -1,3 +1,4 @@
+import { observeReplicaStatements } from '@voucha/test-helpers/replica-statements'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -42,7 +43,9 @@ describe('PATCH /api/v1/my/profile', () => {
     await request.authenticateAs(user)
 
     const markdown = '# Hello world\n\nThis is my profile.'
+    const expectReplicaReads = observeReplicaStatements('getProfile')
     const response = await request.patch('/api/v1/my/profile').send({ markdown }).expect(200)
+    expectReplicaReads()
 
     expect(response.body.profile.markdown).toBe(markdown)
   })
@@ -179,11 +182,13 @@ describe('Profile links CRUD', () => {
       l.id !== id1 && l.id !== id2 ? [l.id] : [],
     )
 
+    const expectReplicaReads = observeReplicaStatements('listProfileLinks')
     // Reorder: put link2 first, link1 second, then the rest
     const reordered = await request
       .put('/api/v1/my/profile/links/order')
       .send({ ids: [id2, id1, ...otherIds] })
       .expect(200)
+    expectReplicaReads()
 
     expect(Array.isArray(reordered.body.results)).toBe(true)
     expect(reordered.body).not.toHaveProperty('page_info')

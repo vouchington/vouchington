@@ -53,14 +53,15 @@ function OAuthBrokerCallbackContent() {
   useEffect(() => {
     if (!flowId) return undefined
     let cancelled = false
-    const pending: { cancelPoll?: () => void; cancelReceipt?: () => void } = {}
+    let cancelPoll: (() => void) | undefined
+    let cancelReceipt: (() => void) | undefined
 
     const complete = async (): Promise<void> => {
       try {
         const result = await completeOAuthAuthorization<CompletionResponse>(flowId)
         if (cancelled) return
         if ('status' in result && result.status === 'pending') {
-          pending.cancelPoll = scheduleOAuthCompletion(complete)
+          cancelPoll = scheduleOAuthCompletion(complete)
           return
         }
         const opener = getWindowOpener()
@@ -82,7 +83,7 @@ function OAuthBrokerCallbackContent() {
                 status: 'user' in result ? 'authenticated' : 'connected',
               }
         const receipt = waitForOAuthBrokerReceipt(opener, flowId)
-        pending.cancelReceipt = receipt.cancel
+        cancelReceipt = receipt.cancel
         opener.postMessage(completionMessage, window.location.origin)
         if (!(await receipt.result)) {
           if (!cancelled) setFailed(true)
@@ -95,7 +96,7 @@ function OAuthBrokerCallbackContent() {
       } catch (err) {
         if (!cancelled) {
           if (isRetryableCompletionError(err)) {
-            pending.cancelPoll = scheduleOAuthCompletion(complete)
+            cancelPoll = scheduleOAuthCompletion(complete)
             return
           }
           const opener = getWindowOpener()
@@ -119,8 +120,8 @@ function OAuthBrokerCallbackContent() {
     void complete()
     return () => {
       cancelled = true
-      pending.cancelPoll?.()
-      pending.cancelReceipt?.()
+      cancelPoll?.()
+      cancelReceipt?.()
     }
   }, [flowId])
 

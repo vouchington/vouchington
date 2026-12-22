@@ -26,6 +26,7 @@ export function PostDetailBody({
   post: Post
   html: string
   labels: {
+    untitled: string
     underReview: string
     experience: { creditCard: string; bankAccount: string }
   }
@@ -35,7 +36,7 @@ export function PostDetailBody({
   isCommunityMod?: boolean
   linkEmbed?: PostResponseBody['link_embed']
 }) {
-  const { heading, contentLanguage } = getPostDetailTitle(post)
+  const { heading, contentLanguage } = getPostDetailTitle(post, labels.untitled)
   const isRejected = post.clearance_status === 'rejected'
   const isPendingReview =
     post.clearance_status === 'pending' || post.clearance_status === 'in_review'

@@ -1,18 +1,35 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderToReadableStream } from 'react-dom/server.node'
 import { render, screen } from '@testing-library/react'
 import CommunityPage, { generateMetadata } from './page'
+import { captureException } from '@sentry/nextjs'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { ApiError } from '@vouchington/api-client'
 
-const { mockGetCommunity, mockGetCommunityPosts, mockCommunityFeed } = vi.hoisted(() => ({
-  mockGetCommunity: vi.fn<VitestLooseMock>(),
-  mockGetCommunityPosts: vi.fn<VitestLooseMock>(),
-  mockCommunityFeed: vi.fn<VitestLooseMock>(
-    ({ nextPageParams }: { nextPageParams: Record<string, string | number> }) => (
-      <div>{JSON.stringify(nextPageParams)}</div>
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
+
+const { mockGetCommunity, mockGetCommunityPosts, mockCommunityFeed, mockViewer, mockContribution } =
+  vi.hoisted(() => ({
+    mockViewer: vi.fn<VitestLooseMock>(),
+    mockContribution: vi.fn<VitestLooseMock>(),
+    mockGetCommunity: vi.fn<VitestLooseMock>(),
+    mockGetCommunityPosts: vi.fn<VitestLooseMock>(),
+    mockCommunityFeed: vi.fn<VitestLooseMock>(
+      ({
+        nextPageParams,
+        contributeActions,
+      }: {
+        nextPageParams: Record<string, string | number>
+        contributeActions?: React.ReactNode
+      }) => (
+        <div>
+          community posts{JSON.stringify(nextPageParams)}
+          {contributeActions}
+        </div>
+      ),
     ),
-  ),
-}))
+  }))
 
 vi.mock(
   import('next/navigation'),
@@ -25,12 +42,24 @@ vi.mock(
 )
 
 vi.mock(import('@/lib/api/server'), () => ({
+  getMyContributionStatus: mockContribution,
   getCommunity: mockGetCommunity,
   getCommunityPosts: mockGetCommunityPosts,
 }))
 
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockViewer }))
+
 vi.mock(import('@/components/communities/community-feed'), () => ({
   CommunityFeed: mockCommunityFeed,
+}))
+
+vi.mock(import('@/components/communities/community-contribute-actions'), () => ({
+  CommunityContributeActions: ({ allowReviewPosts, allowExperiencePosts }) => (
+    <div>
+      Start discussion{allowReviewPosts && ' or review'}
+      {allowExperiencePosts && ' or experience'}
+    </div>
+  ),
 }))
 
 vi.mock(import('@/components/posts/post-filters'), () => ({
@@ -62,6 +91,9 @@ const postsData = { results: [], page_info: { has_next_page: false }, posts: {},
 
 describe('CommunityPage', () => {
   beforeEach(() => {
+    vi.mocked(captureException).mockClear()
+    mockViewer.mockReset().mockResolvedValue(null)
+    mockContribution.mockReset().mockResolvedValue(null)
     mockGetCommunity.mockReset()
     mockGetCommunityPosts.mockReset()
     mockGetCommunity.mockResolvedValue(communityData)
@@ -98,9 +130,6 @@ describe('CommunityPage', () => {
     expect(mockCommunityFeed).toHaveBeenCalledWith(
       expect.objectContaining({
         communitySlug: 'rewards',
-        canCreatePost: true,
-        allowReviewPosts: true,
-        allowExperiencePosts: false,
       }),
       undefined,
     )
@@ -135,21 +164,110 @@ describe('CommunityPage', () => {
     })
   })
 
+  it('awaits posts for signed-out viewers without requesting contribution status', async () => {
+    const started = Promise.withResolvers<void>()
+    const posts = Promise.withResolvers<typeof postsData>()
+    mockGetCommunityPosts.mockImplementationOnce(() => {
+      started.resolve()
+      return posts.promise
+    })
+    const page = CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
+    const failure = new ApiError('upstream failed', 500)
+    const result = page.catch((err: unknown) => err)
+    await started.promise
+    posts.reject(failure)
+    expect(await result).toBe(failure)
+    expect(captureException).not.toHaveBeenCalled()
+    expect(mockContribution).not.toHaveBeenCalled()
+  })
+
+  it.each(['posts', 'contribution'])(
+    'reports a failed %s read once and keeps the filters',
+    async section => {
+      mockViewer.mockResolvedValue({ id: 'member', roles: [] })
+      const failure = new Error('Unavailable')
+      const read = section === 'posts' ? mockGetCommunityPosts : mockContribution
+      read.mockRejectedValueOnce(failure)
+      const page = await CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
+      const stream = await renderToReadableStream(page)
+      await stream.allReady
+      const html = await new Response(stream).text()
+      const t = await getTranslations()
+      expect(html).toContain('post filters')
+      expect(html).toContain(t('extracted.app.error.somethingWentWrong_ab827e3f'))
+      expect(html.includes('community posts')).toBe(section === 'contribution')
+      expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
+        tags: { context: `community-${section}` },
+      })
+    },
+  )
+
+  it('starts posts and contribution status together for an active private member', async () => {
+    mockViewer.mockResolvedValue({ id: 'member', roles: [] })
+    mockGetCommunity.mockResolvedValue({
+      ...communityData,
+      community: { ...communityData.community, visibility: 'private' },
+    })
+    const started = Promise.withResolvers<void>()
+    const posts = Promise.withResolvers<typeof postsData>()
+    mockGetCommunityPosts.mockImplementationOnce(() => {
+      started.resolve()
+      return posts.promise
+    })
+    const page = CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
+    await started.promise
+    expect(mockContribution).toHaveBeenCalledWith({ action: 'discussion' })
+    posts.resolve(postsData)
+    await page
+  })
+
+  it('renders posts before contribution status resolves', async () => {
+    mockViewer.mockResolvedValue({ id: 'member', roles: [] })
+    const status = Promise.withResolvers<null>()
+    mockContribution.mockReturnValue(status.promise)
+    const page = await CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
+    const stream = await renderToReadableStream(page)
+    const reader = stream.getReader()
+    const decoder = new TextDecoder()
+    const shell = decoder.decode((await reader.read()).value)
+    expect(shell).toContain('post filters')
+    const html = decoder.decode((await reader.read()).value)
+    expect(html).toContain('community posts')
+    expect(html).toContain('Start discussion')
+    expect(html).toContain('or review')
+    expect(html).not.toContain('or experience')
+    status.resolve(null)
+    await stream.allReady
+    expect(mockContribution).toHaveBeenCalledOnce()
+    expect(mockGetCommunityPosts).toHaveBeenCalledOnce()
+  })
+
   it('shows pending message and skips posts fetch when application is pending', async () => {
-    mockGetCommunity.mockResolvedValue({ ...communityData, has_pending_application: true })
+    mockViewer.mockResolvedValue({ id: 'applicant', roles: [] })
+    mockGetCommunity.mockResolvedValue({
+      ...communityData,
+      community: { ...communityData.community, visibility: 'restricted' },
+      membership: null,
+      has_pending_application: true,
+    })
 
     const result = await CommunityPage({ params: Promise.resolve({ slug: 'Rewards' }) })
 
-    expect(result).toBeTruthy()
+    render(result)
+    expect(screen.getByText(/Your application is pending review/)).toBeInTheDocument()
+    expect(mockContribution).not.toHaveBeenCalled()
     expect(mockGetCommunityPosts).not.toHaveBeenCalled()
   })
 
-  it('calls notFound when the community is missing', async () => {
+  it('returns 404 without starting reads for a hidden private community', async () => {
+    mockViewer.mockResolvedValue({ id: 'outsider', roles: [] })
     mockGetCommunity.mockResolvedValue(null)
 
     await expect(CommunityPage({ params: Promise.resolve({ slug: 'Rewards' }) })).rejects.toThrow(
       'notFound',
     )
+    expect(mockGetCommunityPosts).not.toHaveBeenCalled()
+    expect(mockContribution).not.toHaveBeenCalled()
   })
 
   it('renders recoverable hashtag search errors inline', async () => {

@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
 import { notFound } from 'next/navigation'
 import {
   getCommunity,
@@ -9,6 +10,7 @@ import {
   getCommunityListDomains,
   getCommunityListUrls,
 } from '@/lib/api/server'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { CommunityListItemsList } from '@/components/communities/community-list-items-list'
 import { AddCommunityListItemForm } from '@/components/communities/add-community-list-item-form'
@@ -44,7 +46,7 @@ function buildItemTypeConfig(apiType: CommunityListItemType): ItemTypeConfig {
   }
 }
 
-async function fetchListData(slug: string, itemType: string): Promise<CommunityListPageData> {
+function fetchListData(slug: string, itemType: string): Promise<CommunityListPageData> {
   switch (itemType) {
     case 'topics': {
       return getCommunityListTopics(slug)
@@ -70,7 +72,7 @@ async function fetchListData(slug: string, itemType: string): Promise<CommunityL
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug, itemType } = await params
   const config = itemTypeConfigs[itemType]
-  if (!config) return {}
+  if (!Object.hasOwn(itemTypeConfigs, itemType) || !config) return {}
   const data = await getCommunity(slug)
   if (!data) return {}
   return createNoIndexMetadata(`${config.label}: ${data.community.name} List`)
@@ -80,7 +82,7 @@ export default async function CommunityListItemTypePage({ params }: PageProps) {
   const { slug, itemType } = await params
 
   const config = itemTypeConfigs[itemType]
-  if (!config) {
+  if (!Object.hasOwn(itemTypeConfigs, itemType) || !config) {
     notFound()
   }
 
@@ -90,10 +92,10 @@ export default async function CommunityListItemTypePage({ params }: PageProps) {
     notFound()
   }
 
-  const [currentUser, listData] = await Promise.all([
-    getCurrentUser(),
-    fetchListData(slug, itemType),
-  ])
+  const viewer = getCurrentUser()
+  const request = fetchListData(slug, itemType)
+  observeTopicRequest(request, 'community-list', viewer)
+  const [currentUser, t] = await Promise.all([viewer, getTranslations()])
 
   const { community, membership } = communityData
   const currentUserRole = membership?.removed_at == null ? (membership?.role ?? null) : null
@@ -107,13 +109,15 @@ export default async function CommunityListItemTypePage({ params }: PageProps) {
           itemType={config.apiType}
         />
       )}
-      <CommunityListItemsList
-        initialData={listData}
-        endpoint={config.endpoint(community.slug)}
-        itemType={config.apiType}
-        communitySlug={community.slug}
-        canManage={isMod && !!currentUser}
-      />
+      {await renderTopicList(!!currentUser, request, t, listData => (
+        <CommunityListItemsList
+          initialData={listData}
+          endpoint={config.endpoint(community.slug)}
+          itemType={config.apiType}
+          communitySlug={community.slug}
+          canManage={isMod && !!currentUser}
+        />
+      ))}
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation'
+import { isModerationStaff } from '@/lib/auth/account-type'
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { getReviewDisputes } from '@/lib/api/server/disputes'
@@ -16,15 +18,13 @@ interface PageProps {
 }
 
 export default async function ReviewDisputesPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
-  const params = await searchParams
+  const currentUser = await getCurrentUser()
+  if (!currentUser) redirect('/login')
+  if (!isModerationStaff(currentUser)) redirect('/my/disputes')
+
+  const [t, params] = await Promise.all([getTranslations(), searchParams])
   const cursor = typeof params.cursor === 'string' ? params.cursor : undefined
   const statusParam = typeof params.status === 'string' ? params.status : undefined
-
-  const currentUser = await getCurrentUser()
-  const isStaff =
-    (currentUser?.roles.includes('administrator') ?? false) ||
-    (currentUser?.roles.includes('moderator') ?? false)
 
   const data = await getReviewDisputes({
     searchParams: {
@@ -35,8 +35,8 @@ export default async function ReviewDisputesPage({ searchParams }: PageProps) {
   })
 
   const breadcrumbItems = buildBreadcrumbsForPath('/disputes', {
-    isAuthenticated: !!currentUser,
-    userRoles: currentUser?.roles ?? [],
+    isAuthenticated: true,
+    userRoles: currentUser.roles,
     tail: [{ name: 'Review Disputes', path: '/disputes' }],
   })
 
@@ -49,14 +49,10 @@ export default async function ReviewDisputesPage({ searchParams }: PageProps) {
       >
         <AdminPageHeader
           title={t('extracted.disputes.page.reviewDisputes_25c25858')}
-          description={
-            isStaff
-              ? t('extracted.disputes.page.reviewDisputesFiledByVerified_4c9e2a56')
-              : t('extracted.disputes.page.disputesFiledAgainstReviewsOnThis_2b7f8d31')
-          }
+          description={t('extracted.disputes.page.reviewDisputesFiledByVerified_4c9e2a56')}
         />
         <DisputesClient
-          viewerTier={isStaff ? 'staff' : 'member'}
+          viewerTier='staff'
           data={data}
           statusFilter={statusParam}
         />

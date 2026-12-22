@@ -1,5 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import { describe, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerAppealsDisputesPageCases } from '@/test-helpers/app/reports/appeals-disputes-page-cases'
 
 const { mockGetReviewDisputes, mockGetCurrentUser, mockHeaders } = vi.hoisted(() => ({
@@ -36,11 +36,27 @@ const baseResponse = {
 }
 
 describe('ReviewDisputesPage', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it.each([
+    [null, '/login'],
+    [{ roles: [] }, '/my/disputes'],
+  ] as const)('redirects %j to %s before loading the staff queue', async (user, target) => {
+    mockGetCurrentUser.mockResolvedValue(user)
+    await expect(
+      ReviewDisputesPage({
+        searchParams: Promise.resolve({ cursor: 'abc123', status: 'pending' }),
+      }),
+    ).rejects.toMatchObject({
+      digest: expect.stringContaining(`;${target};`),
+    })
+    expect(mockGetReviewDisputes).not.toHaveBeenCalled()
+  })
+
   registerAppealsDisputesPageCases({
     Page: ReviewDisputesPage,
     title: 'Review Disputes',
     staffCopy: 'Review disputes filed by verified topic representatives.',
-    memberCopy: 'Disputes filed against reviews on this platform.',
     getCurrentUser: mockGetCurrentUser,
     fetchList: mockGetReviewDisputes,
     baseResponse,

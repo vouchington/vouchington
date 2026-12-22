@@ -1,7 +1,7 @@
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import type { TopicRecommendationPost } from './types.mts'
-import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, withPrimaryReads, type TransactionQuery } from '@data-stores/psql'
 import { createTopic } from '@services/topics/create'
 import { updateTopic } from '@services/topics/update'
 import type { EntityRelation } from '@services/entity-relations/upsert-helpers'
@@ -132,7 +132,9 @@ export async function approveTopicRecommendation(
     )
 
     return {
-      recommendation: (await getPostByAny(recommendation.id)) as TopicRecommendationPost,
+      recommendation: (await withPrimaryReads(() =>
+        getPostByAny(recommendation.id),
+      )) as TopicRecommendationPost,
       topic_id: transactionResult.topic.id,
       topic_slug: transactionResult.topic.slug,
       topic_type: transactionResult.topic_type,

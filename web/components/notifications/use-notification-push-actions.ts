@@ -68,12 +68,12 @@ export function useNotificationPushActions(
 
   useEffect(() => {
     let cancelled = false
-    const retry: { timer?: number } = {}
+    let retryTimer: number | undefined
 
     function scheduleRetry() {
-      if (cancelled || retry.timer !== undefined) return
-      retry.timer = window.setTimeout(() => {
-        retry.timer = undefined
+      if (cancelled || retryTimer !== undefined) return
+      retryTimer = window.setTimeout(() => {
+        retryTimer = undefined
         void bootstrap()
       }, BOOTSTRAP_RETRY_DELAY_MS)
     }
@@ -105,7 +105,7 @@ export function useNotificationPushActions(
     void bootstrap()
     return () => {
       cancelled = true
-      if (retry.timer !== undefined) window.clearTimeout(retry.timer)
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer)
     }
   }, [subscriptionIdentity, setCurrentBinding])
 

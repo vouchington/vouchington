@@ -335,11 +335,7 @@
     "reason": "Topic update returns the row after alias and field writes, and merge reloads the destination after the merge transaction commits",
     "permanent": true,
     "code": "backend/services/topics/update.mts:95",
-    "routes": [
-      "PATCH /api/v1/topics/:idOrSlug",
-      "POST /api/v1/fediverse/instances",
-      "PUT /api/v1/bookmarks/:entityType/:entityId/:predicate"
-    ]
+    "routes": ["PATCH /api/v1/topics/:idOrSlug", "POST /api/v1/fediverse/instances"]
   },
   {
     "annotation": "getTopicsByAnyBatch",

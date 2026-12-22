@@ -3,6 +3,8 @@
 Conversations are durable transcript records shared between a member's native devices. Native
 clients generate assistant responses on device or through their configured endpoint, then persist
 completed turns through the transcript API.
+Native clients generate conversation titles and save them through
+`PATCH /api/v1/my/conversations/:conversationId`.
 
 ## Activity and row timestamps
 

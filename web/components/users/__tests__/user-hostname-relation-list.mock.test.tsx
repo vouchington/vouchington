@@ -29,6 +29,7 @@ vi.mock(import('../relation-management-action'), () => ({
 import { UserHostnameRelationList } from '../user-hostname-relation-list'
 import type { Hostname } from '@/types/hostnames'
 
+const page_info = { has_next_page: false, end_cursor: null, start_cursor: null }
 function makeHostname(overrides?: Partial<Hostname>): Hostname {
   return {
     __entity_type: 'hostname',
@@ -43,7 +44,8 @@ describe('UserHostnameRelationList', () => {
   it('renders empty state when hostnames array is empty', () => {
     render(
       <UserHostnameRelationList
-        hostnames={[]}
+        initialData={{ results: [], page_info }}
+        endpoint='/domains'
         emptyTitle='No hostnames'
         emptyDescription='Nothing to show.'
       />,
@@ -59,7 +61,8 @@ describe('UserHostnameRelationList', () => {
     ]
     render(
       <UserHostnameRelationList
-        hostnames={hostnames}
+        initialData={{ results: hostnames, page_info }}
+        endpoint='/domains'
         emptyTitle='No hostnames'
         emptyDescription='Nothing to show.'
       />,

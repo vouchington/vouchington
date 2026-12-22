@@ -6,13 +6,12 @@ import {
   getUserUrlsCollection,
 } from '@/lib/api/server'
 import { UserHostnameRelationList } from './user-hostname-relation-list'
-import { UserTopicList } from './user-topic-list'
+import { PaginatedUserTopicList } from './paginated-user-topic-list'
 import { UserUrlRelationList } from './user-url-relation-list'
 import { USER_RELATION_ACTIONS } from './user-relation-actions'
 import { getOwnerRelationAction } from './user-relation-owner-action'
 import type { RelationManagementActionConfig } from './relation-management-action'
-import { EmptyState } from '@/components/shared/empty-state'
-import { RssFeedListItem } from '@/components/sources/rss-feed-list-item'
+import { PaginatedUserRssFeedList } from './paginated-user-rss-feed-list'
 import { getTranslations } from '@/lib/i18n/get-translations'
 export { UserCommunityRelationRoute } from './user-community-relation-route'
 export { UserUserRelationRoute } from './user-user-relation-route'
@@ -49,8 +48,9 @@ export async function UserTopicRelationRoute({
   if (!topicsData) notFound()
 
   return (
-    <UserTopicList
-      topics={topicsData.results}
+    <PaginatedUserTopicList
+      initialData={topicsData}
+      endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/topics/${listType}`}
       emptyTitle={emptyTitle}
       emptyDescription={emptyDescription}
       relationAction={await getOwnerRelationAction(idOrUsername, relationAction)}
@@ -81,46 +81,23 @@ export async function UserRssFeedRelationRoute({
     USER_RELATION_ACTIONS.rssFeed[listType],
   )
 
-  if (feedsData.results.length === 0) {
-    return (
-      <EmptyState
-        title={
-          emptyTitle ??
-          t('extracted.users.userRelationRoutePages.noListtypeRssFeeds_de5d4445', { listType })
-        }
-        description={
-          emptyDescription ??
-          t('extracted.users.userRelationRoutePages.thereAreNoListtypeRssFeeds_60c7a203', {
-            listType,
-          })
-        }
-      />
-    )
-  }
-
   return (
-    <div className='space-y-4'>
-      {feedsData.results.map(feed => (
-        <RssFeedListItem
-          key={feed.id}
-          feed={feed}
-          action={ownerAction ? { kind: 'relation', config: ownerAction } : { kind: 'follow' }}
-          isFollowing={feedsData.bookmarks?.[feed.id]?.follow === true}
-          isFollowingTopic={feedsData.bookmarks?.[feed.topic.id]?.follow === true}
-          hostnameElection={
-            feed.hostname?.id ? feedsData.hostname_elections?.[feed.hostname.id] : undefined
-          }
-          topicElection={feed.topic ? feedsData.topic_elections?.[feed.topic.id] : undefined}
-          electionVoteChoice={
-            feed.topic
-              ? (feedsData.election_votes?.[feed.topic.id]?.choice as
-                  | import('@/lib/api/client/elections').SentimentChoice
-                  | undefined)
-              : undefined
-          }
-        />
-      ))}
-    </div>
+    <PaginatedUserRssFeedList
+      initialData={feedsData}
+      endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/rss-feeds/${listType}`}
+      params={feedType ? { feed_type: feedType } : undefined}
+      relationAction={ownerAction}
+      emptyTitle={
+        emptyTitle ??
+        t('extracted.users.userRelationRoutePages.noListtypeRssFeeds_de5d4445', { listType })
+      }
+      emptyDescription={
+        emptyDescription ??
+        t('extracted.users.userRelationRoutePages.thereAreNoListtypeRssFeeds_60c7a203', {
+          listType,
+        })
+      }
+    />
   )
 }
 
@@ -130,7 +107,8 @@ export async function UserUrlRelationRoute({ idOrUsername }: { idOrUsername: str
 
   return (
     <UserUrlRelationList
-      urls={urlsData.results}
+      initialData={urlsData}
+      endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/urls/saved`}
       emptyTitle={t('extracted.users.userRelationRoutePages.noSavedLinks_09fc6dec')}
       emptyDescription={t('extracted.users.userRelationRoutePages.thereAreNoSavedLinksTo_812faaf1')}
       relationAction={await getOwnerRelationAction(idOrUsername, USER_RELATION_ACTIONS.url.saved)}
@@ -152,7 +130,8 @@ export async function UserHostnameRelationRoute({
 
   return (
     <UserHostnameRelationList
-      hostnames={hostnamesData.results}
+      initialData={hostnamesData}
+      endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/domains/${listType}`}
       emptyTitle={t('extracted.users.userRelationRoutePages.noListtypeDomains_77f913d1', {
         listType,
       })}

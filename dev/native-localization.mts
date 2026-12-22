@@ -15,17 +15,16 @@ async function runNativeLocalization(
   argv: readonly string[],
   inputs: NativeLocalizationInputs = {},
 ): Promise<void> {
-  const args = [...argv]
-  if (args.length === 1 && args[0] === '--validate') {
+  if (argv.length === 1 && argv[0] === '--validate') {
     generateNativeResourceFiles(inputs)
     assertNoEmDash(inputs.catalogRows ?? readCatalogRows())
     return
   }
 
-  const outputRoot = optionalAbsolutePath(args, '--output-root')
-  const consumerRoot = optionalAbsolutePath(args, '--consumer-root')
-  const check = removeFlag(args, '--check')
-  if (args.length !== 0) throw new Error(usage())
+  const { path: outputRoot, rest } = absolutePath(argv, '--output-root')
+  const { path: consumerRoot, rest: args } = absolutePath(rest, '--consumer-root')
+  const check = args.length === 1 && args[0] === '--check'
+  if (!check && args.length !== 0) throw new Error(usage())
   if (outputRoot === undefined || consumerRoot === undefined) throw new Error(usage())
   await writeNativeResourceFiles({
     outputRoot,
@@ -44,24 +43,16 @@ export async function runNativeLocalizationCli(
   await runNativeLocalization(argv, inputs)
 }
 
-function optionalAbsolutePath(args: string[], flag: string): string | undefined {
+function absolutePath(args: readonly string[], flag: string) {
   const index = args.indexOf(flag)
-  if (index === -1) return undefined
+  if (index === -1) return { path: undefined, rest: args }
   const value = args[index + 1]
   if (value === undefined || value.trim() === '' || value.includes('\0') || !isAbsolute(value)) {
     throw new Error(usage())
   }
-  args.splice(index, 2)
   const result = resolve(value)
   if (result === resolve('/')) throw new Error(`${flag} must not be the filesystem root`)
-  return result
-}
-
-function removeFlag(args: string[], flag: string): boolean {
-  const index = args.indexOf(flag)
-  if (index === -1) return false
-  args.splice(index, 1)
-  return true
+  return { path: result, rest: args.toSpliced(index, 2) }
 }
 
 function usage(): string {
