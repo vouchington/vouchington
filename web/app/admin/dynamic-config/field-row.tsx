@@ -42,15 +42,7 @@ export function DynamicConfigFieldRow({
     field,
     updateField,
   )
-  const parsedNumber = Number(displayValue)
-  const numberValid =
-    displayValue.trim() !== '' &&
-    Number.isFinite(parsedNumber) &&
-    (!field.integer || Number.isInteger(parsedNumber)) &&
-    (field.min_value === undefined || parsedNumber >= field.min_value) &&
-    (field.max_value === undefined || parsedNumber <= field.max_value)
-  const localOverride =
-    field.name in localOverrides ? (localOverrides[field.name] ? 'enabled' : 'disabled') : 'none'
+  const parsedNumber = field.type === 'number' ? parseNumberDraft(field, displayValue) : undefined
   return (
     <tr>
       <td className='px-4 py-3 align-top'>
@@ -105,8 +97,8 @@ export function DynamicConfigFieldRow({
             {canUpdate && (
               <Button
                 size='sm'
-                disabled={!dirty || !numberValid || saving}
-                onClick={() => save(parsedNumber)}
+                disabled={!dirty || parsedNumber === undefined || saving}
+                onClick={() => parsedNumber !== undefined && save(parsedNumber)}
                 data-pw='dynamic-config-save-field'
               >
                 {t('extracted.dynamicConfig.fieldRow.save_1509f561')}
@@ -124,40 +116,66 @@ export function DynamicConfigFieldRow({
         )}
       </td>
       {isFeatureFlags && canUpdate && (
-        <td className='px-4 py-3 align-top'>
-          <Select
-            value={localOverride}
-            onValueChange={value => {
-              if (value === 'none') removeFeatureFlagOverride(field.name)
-              else setFeatureFlagOverride(field.name, value === 'enabled')
-              refreshLocalOverrides()
-            }}
-          >
-            <SelectTrigger
-              className='w-full min-w-32 max-w-40 sm:w-40'
-              aria-label={t('extracted.dynamicConfig.fieldRow.localOverrideForFieldname_053ef4ec', {
-                fieldName: field.name,
-              })}
-              data-pw='dynamic-config-feature-override'
-            >
-              <SelectValue
-                placeholder={t('extracted.dynamicConfig.fieldRow.noOverride_e30b60bf')}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='none'>
-                {t('extracted.dynamicConfig.fieldRow.noOverride_e30b60bf')}
-              </SelectItem>
-              <SelectItem value='enabled'>
-                {t('extracted.dynamicConfig.fieldRow.enabled_92c1cdfd')}
-              </SelectItem>
-              <SelectItem value='disabled'>
-                {t('extracted.dynamicConfig.fieldRow.disabled_75081b59')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </td>
+        <LocalOverrideCell
+          field={field}
+          localOverrides={localOverrides}
+          refreshLocalOverrides={refreshLocalOverrides}
+        />
       )}
     </tr>
+  )
+}
+
+function parseNumberDraft(field: DynamicConfigField, displayValue: string) {
+  const parsedNumber = Number(displayValue)
+  const numberValid =
+    displayValue.trim() !== '' &&
+    Number.isFinite(parsedNumber) &&
+    (!field.integer || Number.isInteger(parsedNumber)) &&
+    (field.min_value === undefined || parsedNumber >= field.min_value) &&
+    (field.max_value === undefined || parsedNumber <= field.max_value)
+  return numberValid ? parsedNumber : undefined
+}
+
+function LocalOverrideCell({
+  field,
+  localOverrides,
+  refreshLocalOverrides,
+}: Pick<DynamicConfigFieldRowProps, 'field' | 'localOverrides' | 'refreshLocalOverrides'>) {
+  const t = useTranslations()
+  const localOverride =
+    field.name in localOverrides ? (localOverrides[field.name] ? 'enabled' : 'disabled') : 'none'
+  return (
+    <td className='px-4 py-3 align-top'>
+      <Select
+        value={localOverride}
+        onValueChange={value => {
+          if (value === 'none') removeFeatureFlagOverride(field.name)
+          else setFeatureFlagOverride(field.name, value === 'enabled')
+          refreshLocalOverrides()
+        }}
+      >
+        <SelectTrigger
+          className='w-full min-w-32 max-w-40 sm:w-40'
+          aria-label={t('extracted.dynamicConfig.fieldRow.localOverrideForFieldname_053ef4ec', {
+            fieldName: field.name,
+          })}
+          data-pw='dynamic-config-feature-override'
+        >
+          <SelectValue placeholder={t('extracted.dynamicConfig.fieldRow.noOverride_e30b60bf')} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value='none'>
+            {t('extracted.dynamicConfig.fieldRow.noOverride_e30b60bf')}
+          </SelectItem>
+          <SelectItem value='enabled'>
+            {t('extracted.dynamicConfig.fieldRow.enabled_92c1cdfd')}
+          </SelectItem>
+          <SelectItem value='disabled'>
+            {t('extracted.dynamicConfig.fieldRow.disabled_75081b59')}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </td>
   )
 }

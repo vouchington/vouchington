@@ -2,6 +2,8 @@ import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { updateDynamicConfigNamespace } from '@/lib/api/client/dynamic-config'
+import { DynamicConfigFieldRow } from './field-row'
+import type { UpdateField } from './use-field-edit'
 import { useDynamicConfigState } from './dynamic-config-state'
 import { DynamicConfigNamespacePanel } from './namespace-panel'
 
@@ -92,5 +94,73 @@ describe('versioned model routing', () => {
     const input = await screen.findByRole('textbox', { name: 'report_judgement_provider' })
     fireEvent.change(input, { target: { value: '' } })
     expect(within(input.closest('tr')!).getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+})
+
+describe('conflicting field edits', () => {
+  function renderField(value: number | boolean, current: number | boolean) {
+    const updateField = vi
+      .fn<UpdateField>()
+      .mockRejectedValueOnce(
+        new ApiError('Conflict', 409, {
+          code: 'DYNAMIC_CONFIG_CONFLICT',
+          current: { setting: current },
+        }),
+      )
+      .mockResolvedValue(undefined)
+    render(
+      <table>
+        <tbody>
+          <DynamicConfigFieldRow
+            field={{
+              name: 'setting',
+              value,
+              default_value: value,
+              description: 'Setting',
+              type: typeof value === 'number' ? 'number' : 'boolean',
+              integer: true,
+              min_value: 0,
+              max_value: 100,
+            }}
+            allowEmptyString={false}
+            isFeatureFlags={false}
+            canUpdate
+            localOverrides={{}}
+            refreshLocalOverrides={vi.fn<() => void>()}
+            saving={false}
+            updateField={updateField}
+          />
+        </tbody>
+      </table>,
+    )
+    return updateField
+  }
+
+  it('shows a zero baseline and keeps a valid number for retry', async () => {
+    const update = renderField(10, 0)
+    const input = screen.getByRole('textbox', { name: 'setting' })
+    const save = screen.getByRole('button', { name: 'Save' })
+    for (const value of ['', '1.5', '-1', '101', 'abc']) {
+      fireEvent.change(input, { target: { value } })
+      expect(save).toBeDisabled()
+    }
+    fireEvent.change(input, { target: { value: '25' } })
+    fireEvent.click(save)
+    expect(await screen.findByRole('alert')).toHaveTextContent('current value is 0')
+    expect(input).toHaveValue('25')
+    fireEvent.click(save)
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(update).toHaveBeenLastCalledWith('setting', 25, 0)
+  })
+
+  it('shows a stored false switch and compares it on the next toggle', async () => {
+    const update = renderField(true, false)
+    const toggle = screen.getByRole('switch', { name: 'setting' })
+    fireEvent.click(toggle)
+    expect(await screen.findByRole('alert')).toHaveTextContent('current value is false')
+    expect(toggle).not.toBeChecked()
+    fireEvent.click(toggle)
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(update).toHaveBeenLastCalledWith('setting', true, false)
   })
 })
