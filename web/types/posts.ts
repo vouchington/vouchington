@@ -174,7 +174,7 @@ export interface Post extends ExperienceSeriesPostFields {
   /** Present on pending-post mod-queue responses: claim, escalation time and automod hold */
   claim?: import('./api-responses/moderation-queue-claim').ModerationQueueClaim | null
   escalated_at?: string | null
-  automod_hold?: import('./api-responses/community-moderation-queue').CommunityAutomodHold | null
+  automod_hold?: import('./community-automod-hold').CommunityAutomodHold | null
 }
 
 // API response search result — differs from internal backend search result

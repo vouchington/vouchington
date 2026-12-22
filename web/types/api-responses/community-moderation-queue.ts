@@ -1,13 +1,8 @@
+import type { CommunityAutomodHold } from '../community-automod-hold'
 import type * as Api from './shared'
 import type { CommunityBanEvasionContext } from './community-moderation'
 
 type PageInfo = Api.PageInfo
-
-/** Why automod held a post that is waiting for approval. */
-export interface CommunityAutomodHold {
-  rule_id: string | null
-  rule_text: string | null
-}
 
 export interface CommunityModerationQueueEntry {
   id: string
