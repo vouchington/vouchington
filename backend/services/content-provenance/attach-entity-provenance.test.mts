@@ -149,8 +149,8 @@ describe('attach entity provenance', () => {
     })
 
     it.each([
-      ['signed out', () => null],
-      ['unspecified', () => undefined],
+      ['signed out', (): null => null],
+      ['unspecified', (): undefined => undefined],
       ['reader', () => reader],
       ['creator', () => author],
     ] as const)('hides staff detail from %s', async (_, viewer) => {
