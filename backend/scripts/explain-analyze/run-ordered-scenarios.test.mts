@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { ORDINARY_SHARD_DOMAINS } from './explain-shards.mts'
+import { ORDINARY_EXPLAIN_SHARDS, ORDINARY_SHARD_DOMAINS } from './explain-shards.mts'
 
 // The shared worker can have registrations from plan-gate tests. Read the registry and
 // import the domains from the same fresh module graph to test import-time registration.
@@ -26,6 +27,20 @@ describe('domain shard layout', () => {
         expect(EXPLAIN_DOMAINS[domain]).not.toContain(fixture.run)
       }
     }
+  })
+
+  it('samples waits outside the seed database exactly in the shards that copy it', () => {
+    const sampler = readFileSync(
+      new URL('../../../.github/workflows/explain-analyze-pg-waits.sh', import.meta.url),
+      'utf8',
+    )
+    const seedSampled = /^\s*(\S+)\)\n\s*sampling_url="\$DATABASE_URL"/m
+      .exec(sampler)?.[1]
+      ?.split('|')
+    const withoutCopy = ORDINARY_EXPLAIN_SHARDS.filter(
+      shard => fixturesForDomains(ORDINARY_SHARD_DOMAINS[shard]).length === 0,
+    )
+    expect(seedSampled?.toSorted()).toEqual([...withoutCopy, 'partition', 'hn-scale'].toSorted())
   })
 
   it('runs crawler probes before fixtures that add crawl states regardless of domain order', () => {

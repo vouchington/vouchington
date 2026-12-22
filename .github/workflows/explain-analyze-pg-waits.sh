@@ -23,9 +23,10 @@ case "${1:-}" in
     fi
     # setsid gives the loop its own process group, so stop can kill the sleep with it. Each pass
     # appends a line to passes, so stop can show that the loop ran; psql's errors go to errors.
-    # Keep local table names when the shard never needs an exclusive seed for FILE_COPY.
+    # Keep local table names when the shard never needs an exclusive seed for FILE_COPY. The copy
+    # locks the seed database, so a sampler that connects to it records nothing until it ends.
     case "${EXPLAIN_SHARD:-}" in
-      posts-moderation|copyright-recovery|notifications-memberships|partition|hn-scale)
+      posts-moderation|notifications-memberships|partition|hn-scale)
         sampling_url="$DATABASE_URL" ;;
       *) sampling_url="${DATABASE_URL%/*}/template1" ;;
     esac
