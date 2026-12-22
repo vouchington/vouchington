@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import UnsubscribePage, { dynamic, metadata } from './page'
+import UnsubscribePage, { dynamic, generateMetadata } from './page'
 
 describe('UnsubscribePage', () => {
   it('renders the public unsubscribe form with the query token', async () => {
@@ -9,7 +9,7 @@ describe('UnsubscribePage', () => {
     expect(screen.getByRole('heading', { name: 'Unsubscribe' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Unsubscribe' })).toBeEnabled()
     expect(dynamic).toBe('force-dynamic')
-    expect(metadata).toBeDefined()
+    expect((await generateMetadata()).title).toBe('Unsubscribe')
   })
 
   it('disables the form when the token is missing', async () => {

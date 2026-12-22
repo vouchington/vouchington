@@ -1,12 +1,14 @@
 import { streamRelationList } from '@/components/users/relation-first-page'
-import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { UserPostRelationRoute } from '@/components/users/user-post-relation-route'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Subscribed to Posts')
+export const generateMetadata = translatedNoIndexMetadata(
+  bookmarkRouteConfigData['posts/subscribed'].title,
+)
 
 export default async function MyPostsSubscribedPage() {
   const currentUser = await requireCurrentUser()

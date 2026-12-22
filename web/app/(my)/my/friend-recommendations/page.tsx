@@ -1,14 +1,15 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import Link from 'next/link'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { FriendRecommendationsList } from '@/components/my/friend-recommendations-list'
 import { getMyFriendRecommendations } from '@/lib/api/server'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata: Metadata = createNoIndexMetadata('Find Friends')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.friendRecommendations.layout.findFriends_d4864039',
+)
 
 export default async function FriendRecommendationsPage() {
   const [t] = await Promise.all([getTranslations(), requireCurrentUser()])

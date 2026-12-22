@@ -1,7 +1,6 @@
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
-import type { Metadata } from 'next'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
@@ -10,11 +9,11 @@ import { PaginatedUserSearchResults } from '@/components/users/paginated-user-se
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getUsersSearchResults } from '@/lib/api/server'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Users')
+export const generateMetadata = translatedNoIndexMetadata('extracted.users.page.users_6b0cc904')
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>

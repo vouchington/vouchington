@@ -2,10 +2,13 @@ import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { RssBookmarkTypeFilter } from '@/components/my/rss-bookmark-type-filter'
 import { UserSavedRssFeedItemsRoute } from '@/components/users/user-relation-route-pages'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata = createNoIndexMetadata('My Saved News Items')
+export const generateMetadata = translatedNoIndexMetadata(
+  bookmarkRouteConfigData['news-items/saved'].title,
+)
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>

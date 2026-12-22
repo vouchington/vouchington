@@ -1,12 +1,13 @@
-import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { sanitizeLoginNext } from '@/lib/auth/login-url'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getMyNotificationRedirectTarget } from '@/lib/api/server/my'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Notification Redirect')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.notificationRedirect.page.notificationRedirect_85e37458',
+)
 
 function getSafeRedirectTarget(targetUrl: string): string {
   if (targetUrl.startsWith('/')) return sanitizeLoginNext(targetUrl)

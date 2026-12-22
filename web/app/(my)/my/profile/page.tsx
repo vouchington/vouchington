@@ -1,10 +1,9 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { Separator } from '@/components/ui/separator'
 
-export const metadata: Metadata = createNoIndexMetadata('Profile')
+export const generateMetadata = translatedNoIndexMetadata('extracted.profile.page.profile_d696a35b')
 import { getMyProfile, getMyProfileLinks } from '@/lib/api/server'
 import { ProfileForm } from '@/components/my/profile-form'
 import { ProfileLinks } from '@/components/my/profile-links'

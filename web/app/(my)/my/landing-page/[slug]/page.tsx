@@ -1,14 +1,13 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LandingPageEditor } from '@/components/my/landing-page-editor'
 import { LandingPagesUsernameRequired } from '@/components/my/landing-pages-manager-sections'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getMyLandingPage, getMyLandingPageCandidates, getMyLandingPages } from '@/lib/api/server'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
-export const metadata: Metadata = createNoIndexMetadata('Edit Landing Page')
+export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.editLandingPage')
 
 interface PageProps {
   params: Promise<{ slug: string }>

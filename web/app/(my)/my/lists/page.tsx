@@ -1,8 +1,7 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
 import Link from 'next/link'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getMyLists } from '@/lib/api/server/lists'
 import { listHref } from '@/lib/links/entity-href'
@@ -10,7 +9,7 @@ import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata: Metadata = createNoIndexMetadata('My Lists')
+export const generateMetadata = translatedNoIndexMetadata('extracted.lists.page.myLists_94de1d96')
 
 export default async function MyListsPage() {
   const [t] = await Promise.all([getTranslations(), requireCurrentUser()])

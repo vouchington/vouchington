@@ -4,9 +4,11 @@ import { ConnectedAppsManager } from '@/components/my/connected-apps-manager'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getMyOAuthGrants } from '@/lib/api/server'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
-export const metadata = createNoIndexMetadata('Connected Apps')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.connectedApps.page.connectedApps_4d658e7e',
+)
 
 export default async function ConnectedAppsPage() {
   const [t, initialData] = await Promise.all([getTranslations(), getMyOAuthGrants()])

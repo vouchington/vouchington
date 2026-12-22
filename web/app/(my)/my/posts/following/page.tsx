@@ -1,14 +1,16 @@
 import { streamRelationList } from '@/components/users/relation-first-page'
 import { getSeriesRelationships } from '@/lib/api/server/experience-series'
 import { SeriesRelationships } from './series-relationships'
-import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { UserPostRelationRoute } from '@/components/users/user-post-relation-route'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Followed Posts')
+export const generateMetadata = translatedNoIndexMetadata(
+  bookmarkRouteConfigData['posts/following'].title,
+)
 
 export default async function MyPostsFollowingPage() {
   const currentUser = await requireCurrentUser()
