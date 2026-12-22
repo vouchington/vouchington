@@ -7,11 +7,6 @@
       "max": 35
     },
     {
-      "file": "backend/api/v1/posts/post-routes/post-detail-route.mts",
-      "symbol": "arrow#1",
-      "max": 32
-    },
-    {
       "file": "backend/mcp/community-moderation-contract.mts",
       "symbol": "communityModerationInput",
       "max": 36
