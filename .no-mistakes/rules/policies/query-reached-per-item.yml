@@ -30,45 +30,78 @@
           callee: 'cleanupPage',
           line: 54,
         }
-      # persistFacebookFriendPage chunks one provider page (at most the asserted provider page size) by friend_mutation_batch_size, one set-based INSERT...UNNEST transaction per chunk.
+      # One sorted, deduplicated provider page (at most 200 IDs) commits in
+      # friend_mutation_batch_size chunks (max 256).
       - {
           file: backend/services/oauth-facebook/friends-persistence.mts,
           callee: 'persistFacebookFriendBatch',
+          line: 16,
         }
-      # Each finalize pass is a counted loop of at most max_finalize_batches_per_run (DynamicConfig hard max 100) batches in backend/services/oauth-facebook/work-limits.mts; the run then returns a continuation job instead of looping on.
+      # The first empty stale page ends finalization with one completion write, within
+      # max_finalize_batches_per_run (max 100).
       - {
           file: backend/services/oauth-facebook/friends-persistence.mts,
           callee: 'markFacebookFriendSyncComplete',
+          line: 55,
         }
+      # Delete at most 256 stale IDs per cursor page, up to max_finalize_batches_per_run (max 100)
+      # before continuation.
       - {
           file: backend/services/oauth-facebook/friends-persistence.mts,
           callee: 'deleteFacebookFriendBatch',
+          line: 59,
         }
-      # The provider page loop is counted by max_provider_pages_per_run (DynamicConfig hard max 100); each page is one external fetch plus one persisted page, and the run returns a continuation job at the cap.
-      - { file: backend/services/oauth-facebook/friends.mts, callee: 'persistFacebookFriendPage' }
-      # persistGithubFriendPage chunks one provider page (at most the asserted provider page size) by friend_mutation_batch_size, one set-based INSERT...UNNEST transaction per chunk.
+      # Persist each checked page (up to 200 IDs) before advancing, up to max_provider_pages_per_run
+      # (max 100).
+      - {
+          file: backend/services/oauth-facebook/friends.mts,
+          callee: 'persistFacebookFriendPage',
+          line: 99,
+        }
+      # One sorted, deduplicated provider page (at most 100 IDs) commits in
+      # friend_mutation_batch_size chunks (max 256).
       - {
           file: backend/services/oauth-github/friends-persistence.mts,
           callee: 'persistGithubFriendBatch',
+          line: 16,
         }
-      # Each finalize pass is a counted loop of at most max_finalize_batches_per_run (DynamicConfig hard max 100) batches in backend/services/oauth-github/work-limits.mts; the run then returns a continuation job instead of looping on.
+      # The first empty stale page ends finalization with one completion write, within
+      # max_finalize_batches_per_run (max 100).
       - {
           file: backend/services/oauth-github/friends-persistence.mts,
           callee: 'markGithubFriendSyncComplete',
+          line: 59,
         }
+      # Delete at most 256 stale IDs per cursor page, up to max_finalize_batches_per_run (max 100)
+      # before continuation.
       - {
           file: backend/services/oauth-github/friends-persistence.mts,
           callee: 'deleteGithubFriendBatch',
+          line: 63,
         }
-      # The provider page loop is counted by max_provider_pages_per_run (DynamicConfig hard max 100); each page is one external fetch plus one persisted page, and the run returns a continuation job at the cap.
-      - { file: backend/services/oauth-github/friends.mts, callee: 'persistGithubFriendPage' }
-      # persistXFriendPage chunks one provider page (at most the asserted provider page size) by friend_mutation_batch_size, one set-based INSERT...UNNEST transaction per chunk.
-      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'persistXFriendBatch' }
-      # Each finalize pass is a counted loop of at most max_finalize_batches_per_run (DynamicConfig hard max 100) batches in backend/services/oauth-x/work-limits.mts; the run then returns a continuation job instead of looping on.
-      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'markXFriendSyncComplete' }
-      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'deleteXFriendBatch' }
-      # The provider page loop is counted by max_provider_pages_per_run (DynamicConfig hard max 100); each page is one external fetch plus one persisted page, and the run returns a continuation job at the cap.
-      - { file: backend/services/oauth-x/friends.mts, callee: 'persistXFriendPage' }
+      # Persist each checked page (up to 100 IDs) before advancing, up to max_provider_pages_per_run
+      # (max 100).
+      - {
+          file: backend/services/oauth-github/friends.mts,
+          callee: 'persistGithubFriendPage',
+          line: 94,
+        }
+      # One sorted, deduplicated provider page (at most 1000 IDs) commits in
+      # friend_mutation_batch_size chunks (max 256).
+      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'persistXFriendBatch', line: 16 }
+      # The first empty stale page ends finalization with one completion write, within
+      # max_finalize_batches_per_run (max 100).
+      - {
+          file: backend/services/oauth-x/friend-pages.mts,
+          callee: 'markXFriendSyncComplete',
+          line: 49,
+        }
+      # Delete at most 256 stale IDs per cursor page, up to max_finalize_batches_per_run (max 100)
+      # before continuation.
+      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'deleteXFriendBatch', line: 53 }
+      # Persist each checked page (up to 1000 IDs) before advancing, up to max_provider_pages_per_run
+      # (max 100).
+      - { file: backend/services/oauth-x/friends.mts, callee: 'persistXFriendPage', line: 155 }
       # A user-tag create refreshes the primary stats of the few relations it just created
       # (bounded by the tag-add limit); each keeps the singular refresh's discoverability,
       # notification, and queue-fallback side effects, which the batch refresh does not run.
@@ -89,14 +122,19 @@
           callee: 'createAsyncGeneratorFromCursor',
           line: 41,
         }
-      # Operator/seed script loops only: the flagged calls are the two loops in seed-csvs.mts (:79, :99) over the shipped backend/seed/*-topics.csv files (SEED_DIR, seed-csvs.mts:13), and the only non-test caller of seedTopicsFromCsvs is backend/scripts/seed/index.mts:12. Every row passes validateTopicRows first (seed-csvs.mts:68), so the 20-slug parent cap applies. This is not the production import path: the admin-imports worker calls processTopicRow once per row job with no loop (workers/admin-imports/processors.mts:61), so no row-count cap is claimed for it. Each seed row is a distinct topic upsert whose pass-2 retry clears its own pass-1 error.
-      - { file: backend/services/admin-imports/seed-csvs.mts, callee: 'processTopicRow' }
+      # Only the seed script processes shipped topic CSVs here. Each validated row gets one attempt
+      # and at most one retry after the first pass resolves dependencies.
+      - { file: backend/services/admin-imports/seed-csvs.mts, callee: 'processTopicRow', line: 85 }
+      - { file: backend/services/admin-imports/seed-csvs.mts, callee: 'processTopicRow', line: 105 }
       # Duplicate slugs and UUID aliases must see preceding writes in file order.
       # Each create or update keeps its own transaction and per-file error result.
       - { file: backend/services/articles/sync-process.mts, callee: 'createPost', line: 76 }
       - { file: backend/services/articles/sync-process.mts, callee: 'updatePost', line: 65 }
-      # Created, updated and unchanged posts all reconcile topics before recording the file result.
-      - { file: backend/services/articles/sync-process.mts, callee: 'tagPostWithTopics' }
+      # Each file in a sync_batch_size chunk (max 100) with topics reconciles them at most once, on
+      # the unchanged, updated or created path, before recording its result.
+      - { file: backend/services/articles/sync-process.mts, callee: 'tagPostWithTopics', line: 61 }
+      - { file: backend/services/articles/sync-process.mts, callee: 'tagPostWithTopics', line: 70 }
+      - { file: backend/services/articles/sync-process.mts, callee: 'tagPostWithTopics', line: 90 }
       # Process one sync_batch_size chunk (maximum 100 files) before prefetching the next
       # so its lookup includes writes from earlier chunks.
       - { file: backend/services/articles/sync.mts, callee: 'processPreparedArticles', line: 110 }
@@ -189,20 +227,24 @@
           callee: 'cleanupSoftDeletedUser',
           line: 78,
         }
-      # Closed set: one cursor transaction per row of the closed ROOT_TABLES array (cleanup-retained-identities.mts:49); page size is validated to 1..1000.
+      # Each root family in SWEEP_ORDER advances its own cursor by at most 1,000 identities per sweep.
       - {
           file: backend/services/data-retention/cleanup-retained-identities.mts,
           callee: 'cleanupRetainedIdentityFamily',
+          line: 56,
         }
-      # Closed set: one cursor transaction per elected relation table of the static relation metadata (cleanup-retained-relation-identities.mts:61); page size is validated to 1..1000.
+      # Each elected relation table has a separate cursor and processes at most 1,000 keys per sweep.
       - {
           file: backend/services/data-retention/cleanup-retained-relation-identities.mts,
           callee: 'cleanupRelationFamily',
+          line: 76,
         }
-      # Capped page loop: `while (batchesRun < maxBatches)` (cleanup-orphaned-oauth-accounts.mts:35), one DELETE batch per iteration.
+      # All provider tables share maxBatches. Each deletion commits at most batchSize rows and
+      # consumes one batch even when empty.
       - {
           file: backend/services/data-retention/cleanup-orphaned-oauth-accounts.mts,
           callee: 'deleteOrphanedOAuthAccountBatch',
+          line: 39,
         }
       # A publication page can commit without deleting a user. Follow hasMore for at most maxBatches pages.
       - {
@@ -224,15 +266,24 @@
           callee: 'processMediaDeliveryRegistryRecord',
           line: 20,
         }
-      # Dependent chain: each token alias is ensured after its linked predecessor in order (lineage.mts:150), and the root lookup depth is capped by MAX_LINKED_TOKEN_DEPTH (lineage.mts:38).
+      # Walk up to MAX_LINKED_TOKEN_DEPTH (100) tokens in reverse. Ensure the optional predecessor
+      # before the current alias for the foreign key.
       - {
           file: backend/services/memberships/google/lineage.mts,
           callee: 'ensureGooglePlayTokenAlias',
+          line: 162,
         }
-      # FIX (P2): per-user locked expiry transaction (expire-elapsed-batch.mts:60); the P2b memberships layer reworks it together with the expire-elapsed entries below.
+      - {
+          file: backend/services/memberships/google/lineage.mts,
+          callee: 'ensureGooglePlayTokenAlias',
+          line: 165,
+        }
+      # The slice selects at most maxBatches users (configured maximum 2,000). Each expiry
+      # transaction releases its user lock before the next.
       - {
           file: backend/services/memberships/grants/expire-elapsed-batch.mts,
           callee: 'expireElapsedMembershipsForUserInTransaction',
+          line: 65,
         }
       # Closed set: one publish per descriptor of the CATALOG constant (stripe-catalog.mts:88).
       - {
@@ -252,17 +303,27 @@
           callee: 'deleteFlaggedImage',
           line: 89,
         }
-      # Chunk loops over orderedCategoryChunks (categories-chunks.mts:41,115), one statement per chunk.
+      # Insert in item ID order to limit lock contention. Chunk size is at most the larger of
+      # category_sql_batch_size (max 10,000) and the largest single item group.
       - {
           file: backend/services/rss-feed-items/categories-chunks.mts,
           callee: 'insertMissingCategoriesChunk',
+          line: 27,
         }
+      # Update in the same item ID order. Each chunk fits category_sql_batch_size (max 10,000) or
+      # contains one oversized item group.
       - {
           file: backend/services/rss-feed-items/categories-chunks.mts,
           callee: 'updateMatchedCategoriesChunk',
+          line: 101,
         }
-      # Chunk loops over categorySqlBatches (categories.mts:66,149), one SELECT per batch.
-      - { file: backend/services/rss-feed-items/categories.mts, callee: 'readCategoryDataChunk' }
+      # Recheck each category_sql_batch_size slice (max 10,000 category rows) inside the transaction
+      # before writing.
+      - {
+          file: backend/services/rss-feed-items/categories.mts,
+          callee: 'readCategoryDataChunk',
+          line: 120,
+        }
       # Submit unique links sequentially in sql_batch_size chunks to limit URL write pressure.
       - { file: backend/services/rss-feed-items/upsert-prepare.mts, callee: 'addUrls', line: 50 }
       # Write identities in ascending GUID order across sql_batch_size chunks to keep conflict waits ordered.
@@ -308,28 +369,42 @@
           callee: 'admitImportedTopicRecommendation',
           line: 66,
         }
-      # Closed set: one call per relation table with changes, sorted (delete-entity-relation-votes.mts:160).
+      # Group one deletion page by relation table. Publish once per changed table in sorted order.
       - {
           file: backend/services/users/delete-entity-relation-votes.mts,
           callee: 'recordPostTopicRelationPublicationChanges',
+          line: 160,
         }
-      # Closed set: deleteOwnedRows loops the VOTE_SCHEMA_CONFIGS constant (delete-phases.mts:77) and deleteUserSubjectRelationRows loops userRelationTables (delete-phases.mts:107), both bounded per page.
-      - { file: backend/services/users/delete-phases.mts, callee: 'deleteOwnedRows' }
-      - { file: backend/services/users/delete-phases.mts, callee: 'deleteUserSubjectRelationRows' }
-      # Closed set: one call per relation table, sorted (record-deleted-relation-impacts.mts:34).
+      # Visit each VOTE_SCHEMA_CONFIGS entry at most once per page, deleting at most batchSize owned
+      # rows per table.
+      - { file: backend/services/users/delete-phases.mts, callee: 'deleteOwnedRows', line: 79 }
+      # Visit each distinct user-subject table in entityRelationMetadatum at most once per page,
+      # deleting up to batchSize rows per table.
+      - {
+          file: backend/services/users/delete-phases.mts,
+          callee: 'deleteUserSubjectRelationRows',
+          line: 110,
+        }
+      # Record one group per distinct elected relation table on the deletion page in sorted order to
+      # preserve foreign key lock order.
       - {
           file: backend/services/users/record-deleted-relation-impacts.mts,
           callee: 'recordRelationTableImpacts',
+          line: 117,
         }
-      # Capped page loop: `for (batch < maxBatches)` (renewal-notification-check.mts:16), one keyset page per iteration.
+      # Advance after enqueueing each keyset page of up to batchSize users (max 5,000), for at most
+      # maxBatches pages (max 2,000).
       - {
           file: backend/workers/memberships/processors/renewal-notification-check.mts,
           callee: 'getUsersApproachingRenewalWithPriceIncrease',
+          line: 18,
         }
-      # Prepares each user of one keyset page capped by LIMIT batchSize (getMembershipWorkLimits, renewal-notification-check.mts:14) over at most maxBatches pages per job; prepare is several statements per user and cannot share one batch.
+      # Prepare one generation per membership on each page (up to 5,000 rows across each of at most
+      # 2,000 pages) before bulk enqueue.
       - {
           file: backend/workers/memberships/processors/renewal-notification-check.mts,
           callee: 'prepareRenewalPriceIncreaseNotification',
+          line: 24,
         }
       # Recompute clearance once per distinct exhausted post on one page capped by reconciliation_batch_size. Each decision reads and updates that post independently.
       - {

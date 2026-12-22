@@ -1,5 +1,6 @@
 import { it, expect, describe, beforeAll } from 'vitest'
-import { getUserProfileMetricsByAny } from './metrics.mts'
+import { getOwnerProfileMetricsCached } from './metrics-owner-cache.mts'
+import { getUserMetricsByAnyCached } from './metrics.mts'
 import {
   createTestUser,
   createUserProfileFixture,
@@ -19,7 +20,7 @@ describe('metrics', () => {
   })
   describe('getUserMetricsByAny', () => {
     it('retrieves metrics by UUID', async () => {
-      const metrics = await getUserProfileMetricsByAny(user.id)
+      const metrics = await getUserMetricsByAnyCached(user.id)
 
       expect(metrics).toBeDefined()
       expect(metrics).toMatchObject({
@@ -32,7 +33,7 @@ describe('metrics', () => {
       const random = Math.random().toString(36).slice(2, 15)
       const username = `testuser${random}`
       const testUser = await createTestUser({ username })
-      const metrics = await getUserProfileMetricsByAny(username)
+      const metrics = await getUserMetricsByAnyCached(username)
 
       expect(metrics).toBeDefined()
       expect(metrics).toMatchObject({
@@ -46,7 +47,7 @@ describe('metrics', () => {
       const username = `testuser${random}`
       const testUser = await createTestUser({ username: username.toLowerCase() })
       // Query with mixed case should still work due to LOWER() in SQL
-      const metrics = await getUserProfileMetricsByAny(username.toUpperCase())
+      const metrics = await getUserMetricsByAnyCached(username.toUpperCase())
 
       expect(metrics).toBeDefined()
       expect(metrics?.id).toBe(testUser!.id)
@@ -54,20 +55,20 @@ describe('metrics', () => {
 
     it('returns null for non-existent UUID', async () => {
       const nonExistentId = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
-      const metrics = await getUserProfileMetricsByAny(nonExistentId)
+      const metrics = await getUserMetricsByAnyCached(nonExistentId)
 
       expect(metrics).toBeNull()
     })
 
     it('returns null for non-existent username', async () => {
       const nonExistentUsername = `nonexistent${Math.random().toString(36).slice(2, 15)}`
-      const metrics = await getUserProfileMetricsByAny(nonExistentUsername)
+      const metrics = await getUserMetricsByAnyCached(nonExistentUsername)
 
       expect(metrics).toBeNull()
     })
 
     it('throws error for invalid identifier', async () => {
-      await expect(getUserProfileMetricsByAny('invalid identifier!')).rejects.toThrow(
+      await expect(getUserMetricsByAnyCached('invalid identifier!')).rejects.toThrow(
         /Invalid user identifier/,
       )
     })
@@ -75,9 +76,7 @@ describe('metrics', () => {
     it('returns the posts this viewer can see and private profile counts when authorized', async () => {
       const fixture = await createUserProfileFixture({ suffix: `metrics-${Date.now()}` })
 
-      const metrics = await getUserProfileMetricsByAny(fixture.owner.id, {
-        currentUser: fixture.owner,
-      })
+      const metrics = await getOwnerProfileMetricsCached(fixture.owner)
 
       expect(metrics).toMatchObject({
         count: {
@@ -129,10 +128,8 @@ describe('metrics', () => {
         rss_feed_follows_visibility: 'nobody',
       })
 
-      const anonymousMetrics = await getUserProfileMetricsByAny(fixture.owner.id)
-      const strangerMetrics = await getUserProfileMetricsByAny(fixture.owner.id, {
-        currentUser: stranger,
-      })
+      const anonymousMetrics = await getUserMetricsByAnyCached(fixture.owner.id)
+      const strangerMetrics = await getUserMetricsByAnyCached(fixture.owner.id, stranger)
 
       for (const metrics of [anonymousMetrics, strangerMetrics]) {
         expect(metrics?.count).toMatchObject({
@@ -160,12 +157,8 @@ describe('metrics', () => {
         rss_feed_follows_visibility: 'followers',
       })
 
-      const ownerMetrics = await getUserProfileMetricsByAny(fixture.owner.id, {
-        currentUser: fixture.owner,
-      })
-      const followerMetrics = await getUserProfileMetricsByAny(fixture.owner.id, {
-        currentUser: fixture.follower,
-      })
+      const ownerMetrics = await getOwnerProfileMetricsCached(fixture.owner)
+      const followerMetrics = await getUserMetricsByAnyCached(fixture.owner.id, fixture.follower)
 
       expect(ownerMetrics?.count).toMatchObject({
         users_following: 1,
@@ -192,9 +185,10 @@ describe('metrics', () => {
         rss_feed_follows_visibility: 'mutual_followers',
       })
 
-      const mutualFollowerMetrics = await getUserProfileMetricsByAny(fixture.owner.id, {
-        currentUser: fixture.follower,
-      })
+      const mutualFollowerMetrics = await getUserMetricsByAnyCached(
+        fixture.owner.id,
+        fixture.follower,
+      )
       expect(mutualFollowerMetrics?.count).toMatchObject({
         users_following: 2,
         users_followers: 1,
@@ -208,9 +202,7 @@ describe('metrics', () => {
 
       await softDeleteTopic(fixture.blockedTopic.id, fixture.owner.id)
 
-      const metrics = await getUserProfileMetricsByAny(fixture.owner.id, {
-        currentUser: fixture.owner,
-      })
+      const metrics = await getOwnerProfileMetricsCached(fixture.owner)
 
       expect(metrics?.private_count?.topics_blocked).toBe(0)
     })
@@ -220,7 +212,7 @@ describe('metrics', () => {
       const feed = await insertTestRssFeedDirect({})
       await upsertRecentlyViewed('rss_feed', feed.id, null, feedViewer.id)
 
-      const metrics = await getUserProfileMetricsByAny(feedViewer.id, { currentUser: feedViewer })
+      const metrics = await getOwnerProfileMetricsCached(feedViewer)
 
       expect(metrics?.private_count?.rss_feeds_viewed).toBe(1)
     })

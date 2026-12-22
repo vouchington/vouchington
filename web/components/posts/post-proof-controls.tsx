@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useEffectEvent, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
@@ -51,24 +51,24 @@ export function PostProofControls({
   const [downloaded, setDownloaded] = useState<{ proofId: string; facts: string | null } | null>(
     null,
   )
+  const loadFailureMessage = useEffectEvent(() => t('shared.proof.loadFailed'))
+
   useEffect(() => {
     const controller = new AbortController()
     getPostProof(postId, controller.signal)
       .then(result => {
-        if (!controller.signal.aborted) {
-          setStatus(result)
-          setLoading(false)
-        }
+        if (controller.signal.aborted) return
+        setStatus(result)
+        setLoading(false)
       })
       .catch((err: unknown) => {
-        if (!controller.signal.aborted) {
-          setLoading(false)
-          setLoadError(true)
-          onError(err, { fallback: t('shared.proof.loadFailed') })
-        }
+        if (controller.signal.aborted) return
+        setLoading(false)
+        setLoadError(true)
+        onError(err, { fallback: loadFailureMessage() })
       })
     return () => controller.abort()
-  }, [postId, revision, t])
+  }, [postId, revision])
   function reloadProof() {
     setLoading(true)
     setLoadError(false)

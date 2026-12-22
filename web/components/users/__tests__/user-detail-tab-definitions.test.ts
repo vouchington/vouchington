@@ -17,6 +17,7 @@ interface UserMetricsOverrides extends Omit<Partial<UserMetrics>, 'count' | 'cou
 function makeUserMetrics(overrides: UserMetricsOverrides = {}): UserMetrics {
   return {
     __entity_type: 'user_metrics',
+    counts_are_minimum: overrides.counts_are_minimum ?? false,
     id: 'metrics-user-1',
     count: {
       reviews: 0,
@@ -93,12 +94,16 @@ describe('buildUserProfileDropdownItems', () => {
     ])
   })
 
-  it('shows the exact profile count', () => {
+  it.each([
+    [false, '1,000'],
+    [true, '1,000+'],
+  ] as const)('formats profile totals with minimum=%s', (minimum, display) => {
     const tabs = buildUserProfileDropdownItems(
       t,
       'posts',
       'alice',
       makeUserMetrics({
+        counts_are_minimum: minimum,
         count: { reviews: 1000 },
       }),
       '/posts',
@@ -108,11 +113,11 @@ describe('buildUserProfileDropdownItems', () => {
     expect(tabs).toEqual([
       expect.objectContaining({
         value: 'posts-all',
-        label: 'extracted.users.userDetailTabDefinitions.allCount_a58a7734:1,000',
+        label: `extracted.users.userDetailTabDefinitions.allCount_a58a7734:${display}`,
       }),
       expect.objectContaining({
         value: 'reviews',
-        label: 'extracted.users.userDetailTabBuilders.reviewsCount_7dc3b459:1,000',
+        label: `extracted.users.userDetailTabBuilders.reviewsCount_7dc3b459:${display}`,
         href: '/user/alice/reviews',
       }),
     ])
@@ -172,6 +177,7 @@ describe('buildUserProfileDropdownItems', () => {
       'sources',
       'alice',
       makeUserMetrics({
+        counts_are_minimum: true,
         count: {
           rss_feeds_following: 7,
         },
@@ -184,6 +190,7 @@ describe('buildUserProfileDropdownItems', () => {
     expect(tabs).toEqual([
       expect.objectContaining({
         value: 'sources-all',
+        label: 'extracted.users.userDetailTabDefinitions.allCount_a58a7734:7',
         active: false,
         href: '/user/alice/rss-feeds/following',
       }),

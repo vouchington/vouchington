@@ -30,23 +30,21 @@ describe('MembershipRefundForm', () => {
     for (const spy of storageMethodSpies.splice(0)) spy.mockRestore()
   })
 
-  it('completes a successful refund when session storage persistence fails', async () => {
-    const setItem = makeStorageMethodThrow('setItem')
+  it('does not send a refund when the first save fails', async () => {
+    makeStorageMethodThrow('setItem')
     const { container } = renderRefundForm()
-
     fireEvent.submit(container.querySelector('form')!)
-
-    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Goodwill refund issued'))
-    expect(mockCreateMembershipRefund).toHaveBeenCalledOnce()
-    expect(setItem).toHaveBeenCalled()
-    expect(mockToastSuccess).toHaveBeenCalledWith('Goodwill refund issued')
-    expect(mockToastError).not.toHaveBeenCalled()
-    expect(onReload).toHaveBeenCalledOnce()
-    expect(mockRefresh).toHaveBeenCalledOnce()
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(
+        'The refund was not sent because this browser cannot save it.',
+      ),
+    )
+    expect(mockCreateMembershipRefund).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Issue Refund' })).toBeEnabled()
+    expect(sessionStorage).toHaveLength(0)
   })
 
-  it('keeps a pending reconciliation locked in memory when storage persistence fails', async () => {
-    makeStorageMethodThrow('setItem')
+  it('keeps a pending access cancellation locked after the first save', async () => {
     mockCreateMembershipRefund.mockResolvedValueOnce({
       cancellation_status: 'pending',
       outcome: 'completed',
@@ -97,64 +95,21 @@ describe('MembershipRefundForm', () => {
     expect(onReload).not.toHaveBeenCalled()
   })
 
-  it('reuses the idempotency token when an unchanged refund is retried after failure', async () => {
-    mockCreateMembershipRefund
-      .mockRejectedValueOnce(new Error('Response lost'))
-      .mockResolvedValueOnce({
-        cancellation_status: 'not_requested',
-        outcome: 'completed',
-        refund: { id: 're_retry' },
-      })
-    const firstRender = renderRefundForm()
-
-    fireEvent.submit(firstRender.container.querySelector('form')!)
-    await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(1))
-    firstRender.unmount()
-    const freshRender = renderRefundForm()
-    await waitFor(() => expect(screen.getByPlaceholderText(/For example, 5\.00/)).toBeEnabled())
-    fireEvent.submit(freshRender.container.querySelector('form')!)
-    await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2))
-
-    expect(mockCreateMembershipRefund.mock.calls[1]![0]).toEqual(
-      mockCreateMembershipRefund.mock.calls[0]![0],
-    )
-  })
-
-  it('reuses the exact in-memory attempt after a lost response when storage persistence fails', async () => {
-    makeStorageMethodThrow('setItem')
-    mockCreateMembershipRefund
-      .mockRejectedValueOnce(new Error('Response lost'))
-      .mockResolvedValueOnce({
-        cancellation_status: 'not_requested',
-        outcome: 'completed',
-        refund: { id: 're_retry' },
-      })
+  it.each([
+    new ApiError('Invalid amount', 400),
+    new ApiError('Limit reached', 409, { code: 'MEMBERSHIP_REFUND_LIMIT_REACHED' }),
+  ])('unlocks the form after a definite rejection %s', async error => {
+    mockCreateMembershipRefund.mockRejectedValueOnce(error).mockResolvedValueOnce({
+      cancellation_status: 'not_requested',
+      outcome: 'completed',
+      refund: { id: 're_changed' },
+    })
     const { container } = renderRefundForm()
 
     fireEvent.submit(container.querySelector('form')!)
-    await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledOnce())
-    expect(mockToastError).toHaveBeenCalledWith('Response lost')
-
-    fireEvent.submit(container.querySelector('form')!)
-    await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2))
-
-    expect(mockCreateMembershipRefund.mock.calls[1]![0]).toEqual(
-      mockCreateMembershipRefund.mock.calls[0]![0],
-    )
-  })
-
-  it('rotates the idempotency token when refund intent changes after failure', async () => {
-    mockCreateMembershipRefund
-      .mockRejectedValueOnce(new Error('Response lost'))
-      .mockResolvedValueOnce({
-        cancellation_status: 'not_requested',
-        outcome: 'completed',
-        refund: { id: 're_changed' },
-      })
-    const { container } = renderRefundForm()
-
-    fireEvent.submit(container.querySelector('form')!)
-    await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledOnce())
+    expect(sessionStorage).toHaveLength(0)
+    await waitFor(() => expect(screen.getByPlaceholderText(/For example/)).toBeEnabled())
     fireEvent.change(screen.getByPlaceholderText(/For example, 5\.00/), {
       target: { value: '500' },
     })
@@ -170,7 +125,8 @@ describe('MembershipRefundForm', () => {
     const { container } = renderRefundForm()
 
     fireEvent.submit(container.querySelector('form')!)
-    await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledOnce())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Issue Refund' })).toBeEnabled())
     fireEvent.submit(container.querySelector('form')!)
     await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2))
 
@@ -201,6 +157,7 @@ describe('MembershipRefundForm', () => {
     expect(screen.getByRole('checkbox')).not.toBeChecked()
     expect(onReload).toHaveBeenCalledOnce()
     expect(mockRefresh).toHaveBeenCalledOnce()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Issue Refund' })).toBeEnabled())
 
     fireEvent.submit(container.querySelector('form')!)
     await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2))

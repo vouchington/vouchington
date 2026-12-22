@@ -18,8 +18,10 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
   [placement policy](../../../backend/modules/worker-queue-inventory/worker-queue-policy.json) and
   states why it exists in
   [`worker-queue-reasons.json`](../../../backend/modules/worker-queue-inventory/worker-queue-reasons.json);
-  a test fails without the reason. A queue whose reason is "Not recorded" is a candidate to merge
-  into `background`, not a precedent.
+  a test fails without the reason.
+- Workers use the shared Valkey command client. Set `dedicatedCommandClient: true`, which opens one
+  more connection per process, only for a worker busy enough to delay other workers' heartbeats, and
+  state that reason beside the option. Existing uses without a reason are not a precedent.
 
 ## Priorities, lanes, and the shared queue
 

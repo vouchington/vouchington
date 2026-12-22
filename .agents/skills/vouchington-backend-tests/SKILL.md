@@ -16,6 +16,9 @@ Load `test-authoring`, `testing-rules` first.
   timeout. A caller that must outlast a longer clock passes its
   own deadline, still under that test's timeout. A bare `worker.once` on those events hangs the shard
   until the runner kills it.
+- Never pause a registered queue domain: the pause is one PostgreSQL row that every test process
+  reads, so another test's jobs stall. Pause a made-up domain (`test-<uuid>`), or a whole queue in a
+  Valkey namespace the test file owns.
 - Tests that import live `Worker` singletons close them before completion: `backend-data-stores`
   runs with `isolate: false`.
 

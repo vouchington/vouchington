@@ -23,6 +23,7 @@ describe('PostgreSQL schema static analysis', () => {
 
   it.each([
     ['operational_tombstone_retention_cursors', 'cursor_record_id'],
+    ['podcast_playback_positions', 'playback_session_id'],
     ['post_proofs', 'review_token'],
     ['rss_feed_item_category_projection_results', 'change_id'],
     ['rss_feed_item_category_snapshot_reconciliations', 'change_id'],

@@ -52,22 +52,15 @@ async function seedProfileMemberships(transaction: TransactionQuery) {
 export async function runProfileCommunityMembershipCounts(): Promise<void> {
   try {
     await using transaction = await beginTransaction()
-    const { user_id, community_ids, username } = await seedProfileMemberships(transaction)
+    const { user_id, community_ids } = await seedProfileMemberships(transaction)
     assert.equal(community_ids.length, MEMBERSHIP_FIXTURE_ROWS)
     registerScenarioContract(SCENARIO, {
       expectations: [
         {
           kind: 'maxProcessedRows',
           relation: 'community_members',
-          // The descending membership index reaches deleted communities before the capped live rows.
-          max: PROFILE_COUNT_CAP_DEFAULT + 1 + DELETED_COMMUNITIES,
-          captureIndex: 0,
-        },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'community_members',
           max: MEMBERSHIP_FIXTURE_ROWS,
-          captureIndex: 1,
+          captureIndex: 0,
         },
         { kind: 'maxProcessedRows', relation: 'communities', max: MEMBERSHIP_FIXTURE_ROWS },
       ],
@@ -75,22 +68,14 @@ export async function runProfileCommunityMembershipCounts(): Promise<void> {
     await runAndCapture(
       SCENARIO,
       async () => {
-        assert.deepEqual(
-          await countUserMemberCommunities(
-            user_id,
-            { ...seedUser, id: user_id, username },
-            { query: transaction },
-          ),
-          { count: PROFILE_COUNT_CAP_DEFAULT, capped: true },
-        )
-        assert.deepEqual(await countUserMemberCommunities(user_id, null, { query: transaction }), {
+        assert.deepEqual(await countUserMemberCommunities(user_id, { query: transaction }), {
           count: PUBLIC_MEMBERSHIPS,
           capped: false,
         })
       },
       undefined,
       QUERY,
-      { exactCapturedNames: [QUERY, QUERY], transaction },
+      { exactCapturedNames: [QUERY], transaction },
     )
   } finally {
     // The rollback restores the statistics rows but not the in-place relation tuple counts.

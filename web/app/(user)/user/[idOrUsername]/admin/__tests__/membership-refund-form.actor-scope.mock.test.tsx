@@ -71,10 +71,12 @@ describe('MembershipRefundForm actor scope', () => {
     expect(mockCreateMembershipRefund.mock.calls[1]![0].idempotency_key).not.toBe(actorAToken)
     actorB.unmount()
 
-    const restoredActorA = renderForm('admin-a')
-    fireEvent.submit(restoredActorA.container.querySelector('form')!)
-    await waitFor(() => expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(3))
-    expect(mockCreateMembershipRefund.mock.calls[2]![0].idempotency_key).toBe(actorAToken)
+    renderForm('admin-a')
+    expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
+    expect(
+      JSON.parse(sessionStorage.getItem('voucha:membership-refund-attempt:v2:admin-a:user-1')!)
+        .idempotencyKey,
+    ).toBe(actorAToken)
   })
 
   it('resets the live attempt when the signed-in actor changes in place', async () => {

@@ -151,24 +151,6 @@ describe('listUserMemberCommunities / countUserMemberCommunities', () => {
   })
 
   describe('countUserMemberCommunities', () => {
-    it('allows owner to count own memberships regardless of visibility', async () => {
-      const user = await createTestUser()
-      await updateUserFields(user.id, { community_memberships_visibility: 'nobody' })
-      const community = await insertTestCommunity({
-        createdById: user.id,
-        visibility: 'private',
-        member_roster_visibility: 'moderators',
-      })
-      await insertTestCommunityMember({
-        communityId: community.id,
-        userId: user.id,
-        role: 'member',
-      })
-
-      const count = (await countUserMemberCommunities(user.id, user)).count
-      expect(count).toBe(1)
-    })
-
     it('returns numeric count for anonymous viewer when visibility=everyone', async () => {
       const user = await createTestUser()
       await updateUserFields(user.id, { community_memberships_visibility: 'everyone' })
@@ -179,7 +161,7 @@ describe('listUserMemberCommunities / countUserMemberCommunities', () => {
         insertTestCommunityMember({ communityId: c2.id, userId: user.id, role: 'member' }),
       ])
 
-      const count = (await countUserMemberCommunities(user.id, null)).count
+      const count = (await countUserMemberCommunities(user.id)).count
       expect(typeof count).toBe('number')
       expect(count).toBeGreaterThanOrEqual(2)
     })
@@ -194,7 +176,7 @@ describe('listUserMemberCommunities / countUserMemberCommunities', () => {
         role: 'member',
       })
 
-      const count = (await countUserMemberCommunities(user.id, null)).count
+      const count = (await countUserMemberCommunities(user.id)).count
       expect(count).toBe(0)
     })
 
@@ -209,7 +191,7 @@ describe('listUserMemberCommunities / countUserMemberCommunities', () => {
       })
       await removeTestCommunityMember(community.id, user.id)
 
-      const count = (await countUserMemberCommunities(user.id, null)).count
+      const count = (await countUserMemberCommunities(user.id)).count
       expect(count).toBe(0)
     })
 
@@ -223,46 +205,8 @@ describe('listUserMemberCommunities / countUserMemberCommunities', () => {
         insertTestCommunityMember({ communityId: priv.id, userId: user.id, role: 'member' }),
       ])
 
-      const count = (await countUserMemberCommunities(user.id, null)).count
+      const count = (await countUserMemberCommunities(user.id)).count
       expect(count).toBe(1)
-    })
-
-    it('includes private communities in count when viewer is a member', async () => {
-      const user = await createTestUser()
-      const memberViewer = await createTestUser()
-      await updateUserFields(user.id, { community_memberships_visibility: 'everyone' })
-      const pub = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
-      const priv = await insertTestCommunity({ createdById: user.id, visibility: 'private' })
-      await Promise.all([
-        insertTestCommunityMember({ communityId: pub.id, userId: user.id, role: 'member' }),
-        insertTestCommunityMember({ communityId: priv.id, userId: user.id, role: 'member' }),
-        insertTestCommunityMember({
-          communityId: priv.id,
-          userId: memberViewer.id,
-          role: 'member',
-        }),
-      ])
-
-      const countForNonMember = (await countUserMemberCommunities(user.id, viewer)).count
-      expect(countForNonMember).toBe(1)
-
-      const countForMember = (await countUserMemberCommunities(user.id, memberViewer)).count
-      expect(countForMember).toBe(2)
-    })
-
-    it('admin sees all communities including private', async () => {
-      const user = await createTestUser()
-      const admin = await createTestUser({ administrator: true })
-      await updateUserFields(user.id, { community_memberships_visibility: 'everyone' })
-      const pub = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
-      const priv = await insertTestCommunity({ createdById: user.id, visibility: 'private' })
-      await Promise.all([
-        insertTestCommunityMember({ communityId: pub.id, userId: user.id, role: 'member' }),
-        insertTestCommunityMember({ communityId: priv.id, userId: user.id, role: 'member' }),
-      ])
-
-      const count = (await countUserMemberCommunities(user.id, admin)).count
-      expect(count).toBe(2)
     })
 
     it('excludes moderators-only roster community from count for regular member', async () => {
@@ -279,7 +223,7 @@ describe('listUserMemberCommunities / countUserMemberCommunities', () => {
         insertTestCommunityMember({ communityId: modRoster.id, userId: user.id, role: 'member' }),
       ])
 
-      const count = (await countUserMemberCommunities(user.id, null)).count
+      const count = (await countUserMemberCommunities(user.id)).count
       expect(count).toBe(1)
     })
 
@@ -293,7 +237,7 @@ describe('listUserMemberCommunities / countUserMemberCommunities', () => {
       })
       await insertTestCommunityMember({ communityId: modRoster.id, userId: user.id, role: 'owner' })
 
-      const count = (await countUserMemberCommunities(user.id, null)).count
+      const count = (await countUserMemberCommunities(user.id)).count
       expect(count).toBe(1)
     })
   })

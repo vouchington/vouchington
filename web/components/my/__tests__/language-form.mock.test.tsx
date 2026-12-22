@@ -1,5 +1,5 @@
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '@/types/user'
 import { updateMyUser } from '@/lib/api/client/users'
@@ -92,6 +92,36 @@ describe('LanguageForm', () => {
       user: { account_type: null, id: 'user-1', roles: [] },
     })
   })
+
+  it.each([
+    ['US', true, 'CA'],
+    ['US', false, 'US'],
+    ['no-country', true, 'no-country'],
+    ['no-country', false, 'no-country'],
+  ] as const)(
+    'keeps the pending edit across a %s refresh and settles success=%s to %s',
+    async (refreshed, success, expected) => {
+      const patch = Promise.withResolvers<Awaited<ReturnType<typeof updateMyUser>>>()
+      vi.mocked(updateMyUser).mockReturnValueOnce(patch.promise)
+      const initial = { id: defaultUser.id, country: 'US', uiLocale: 'en' }
+      const { rerender } = render(<LanguageForm initialUser={initial} />)
+      const country = () => screen.getByRole('combobox', { name: 'Country' })
+      fireEvent.change(country(), { target: { value: 'CA' } })
+      rerender(
+        <LanguageForm
+          initialUser={{ ...initial, country: refreshed === 'US' ? 'US' : null, uiLocale: 'fr' }}
+        />,
+      )
+      expect(country()).toBeDisabled()
+      expect(country()).toHaveValue('CA')
+      await act(async () => {
+        if (success) patch.resolve({ user: { account_type: null, id: defaultUser.id, roles: [] } })
+        else patch.reject(new Error('offline'))
+      })
+      expect(country()).toBeEnabled()
+      expect(country()).toHaveValue(expected)
+    },
+  )
 
   it('saves a selected country for the current user', async () => {
     render(

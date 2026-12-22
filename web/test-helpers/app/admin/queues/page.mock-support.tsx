@@ -129,3 +129,7 @@ export {
   mockTriggerScheduledJob,
   toastMock,
 }
+
+vi.mock(import('@/lib/auth/require-admin'), () => ({
+  requireAdmin: vi.fn<VitestLooseMock>(),
+}))

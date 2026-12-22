@@ -23,6 +23,8 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
     isAuthenticatedRef.current = isAuthenticated
   }, [isAuthenticated])
 
+  const sessionRef = useRef<string | null>(null)
+  const sequenceRef = useRef(0)
   const reportsRef = useRef(new Map<string, EpisodeReports>())
   const resumePositionRef = useRef<number | null>(null)
   const queueRef = useRef<PodcastEpisode[]>([])
@@ -34,6 +36,10 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
       delivery: 'ordered' | 'immediate' = 'ordered',
     ) => {
       if (!isAuthenticatedRef.current) return
+      sessionRef.current ??= crypto.randomUUID()
+      const sessionId = sessionRef.current
+      // Allocate before queueing so a dismissal can supersede pending progress.
+      const sequence = ++sequenceRef.current
       const reports = reportsRef.current
       const state: EpisodeReports = reports.get(episodeId) ?? { inFlight: 0 }
       reports.set(episodeId, state)
@@ -43,6 +49,8 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
         try {
           if (isAuthenticatedRef.current) {
             await reportPlaybackPosition(episodeId, {
+              playback_session_id: sessionId,
+              sequence,
               position_seconds: positionSeconds,
               completed,
             })

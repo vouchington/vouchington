@@ -26,7 +26,6 @@ export const hackerNews = createWorker<HackerNewsLookupData>(
     }
   },
   {
-    dedicatedCommandClient: true,
     concurrency: 1,
     globalConcurrency: 1,
     limiter: { max: 1, duration: 2000 },

@@ -9,6 +9,8 @@ import {
 import { upsertPlaybackPosition, getPlaybackPosition } from '@services/podcast-playback-positions'
 
 interface UpsertPlaybackPositionBody {
+  playback_session_id: string
+  sequence: number
   position_seconds: number
   completed?: boolean
 }
@@ -55,6 +57,8 @@ app.route('/api/v1/podcast-episodes/:id/playback-position').put(async (ctx: Cont
 
   try {
     await upsertPlaybackPosition(currentUser.id, rssFeedItemId, {
+      playbackSessionId: body.playback_session_id,
+      sequence: body.sequence,
       positionSeconds: body.position_seconds,
       completed,
     })

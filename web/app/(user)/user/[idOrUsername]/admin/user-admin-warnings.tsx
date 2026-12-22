@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useReducer } from 'react'
+import { useEffect, useEffectEvent, useReducer } from 'react'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { getAdminUserWarnings, type UserWarningItem } from '@/lib/api/client/warnings'
 import onError from '@/lib/on-error'
@@ -32,6 +32,12 @@ export function UserAdminWarnings({ userId }: UserAdminWarningsProps) {
   const t = useTranslations()
   const [state, dispatch] = useReducer(reducer, { status: 'loading' })
 
+  const reportLoadError = useEffectEvent((err: unknown) => {
+    onError(err, {
+      fallback: t('extracted.admin.userAdminWarnings.failedToLoadWarnings_9ea8e81e'),
+    })
+  })
+
   useEffect(() => {
     let cancelled = false
     getAdminUserWarnings({ userId })
@@ -40,16 +46,14 @@ export function UserAdminWarnings({ userId }: UserAdminWarningsProps) {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          onError(err, {
-            fallback: t('extracted.admin.userAdminWarnings.failedToLoadWarnings_9ea8e81e'),
-          })
+          reportLoadError(err)
           dispatch({ type: 'error' })
         }
       })
     return () => {
       cancelled = true
     }
-  }, [userId, t])
+  }, [userId])
 
   if (state.status === 'loading') {
     return (

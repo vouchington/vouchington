@@ -58,7 +58,7 @@ export { getPostElectionsByIdBatch } from '@services/elections-votes/post/get-el
 export { getCommunitiesByIdBatch } from '@services/communities/get-batch'
 export { listProfileLinks } from '@services/my/profile-links'
 export { getBookmarksForEntityGroups } from '@services/bookmarks/get'
-export { getUserProfileMetricsByAny } from '@services/entity-fetch/metrics'
+export { getUserMetricsByAnyCached } from '@services/entity-fetch/metrics'
 export { listUserRemovedPosts } from '@services/communities'
 export { getIndividualCards } from '@services/individuals-households'
 export { getOrCreateIndividual } from '@services/individuals-households'

@@ -1,0 +1,9 @@
+- name: React buttons and links cannot contain another button or link
+  rule: react-no-nested-buttons-and-links
+  scope: repository
+  include: ['web/**/*.tsx', 'email-templates/**/*.tsx']
+
+- name: type re-exports cannot expose never placeholders
+  rule: no-placeholder-never-type-reexports
+  scope: repository
+  include: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts']

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { List } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import {
@@ -78,6 +78,10 @@ function AddToListDialog({
   const [lists, setLists] = useState<Pick<ListType, 'id' | 'name'>[] | null>(null)
   const [pending, setPending] = useState<Set<string>>(new Set())
 
+  const reportLoadError = useEffectEvent(() => {
+    toast.error(t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a'))
+  })
+
   useEffect(() => {
     let active = true
     Promise.all([getListsContaining(itemType, entityId), searchMyLists(100)])
@@ -91,12 +95,12 @@ function AddToListDialog({
         )
       })
       .catch(() => {
-        if (active) toast.error(t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a'))
+        if (active) reportLoadError()
       })
     return () => {
       active = false
     }
-  }, [itemType, entityId, t])
+  }, [itemType, entityId])
 
   async function toggle(listId: string, checked: boolean) {
     if (pending.has(listId)) return

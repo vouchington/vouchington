@@ -201,7 +201,6 @@
 {"file":"backend/services/moderation-appeals/resolve.mts","key":"32a506c75906cabff072fa46a582d78b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topic-claims/get.mts","key":"32d078653f645e4eb6f34c30f2b5c57f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/review-disputes/create.mts","key":"3317cb567aeac99d15ad65a03cb71c17#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/oauth/authorization-account-lookup.mts","key":"33f681d8f86f1d39a94badfbd9e823d1#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/dsa-statement-submission-build-failure.mts","key":"3402c374741acc001c99fd3e899eea1f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/bluesky-accounts/session-store.mts","key":"34366bad3273668c5da47e347dc082a8#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/hacker-news-flags.mts","key":"34599bcc1fd0db05aa5763d6e459196a#1","reason":"executor SQL could not be resolved","count":1}

@@ -258,8 +258,13 @@ account or one without a username. The profile stays reachable. Web marks it `no
 ## Profile counts
 
 `GET /api/v1/users/:idOrSlug` returns `user_metrics.count` (reviews, discussions, comments, users
-following and followers, topics following, RSS feeds following, and communities joined). Each
-number is the exact count up to the profile count cap (1,000 by default, `profile-count-config`).
+following and followers, topics following, RSS feeds following, and communities joined). Reviews,
+discussions, comments and community memberships count public activity. Following, followers,
+followed topics and RSS feeds retain their audience restrictions and are exact up to the cap
+(1,000 by default, `profile-count-config`).
+Swift (`pending: true`) and .NET (`pending: true`) should use `user_metrics.counts_are_minimum`
+to show positive public counts with a plus for signed-in viewers, including the owner. Preserve
+collection privacy and leave private counts unchanged.
 `user_metrics.count_capped` carries one boolean per count key: `true` means the real total is larger
 and the number holds the cap. Clients show a capped count as a compact number with a plus sign (web
 shows "1K+") and must not add or compare capped numbers as totals. Web profile tabs and the profile
@@ -1222,3 +1227,12 @@ GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites s
 
 GET `/api/v1/embedding-calibration` and POST to its `samples`, `labels` and `applied-thresholds` resources are restricted to administrators with admin evals enabled.
 Web supports sampling, labelling and applying a suggestion. Swift and .NET claims are pending.
+
+## Podcast playback position
+
+Web sends a required `playback_session_id` (a random UUID held in memory for one player
+mount) and `sequence` (a non-negative integer incremented before queueing each report)
+on `PUT /api/v1/podcast-episodes/:id/playback-position`. Within the last saved session,
+older and equal sequences return 204 without changing progress or completion. Saves from
+different players apply in arrival order. Swift (`pending: true`) and .NET (`pending: true`)
+still need to send both fields.

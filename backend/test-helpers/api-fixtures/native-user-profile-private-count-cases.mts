@@ -56,6 +56,7 @@ export const nativeUserProfilePrivateCountApiFixtureCases: ApiFixtureCase[] = [
       is_search_indexable: true,
       user_bio_html: '<p>Owner view</p>',
       user_metrics: {
+        counts_are_minimum: true,
         __entity_type: 'user_metrics',
         id: 'user-abc',
         count: {

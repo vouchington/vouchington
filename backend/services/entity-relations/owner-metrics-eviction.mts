@@ -13,12 +13,14 @@ const userSidesByTable = new Map(
   ]),
 )
 
-/**
- * After the relation write commits, evicts the owner-view profile metrics of every user on either
- * side of a changed row. A user's follows, followers, saves, hides, mutes and blocks all feed the
- * counts and private counts an owner sees, so every user relation write evicts; the entry refills
- * on the owner's next read.
- */
+const countedFollows = new Set([
+  'relation__user__follow__user',
+  'relation__user__follow__topic',
+  'relation__user__follow__rss_feed',
+])
+
+/** Evict private totals for each user side after commit. Only counted follows also
+ * change shared totals, including both following and followers for a user follow. */
 export function evictOwnerMetricsAfterCommit(
   query: TransactionQuery,
   relationTable: string,
@@ -30,15 +32,22 @@ export function evictOwnerMetricsAfterCommit(
     ...(sides.subject ? [change.subject_id] : []),
     ...(sides.object ? [change.object_id] : []),
   ])
-  registerPostCommitAction(query, () => invalidate.owner_user_metrics(...userIds))
+  registerPostCommitAction(query, () => evictRelationMetrics(relationTable, userIds))
 }
 
 /** For direct writers: evicts after the caller's transaction commits, or now when there is none. */
 export async function evictOwnerMetricsAfterWrite(
   query: QueryExecutor | undefined,
+  relationTable: string,
   userIds: readonly string[],
 ): Promise<void> {
   if (userIds.length === 0) return
-  if (query) registerPostCommitAction(query, () => invalidate.owner_user_metrics(...userIds))
-  else await invalidate.owner_user_metrics(...userIds)
+  if (query) registerPostCommitAction(query, () => evictRelationMetrics(relationTable, userIds))
+  else await evictRelationMetrics(relationTable, userIds)
+}
+
+function evictRelationMetrics(table: string, userIds: readonly string[]): Promise<void> {
+  return countedFollows.has(table)
+    ? invalidate.profile_metrics_by_id(...userIds)
+    : invalidate.owner_user_metrics(...userIds)
 }

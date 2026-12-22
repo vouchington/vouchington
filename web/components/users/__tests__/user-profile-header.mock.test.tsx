@@ -58,6 +58,7 @@ describe('UserProfileHeader', () => {
             rss_feeds_following: 0,
             communities_member: 0,
           },
+          counts_are_minimum: false,
           count_capped: {
             reviews: false,
             discussions: false,
@@ -90,6 +91,7 @@ describe('UserProfileHeader', () => {
             rss_feeds_following: 0,
             communities_member: 0,
           },
+          counts_are_minimum: false,
           count_capped: {
             reviews: true,
             discussions: false,
@@ -121,6 +123,7 @@ describe('UserProfileHeader', () => {
             rss_feeds_following: 0,
             communities_member: 0,
           },
+          counts_are_minimum: false,
           count_capped: {
             reviews: false,
             discussions: false,

@@ -25,6 +25,6 @@ describe('countUserMemberCommunities cap', () => {
       ),
     )
 
-    expect(await countUserMemberCommunities(user.id, null)).toEqual({ count: 1, capped: true })
+    expect(await countUserMemberCommunities(user.id)).toEqual({ count: 1, capped: true })
   })
 })

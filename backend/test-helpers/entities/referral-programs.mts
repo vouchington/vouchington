@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { insertTestTopic } from './topics.mts'
 
@@ -138,13 +138,17 @@ export async function enableReferralProgramByTopicId(referralProgramId: string):
   )
 }
 
-export async function disableReferralProgramByTopicId(referralProgramId: string): Promise<void> {
+export async function disableReferralProgramByTopicId(
+  referralProgramId: string,
+  options: QueryOptions = {},
+): Promise<void> {
   await write(
     sql`/* disableReferralProgramByTopicId */
     UPDATE referral_program_topics
     SET disabled_at = CURRENT_TIMESTAMP, enabled_at = NULL
     WHERE topic_id = ${referralProgramId}
   `,
+    options,
   )
 }
 

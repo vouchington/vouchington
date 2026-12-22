@@ -10,10 +10,7 @@ import {
   stopTestQueryCapture,
 } from '@voucha/test-helpers'
 import { getUserCommunitiesCollection } from './profile-collections.mts'
-import {
-  listUserMemberCommunities,
-  countUserMemberCommunities,
-} from '@services/communities/members/member-communities'
+import { listUserMemberCommunities } from '@services/communities/members/member-communities'
 import { searchCommunities } from '@services/communities/search'
 import type { PrivateUser } from '@services/users/types'
 
@@ -62,7 +59,6 @@ describe('community visibility before ban reconciliation', () => {
     for (const user of [viewer, owner]) {
       const memberPage = await listUserMemberCommunities(user.id, viewer)
       expect(memberPage.results.map(member => member.community_id).toSorted()).toEqual(expected)
-      expect(await countUserMemberCommunities(user.id, viewer)).toMatchObject({ count: 2 })
     }
     for (const user of [viewer, owner]) {
       const page = await searchCommunities({ currentUser: viewer, memberUserId: user.id })

@@ -39,7 +39,12 @@ export function buildUserProfileDropdownItems(
       metrics?.count_capped.comments ||
       false
     if (allCount > 0 || routeSuffix === '/posts') {
-      const allCountDisplay = formatCappedCount(allCount, allCapped, uiLocale)
+      const allCountDisplay = formatCappedCount(
+        allCount,
+        allCapped,
+        uiLocale,
+        metrics?.counts_are_minimum,
+      )
       tabs.push({
         value: 'posts-all',
         label: t('extracted.users.userDetailTabDefinitions.allCount_a58a7734', {
