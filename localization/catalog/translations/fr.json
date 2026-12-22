@@ -6997,6 +6997,7 @@
 {"id":"copy.shared.reauthConfirmation.canceled","value":"Confirmation annulée. Votre compte n'a pas été modifié."},
 {"id":"copy.shared.reauthConfirmation.chooseAnotherMethod","value":"Choisissez un autre moyen de confirmer."},
 {"id":"copy.shared.reauthConfirmation.expired","value":"Cette confirmation n'est plus valide. Confirmez à nouveau pour continuer."},
+{"id":"copy.shared.referralLinks.nobodyElseAdded","value":"Personne d'autre n'a encore ajouté de lien de parrainage."},
 {"id":"copy.shared.relationLimit.follow","value":"Limite de suivis atteinte. Ne suivez plus un autre élément de ce type pour continuer."},
 {"id":"copy.shared.relationLimit.importResult","value":"Terminé. {completed} importés, {failed} en échec, {skipped} ignorés."},
 {"id":"copy.shared.relationLimit.importSkipped","value":"{count} ignorés car la limite de suivis a été atteinte."},

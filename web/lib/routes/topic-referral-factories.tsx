@@ -139,6 +139,7 @@ export function createTopicReferralLinksPage(slug: string) {
             <ReferralLinkList
               t={t}
               response={response}
+              viewerHasLink={existingLink !== null}
             />
           ))}
           {currentUser && !isOfficial && (

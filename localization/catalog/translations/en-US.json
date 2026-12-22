@@ -7003,6 +7003,7 @@
 {"id":"copy.shared.reauthConfirmation.canceled","value":"Confirmation canceled. Your account was not changed."},
 {"id":"copy.shared.reauthConfirmation.chooseAnotherMethod","value":"Choose another way to confirm."},
 {"id":"copy.shared.reauthConfirmation.expired","value":"This confirmation is no longer valid. Confirm again to continue."},
+{"id":"copy.shared.referralLinks.nobodyElseAdded","value":"Nobody else has added a referral link yet."},
 {"id":"copy.shared.relationLimit.follow","value":"Follow limit reached. Unfollow another item of this type to continue."},
 {"id":"copy.shared.relationLimit.importResult","value":"Done. {completed} imported, {failed} failed, {skipped} skipped."},
 {"id":"copy.shared.relationLimit.importSkipped","value":"{count} skipped because the follow limit was reached."},

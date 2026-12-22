@@ -49,4 +49,19 @@ describe('ReferralLinkList', () => {
       'extracted.referralLinks.referralLinkList.everyoneElse_919112f4',
     ])
   })
+
+  it.each([
+    [false, 'extracted.referralLinks.referralLinkList.noReferralLinksHaveBeenAdded_3487a2e7'],
+    [true, 'shared.referralLinks.nobodyElseAdded'],
+  ])('says who has not added a link when the viewer has one: %s', (viewerHasLink, message) => {
+    render(
+      <ReferralLinkList
+        t={t}
+        response={{ links: [], users: {} }}
+        viewerHasLink={viewerHasLink}
+      />,
+    )
+
+    expect(screen.getByText(message)).toBeInTheDocument()
+  })
 })
