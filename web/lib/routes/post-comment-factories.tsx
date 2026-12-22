@@ -25,6 +25,7 @@ import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import { communityHref, userHref } from '@/lib/links/entity-href'
 import { getPostPath } from '@/lib/post-helpers'
+import { getCommentPageTitle, getPostTitle } from '@/lib/post-title'
 import {
   contentLanguageOf,
   getEffectiveContentLanguage,
@@ -54,7 +55,10 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
   async function generateMetadata({ params }: CommentPageProps): Promise<Metadata> {
     const { commentId: requestedId } = await params
     try {
-      const ancestors = await getPostAncestors(requestedId, { limit: 5 })
+      const [ancestors, t] = await Promise.all([
+        getPostAncestors(requestedId, { limit: 5 }),
+        getTranslations(),
+      ])
       const { rootPost, commentId, targetPost } = resolvePermalink(ancestors, requestedId)
       if (rootPost?.post_type !== postType || !targetPost) return createNoIndexMetadata()
 
@@ -66,7 +70,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       const targetAuthorName =
         targetPost.created_by?.display_account?.name || targetPost.created_by?.username
       return createPageMetadata({
-        title: `Comment on ${rootPost.title || 'Untitled Post'}`,
+        title: getCommentPageTitle(rootPost, t),
         description: createExcerpt(
           ancestors.markdown_to_html?.[commentId] ?? targetPost.markdown ?? rootPost.markdown,
         ),
@@ -130,10 +134,10 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       userRoles: currentUser?.roles ?? [],
       tail: [
         {
-          name: rootPost.title || t('extracted.comments.commentPermalink.untitledPost_2e2fc1fc'),
+          name: getPostTitle(rootPost, t),
           path: rootPostPath,
         },
-        { name: 'Comment', path: canonicalPath },
+        { name: t('shared.postType.comment'), path: canonicalPath },
       ],
     })
 
@@ -148,7 +152,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
         <AnonymousStructuredDataScript
           data={createPostSchema({
             kind: 'comment',
-            title: `Comment on ${rootPost.title || 'Untitled Post'}`,
+            title: getCommentPageTitle(rootPost, t),
             description: createExcerpt(targetHtml || targetPost.markdown || rootPost.markdown),
             path: canonicalPath,
             createdAt: targetPost.created_at,
