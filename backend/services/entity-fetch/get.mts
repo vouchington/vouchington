@@ -124,7 +124,7 @@ export async function getUrlsByIdCachedBatch(ids: string[]) {
     const host = url && hostsById.get(url.hostname.id)
     if (!url || !host) return null
     const { publicly_introduced_at: _introducedAt, ...hostname } = host
-    return { ...url, hostname }
+    return { ...url, hostname: { ...url.hostname, ...hostname } }
   })
 }
 

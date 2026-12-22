@@ -9,13 +9,12 @@ import {
   insertTestRssFeedDirect,
   insertUserSavedRssFeedItem,
 } from '@voucha/test-helpers'
-import { mergeTopicsForTest } from '@voucha/test-helpers/merge-topics'
+import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
 import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { caches } from '@services/entity-cache/caches'
 import { updateHostnameElectionVoteStats } from '@services/elections-votes/hostname/vote-stats'
 import { upsertHostnameElectionVotes } from '@services/elections-votes/hostname/votes-upsert'
-import { blockHostname } from '@services/hostname-blocking/block-hostname'
 import { deletePost } from '@services/posts/delete'
 import { upsertRecentlyViewed } from '@services/recently-viewed'
 import { getTopicChildrenPage } from '@services/topics/hierarchy'
@@ -26,6 +25,7 @@ import { deleteUser } from '@services/users/delete'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { getUserUsersCollection } from '@services/users/get-user-users-collection'
 import { softDeleteLocalRssFeeds } from '../../test-helpers/data-stores/psql/rss-feeds.mts'
+import { blockHostname } from '../hostname-blocking/block-hostname.mts'
 import { getUserRssFeedsCollection } from './get-rss-feeds-collection.mts'
 import { getUserTopicsCollectionPage } from './profile-collections-paginated.mts'
 import { getUserRssFeedItemsCollection } from './profile-collections-rss-feed-items.mts'
@@ -101,7 +101,7 @@ describe('cached profile collections', () => {
     expect((await children()).results.map(topic => topic.id)).toEqual([source.id])
     expect(await countAnnotated('getTopicsByAnyBatch', children)).toBe(0)
 
-    await mergeTopicsForTest(user, source, destination)
+    await mergeTopicIdsForTest(user, source.id, destination.id)
 
     expect((await viewed()).results.map(topic => topic.id)).toEqual([destination.id])
     expect((await children()).results.map(topic => topic.id)).not.toContain(source.id)
