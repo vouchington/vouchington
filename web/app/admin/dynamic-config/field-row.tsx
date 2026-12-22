@@ -1,7 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import { conflictValue } from './conflict'
+import { useFieldEdit, type UpdateField } from './use-field-edit'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,7 +13,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { removeFeatureFlagOverride, setFeatureFlagOverride } from '@/lib/feature-flags/cookies'
-import type { DynamicConfigField, DynamicConfigFieldValue } from '@/lib/api/client/dynamic-config'
+import type { DynamicConfigField } from '@/lib/api/client/dynamic-config'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface DynamicConfigFieldRowProps {
@@ -25,11 +24,7 @@ interface DynamicConfigFieldRowProps {
   localOverrides: Record<string, boolean>
   refreshLocalOverrides: () => void
   saving: boolean
-  updateField: (
-    field: string,
-    value: DynamicConfigFieldValue,
-    expected: DynamicConfigFieldValue,
-  ) => Promise<void>
+  updateField: UpdateField
 }
 
 export function DynamicConfigFieldRow({
@@ -43,14 +38,10 @@ export function DynamicConfigFieldRow({
   updateField,
 }: DynamicConfigFieldRowProps) {
   const t = useTranslations()
-  const [edit, setEdit] = useState<{ draft: string; expected: DynamicConfigFieldValue }>()
-  const [current, setCurrent] = useState<DynamicConfigFieldValue>()
-  const baseline = current ?? edit?.expected ?? field.value
-  const draft = edit?.draft
-  function setDraft(value: string) {
-    setEdit({ draft: value, expected: baseline })
-  }
-  const displayValue = draft ?? String(baseline)
+  const { baseline, current, displayValue, dirty, save, setDraft } = useFieldEdit(
+    field,
+    updateField,
+  )
   const parsedNumber = Number(displayValue)
   const numberValid =
     displayValue.trim() !== '' &&
@@ -58,21 +49,8 @@ export function DynamicConfigFieldRow({
     (!field.integer || Number.isInteger(parsedNumber)) &&
     (field.min_value === undefined || parsedNumber >= field.min_value) &&
     (field.max_value === undefined || parsedNumber <= field.max_value)
-  const numberDirty = draft !== undefined && draft !== String(baseline)
   const localOverride =
     field.name in localOverrides ? (localOverrides[field.name] ? 'enabled' : 'disabled') : 'none'
-  async function save(value: DynamicConfigFieldValue) {
-    try {
-      await updateField(field.name, value, baseline)
-      setEdit(undefined)
-      setCurrent(undefined)
-    } catch (err) {
-      // Leave the draft in place. A retry compares against the value shown below.
-      const stored = conflictValue(err, field.name)
-      if (stored !== undefined) setCurrent(stored)
-    }
-  }
-
   return (
     <tr>
       <td className='px-4 py-3 align-top'>
@@ -102,9 +80,8 @@ export function DynamicConfigFieldRow({
               <Button
                 size='sm'
                 disabled={
-                  draft === undefined ||
-                  draft === String(baseline) ||
-                  (!draft.trim() && !(allowEmptyString && draft === '')) ||
+                  !dirty ||
+                  (!displayValue.trim() && !(allowEmptyString && displayValue === '')) ||
                   saving
                 }
                 onClick={() => save(displayValue)}
@@ -128,7 +105,7 @@ export function DynamicConfigFieldRow({
             {canUpdate && (
               <Button
                 size='sm'
-                disabled={!numberDirty || !numberValid || saving}
+                disabled={!dirty || !numberValid || saving}
                 onClick={() => save(parsedNumber)}
                 data-pw='dynamic-config-save-field'
               >
