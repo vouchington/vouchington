@@ -1,4 +1,4 @@
-import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -26,7 +26,7 @@ export default async function UsersPage({ searchParams }: PageProps) {
   const params = await searchParams
   const query = typeof params.q === 'string' ? params.q.trim() : ''
   const request = query ? getUsersSearchResults({ q: query, limit: 25 }) : null
-  if (request) observeTopicRequest(request, 'user-search')
+  if (request) observeSectionRequest(request, 'user-search')
   const isAdmin = currentUser.roles.includes('administrator')
 
   const breadcrumbItems = buildBreadcrumbsForPath('/users', {
@@ -56,7 +56,7 @@ export default async function UsersPage({ searchParams }: PageProps) {
           inputClassName='min-w-0'
         />
         {request ? (
-          await renderTopicList(true, request, t, data => (
+          await renderStreamedSection(true, request, t, data => (
             <PaginatedUserSearchResults
               initialData={data}
               query={query}

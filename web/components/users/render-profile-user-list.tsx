@@ -2,8 +2,8 @@ import { notFound } from 'next/navigation'
 import { canViewUserFollowList } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { streamRelationList } from './relation-first-page'
-import { TopicSection } from '@/components/topics/topic-section'
-import { observeTopicRequest, topicSectionError } from '@/components/topics/topic-stream'
+import { RequestSection } from '@/components/shared/request-section'
+import { observeSectionRequest, sectionError } from '@/components/shared/stream-section'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { UserUserRelationRoute } from './user-user-relation-route'
 import { renderUserList } from './render-user-list'
@@ -21,12 +21,12 @@ export async function renderProfileUserList(props: {
     const isOwner = target === viewer.id.toLowerCase() || target === viewer.username?.toLowerCase()
     if (!isOwner && !(await canViewUserFollowList(props.idOrUsername, props.listType))) notFound()
     const request = UserUserRelationRoute(props)
-    observeTopicRequest(request, `profile-${props.listType}`)
+    observeSectionRequest(request, `profile-${props.listType}`)
     return streamRelationList(
-      <TopicSection
+      <RequestSection
         request={request}
         render={list => list}
-        error={topicSectionError(await getTranslations())}
+        error={sectionError(await getTranslations())}
       />,
     )
   }

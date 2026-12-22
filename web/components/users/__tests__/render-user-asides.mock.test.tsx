@@ -1,3 +1,5 @@
+import { RequestSection } from '@/components/shared/request-section'
+import { render } from '@testing-library/react'
 import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -37,6 +39,29 @@ describe('profile sidebar requests', () => {
     expect(context).not.toHaveBeenCalled()
     expect(tags).not.toHaveBeenCalled()
     expect(communities).toHaveBeenCalledOnce()
+  })
+
+  it('leaves a failed anonymous communities read to the route', async () => {
+    const failure = new Error('unavailable')
+    communities.mockRejectedValueOnce(failure)
+    const aside = renderUserAsides('alice', 'Alice', hidden, false, await getTranslations())
+    const child = aside.props.children
+    expect(child.type).toBe(communities)
+    await expect(child.type(child.props)).rejects.toBe(failure)
+    expect(captureException).not.toHaveBeenCalled()
+  })
+
+  it('shows an owner the communities error and reports it once', async () => {
+    const failure = new Error('unavailable')
+    communities.mockRejectedValueOnce(failure)
+    const aside = renderUserAsides('alice', 'Alice', hidden, true, await getTranslations())
+    const section = aside.props.children.at(-1)
+    expect(section.type).toBe(RequestSection)
+    const { getByRole } = render(await RequestSection(section.props))
+    expect(getByRole('alert')).toHaveTextContent(/something went wrong/i)
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
+      tags: { context: 'user-popular-communities' },
+    })
   })
 
   it('starts all sections together and reports one shared vouch failure', async () => {

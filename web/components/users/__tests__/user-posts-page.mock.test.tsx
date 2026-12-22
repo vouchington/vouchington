@@ -1,3 +1,4 @@
+import { RequestSection } from '@/components/shared/request-section'
 import '@/test-helpers/i18n/mock-json-messages'
 import { getPosts } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -116,13 +117,24 @@ describe('renderUserPostsPage', () => {
     posts.resolve(emptyPage)
   })
 
-  it('awaits anonymous posts and reports a failed read once in place', async () => {
+  it('propagates signed-out post failures without a second report', async () => {
     const posts = Promise.withResolvers<Awaited<ReturnType<typeof getPosts>>>()
     vi.mocked(getPosts).mockReturnValueOnce(posts.promise)
     const page = renderUserPostsPage({ idOrUsername: 'alice' })
     const failure = new Error('posts failed')
     posts.reject(failure)
-    render(await page)
+    await expect(page).rejects.toBe(failure)
+    expect(captureException).not.toHaveBeenCalled()
+  })
+
+  it('reports signed-in post failures once and shows a translated alert in place', async () => {
+    const failure = new Error('posts failed')
+    vi.mocked(getPosts).mockRejectedValueOnce(failure)
+    vi.mocked(getCurrentUser, { partial: true }).mockResolvedValueOnce({ id: 'viewer' })
+    const page = await renderUserPostsPage({ idOrUsername: 'alice' })
+    const section = page.props.children[1].props.children.props.children
+    expect(section.type).toBe(RequestSection)
+    render(await RequestSection(section.props))
     expect(screen.getByRole('alert')).toHaveTextContent(/something went wrong/i)
     expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
       tags: { context: 'profile-posts' },

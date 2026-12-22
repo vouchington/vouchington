@@ -1,4 +1,4 @@
-import { TopicSection } from '@/components/topics/topic-section'
+import { RequestSection } from '@/components/shared/request-section'
 import { Suspense } from 'react'
 import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi } from 'vitest'
@@ -51,8 +51,8 @@ describe('UserFollowingUsersRoute', () => {
     expect(boundary.type).toBe(Suspense)
     expect(mockGetUserUsersCollection).toHaveBeenCalledTimes(1)
     const rows = boundary.props.children
-    expect(rows.type).toBe(TopicSection)
-    render(await TopicSection(rows.props))
+    expect(rows.type).toBe(RequestSection)
+    render(await RequestSection(rows.props))
     expect(mockGetUserUsersCollection).toHaveBeenCalledWith('alice', 'following', { limit: 25 })
     expect(screen.getByTestId('user-list')).toHaveTextContent('current-user-1')
   })

@@ -1,8 +1,4 @@
-import {
-  observeTopicRequest,
-  renderTopicList,
-  topicSectionError,
-} from '@/components/topics/topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { getPosts } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -33,24 +29,16 @@ export async function renderUserPostsPage({
   }
   const request = getPosts({ searchParams: queryParams })
   const viewer = getCurrentUser()
-  observeTopicRequest(request, 'profile-posts')
+  observeSectionRequest(request, 'profile-posts', viewer)
   const [currentUser, t] = await Promise.all([viewer, getTranslations()])
-  const list = await renderTopicList(
-    !!currentUser,
-    request.catch(() => null),
-    t,
-    data =>
-      data ? (
-        <PostList
-          data={data}
-          nextPageEndpoint='/api/v1/posts'
-          nextPageParams={queryParams}
-          hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
-        />
-      ) : (
-        topicSectionError(t)
-      ),
-  )
+  const list = await renderStreamedSection(!!currentUser, request, t, data => (
+    <PostList
+      data={data}
+      nextPageEndpoint='/api/v1/posts'
+      nextPageParams={queryParams}
+      hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
+    />
+  ))
 
   return (
     <div className='space-y-4'>

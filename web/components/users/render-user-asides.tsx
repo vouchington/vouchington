@@ -1,7 +1,7 @@
 import type { Translator } from '@ts-shared/ui-messages'
 import { getUserVouchContext } from '@/lib/api/server'
-import { observeTopicRequest, topicSectionError } from '@/components/topics/topic-stream'
-import { TopicSection } from '@/components/topics/topic-section'
+import { observeSectionRequest, sectionError } from '@/components/shared/stream-section'
+import { RequestSection } from '@/components/shared/request-section'
 import { PopularCommunitiesAside } from '@/components/asides/popular-communities-aside'
 import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
 import UserVouchFollowContext from './user-vouch-follow-context'
@@ -30,19 +30,19 @@ export function renderUserAsides(
   }
 
   const context = asides.isVisible ? getUserVouchContext(userId) : null
-  if (context) observeTopicRequest(context, 'user-vouch-context')
+  if (context) observeSectionRequest(context, 'user-vouch-context')
   const tags = asides.isVisible
     ? UserTagsAside({ userId, canManageUserTags: asides.canManageUserTags })
     : null
-  if (tags) observeTopicRequest(tags, 'user-tags')
+  if (tags) observeSectionRequest(tags, 'user-tags')
   const communities = PopularCommunitiesAside()
-  observeTopicRequest(communities, 'user-popular-communities')
-  const error = topicSectionError(t)
+  observeSectionRequest(communities, 'user-popular-communities')
+  const error = sectionError(t)
 
   return (
     <SequentialAsideSuspense showSkeleton={false}>
       {context && (
-        <TopicSection
+        <RequestSection
           request={context}
           error={error}
           render={data => (
@@ -56,7 +56,7 @@ export function renderUserAsides(
         />
       )}
       {context && (
-        <TopicSection
+        <RequestSection
           request={context}
           error={null}
           render={data => (
@@ -68,13 +68,13 @@ export function renderUserAsides(
         />
       )}
       {tags && (
-        <TopicSection
+        <RequestSection
           request={tags}
           error={error}
           render={content => content}
         />
       )}
-      <TopicSection
+      <RequestSection
         request={communities}
         error={error}
         render={content => content}

@@ -1,5 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import { TopicSection } from '@/components/topics/topic-section'
+import { RequestSection } from '@/components/shared/request-section'
 import { Suspense } from 'react'
 import { renderProfileUserList } from '../render-profile-user-list'
 import { describe, expect, it, vi } from 'vitest'
@@ -21,17 +21,17 @@ const {
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetUserUsersCollection: vi.fn<VitestLooseMock>(),
   mockGetOwnerRelationAction: vi.fn<VitestLooseMock>(),
-  mockNotFound: vi.fn<VitestLooseMock>(() => {
+  mockNotFound: vi.fn<() => never>(() => {
     throw new Error('notFound')
   }),
   mockUserList: vi.fn<VitestLooseMock>(() => <div>User list</div>),
 }))
 
 vi.mock(import('@sentry/nextjs'), () => ({ captureException: mockCapture }))
-vi.mock(
-  import('next/navigation'),
-  () => ({ notFound: mockNotFound }) as unknown as typeof import('next/navigation'),
-)
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  notFound: mockNotFound,
+}))
 vi.mock(import('@/lib/api/server'), () => ({
   canViewUserFollowList: mockCanView,
   getUserUsersCollection: mockGetUserUsersCollection,
@@ -126,7 +126,7 @@ describe('UserUserRelationRoute', () => {
         limit: 25,
       })
       expect(list.type).toBe(Suspense)
-      expect(list.props.children.type).toBe(TopicSection)
+      expect(list.props.children.type).toBe(RequestSection)
       pending.resolve({ results: [] })
       const rows = await list.props.children.props.request
       expect(rows.type).toBe(mockUserList)
@@ -140,7 +140,7 @@ describe('UserUserRelationRoute', () => {
       mockCanView.mockResolvedValue(true)
       mockGetUserUsersCollection.mockRejectedValueOnce(failure)
       const list = await renderProfileUserList(props)
-      const { getByRole } = render(await TopicSection(list.props.children.props))
+      const { getByRole } = render(await RequestSection(list.props.children.props))
       expect(getByRole('alert')).toHaveTextContent(/something went wrong/i)
       expect(mockCapture).toHaveBeenCalledExactlyOnceWith(failure, {
         tags: { context: `profile-${listType}` },
@@ -155,6 +155,15 @@ describe('UserUserRelationRoute', () => {
       await expect(renderProfileUserList(props)).rejects.toThrow('notFound')
       expect(mockCanView).toHaveBeenCalledExactlyOnceWith('alice', listType)
       expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+    })
+
+    it('propagates signed-out failures without reporting them locally', async () => {
+      mockGetCurrentUser.mockResolvedValue(null)
+      const failure = new Error('list unavailable')
+      mockCapture.mockClear()
+      mockGetUserUsersCollection.mockRejectedValueOnce(failure)
+      await expect(renderProfileUserList(props)).rejects.toBe(failure)
+      expect(mockCapture).not.toHaveBeenCalled()
     })
 
     it('awaits the complete anonymous list without a separate access check', async () => {

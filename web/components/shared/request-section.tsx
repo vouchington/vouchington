@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 interface SectionProps<T> {
@@ -10,7 +11,8 @@ export async function RequestSection<T>({ request, render, error }: SectionProps
   let data: T
   try {
     data = await request
-  } catch {
+  } catch (err) {
+    unstable_rethrow(err)
     return error
   }
   return render(data)
