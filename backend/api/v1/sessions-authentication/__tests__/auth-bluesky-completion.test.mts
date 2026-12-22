@@ -178,6 +178,7 @@ describe('POST /api/v1/auth/bluesky/link-completions', () => {
         completion_proof_verifier: mismatch.verifier,
       })
       .expect(404)
+    expect(await testBlueskyLinkCompletionExists(mismatch.flowId)).toBe(true)
   })
 
   it('enforces the exact completion-expiry boundary', async () => {
