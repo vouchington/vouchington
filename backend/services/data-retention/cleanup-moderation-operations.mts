@@ -78,13 +78,13 @@ async function cleanupModerationOperation(
 }
 
 async function deleteModerationOperationBatch(
-  table: ModerationOperation,
+  operation: ModerationOperation,
   requestedCutoffDate: Date,
   batchSize: number,
   lowerBoundId?: string,
 ): Promise<CleanupResult> {
-  const plan = operations.find(candidate => candidate.table === table)
-  if (!plan) throw new Error(`Unknown moderation operation: ${table}`)
+  const plan = operations.find(candidate => candidate.table === operation)
+  if (!plan) throw new Error(`Unknown moderation operation: ${operation}`)
   await using query = await beginTransaction()
   await query(
     `/* ensureModerationOperationCleanupCursor */
@@ -101,7 +101,14 @@ async function deleteModerationOperationBatch(
   const cursorId = cursorRows[0]?.cursor_id ?? null
   const cutoffDate = cursorRows[0]?.sweep_cutoff_at ?? requestedCutoffDate
   const cutoffId = getMinUuidv7ForDate(cutoffDate)
-  const candidates = await listCandidates(query, table, cutoffId, batchSize, cursorId, lowerBoundId)
+  const candidates = await listCandidates(
+    query,
+    operation,
+    cutoffId,
+    batchSize,
+    cursorId,
+    lowerBoundId,
+  )
   const page = candidates.slice(0, batchSize)
   const pageIds = page.map(row => row.id)
   // A claim can be renewed on its original id; a reveal may carry a later revealed_at.
