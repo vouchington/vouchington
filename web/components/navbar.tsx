@@ -8,7 +8,6 @@ import { ErrorBoundary } from '@/components/ui/error-boundary'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Mail } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { SidebarTrigger } from '@/components/ui/sidebar'
@@ -110,44 +109,34 @@ export function Navbar({
             <VouchaLogo className='h-6' />
           </Link>
           <IntentSwitcher variant='navbar' />
-          <div className='flex min-w-0 flex-1 items-center justify-end gap-2'>
+          {/* The row is right-aligned, so search moves as each later action is parsed. A streamed
+              chunk can end inside it, so signed-in viewers see it only once all of it is here. */}
+          <div
+            className={cn(
+              'flex min-w-0 flex-1 items-center justify-end gap-2',
+              isAuthenticated && '[&:not(:has(>[data-slot=actions-end]))]:invisible',
+            )}
+          >
             <NavbarSearchButton
               onOpenSearch={() => setSearchOpen(true)}
               preloadHandlers={searchPreloadHandlers}
             />
 
             {isAuthenticated && currentUser && profileMenuUser ? (
-              <>
-                <Button
-                  variant='ghost'
-                  size='touchSm'
-                  asChild
-                  className='hidden md:inline-flex'
-                >
-                  <Link
-                    href='/messages'
-                    data-pw='navbar-messages-link'
-                    prefetch={false}
-                    aria-label={t('extracted.components.navbar.messages_04d7b483')}
-                  >
-                    <Mail className='size-4' />
-                  </Link>
-                </Button>
-                <SignedInActions
-                  inbox={<InboxButton userId={currentUser.id} />}
-                  profile={
-                    <ProfileMenu
-                      user={profileMenuUser}
-                      onLogout={handleLogout}
-                    />
-                  }
-                >
-                  <NavbarWriteButton
-                    onOpenWrite={() => setWriteOpen(true)}
-                    preloadHandlers={writePreloadHandlers}
+              <SignedInActions
+                inbox={<InboxButton userId={currentUser.id} />}
+                profile={
+                  <ProfileMenu
+                    user={profileMenuUser}
+                    onLogout={handleLogout}
                   />
-                </SignedInActions>
-              </>
+                }
+              >
+                <NavbarWriteButton
+                  onOpenWrite={() => setWriteOpen(true)}
+                  preloadHandlers={writePreloadHandlers}
+                />
+              </SignedInActions>
             ) : pathname !== '/login' ? (
               <Button
                 variant='ghost'
