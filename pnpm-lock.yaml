@@ -2252,8 +2252,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -2345,8 +2345,8 @@ importers:
         specifier: workspace:^
         version: link:../utils
       '@vouchington/oauth-client':
-        specifier: ^0.4.0
-        version: 0.4.0(@atproto/oauth-client-node@0.6.0)
+        specifier: ^0.4.1
+        version: 0.4.1(@atproto/oauth-client-node@0.6.0)
 
   backend/modules/csv:
     dependencies:
@@ -2671,8 +2671,8 @@ importers:
         specifier: ^0.0.0
         version: 0.0.0
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -2695,8 +2695,8 @@ importers:
         specifier: ^1.6.9
         version: 1.6.9
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
       undici:
         specifier: ^8.14.1
         version: 8.14.1
@@ -4198,8 +4198,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
     devDependencies:
       '@services/elections-votes':
         specifier: workspace:^
@@ -4967,8 +4967,8 @@ importers:
         specifier: ^1.66.0
         version: 1.66.0
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
     devDependencies:
       vitest:
         specifier: ^5.1.2
@@ -5682,8 +5682,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
       valkyries:
         specifier: ^0.17.0
         version: 0.17.0
@@ -5728,14 +5728,14 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
     devDependencies:
       undici:
         specifier: ^8.14.1
@@ -5836,14 +5836,14 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
 
   backend/services/crawlers:
     dependencies:
@@ -5993,8 +5993,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -6005,8 +6005,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
       valkyries:
         specifier: ^0.17.0
         version: 0.17.0
@@ -9532,8 +9532,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -10959,8 +10959,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -10968,8 +10968,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
       valkyries:
         specifier: ^0.17.0
         version: 0.17.0
@@ -11278,8 +11278,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -11420,8 +11420,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/postgres':
         specifier: ^0.8.0
         version: 0.8.0
@@ -11998,8 +11998,8 @@ importers:
         specifier: ^0.0.0
         version: 0.0.0
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/pagination':
         specifier: ^0.0.5
         version: 0.0.5
@@ -12010,8 +12010,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12466,8 +12466,8 @@ importers:
         specifier: workspace:^
         version: link:../urls-domains-blacklist
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/robots':
         specifier: ^0.0.2
         version: 0.0.2
@@ -12478,8 +12478,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12521,8 +12521,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -13326,8 +13326,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(@aws-sdk/client-cloudwatch@3.1189.0)(@aws-sdk/client-firehose@3.1189.0)(@aws-sdk/client-iam@3.1189.0)(@aws-sdk/client-s3@3.1189.0)(@aws-sdk/client-ses@3.1189.0)(@aws-sdk/client-sqs@3.1189.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/http-transport':
-        specifier: ^0.2.1
-        version: 0.2.1
+        specifier: ^0.2.2
+        version: 0.2.2
       '@vouchington/localization':
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
@@ -14309,8 +14309,8 @@ importers:
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
     devDependencies:
       '@services/user-referral-program-links':
         specifier: workspace:^
@@ -15817,8 +15817,8 @@ importers:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@26.6.12)
       ssrf-guard:
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.3.0
+        version: 2.3.0
     devDependencies:
       '@types/aws-lambda':
         specifier: ^8.10.165
@@ -16400,24 +16400,12 @@ packages:
     resolution: {integrity: sha512-LTcYyFyUTEkXCGEmNnRVXxJhTT2h/wmkTCWUustPYc7wM/qauRCjlJpVP3TGSkBIJW4BxXhhY5Mn0xOiR7R4AA==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/fetch-node@0.6.0':
-    resolution: {integrity: sha512-oG1616t3sidZliEuwkvhQ21GYzYuo6jy+7Ts8WdLcQCbwMk2IG7khrAp0bO5N29IP3mSW7YYAr1T6N5QzgbSSw==}
-    engines: {node: '>=22'}
-
   '@atproto-labs/fetch-node@0.6.1':
     resolution: {integrity: sha512-FRifRqCeVFEaHJ0ecp7IP3RYozdY9wYuxsF/KWOrmkOqk3IKg6XZnwpgaCZM3ojsKOX/4px/kU2mOZobJmzNdQ==}
     engines: {node: '>=22'}
 
-  '@atproto-labs/fetch@0.5.0':
-    resolution: {integrity: sha512-/Fn+UdZlepm4fFzE0IYznkydxTuOMEJBQZtcHQBRwA3eB6u93RdShIvjC1CpK2UMt1R/H4W2aI9jOlRYmyuSyg==}
-    engines: {node: '>=22'}
-
   '@atproto-labs/fetch@0.5.1':
     resolution: {integrity: sha512-dmd+KCiF+oKYPgZRLfCYbQlNOMWMZv3t2ShDGKe0k+LJlxHb8yqgdOvE6mANRJ4YjXMMFybsXWwLUrA/7szeNg==}
-    engines: {node: '>=22'}
-
-  '@atproto-labs/handle-resolver-node@0.2.21':
-    resolution: {integrity: sha512-9RI5ByETTggNKz8M/SPEwtscpKlgqbxHctOTv7l3HiLdyFJpzSyVH420hREkhFVfZjqcGGVFT/wyo5rJOLXOuA==}
     engines: {node: '>=22'}
 
   '@atproto-labs/handle-resolver-node@0.2.22':
@@ -21420,8 +21408,8 @@ packages:
     resolution: {integrity: sha512-A+gfEY7FU5VyIxrYt/6iqEbyL/u/MFa/ueKxaCvKJF7QEqlbdCejM3xaQuMHRezo3bflFq4bOmPH/gmE4XXIvA==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/http-transport@0.2.1':
-    resolution: {integrity: sha512-OvW3FP9fuWh988Bf3wQYP7tMk9mIpArU5+E3HHgeneXidOpn384HNUwEuzatM8fcZ8U6v0SPNCFoNA/ockzAvQ==}
+  '@vouchington/http-transport@0.2.2':
+    resolution: {integrity: sha512-ZJD4TnD3lRbEkKeuSvTB8mfZbJLEe1rhGHuq2JmcpMaKGdH/D9mnBZWXgFWJ8Fx1osoNeA73ZsdTvZ7qutZOqg==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/image-resize@0.2.0':
@@ -21456,8 +21444,8 @@ packages:
     resolution: {integrity: sha512-I46h8Se7jv81xCD5/4CvRb1BtCcQYjHscEy8BjxmSga1LGi4KiHmeNC0KVqxLSmypi4aUQmrsldij5BhStTkog==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/oauth-client@0.4.0':
-    resolution: {integrity: sha512-nRQ4Sw1eB2FmBNd8B39+go24SQ89dinSFCKfsvkj7u9NwOM+42KPnH1Zvlnvmz7Qgd1kDFHm6t6RbkhtR8zMuw==}
+  '@vouchington/oauth-client@0.4.1':
+    resolution: {integrity: sha512-DssRpDWjl8w6tSZ16wrqbtCXvWzajpX7zCmdz6wLusNq9eOrOdbC9pn3dqT5s2XIuocI75p5r62l+TVYxdeTSQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@atproto/oauth-client-node': ^0.6.0
@@ -24468,8 +24456,8 @@ packages:
     resolution: {integrity: sha512-pv/FK5NK+QnppN2SOI6Zbr+RLlrLQfOxaQDBj4+sQwxTNiaWSTvtmc8iKSOMzr5KjyzEttlQZz7zAQzAg0xxnA==}
     hasBin: true
 
-  ssrf-guard@2.2.0:
-    resolution: {integrity: sha512-AybU5ZcP+Y6reOM/lQEyIOKWIj301XMRX2tgr9/0ARrDW7Mlr6wIBUS66PXantssHusPM/jrlFrN2XuCGPLFog==}
+  ssrf-guard@2.3.0:
+    resolution: {integrity: sha512-a2bhBKKr9SelgSurl+NzyiNkLDJD0Ns79Qjs7gYESV8jzk+ecUdvDLemqxx+KQ4F8QK/5KZ87nm28ddcHzDQdw==}
     engines: {node: '>=24'}
 
   standardwebhooks@1.1.1:
@@ -25306,15 +25294,6 @@ snapshots:
       '@atproto/did': 0.5.7
       zod: 3.25.76
 
-  '@atproto-labs/fetch-node@0.6.0':
-    dependencies:
-      '@atproto-labs/fetch': 0.5.0
-      '@atproto-labs/pipe': 0.2.5
-      ipaddr.js: 2.5.0
-      undici_v6: undici@6.29.1
-      undici_v7: undici@7.30.2
-      undici_v8: undici@8.14.1
-
   '@atproto-labs/fetch-node@0.6.1':
     dependencies:
       '@atproto-labs/fetch': 0.5.1
@@ -25324,19 +25303,9 @@ snapshots:
       undici_v7: undici@7.30.2
       undici_v8: undici@8.14.1
 
-  '@atproto-labs/fetch@0.5.0':
-    dependencies:
-      '@atproto-labs/pipe': 0.2.5
-
   '@atproto-labs/fetch@0.5.1':
     dependencies:
       '@atproto-labs/pipe': 0.2.5
-
-  '@atproto-labs/handle-resolver-node@0.2.21':
-    dependencies:
-      '@atproto-labs/fetch-node': 0.6.0
-      '@atproto-labs/handle-resolver': 0.4.12
-      '@atproto/did': 0.5.7
 
   '@atproto-labs/handle-resolver-node@0.2.22':
     dependencies:
@@ -29937,7 +29906,7 @@ snapshots:
   '@vouchington/embeds@0.2.0':
     dependencies:
       '@vouchington/crawler-html': 0.0.1
-      '@vouchington/http-transport': 0.2.1
+      '@vouchington/http-transport': 0.2.2
       parse5: 8.1.1
 
   '@vouchington/explain-plan@0.2.0': {}
@@ -29954,10 +29923,10 @@ snapshots:
     dependencies:
       entities: 9.0.0
 
-  '@vouchington/http-transport@0.2.1':
+  '@vouchington/http-transport@0.2.2':
     dependencies:
       '@jongleberry/api-server': 3.1.0
-      ssrf-guard: 2.2.0
+      ssrf-guard: 2.3.0
       undici: 8.14.1
 
   '@vouchington/image-resize@0.2.0(@types/node@26.6.12)':
@@ -29992,13 +29961,16 @@ snapshots:
 
   '@vouchington/memberships@0.2.0': {}
 
-  '@vouchington/oauth-client@0.4.0(@atproto/oauth-client-node@0.6.0)':
+  '@vouchington/oauth-client@0.4.1(@atproto/oauth-client-node@0.6.0)':
     dependencies:
-      '@atproto-labs/fetch-node': 0.6.0
-      '@atproto-labs/handle-resolver-node': 0.2.21
+      '@atproto-labs/fetch': 0.5.1
+      '@atproto-labs/fetch-node': 0.6.1
+      '@atproto-labs/handle-resolver-node': 0.2.22
+      '@atproto-labs/pipe': 0.2.5
       '@atproto/jwk': 0.9.0
       '@atproto/jwk-jose': 0.3.0
       '@atproto/oauth-client-node': 0.6.0
+      undici_v8: undici@8.14.1
 
   '@vouchington/oauth-server@0.12.0':
     dependencies:
@@ -33432,7 +33404,7 @@ snapshots:
       '@squawk-cli/linux-x64-musl': 2.75.0
       '@squawk-cli/win32-x64': 2.75.0
 
-  ssrf-guard@2.2.0:
+  ssrf-guard@2.3.0:
     dependencies:
       ipaddr.js: 2.5.0
       undici: 8.14.1
