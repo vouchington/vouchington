@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -213,5 +214,16 @@ describe('SourcesPage', () => {
       ],
       'Sources',
     )
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the source list read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    await renderWhileTranslationsPend(mockGetRssFeeds, () =>
+      SourcesPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(mockGetRssFeeds).toHaveBeenCalled()
   })
 })

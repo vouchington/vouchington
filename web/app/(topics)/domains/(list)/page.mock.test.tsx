@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -155,5 +156,28 @@ describe('DomainsPage', () => {
     expect(
       screen.getByText('Search domains, inspect the linked topic, and vote on domain authority.'),
     ).toBeVisible()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the domain list read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    await renderWhileTranslationsPend(mockGetHostnames, () =>
+      DomainsPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(mockGetHostnames).toHaveBeenCalled()
+  })
+
+  it('reads admin-only filters after the viewer, without waiting for translations', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'admin', roles: ['administrator'] })
+
+    await renderWhileTranslationsPend(mockGetHostnames, () =>
+      DomainsPage({ searchParams: Promise.resolve({ blocked: 'true' }) }),
+    )
+
+    expect(mockGetHostnames).toHaveBeenCalledWith({
+      searchParams: { query: undefined, is_blocked: 'true', is_crawlable: undefined },
+    })
   })
 })

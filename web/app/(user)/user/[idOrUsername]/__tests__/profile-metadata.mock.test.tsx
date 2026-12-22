@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { createRequire } from 'node:module'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -107,4 +108,16 @@ describe('user profile metadata', () => {
       expect(screen.queryAllByTestId('structured-data')).toHaveLength(scripts)
     },
   )
+})
+
+describe('read ordering', () => {
+  it('starts the profile read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    mockGetResolvedUiLocale.mockResolvedValue('en')
+    await renderWhileTranslationsPend(mockGetUserProfile, () =>
+      UserProfilePage({ params: Promise.resolve({ idOrUsername: 'sam' }) }),
+    )
+
+    expect(mockGetUserProfile).toHaveBeenCalled()
+  })
 })
