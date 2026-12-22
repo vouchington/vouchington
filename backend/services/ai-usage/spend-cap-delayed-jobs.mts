@@ -12,10 +12,12 @@ import {
   type SpendCapRegistration,
 } from './spend-cap-delayed-job-registration.mts'
 
-const MARKED = 'marked'
 const REGISTER_TTL_MS = 2 * 24 * 60 * 60 * 1000
 const registerDelayedJobScript = registerWorkerQueueScript(
   loadScript('register-spend-cap-delayed-job.lua', import.meta.url),
+)
+const markDelayedJobScript = registerWorkerQueueScript(
+  loadScript('mark-spend-cap-delayed-job.lua', import.meta.url),
 )
 const reopenRegistrationScript = registerWorkerQueueScript(
   loadScript('reopen-spend-cap-registration.lua', import.meta.url),
@@ -56,7 +58,11 @@ async function registerDelayedJob<T extends SpendCapDelayData>(
 
   try {
     await job.updateData({ ...job.data, spendCapDelayedDay: day })
-    await workerQueueCommandClient.hset(key, { [field]: MARKED })
+    const marked = await workerQueueCommandClient.invokeScript(markDelayedJobScript, {
+      keys: [key],
+      args: [registration.generation, field],
+    })
+    if (Number(marked) !== 1) throw new Error('Lost AI spend-cap delayed-job reservation')
   } catch (err) {
     await abortSpendCapDelayedJobRegistration(key, field, registration.generation, err)
   }
