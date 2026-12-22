@@ -36,7 +36,13 @@ export const Admin: Story = {
             },
           ],
           topics: {
-            'topic-1': { id: 'topic-1', name: 'Travel', slug: 'travel', topic_type: 'topic' },
+            'topic-1': {
+              id: 'topic-1',
+              name: 'Travel',
+              slug: 'travel',
+              topic_type: 'topic',
+              default_subpage: 'posts' as const,
+            },
           },
           page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
         }}

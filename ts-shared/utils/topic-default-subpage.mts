@@ -4,11 +4,11 @@ type TopicMetrics = {
 }
 
 /**
- * Chooses the default topic tab from public counts. The selected tab may be
- * empty for a viewer.
- * Matches the visibility logic in TopicDetailTabs. The 'posts' fallback relies on
- * the direct-URL escape hatch in TopicDetailTabs to keep the Posts tab visible
- * when all counts are zero.
+ * Prefer experiences when present. Otherwise RSS feeds open on latest, even
+ * when empty. Discussions or reviews select posts. With no posts, referral
+ * programs and topics linked to one open on referral-links. Other topics
+ * use latest, then news when populated, and fall back to posts.
+ * Public counts can select a tab that is empty for a particular viewer.
  */
 export function getDefaultTopicSubpage(
   metrics: TopicMetrics | undefined,

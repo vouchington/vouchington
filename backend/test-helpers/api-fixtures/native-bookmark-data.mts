@@ -18,6 +18,7 @@ const publicUser = (id: string) => ({
 
 const completeTopic = (id: string) => ({
   ...topic,
+  default_subpage: 'posts',
   id,
   slug: id,
 })

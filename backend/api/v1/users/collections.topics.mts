@@ -3,7 +3,7 @@ import type { Context } from '@jongleberry/api-server'
 
 import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
-import { attachTopicProvenance } from '@services/content-provenance'
+import { topicListData } from '../../topic-list-response.mts'
 import { getUserTopicsCollectionPage } from '@services/entity-fetch'
 import { getOptionalAuthAndRateLimit } from '../../response-helpers.mts'
 import { parseAndValidatePaginatedRequest } from '../../validate-paginated-query.mts'
@@ -37,9 +37,14 @@ app.route('/api/v1/users/:idOrSlug/topics/:listType').get(async (ctx: Context) =
   )
   if (!resolved.currentUser) pagination.limit = clampAnonLimit(pagination.limit)
   const topics = await getUserTopicsCollectionPage(resolved.owner, serviceListType, pagination)
+  const list = topicListData(
+    resolved.currentUser,
+    topics.results.map(topic => topic.id),
+    Promise.resolve(topics.results),
+  )
   applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser)
   ctx.json({
     ...topics,
-    results: await attachTopicProvenance(topics.results, resolved.currentUser),
+    results: await list.topics,
   })
 })

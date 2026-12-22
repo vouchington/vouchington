@@ -39,7 +39,13 @@ const initialData = {
     },
   ],
   topics: {
-    'topic-1': { id: 'topic-1', name: 'Travel', slug: 'travel', topic_type: 'topic' },
+    'topic-1': {
+      id: 'topic-1',
+      name: 'Travel',
+      slug: 'travel',
+      topic_type: 'topic',
+      default_subpage: 'posts' as const,
+    },
   },
   page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
 }
@@ -88,7 +94,13 @@ describe('TopHashtags request races', () => {
         },
       ],
       topics: {
-        'topic-2': { id: 'topic-2', name: 'Banking', slug: 'banking', topic_type: 'topic' },
+        'topic-2': {
+          id: 'topic-2',
+          name: 'Banking',
+          slug: 'banking',
+          topic_type: 'topic',
+          default_subpage: 'posts' as const,
+        },
       },
       page_info: { has_next_page: false, start_cursor: 'next', end_cursor: null },
     })
@@ -106,9 +118,12 @@ describe('TopHashtags request races', () => {
 
     expect(await screen.findByRole('link', { name: 'Banking' })).toHaveAttribute(
       'href',
-      '/topic/banking',
+      '/topic/banking/posts',
     )
-    expect(screen.getByRole('link', { name: 'Travel' })).toHaveAttribute('href', '/topic/travel')
+    expect(screen.getByRole('link', { name: 'Travel' })).toHaveAttribute(
+      'href',
+      '/topic/travel/posts',
+    )
   })
 
   it('loads the next page with submitted filters instead of draft query text', async () => {

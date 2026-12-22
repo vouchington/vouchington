@@ -13,6 +13,7 @@ const firstPage = (endCursor: string) => ({
 const communityWithOwner = { ...community, owner: null }
 const topicWithLogoPlacement = {
   ...topic,
+  default_subpage: 'posts',
   logo_image_id: '00000000-0000-7000-8000-000000000205',
   logo_image_placement: {
     placement_id: '00000000-0000-7000-8000-000000000306',

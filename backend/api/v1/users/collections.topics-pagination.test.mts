@@ -13,8 +13,16 @@ describe('GET /api/v1/users/:idOrSlug topics collection pagination', () => {
     const owner = await createTestUser({ username: safeUsername('topic-page-owner') })
     if (!owner) throw new Error('Failed to create owner')
     const topics = await Promise.all([
-      createTestTopic({ name: `Topic page A ${owner.id}`, slug: `topic-page-a-${owner.id}` }),
-      createTestTopic({ name: `Topic page B ${owner.id}`, slug: `topic-page-b-${owner.id}` }),
+      createTestTopic({
+        topic_type: 'rss_feed',
+        name: `Topic page A ${owner.id}`,
+        slug: `topic-page-a-${owner.id}`,
+      }),
+      createTestTopic({
+        topic_type: 'referral_program',
+        name: `Topic page B ${owner.id}`,
+        slug: `topic-page-b-${owner.id}`,
+      }),
       createTestTopic({ name: `Topic page C ${owner.id}`, slug: `topic-page-c-${owner.id}` }),
     ])
     await Promise.all(
@@ -36,8 +44,12 @@ describe('GET /api/v1/users/:idOrSlug topics collection pagination', () => {
     expect(page1.body.page_info.has_next_page).toBe(true)
     expect(page2.body.results).toHaveLength(1)
     expect(page2.body.page_info).toMatchObject({ has_next_page: false, end_cursor: null })
-    expect(new Set([...page1.body.results, ...page2.body.results].map(topic => topic.id))).toEqual(
-      new Set(topics.map(topic => topic.id)),
+    expect([...page1.body.results, ...page2.body.results]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: topics[0].id, default_subpage: 'latest' }),
+        expect.objectContaining({ id: topics[1].id, default_subpage: 'referral-links' }),
+        expect.objectContaining({ id: topics[2].id, default_subpage: 'posts' }),
+      ]),
     )
   })
 
@@ -123,6 +135,9 @@ describe('GET /api/v1/users/:idOrSlug topics collection pagination', () => {
 
     expect(page1.body.results).toHaveLength(2)
     expect(page2.body.results).toHaveLength(1)
+    for (const topic of [...page1.body.results, ...page2.body.results]) {
+      expect(topic.default_subpage).toBe('posts')
+    }
     expect(new Set([...page1.body.results, ...page2.body.results].map(topic => topic.id))).toEqual(
       new Set(topics.map(topic => topic.id)),
     )

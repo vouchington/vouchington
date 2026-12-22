@@ -45,6 +45,14 @@ test.describe('Topic relations and voting', () => {
     const card = page.getByTestId('topic-card').filter({ hasText: topicName })
     await expect(card).toBeVisible()
 
+    const href = `/topic/pw-follow-topic-${suffix}/posts`
+    await expect(card.getByRole('link', { name: topicName, exact: true })).toHaveAttribute(
+      'href',
+      href,
+    )
+    const response = await page.request.get(href, { maxRedirects: 0 })
+    expect(response.status()).toBe(200)
+
     const cardFollowButton = card.getByTestId('follow-button')
     await expect(cardFollowButton).toBeVisible()
     await expect(cardFollowButton).toBeEnabled()
