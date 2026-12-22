@@ -84,6 +84,38 @@ async function selectedPngFiles(page: Page) {
 test.describe('Selected post image previews', () => {
   test.use({ storageState: AUTH_STATE })
 
+  test('stops at the server image cap without fetching limits in the browser', async ({
+    page,
+    request,
+  }) => {
+    const path = '/api/v1/content-limits'
+    const response = await request.get(path)
+    expect(response.ok()).toBe(true)
+    const { post_images_max: cap }: { post_images_max: number } = await response.json()
+    const browserReads: string[] = []
+    page.on('request', req => {
+      if (new URL(req.url()).pathname === path) browserReads.push(req.url())
+    })
+
+    await navigateTo(page, '/discussions/create')
+    await mockUploads(page)
+    const picker = page.getByTestId('post-image-upload-trigger')
+    const input = page.getByTestId('post-image-upload')
+    const previews = page.getByTestId('upload-image-preview')
+    const [png] = await selectedPngFiles(page)
+    await input.setInputFiles(
+      Array.from({ length: cap - 1 }, (_, index) => ({ ...png!, name: `image-${index}.png` })),
+    )
+    await expect(previews).toHaveCount(cap - 1)
+    await expect(picker).toBeEnabled()
+    await input.setInputFiles(png!)
+    await expect(previews).toHaveCount(cap)
+    // The trigger is also disabled temporarily while uploads are in flight.
+    await expect(picker).toHaveAccessibleName('Add Image')
+    await expect(picker).toBeDisabled()
+    expect(browserReads).toStrictEqual([])
+  })
+
   test('decodes each original selected PNG locally and keeps it on caption edits', async ({
     page,
   }, testInfo) => {
