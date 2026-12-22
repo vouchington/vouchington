@@ -77,6 +77,8 @@ jobs:
         timeout-minutes: 3
         run: |
           ENVIRONMENT=staging node data-stores/psql/migrate.mts
+          # Config-driven SQL runs on every deploy, so a second run must succeed.
+          ENVIRONMENT=staging node data-stores/psql/migrate.mts
           node scripts/data-retention/check-retained-relation-bootstrap.mts
       - name: Check staging RSS fresh bootstrap
         working-directory: backend

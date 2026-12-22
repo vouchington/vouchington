@@ -6,12 +6,17 @@ import {
   type PostgresSqlStatement,
 } from 'no-mistakes'
 
-import { maskSqlLiterals, stripSqlComments } from './sql-text-scanner-helpers.mts'
+/** The statements in generated SQL, without the comments between them. */
+export async function readGeneratedStatements(sql: string): Promise<PostgresSqlStatement[]> {
+  const facts = await parsePostgresSql({ sql })
+  if (facts.diagnostics.length > 0) throw new Error('Generated SQL facts are incomplete')
+  return facts.statements
+}
 
 /** Check generated config-driven SQL, including statements inside DO blocks and literal EXECUTE
  * payloads. A UUIDv7 primary-key table's created_at must derive from its id. */
 export async function findFirstUuidv7CreatedAtViolation(sql: string): Promise<string | null> {
-  const facts = await parsePostgresSql({ sql: stripSqlComments(sql) })
+  const facts = await parsePostgresSql({ sql })
   return findViolation(facts.statements)
 }
 
@@ -21,6 +26,9 @@ function findViolation(statements: readonly PostgresSqlStatement[]): string | nu
       const violation = tableViolation(statement)
       if (violation) return violation
     } else if (statement.kind === 'doBlock') {
+      if (hasDynamicExecute(statement.block.occurrences)) {
+        return 'EXECUTE statements must use literal SQL payloads'
+      }
       const violation = findViolation(statement.block.statements)
       if (violation) return violation
       if (!statement.block.complete || statement.block.diagnostics.length > 0) {
@@ -40,11 +48,15 @@ function findViolation(statements: readonly PostgresSqlStatement[]): string | nu
       if (!statement.execute.complete || statement.execute.diagnostics.length > 0) {
         return 'Literal EXECUTE SQL facts are incomplete'
       }
-    } else if (statement.kind === 'other' && /\bEXECUTE\b/i.test(maskSqlLiterals(statement.sql))) {
-      return 'EXECUTE statements must use literal SQL payloads'
     }
   }
   return null
+}
+
+function hasDynamicExecute(occurrences: readonly PostgresSqlProceduralOccurrence[]): boolean {
+  return occurrences.some(
+    occurrence => occurrence.kind === 'dynamicExecute' || hasDynamicExecute(occurrence.occurrences),
+  )
 }
 
 function hasUnrepresentedUtility(
