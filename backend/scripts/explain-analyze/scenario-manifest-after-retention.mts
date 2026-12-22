@@ -19,6 +19,7 @@ export const AFTER_RETENTION_SCENARIO_IDS: readonly string[] = [
   'moderation-appeals-staff-at-cap',
   'moderation-appeals-appellant-at-cap',
   'moderation-appeals-appellant-history-at-cap',
+  'review-dispute-history',
   'text-embedding-retention-at-cap',
   'ai-usage-retention-candidate-page',
   'ai-usage-retention-monthly-fold',

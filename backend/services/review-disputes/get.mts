@@ -82,7 +82,7 @@ export type ListReviewDisputesOptions = {
 export async function listReviewDisputes(
   options: ListReviewDisputesOptions = {},
 ): Promise<{ disputes: ReviewDisputeSummary[]; hasNextPage: boolean }> {
-  const { status = 'pending', limit = 25, beforeId, disputantUserId, now = new Date() } = options
+  const { status, limit = 25, beforeId, disputantUserId, now = new Date() } = options
   const fetchLimit = limit + 1
 
   const query = sql`/* listReviewDisputes */
@@ -93,11 +93,16 @@ export async function listReviewDisputes(
     `)
     .append(DISPUTE_SUMMARY_JOINS).append(sql`
     WHERE `)
-  query.append(reviewDisputeStatusPredicate(status))
-  query.append(sql`
-  `)
   if (disputantUserId) {
-    query.append(sql` AND rd.disputant_user_id = ${disputantUserId}`)
+    query.append(sql`rd.disputant_user_id = ${disputantUserId}`)
+    if (status) query.append(' AND ').append(reviewDisputeStatusPredicate(status))
+  } else {
+    query.append(reviewDisputeStatusPredicate(status ?? 'pending'))
+  }
+  if (disputantUserId && status !== 'pending') {
+    query.append(
+      sql` AND (rd.resolved_at IS NULL OR rd.resolved_at >= ${now}::timestamptz - interval '24 months')`,
+    )
   }
   if (beforeId) {
     query.append(sql` AND rd.id < ${beforeId}`)

@@ -17,7 +17,6 @@ type AppealsDisputesPageCaseOptions = {
   Page: ReportListPage
   title: string
   staffCopy: string
-  memberCopy: string
   getCurrentUser: Mock<VitestLooseMock>
   fetchList: Mock<VitestLooseMock>
   baseResponse: ListPageResponse
@@ -39,7 +38,6 @@ export function registerAppealsDisputesPageCases(options: AppealsDisputesPageCas
     Page,
     title,
     staffCopy,
-    memberCopy,
     getCurrentUser,
     fetchList,
     baseResponse,
@@ -64,15 +62,6 @@ export function registerAppealsDisputesPageCases(options: AppealsDisputesPageCas
     expect(screen.getByText(staffCopy)).toBeVisible()
   })
 
-  it('renders member description for a non-staff user', async () => {
-    getCurrentUser.mockResolvedValue({ roles: [] })
-    fetchList.mockResolvedValueOnce(baseResponse)
-
-    await renderPage({})
-
-    expect(screen.getByText(memberCopy)).toBeVisible()
-  })
-
   it('renders staff description for a moderator user', async () => {
     getCurrentUser.mockResolvedValue({ roles: ['moderator'] })
     fetchList.mockResolvedValueOnce(baseResponse)
@@ -84,7 +73,7 @@ export function registerAppealsDisputesPageCases(options: AppealsDisputesPageCas
 
   // oxlint-disable-next-line vitest/valid-title, jest/valid-title -- each page file owns its fetch case title
   it(fetchCaseName, async () => {
-    getCurrentUser.mockResolvedValue({ roles: [] })
+    getCurrentUser.mockResolvedValue({ roles: ['moderator'] })
     fetchList.mockResolvedValueOnce(baseResponse)
 
     await renderPage(fetchSearchParams)
@@ -94,7 +83,7 @@ export function registerAppealsDisputesPageCases(options: AppealsDisputesPageCas
 
   // oxlint-disable-next-line vitest/valid-title, jest/valid-title -- each page file owns its client case title
   it(clientCaseName, async () => {
-    getCurrentUser.mockResolvedValue({ roles: [] })
+    getCurrentUser.mockResolvedValue({ roles: ['moderator'] })
     fetchList.mockResolvedValueOnce(baseResponse)
 
     const { container } = await renderPage({})

@@ -165,8 +165,8 @@
       },
       "read_my_review_disputes": {
         "measured": {
-          "list": 3307,
-          "core": 1287
+          "list": 3271,
+          "core": 1251
         },
         "max": {
           "list": 4000,

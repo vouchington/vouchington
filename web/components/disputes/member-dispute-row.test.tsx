@@ -82,13 +82,43 @@ describe('MemberDisputeRow', () => {
               sent_at: '2026-01-02T00:00:00Z',
               public_response: 'Moderator resolution text.',
               status: 'resolved',
+              resolution_action: 'annotate',
             })}
           />
         </tbody>
       </table>,
     )
+    expect(screen.getByText('Resolved')).toBeInTheDocument()
+    expect(screen.getByText('Note added to the review')).toBeInTheDocument()
     expect(screen.getByText('Moderator resolution text.')).toBeInTheDocument()
   })
+
+  it.each([
+    ['dismissed', 'dismiss', 'Dismissed'],
+    ['resolved', 'remove', 'Review removed'],
+    ['resolved', 'no_action', 'No action'],
+  ] as const)(
+    'shows %s (%s) without exposing an unsent reply',
+    (status, resolution_action, label) => {
+      render(
+        <table>
+          <tbody>
+            <MemberDisputeRow
+              dispute={makeDispute({
+                status,
+                resolution_action,
+                public_response: 'Private draft',
+              })}
+            />
+          </tbody>
+        </table>,
+      )
+      expect(screen.getByText(label)).toBeInTheDocument()
+      expect(screen.getByText('No reply')).toBeInTheDocument()
+      expect(screen.queryByText('Pending review')).toBeNull()
+      expect(screen.queryByText('Private draft')).toBeNull()
+    },
+  )
 
   it('has data-pw attribute', () => {
     const { container } = render(
