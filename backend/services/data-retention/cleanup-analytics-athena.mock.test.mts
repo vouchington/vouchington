@@ -52,18 +52,7 @@ describe('cleanupAnalyticsAthena', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-04-02T23:59:59Z'))
     await cleanupAnalyticsAthena()
-    expect(aws.start.mock.calls.map(([input]) => input.QueryString)).toEqual(
-      ANALYTICS_TABLES.map(table => {
-        const cutoff = ['web_click', 'auth_sessions', 'web_page_view'].includes(table)
-          ? '2025-04-02'
-          : '2026-01-02'
-        const extra =
-          table === 'web_page_view'
-            ? " OR (event_date < DATE '2026-03-03' AND page_kind IS DISTINCT FROM 'landing_page')"
-            : ''
-        return `DELETE FROM analytics.${table} WHERE event_date < DATE '${cutoff}'${extra}`
-      }),
-    )
+    expect(aws.start.mock.calls.map(([input]) => input.QueryString)).toMatchSnapshot()
     expect(aws.results).not.toHaveBeenCalled()
     expect(errors.default).not.toHaveBeenCalled()
   })

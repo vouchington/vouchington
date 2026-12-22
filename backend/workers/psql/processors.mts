@@ -175,15 +175,14 @@ async function processRetention(
       )
   await admitDataRetentionContinuations(result, data.continuation, jobId)
   await startAgentModerationRetentionContinuation(result.agentModerations.continuation, jobId)
-  // Only the initial job seeds vote work and runs the global series sweep.
+  // Only the initial job seeds vote work and runs global sweeps.
   if (!data.continuation) {
     if (selected === undefined)
       await (dependencies.cleanupExperienceSeries ?? cleanupExperienceSeries)(
         getDataRetentionLimits(),
       )
     await enqueueVoteRetentionContinuationIfNeeded(result, jobId)
-    if (cadence === 'daily' && (!selected || selected.includes('analyticsAthena')))
-      await cleanupAnalyticsAthena()
+    if (cadence === 'daily' && selected === undefined) await cleanupAnalyticsAthena()
   }
   return result
 }
