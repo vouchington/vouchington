@@ -50,14 +50,14 @@ export function observeLogoutAdmission() {
   return boundary.observations
 }
 
-export function revokeAtSessionCheck(sid: string, check: number) {
+export function revokeAtSessionCheck(sid: string) {
   const key = getJwtRevokedKey(sid)
   const boundary = observeTransactionBoundary()
   const get = sessionValkeyClient.get
   const spy = vi.spyOn(sessionValkeyClient, 'get').mockImplementation(async (...args) => {
     if (args[0] !== key) return get.call(sessionValkeyClient, ...args)
     boundary.sample()
-    return boundary.observations.length === check ? '1' : null
+    return '1'
   })
   onTestFinished(() => {
     spy.mockRestore()

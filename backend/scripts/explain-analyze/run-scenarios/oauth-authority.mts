@@ -144,7 +144,7 @@ const changedQueryNames: Record<(typeof OAUTH_AUTHORITY_SCENARIO_IDS)[number], r
     ],
     'oauth-authority-access': [
       'readActiveOAuthParticipantUsers',
-      'validateOAuthAccessToken binding',
+      'validateOAuthAccessToken touch',
       'validateOAuthAccessToken participants',
       'validateOAuthAccessToken',
     ],

@@ -1,3 +1,4 @@
+import { getTestOAuthAccessTokenWriteState } from '@voucha/test-helpers/entities/oauth-access-tokens'
 import { revokeAtSessionCheck } from '@voucha/test-helpers/transaction-boundary'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { v7 } from 'uuid'
@@ -207,16 +208,16 @@ describe('native session MCP token mint', () => {
     await mint(userLimited.cookies).expect(429)
   })
 
-  it.each([1, 2])(
-    'rejects a Valkey-only revocation at check %i outside the token transaction',
-    async check => {
-      const native = await sessionCookies('native')
-      const { body } = await mint(native.cookies).expect(200)
-      const observations = revokeAtSessionCheck(native.sid, check)
-      await expect(validateOAuthAccessToken(body.access_token, 'user')).resolves.toBeNull()
-      expect(observations).toEqual(check === 1 ? [false] : [false, false])
-    },
-  )
+  it('rejects a Valkey-only revocation after commit without recording use', async () => {
+    const native = await sessionCookies('native')
+    const { body } = await mint(native.cookies).expect(200)
+    const before = await getTestOAuthAccessTokenWriteState(body.access_token)
+    expect(before?.last_used_at).toBeNull()
+    const observations = revokeAtSessionCheck(native.sid)
+    await expect(validateOAuthAccessToken(body.access_token, 'user')).resolves.toBeNull()
+    expect(observations).toEqual([false])
+    expect(await getTestOAuthAccessTokenWriteState(body.access_token)).toEqual(before)
+  })
 
   it('cuts off a minted token when its session is revoked', async () => {
     const native = await sessionCookies('native')

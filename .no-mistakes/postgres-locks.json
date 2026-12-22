@@ -163,7 +163,6 @@
 {"file":"backend/services/data-retention/security-record-page.mts","key":"289d3d3a6ec38037f27ced4a2c3f5f67#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/apple/reconcile-notification.mts","key":"28f13408c99b0e369bebd07e557d076a#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls/hacker-news-lookup-readmission.mts","key":"2926f0a0302fe1b3b50e14b768b07eff#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/oauth-authorization-server/access-tokens.mts","key":"299b3a636469ebb70ad21963095b9639#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restriction-lifts.mts","key":"29ae405c608036b127cbfbabd7901ff7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls-domains-blacklist-sync/sync-db.mts","key":"29ed617ef7c966add85fd0a721809338#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/apple/process-verification.mts","key":"2a3f6c8e7cef85fd2a712790415f9536#1","reason":"executor SQL could not be resolved","count":1}
@@ -416,6 +415,7 @@
 {"file":"backend/services/copyright-notices/retention-case-purge-children.mts","key":"65635605f81c387a52d255e1562ad4a9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/delete-topic-aliases.mts","key":"656d780d8dba6abc08485cc55ec61a76#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"659028c02c9c369804884fec698fcdc5#1","file":"backend/services/memberships/pause-collection/dispatch.mts","category":"for-update"}
+{"file":"backend/services/oauth-authorization-server/access-tokens.mts","key":"65d5406e8433a9424e3f2d7b379c383f#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"665442e84518f48d0b8860eae7933aef#1","file":"backend/services/data-retention/cleanup-hacker-news.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/read-models-territorial.mts","key":"6691c673a2cdc77a80169c34b2b8db48#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/hostname-blocking/soft-delete-relation-page.mts","key":"66d58313c29130bd4bc05c37d9c76b8f#1","reason":"executor SQL could not be resolved","count":1}
@@ -1053,7 +1053,6 @@
 {"file":"backend/services/review-disputes/get.mts","key":"ee2dde64d0961173fb07f67e5f4ec807#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/jwt-session/dbsc-state.mts","key":"eec980ce3010d54ff3e977e13846cf7e#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"eed4f91d8d74527202cae0a8c9131389#1","file":"backend/services/media-delivery-safety/delivery-registry-reconciliation.mts","category":"for-update"}
-{"file":"backend/services/oauth-authorization-server/access-tokens.mts","key":"eee1872bb18c279ce21f2d23aeb7c053#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"ef91f5ec9e662310574b98bdc6be0e9f#1","file":"backend/services/oauth-authorization-server/retention-tokens.mts","category":"for-update"}
 {"file":"backend/services/users/get-relation-vote-candidates.mts","key":"efbe4a5af2b9b9cf2c95410cb9041162#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-histories.mts","key":"f00802b8c3e6fbd364bed2fe44f5c34e#1","reason":"executor SQL could not be resolved","count":1}
@@ -1095,6 +1094,7 @@
 {"file":"backend/services/rss-feed-items/upsert.mts","key":"f85d26e4072a1f875f1cdd21f84ba391#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal-execution.mts","key":"f8898325dd392762b21e8b9771f6bebd#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"f9422cfff96ea1991ebe16e1b15afa71#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"skip-locked"}
+{"file":"backend/services/oauth-authorization-server/access-tokens.mts","key":"f9433d65c573e05c2b05fe6dd2061d76#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"f96379bbfc05ec9206abbe40c718f33e#1","file":"backend/services/oauth-authorization-server/retention-tokens.mts","category":"for-update"}
 {"file":"backend/services/jwt-session/device-authority-rotation.mts","key":"f9c07d85fd981fa153ce701a827c6067#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"fa16aecffdb62cd3add229e3e64ad694#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
