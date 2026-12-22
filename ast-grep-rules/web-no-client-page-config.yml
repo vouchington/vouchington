@@ -15,7 +15,6 @@ ignores:
   - web/test-helpers/**
   - web/app/admin/**
   - web/components/admin/**
-  - web/lib/api/client/admin/**
 rule:
   all:
     - kind: string_fragment
