@@ -43,9 +43,9 @@ RUN set -- /usr/lib/*-linux-gnu/libssl.so.3 && \
 
 # Distroless runtime base: glibc and libstdc++ for the compiled Bun executables and their native
 # addons, with no shell, apt, or package managers; nonroot user (65532) is built in.
-# cc-debian13 uses Debian trixie (glibc 2.40), matching base-node, so
+# cc-debian13 uses Debian trixie (glibc 2.41), matching base-node, so
 # @glidemq/speedkey's prebuilt native binary (__isoc23_sscanf, added in glibc 2.38) works.
-FROM ghcr.io/vouchington/dependency-distroless-cc:nonroot@sha256:08476c244888bfb425bae1ae4dd7c17f093e972aab8426883d97f3c6f280f7c1 AS runtime-base
+FROM ghcr.io/vouchington/dependency-distroless-cc:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS runtime-base
 COPY --from=openssl-overlay /distroless-openssl/ /
 
 # Stage 1: Install the workspace and compile the backend executables. Each runtime image ships one
