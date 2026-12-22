@@ -58,6 +58,7 @@ export function Navbar({
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const { currentUser } = useAuth()
   const isAuthenticated = currentUser !== null
+  const showActions = currentUser !== null && profileMenuUser !== null
   const { push } = useRouter()
   const pathname = usePathname()
 
@@ -114,7 +115,7 @@ export function Navbar({
           <div
             className={cn(
               'flex min-w-0 flex-1 items-center justify-end gap-2',
-              isAuthenticated && '[&:not(:has(>[data-slot=actions-end]))]:invisible',
+              showActions && '[&:not(:has(>[data-slot=actions-end]))]:invisible',
             )}
           >
             <NavbarSearchButton
@@ -122,7 +123,7 @@ export function Navbar({
               preloadHandlers={searchPreloadHandlers}
             />
 
-            {isAuthenticated && currentUser && profileMenuUser ? (
+            {showActions ? (
               <SignedInActions
                 inbox={<InboxButton userId={currentUser.id} />}
                 profile={
