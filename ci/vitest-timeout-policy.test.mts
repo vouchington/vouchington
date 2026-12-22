@@ -11,7 +11,7 @@ const binary = resolve('node_modules/.bin/oxlint')
 const require = createRequire(resolve('.oxlintrc.json'))
 
 function writeFixtureConfig(configPath: string, root: string): string {
-  for (const path of new Set(['.oxlintrc.json', configPath])) {
+  for (const path of new Set(['.oxlintrc.json', '.oxlintrc.react.json', configPath])) {
     const config = parseJsonc(readFileSync(path, 'utf8')) as {
       jsPlugins?: Array<string | { name: string; specifier: string }>
     }
@@ -110,4 +110,35 @@ describe('native tooling Vitest timeout policy', () => {
       )
     },
   )
+})
+
+describe('nested Oxlint test assertion policy', () => {
+  it.each([
+    'backend/agents',
+    'backend/scripts',
+    'backend/services/crawler-rss',
+    'backend/test-helpers/entities',
+    'ci',
+    'email-templates',
+    'playwright',
+    'static-code-analysis',
+    'web',
+  ])('enforces both assertion rules with %s selected directly', async directory => {
+    const { report } = await analyzeFixture(`${directory}/.oxlintrc.json`, root => {
+      const file = join(directory, 'assertions.test.mts')
+      writeFileSync(
+        join(root, file),
+        `import { expect, it } from 'vitest'
+        it('checks a rejection and elapsed time', () => {
+          const start = Date.now()
+          expect(async () => { throw new Error('failed') }).toThrow('failed')
+          expect(Date.now() - start).toBeLessThan(100)
+        })`,
+      )
+      return [file]
+    })
+    const codes = report.diagnostics.map(item => item.code)
+    expect(codes).toContain('no-mistakes(test-no-async-to-throw)')
+    expect(codes).toContain('no-mistakes(test-no-wall-time-assertions)')
+  })
 })
