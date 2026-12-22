@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
-import { listReviewDisputes } from '@services/review-disputes/get'
+import { write } from '@data-stores/psql'
+import { listReviewDisputePage } from '@services/review-disputes/list-page'
+import { withRollbackFixture } from './rollback-fixture.mts'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -10,14 +11,14 @@ const count = 2403
 
 export async function runReviewDisputeHistory(): Promise<void> {
   try {
-    await using query = await beginTransaction()
-    const {
-      rows: [member],
-    } = await query<{ id: string }>(sql`/* seedDisputeHistoryMember */
+    await withRollbackFixture(async query => {
+      const {
+        rows: [member],
+      } = await query<{ id: string }>(sql`/* seedDisputeHistoryMember */
       INSERT INTO users (username) VALUES (${crypto.randomUUID()}) RETURNING id`)
-    assert.ok(member)
-    // Three disputes for the member, with an expired decision between the two visible rows.
-    const { rows } = await query<{ id: string }>(sql`/* seedDisputeHistory */
+      assert.ok(member)
+      // Three disputes for the member, with an expired decision between the two visible rows.
+      const { rows } = await query<{ id: string }>(sql`/* seedDisputeHistory */
       WITH inserted AS (
         INSERT INTO review_disputes (post_id, topic_id, disputed_rating, disputant_user_id,
           reason, claim_text, resolved_at, resolution_action)
@@ -32,39 +33,42 @@ export async function runReviewDisputeHistory(): Promise<void> {
         RETURNING id, disputant_user_id
       )
       SELECT id FROM inserted WHERE disputant_user_id = ${member.id} ORDER BY id DESC`)
-    assert.equal(rows.length, 3)
-    await query('/* analyzeDisputeHistory */ ANALYZE review_disputes')
-    registerScenarioContract(scenario, {
-      seededRows: { review_disputes: count },
-      expectations: [
-        { kind: 'usesIndexes', indexes: ['idx_review_disputes__disputant'], noSort: true },
-        { kind: 'maxProcessedRows', relation: 'review_disputes', max: 3 },
-      ],
+      assert.equal(rows.length, 3)
+      await query('/* analyzeDisputeHistory */ ANALYZE review_disputes')
+      registerScenarioContract(scenario, {
+        seededRows: { review_disputes: count },
+        expectations: [
+          { kind: 'usesIndexes', indexes: ['idx_review_disputes__disputant'], noSort: true },
+          { kind: 'maxProcessedRows', relation: 'review_disputes', max: 3 },
+        ],
+      })
+      await runAndCapture(
+        scenario,
+        async () => {
+          const options = { audience: 'member' as const, disputantUserId: member.id, limit: 1 }
+          const first = await listReviewDisputePage(options)
+          assert.deepEqual(
+            first.disputes.map(row => row.id),
+            [rows[0]!.id],
+          )
+          assert.equal(first.page_info.has_next_page, true)
+          const after = first.page_info.end_cursor
+          assert.ok(after)
+          const next = await listReviewDisputePage({ ...options, after })
+          assert.deepEqual(
+            next.disputes.map(row => row.id),
+            [rows[2]!.id],
+          )
+          assert.equal(next.page_info.has_next_page, false)
+        },
+        undefined,
+        'listReviewDisputes',
+        {
+          transaction: query,
+          exactCapturedNames: ['listReviewDisputes', 'listReviewDisputes'],
+        },
+      )
     })
-    await runAndCapture(
-      scenario,
-      async () => {
-        const options = { query, disputantUserId: member.id, limit: 1 }
-        const first = await listReviewDisputes(options)
-        assert.deepEqual(
-          first.disputes.map(row => row.id),
-          [rows[0]!.id],
-        )
-        assert.equal(first.hasNextPage, true)
-        const next = await listReviewDisputes({ ...options, beforeId: rows[0]!.id })
-        assert.deepEqual(
-          next.disputes.map(row => row.id),
-          [rows[2]!.id],
-        )
-        assert.equal(next.hasNextPage, false)
-      },
-      undefined,
-      'listReviewDisputes',
-      {
-        transaction: query,
-        exactCapturedNames: ['listReviewDisputes', 'listReviewDisputes'],
-      },
-    )
   } finally {
     await write('/* restoreDisputeHistoryStats */ ANALYZE review_disputes')
   }

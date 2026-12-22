@@ -80,7 +80,7 @@ export type ListReviewDisputesOptions = {
 }
 
 export async function listReviewDisputes(
-  options: ListReviewDisputesOptions & QueryOptions = {},
+  options: ListReviewDisputesOptions = {},
 ): Promise<{ disputes: ReviewDisputeSummary[]; hasNextPage: boolean }> {
   const { status, limit = 25, beforeId, disputantUserId, now = new Date() } = options
   const fetchLimit = limit + 1
@@ -109,7 +109,7 @@ export async function listReviewDisputes(
   }
   query.append(sql` ORDER BY rd.id DESC LIMIT ${fetchLimit}`)
 
-  const { rows } = await read<ReviewDisputeSummary>(query, options)
+  const { rows } = await read<ReviewDisputeSummary>(query)
   const disputes = rows.map(dispute => addIsOverdue(dispute, now))
   const hasNextPage = disputes.length > limit
   return { disputes: disputes.slice(0, limit), hasNextPage }
