@@ -1245,8 +1245,13 @@
   },
   "overrides": [
     {
+      // The four nested configs enforce the same MTS policy in their own overrides.
       "files": ["**/backend/**/*.mts"],
-      "excludeFiles": ["**/*.test.mts", "**/*.spec.mts"],
+      "excludeFiles": [
+        "**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**",
+        "**/*.test.mts",
+        "**/*.spec.mts"
+      ],
       "rules": {
         "no-mistakes/forbidden-member-chains": [
           "error",
@@ -2382,6 +2387,7 @@
         "**/backend/workers/**/*.mts"
       ],
       "excludeFiles": [
+        "**/backend/services/crawler-rss/**",
         "**/*.test.*",
         "**/*.spec.mts",
         "**/__tests__/**",

@@ -167,11 +167,6 @@
       "max": 34
     },
     {
-      "file": "ci/workflow-safety-policy.mts",
-      "symbol": "workflowSafetyViolations",
-      "max": 33
-    },
-    {
       "file": "cloudflare-worker/src/request-handler.mts",
       "symbol": "fetchInner",
       "max": 46
