@@ -6,10 +6,9 @@ export async function readStateExists(
   type: ReadStateEntityType,
   entityId: string,
 ): Promise<boolean> {
+  if (type !== 'post' && type !== 'rss_feed_item') throw new Error('Invalid read state type')
   const { rows } = await read(
-    type === 'post'
-      ? '/* testReadStates */ SELECT 1 FROM post_read_states WHERE user_id = $1 AND post_id = $2'
-      : '/* testReadStates */ SELECT 1 FROM rss_feed_item_read_states WHERE user_id = $1 AND rss_feed_item_id = $2',
+    `/* testReadStates */ SELECT 1 FROM ${type}_read_states WHERE user_id = $1 AND ${type}_id = $2`,
     [userId, entityId],
   )
   return rows.length > 0
