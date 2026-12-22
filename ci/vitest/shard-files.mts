@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 
 import { assignShards, type FileSeconds } from '../assign-shards.mts'
 import { parseFreshTimings } from '../shard-timings.mts'
+import { shardedJobPolicies } from './project-ownership-registry.mts'
 import { decodeSelection } from '../test-plan/selection.mts'
 
 // Timings that cover fewer of the current files than this are too thin to balance by.
@@ -76,26 +77,58 @@ function readTimings(path: string | undefined): FileSeconds | undefined {
   return parseFreshTimings(readFileSync(path, 'utf8'), new Date())
 }
 
+export async function resolveShardFiles(
+  job: string,
+  selected: string[] | undefined,
+  shards: number,
+  event: string | undefined,
+  loadSuite: () => Promise<string[] | undefined>,
+) {
+  // Other selected jobs can assign files before installing workspace dependencies.
+  if (selected !== undefined && (job !== 'test-backend-unit' || event !== 'merge_group')) {
+    return { files: selected, fullSuite: false }
+  }
+  const suite = await loadSuite()
+  if (suite === undefined) throw new Error(`No Vitest files are registered for ${job}`)
+  if (selected === undefined) return { files: suite, fullSuite: true }
+
+  // #8921 and #9273 both selected over 97%. Complete these runs only if the
+  // existing matrix has room. Only the live suite can establish freshness.
+  const policy = shardedJobPolicies()[job]
+  if (
+    policy?.mode === 'file-count' &&
+    suite.length <= shards * policy.filesPerShard &&
+    selected.length >= suite.length * 0.97
+  ) {
+    return { files: suite, fullSuite: true }
+  }
+  return { files: selected, fullSuite: false }
+}
+
 if (import.meta.main) {
   const [job, shardTotal] = process.argv.slice(2)
   if (job === undefined || !/^[1-9]\d*$/.test(shardTotal ?? '')) {
     throw new Error('usage: node ci/vitest/shard-files.mts <job> <shard-total>')
   }
   const selected = decodeSelection(process.env['CI_TEST_SELECTION'])
-  // Some prep jobs assign selected files before installing workspace dependencies.
-  const files =
-    selected ?? (await import('./job-suite-count.mts')).jobSuiteFiles(process.cwd()).get(job)
-  if (files === undefined) throw new Error(`No Vitest files are registered for ${job}`)
+  const { files, fullSuite } = await resolveShardFiles(
+    job,
+    selected,
+    Number(shardTotal),
+    process.env['GITHUB_EVENT_NAME'],
+    async () => (await import('./job-suite-count.mts')).jobSuiteFiles(process.cwd()).get(job),
+  )
   let plan = planVitestShardFiles(
     files,
     readTimings(process.env['VITEST_TIMINGS_FILE']),
     Number(shardTotal),
   )
-  if (selected !== undefined && plan.fallbackReason !== undefined) {
-    const uniform = Object.fromEntries(selected.map(file => [file, 1]))
-    plan = planVitestShardFiles(selected, uniform, Number(shardTotal))
+  if (!fullSuite && plan.fallbackReason !== undefined) {
+    const uniform = Object.fromEntries(files.map(file => [file, 1]))
+    plan = planVitestShardFiles(files, uniform, Number(shardTotal))
   }
   const output = process.env['GITHUB_OUTPUT']
+  if (output && job === 'test-backend-unit') appendFileSync(output, `full-suite=${fullSuite}\n`)
   if (output) appendFileSync(output, `shard-files=${JSON.stringify(plan.shardFiles)}\n`)
   console.log(
     plan.fallbackReason === undefined
