@@ -106351,6 +106351,39 @@
     },
     {
       "auth": "fixture-developer",
+      "backendResponseContractKey": "PATCH:/api/v1/dynamic-config/namespaces/:namespace#conflict",
+      "bodyFile": "responses/native.dynamic-config.update.conflict-related-settings.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.dynamic-config.update.conflict-related-settings",
+      "method": "PATCH",
+      "migratedFrom": ["backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts"],
+      "path": "/api/v1/dynamic-config/namespaces/vote-weight-config",
+      "pending": true,
+      "requestBody": {
+        "config": {
+          "threshold_30_days_ms": 1296000000
+        },
+        "expected": {
+          "threshold_30_days_ms": 2592000000
+        }
+      },
+      "responseSchema": {
+        "hash": "bc6345d1254f4d69ca5e3d67ada6b74229b9052e437b35c74cd5da194b25fc21",
+        "key": "native.dynamic-config.update.conflict-related-settings"
+      },
+      "route": {
+        "pathParams": {
+          "namespace": "vote-weight-config"
+        },
+        "routeTemplate": "/api/v1/dynamic-config/namespaces/:namespace"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/dynamic-config-cases.mts"
+      },
+      "status": 409
+    },
+    {
+      "auth": "fixture-developer",
       "backendResponseContractKey": "PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-without-history",
       "bodyFile": "responses/native.dynamic-config.update.saved-without-history.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],

@@ -1,0 +1,8 @@
+{
+  "code": "DYNAMIC_CONFIG_CONFLICT",
+  "current": {
+    "threshold_30_days_ms": 3456000000,
+    "threshold_7_days_ms": 1728000000
+  },
+  "message": "Dynamic config changed during editing"
+}

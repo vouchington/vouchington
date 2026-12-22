@@ -1212,7 +1212,10 @@
       "hash": "7c528fd14a6f1eaefa1fea2f7f7bf7f306425ab1885f600e4910835c8599e8d4"
     },
     "PATCH:/api/v1/dynamic-config/namespaces/:namespace#conflict": {
-      "fixtureIds": ["native.dynamic-config.update.conflict"],
+      "fixtureIds": [
+        "native.dynamic-config.update.conflict",
+        "native.dynamic-config.update.conflict-related-settings"
+      ],
       "hash": "9ba975b1cc3bacd88b1ae4f8072a935f34d8900b4f51e9214e8a6fdcafef2527"
     },
     "PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-without-history": {
@@ -2244,6 +2247,10 @@
     "native.dynamic-config.update.conflict": {
       "fixtureIds": ["native.dynamic-config.update.conflict"],
       "hash": "060b2361a8f49f8c5bc41cd3a2f14c3e0928c2f33de97b7c6ca55117e5b00d63"
+    },
+    "native.dynamic-config.update.conflict-related-settings": {
+      "fixtureIds": ["native.dynamic-config.update.conflict-related-settings"],
+      "hash": "bc6345d1254f4d69ca5e3d67ada6b74229b9052e437b35c74cd5da194b25fc21"
     },
     "native.dynamic-config.update.no-op": {
       "fixtureIds": ["native.dynamic-config.update.no-op"],

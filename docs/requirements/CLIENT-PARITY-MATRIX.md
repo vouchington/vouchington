@@ -44,7 +44,9 @@ HTTP 500 with `DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY` means the setting changed b
 insert failed. Web warns the admin and reloads the setting without replaying the write.
 Swift and .NET send `expected` for the saved field. A refused draft stays until its conflict is
 resolved, and a save without history publishes only the saved feature flag until the reload
-succeeds. A conflict shows the saved field's current value but not the related settings. Both apps
+succeeds. A conflict shows the saved field's current value but not the related settings
+(`pending: true`,
+[vouchington-clients#978](https://github.com/vouchington/vouchington-clients/issues/978)). Both apps
 use other texts than the web for the conflict, the stored value and the missing history entry
 (`pending: true`,
 [vouchington-clients#971](https://github.com/vouchington/vouchington-clients/issues/971)).
@@ -1001,6 +1003,8 @@ Web links the username and shows Deleted user for a missing account.
 Swift and .NET do the same. They still show Member where the web shows Unknown user, and Rejected
 where it shows Declined, until they take those two texts (`pending: true`). .NET also shows the
 invite status as an untranslated lowercase English word.
+[vouchington-clients#979](https://github.com/vouchington/vouchington-clients/issues/979) tracks these
+differences.
 
 ## Private community applications
 
