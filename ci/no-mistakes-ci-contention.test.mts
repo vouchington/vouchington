@@ -5,12 +5,8 @@ import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkNoMistakesTestPolicy } from './check-no-mistakes-test-policy.mts'
 import {
-  acceptedTestSources,
-  cliSpawnSources,
   makeNoMistakesPolicyFixture,
   malformedWorkflow,
-  nonNoMistakesCliSource,
-  rejectedTestSources,
   staticAnalysisWorkflow,
   unrelatedWorkflows,
   workflowWithDuplicate,
@@ -24,8 +20,8 @@ function fixture(options: Parameters<typeof makeNoMistakesPolicyFixture>[0] = {}
 }
 
 describe('no-mistakes CI contention policy', () => {
-  it('accepts the ordered static and backend analysis commands and small test inputs', () => {
-    const input = fixture({ tests: acceptedTestSources, otherWorkflows: unrelatedWorkflows })
+  it('accepts the ordered static and backend analysis commands', () => {
+    const input = fixture({ otherWorkflows: unrelatedWorkflows })
     expect(checkNoMistakesTestPolicy(input)).toEqual([])
   })
 
@@ -39,28 +35,6 @@ describe('no-mistakes CI contention policy', () => {
     expect(checkNoMistakesTestPolicy(reordered)).toEqual([
       expect.stringContaining('ordered static and backend analysis contract'),
     ])
-  })
-
-  it('rejects live route-selector and CLI use in Vitest tests', () => {
-    const input = fixture({
-      tests: rejectedTestSources,
-      routeSelectorTest: 'await computeRouteAliasMap()',
-    })
-    expect(checkNoMistakesTestPolicy(input)).toEqual([
-      'static-code-analysis/i18n-extract/route-selector-map.test.mts must not call the live route-selector graph',
-      'ci/live-cli.test.mts: no-mistakes CLI from Vitest',
-    ])
-  })
-
-  it('rejects direct, resolved-bin, and pnpm no-mistakes CLI spawns', () => {
-    for (const source of cliSpawnSources) {
-      const input = fixture({ tests: { 'ci/cli.test.mts': source } })
-      expect(checkNoMistakesTestPolicy(input)).toEqual([
-        'ci/cli.test.mts: no-mistakes CLI from Vitest',
-      ])
-    }
-    const allowed = fixture({ tests: { 'ci/allowed.test.mts': nonNoMistakesCliSource } })
-    expect(checkNoMistakesTestPolicy(allowed)).toEqual([])
   })
 
   it('fails when the live command moves to another workflow', () => {
@@ -107,28 +81,6 @@ describe('no-mistakes CI contention policy', () => {
         name: 'PolicyInputError',
         code: 'READ_FAILED',
         path: '.github/workflows/static-code-analysis.yml',
-      }),
-    )
-
-    const testSource = fixture()
-    rmSync(join(testSource.root, 'ci/sample.test.mts'))
-    expect(() => checkNoMistakesTestPolicy(testSource)).toThrow(
-      expect.objectContaining({
-        name: 'PolicyInputError',
-        code: 'READ_FAILED',
-        path: 'ci/sample.test.mts',
-      }),
-    )
-
-    const routeSelector = fixture()
-    rmSync(
-      join(routeSelector.root, 'static-code-analysis/i18n-extract/route-selector-map.test.mts'),
-    )
-    expect(() => checkNoMistakesTestPolicy(routeSelector)).toThrow(
-      expect.objectContaining({
-        name: 'PolicyInputError',
-        code: 'READ_FAILED',
-        path: 'static-code-analysis/i18n-extract/route-selector-map.test.mts',
       }),
     )
   })

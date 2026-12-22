@@ -26,7 +26,7 @@ ignores:
 utils:
   parser-module:
     kind: string
-    regex: '^[''"](?:typescript|ts-morph|recast|espree|oxc-parser|libpg-query|node-sql-parser|pgsql-(?:ast-)?parser|pgsql-parser|acorn(?:-[a-z-]+)?|@babel/(?:parser|traverse|core)|@swc/core|@typescript-eslint/(?:parser|typescript-estree)|@ast-grep/napi|@libpg-query/.+|@pgsql/.+|vouchington-tooling/(?:sql-ast|sql-scanner))[''"]$'
+    regex: '^[''"](?:typescript|@typescript/(?:typescript6|native(?:-preview)?)|ts-morph|recast|espree|oxc-parser|libpg-query|node-sql-parser|pgsql-(?:ast-)?parser|pgsql-parser|acorn(?:-[a-z-]+)?|@babel/(?:parser|traverse|core)|@swc/core|@typescript-eslint/(?:parser|typescript-estree)|@ast-grep/napi|@libpg-query/.+|@pgsql/.+|vouchington-tooling/(?:sql-ast|sql-scanner))(?:/[^''"]*)?[''"]$'
   sql-facts-module:
     kind: string
     regex: '^[''"]no-mistakes[''"]$'
@@ -69,6 +69,12 @@ rule:
             has:
               matches: parser-module
 examples:
+  - code: "import ts from '@typescript/typescript6'"
+    isValid: false
+    file: 'ci/example.mts'
+  - code: "import { parse } from 'typescript/unstable/ast'"
+    isValid: false
+    file: 'ci/example.mts'
   - code: "import { initSqlAst, parseSql } from 'vouchington-tooling/sql-ast'"
     isValid: false
     file: 'backend/scripts/new-plan-gate.mts'

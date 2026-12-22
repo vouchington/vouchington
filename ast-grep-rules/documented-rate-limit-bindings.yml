@@ -1,0 +1,22 @@
+id: documented-rate-limit-bindings
+language: Tsx
+severity: error
+message: >-
+  Document this rate-limit binding in
+  docs/overview/infrastructure/cloudflare-worker/reference-rate-limiting.md, then add it here.
+files:
+  - 'cloudflare-worker/src/types.mts'
+rule:
+  kind: property_signature
+  has:
+    field: name
+    regex: '^RATE_LIMITER_'
+    not:
+      regex: '^RATE_LIMITER_(?:GET_HEAD|MUTATING|SERVER_ACTION)$'
+examples:
+  - code: 'type Env = { RATE_LIMITER_GET_HEAD?: RateLimiterBinding }'
+    isValid: true
+    file: 'cloudflare-worker/src/types.mts'
+  - code: 'type Env = { RATE_LIMITER_SEARCH?: RateLimiterBinding }'
+    isValid: false
+    file: 'cloudflare-worker/src/types.mts'

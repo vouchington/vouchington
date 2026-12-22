@@ -4,7 +4,7 @@ export type SchemaGrowthCatalogTable = {
   table_name: string
   id_type: string | null
   id_default: string | null
-  partition_strategy: 'l' | 'r' | null
+  partition_strategy: 'h' | 'l' | 'r' | null
   partition_key: string | null
 }
 

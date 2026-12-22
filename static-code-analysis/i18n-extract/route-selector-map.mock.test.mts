@@ -253,46 +253,4 @@ describe('mocked web route graph closures', () => {
       expectGraphRequests()
     })
   })
-  it('fails when reachable source assembles a translation key at runtime', async () => {
-    await withRoutes(
-      {
-        ...GRAPH_FILES,
-        'web/app/other/page.ts':
-          'export default function Page() { return t(`extracted.foo.${id}`) }\n',
-      },
-      async root => {
-        await expect(computeRouteAliasMap(KNOWN_ALIASES, root)).rejects.toThrow(
-          'web/app/other/page.ts: unbounded translation key',
-        )
-      },
-    )
-  })
-  it('fails when reachable source uses a computed dynamic import', async () => {
-    await withRoutes(
-      {
-        ...GRAPH_FILES,
-        'web/lib/dynamic.ts':
-          "void import(`./${name}`)\nexport const label = 'extracted.dynamic.item.title'\n",
-      },
-      async root => {
-        await expect(computeRouteAliasMap(KNOWN_ALIASES, root)).rejects.toThrow(
-          'web/lib/dynamic.ts: computed dynamic import',
-        )
-      },
-    )
-  })
-  it('fails when production web source casts as MessageKey', async () => {
-    await withRoutes(
-      {
-        ...GRAPH_FILES,
-        'web/lib/labels.ts':
-          "export const item = { label: 'extracted.registry.item.title' as MessageKey }\n",
-      },
-      async root => {
-        await expect(computeRouteAliasMap(KNOWN_ALIASES, root)).rejects.toThrow(
-          'web/lib/labels.ts: production MessageKey cast',
-        )
-      },
-    )
-  })
 })

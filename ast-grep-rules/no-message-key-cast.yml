@@ -1,0 +1,48 @@
+id: no-message-key-cast
+language: Tsx
+severity: error
+message: >-
+  Do not cast to MessageKey. The cast hides a key that is missing from the catalog. Type the value
+  as MessageKey where it is written.
+files:
+  - 'web/**/*.{ts,tsx,mts}'
+ignores:
+  - 'web/**/*.{test,spec,stories}.*'
+  - 'web/**/__tests__/**'
+  - 'web/**/test-helpers/**'
+rule:
+  kind: as_expression
+  has:
+    any:
+      - kind: type_identifier
+        regex: '^MessageKey$'
+      - any:
+          - kind: array_type
+          - kind: union_type
+          - kind: readonly_type
+        has:
+          stopBy: end
+          kind: type_identifier
+          regex: '^MessageKey$'
+examples:
+  - code: "const key = 'extracted.page.title' as MessageKey"
+    isValid: false
+    file: 'web/lib/labels.ts'
+  - code: 'const keys = values as MessageKey[]'
+    isValid: false
+    file: 'web/lib/labels.ts'
+  - code: 'const keys = values as readonly MessageKey[]'
+    isValid: false
+    file: 'web/lib/labels.ts'
+  - code: 'const key = value as MessageKey | undefined'
+    isValid: false
+    file: 'web/lib/labels.ts'
+  - code: 'const labels = pick((key: MessageKey) => key) as Labels'
+    isValid: true
+    file: 'web/lib/labels.ts'
+  - code: "const key: MessageKey = 'extracted.page.title'"
+    isValid: true
+    file: 'web/lib/labels.ts'
+  - code: "const key = 'extracted.page.title' as Key"
+    isValid: true
+    file: 'web/lib/labels.ts'
