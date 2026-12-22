@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   type ClassifierGoldenFixture,
   autotaggerGoldenFixtures,
+  communityModerationGoldenFixtures,
+  communityModerationGoldenRules,
   postClassifierGoldenFixtures,
+  storyChoiceGoldenFixtures,
 } from '@modules/eval-goldens'
 import {
   classifierGoldenBatchId,
@@ -26,6 +29,30 @@ describe('classifier golden band regression', () => {
           ).length,
         ).toBeGreaterThanOrEqual(2)
       }
+    }
+  })
+
+  it('covers each community rule with breaks and passes', () => {
+    const fixtures = communityModerationGoldenFixtures
+    expect(new Set(fixtures.map(fixture => fixture.id)).size).toBe(fixtures.length)
+    for (const key of Object.keys(communityModerationGoldenRules)) {
+      const bands = fixtures.flatMap(fixture => {
+        const expectation = fixture.expected[key]
+        return expectation ? [expectation.acceptableBands] : []
+      })
+      const broken = bands.filter(band => band.includes('at-or-above-upper'))
+      expect(broken.length).toBeGreaterThanOrEqual(2)
+      expect(bands.length - broken.length).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('expects each story choice case to pick one of its candidates or none', () => {
+    const fixtures = storyChoiceGoldenFixtures
+    expect(new Set(fixtures.map(fixture => fixture.id)).size).toBe(fixtures.length)
+    for (const fixture of fixtures) {
+      expect([...fixture.candidates.map(candidate => candidate.key), 'none']).toContain(
+        fixture.expected,
+      )
     }
   })
 
