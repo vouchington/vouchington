@@ -63,6 +63,7 @@ export async function withScanProbeUsers<T>(
     await write(`/* dropScanProbeDatabase */ DROP DATABASE "${database}"`)
   })
   const pool = new Pool({ connectionString: url.href, max: 1 })
+  pool.on('error', error => console.error('Scan probe pool error', error))
   cleanup.defer(() => pool.end())
   await using transaction = await beginTransaction({ client: pool })
   // no-mistakes-disable-next-line postgres-no-test-state-mutation -- This table belongs to the private database and rolls back with the fixture transaction.

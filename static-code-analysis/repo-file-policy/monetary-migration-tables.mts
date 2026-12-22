@@ -1,8 +1,6 @@
 import { parsePostgresSql, type PostgresSqlType } from 'no-mistakes'
 
 type SqlColumn = {
-  isArray: boolean
-  isQuotedType: boolean
   name: string
   requiresCurrencyAssociation: boolean
   type: string
@@ -47,18 +45,10 @@ function sqlColumn(
   requiresCurrencyAssociation: boolean,
 ): SqlColumn {
   return {
-    isArray: type.arrayDimensions.length > 0,
-    isQuotedType: type.name?.parts[0]?.quoted ?? false,
     name: name.toLowerCase(),
     requiresCurrencyAssociation,
     type: sqlTypeName(type),
   }
-}
-
-export function isScalarBuiltinBigint(column: SqlColumn): boolean {
-  if (column.isArray) return false
-  if (column.type === 'pg_catalog.int8') return true
-  return column.type === 'int8' && !column.isQuotedType
 }
 
 export async function extractSqlTables(content: string): Promise<SqlTable[]> {
