@@ -43,8 +43,8 @@ type CreateModerationAppealRequest = {
 
 const appealsQuery = defineQueryContract({
   status: queryEnum(MODERATION_APPEAL_STATUSES, {
-    default: 'pending',
-    description: 'Appeal status; unknown values use pending.',
+    description:
+      'When omitted, members and callers using mine=true see all statuses. The staff queue defaults to pending. Unknown values use pending.',
   }),
   mine: queryBoolean({ description: 'Only appeals the caller filed; staff otherwise see all.' }),
   limit: queryInteger({ minimum: 1, maximum: 100, default: 25 }),
@@ -93,7 +93,7 @@ app.route('/api/v1/appeals').get(async (ctx: Context) => {
   // Non-staff see only their own appeals; `mine=true` also scopes staff callers.
   const appellantUserId = !isStaff || mine ? currentUser.id : undefined
   const { appeals, page_info } = await listModerationAppealPage({
-    status,
+    status: ctx.query.status === undefined ? undefined : status,
     limit,
     appellantUserId,
     after,

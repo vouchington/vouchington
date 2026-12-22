@@ -11,8 +11,8 @@ export async function listModerationAppealPage(
     after?: string
   } & QueryOptions,
 ) {
-  const status = args.status ?? 'pending'
-  const cursorScope = `appeals:${status}:${args.appellantUserId ?? 'staff-all'}:id-desc`
+  const status = args.status ?? (args.appellantUserId ? undefined : 'pending')
+  const cursorScope = `appeals:${status ?? 'all'}:${args.appellantUserId ?? 'staff-all'}:id-desc`
   const beforeId = args.after
     ? decodeScopedUuidCursor(args.after, cursorScope, 'Invalid cursor format').id
     : undefined
