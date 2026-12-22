@@ -111,6 +111,7 @@ describe('CommunityLayout', () => {
       children: <div>community content</div>,
     })
     expect(mockGetCommunityListItemCounts).toHaveBeenCalledWith('rewards')
+    expect(mockGetCommunityMembers).toHaveBeenCalledTimes(2)
     const stream = await renderToReadableStream(layout)
     const reader = stream.getReader()
     const html = new TextDecoder().decode((await reader.read()).value)

@@ -1,11 +1,27 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { CommunityModeratorsAside } from '@/components/communities/community-moderators-aside'
-import { loadCommunityRoleMembers } from './load-community-role-members'
+import { loadRoster } from './load-community-role-members'
 
-export async function CommunityRoster({ slug }: { slug: string }) {
-  const [owners, moderators] = await Promise.all([
-    loadCommunityRoleMembers(slug, 'owner'),
-    loadCommunityRoleMembers(slug, 'moderator'),
-  ])
+export async function CommunityRoster({
+  slug,
+  request,
+}: {
+  slug: string
+  request?: ReturnType<typeof loadRoster>
+}) {
+  const roster = await (request ?? loadRoster(slug))
+  if (!roster) {
+    const t = await getTranslations()
+    return (
+      <p
+        role='alert'
+        className='text-sm text-destructive'
+      >
+        {t('extracted.app.error.somethingWentWrong_ab827e3f')}
+      </p>
+    )
+  }
+  const [owners, moderators] = roster
   return (
     <CommunityModeratorsAside
       owners={owners}

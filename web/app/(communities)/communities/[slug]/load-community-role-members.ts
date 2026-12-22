@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs'
 import { getCommunityMembers } from '@/lib/api/server'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type { CommunityMembersResponseBody } from '@/types/api-responses'
@@ -56,4 +57,14 @@ export async function loadCommunityRoleMembers(
     after = response.page_info.end_cursor
   }
   return combined
+}
+
+export function loadRoster(slug: string) {
+  return Promise.all([
+    loadCommunityRoleMembers(slug, 'owner'),
+    loadCommunityRoleMembers(slug, 'moderator'),
+  ]).catch((err: unknown) => {
+    Sentry.captureException(err, { tags: { context: 'community-roster' } })
+    return null
+  })
 }
