@@ -5,7 +5,7 @@ import { ApiError, parseErrorResponseBody } from '@vouchington/api-client'
 let renewalInFlight: Promise<boolean> | undefined
 
 /** One browser renewal at a time, including other tabs that share the httpOnly cookies. */
-export function renewBrowserSession(): Promise<boolean> {
+export function renewBrowserSession(onDefinitiveFailure?: () => void): Promise<boolean> {
   renewalInFlight ??= renewWithBrowserLock()
     .catch(async (err: unknown) => {
       if (isDefinitiveRenewalFailure(err)) {
@@ -16,6 +16,7 @@ export function renewBrowserSession(): Promise<boolean> {
           body: '{}',
           signal: AbortSignal.timeout(10_000),
         }).catch(reportCleanupFailure)
+        onDefinitiveFailure?.()
       }
       throw err
     })

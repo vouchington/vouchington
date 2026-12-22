@@ -8,8 +8,9 @@ import {
 } from '@ts-shared/utils/bot-challenge'
 import { buildLoginHref } from '@/lib/auth/login-url'
 import { requestBotChallengeToken } from './bot-challenge'
+import { readUntilAborted } from './progress-reads'
 import { reportClientError } from './report-error'
-import { isDefinitiveRenewalFailure, renewBrowserSession } from './session-renewal'
+import { renewBrowserSession } from './session-renewal'
 
 type BotChallengeSolver = (action: string, signal?: AbortSignal) => Promise<string>
 
@@ -24,13 +25,8 @@ function createAuthRecoveryFetch(
     if (response.status === 401 && !isSessionEndpoint(input)) {
       const error = await readError(response)
       if (isErrorCode(error, 'AUTH_REQUIRED')) {
-        let renewed: boolean
-        try {
-          renewed = await renewBrowserSession()
-        } catch (err) {
-          if (isDefinitiveRenewalFailure(err)) redirectToLogin()
-          throw err
-        }
+        const renew = () => renewBrowserSession(redirectToLogin)
+        const renewed = signal ? await readUntilAborted(renew, signal) : await renew()
         // A verified anonymous renewal has no identity to recover. Preserve the original 401.
         if (!renewed) return response
         signal?.throwIfAborted()
