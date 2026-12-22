@@ -13,8 +13,6 @@ type ExperienceInputData = {
   credit_score_range?: string | null
   credit_limit?: Money | null
   bonus_requirements?: string | null
-  vertical?: string
-  schema_version?: number
 }
 
 /** The owning post transaction serializes writes to the report and its subtypes. */
@@ -35,8 +33,6 @@ export async function persistExperience(
     credit_limit,
     bonus_requirements,
     topic_ids: _topicIds,
-    vertical: _vertical,
-    schema_version: _schemaVersion,
     ...details
   } = input as ExperienceInputData
   await write(

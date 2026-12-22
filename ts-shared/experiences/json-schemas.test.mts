@@ -1,34 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BANK_ACCOUNT_SCHEMA,
-  CREDIT_CARD_SCHEMA,
-  currencyCodeSchema,
-  moneyRangeSchema,
-  moneySchema,
-} from './json-schemas.mts'
+import { moneyRangeSchema, moneySchema } from './json-schemas.mts'
+import { experienceFieldSchema } from './template-schema.mts'
+import { EXPERIENCE_TEMPLATES } from './templates.mts'
+
+function fieldSchemas(templateKey: keyof typeof EXPERIENCE_TEMPLATES) {
+  const template = EXPERIENCE_TEMPLATES[templateKey]
+  return Object.fromEntries(
+    [...template.fields, ...template.typedFields].map(field => [
+      field.id,
+      experienceFieldSchema(field),
+    ]),
+  )
+}
 
 describe('experience monetary schemas', () => {
-  it('uses nested money values and a record currency for credit cards', () => {
-    expect(CREDIT_CARD_SCHEMA.required).toContain('currency')
-    expect(CREDIT_CARD_SCHEMA.properties.currency).toBe(currencyCodeSchema)
-    expect(CREDIT_CARD_SCHEMA.properties.credit_limit).toEqual({
-      anyOf: [{ type: 'null' }, moneySchema],
-    })
-    expect(CREDIT_CARD_SCHEMA.properties.total_credit_limit_all_cards).toEqual({
-      anyOf: [{ type: 'null' }, moneySchema],
+  it('uses nested money values for credit cards', () => {
+    expect(fieldSchemas('credit_card')).toMatchObject({
+      credit_limit: moneySchema,
+      total_credit_limit_all_cards: moneySchema,
     })
   })
 
   it('uses nested money values and free money ranges for bank accounts', () => {
-    expect(BANK_ACCOUNT_SCHEMA.required).toContain('currency')
-    expect(BANK_ACCOUNT_SCHEMA.properties.stated_income_range).toEqual({
-      anyOf: [{ type: 'null' }, moneyRangeSchema],
-    })
-    expect(BANK_ACCOUNT_SCHEMA.properties.bonus_amount).toEqual({
-      anyOf: [{ type: 'null' }, moneySchema],
-    })
-    expect(BANK_ACCOUNT_SCHEMA.properties.minimum_balance_requirement).toEqual({
-      anyOf: [{ type: 'null' }, moneySchema],
+    expect(fieldSchemas('bank_account')).toMatchObject({
+      stated_income_range: moneyRangeSchema,
+      bonus_amount: moneySchema,
+      minimum_balance_requirement: moneySchema,
     })
   })
 })

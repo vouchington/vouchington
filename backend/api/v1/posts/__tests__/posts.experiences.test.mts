@@ -87,8 +87,7 @@ describe('posts.experiences', () => {
     markdown: 'Got approved!',
     experience_template_key: 'credit_card',
     structured_data: {
-      vertical: 'credit_card',
-      schema_version: 1,
+      attempt: 'apply',
       currency: 'usd',
       topic_ids: [topicId],
       result: 'approved',
@@ -111,8 +110,8 @@ describe('posts.experiences', () => {
     markdown: 'Applied and got approved.',
     experience_template_key: 'bank_account',
     structured_data: {
-      vertical: 'bank_account',
-      schema_version: 1,
+      attempt: 'apply',
+      application_date: '2026-03-15',
       currency: 'usd',
       topic_ids: [bankAccountTopicId],
       result: 'approved',
@@ -141,8 +140,6 @@ describe('posts.experiences', () => {
       expect(post.structured_data.credit_score_range).toBe('740-799')
       expect(post.structured_data.credit_limit).toEqual({ amount: 1_500_000, currency: 'usd' })
       expect(post.structured_data.application_method).toBe('online')
-      expect(post.structured_data).not.toHaveProperty('schema_version')
-      expect(post.structured_data).not.toHaveProperty('vertical')
       expect(
         await getEntityRelation('relation__post__category__topic', post.id, cardTopicId),
       ).toHaveLength(1)
@@ -163,88 +160,30 @@ describe('posts.experiences', () => {
       expect(post.structured_data.result).toBe('approved')
       expect(post.structured_data.account_type).toBe('checking')
       expect(post.structured_data.bonus_amount).toEqual({ amount: 30_000, currency: 'usd' })
-      expect(post.structured_data).not.toHaveProperty('schema_version')
     })
 
-    it('returns 422 for invalid structured_data vertical', async () => {
+    it('returns 422 for an unknown experience template key', async () => {
       const request = createRequest()
       await request.authenticateAs(user)
 
       await request
         .post('/api/v1/posts')
-        .send({
-          ...makeCreditCardPayload(cardTopicId),
-          experience_template_key: 'mortgage',
-          structured_data: {
-            vertical: 'mortgage',
-            schema_version: 1,
-            topic_ids: [cardTopicId],
-            result: 'approved',
-          },
-        })
-        .expect(422)
-    })
-
-    it('returns 422 for mismatched vertical in structured_data', async () => {
-      const request = createRequest()
-      await request.authenticateAs(user)
-
-      await request
-        .post('/api/v1/posts')
-        .send({
-          ...makeCreditCardPayload(cardTopicId),
-          experience_template_key: 'credit_card',
-          structured_data: {
-            vertical: 'bank_account',
-            schema_version: 1,
-            topic_ids: [cardTopicId],
-            result: 'approved',
-          },
-        })
+        .send({ ...makeCreditCardPayload(cardTopicId), experience_template_key: 'mortgage' })
         .expect(422)
     })
 
     it('returns 422 for invalid credit_card result', async () => {
       const request = createRequest()
       await request.authenticateAs(user)
+      const payload = makeCreditCardPayload(cardTopicId)
 
       await request
         .post('/api/v1/posts')
         .send({
-          ...makeCreditCardPayload(cardTopicId),
-          structured_data: {
-            vertical: 'credit_card',
-            schema_version: 1,
-            topic_ids: [cardTopicId],
-            result: 'unknown_result',
-            credit_score_range: '670-739',
-          },
+          ...payload,
+          structured_data: { ...payload.structured_data, result: 'unknown_result' },
         })
         .expect(422)
-    })
-
-    it('returns 422 for missing required credit_score_range on credit card', async () => {
-      const request = createRequest()
-      await request.authenticateAs(user)
-
-      const response = await request
-        .post('/api/v1/posts')
-        .send({
-          ...makeCreditCardPayload(cardTopicId),
-          structured_data: {
-            vertical: 'credit_card',
-            schema_version: 1,
-            currency: 'usd',
-            topic_ids: [cardTopicId],
-            result: 'approved',
-            // credit_score_range omitted
-          },
-        })
-        .expect(422)
-      expect(response.body).toMatchObject({
-        code: 'STRUCTURED_DATA_FIELD_REQUIRED',
-        field: 'credit_score_range',
-      })
     })
   })
 

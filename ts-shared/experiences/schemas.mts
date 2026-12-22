@@ -3,7 +3,6 @@
  *
  * These definitions are the single source of truth for allowed field values.
  * They are used by:
- *  - Backend services: validation in @services/experiences
  *  - Web frontend: rendering form dropdowns with labels
  *
  * When adding new verticals, results, or allowed values, update this file only.
@@ -12,17 +11,6 @@
 import { CURRENCIES } from '@ts-shared/money'
 
 export type SelectOption = { value: string; label: string }
-
-// ---------------------------------------------------------------------------
-// Verticals
-// ---------------------------------------------------------------------------
-
-export type ExperienceTemplateKey = 'credit_card' | 'bank_account'
-
-export const EXPERIENCE_TEMPLATE_KEYS: SelectOption[] = [
-  { value: 'credit_card', label: 'Credit Card' },
-  { value: 'bank_account', label: 'Bank Account' },
-]
 
 // ---------------------------------------------------------------------------
 // Credit scores

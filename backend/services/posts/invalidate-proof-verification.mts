@@ -23,8 +23,6 @@ export function experienceProofFactsChanged(post: Post, changes: UpdatePostChang
 
 function experienceSubmissionFacts(input: unknown) {
   const {
-    vertical: _vertical,
-    schema_version: _schemaVersion,
     application_date,
     occurred_precision,
     attempt,

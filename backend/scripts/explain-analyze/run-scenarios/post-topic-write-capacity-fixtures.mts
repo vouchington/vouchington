@@ -59,10 +59,10 @@ export function experienceInput(topicIds: string[]) {
   return {
     experience_template_key: 'credit_card',
     structured_data: {
-      vertical: 'credit_card',
-      schema_version: 1,
       currency: 'usd',
       topic_ids: topicIds,
+      attempt: 'apply',
+      application_date: '2026-03-15',
       result: 'approved',
       credit_score_range: '740-799',
     },

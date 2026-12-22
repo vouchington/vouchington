@@ -209,8 +209,8 @@ describe('create.generated', () => {
       title: 'Batched experience topic validation',
       experience_template_key: 'credit_card',
       structured_data: {
-        vertical: 'credit_card',
-        schema_version: 1,
+        attempt: 'apply',
+        application_date: '2026-03-15',
         currency: 'usd',
         topic_ids: [topicA, topicB],
         result: 'approved',
@@ -230,8 +230,8 @@ describe('create.generated', () => {
         title: 'Official account experience',
         experience_template_key: 'credit_card',
         structured_data: {
-          vertical: 'credit_card',
-          schema_version: 1,
+          attempt: 'apply',
+          application_date: '2026-03-15',
           currency: 'usd',
           topic_ids: [topicId],
           result: 'approved',

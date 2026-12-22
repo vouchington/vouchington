@@ -147,8 +147,8 @@ describe('getPostFeedIds (filtering)', () => {
       post_type: 'experience',
       experience_template_key: 'credit_card',
       structured_data: {
-        vertical: 'credit_card',
-        schema_version: 1,
+        attempt: 'apply',
+        application_date: '2026-03-15',
         currency: 'usd',
         topic_ids: [topic.id],
         result: 'approved',

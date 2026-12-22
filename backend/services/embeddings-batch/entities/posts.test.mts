@@ -61,8 +61,8 @@ describe('post batch canonical content parity', () => {
       experience_template_key: 'bank_account',
       title: `Structured embedding ${randomUUID()}`,
       structured_data: {
-        vertical: 'bank_account',
-        schema_version: 1,
+        attempt: 'apply',
+        application_date: '2026-03-15',
         currency: 'usd',
         topic_ids: [topic.id],
         result: 'approved',
