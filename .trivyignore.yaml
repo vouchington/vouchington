@@ -14,28 +14,3 @@ vulnerabilities:
       api and worker images set their environment only from the image and task definitions, never
       from request input. Cleanup: https://github.com/vouchington/vouchington/issues/7626
     expired_at: 2026-12-23
-  # The fixed busybox (1.37.0-r33) is not yet published for Alpine 3.24; v3.24/main carries only
-  # r32 and edge has r34. Remove this entry when an apk upgrade installs r33 or later.
-  - id: CVE-2026-38754
-    purls:
-      - pkg:apk/alpine/busybox@1.37.0-r32
-      - pkg:apk/alpine/busybox-binsh@1.37.0-r32
-      - pkg:apk/alpine/ssl_client@1.37.0-r32
-    statement: >-
-      Not exploitable: the overflow is in ash word splitting, and the web runtime runs a shell only
-      for docker-entrypoint.sh with the image's fixed CMD; no request input reaches a shell.
-      Cleanup: https://github.com/vouchington/vouchington/issues/8627
-    expired_at: 2027-01-15
-  # The fixed busybox (1.37.0-r35) is published for Alpine 3.24 x86_64 only; v3.24/main aarch64,
-  # which the arm64 web image installs from, still carries r32. Remove this entry when an apk
-  # upgrade on aarch64 installs r35 or later.
-  - id: CVE-2026-124747
-    purls:
-      - pkg:apk/alpine/busybox@1.37.0-r32
-      - pkg:apk/alpine/busybox-binsh@1.37.0-r32
-      - pkg:apk/alpine/ssl_client@1.37.0-r32
-    statement: >-
-      Not exploitable: the overflow is in busybox wget's FTP resume, and the web runtime never runs
-      wget; its health check uses bun fetch and its CMD is bun server.js.
-      Cleanup: https://github.com/vouchington/vouchington/issues/8627
-    expired_at: 2027-01-15
