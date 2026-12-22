@@ -603,7 +603,10 @@ CREATE TABLE IF NOT EXISTS community_agent_prompts (
 
 ALTER TABLE community_post_reviews
   ADD CONSTRAINT fk_community_post_reviews__automod_community_agent_prompt_id
-  FOREIGN KEY (automod_community_agent_prompt_id) REFERENCES community_agent_prompts (id) ON DELETE SET NULL;
+  FOREIGN KEY (automod_community_agent_prompt_id) REFERENCES community_agent_prompts (id) ON DELETE SET NULL
+  NOT VALID;
+ALTER TABLE community_post_reviews
+  VALIDATE CONSTRAINT fk_community_post_reviews__automod_community_agent_prompt_id;
 
 CREATE INDEX IF NOT EXISTS idx_community_agent_prompts__deleted_by_id
   ON community_agent_prompts (deleted_by_id) WHERE deleted_by_id IS NOT NULL;
