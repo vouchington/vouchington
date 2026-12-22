@@ -134,7 +134,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       userRoles: currentUser?.roles ?? [],
       tail: [
         {
-          name: rootPost.title || 'Untitled Post',
+          name: rootPost.title || t('extracted.comments.commentPermalink.untitledPost_2e2fc1fc'),
           path: rootPostPath,
         },
         { name: 'Comment', path: canonicalPath },

@@ -1,3 +1,4 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import { formatUtcDate, formatUtcDateTime } from '@ts-shared/utils/format'
 import Link from 'next/link'
 import { userHref } from '@/lib/links/entity-href'
@@ -18,11 +19,13 @@ export function CopyrightNoticeDetailView({
   notice,
   responseEligibility,
   statements = EMPTY_STATEMENTS,
+  t,
   uiLocale,
 }: {
   notice: CopyrightNoticeDetail
   statements?: CopyrightParticipantNoticeDetail['statements']
   responseEligibility: CopyrightNoticeResponseEligibility | null
+  t: Translator
   uiLocale: string
 }) {
   return (
@@ -85,6 +88,7 @@ export function CopyrightNoticeDetailView({
         </ol>
       </section>
       <CopyrightNoticeStatements
+        t={t}
         statements={statements}
         uiLocale={uiLocale}
       />

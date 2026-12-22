@@ -3,7 +3,8 @@ import dynamic from 'next/dynamic'
 import type { Post } from '@/types/posts'
 import { getPostPath } from '@/lib/post-helpers'
 import { PostContentText } from '@/components/posts/post-content-text'
-import { humanizePostType } from '@ts-shared/utils/format'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { untitledPost } from './untitled-post'
 
 // ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
 const FollowerShareActions = dynamic(() =>
@@ -25,9 +26,10 @@ export function PostCardTitle({
   shareable: boolean
   hideBookmarkActions?: boolean
 }) {
+  const t = useTranslations()
   const trimmedTitle = post.title?.trim()
   const hasAuthoredTitle = Boolean(trimmedTitle)
-  const title = hasAuthoredTitle ? trimmedTitle : `Untitled ${humanizePostType(post.post_type)}`
+  const title = hasAuthoredTitle ? trimmedTitle : t(untitledPost[post.post_type])
   const shareActions = (
     <FollowerShareActions
       entityType='post'

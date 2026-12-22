@@ -1,3 +1,4 @@
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { CopyrightNoticeDetailView } from './copyright-notice-detail'
@@ -6,6 +7,7 @@ describe('CopyrightNoticeDetailView', () => {
   it('renders the public projection without claimant, evidence, or agent fields', () => {
     render(
       <CopyrightNoticeDetailView
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={{
           id: 'case-123',
@@ -57,6 +59,7 @@ describe('CopyrightNoticeDetailView', () => {
   it('renders response links only for an affected poster with respondable targets', () => {
     render(
       <CopyrightNoticeDetailView
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={{
           id: 'case-123',
@@ -87,6 +90,7 @@ describe('CopyrightNoticeDetailView', () => {
   it('names an event type outside the case-facing set by its plain words', () => {
     render(
       <CopyrightNoticeDetailView
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={{
           id: 'case-123',
@@ -125,6 +129,7 @@ describe('CopyrightNoticeDetailView', () => {
     }
     const { rerender } = render(
       <CopyrightNoticeDetailView
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={notice}
         responseEligibility={null}
@@ -136,6 +141,7 @@ describe('CopyrightNoticeDetailView', () => {
     ).not.toBeInTheDocument()
     rerender(
       <CopyrightNoticeDetailView
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={notice}
         responseEligibility={null}
@@ -161,6 +167,7 @@ describe('CopyrightNoticeDetailView', () => {
     const hostedUseUrl = 'https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
     render(
       <CopyrightNoticeDetailView
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={{
           id: '019f0000-0000-7000-8000-000000000001',

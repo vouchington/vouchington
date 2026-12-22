@@ -283,8 +283,6 @@ web/app/compare/[slugPair]/page.tsx `Side-by-side comparison of ${topicA.name} a
 web/app/email/unsubscribe/page.tsx 'Unsubscribe'
 web/app/email/unsubscribe/page.tsx Stop receiving this email category.
 web/app/email/unsubscribe/page.tsx Unsubscribe
-web/app/email/unsubscribe/unsubscribe-form.tsx 'Unsubscribed'
-web/app/email/unsubscribe/unsubscribe-form.tsx Invalid or missing unsubscribe token. Check the link in your email.
 web/app/feed/layout.tsx 'Your Feed'
 web/app/login/page.tsx 'Sign in or create account'
 web/app/manifest.ts 'Community-sourced reviews and recommendations from real people.'
@@ -328,8 +326,6 @@ web/components/communities/community-automod-review-helpers.ts 'Too strict'
 web/components/communities/community-automod-review-helpers.ts 'Wrong policy'
 web/components/communities/community-bans-panel.tsx 'Permanent'
 web/components/communities/community-bans-panel.tsx `Expires: ${ban.expires_at.split('T')[0]}`
-web/components/communities/community-danger-zone.tsx 'Archiving a community makes it read-only.'
-web/components/communities/community-danger-zone.tsx 'Restoring a community makes it writable again.'
 web/components/communities/community-nav-tabs.ts 'apply'
 web/components/communities/community-nav-tabs.ts 'lists'
 web/components/communities/community-nav-tabs.ts 'lists-domains'
@@ -476,9 +472,6 @@ web/components/copyright/copyright-notice-form.tsx I have a good-faith belief th
 web/components/copyright/copyright-notice-form.tsx I state that the information in this notice is accurate and, under penalty of perjury, that I am authorized to act on behalf of the owner of an exclusive right that is allegedly infringed.
 web/components/copyright/copyright-notice-form.tsx Submit notice
 web/components/copyright/copyright-notice-form.tsx This US copyright process is not active until the designated agent is registered and published.
-web/components/copyright/copyright-notice-statements.tsx 'Delivery failed'
-web/components/copyright/copyright-notice-statements.tsx Statements of reasons and decisions
-web/components/copyright/copyright-notice-statements.tsx ` · Sent ${formatUtcDateTime(statement.sent_at, uiLocale)}`
 web/components/copyright/copyright-notice-target-picker.tsx 'Find hosted material'
 web/components/copyright/copyright-notice-target-picker.tsx 'Finding material…'
 web/components/copyright/copyright-notice-target-picker.tsx 'Hosted use URL'

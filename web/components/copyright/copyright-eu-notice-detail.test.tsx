@@ -1,3 +1,4 @@
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { makeCopyrightEuParticipantNotice } from '@/test-helpers/api-responses/copyright-eu'
@@ -7,6 +8,7 @@ describe('CopyrightEuNoticeDetail', () => {
   it('renders a no-action case and its stored statement with EU redress', () => {
     render(
       <CopyrightEuNoticeDetail
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={makeCopyrightEuParticipantNotice()}
       />,
@@ -23,6 +25,7 @@ describe('CopyrightEuNoticeDetail', () => {
   it('shows a reopened notice without another complaint link', () => {
     render(
       <CopyrightEuNoticeDetail
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={makeCopyrightEuParticipantNotice({
           reopenedAt: '2026-10-04T12:00:00Z',
@@ -40,6 +43,7 @@ describe('CopyrightEuNoticeDetail', () => {
   it('shows the pre-decision state and no complaint cutoff for a never-informed viewer', () => {
     render(
       <CopyrightEuNoticeDetail
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={makeCopyrightEuParticipantNotice({
           outcome: null,
@@ -76,6 +80,7 @@ describe('CopyrightEuNoticeDetail', () => {
     })
     render(
       <CopyrightEuNoticeDetail
+        t={defaultTranslator}
         uiLocale='en-US'
         notice={{
           ...notice,

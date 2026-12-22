@@ -7,7 +7,8 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel'
 import { PostImage } from '@/components/shared/post-image'
-import { humanizePostType } from '@ts-shared/utils/format'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { untitledPost } from './untitled-post'
 import type { Post } from '@/types/posts'
 import { getPostPath } from '@/lib/post-helpers'
 
@@ -22,6 +23,7 @@ export function PostCardImages({
   view: 'card' | 'compact'
   priority?: boolean
 }) {
+  const t = useTranslations()
   const images = post.images ?? []
   const firstImage = images[0]
   if (view === 'compact' && firstImage) {
@@ -34,7 +36,7 @@ export function PostCardImages({
           imageId={firstImage.image_id}
           placement={{ id: firstImage.placement_id, revision: firstImage.placement_revision }}
           width={200}
-          alt={firstImage.caption || post.title || `Untitled ${humanizePostType(post.post_type)}`}
+          alt={firstImage.caption || post.title || t(untitledPost[post.post_type])}
           className='h-20 w-20 flex-shrink-0 rounded-md object-cover'
         />
       </Link>
@@ -48,9 +50,7 @@ export function PostCardImages({
           imageId={firstImage.image_id}
           placement={{ id: firstImage.placement_id, revision: firstImage.placement_revision }}
           width={800}
-          alt={
-            firstImage.caption ? '' : post.title || `Untitled ${humanizePostType(post.post_type)}`
-          }
+          alt={firstImage.caption ? '' : post.title || t(untitledPost[post.post_type])}
           className='w-full rounded-md object-cover'
           height={240}
           priority={priority}
@@ -70,9 +70,7 @@ export function PostCardImages({
               imageId={image.image_id}
               placement={{ id: image.placement_id, revision: image.placement_revision }}
               width={800}
-              alt={
-                image.caption ? '' : post.title || `Untitled ${humanizePostType(post.post_type)}`
-              }
+              alt={image.caption ? '' : post.title || t(untitledPost[post.post_type])}
               className='w-full rounded-md object-cover'
               height={240}
               priority={priority && index === 0}
