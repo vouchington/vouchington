@@ -19,7 +19,6 @@ interface SidebarContextProps {
   setOpen: (open: boolean) => void
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
-  isMobile: boolean
   toggleSidebar: () => void
 }
 
@@ -37,6 +36,15 @@ function subscribeToMobileChanges(onStoreChange: () => void) {
 
 function getServerIsMobile() {
   return false
+}
+
+/**
+ * False on the server and during hydration, so a phone re-renders right after. Call this where the
+ * value is rendered, never in SidebarProvider: a context change at that moment makes React discard
+ * server HTML that has not hydrated yet.
+ */
+function useIsMobile() {
+  return React.useSyncExternalStore(subscribeToMobileChanges, getIsMobile, getServerIsMobile)
 }
 
 function useSidebar() {
@@ -63,11 +71,6 @@ function SidebarProvider({
   onOpenChange?: (open: boolean) => void
   ref?: React.Ref<HTMLDivElement>
 }) {
-  const isMobile = React.useSyncExternalStore(
-    subscribeToMobileChanges,
-    getIsMobile,
-    getServerIsMobile,
-  )
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // Navigating from inside the mobile sheet must close it: the modal sheet keeps the rest of the
@@ -125,8 +128,8 @@ function SidebarProvider({
   const state = open ? 'expanded' : 'collapsed'
 
   const contextValue: SidebarContextProps = React.useMemo(
-    () => ({ state, open, setOpen, openMobile, setOpenMobile, isMobile, toggleSidebar }),
-    [state, open, setOpen, openMobile, setOpenMobile, isMobile, toggleSidebar],
+    () => ({ state, open, setOpen, openMobile, setOpenMobile, toggleSidebar }),
+    [state, open, setOpen, openMobile, setOpenMobile, toggleSidebar],
   )
 
   return (
@@ -155,4 +158,4 @@ function SidebarProvider({
   )
 }
 
-export { SIDEBAR_WIDTH_MOBILE, SidebarProvider, useSidebar }
+export { SIDEBAR_WIDTH_MOBILE, SidebarProvider, useIsMobile, useSidebar }
