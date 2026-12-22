@@ -18,7 +18,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { announceListChange } from '@/lib/lists/list-changes'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { List } from '@/types/api-responses'
-import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/list-limits'
+import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 
 interface ListFormDialogProps {
   /** The list to edit. Leave it out to create one. */

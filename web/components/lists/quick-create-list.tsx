@@ -9,7 +9,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { announceListChange } from '@/lib/lists/list-changes'
 import onError from '@/lib/on-error'
 import type { List } from '@/types/api-responses'
-import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/list-limits'
+import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 
 /** Creates a private list from the "Add to list" dialog, which then adds the open item to it. */
 export function QuickCreateList({ onCreated }: { onCreated: (list: List) => void }) {

@@ -1,5 +1,5 @@
 import assert from 'http-assert'
-import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/list-limits'
+import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { currentUserCanManageList } from './authorization.mts'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { createList, getListForWrite, updateList } from './lists.mts'
