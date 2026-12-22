@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 import { CopyrightEuNoticeDetail } from '@/components/copyright/copyright-eu-notice-detail'
+import { CopyrightNoticeDetailView } from '@/components/copyright/copyright-notice-detail'
 import { CopyrightStaffCase } from '@/components/copyright/copyright-staff-case'
 import { CopyrightStaffTerritorial } from '@/components/copyright/copyright-staff-territorial'
 import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyright'
@@ -15,7 +16,7 @@ import {
   setCopyrightStaffCaseFixture,
   clearCopyrightStaffCaseFixture,
 } from './mocks/copyright-staff-case-fixture'
-import { digest, hostedUrl, participantNotice, territorialItem } from './mobile-overflow-fixtures'
+import { digest, hostedUrl, euNotice, territorialItem, usNotice } from './mobile-overflow-fixtures'
 import { posts, topics } from './entities/entity-fixtures'
 import { StoryFrame } from './story-frame'
 
@@ -45,12 +46,16 @@ const username = 'a'.repeat(50)
 const post = posts[0]!
 const notice = makeBusyUsStaffCase()
 
+async function expectPhoneWidth(canvasElement: HTMLElement) {
+  await expect(window.innerWidth).toBe(390)
+  await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+}
+
 export const TopicName: Story = {
   render: () => <TopicDetailHeader topic={{ ...topics[0]!, name: topicName }} />,
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('heading', { name: topicName })).toBeVisible()
-    await expect(window.innerWidth).toBe(390)
-    await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+    await expectPhoneWidth(canvasElement)
   },
 }
 
@@ -58,8 +63,7 @@ export const CommunityName: Story = {
   render: () => <CommunityHeader community={{ ...communityEntities[0]!, name: communityName }} />,
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('heading', { name: communityName })).toBeVisible()
-    await expect(window.innerWidth).toBe(390)
-    await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+    await expectPhoneWidth(canvasElement)
   },
 }
 
@@ -74,8 +78,7 @@ export const PostByline: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(`Posted by ${username}`)).toBeVisible()
-    await expect(window.innerWidth).toBe(390)
-    await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+    await expectPhoneWidth(canvasElement)
   },
 }
 
@@ -93,18 +96,17 @@ export const CopyrightDetail: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(hostedUrl, { exact: false })).toBeVisible()
     await expect(canvas.getByText(`SHA-256 ${digest}`, { exact: false })).toBeVisible()
-    await expect(window.innerWidth).toBe(390)
-    await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+    await expectPhoneWidth(canvasElement)
   },
 }
 
-// Both participant views use the same hosted-material link layout and CopyrightNoticeStatements.
+const participantProps = { t: defaultTranslator, uiLocale: 'en-US' } as const
+
 export const ParticipantNotice: Story = {
   render: () => (
     <CopyrightEuNoticeDetail
-      t={defaultTranslator}
-      uiLocale='en-US'
-      notice={participantNotice}
+      {...participantProps}
+      notice={euNotice}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -112,8 +114,7 @@ export const ParticipantNotice: Story = {
     await expect(canvas.getByRole('link', { name: hostedUrl })).toBeVisible()
     await expect(canvas.getByText(digest)).toBeVisible()
     await expect(canvas.getByText(`Evidence: ${hostedUrl}`)).toBeVisible()
-    await expect(window.innerWidth).toBe(390)
-    await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+    await expectPhoneWidth(canvasElement)
   },
 }
 
@@ -159,8 +160,7 @@ export const StaffReview: Story = {
     await expect(
       canvas.getByRole('link', { name: `Original hosted use: ${hostedUrl}` }),
     ).toBeVisible()
-    await expect(window.innerWidth).toBe(390)
-    await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+    await expectPhoneWidth(canvasElement)
   },
 }
 
@@ -177,7 +177,20 @@ export const TerritorialDecision: Story = {
     await expect(canvas.getByRole('link', { name: hostedUrl })).toBeVisible()
     await expect(canvas.getByText(`Internal rationale: ${digest}`)).toBeVisible()
     await expect(canvas.getByText(`Public explanation: ${hostedUrl}`)).toBeVisible()
-    await expect(window.innerWidth).toBe(390)
-    await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth)
+    await expectPhoneWidth(canvasElement)
+  },
+}
+
+export const UsNoticeDetail: Story = {
+  render: () => (
+    <CopyrightNoticeDetailView
+      {...participantProps}
+      notice={usNotice}
+      responseEligibility={null}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('link', { name: hostedUrl })).toBeVisible()
+    await expectPhoneWidth(canvasElement)
   },
 }

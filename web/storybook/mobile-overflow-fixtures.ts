@@ -1,14 +1,15 @@
+import type { CopyrightNoticeDetail } from '@/types/copyright-notices'
 import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyright'
 import { makeCopyrightEuParticipantNotice } from '@/test-helpers/api-responses/copyright-eu'
 
 export const hostedUrl = `https://voucha.ai/discussion/${'a'.repeat(200)}`
 export const digest = 'a'.repeat(64)
 
-const euNotice = makeCopyrightEuParticipantNotice({ canSubmit: false })
+const baseEuNotice = makeCopyrightEuParticipantNotice({ canSubmit: false })
 const decidedAt = '2026-10-03T12:00:00Z'
 
-export const participantNotice: ReturnType<typeof makeCopyrightEuParticipantNotice> = {
-  ...euNotice,
+export const euNotice: ReturnType<typeof makeCopyrightEuParticipantNotice> = {
+  ...baseEuNotice,
   target_count: 1,
   targets: [
     {
@@ -18,11 +19,11 @@ export const participantNotice: ReturnType<typeof makeCopyrightEuParticipantNoti
       restriction_status: 'active',
     },
   ],
-  statements: [{ ...euNotice.statements[0]!, text: digest }],
+  statements: [{ ...baseEuNotice.statements[0]!, text: digest }],
   eu: {
-    ...euNotice.eu,
+    ...baseEuNotice.eu,
     complaint: {
-      ...euNotice.eu.complaint,
+      ...baseEuNotice.eu.complaint,
       decision: {
         staff_disposition: 'maintain',
         rationale: `Evidence: ${hostedUrl}`,
@@ -57,3 +58,15 @@ export const territorialItem = makeCopyrightStaffQueueItem({
     dispute_settlement_count: 0,
   },
 })
+
+export const usNotice: CopyrightNoticeDetail = {
+  id: 'us-notice',
+  jurisdiction: 'us_dmca',
+  received_at: '2026-10-01T10:00:00Z',
+  accepted_at: decidedAt,
+  provisional_withholding_at: null,
+  claimant: null,
+  target_count: 1,
+  targets: euNotice.targets,
+  timeline: [],
+}
