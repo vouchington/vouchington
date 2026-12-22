@@ -50,6 +50,8 @@ prefer `seed-source`.
 Each round, try a brand-new account and a second language. Return 500 for a write, then drop the
 network for another. Check for errors on the page, in toasts and inside any open window or dialog.
 After each write, compare totals and lists as the author, another member and a signed-out visitor.
+Follow each thing you create to its last state (accepted, declined, removed, expired, withdrawn), and
+open the page its notice links to as the person who received it. Open lists past the first page.
 
 Sign in separately per browser. Reusing a saved session can revoke it. Accounts on one machine
 share IP limits alongside account limits. A new session's first write may get `403 BOT_CHALLENGE_REQUIRED`.
