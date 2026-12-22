@@ -1,7 +1,9 @@
 import { write, type OwnedTransaction } from '@data-stores/psql'
 import type { ClassifierRunLease, ClassifierRunOutcomes } from '@services/classifier-runs'
-import { unpublishPostForAutomodFlag } from '@services/communities/publications/agent-moderate'
-import { flagPostForAutomodReview } from '@services/communities/publications/automod-flag'
+import {
+  holdPostForAutomodFlag,
+  unpublishPostForAutomodFlag,
+} from '@services/communities/publications/agent-moderate'
 import type { CommunityAutomodAction } from '@voucha/types'
 import sql from 'sql-template-strings'
 import { isCommunityPromptFlagged } from './community-prompt-flagged.mts'
@@ -72,9 +74,12 @@ export async function applyCommunityModerationAction(
     postId: input.postId,
     contentSha256: input.inputSha256,
   }
-  if (action === 'review_queue') {
-    const flagged = await flagPostForAutomodReview(query, target)
-    return flagged ? 'review_queue' : null
+  if (action === 'hold') {
+    const held = await holdPostForAutomodFlag(query, {
+      ...target,
+      moderationSystemUserId: input.actorId,
+    })
+    return held ? 'hold' : null
   }
   if (action === 'unpublish') {
     const removal = await unpublishPostForAutomodFlag(query, {
@@ -156,7 +161,7 @@ async function readCommunityAutomodAction(
     JOIN community_agent_prompts rule ON rule.id = matched.community_agent_prompt_id
     WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
       AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
-    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, rule.id ASC
+    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'hold' THEN 1 ELSE 0 END DESC, rule.id ASC
     LIMIT 1
   `)
   return rows[0] ?? null

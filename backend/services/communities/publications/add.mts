@@ -98,8 +98,7 @@ async function createCommunityPostReviewWithOptions(
       approved_at, rejected_at, rejection_reason, unpublished_at, unpublished_by_id,
       platform_override_at, platform_override_by_id, platform_override_action,
       platform_override_reason_code, platform_override_private_note, automod_action,
-      automod_flagged_at, automod_flagged_content_sha256, automod_dismissed_at,
-      automod_dismissed_by_id
+      automod_flagged_at, automod_flagged_content_sha256
     `,
     options,
   )

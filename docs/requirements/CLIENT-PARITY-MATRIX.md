@@ -101,7 +101,14 @@ and a podcast that is still loading can start under a video.
 
 Swift and .NET claims are pending (`pending: true`) for `can_edit_text` and rule-level `automod_action` on
 create, edit, list, history, dry run, simulation and recent actions, including
-MCP moderation reads. Recent removals show the applied action. Analytics counts flags by source. Web uses the rule editor. The community setting and endpoint are gone.
+MCP moderation reads. Recent actions show the applied action. Analytics counts flags by source. Web uses the rule editor. The community setting and endpoint are gone.
+
+The `review_queue` action is now `hold`: the post returns to the approval queue and is hidden until a
+moderator decides. The `automod_flag` queue source, the flag dismissal endpoint and the
+`dismiss_automod_flag` MCP option are removed. Swift and .NET claims are pending (`pending: true`)
+for the Hold copy, `automod_hold` on pending posts and moderation queue entries, the `held` recent
+action state (which accepts only `label_only` feedback) and the `hold` moderator action type, and
+both clients still have to remove their flag review views.
 
 ## Automod and RSS filters
 

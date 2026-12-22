@@ -9,7 +9,7 @@ import { requestCommunityModerationRun } from './moderation-run.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
 import { recordPublicationReviewChange, type PublicationReviewAction } from './review-change.mts'
 
-export type PlatformPublicationOverrideAction = PublicationReviewAction
+export type PlatformPublicationOverrideAction = Exclude<PublicationReviewAction, 'hold'>
 
 export type PlatformPublicationOverride = {
   action: PlatformPublicationOverrideAction

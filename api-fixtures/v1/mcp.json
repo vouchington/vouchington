@@ -18867,7 +18867,7 @@
                           "automod_action": {
                             "anyOf": [
                               {
-                                "enum": ["record_only", "review_queue", "unpublish"],
+                                "enum": ["record_only", "hold", "unpublish"],
                                 "type": "string"
                               },
                               {
@@ -18888,7 +18888,7 @@
                             "type": "string"
                           },
                           "current_state": {
-                            "enum": ["in_review", "rejected", "unpublished"],
+                            "enum": ["held", "in_review", "rejected", "unpublished"],
                             "type": "string"
                           },
                           "declared_language": {
@@ -20496,6 +20496,26 @@
                           "escalated_at": {
                             "$ref": "#/$defs/S3"
                           },
+                          "automod_hold": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "rule_id": {
+                                    "$ref": "#/$defs/S3"
+                                  },
+                                  "rule_text": {
+                                    "$ref": "#/$defs/S3"
+                                  }
+                                },
+                                "required": ["rule_id", "rule_text"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "is_flagged_by_openai_omni_moderation": {
                             "anyOf": [
                               {
@@ -20537,6 +20557,7 @@
                           "updated_by_id",
                           "claim",
                           "escalated_at",
+                          "automod_hold",
                           "is_flagged_by_openai_omni_moderation",
                           "created_by",
                           "updated_by"
@@ -21811,7 +21832,7 @@
           "tool": {
             "name": "add_community_moderation",
             "title": "add community moderation",
-            "description": "lock_post: POST /api/v1/posts/:idOrSlug/lock\nconfirm_ban_evasion: POST /api/v1/communities/:idOrSlug/ban-evasion/:userId\ncreate_mod_note: POST /api/v1/users/:userId/mod-notes\nban_user: POST /api/v1/communities/:idOrSlug/bans\nadd_domain_to_list: POST /api/v1/communities/:idOrSlug/list-items/domains\nadd_post_to_list: POST /api/v1/communities/:idOrSlug/list-items/posts\nadd_rss_feed_to_list: POST /api/v1/communities/:idOrSlug/list-items/rss-feeds\nadd_topic_to_list: POST /api/v1/communities/:idOrSlug/list-items/topics\nadd_url_to_list: POST /api/v1/communities/:idOrSlug/list-items/urls\ndismiss_automod_flag: POST /api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal\nescalate_post: POST /api/v1/communities/:idOrSlug/posts/:postId/escalation\nopen_post_mod_internal_thread: POST /api/v1/communities/:idOrSlug/posts/:postId/mod-internal-thread\nescalate_report: POST /api/v1/communities/:idOrSlug/reports/:reportId/escalation\nopen_report_mod_internal_thread: POST /api/v1/communities/:idOrSlug/reports/:reportId/mod-internal-thread\nactivate_restrictions: POST /api/v1/communities/:idOrSlug/restrictions\ncreate_saved_reply: POST /api/v1/communities/:idOrSlug/saved-replies\nissue_warning: POST /api/v1/communities/:idOrSlug/warnings",
+            "description": "lock_post: POST /api/v1/posts/:idOrSlug/lock\nconfirm_ban_evasion: POST /api/v1/communities/:idOrSlug/ban-evasion/:userId\ncreate_mod_note: POST /api/v1/users/:userId/mod-notes\nban_user: POST /api/v1/communities/:idOrSlug/bans\nadd_domain_to_list: POST /api/v1/communities/:idOrSlug/list-items/domains\nadd_post_to_list: POST /api/v1/communities/:idOrSlug/list-items/posts\nadd_rss_feed_to_list: POST /api/v1/communities/:idOrSlug/list-items/rss-feeds\nadd_topic_to_list: POST /api/v1/communities/:idOrSlug/list-items/topics\nadd_url_to_list: POST /api/v1/communities/:idOrSlug/list-items/urls\nescalate_post: POST /api/v1/communities/:idOrSlug/posts/:postId/escalation\nopen_post_mod_internal_thread: POST /api/v1/communities/:idOrSlug/posts/:postId/mod-internal-thread\nescalate_report: POST /api/v1/communities/:idOrSlug/reports/:reportId/escalation\nopen_report_mod_internal_thread: POST /api/v1/communities/:idOrSlug/reports/:reportId/mod-internal-thread\nactivate_restrictions: POST /api/v1/communities/:idOrSlug/restrictions\ncreate_saved_reply: POST /api/v1/communities/:idOrSlug/saved-replies\nissue_warning: POST /api/v1/communities/:idOrSlug/warnings",
             "inputSchema": {
               "type": "object",
               "oneOf": [
@@ -22039,23 +22060,10 @@
                   "type": "object",
                   "properties": {
                     "option": {
-                      "enum": ["dismiss_automod_flag"]
-                    },
-                    "arguments": {
-                      "$ref": "#/$defs/S2"
-                    }
-                  },
-                  "required": ["option", "arguments"],
-                  "additionalProperties": false
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "option": {
                       "enum": ["escalate_post"]
                     },
                     "arguments": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   },
                   "required": ["option", "arguments"],
@@ -22068,7 +22076,7 @@
                       "enum": ["open_post_mod_internal_thread"]
                     },
                     "arguments": {
-                      "$ref": "#/$defs/S2"
+                      "$ref": "#/$defs/S3"
                     }
                   },
                   "required": ["option", "arguments"],
@@ -22081,7 +22089,7 @@
                       "enum": ["escalate_report"]
                     },
                     "arguments": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     }
                   },
                   "required": ["option", "arguments"],
@@ -22094,7 +22102,7 @@
                       "enum": ["open_report_mod_internal_thread"]
                     },
                     "arguments": {
-                      "$ref": "#/$defs/S3"
+                      "$ref": "#/$defs/S2"
                     }
                   },
                   "required": ["option", "arguments"],
@@ -22213,20 +22221,6 @@
                     "community": {
                       "$ref": "#/$defs/S1"
                     },
-                    "postId": {
-                      "type": "string",
-                      "description": "Post id or slug"
-                    }
-                  },
-                  "required": ["community", "postId"],
-                  "additionalProperties": false
-                },
-                "S3": {
-                  "type": "object",
-                  "properties": {
-                    "community": {
-                      "$ref": "#/$defs/S1"
-                    },
                     "reportId": {
                       "type": "string",
                       "format": "uuid",
@@ -22235,6 +22229,20 @@
                     }
                   },
                   "required": ["community", "reportId"],
+                  "additionalProperties": false
+                },
+                "S3": {
+                  "type": "object",
+                  "properties": {
+                    "community": {
+                      "$ref": "#/$defs/S1"
+                    },
+                    "postId": {
+                      "type": "string",
+                      "description": "Post id or slug"
+                    }
+                  },
+                  "required": ["community", "postId"],
                   "additionalProperties": false
                 },
                 "S4": {
@@ -22634,7 +22642,6 @@
                 "add_rss_feed_to_list": "#/anyOf/3",
                 "add_topic_to_list": "#/anyOf/3",
                 "add_url_to_list": "#/anyOf/3",
-                "dismiss_automod_flag": "#/anyOf/0",
                 "escalate_post": "#/anyOf/0",
                 "open_post_mod_internal_thread": "#/anyOf/4",
                 "escalate_report": "#/anyOf/0",
@@ -22683,10 +22690,6 @@
             {
               "method": "POST",
               "path": "/api/v1/communities/:idOrSlug/list-items/urls"
-            },
-            {
-              "method": "POST",
-              "path": "/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal"
             },
             {
               "method": "POST",
@@ -31473,6 +31476,7 @@
                     "remove",
                     "approve",
                     "reject",
+                    "hold",
                     "ban",
                     "lift_ban",
                     "activate_restriction",

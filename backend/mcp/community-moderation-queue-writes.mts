@@ -7,7 +7,6 @@ import {
 } from '@services/moderation-threads'
 import { isModerationStaff } from '@services/users'
 import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
-import { dismissCommunityAutomodFlag } from '@services/communities/publications/automod-flag'
 import {
   communityModerationNoContent,
   type CommunityModerationHandler,
@@ -91,13 +90,4 @@ export const communityModerationQueueWrites: Record<string, CommunityModerationH
   deescalate_report: (user, args) => deescalate(user, args, 'report'),
   open_post_mod_internal_thread: (user, args) => openThread(user, args, 'post'),
   open_report_mod_internal_thread: (user, args) => openThread(user, args, 'report'),
-  async dismiss_automod_flag(user, args) {
-    const { community } = await staffOrModeratorCommunity(user, args.community)
-    await dismissCommunityAutomodFlag({
-      communityId: community.id,
-      postId: args.postId as string,
-      dismissedById: user.id,
-    })
-    return communityModerationNoContent()
-  },
 }

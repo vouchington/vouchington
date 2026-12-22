@@ -191,7 +191,7 @@ describe('C8 replayed final page action (real PG, mocked provider)', () => {
 
   it.each([
     ['unpublish', false],
-    ['review_queue', true],
+    ['hold', true],
   ] as const)('skips %s after slot loss between pages', async (action, queued) => {
     await useSingleRulePages()
     const fixture = await createCommunityModerationFixture({ automodAction: action })

@@ -49,6 +49,7 @@ export const MODERATOR_ACTION_TYPES = [
   'remove',
   'approve',
   'reject',
+  'hold',
   'ban',
   'lift_ban',
   'activate_restriction',

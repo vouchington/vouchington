@@ -23,11 +23,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_30_COMMUNITY_AUTOMOD = [
     pending: true,
   },
   {
-    key: 'extracted.communities.communityAutomodActionForm.keepThePostPublishedAndAddIt_56f75b30',
-    consumers: ['dotnet', 'swift'],
-    pending: true,
-  },
-  {
     key: 'extracted.communities.communityAutomodActionForm.keepThePostPublishedTheFlagAppears_01b0cba0',
     consumers: ['dotnet', 'swift'],
     pending: true,
@@ -53,33 +48,27 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_30_COMMUNITY_AUTOMOD = [
     pending: true,
   },
   {
-    key: 'extracted.communities.communityAutomodActionForm.sendToReviewQueue_1c3a1b74',
-    consumers: ['dotnet', 'swift'],
-    pending: true,
-  },
-  {
     key: 'extracted.communities.communityAutomodActionForm.unpublish_2db04a54',
     consumers: ['dotnet', 'swift'],
     pending: true,
-  },
-  {
-    key: 'extracted.communities.communityAutomodFlagsPanel.automodFlagDismissed_66ee7e46',
-    consumers: ['dotnet', 'swift'],
-  },
-  {
-    key: 'extracted.communities.communityAutomodFlagsPanel.automodFlags_b5fc56db',
-    consumers: ['dotnet', 'swift'],
   },
   {
     key: 'extracted.communities.communityAutomodFlagsPanel.dismiss_48845bff',
     consumers: ['dotnet', 'swift'],
   },
   {
-    key: 'extracted.communities.communityAutomodFlagsPanel.failedToDismissTheAutomodFlag_0e50ec68',
+    key: 'extracted.communities.communityAutomodActionForm.hideThePostUntilAModeratorApproves_4d7a9e12',
     consumers: ['dotnet', 'swift'],
+    pending: true,
   },
   {
-    key: 'extracted.communities.communityAutomodFlagsPanel.postsAutomodFlaggedForModeratorReview_90005619',
+    key: 'extracted.communities.communityAutomodActionForm.hold_8b0f2c41',
     consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'native.swift.communityRows.transparencyCategories.hold',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
   },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

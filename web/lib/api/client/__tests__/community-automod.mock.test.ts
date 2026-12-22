@@ -16,7 +16,6 @@ vi.mock(
 import {
   claimCommunityClassifierSlot,
   releaseCommunityClassifierSlot,
-  dismissCommunityAutomodFlag,
   recordCommunityAutomodFeedback,
 } from '../community-automod'
 import { clientApi } from '../instance'
@@ -57,16 +56,6 @@ describe('community automod client', () => {
         reason_code: 'allowed_content',
         note: 'Looks fine after review.',
       },
-    )
-  })
-
-  it('dismisses an automod flag with encoded community and post ids', async () => {
-    mockPost.mockResolvedValueOnce(undefined)
-
-    await expect(dismissCommunityAutomodFlag('my/community', 'post/1')).resolves.toBeUndefined()
-
-    expect(mockPost).toHaveBeenCalledWith(
-      '/api/v1/communities/my%2Fcommunity/posts/post%2F1/automod-flag/dismissal',
     )
   })
 })

@@ -25,9 +25,9 @@ DO $$ BEGIN
 END $$;
 
 -- What a community rule does when the classifier flags a post. Each rule
--- uses all three values; a post's recorded automod flag uses review_queue or unpublish.
+-- uses all three values; a post's recorded automod action is hold or unpublish.
 DO $$ BEGIN
-  CREATE TYPE community_automod_actions AS ENUM ('record_only', 'review_queue', 'unpublish');
+  CREATE TYPE community_automod_actions AS ENUM ('record_only', 'hold', 'unpublish');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -443,8 +443,6 @@ CREATE TABLE IF NOT EXISTS community_post_reviews (
   automod_community_agent_prompt_id UUID,
   automod_flagged_at TIMESTAMPTZ,
   automod_flagged_content_sha256 BYTEA,
-  automod_dismissed_at TIMESTAMPTZ,
-  automod_dismissed_by_id UUID REFERENCES users ON DELETE SET NULL,
   PRIMARY KEY (post_id),
   CHECK (NOT (approved_at IS NOT NULL AND rejected_at IS NOT NULL)),
   CHECK ((approved_at IS NULL AND rejected_at IS NULL) OR reviewed_at IS NOT NULL),
@@ -455,14 +453,10 @@ CREATE TABLE IF NOT EXISTS community_post_reviews (
     (automod_action IS NULL AND automod_flagged_at IS NULL AND automod_flagged_content_sha256 IS NULL)
     OR
     (
-      automod_action IN ('review_queue', 'unpublish')
+      automod_action IN ('hold', 'unpublish')
       AND automod_flagged_at IS NOT NULL
       AND octet_length(automod_flagged_content_sha256) = 32
     )
-  ),
-  CONSTRAINT chk_community_post_reviews__automod_dismissal CHECK (
-    (automod_dismissed_at IS NULL AND automod_dismissed_by_id IS NULL)
-    OR (automod_dismissed_at IS NOT NULL AND automod_action = 'review_queue')
   ),
   CHECK (
     (platform_override_at IS NULL AND platform_override_by_id IS NULL AND platform_override_action IS NULL)
@@ -473,8 +467,6 @@ CREATE TABLE IF NOT EXISTS community_post_reviews (
   CHECK (platform_override_at IS NOT NULL OR platform_override_private_note IS NULL)
 );
 
-CREATE INDEX IF NOT EXISTS idx_community_post_reviews__automod_dismissed_by_id
-  ON community_post_reviews (automod_dismissed_by_id) WHERE automod_dismissed_by_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_community_post_reviews__escalated_by_id
   ON community_post_reviews (escalated_by_id) WHERE escalated_by_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_community_post_reviews__reviewed_by_id
@@ -515,11 +507,6 @@ CREATE INDEX IF NOT EXISTS idx_comm_post_reviews__user_removed
   ON community_post_reviews (submitted_by_id, unpublished_at DESC, post_id DESC)
   WHERE unpublished_at IS NOT NULL;
 
--- Keyset order of a community's open automod review queue (flagged, not dismissed).
-CREATE INDEX IF NOT EXISTS idx_comm_post_reviews__automod_open
-  ON community_post_reviews (community_id, automod_flagged_at DESC, post_id DESC)
-  WHERE automod_action = 'review_queue' AND automod_dismissed_at IS NULL;
-
 COMMENT ON TABLE community_post_reviews IS 'Tracks the single community review state for community-scoped posts.';
 COMMENT ON COLUMN community_post_reviews.community_id IS 'The community the post belongs to.';
 COMMENT ON COLUMN community_post_reviews.post_id IS 'The community-scoped post under review.';
@@ -533,12 +520,10 @@ COMMENT ON COLUMN community_post_reviews.unpublished_at IS 'When the post was re
 COMMENT ON COLUMN community_post_reviews.unpublished_by_id IS 'User who removed the post from the community.';
 COMMENT ON COLUMN community_post_reviews.escalated_at IS 'When a moderator escalated this pending post review for senior-mod attention. NULL means not escalated.';
 COMMENT ON COLUMN community_post_reviews.escalated_by_id IS 'The moderator who escalated this pending post review.';
-COMMENT ON COLUMN community_post_reviews.automod_action IS 'What the community moderation classifier did when it last flagged this post: review_queue (queued for a moderator) or unpublish. NULL means never flagged. record_only flags are projected to agent_moderations only and never stored here. Flags written for new content must clear the dismissal columns in the same update.';
+COMMENT ON COLUMN community_post_reviews.automod_action IS 'What the community moderation classifier did when it last acted on this post: hold (returned to the approval queue) or unpublish (removed). NULL means it never acted. record_only flags are projected to agent_moderations only and never stored here.';
 COMMENT ON COLUMN community_post_reviews.automod_community_agent_prompt_id IS 'Rule that supplied the recorded action. Soft deletion preserves attribution for moderator feedback.';
 COMMENT ON COLUMN community_post_reviews.automod_flagged_at IS 'When the classifier flag in automod_action was written.';
-COMMENT ON COLUMN community_post_reviews.automod_flagged_content_sha256 IS 'The post llm_moderation_content_sha256 the flag was computed for. The flag is current only while it equals the post''s digest, so an edit supersedes it without a write.';
-COMMENT ON COLUMN community_post_reviews.automod_dismissed_at IS 'When a moderator dismissed the review_queue flag as not needing action. NULL means not dismissed.';
-COMMENT ON COLUMN community_post_reviews.automod_dismissed_by_id IS 'The moderator who dismissed the review_queue flag; NULL after that user is deleted.';
+COMMENT ON COLUMN community_post_reviews.automod_flagged_content_sha256 IS 'The post llm_moderation_content_sha256 the action was computed for. A held post that a moderator approves is not classified or held again while the post keeps this digest.';
 COMMENT ON COLUMN community_post_reviews.platform_override_at IS 'When platform moderation staff last overrode the community publication projection; while present community moderators cannot replace it.';
 COMMENT ON COLUMN community_post_reviews.platform_override_by_id IS 'Platform administrator or site moderator who applied the currently controlling override.';
 COMMENT ON COLUMN community_post_reviews.platform_override_action IS 'The currently controlling platform publication action.';
@@ -768,7 +753,7 @@ DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION fn_project_deleted_user_prompt_slot_counts();
 
 COMMENT ON TABLE community_agent_prompts IS 'Extension table linking agent prompts to communities, with slot allocation and activation lifecycle.';
-COMMENT ON COLUMN community_agent_prompts.automod_action IS 'Action for a matching rule at traversal completion. Unpublish takes precedence over review queue and record only. Action edits do not trigger classification.';
+COMMENT ON COLUMN community_agent_prompts.automod_action IS 'Action for a matching rule at traversal completion. Unpublish takes precedence over hold, and hold over record only. Action edits do not trigger classification.';
 COMMENT ON COLUMN community_agent_prompts.community_id IS 'The community this agent prompt belongs to.';
 COMMENT ON COLUMN community_agent_prompts.is_slot_allocated IS 'Whether this prompt has been allocated a slot for active use.';
 COMMENT ON COLUMN community_agent_prompts.activated_at IS 'When the prompt was activated for community use. Mutually exclusive with deactivated_at.';

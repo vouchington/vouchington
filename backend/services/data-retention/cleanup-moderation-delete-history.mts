@@ -95,7 +95,7 @@ export async function deleteExpiredModerationHistory(
                 OR COALESCE((
                   SELECT TRUE FROM community_post_reviews review
                   WHERE review.post_id = post.id
-                    AND review.automod_action = 'unpublish'
+                    AND review.automod_action IN ('hold', 'unpublish')
                     AND review.automod_flagged_at IS NOT NULL
                   LIMIT 1
                 ), FALSE)

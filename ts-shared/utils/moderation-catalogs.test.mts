@@ -43,6 +43,7 @@ describe('moderation catalogs', () => {
       'remove',
       'approve',
       'reject',
+      'hold',
       'ban',
       'lift_ban',
       'activate_restriction',

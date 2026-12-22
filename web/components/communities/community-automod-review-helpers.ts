@@ -1,6 +1,11 @@
 import type { CommunityAutomodAction } from '@/types/api-responses'
 
-export type PendingAutomodReviewAction = 'reinstate' | 'keep_removed' | 'label_only'
+/** A held post takes a label only: `wrong_hold` and `correct_hold` never change its state. */
+export type PendingAutomodReviewAction =
+  | 'reinstate'
+  | 'keep_removed'
+  | 'wrong_hold'
+  | 'correct_hold'
 
 export const AUTOMOD_REVIEW_REASON_CODES = [
   { value: 'correct', label: 'Correct' },

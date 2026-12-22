@@ -37,6 +37,7 @@ export function CommunityAutomodReviewAction({
   onSubmit,
 }: CommunityAutomodReviewActionProps) {
   const t = useTranslations()
+  const isHeld = action.current_state === 'held'
   return (
     <article className='grid gap-3 border-b p-4 last:border-b-0 md:grid-cols-[1fr_auto]'>
       <div className='min-w-0 space-y-2'>
@@ -45,7 +46,11 @@ export function CommunityAutomodReviewAction({
           {action.automod_action ? (
             <Badge variant='outline'>{communityAutomodActionLabel(action.automod_action, t)}</Badge>
           ) : null}
-          <Badge variant='outline'>{formatAutomodCurrentState(action.current_state)}</Badge>
+          <Badge variant='outline'>
+            {action.current_state === 'held'
+              ? t('extracted.communities.communityAutomodReviewAction.waitingForApproval_9e3b7c25')
+              : formatAutomodCurrentState(action.current_state)}
+          </Badge>
           {action.confidence_score == null ? null : (
             <Badge variant='outline'>{formatAutomodConfidence(action.confidence_score)}</Badge>
           )}
@@ -117,27 +122,60 @@ export function CommunityAutomodReviewAction({
         />
       </div>
       <div className='flex flex-wrap items-start gap-2 md:w-44 md:flex-col'>
-        <Button
-          type='button'
-          className='w-full justify-start'
-          disabled={disabled}
-          onClick={() => onSubmit('reinstate')}
-          data-pw='automod-approve-button'
-        >
-          <RotateCcw className='size-4' />
-          {t('extracted.communities.communityAutomodReviewAction.reinstate_67cbd550')}
-        </Button>
-        <Button
-          type='button'
-          variant='outline'
-          className='w-full justify-start'
-          disabled={disabled}
-          onClick={() => onSubmit('keep_removed')}
-          data-pw='automod-reject-button'
-        >
-          <CheckCircle2 className='size-4' />
-          {t('extracted.communities.communityAutomodReviewAction.keepRemoved_13f1d692')}
-        </Button>
+        {isHeld ? (
+          <>
+            <p className='text-sm text-muted-foreground'>
+              {t(
+                'extracted.communities.communityAutomodReviewAction.approveOrRejectItInThe_5f8c1d63',
+              )}
+            </p>
+            <Button
+              type='button'
+              className='w-full justify-start'
+              disabled={disabled}
+              onClick={() => onSubmit('wrong_hold')}
+              data-pw='automod-wrong-hold-button'
+            >
+              <RotateCcw className='size-4' />
+              {t('extracted.communities.communityAutomodReviewAction.wrongHold_b4a2e817')}
+            </Button>
+            <Button
+              type='button'
+              variant='outline'
+              className='w-full justify-start'
+              disabled={disabled}
+              onClick={() => onSubmit('correct_hold')}
+              data-pw='automod-correct-hold-button'
+            >
+              <CheckCircle2 className='size-4' />
+              {t('extracted.communities.communityAutomodReviewAction.correctHold_d17f4a09')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button
+              type='button'
+              className='w-full justify-start'
+              disabled={disabled}
+              onClick={() => onSubmit('reinstate')}
+              data-pw='automod-approve-button'
+            >
+              <RotateCcw className='size-4' />
+              {t('extracted.communities.communityAutomodReviewAction.reinstate_67cbd550')}
+            </Button>
+            <Button
+              type='button'
+              variant='outline'
+              className='w-full justify-start'
+              disabled={disabled}
+              onClick={() => onSubmit('keep_removed')}
+              data-pw='automod-reject-button'
+            >
+              <CheckCircle2 className='size-4' />
+              {t('extracted.communities.communityAutomodReviewAction.keepRemoved_13f1d692')}
+            </Button>
+          </>
+        )}
       </div>
     </article>
   )

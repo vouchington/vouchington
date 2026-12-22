@@ -86,12 +86,12 @@ export async function insertTestCommunityReviewChange(options: {
 
 /**
  * Records an automod flag on the post's review row for the post's current content digest, the
- * way the community classifier's review-queue and unpublish effects will. Change the digest
+ * way the community classifier's hold and unpublish effects will. Change the digest
  * afterwards with `setPostLLMModerationContentSha256` to simulate an edit.
  */
 export async function setTestCommunityPostReviewAutomodFlag(options: {
   postId: string
-  action: 'review_queue' | 'unpublish'
+  action: 'hold' | 'unpublish'
   ruleId?: string
   flaggedAt?: Date
 }): Promise<void> {
@@ -101,9 +101,7 @@ export async function setTestCommunityPostReviewAutomodFlag(options: {
     SET automod_action = ${options.action}::community_automod_actions,
         automod_community_agent_prompt_id = ${options.ruleId ?? null},
         automod_flagged_at = ${(options.flaggedAt ?? new Date()).toISOString()}::timestamptz,
-        automod_flagged_content_sha256 = p.llm_moderation_content_sha256,
-        automod_dismissed_at = NULL,
-        automod_dismissed_by_id = NULL
+        automod_flagged_content_sha256 = p.llm_moderation_content_sha256
     FROM posts p
     WHERE p.id = cpr.post_id
       AND cpr.post_id = ${options.postId}
@@ -113,18 +111,15 @@ export async function setTestCommunityPostReviewAutomodFlag(options: {
 
 export async function getCommunityPostReviewAutomodState(postId: string): Promise<
   | {
-      automod_action: 'review_queue' | 'unpublish' | null
+      automod_action: 'hold' | 'unpublish' | null
       automod_community_agent_prompt_id: string | null
       automod_flagged_content_sha256: Buffer | null
-      automod_dismissed_at: Date | null
-      automod_dismissed_by_id: string | null
     }
   | undefined
 > {
   const { rows } = await read(
     sql`/* getCommunityPostReviewAutomodState */
-    SELECT automod_action, automod_community_agent_prompt_id, automod_flagged_content_sha256, automod_dismissed_at,
-      automod_dismissed_by_id
+    SELECT automod_action, automod_community_agent_prompt_id, automod_flagged_content_sha256
     FROM community_post_reviews
     WHERE post_id = ${postId}
     LIMIT 1
@@ -132,11 +127,9 @@ export async function getCommunityPostReviewAutomodState(postId: string): Promis
   )
   return rows[0] as
     | {
-        automod_action: 'review_queue' | 'unpublish' | null
+        automod_action: 'hold' | 'unpublish' | null
         automod_community_agent_prompt_id: string | null
         automod_flagged_content_sha256: Buffer | null
-        automod_dismissed_at: Date | null
-        automod_dismissed_by_id: string | null
       }
     | undefined
 }
@@ -166,7 +159,7 @@ type TestPublicationReviewChange = {
   community_id: string
   post_id: string
   actor_user_id: string | null
-  action: 'approve' | 'reject' | 'unpublish' | 'restore'
+  action: 'approve' | 'reject' | 'unpublish' | 'restore' | 'hold'
   is_platform_override: boolean
   reason_code: string | null
   private_note: string | null

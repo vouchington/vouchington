@@ -8,7 +8,7 @@ const simulation = {
     time_window_hours: 168,
     sample_count: 240,
     would_flag_count: 3,
-    automod_action: 'review_queue',
+    automod_action: 'hold',
     false_positive_estimate: {
       sampled_flagged_count: 12,
       sampled_approved_count: 200,

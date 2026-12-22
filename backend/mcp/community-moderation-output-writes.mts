@@ -17,7 +17,6 @@ const noContent = new Set([
   'lock_post',
   'unlock_post',
   'confirm_ban_evasion',
-  'dismiss_automod_flag',
   'escalate_post',
   'escalate_report',
   'review_application',

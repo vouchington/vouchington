@@ -30,6 +30,16 @@ const POST_HAS_MODERATION_TEXT = `(
     )`
 
 /**
+ * SQL over `review` and `post`: automod has not already held this content. A held post is only
+ * published again by a moderator, whose decision on that content stands, so it is neither
+ * classified nor paid for again until the content changes.
+ */
+const CONTENT_NOT_ALREADY_HELD = `(
+      review.automod_action IS DISTINCT FROM 'hold'
+      OR review.automod_flagged_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
+    )`
+
+/**
  * Selects a post that is still approved, unrejected and published in its community and reads the
  * moderation-content digest the community moderation run keys its receipt on. Null otherwise, so
  * an unpublished, rejected, deleted, textless or community-less post is never classified or acted on.
@@ -49,7 +59,10 @@ export async function readCommunityModerationInput(
       AND review.approved_at IS NOT NULL
       AND review.rejected_at IS NULL
       AND review.unpublished_at IS NULL
-      AND `.append(POST_HAS_MODERATION_TEXT),
+      AND `
+      .append(CONTENT_NOT_ALREADY_HELD)
+      .append(' AND ')
+      .append(POST_HAS_MODERATION_TEXT),
   )
   const row = rows[0]
   return row ? { inputSha256: row.input_sha256, communityId: row.community_id } : null
@@ -67,7 +80,10 @@ export function communityModerationRequestEligibility(): SQLStatement {
         AND review.rejected_at IS NULL
         AND review.unpublished_at IS NULL
         AND post.llm_moderation_content_sha256 = request.input_sha256
-        AND `.append(POST_HAS_MODERATION_TEXT).append(sql`
+        AND `
+    .append(CONTENT_NOT_ALREADY_HELD)
+    .append(' AND ')
+    .append(POST_HAS_MODERATION_TEXT).append(sql`
     )`)
 }
 

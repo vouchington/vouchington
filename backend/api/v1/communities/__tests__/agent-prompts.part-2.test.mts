@@ -69,11 +69,11 @@ describe('Community Agent Prompts Routes', () => {
         .expect(403)
       const response = await request
         .patch(`/api/v1/communities/${community.slug}/agent-prompts/${prompt.id}`)
-        .send({ automod_action: 'review_queue' })
+        .send({ automod_action: 'hold' })
         .expect(200)
       expect(response.body.community_agent_prompt).toMatchObject({
         can_edit_text: false,
-        automod_action: 'review_queue',
+        automod_action: 'hold',
         prompt: prompt.prompt,
       })
     })

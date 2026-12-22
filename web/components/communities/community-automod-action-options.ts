@@ -5,7 +5,7 @@ type Translate = ReturnType<typeof useTranslations>
 
 export const COMMUNITY_AUTOMOD_ACTIONS = [
   'record_only',
-  'review_queue',
+  'hold',
   'unpublish',
 ] as const satisfies readonly CommunityAutomodActionSetting[]
 
@@ -20,8 +20,8 @@ export function communityAutomodActionLabel(
   action: CommunityAutomodActionSetting,
   t: Translate,
 ): string {
-  if (action === 'review_queue') {
-    return t('extracted.communities.communityAutomodActionForm.sendToReviewQueue_1c3a1b74')
+  if (action === 'hold') {
+    return t('extracted.communities.communityAutomodActionForm.hold_8b0f2c41')
   }
   if (action === 'unpublish') {
     return t('extracted.communities.communityAutomodActionForm.unpublish_2db04a54')
@@ -34,9 +34,9 @@ export function communityAutomodActionDescription(
   action: CommunityAutomodActionSetting,
   t: Translate,
 ): string {
-  if (action === 'review_queue') {
+  if (action === 'hold') {
     return t(
-      'extracted.communities.communityAutomodActionForm.keepThePostPublishedAndAddIt_56f75b30',
+      'extracted.communities.communityAutomodActionForm.hideThePostUntilAModeratorApproves_4d7a9e12',
     )
   }
   if (action === 'unpublish') {

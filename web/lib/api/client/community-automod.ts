@@ -18,13 +18,6 @@ export function recordCommunityAutomodFeedback(
   )
 }
 
-/** Dismisses the open automod review-queue flag on a post (moderators and site staff). */
-export function dismissCommunityAutomodFlag(idOrSlug: string, postId: string): Promise<void> {
-  return clientApi.post<void>(
-    `/api/v1/communities/${encodeURIComponent(idOrSlug)}/posts/${encodeURIComponent(postId)}/automod-flag/dismissal`,
-  )
-}
-
 export function claimCommunityClassifierSlot(idOrSlug: string, fromCommunitySlug?: string) {
   return clientApi.put<CommunityClassifierSlotResponseBody>(
     `/api/v1/communities/${encodeURIComponent(idOrSlug)}/classifier-slot`,

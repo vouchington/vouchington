@@ -210,7 +210,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/agent-prompts": {
       "fixtureIds": ["web.communities.agent-prompts.default"],
-      "hash": "36a110bbc72e27e942988ccd9cb901d3b37c0a5787e79e1b2fdd1ab703686a56"
+      "hash": "5125ff3cc808f097207635e9be8ca2d04fce14b1abce1f8b0279e1179e3bc204"
     },
     "GET:/api/v1/communities/:communitySlug/agent-prompts/history": {
       "fixtureIds": ["web.communities.agent-prompts.history.default"],
@@ -234,7 +234,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/automod/recent-actions": {
       "fixtureIds": ["web.communities.automod-recent-actions.default"],
-      "hash": "75dc91d5d01866e209eef91869e7ebd4a35a16860eb16b616791bf00ac9f6825"
+      "hash": "ed6ba835e62b7e82dc76937de1ecbe153a5e1c80678cfe1e9c97354955fecc2f"
     },
     "GET:/api/v1/communities/:communitySlug/bans": {
       "fixtureIds": ["web.communities.bans.default"],
@@ -262,12 +262,10 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "fixtureIds": [
-        "native.communities.moderation-queue.automod-flag.member",
-        "native.communities.moderation-queue.automod-flag.page-1",
-        "native.communities.moderation-queue.automod-flag.page-2",
+        "native.communities.moderation-queue.held.default",
         "web.communities.moderation-queue.default"
       ],
-      "hash": "53246f2f5d91eae476cd4c06fb5c68b3ceb3f4d09b9985cf7ab285ffcee53f04"
+      "hash": "5e5ca3395f1ee78f748cb42b84b5d4082e86c30909fed7334b9eecef8d677f58"
     },
     "GET:/api/v1/communities/:communitySlug/moderator-stats": {
       "fixtureIds": [
@@ -1413,7 +1411,7 @@
     },
     "POST:/api/v1/communities/:communitySlug/automod/simulate": {
       "fixtureIds": ["web.communities.automod-simulate.default"],
-      "hash": "2cbb1935c020b98df625caf1ad766f57b5147d50cec8de6966c03c48cc23a65f"
+      "hash": "6b00a07e4f80775a50b4ad233fd5bb094a312b5c6c52b38fe977a5dec789760e"
     },
     "POST:/api/v1/communities/:communitySlug/saved-replies": {
       "fixtureIds": ["web.communities.saved-reply.create.default"],
@@ -1430,10 +1428,6 @@
     "POST:/api/v1/communities/:idOrSlug/members#membership-cap": {
       "fixtureIds": ["native.communities.membership-cap.join.conflict"],
       "hash": "169d99ed60b0f3baaff5c0a187e0697770a5e6a71253aa2985965f653fc24bac"
-    },
-    "POST:/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal": {
-      "fixtureIds": ["native.communities.automod-flag.dismissal.default"],
-      "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0"
     },
     "POST:/api/v1/conversations/:conversationId/client-generated-chat": {
       "fixtureIds": ["native.chat.completed", "native.chat.duplicate", "native.chat.retry"],
@@ -2148,10 +2142,6 @@
       "fixtureIds": ["native.comments.post-detail.default"],
       "hash": "e46771024d64be20bab4861b47d9911565da652377d769289338510e176a7ee6"
     },
-    "native.communities.automod-flag.dismissal.default": {
-      "fixtureIds": ["native.communities.automod-flag.dismissal.default"],
-      "hash": "bcde375ebd4cbacf651311181173836b169d5a360c6ac158c6a2cdaf49be3f61"
-    },
     "native.communities.bans.active.default": {
       "fixtureIds": ["native.communities.bans.active.default"],
       "hash": "78d138033eb7397b57b376f076aa58c07dc955ec5c183d42854a126bb583824e"
@@ -2180,17 +2170,9 @@
       "fixtureIds": ["native.communities.membership-cap.join.conflict"],
       "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f"
     },
-    "native.communities.moderation-queue.automod-flag.member": {
-      "fixtureIds": ["native.communities.moderation-queue.automod-flag.member"],
-      "hash": "f2448a31c50b741db72f61744ebbd061e45b29e050834881248db965109bf313"
-    },
-    "native.communities.moderation-queue.automod-flag.page-1": {
-      "fixtureIds": ["native.communities.moderation-queue.automod-flag.page-1"],
-      "hash": "40c09eb57e920c376676a3d2625570310828a5213a9b0114e41bea48126fca64"
-    },
-    "native.communities.moderation-queue.automod-flag.page-2": {
-      "fixtureIds": ["native.communities.moderation-queue.automod-flag.page-2"],
-      "hash": "99f12219b2793fe99622f5759073073a9d74ae5e01067ee9f9636144ca4ab2b1"
+    "native.communities.moderation-queue.held.default": {
+      "fixtureIds": ["native.communities.moderation-queue.held.default"],
+      "hash": "b455e526a8e1676f1b15226ad1fe298346ce79b731d0f43324cb32a521fef619"
     },
     "native.communities.moderator-cap.promotion.conflict": {
       "fixtureIds": ["native.communities.moderator-cap.promotion.conflict"],
@@ -3650,7 +3632,7 @@
     },
     "web.communities.moderation-queue.default": {
       "fixtureIds": ["web.communities.moderation-queue.default"],
-      "hash": "c61606981461c8204731f17d2653cac44e9faa6c48be0095d66c93455becaeee"
+      "hash": "e1ddaa231d0fd1ee51c1d420ead7bc68a727d49d74b4422a83abd004d27227b3"
     },
     "web.communities.moderation-results.default": {
       "fixtureIds": ["web.communities.moderation-results.default"],

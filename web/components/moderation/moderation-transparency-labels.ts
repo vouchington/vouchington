@@ -32,6 +32,7 @@ const MODERATOR_ACTION_LABEL_KEYS: Record<ModeratorActionType, MessageKey> = {
   dismiss_report:
     'extracted.moderationAnalytics.moderationTransparencyPanel.dismissReport_7e4f9c86',
   dispute_resolution_draft_rerun: 'moderation.staffActions.dispute_resolution_draft_rerun',
+  hold: 'extracted.moderationAnalytics.moderationTransparencyPanel.hold_a6d31f8e',
   import_batch_create: 'moderation.staffActions.import_batch_create',
   lift_ban: 'extracted.moderationAnalytics.moderationTransparencyPanel.liftBan_8f3a1d97',
   lift_restriction:

@@ -44,6 +44,12 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
         ((row as Record<string, unknown>).escalated_at as string | null) ?? null,
       ]),
     )
+    const automodHoldByPostId = new Map(
+      result.results.map(row => [
+        row.id as string,
+        (row as Record<string, unknown>).automod_hold ?? null,
+      ]),
+    )
     const posts = await Promise.all(
       (await labelAndMaskPosts(await getPostByAnyCachedBatch(ids), null)).map(sanitizePendingPost),
     )
@@ -51,6 +57,7 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
     for (const [id, post] of Object.entries(byId)) {
       ;(post as Record<string, unknown>).claim = claimByPostId.get(id) ?? null
       ;(post as Record<string, unknown>).escalated_at = escalatedByPostId.get(id) ?? null
+      ;(post as Record<string, unknown>).automod_hold = automodHoldByPostId.get(id) ?? null
     }
     const urlIds = [
       ...new Set(

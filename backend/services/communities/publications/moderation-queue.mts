@@ -8,13 +8,11 @@ import { attachJudgements } from '@services/moderation-reports/judgement-attach'
 import { attachPostModerationContext } from '@services/moderation-reports/post-moderation-context-attach'
 import { decodeCommunityModerationQueueCursor } from './moderation-queue-cursor.mts'
 import { buildCommunityReportQueueQuery } from './moderation-queue-report-sql.mts'
-import {
-  buildCommunityAutomodFlagQueueQuery,
-  buildCommunityReviewQueueQuery,
-} from './moderation-queue-review-sql.mts'
+import { buildCommunityReviewQueueQuery } from './moderation-queue-review-sql.mts'
+import { getAutomodHoldsByPostId, type CommunityAutomodHold } from './automod-hold.mts'
 export { encodeCommunityModerationQueueCursor } from './moderation-queue-cursor.mts'
 
-export type CommunityModerationQueueSource = 'report' | 'community_review' | 'automod_flag'
+export type CommunityModerationQueueSource = 'report' | 'community_review'
 
 type CommunityQueueEntryFields = {
   /** Kept explicit so API-contract extraction retains the JSON object rather than its SQL origin. */
@@ -24,6 +22,8 @@ type CommunityQueueEntryFields = {
   /** True when the target post was submitted anonymously; used to redact target_user_id
    * for non-site-staff viewers so the author UUID is not exposed. */
   target_is_anonymous: boolean
+  /** Why automod held a post waiting for approval; null for every other entry. */
+  automod_hold: CommunityAutomodHold | null
 }
 
 export type CommunityModerationQueueEntry =
@@ -34,7 +34,7 @@ export type CommunityModerationQueueEntry =
     > &
       CommunityQueueEntryFields & {
         entity_type: 'post'
-        queue_source: 'community_review' | 'automod_flag'
+        queue_source: 'community_review'
         reason: null
         reporter_user_id: null
       })
@@ -46,8 +46,8 @@ export type SearchCommunityModerationQueueOptions = QueryOptions & {
   /** Return only this queue source; every permitted source when omitted. */
   source?: CommunityModerationQueueSource
   /**
-   * Whether to include the moderator-only sources: pre-publication `community_post_reviews`
-   * rows (unpublished post titles/paths) and open automod flags (a moderation signal).
+   * Whether to include the moderator-only source: pre-publication `community_post_reviews`
+   * rows (unpublished post titles/paths).
    */
   includeModeratorSources?: boolean
   /** Viewer tier for post_moderation_context: moderators get full context; members get coarse. */
@@ -62,8 +62,8 @@ export type CommunityModerationQueueResult = {
 }
 
 /**
- * Returns a UNION of community moderation reports, pending `community_post_reviews` rows and
- * open automod flags, ordered by created_at DESC. Member-tier viewers receive a redacted result set.
+ * Returns a UNION of community moderation reports and pending `community_post_reviews` rows,
+ * ordered by created_at DESC. Member-tier viewers receive a redacted result set.
  */
 export async function searchCommunityModerationQueue(
   communityId: string,
@@ -90,12 +90,9 @@ export async function searchCommunityModerationQueue(
   const parts: SQLStatement[] = []
   if (wants('report'))
     parts.push(buildCommunityReportQueueQuery(communityId, status, page, excludeReportAuthorUserId))
-  // Reviews expose unpublished post titles/paths and flags are moderation signals; moderator only.
+  // Reviews expose unpublished post titles/paths; moderator only.
   if (includeModeratorSources && wants('community_review')) {
     parts.push(buildCommunityReviewQueueQuery(communityId, page))
-  }
-  if (includeModeratorSources && wants('automod_flag')) {
-    parts.push(buildCommunityAutomodFlagQueueQuery(communityId, page))
   }
   if (parts.length === 0) return { entries: [], hasNextPage: false }
 
@@ -121,10 +118,14 @@ export async function searchCommunityModerationQueue(
   const pageRows = hasNextPage
     ? (rows as CommunityModerationQueueEntry[]).slice(0, limit)
     : (rows as CommunityModerationQueueEntry[])
+  const holds = await getAutomodHoldsByPostId(
+    pageRows.flatMap(row => (row.queue_source === 'community_review' ? [row.entity_id] : [])),
+  )
   const labelled = pageRows.map(row => ({
     ...applyDeletedTargetLabel(row),
     target_is_restricted: row.target_is_restricted,
     target_is_anonymous: row.target_is_anonymous,
+    automod_hold: holds.get(row.entity_id) ?? null,
   }))
   const withJudgements = await attachJudgements(labelled, options)
   const contextTier = viewerTier === 'moderator' ? 'staff' : 'public'

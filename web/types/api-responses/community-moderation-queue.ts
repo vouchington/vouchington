@@ -3,6 +3,12 @@ import type { CommunityBanEvasionContext } from './community-moderation'
 
 type PageInfo = Api.PageInfo
 
+/** Why automod held a post that is waiting for approval. */
+export interface CommunityAutomodHold {
+  rule_id: string | null
+  rule_text: string | null
+}
+
 export interface CommunityModerationQueueEntry {
   id: string
   community_id?: string
@@ -13,7 +19,8 @@ export interface CommunityModerationQueueEntry {
   cursor_severity_rank?: number | null
   entity_type: 'rss_feed_item' | 'post' | 'comment' | 'user' | 'url_hostname'
   entity_id: string
-  queue_source: 'report' | 'community_review' | 'automod_flag'
+  queue_source: 'report' | 'community_review'
+  automod_hold: CommunityAutomodHold | null
   flagged_reason?: string | null
   post_id?: string | null
   admin_action_path?: string | null

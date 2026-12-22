@@ -92,6 +92,14 @@ export function ModQueuePostCard({
             }}
           />
           <div className='flex flex-wrap gap-2'>
+            {post.automod_hold && (
+              <Badge
+                variant='secondary'
+                data-pw='post-automod-hold-badge'
+              >
+                {t('extracted.communities.modQueuePosts.heldByAutomod_6c1e5a90')}
+              </Badge>
+            )}
             {isEscalated && (
               <Badge
                 variant='destructive'
@@ -119,6 +127,16 @@ export function ModQueuePostCard({
           </div>
         </div>
       </div>
+      {post.automod_hold?.rule_text && (
+        <p
+          className='mt-2 line-clamp-2 text-sm'
+          data-pw='post-automod-hold-rule'
+        >
+          {t('extracted.communities.modQueuePosts.automodRule_2a7d4b18', {
+            rule: post.automod_hold.rule_text,
+          })}
+        </p>
+      )}
       {post.markdown && (
         <PostContentText
           as='p'

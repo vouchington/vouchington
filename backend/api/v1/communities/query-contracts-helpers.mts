@@ -83,7 +83,7 @@ export const communityAutomodActionsQuery = defineQueryContract({
 export const communityModerationQueueQuery = defineQueryContract({
   limit: queryInteger({ minimum: 1, maximum: 100 }),
   after: queryString(),
-  source: queryEnum(['report', 'community_review', 'automod_flag']),
+  source: queryEnum(['report', 'community_review']),
 })
 
 export const communityNewsQuery = defineQueryContract({

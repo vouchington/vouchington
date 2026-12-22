@@ -3,6 +3,7 @@ export const MODERATION_ANALYTICS_ACTION_TYPES = [
   'remove',
   'approve',
   'reject',
+  'hold',
   'ban',
   'lift_ban',
   'activate_restriction',

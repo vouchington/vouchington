@@ -1,7 +1,7 @@
 import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-export type PublicationReviewAction = 'approve' | 'reject' | 'unpublish' | 'restore'
+export type PublicationReviewAction = 'approve' | 'reject' | 'unpublish' | 'restore' | 'hold'
 
 export async function recordPublicationReviewChange(
   query: TransactionQuery,

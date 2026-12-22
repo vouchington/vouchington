@@ -85,7 +85,7 @@ describe('moderation-training feedback', () => {
       ruleId: removal.id,
     })
     if (scenario === 'action edited after removal') {
-      await setTestCommunityAutomodAction(community.id, 'review_queue')
+      await setTestCommunityAutomodAction(community.id, 'hold')
     }
     if (scenario === 'deleted moderation') await deleteTestAgentModerations([removalId])
     if (scenario === 'soft-deleted rule')
@@ -153,24 +153,25 @@ describe('moderation-training feedback', () => {
       slotAllocated: true,
     })
     await setTestCommunityAutomodAction(community.id, 'unpublish')
-    const reviewQueuePostId = await insertTestPost({
-      title: `Prompt review queue ${random}`,
-      slug: `prompt-review-queue-${random}`,
+    const approvedHoldPostId = await insertTestPost({
+      title: `Prompt approved hold ${random}`,
+      slug: `prompt-approved-hold-${random}`,
       createdById: owner.id,
-      markdown: `Prompt review queue ${random}.`,
+      markdown: `Prompt approved hold ${random}.`,
       postType: 'discussion',
     })
     await insertTestCommunityPostReview({
       communityId: community.id,
-      postId: reviewQueuePostId,
+      postId: approvedHoldPostId,
       submittedById: owner.id,
     })
     await setTestCommunityPostReviewAutomodFlag({
-      postId: reviewQueuePostId,
-      action: 'review_queue',
+      postId: approvedHoldPostId,
+      ruleId: unpublishPrompt.id,
+      action: 'hold',
     })
     await insertTestAgentModeration({
-      postId: reviewQueuePostId,
+      postId: approvedHoldPostId,
       agentId: unpublishPrompt.agent_id,
       promptId: unpublishPrompt.id,
       flagged: true,
@@ -210,7 +211,7 @@ describe('moderation-training feedback', () => {
       sourceType: 'community_prompt',
       limit: 5,
     })
-    // The review-queue flag leaves the post published, so it is not an unpublish to give feedback on.
+    // A hold a moderator has since approved is no longer waiting, so there is nothing to review.
     expect(promptActions.actions).toEqual([
       expect.objectContaining({
         post_id: promptPostId,

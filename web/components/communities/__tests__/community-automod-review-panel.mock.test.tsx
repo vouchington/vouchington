@@ -71,7 +71,7 @@ describe('CommunityAutomodReviewPanel', () => {
 
     expect(document.querySelector('section[aria-label="Automod review"]')).not.toBeNull()
     expect(document.body.textContent).toContain('Review this post')
-    expect(document.body.textContent).toContain('1 of 2 recent automod removals')
+    expect(document.body.textContent).toContain('1 of 2 recent automod removals and holds')
   })
 
   it('records false-positive feedback when a moderator reinstates a post', async () => {
@@ -145,5 +145,32 @@ describe('CommunityAutomodReviewPanel', () => {
         }),
       )
     })
+  })
+
+  it.each([
+    ['automod-wrong-hold-button', 'false_positive'],
+    ['automod-correct-hold-button', 'true_positive'],
+  ] as const)('labels a held post with %s without changing it', async (testId, outcome) => {
+    mocks.recordCommunityAutomodFeedback.mockResolvedValueOnce({ applied_action: false })
+    render(
+      <CommunityAutomodReviewPanel
+        actions={[automodAction({ automod_action: 'hold', current_state: 'held' })]}
+        communitySlug='credit-cards'
+        stats={{ total_count: 1, false_positive_count: 0, false_positive_rate: 0 }}
+      />,
+    )
+
+    expect(document.body.textContent).toContain('Waiting for approval')
+    expect(screen.queryByRole('button', { name: /reinstate|keep removed/i })).toBeNull()
+    fireEvent.click(document.querySelector(`[data-pw="${testId}"]`)!)
+
+    await waitFor(() => {
+      expect(mocks.recordCommunityAutomodFeedback).toHaveBeenCalledWith(
+        'credit-cards',
+        'agent_moderation:11111111-1111-7111-8111-111111111111',
+        { outcome, action: 'label_only', reason_code: null, note: null },
+      )
+    })
+    expect(mocks.onSuccess).toHaveBeenCalledWith('Automod label saved')
   })
 })

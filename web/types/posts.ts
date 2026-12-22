@@ -171,10 +171,10 @@ export interface Post extends ExperienceSeriesPostFields {
   can_delete?: boolean
   can_unpublish_from_community?: boolean
   can_lock?: boolean
-  /** Present on pending-post mod-queue responses */
+  /** Present on pending-post mod-queue responses: claim, escalation time and automod hold */
   claim?: import('./api-responses/moderation-queue-claim').ModerationQueueClaim | null
-  /** Present on pending-post mod-queue responses when the post has been escalated */
   escalated_at?: string | null
+  automod_hold?: import('./api-responses/community-moderation-queue').CommunityAutomodHold | null
 }
 
 // API response search result — differs from internal backend search result

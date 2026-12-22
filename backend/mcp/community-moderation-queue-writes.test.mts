@@ -8,12 +8,7 @@ import {
   insertTestModerationReport,
   insertTestPost,
 } from '@voucha/test-helpers'
-import {
-  getCommunityPostReviewAutomodState,
-  insertTestCommunityPostReview,
-  insertTestPendingCommunityPostReview,
-  setTestCommunityPostReviewAutomodFlag,
-} from '@voucha/test-helpers/entities/community-post-reviews'
+import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import {
   callRejectedMcpTool,
@@ -241,28 +236,4 @@ describe('community moderation queue MCP writes — real PostgreSQL and Valkey',
       ).toHaveProperty('conversation')
     },
   )
-
-  it('dismisses a current automod flag and records the acting moderator', async () => {
-    const { moderator, member, community, postId } = await fixture('report')
-    await insertTestCommunityPostReview({ communityId: community.id, postId })
-    await setTestCommunityPostReviewAutomodFlag({ postId, action: 'review_queue' })
-    const args = { community: community.id, postId }
-    expect(
-      await callRejectedMcpTool(
-        member,
-        'add_community_moderation',
-        optionArgs('dismiss_automod_flag', args),
-        scopes,
-      ),
-    ).toContain('Forbidden')
-    expect(await call(moderator, 'add_community_moderation', 'dismiss_automod_flag', args)).toEqual(
-      {
-        success: true,
-      },
-    )
-    expect(await getCommunityPostReviewAutomodState(postId)).toMatchObject({
-      automod_dismissed_at: expect.any(Date),
-      automod_dismissed_by_id: moderator.id,
-    })
-  })
 })

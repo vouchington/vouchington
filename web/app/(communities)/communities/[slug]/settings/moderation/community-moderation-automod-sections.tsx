@@ -2,7 +2,6 @@ import { PersonalEvals } from '@/components/communities/personal-evals'
 import { CommunityClassifierSlotPanel } from '@/components/communities/community-classifier-slot-panel'
 import type { ReactNode } from 'react'
 import { CommunityAgentPromptHistory } from '@/components/communities/community-agent-prompt-history'
-import { CommunityAutomodFlagsPanel } from '@/components/communities/community-automod-flags-panel'
 import { CommunityAutomodReviewPanel } from '@/components/communities/community-automod-review-panel'
 import type { getTranslations } from '@/lib/i18n/get-translations'
 import type { Community } from '@/types/api-responses'
@@ -21,7 +20,7 @@ export function CommunityModerationAutomodSections({
   panelError: (label: string) => ReactNode
   t: Translate
 }) {
-  const { agentPromptHistory, automodActions, automodFlags } = panels
+  const { agentPromptHistory, automodActions } = panels
 
   return (
     <div
@@ -61,14 +60,6 @@ export function CommunityModerationAutomodSections({
         />
       ) : (
         panelError(t('extracted.moderation.page.automodReview_207675c0'))
-      )}
-      {automodFlags ? (
-        <CommunityAutomodFlagsPanel
-          entries={automodFlags.entries}
-          communitySlug={community.slug}
-        />
-      ) : (
-        panelError(t('extracted.communities.communityAutomodFlagsPanel.automodFlags_b5fc56db'))
       )}
     </div>
   )
