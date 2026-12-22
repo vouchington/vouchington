@@ -24,6 +24,7 @@ export interface WebFixtureServerEndpointContext {
     typeof import('@/lib/api/server/communities'),
     | 'getCommunities'
     | 'getCommunity'
+    | 'getCommunityDetail'
     | 'getCommunityAiAgents'
     | 'getCommunityApplicationQuestions'
     | 'getCommunityApplications'

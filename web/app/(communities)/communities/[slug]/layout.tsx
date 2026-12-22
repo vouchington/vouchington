@@ -81,15 +81,11 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
     headers(),
   ])
 
-  if (communityData && 'application' in communityData) {
-    redirect(`${communityHref({ slug })}/apply`)
-  }
-
-  if (!communityData) {
+  if (!communityData || 'application' in communityData) {
     if (isModerationStaff(currentUser)) {
       return <PageWithAside>{children}</PageWithAside>
     }
-
+    if (communityData) redirect(`${communityHref({ slug })}/apply`)
     notFound()
   }
 
