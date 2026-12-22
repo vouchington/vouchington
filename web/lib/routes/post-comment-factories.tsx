@@ -24,8 +24,9 @@ import { createPostSchema } from '@/lib/seo/post-schema'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import { communityHref, userHref } from '@/lib/links/entity-href'
+import { getCommentPageTitle } from '@/lib/comment-page-title'
 import { getPostPath } from '@/lib/post-helpers'
-import { getCommentPageTitle, getPostTitle } from '@/lib/post-title'
+import { getPostTitle } from '@/lib/post-title'
 import {
   contentLanguageOf,
   getEffectiveContentLanguage,
