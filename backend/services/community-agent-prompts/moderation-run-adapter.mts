@@ -28,7 +28,7 @@ export type CommunityModerationRunAdapter = ClassifierRunAdapter<
 /**
  * The C8 adapter: a post still published in its community is classified once per content digest
  * and configuration against a bounded activation-order page of community prompts. The durable
- * request resumes at the next page; only the final page applies the accumulated community action.
+ * request resumes at the next page; only the final page resolves the strongest matching rule action.
  * The shared classifier-run lifecycle owns receipt, lease, attempts, completion, supersession and
  * sweep.
  */
@@ -64,10 +64,11 @@ export function createCommunityModerationRunAdapter(): CommunityModerationRunAda
       if (
         progress.advanced &&
         !progress.hasMore &&
-        progress.anyFlagged &&
+        progress.flaggedPromptIds.length > 0 &&
         progress.hasNewDecision
       ) {
         await applyCommunityModerationAction(query, {
+          flaggedPromptIds: progress.flaggedPromptIds,
           communityId: input.resolved.configuration.communityId,
           postId: input.subject.postId,
           inputSha256: input.inputSha256,

@@ -1,5 +1,7 @@
 'use client'
 
+import { communityAutomodActionLabel } from './community-automod-action-options'
+import { CommunityRuleAction } from './community-rule-action'
 import { Textarea } from '@/components/ui/textarea'
 import {
   updateCommunityAgentPrompt,
@@ -25,6 +27,9 @@ interface Props {
 export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdated }: Props) {
   const t = useTranslations()
   const router = useRouter()
+  const [action, setAction] = useState<CommunityAgentPrompt['automod_action']>(
+    prompt.automod_action,
+  )
   const [isEditing, setIsEditing] = useState(false)
   const [isTesting, setIsTesting] = useState(false)
   const [editText, setEditText] = useState(prompt.prompt)
@@ -39,13 +44,18 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
   }
 
   async function handleSaveEdit() {
+    if (editText === prompt.prompt && action === prompt.automod_action) {
+      setIsEditing(false)
+      return
+    }
     startPending(async () => {
       try {
         const updated = await updateCommunityAgentPrompt(communitySlug, prompt.id, {
-          prompt: editText,
+          ...(prompt.can_edit_text && editText !== prompt.prompt ? { prompt: editText } : {}),
+          ...(action !== prompt.automod_action ? { automod_action: action } : {}),
         })
         setIsEditing(false)
-        onPromptUpdated?.({ ...prompt, ...updated.community_agent_prompt, prompt: editText })
+        onPromptUpdated?.(updated.community_agent_prompt)
         onSuccess(t('extracted.communities.communityAgentPromptItem.promptUpdated_8dc48c5d'))
         refresh()
       } catch (err) {
@@ -109,7 +119,7 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
     >
       <div className='flex flex-wrap items-start justify-between gap-2'>
         <div className='min-w-0 space-y-1 text-sm'>
-          {isEditing ? (
+          {isEditing && prompt.can_edit_text ? (
             <Textarea
               value={editText}
               onChange={e => setEditText(e.target.value)}
@@ -125,6 +135,15 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
               {prompt.prompt.length > 80 ? '…' : ''}
             </p>
           )}
+          {isEditing ? (
+            <CommunityRuleAction
+              value={action}
+              onChange={setAction}
+              disabled={disabled}
+            />
+          ) : (
+            <p>{communityAutomodActionLabel(prompt.automod_action, t)}</p>
+          )}
           <CommunityAgentPromptStatus prompt={prompt} />
         </div>
         <CommunityAgentPromptItemActions
@@ -138,7 +157,11 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
             setIsEditing(false)
             setEditText(prompt.prompt)
           }}
-          onStartEdit={() => setIsEditing(true)}
+          onStartEdit={() => {
+            setEditText(prompt.prompt)
+            setAction(prompt.automod_action)
+            setIsEditing(true)
+          }}
           onToggleAllocation={handleToggleAllocation}
           onToggleTesting={() => setIsTesting(value => !value)}
           onRequestDelete={() => setConfirmDelete(true)}

@@ -169,7 +169,7 @@ CREATE TABLE IF NOT EXISTS classifier_run_requests (
   cursor_community_prompt_id UUID,
   sweep_upper_bound_community_prompt_activated_at TIMESTAMPTZ,
   sweep_upper_bound_community_prompt_id UUID,
-  has_flagged_community_prompt BOOLEAN NOT NULL DEFAULT false,
+  flagged_community_prompt_ids UUID[] NOT NULL DEFAULT '{}',
   has_new_community_prompt_decision BOOLEAN NOT NULL DEFAULT false,
   community_prompt_completed_at TIMESTAMPTZ,
   run_settled_at TIMESTAMPTZ,
@@ -361,8 +361,8 @@ COMMENT ON COLUMN classifier_run_requests.sweep_upper_bound_community_prompt_act
   'Activation timestamp of the upper position fixed when community prompt traversal starts.';
 COMMENT ON COLUMN classifier_run_requests.sweep_upper_bound_community_prompt_id IS
   'Tie-break key for the fixed upper position; no foreign key because a retention cascade may delete the source prompt while this request position survives. Never joined or used for authorization.';
-COMMENT ON COLUMN classifier_run_requests.has_flagged_community_prompt IS
-  'Whether a completed page in this community prompt traversal flagged the post.';
+COMMENT ON COLUMN classifier_run_requests.flagged_community_prompt_ids IS
+  'Matched rule ids from this traversal, resolved to current actions on the final page.';
 COMMENT ON COLUMN classifier_run_requests.has_new_community_prompt_decision IS
   'Whether this traversal completed a newly evaluated community prompt decision; replayed receipts do not set it.';
 COMMENT ON COLUMN classifier_run_requests.community_prompt_completed_at IS

@@ -20,7 +20,7 @@ export const FINITE_COLUMN_CONTRACTS_1 = [
   ['classifier_prompt_versions', 'model_class', 'classifier_model_classes', false],
   ['classifiers', 'candidate_kind', 'classifier_candidate_kinds', false],
   ['classifiers', 'primitive', 'classifier_primitives', false],
-  ['communities', 'automod_action', 'community_automod_actions', false],
+  ['community_agent_prompts', 'automod_action', 'community_automod_actions', false],
   ['communities', 'visibility', 'privacy_types', false],
   ['community_post_reviews', 'automod_action', 'community_automod_actions', false],
   [

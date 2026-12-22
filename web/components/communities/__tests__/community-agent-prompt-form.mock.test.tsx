@@ -103,6 +103,8 @@ describe('CommunityAgentPromptForm', () => {
         prompt: 'Test prompt',
         model_name: 'model',
         model_provider: 'provider',
+        automod_action: 'record_only',
+        can_edit_text: true,
         is_slot_allocated: false,
         activated_at: null,
         deactivated_at: null,
@@ -121,6 +123,7 @@ describe('CommunityAgentPromptForm', () => {
     await waitFor(() => {
       expect(mocks.createCommunityAgentPrompt).toHaveBeenCalledWith(COMMUNITY_SLUG, {
         prompt: 'Test prompt',
+        automod_action: 'record_only',
       })
     })
     expect(mocks.onSuccess).toHaveBeenCalledWith('Prompt created')

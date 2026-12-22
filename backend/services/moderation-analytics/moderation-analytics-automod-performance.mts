@@ -16,7 +16,7 @@ export async function getAutomodPerformance(
   const { rows } = await read(sql`/* getModerationAutomodPerformance */
     WITH automod_events AS (
       SELECT
-        uuid_extract_timestamp(am.id) AS created_at,
+        uuid_extract_timestamp(am.id) AS created_at, cap.automod_action,
         CASE WHEN cap.id IS NOT NULL THEN 'community_prompt' ELSE 'agent_moderation' END AS source_type,
         CASE
           WHEN am.results ? 'confidence_score'
@@ -33,7 +33,7 @@ export async function getAutomodPerformance(
         AND am.deleted_at IS NULL
       UNION ALL
       SELECT
-        pcc.created_at AS created_at,
+        pcc.created_at AS created_at, NULL::community_automod_actions AS automod_action,
         source.source_type,
         source.confidence,
         p.community_id AS scope_community_id
@@ -68,10 +68,10 @@ export async function getAutomodPerformance(
       GROUP BY day, source_type
     ),
     sources AS (
-      SELECT source_type, COUNT(*)::INT AS count
+      SELECT source_type, automod_action, COUNT(*)::INT AS count
       FROM scoped_events
-      GROUP BY source_type
-      ORDER BY count DESC, source_type ASC
+      GROUP BY source_type, automod_action
+      ORDER BY count DESC, source_type ASC, automod_action ASC
     ),
     confidence AS (
       SELECT
@@ -114,7 +114,7 @@ export async function getAutomodPerformance(
       (SELECT false_positive_count FROM training) AS false_positive_count,
       (SELECT COALESCE(json_agg(json_build_object('date', day::TEXT, 'type', source_type, 'count', count) ORDER BY day ASC, source_type ASC), '[]'::json) FROM actions_daily) AS actions_over_time,
       (SELECT COALESCE(json_agg(json_build_object('bucket', bucket, 'count', count) ORDER BY bucket ASC), '[]'::json) FROM confidence) AS confidence_distribution,
-      (SELECT COALESCE(json_agg(json_build_object('source_type', source_type, 'count', count) ORDER BY count DESC, source_type ASC), '[]'::json) FROM sources) AS sources
+      (SELECT COALESCE(json_agg(json_strip_nulls(json_build_object('source_type', source_type, 'automod_action', automod_action, 'count', count)) ORDER BY count DESC, source_type ASC, automod_action ASC), '[]'::json) FROM sources) AS sources
   `)
 
   const row = rows[0]!

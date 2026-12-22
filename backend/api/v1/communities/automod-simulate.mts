@@ -74,7 +74,7 @@ app.route('/api/v1/communities/:idOrSlug/automod/simulate').post(async (ctx: Con
       sample_count: posts.length,
       would_flag_count: results.filter(result => result.flagged).length,
       // What a real flag does in this community; a dry run never acts.
-      community_automod_action: community.automod_action,
+      automod_action: prompt.automod_action,
       false_positive_estimate: falsePositiveEstimate,
     },
     results,

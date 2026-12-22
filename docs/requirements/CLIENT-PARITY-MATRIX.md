@@ -80,6 +80,12 @@ direct video playback is pending (`pending: true`).
 [vouchington-clients#928](https://github.com/vouchington/vouchington-clients/issues/928) tracks native playback.
 [vouchington#8960](https://github.com/vouchington/vouchington/issues/8960) tracks the parity gap.
 
+## Community rule actions
+
+Swift and .NET claims are pending (`pending: true`) for `can_edit_text` and rule-level `automod_action` on
+create, edit, list, history, dry run, simulation, recent actions and analytics, including
+MCP moderation reads. Web uses the rule editor. The community setting and endpoint are gone.
+
 ## Automod and RSS filters
 
 Automod recent actions use `post_type` (including `comment`) on REST and MCP

@@ -82,7 +82,7 @@ describe('POST /api/v1/communities/:idOrSlug/agent-prompts/:promptId/test-runs',
 
       const response = await testRun({ text: 'Sample content to moderate' }).expect(200)
 
-      expect(response.body).toEqual({ flagged: true })
+      expect(response.body).toEqual({ flagged: true, automod_action: 'record_only' })
     })
   })
 
@@ -92,7 +92,7 @@ describe('POST /api/v1/communities/:idOrSlug/agent-prompts/:promptId/test-runs',
 
       const response = await testRun({ text: 'Sample content to moderate' }).expect(200)
 
-      expect(response.body).toEqual({ flagged: false })
+      expect(response.body).toEqual({ flagged: false, automod_action: 'record_only' })
       expect(provider).toHaveBeenCalledOnce()
     })
   })

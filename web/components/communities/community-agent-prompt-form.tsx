@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { CommunityRuleAction } from './community-rule-action'
 import { Textarea } from '@/components/ui/textarea'
 import {
   createCommunityAgentPrompt,
@@ -19,6 +20,7 @@ interface Props {
 export function CommunityAgentPromptForm({ communitySlug, onPromptCreated }: Props) {
   const t = useTranslations()
   const router = useRouter()
+  const [action, setAction] = useState<CommunityAgentPrompt['automod_action']>('record_only')
   const [prompt, setPrompt] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
   const [isPending, startPending] = useTransition()
@@ -40,8 +42,12 @@ export function CommunityAgentPromptForm({ communitySlug, onPromptCreated }: Pro
     setValidationError(null)
     startPending(async () => {
       try {
-        const created = await createCommunityAgentPrompt(communitySlug, { prompt })
+        const created = await createCommunityAgentPrompt(communitySlug, {
+          prompt,
+          automod_action: action,
+        })
         setPrompt('')
+        setAction('record_only')
         onPromptCreated?.(created.community_agent_prompt)
         onSuccess(t('extracted.communities.communityAgentPromptForm.promptCreated_8ce11e7a'))
         startRefreshing(() => router.refresh())
@@ -78,6 +84,11 @@ export function CommunityAgentPromptForm({ communitySlug, onPromptCreated }: Pro
         aria-label={t('extracted.communities.communityAgentPromptForm.newAgentPrompt_88efd7a8')}
         aria-invalid={validationError ? 'true' : undefined}
         aria-describedby={validationError ? validationErrorId : undefined}
+      />
+      <CommunityRuleAction
+        value={action}
+        onChange={setAction}
+        disabled={disabled}
       />
       {validationError ? (
         <p

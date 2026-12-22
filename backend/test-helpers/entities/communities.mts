@@ -78,6 +78,7 @@ export type TestCommunityAgentPrompt = {
   community_id: string
   created_by_id: string
   agent_id: string
+  automod_action: import('@voucha/types').CommunityAutomodAction
   is_slot_allocated: boolean
   activated_at: Date | null
   deactivated_at: Date | null
@@ -124,7 +125,7 @@ export async function insertTestCommunityAgentPrompt(
       ncp.id,
       ncp.community_id,
       ncp.created_by_id,
-      ncp.is_slot_allocated,
+      ncp.automod_action, ncp.is_slot_allocated,
       ncp.activated_at,
       ncp.deactivated_at,
       ncp.deleted_at,

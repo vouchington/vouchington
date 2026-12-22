@@ -52,7 +52,10 @@ app.route('/api/v1/communities/:idOrSlug/agent-prompts').get(async (ctx: Context
   )
 
   ctx.json({
-    community_agent_prompts: prompts,
+    community_agent_prompts: prompts.map(prompt => ({
+      ...prompt,
+      can_edit_text: prompt.created_by_id === currentUser.id,
+    })),
     page_info,
     slot_info: {
       used: usedSlots,

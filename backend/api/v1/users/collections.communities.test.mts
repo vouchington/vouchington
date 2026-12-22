@@ -88,7 +88,6 @@ describe('GET /api/v1/users/:idOrSlug communities collections', () => {
     expect(Object.keys(anonResponse.body.results[0]).toSorted()).toEqual([
       'archived_at',
       'archived_by_id',
-      'automod_action',
       'banner_image_id',
       'banner_image_placement',
       'created_at',

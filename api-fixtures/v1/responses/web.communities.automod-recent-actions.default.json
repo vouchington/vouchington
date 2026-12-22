@@ -4,6 +4,7 @@
       "action_at": "2026-01-01T00:00:00Z",
       "agent_moderation_id": "agent-moderation-1",
       "authored_title": "Fixture post",
+      "automod_action": null,
       "categories": ["quality"],
       "community_id": "community-1",
       "confidence_score": 0.82,

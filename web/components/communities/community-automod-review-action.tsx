@@ -1,5 +1,6 @@
 'use client'
 
+import { communityAutomodActionLabel } from './community-automod-action-options'
 import Link from 'next/link'
 import { CheckCircle2, RotateCcw, Tag } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -41,6 +42,9 @@ export function CommunityAutomodReviewAction({
       <div className='min-w-0 space-y-2'>
         <div className='flex flex-wrap items-center gap-2'>
           <Badge variant='secondary'>{formatAutomodSource(action)}</Badge>
+          {action.automod_action ? (
+            <Badge variant='outline'>{communityAutomodActionLabel(action.automod_action, t)}</Badge>
+          ) : null}
           <Badge variant='outline'>{formatAutomodCurrentState(action.current_state)}</Badge>
           {action.confidence_score == null ? null : (
             <Badge variant='outline'>{formatAutomodConfidence(action.confidence_score)}</Badge>

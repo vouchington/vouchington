@@ -21,7 +21,7 @@ flowchart TD
   run --> record[Store agent_moderations rows]
   record --> flagged{Flagged by a prompt?}
   flagged -- No --> done[Done]
-  flagged -- Yes --> action{communities.automod_action}
+  flagged -- Yes --> action{Strongest matched rule action across all pages}
   action -- record_only --> done
   action -- review_queue --> review[Flag the review for moderators]
   action -- unpublish --> unpublish[Unpublish as automod unless platform_override_at is set]

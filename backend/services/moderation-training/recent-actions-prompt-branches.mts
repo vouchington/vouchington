@@ -34,6 +34,7 @@ function communityPromptSelect() {
           ELSE '[]'::jsonb
         END AS categories,
         am.results AS model_output,
+        cap.automod_action,
         'unpublished'::text AS current_state,
         latest_feedback.label AS feedback_label`
 }
@@ -110,6 +111,7 @@ function agentModerationSelect() {
           ELSE '[]'::jsonb
         END AS categories,
         am.results AS model_output,
+        NULL::community_automod_actions AS automod_action,
         CASE WHEN p.rejected_at IS NOT NULL THEN 'rejected' ELSE 'in_review' END::text AS current_state,
         latest_feedback.label AS feedback_label`
 }

@@ -1,3 +1,4 @@
+import type { FiniteValue } from '@data-stores/psql/finite-values/index'
 export type ModerationAnalyticsRange = 'today' | '7d' | '30d' | '90d' | 'all'
 
 export type ModerationAnalyticsScope =
@@ -48,6 +49,7 @@ export type AutomodPerformanceMetrics = {
     count: number
   }[]
   sources: {
+    automod_action?: FiniteValue<'community_automod_actions'>
     source_type: string
     count: number
   }[]

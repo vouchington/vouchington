@@ -68,6 +68,8 @@ function prompt(overrides: Partial<CommunityAgentPrompt>): CommunityAgentPrompt 
     prompt: 'My test prompt',
     model_name: 'gpt-4',
     model_provider: 'openai',
+    automod_action: 'record_only',
+    can_edit_text: true,
     is_slot_allocated: false,
     activated_at: null,
     deactivated_at: null,

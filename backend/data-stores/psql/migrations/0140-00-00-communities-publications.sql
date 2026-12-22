@@ -24,7 +24,7 @@ DO $$ BEGIN
   END IF;
 END $$;
 
--- What a community does when its moderation classifier flags a post. The community setting
+-- What a community rule does when the classifier flags a post. Each rule
 -- uses all three values; a post's recorded automod flag uses review_queue or unpublish.
 DO $$ BEGIN
   CREATE TYPE community_automod_actions AS ENUM ('record_only', 'review_queue', 'unpublish');
@@ -57,7 +57,6 @@ CREATE TABLE IF NOT EXISTS communities (
   post_approval_required_at TIMESTAMPTZ,
   should_allow_review_posts BOOLEAN NOT NULL DEFAULT false,
   should_allow_data_point_posts BOOLEAN NOT NULL DEFAULT false,
-  automod_action community_automod_actions NOT NULL DEFAULT 'record_only',
   trusted_at TIMESTAMPTZ,
   profile_image_id UUID REFERENCES images ON DELETE SET NULL,
   banner_image_id UUID REFERENCES images ON DELETE SET NULL,
@@ -124,7 +123,7 @@ COMMENT ON COLUMN communities.member_roster_visibility IS 'Who can see regular m
 COMMENT ON COLUMN communities.member_invites_allowed_at IS 'When set, existing members can invite new members (not just owners/moderators). NULL means only owners/moderators can invite.';
 COMMENT ON COLUMN communities.post_approval_required_at IS 'When set, posts must be approved by a moderator before becoming visible. NULL means no approval required.';
 COMMENT ON COLUMN communities.should_allow_review_posts IS 'When true, active community members can create review posts in this community.';
-COMMENT ON COLUMN communities.automod_action IS 'What the community moderation classifier does when a post trips one of the community''s active prompts: record_only (the default, only the per-prompt agent_moderations projection), review_queue (the post stays published and enters the moderator review queue) or unpublish. Read when the classifier run completes, so changing it never re-runs a classification.';
+
 COMMENT ON COLUMN communities.should_allow_data_point_posts IS 'When true, active community members can create data point posts in this community.';
 COMMENT ON COLUMN communities.trusted_at IS 'When set, posts in this community bypass the clearance pending gate and are immediately visible. NULL means standard clearance flow.';
 COMMENT ON COLUMN communities.profile_image_id IS 'Optional avatar/logo image for the community.';
@@ -581,6 +580,7 @@ COMMENT ON COLUMN community_pinned_posts.pinned_by_id IS 'Moderator who pinned t
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS community_agent_prompts (
+  automod_action community_automod_actions NOT NULL DEFAULT 'record_only',
   -- extension table: id IS an agent_prompts.id; timestamps come from agent_prompts
   id UUID NOT NULL PRIMARY KEY REFERENCES agent_prompts(id) ON DELETE CASCADE,
 

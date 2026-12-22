@@ -1,5 +1,6 @@
 'use client'
 
+import { communityAutomodActionLabel } from '@/components/communities/community-automod-action-options'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatNumber } from '@ts-shared/utils/format'
@@ -34,8 +35,10 @@ export function ModerationAnalyticsRankedLists({ metrics }: { metrics: Moderatio
           'extracted.moderationAnalytics.moderationAnalyticsDashboard.noAutomodActionsInThisPeriod_1891e28b',
         )}
         rows={metrics.automod_performance.sources.map(row => ({
-          key: row.source_type,
-          label: formatLabel(row.source_type),
+          key: row.automod_action ?? row.source_type,
+          label: row.automod_action
+            ? communityAutomodActionLabel(row.automod_action, t)
+            : formatLabel(row.source_type),
           value: formatNumber(row.count, uiLocale),
         }))}
         data-pw='moderation-analytics-list-automod-sources'

@@ -18,7 +18,7 @@ type PromptResult = { promptId: string; flagged: boolean; probability: number; u
 
 /**
  * Applies the durable community moderation decision in the completion transaction: the per-prompt
- * `agent_moderations` projection first, then the community's `automod_action` after the final
+ * `agent_moderations` projection first, then the strongest matched rule action after the final
  * page if a newly evaluated decision occurred and any page flagged the post. The action is read
  * here, not pinned in the run, so changing it never re-bills a classification.
  */
@@ -32,21 +32,24 @@ export async function applyCommunityModerationEffects(
   const results = readPromptResults(outcomes)
   await recordAgentModerations(query, { postId, inputSha256: lease.inputSha256, results })
   const flaggedPromptIds = results.flatMap(result => (result.flagged ? [result.promptId] : []))
-  const { anyFlagged, hasMore, hasNewDecision, advanced } = await advanceCommunityModerationRequest(
-    query,
-    {
-      runId: lease.runId,
-      postId,
-      inputSha256: lease.inputSha256,
-      nextCursor: lease.resolved.configuration.nextCursor,
-      pageFlagged: flaggedPromptIds.length > 0,
-      newDecision: outcomes.remoteDecision !== null,
-    },
-  )
-  if (!advanced || hasMore || !anyFlagged || !hasNewDecision)
+  const {
+    flaggedPromptIds: matched,
+    hasMore,
+    hasNewDecision,
+    advanced,
+  } = await advanceCommunityModerationRequest(query, {
+    runId: lease.runId,
+    postId,
+    inputSha256: lease.inputSha256,
+    nextCursor: lease.resolved.configuration.nextCursor,
+    flaggedPromptIds,
+    newDecision: outcomes.remoteDecision !== null,
+  })
+  if (!advanced || hasMore || matched.length === 0 || !hasNewDecision)
     return { flaggedPromptIds, appliedAction: null }
   const { communityId, actorId } = lease.resolved.configuration
   const appliedAction = await applyCommunityModerationAction(query, {
+    flaggedPromptIds: matched,
     communityId,
     postId,
     inputSha256: lease.inputSha256,
@@ -58,9 +61,15 @@ export async function applyCommunityModerationEffects(
 /** The final page may be a reused receipt; action still belongs to this traversal's new work. */
 export async function applyCommunityModerationAction(
   query: OwnedTransaction,
-  input: { communityId: string; postId: string; inputSha256: Buffer; actorId: string },
+  input: {
+    flaggedPromptIds: string[]
+    communityId: string
+    postId: string
+    inputSha256: Buffer
+    actorId: string
+  },
 ): Promise<CommunityModerationEffects['appliedAction']> {
-  const action = await readCommunityAutomodAction(query, input.communityId)
+  const action = await readCommunityAutomodAction(query, input.communityId, input.flaggedPromptIds)
   const target = {
     communityId: input.communityId,
     postId: input.postId,
@@ -138,10 +147,15 @@ async function recordAgentModerations(
 async function readCommunityAutomodAction(
   query: OwnedTransaction,
   communityId: string,
+  matched: string[],
 ): Promise<CommunityAutomodAction> {
   const { rows } = await query<{ automod_action: CommunityAutomodAction }>(sql`
     /* readCommunityAutomodAction */
-    SELECT automod_action FROM communities WHERE id = ${communityId}
+    SELECT automod_action FROM community_agent_prompts
+    WHERE community_id = ${communityId} AND id = ANY(${matched}::uuid[])
+      AND deleted_at IS NULL AND is_slot_allocated AND deactivated_at IS NULL
+    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, id
+    LIMIT 1
   `)
   return rows[0]?.automod_action ?? 'record_only'
 }

@@ -1,3 +1,4 @@
+import { setTestCommunityAutomodAction } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { describe, expect, it } from 'vitest'
 import {
   createRandomString,
@@ -42,6 +43,7 @@ describe('moderation-training feedback', () => {
       createdById: owner.id,
       slotAllocated: true,
     })
+    await setTestCommunityAutomodAction(community.id, 'unpublish')
     const reviewQueuePostId = await insertTestPost({
       title: `Prompt review queue ${random}`,
       slug: `prompt-review-queue-${random}`,
@@ -102,6 +104,7 @@ describe('moderation-training feedback', () => {
     expect(promptActions.actions).toEqual([
       expect.objectContaining({
         post_id: promptPostId,
+        automod_action: 'unpublish',
         community_id: community.id,
         source_type: 'community_prompt',
       }),

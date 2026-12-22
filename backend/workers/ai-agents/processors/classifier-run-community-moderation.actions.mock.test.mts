@@ -13,6 +13,7 @@ import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/t
 import { sponsorCommunityModerationFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-sponsorship'
 import { spendCapConfig } from '@services/ai-usage'
 import { communityAgentPromptsConfig } from '@services/community-agent-prompts/config'
+import { updateCommunityAgentPrompt } from '@services/community-agent-prompts/update'
 import { getActiveCommunityAgentPromptPage } from '@services/community-agent-prompts/get-active-prompts'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import {
@@ -132,9 +133,12 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     expect(provider).toHaveBeenCalledOnce()
   })
 
-  it('unpublishes as the moderation system user under unpublish and records the flag', async () => {
-    const { fixture, flaggedId } = await flaggedFixture('unpublish')
-    answerWith({ flagged: new Set([flaggedId]) })
+  it('unpublishes as the system user when a stronger rule matches on the same page', async () => {
+    const { fixture } = await flaggedFixture('review_queue')
+    await updateCommunityAgentPrompt(fixture.creator, fixture.prompts[1]!, {
+      automod_action: 'unpublish',
+    })
+    answerWith({ flagged: new Set(fixture.prompts.map(rule => rule.id)) })
 
     await processRun(await reserveCommunityModerationFixtureRun(fixture))
 
@@ -196,20 +200,24 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     ).toHaveLength(1)
   })
 
-  it('waits for the final page before applying a flag from an earlier page', async () => {
+  it('resolves the earlier match at completion even when its action changes between pages', async () => {
     await communityAgentPromptsConfig.waitForInitialization()
     onTestFinished(
       overrideDynamicConfigFieldsForTest(communityAgentPromptsConfig, { moderation_page_size: 1 }),
     )
-    const { fixture } = await flaggedFixture('unpublish')
+    const { fixture } = await flaggedFixture('review_queue')
     const firstPage = await getActiveCommunityAgentPromptPage(fixture.community.id, null, 1)
-    answerWith({ flagged: new Set([firstPage.items[0]!.id]) })
+    answerWith({ flagged: new Set(fixture.prompts.map(rule => rule.id)) })
     await processRun(await reserveCommunityModerationFixtureRun(fixture))
     expect((await stateOf(fixture)).review).toMatchObject({ unpublished_at: null })
 
+    await updateCommunityAgentPrompt(fixture.creator, firstPage.items[0]!, {
+      automod_action: 'unpublish',
+    })
     const second = await handler.reserve(fixture.subject)
     if (second.kind !== 'reserved') throw new Error('final moderation page was not reserved')
     await processRun(second.run)
+    expect(provider).toHaveBeenCalledTimes(2)
     expect((await stateOf(fixture)).review).toMatchObject({
       unpublished_at: expect.any(Date),
     })

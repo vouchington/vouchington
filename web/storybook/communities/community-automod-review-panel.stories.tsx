@@ -45,6 +45,7 @@ const action: CommunityAutomodAction = {
   is_flagged: true,
   categories: ['referral', 'promotional'],
   model_output: null,
+  automod_action: null,
   current_state: 'rejected',
   feedback_label: null,
 }

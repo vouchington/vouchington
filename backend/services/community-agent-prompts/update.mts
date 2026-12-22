@@ -16,6 +16,7 @@ export async function updateCommunityAgentPrompt(
   existing: CommunityAgentPrompt,
   updates: {
     prompt?: string
+    automod_action?: CommunityAgentPrompt['automod_action']
   },
 ): Promise<CommunityAgentPrompt> {
   const promptId = existing.id
@@ -39,51 +40,56 @@ export async function updateCommunityAgentPrompt(
     currentUser.id,
     options,
   )
-  const canUpdate =
-    existing.created_by_id === currentUser.id &&
-    (currentUser.roles.includes('administrator') || membership !== null)
-  assert(canUpdate, 403, 'Forbidden')
-
-  const updateResult = await write(
-    sql`/* updateCommunityAgentPrompt */
-    WITH updated_prompt AS (
-      UPDATE agent_prompts
-      SET prompt = COALESCE(${trimmedPrompt ?? null}, prompt),
-          updated_by_id = ${currentUser.id}
-      WHERE id = ${promptId}
-        AND deleted_at IS NULL
-      RETURNING id, agent_id, prompt, model_name, model_provider, created_at, updated_at
+  const updated = { ...existing }
+  const previous = { ...existing }
+  const admin = currentUser.roles.includes('administrator')
+  if (trimmedPrompt !== undefined || updates.automod_action === undefined) {
+    assert(
+      existing.created_by_id === currentUser.id && (admin || membership !== null),
+      403,
+      'Forbidden',
     )
-    SELECT
-      cap.id,
-      cap.community_id,
-      cap.created_by_id,
-      cap.is_slot_allocated,
-      cap.activated_at,
-      cap.deactivated_at,
-      cap.deleted_at,
-      cap.deleted_by_id,
-      up.agent_id,
-      up.prompt,
-      up.model_name,
-      up.model_provider,
-      up.created_at,
-      up.updated_at
-    FROM community_agent_prompts cap
-    JOIN updated_prompt up ON up.id = cap.id
-    WHERE cap.created_by_id = ${currentUser.id}
-      AND cap.deleted_at IS NULL
+  }
+  if (updates.automod_action !== undefined) {
+    assert(
+      admin || membership?.role === 'owner' || membership?.role === 'moderator',
+      403,
+      'Forbidden',
+    )
+    const result = await write<{ previous_action: CommunityAgentPrompt['automod_action'] }>(
+      sql`/* updateCommunityAgentPromptAction */
+      UPDATE community_agent_prompts cap
+      SET automod_action = ${updates.automod_action}
+      WHERE cap.id = ${promptId} AND cap.community_id = ${existing.community_id}
+        AND cap.deleted_at IS NULL
+        AND EXISTS (SELECT 1 FROM communities c WHERE c.id = cap.community_id
+          AND c.archived_at IS NULL AND c.deleted_at IS NULL)
+      RETURNING OLD.automod_action AS previous_action
     `,
-    options,
-  )
+      options,
+    )
+    assert(result.rows[0], 404, 'Prompt not found')
+    previous.automod_action = result.rows[0].previous_action
+    updated.automod_action = updates.automod_action
+  }
+  if (trimmedPrompt !== undefined) {
+    const result = await write<{ previous_prompt: string; updated_at: Date }>(
+      sql`/* updateCommunityAgentPrompt */
+      UPDATE agent_prompts ap SET prompt = ${trimmedPrompt}, updated_by_id = ${currentUser.id}
+      FROM community_agent_prompts cap
+      WHERE ap.id = ${promptId} AND ap.deleted_at IS NULL AND cap.id = ap.id
+        AND cap.created_by_id = ${currentUser.id} AND cap.deleted_at IS NULL
+      RETURNING OLD.prompt AS previous_prompt, NEW.updated_at
+    `,
+      options,
+    )
+    assert(result.rows[0], 404, 'Prompt not found')
+    previous.prompt = result.rows[0].previous_prompt
+    updated.prompt = trimmedPrompt
+    updated.updated_at = result.rows[0].updated_at
+  }
 
-  await query.commit()
-  const { rows } = updateResult
-
-  assert(rows[0], 404, 'Prompt not found')
-  const updated = rows[0] as CommunityAgentPrompt
-
-  const prev = snapshotCommunityAgentPrompt(existing)
+  const prev = snapshotCommunityAgentPrompt(previous)
   const next = snapshotCommunityAgentPrompt(updated)
   if (JSON.stringify(prev) !== JSON.stringify(next)) {
     await recordCommunityAgentPromptChange(
@@ -93,8 +99,10 @@ export async function updateCommunityAgentPrompt(
       'updated',
       prev,
       next,
+      query,
     )
   }
 
+  await query.commit()
   return updated
 }

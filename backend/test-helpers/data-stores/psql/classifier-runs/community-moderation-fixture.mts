@@ -33,8 +33,8 @@ export async function setTestCommunityAutomodAction(
   action: CommunityAutomodAction,
 ): Promise<void> {
   await write(sql`/* setTestCommunityAutomodAction */
-    UPDATE communities SET automod_action = ${action}::community_automod_actions
-    WHERE id = ${communityId}
+    UPDATE community_agent_prompts SET automod_action = ${action}::community_automod_actions
+    WHERE community_id = ${communityId}
   `)
 }
 
@@ -70,8 +70,6 @@ export async function createCommunityModerationFixture(
   const author = await createTestUser()
   const community = await insertTestCommunity({ createdById: creator.id })
   await insertTestCommunityMember({ communityId: community.id, userId: creator.id, role: 'owner' })
-  if (options.automodAction)
-    await setTestCommunityAutomodAction(community.id, options.automodAction)
   // A pro member's active prompts stop at their slot limit, so a rule set past one member's slots
   // is spread over more pro members, as a community with several contributors would have it.
   const extraCreators = await Promise.all(
@@ -91,6 +89,8 @@ export async function createCommunityModerationFixture(
       }),
     ),
   )
+  if (options.automodAction)
+    await setTestCommunityAutomodAction(community.id, options.automodAction)
   const postId = await insertTestPost({
     title: options.title ?? `C8 post ${randomUUID()}`,
     slug: `c8-post-${randomUUID()}`,

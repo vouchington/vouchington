@@ -33,8 +33,8 @@ export function CommunityAgentPromptTestResults({
           value={formatNumber(simulation.simulation.would_flag_count, uiLocale)}
         />
         <Metric
-          label='Community action'
-          value={communityAutomodActionLabel(simulation.simulation.community_automod_action, t)}
+          label={t('extracted.communities.communityAutomodActionForm.automodAction_83211784')}
+          value={communityAutomodActionLabel(simulation.simulation.automod_action, t)}
         />
         <Metric
           label='Historical FP'

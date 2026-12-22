@@ -1,4 +1,5 @@
 type SnapshotablePrompt = {
+  automod_action: string
   prompt: string
   model_name: string
   model_provider: string
@@ -10,6 +11,7 @@ type SnapshotablePrompt = {
 
 export function snapshotCommunityAgentPrompt(prompt: SnapshotablePrompt): Record<string, unknown> {
   return {
+    automod_action: prompt.automod_action,
     prompt: prompt.prompt,
     model_name: prompt.model_name,
     model_provider: prompt.model_provider,
