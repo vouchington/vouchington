@@ -1,3 +1,4 @@
+import { getPostTitle } from '@/lib/post-title'
 import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { describe, expect, it } from 'vitest'
 import {
@@ -5,7 +6,6 @@ import {
   getPostCollectionPath,
   getPostPath,
   getPostSchemaKind,
-  getPostTitle,
   getVoteScoreNet,
 } from '../post-helpers'
 import type { Post, PostType } from '@/types/posts'

@@ -1,9 +1,10 @@
+import { getPostTitle } from '@/lib/post-title'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import type { Metadata } from 'next'
 
 import { getPost } from '@/lib/api/server'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
-import { getPostPath, getPostTitle, getVoteScoreNet } from '@/lib/post-helpers'
+import { getPostPath, getVoteScoreNet } from '@/lib/post-helpers'
 import { isIndexableForSeo } from '@/lib/seo/indexability'
 import { createNoIndexMetadata, createPageMetadata } from '@/lib/seo/metadata'
 import { buildPlacementImagePath } from '@/lib/utils/image-url'

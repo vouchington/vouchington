@@ -1,5 +1,3 @@
-import type { Translator } from '@ts-shared/ui-messages'
-import { untitledPost } from '@/components/posts/post-card/untitled-post'
 import type { PostResponseBody } from '@/types/api-responses'
 import type { Post, PostType } from '@/types/posts'
 
@@ -34,10 +32,6 @@ export function getCanonicalPostPath(post: Pick<Post, 'id' | 'post_type' | 'slug
 
 export function getPostPath(slug: string, post: Post): string {
   return `/${slug}/${getPostPathSegment(post)}`
-}
-
-export function getPostTitle(post: Post, t: Translator): string {
-  return post.title?.trim() || t(untitledPost[post.post_type])
 }
 
 export function getPostCollectionPath(slug: string): string {

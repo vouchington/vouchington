@@ -1,3 +1,4 @@
+import { getPostTitle } from '@/lib/post-title'
 import { getPostCollectionLabel } from './post-collection-label'
 import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { Suspense } from 'react'
@@ -29,12 +30,7 @@ import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import { buildPlacementImagePath } from '@/lib/utils/image-url'
 import { getSchemaOrgType } from '@/lib/seo/schema-org-types'
 import { communityHref, topicHref, userHref } from '@/lib/links/entity-href'
-import {
-  getPostCollectionPath,
-  getPostPath,
-  getPostSchemaKind,
-  getPostTitle,
-} from '@/lib/post-helpers'
+import { getPostCollectionPath, getPostPath, getPostSchemaKind } from '@/lib/post-helpers'
 import type { PostType } from '@/types/posts'
 
 type DetailPageProps = { params: Promise<{ id: string }> }
