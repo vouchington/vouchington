@@ -3,15 +3,19 @@ import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { cleanupDeletedConversationPage } from './cleanup-deleted-conversations.mts'
 import {
+  deleteOperationalTombstonePage,
   deleteUnreferencedTombstonePage,
   listCandidates,
-  type CursoredOperationalTombstoneFamily,
 } from './cleanup-operational-tombstone-candidates.mts'
 import {
   detachHostnameBlockReferences,
   hasIncompleteHostnameCleanupRoot,
 } from './cleanup-hostname-block-references.mts'
-import { getPlanCutoffDate, PLANS, type Family } from './cleanup-operational-tombstone-plans.mts'
+import {
+  getPlanCutoffDate,
+  RETENTION,
+  type Family,
+} from './cleanup-operational-tombstone-plans.mts'
 import type {
   OperationalTombstoneCleanupResult,
   OperationalTombstoneCursor,
@@ -65,7 +69,7 @@ export async function cleanupOperationalTombstonePage(
 ): Promise<OperationalTombstonePageResult> {
   if (family === 'deleted_conversations')
     return cleanupDeletedConversationPage(query, batchSize, options)
-  const plan = PLANS[family]
+  const plan = RETENTION[family]
   if (family === 'activitypub_post_likes' || family === 'app_attestation_keys')
     return deleteUnreferencedTombstonePage(
       query,
@@ -127,43 +131,6 @@ export async function cleanupOperationalTombstonePage(
     continuation,
     stalled: false,
   }
-}
-
-async function deleteOperationalTombstonePage(
-  query: TransactionQuery,
-  family: CursoredOperationalTombstoneFamily,
-  ids: readonly string[],
-  cutoff: Date,
-): Promise<number> {
-  if (family === 'remote_actors') {
-    const { rowCount } = await query(
-      `/* deleteOperationalTombstonePage */
-       DELETE FROM remote_actors source
-       WHERE source.id = ANY($1::uuid[]) AND source.fetched_at < $2::timestamptz AND source.deleted_at IS NULL
-         AND NOT EXISTS (SELECT 1 FROM relation__remote_actor__follow__user relation WHERE relation.subject_id = source.id)
-         AND NOT EXISTS (SELECT 1 FROM activitypub_post_likes like_row WHERE like_row.remote_actor_id = source.id)`,
-      [ids, cutoff],
-    )
-    return rowCount ?? 0
-  }
-  if (family === 'feed_hostname_blocks') {
-    const { rowCount } = await query(
-      `/* deleteOperationalTombstonePage */
-       DELETE FROM url_hostname_blocks source
-       WHERE source.id = ANY($1::uuid[]) AND source.lifted_at < $2::timestamptz
-         AND source.lifted_at IS NOT NULL AND source.domain_blocklist_source_id IS NOT NULL`,
-      [ids, cutoff],
-    )
-    return rowCount ?? 0
-  }
-  const { rowCount } = await query(
-    `/* deleteOperationalTombstonePage */
-     DELETE FROM url_hostname_blocks source
-     WHERE source.id = ANY($1::uuid[]) AND source.lifted_at < $2::timestamptz
-       AND source.lifted_at IS NOT NULL AND source.domain_blocklist_source_id IS NULL`,
-    [ids, cutoff],
-  )
-  return rowCount ?? 0
 }
 
 async function checkpointTombstoneCursor(

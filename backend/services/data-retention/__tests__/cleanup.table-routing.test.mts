@@ -1,9 +1,15 @@
+import {
+  expectedDirectTombstonePage,
+  expectedCursoredTombstonePage,
+} from '@voucha/test-helpers/operational-retention-scopes'
+import type { TransactionQuery } from '@data-stores/psql'
 import { resolveFriendReferencePage } from '@services/oauth-accounts/resolve-friend-reference-page'
 import { captureEmptyPage } from '@voucha/test-helpers/query-routing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { eraseUnlinkedFriendEdges, providers } from '../cleanup-unlinked-friend-edges.mts'
-import { PLANS } from '../cleanup-operational-tombstone-plans.mts'
+import { RETENTION } from '../cleanup-operational-tombstone-plans.mts'
 import {
+  deleteOperationalTombstonePage,
   deleteUnreferencedTombstonePage,
   listCandidates,
 } from '../cleanup-operational-tombstone-candidates.mts'
@@ -34,32 +40,51 @@ describe('cleanup table routing', () => {
     ])
   })
 
-  const families = Object.keys(PLANS) as (keyof typeof PLANS)[]
-  const unreferenced = (family: keyof typeof PLANS) =>
+  const families = Object.keys(RETENTION) as (keyof typeof RETENTION)[]
+  const cutoff = new Date('2025-03-01T00:00:00Z')
+  const at = '2024-12-01 00:00:00.123456+00'
+  const id = crypto.randomUUID()
+  const normalize = (sql: string) => sql.replace(/\s+/gu, ' ').trim()
+
+  const direct = (family: keyof typeof RETENTION) =>
     family === 'activitypub_post_likes' || family === 'app_attestation_keys'
 
-  it.each(families.filter(unreferenced))(
-    'scans and deletes from the configured table for %s',
-    async family => {
-      const { query, statements } = captureEmptyPage()
-      const table = PLANS[family].table
-      await deleteUnreferencedTombstonePage(query, family, new Date(), 1)
-      expect(statements()).toEqual([expect.stringContaining(`DELETE FROM ${table} source`)])
-      expect(statements()[0]).toContain(`SELECT source.id FROM ${table} source`)
-    },
-  )
+  function capturePage() {
+    const record = vi.fn<(sql: string, values: unknown[]) => Promise<unknown>>(async () => {
+      return { rows: [], rowCount: 0 }
+    })
+    const query = record as unknown as TransactionQuery
+    const calls = () =>
+      record.mock.calls.map(([sql, values]) => [
+        normalize(sql).replace(/^\/\* no-mistakes: .*?\*\/ /u, ''),
+        values,
+      ])
+    return { query, calls }
+  }
 
-  it.each(families.filter(family => !unreferenced(family)))(
-    'scans the configured tombstone table for %s',
+  it.each(families.filter(direct))('binds the direct tombstone delete for %s', async family => {
+    const { query, calls } = capturePage()
+    await deleteUnreferencedTombstonePage(query, family, cutoff, 7)
+    expect(calls()).toEqual(expectedDirectTombstonePage(family, cutoff))
+  })
+
+  it.each(families.filter(family => !direct(family)))(
+    'binds both scans and the guarded delete for %s',
     async family => {
-      const { query, statements } = captureEmptyPage()
-      const table = PLANS[family].table
-      await listCandidates(query, family, new Date(), 1, {
+      const { query, calls } = capturePage()
+      const limit = family === 'remote_actors' ? 7 : 1
+      await listCandidates(query, family, cutoff, limit, {
         cursor_at: null,
         cursor_record_id: null,
         sweep_cutoff_at: null,
       })
-      expect(statements()).toEqual([expect.stringContaining(`FROM ${table} source`)])
+      await listCandidates(query, family, cutoff, limit, {
+        cursor_at: at,
+        cursor_record_id: id,
+        sweep_cutoff_at: cutoff,
+      })
+      await deleteOperationalTombstonePage(query, family, [id], cutoff)
+      expect(calls()).toEqual(expectedCursoredTombstonePage(family, cutoff, at, id))
     },
   )
 })
