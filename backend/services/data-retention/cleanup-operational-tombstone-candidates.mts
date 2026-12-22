@@ -61,6 +61,7 @@ export async function listCandidates(
   // Text transport preserves PostgreSQL's microseconds, unlike node-postgres Date parsing.
   // Advance the bounded keyset over protected cache rows too. Child references are
   // checked only by DELETE, after the raw page has already been capped.
+  // lock-reason: prevents: cascading a new Follow or clearing new hostname references after the capped drain; writer: inbound Follow, hostname descendant attachment and penalty creation.
   const { rows } = await query<OperationalTombstoneCandidate>(
     hasCursor
       ? `/* no-mistakes: deadlock-safe -- each fixed family locks one ordered indexed page with SKIP LOCKED, then deletes that page in the same transaction. */
@@ -73,7 +74,6 @@ export async function listCandidates(
        ($2::timestamptz, $3::uuid)
      ORDER BY ${plan.position}, source.id
      LIMIT $4
-     -- lock-reason: prevents: cascading a new Follow or clearing new hostname references after the capped drain; writer: inbound Follow, hostname descendant attachment and penalty creation.
      FOR UPDATE OF source SKIP LOCKED`
       : `/* no-mistakes: deadlock-safe -- each fixed family locks one ordered indexed page with SKIP LOCKED, then deletes that page in the same transaction. */
      /* listOperationalTombstoneCandidates */
@@ -83,7 +83,6 @@ export async function listCandidates(
        AND ${plan.predicate}
      ORDER BY ${plan.position}, source.id
      LIMIT $2
-     -- lock-reason: prevents: cascading a new Follow or clearing new hostname references after the capped drain; writer: inbound Follow, hostname descendant attachment and penalty creation.
      FOR UPDATE OF source SKIP LOCKED`,
     parameters,
   )
