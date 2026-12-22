@@ -42,36 +42,12 @@ async function ensureDeletedRelationSubjectRoots(
 ): Promise<void> {
   switch (family) {
     case 'user':
-      await query(
-        `/* ensureDeletedRelationSubjectRoots */
-         INSERT INTO retained_user_identities (id)
-         SELECT id FROM UNNEST($1::uuid[]) AS root(id)
-         ORDER BY id ON CONFLICT (id) DO NOTHING`,
-        [ids],
-      )
-      return
     case 'post':
-      await query(
-        `/* ensureDeletedRelationSubjectRoots */
-         INSERT INTO retained_post_identities (id)
-         SELECT id FROM UNNEST($1::uuid[]) AS root(id)
-         ORDER BY id ON CONFLICT (id) DO NOTHING`,
-        [ids],
-      )
-      return
     case 'topic':
-      await query(
-        `/* ensureDeletedRelationSubjectRoots */
-         INSERT INTO retained_topic_identities (id)
-         SELECT id FROM UNNEST($1::uuid[]) AS root(id)
-         ORDER BY id ON CONFLICT (id) DO NOTHING`,
-        [ids],
-      )
-      return
     case 'rss_feed_item':
       await query(
         `/* ensureDeletedRelationSubjectRoots */
-         INSERT INTO retained_rss_feed_item_identities (id)
+         INSERT INTO retained_${family}_identities (id)
          SELECT id FROM UNNEST($1::uuid[]) AS root(id)
          ORDER BY id ON CONFLICT (id) DO NOTHING`,
         [ids],
