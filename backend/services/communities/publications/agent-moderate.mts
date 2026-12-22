@@ -104,8 +104,8 @@ async function unpublishInTransaction(
 /**
  * The community moderation classifier's hold: the published post goes back to waiting for a
  * moderator's approval, inside the caller's transaction. It applies only to the content that was
- * checked, and never twice to the same content, so a moderator's approval of a held post stands
- * until the content changes. A post already waiting is left as it is.
+ * checked, never to content a moderator approved and never twice to the same content, so a
+ * moderator's approval stands until the content changes. A post already waiting is left as it is.
  */
 export async function holdPostForAutomodFlag(
   query: TransactionQuery,
@@ -117,7 +117,8 @@ export async function holdPostForAutomodFlag(
       UPDATE community_post_reviews
       SET approved_at = NULL,
           reviewed_at = NULL,
-          reviewed_by_id = NULL`
+          reviewed_by_id = NULL,
+          reviewed_content_sha256 = NULL`
       .append(automodFlagAssignments('hold', contentSha256, input.ruleId))
       .append(
         sql`
@@ -127,6 +128,7 @@ export async function holdPostForAutomodFlag(
         AND rejected_at IS NULL
         AND unpublished_at IS NULL
         AND platform_override_at IS NULL
+        AND reviewed_content_sha256 IS DISTINCT FROM ${contentSha256}
         AND (automod_action IS DISTINCT FROM 'hold'
           OR automod_flagged_content_sha256 IS DISTINCT FROM ${contentSha256})
         AND EXISTS (

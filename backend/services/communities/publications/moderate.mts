@@ -54,7 +54,10 @@ export async function approvePublication(
       UPDATE community_post_reviews
       SET reviewed_at = CURRENT_TIMESTAMP,
           reviewed_by_id = ${currentUser.id},
-          approved_at = CURRENT_TIMESTAMP
+          approved_at = CURRENT_TIMESTAMP,
+          reviewed_content_sha256 = (
+            SELECT llm_moderation_content_sha256 FROM posts WHERE id = ${postId}
+          )
       WHERE community_id = ${communityId}
         AND post_id = ${postId}
         AND approved_at IS NULL

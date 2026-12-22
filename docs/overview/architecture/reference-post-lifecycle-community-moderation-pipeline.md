@@ -35,6 +35,10 @@ author sees it waiting for approval. Moderators see that automod held it, and th
 approval queue. Approving publishes it through the normal approval steps without another
 classification of the same content. A post already waiting is left as it is.
 
+A moderator's approval records the digest of the approved text, and a hold rule leaves that text
+published. The approval's classification still runs, so a removal rule can remove the post. Automatic
+approval at publish records no digest, and an edit changes the digest, so both can be held.
+
 ### Classifier slots
 
 `moderator-evals.enabled` defaults to on, so live community classification requires an active
