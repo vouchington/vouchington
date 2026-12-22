@@ -59,7 +59,6 @@ export const nativeSessionMcpApiFixtureCases: ApiFixtureCase[] = [
     id: 'native.auth.email-address.tokens.recently-sent',
     backendResponseContractKey:
       'POST:/api/v1/auth/native/email-address/tokens#email-code-recently-sent',
-    pending: true,
     method: 'POST',
     path: '/api/v1/auth/native/email-address/tokens',
     route: { routeTemplate: '/api/v1/auth/native/email-address/tokens' },
@@ -78,7 +77,6 @@ export const nativeSessionMcpApiFixtureCases: ApiFixtureCase[] = [
     id: 'native.auth.re-auth.email.tokens.recently-sent',
     backendResponseContractKey:
       'POST:/api/v1/auth/mfa/re-auth/email/tokens#email-code-recently-sent',
-    pending: true,
     method: 'POST',
     path: '/api/v1/auth/mfa/re-auth/email/tokens',
     route: { routeTemplate: '/api/v1/auth/mfa/re-auth/email/tokens' },

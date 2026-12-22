@@ -26913,7 +26913,7 @@
     },
     "GET:/api/v1/growth-metrics": {
       "bodyKind": "content",
-      "hash": "4110e2b15ac9b95c65e5297ba51c24c7c2067aad3f320b6ee2c4f4ed359c3939",
+      "hash": "f03b372efef92d9808db4b66ecf805c0bf5da16f010a071f77fb297bf18ff286",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -27092,13 +27092,6 @@
                   "type": "ref"
                 }
               },
-              "infrastructure": {
-                "required": true,
-                "schema": {
-                  "name": "InfrastructureMetrics",
-                  "type": "ref"
-                }
-              },
               "network_effects": {
                 "required": true,
                 "schema": {
@@ -27167,68 +27160,6 @@
               }
             ]
           },
-          "InfrastructureMetrics": {
-            "additionalProperties": false,
-            "properties": {
-              "ai_token_usage": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
-                }
-              },
-              "cache_hit_rate": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
-                }
-              },
-              "crawler_success_rate": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
-                }
-              },
-              "queue_throughput": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
-                }
-              }
-            },
-            "type": "object"
-          },
           "MembershipsByTier": {
             "additionalProperties": {
               "type": "number"
@@ -27239,12 +27170,6 @@
           "NetworkEffects": {
             "additionalProperties": false,
             "properties": {
-              "landing_page_visits": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
               "new_signups": {
                 "required": true,
                 "schema": {
@@ -27252,12 +27177,6 @@
                 }
               },
               "referral_coefficient": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
-              "signup_visit_ratio": {
                 "required": true,
                 "schema": {
                   "type": "number"
@@ -103831,7 +103750,6 @@
       "method": "POST",
       "migratedFrom": [],
       "path": "/api/v1/auth/native/email-address/tokens",
-      "pending": true,
       "requestBody": {
         "emailAddress": "fixture@example.test"
       },
@@ -103862,7 +103780,6 @@
       "method": "POST",
       "migratedFrom": [],
       "path": "/api/v1/auth/mfa/re-auth/email/tokens",
-      "pending": true,
       "responseSchema": {
         "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
         "key": "native.auth.re-auth.email.tokens.recently-sent"
@@ -108376,7 +108293,7 @@
         "range": "30d"
       },
       "responseSchema": {
-        "hash": "607c0a30cb3a65f8f69e1cf39ec531bd3c4308bf22dafdf9e500f95bc6c745dc",
+        "hash": "98e0ce8470280a2096789fd6b36a9a79f024869d4f476e849a924323ae6e13af",
         "key": "web.growth-metrics.default"
       },
       "route": {
@@ -111902,7 +111819,6 @@
       "method": "PUT",
       "migratedFrom": ["backend/api/v1/bookmarks/relation-limits.test.mts"],
       "path": "/api/v1/bookmarks/topic/70000000-0000-7000-8000-000000005381/follow",
-      "pending": true,
       "responseSchema": {
         "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
         "key": "native.relation-limits.topic-follow.conflict"
@@ -111929,7 +111845,6 @@
       "method": "PUT",
       "migratedFrom": ["backend/api/v1/bookmarks/bookmarks.mts"],
       "path": "/api/v1/bookmarks/rss_feed/70000000-0000-7000-8000-000000005382/subscribe",
-      "pending": true,
       "responseSchema": {
         "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
         "key": "native.relation-limits.rss-subscribe.conflict"
@@ -111956,7 +111871,6 @@
       "method": "POST",
       "migratedFrom": ["backend/services/user-import-export/import-topics.test.mts"],
       "path": "/api/v1/my/import/topics",
-      "pending": true,
       "requestBody": {
         "names": ["Local News"]
       },
@@ -111981,7 +111895,6 @@
       "method": "GET",
       "migratedFrom": ["backend/services/user-import-export/rss-feed-import-row-updates.test.mts"],
       "path": "/api/v1/my/import/rss-feeds/70000000-0000-7000-8000-000000005383",
-      "pending": true,
       "responseSchema": {
         "hash": "c684af40e59c703b886c1394ec50a24381073899029e70330ebae13d8af8aa7b",
         "key": "native.relation-limits.rss-feeds.import.skipped"

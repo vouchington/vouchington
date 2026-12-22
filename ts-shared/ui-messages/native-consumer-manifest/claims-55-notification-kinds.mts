@@ -3,12 +3,6 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 /** Notification copy native clients render from each row's kind and params, plus their generic row. */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS = [
   ...[
-    'notifications.kind.post_manual_send.experience.anonymous',
-    'notifications.kind.post_manual_send.experience.byUser',
-    'notifications.kind.post_new.experience.anonymous',
-    'notifications.kind.post_new.experience.byUser',
-  ].map(key => ({ key, consumers: ['dotnet', 'swift'] as const, pending: true })),
-  ...[
     'notifications.kind.community_activity_digest.body',
     'notifications.kind.community_activity_digest.bodyWithTop',
     'notifications.kind.community_activity_digest.communities.one',
@@ -59,6 +53,8 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS = [
     'notifications.kind.modmail.title',
     'notifications.kind.post_manual_send.discussion.anonymous',
     'notifications.kind.post_manual_send.discussion.byUser',
+    'notifications.kind.post_manual_send.experience.anonymous',
+    'notifications.kind.post_manual_send.experience.byUser',
     'notifications.kind.post_manual_send.link.anonymous',
     'notifications.kind.post_manual_send.link.byUser',
     'notifications.kind.post_manual_send.other.anonymous',
@@ -67,6 +63,8 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS = [
     'notifications.kind.post_manual_send.review.byUser',
     'notifications.kind.post_new.discussion.anonymous',
     'notifications.kind.post_new.discussion.byUser',
+    'notifications.kind.post_new.experience.anonymous',
+    'notifications.kind.post_new.experience.byUser',
     'notifications.kind.post_new.link.anonymous',
     'notifications.kind.post_new.link.byUser',
     'notifications.kind.post_new.other.anonymous',

@@ -550,7 +550,7 @@
     },
     "GET:/api/v1/growth-metrics": {
       "fixtureIds": ["web.growth-metrics.default"],
-      "hash": "4110e2b15ac9b95c65e5297ba51c24c7c2067aad3f320b6ee2c4f4ed359c3939"
+      "hash": "f03b372efef92d9808db4b66ecf805c0bf5da16f010a071f77fb297bf18ff286"
     },
     "GET:/api/v1/hacker-news-config": {
       "fixtureIds": ["native.hacker-news-config.default"],
@@ -3848,7 +3848,7 @@
     },
     "web.growth-metrics.default": {
       "fixtureIds": ["web.growth-metrics.default"],
-      "hash": "607c0a30cb3a65f8f69e1cf39ec531bd3c4308bf22dafdf9e500f95bc6c745dc"
+      "hash": "98e0ce8470280a2096789fd6b36a9a79f024869d4f476e849a924323ae6e13af"
     },
     "web.hostname-block-admission.default": {
       "fixtureIds": ["web.hostname-block-admission.default"],

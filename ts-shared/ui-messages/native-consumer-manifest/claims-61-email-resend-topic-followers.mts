@@ -1,9 +1,6 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
-/**
- * Email code resend countdown copy for vouchington-clients#767 and topic follower-section copy for
- * vouchington-clients#758. Adoption is pending.
- */
+/** Email code resend countdown copy and topic follower-section copy. */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS = [
   'extracted.emailCodeResend.recentlySent',
   'extracted.emailCodeResend.resendIn',
@@ -15,5 +12,4 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_61_EMAIL_RESEND_TOPIC_FOLLOWERS = [
 ].map(key => ({
   key,
   consumers: ['dotnet', 'swift'],
-  pending: true,
 })) as readonly NativeConsumerManifestEntry[]
