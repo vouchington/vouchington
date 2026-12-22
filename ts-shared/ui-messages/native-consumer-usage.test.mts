@@ -187,6 +187,7 @@ describe('native consumer usage manifest', () => {
       validateNativeConsumerUsage(
         [
           entry('native.feature.title', ['swift']),
+          entry('moderation.penaltyReviews.title', ['swift']),
           entry('notifications.kind.follow.byUser', ['swift']),
         ],
         [
@@ -195,7 +196,7 @@ describe('native consumer usage manifest', () => {
             [
               'let row = Row(title: .nativeFeatureTitle)',
               'let title: UiMessageKey = .nativeFeatureTitle',
-              'render(.notificationsKindFollowByUser, actor: name)',
+              'render(.notificationsKindFollowByUser, .moderationPenaltyReviewsTitle)',
             ].join('\n'),
           ),
         ],
