@@ -19,6 +19,11 @@ vi.mock(
 )
 
 vi.mock(
+  import('@/components/lists/list-form-dialog'),
+  () =>
+    ({ default: () => null }) as unknown as typeof import('@/components/lists/list-form-dialog'),
+)
+vi.mock(
   import('@/components/lists/list-import-community-dialog'),
   () =>
     ({

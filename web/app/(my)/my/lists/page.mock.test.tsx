@@ -17,6 +17,11 @@ vi.mock(
       useRouter: () => ({ push: vi.fn<VitestLooseMock>() }),
     }) as unknown as typeof import('next/navigation'),
 )
+vi.mock(
+  import('@/components/lists/list-form-dialog'),
+  () =>
+    ({ default: () => null }) as unknown as typeof import('@/components/lists/list-form-dialog'),
+)
 vi.mock(import('@/lib/api/server/lists'), () => ({
   getMyLists: mockGetMyLists,
 }))

@@ -44,6 +44,12 @@ vi.mock(
     }) as unknown as typeof import('next/link'),
 )
 
+vi.mock(
+  import('@/components/lists/list-form-dialog'),
+  () =>
+    ({ default: () => null }) as unknown as typeof import('@/components/lists/list-form-dialog'),
+)
+
 vi.mock(import('@/lib/api/client/lists'), () => ({
   searchMyLists: () => mockSearchMyLists(),
 }))
