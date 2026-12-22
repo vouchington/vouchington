@@ -11,6 +11,7 @@ import { InviteItem } from './invite-item'
 import { InviteCodeNotice } from './invite-code-notice'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { sendInvite, revokeInvite } from '@/lib/api/client'
+import onError from '@/lib/on-error'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { CommunityInvite } from '@/types/api-responses'
 import type { CommunityInvitesResponseBody } from '@/types/api-responses/community-applications'
@@ -62,9 +63,10 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
       refresh()
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : t('extracted.communities.inviteManager.failedToSendInvite_f14597da'),
+        onError(err, {
+          fallback: t('extracted.communities.inviteManager.failedToSendInvite_f14597da'),
+          display: 'inline',
+        }),
       )
     } finally {
       setSendLoading(false)
@@ -80,9 +82,10 @@ export function InviteManager({ data, communitySlug, onInviteCreated }: InviteMa
       refresh()
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : t('extracted.communities.inviteManager.failedToRevokeInvite_ac674f0b'),
+        onError(err, {
+          fallback: t('extracted.communities.inviteManager.failedToRevokeInvite_ac674f0b'),
+          display: 'inline',
+        }),
       )
     } finally {
       setLoading(null)

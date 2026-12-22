@@ -3,11 +3,14 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import CommunityApplyPage, { generateMetadata } from './page'
 
-const { mockGetCommunity, mockGetCurrentUser, mockQuestions } = vi.hoisted(() => ({
+const { mockGetCommunity, mockGetCurrentUser, mockHeaders, mockQuestions } = vi.hoisted(() => ({
+  mockHeaders: vi.fn<VitestLooseMock>(),
   mockQuestions: vi.fn<VitestLooseMock>(),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
 }))
+
+vi.mock(import('next/headers'), () => ({ headers: mockHeaders }))
 
 vi.mock(import('@/lib/api/server'), () => ({
   getCommunityDetail: mockGetCommunity,
@@ -79,11 +82,14 @@ describe('CommunityApplyPage', () => {
     'sends signed-out visitors back to %s after login',
     async slug => {
       mockGetCurrentUser.mockResolvedValue(null)
+      mockHeaders.mockResolvedValue(
+        new Headers({ 'x-pathname': `/communities/${slug}/apply`, 'x-search': 'ref=1' }),
+      )
       mockGetCommunity.mockClear()
       const props = { params: Promise.resolve({ slug }) }
       expect(await generateMetadata(props)).toEqual({})
       await expect(CommunityApplyPage(props)).rejects.toMatchObject({
-        digest: expect.stringContaining(`/login?next=%2Fcommunities%2F${slug}%2Fapply`),
+        digest: expect.stringContaining(`/login?next=%2Fcommunities%2F${slug}%2Fapply%3Fref%3D1`),
       })
       expect(mockGetCommunity).not.toHaveBeenCalled()
     },

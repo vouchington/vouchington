@@ -4,6 +4,7 @@ import { returnNullForMissingEntity } from '@vouchington/api-client'
 import { notFound, redirect } from 'next/navigation'
 import { getCommunityDetail, getCommunityApplicationQuestions } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { ApplicationForm } from '@/components/communities/application-form'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
@@ -36,7 +37,7 @@ export default async function CommunityApplyPage({ params }: PageProps) {
   const currentUser = await getCurrentUser()
 
   if (!currentUser) {
-    redirect(`/login?next=${encodeURIComponent(`${communityHref({ slug })}/apply`)}`)
+    redirect(await requestLoginHref())
   }
 
   const communityData = await getCommunityDetail(slug)
