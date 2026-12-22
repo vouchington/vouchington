@@ -139,9 +139,13 @@ describe('PostProofControls', () => {
     fireEvent.change(screen.getByLabelText('shared.proof.holdCaseReference'), {
       target: { value: ' Case 123 ' },
     })
+    // The panel can show new status while its refresh still disables the buttons.
+    await waitFor(() => expect(holdButton).toBeEnabled())
     fireEvent.click(holdButton)
     await waitFor(() => expect(placePostProofHold).toHaveBeenCalledWith(postId, 'Case 123'))
-    fireEvent.click(await screen.findByRole('button', { name: 'shared.proof.liftHold' }))
+    const liftButton = await screen.findByRole('button', { name: 'shared.proof.liftHold' })
+    await waitFor(() => expect(liftButton).toBeEnabled())
+    fireEvent.click(liftButton)
     await waitFor(() => expect(liftPostProofHold).toHaveBeenCalledWith(postId))
   })
 
