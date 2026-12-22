@@ -11,6 +11,7 @@ import {
   insertUserSavedRssFeedItem,
 } from '@voucha/test-helpers'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
+import { saveAndRetitlePostInTransaction } from '@voucha/test-helpers/entities/uncommitted-saved-post'
 import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { caches } from '@services/entity-cache/caches'
@@ -90,15 +91,7 @@ describe('cached profile collections', () => {
     const user = await createTestUser()
     const post = await createTestPost({ user })
     await using query = await beginTransaction()
-    await query(
-      `/* saveUncommittedPost */ INSERT INTO relation__user__save__post (subject_id, object_id)
-       VALUES ($1, $2)`,
-      [user.id, post.id],
-    )
-    await query(`/* retitleUncommittedPost */ UPDATE posts SET title = $2 WHERE id = $1`, [
-      post.id,
-      'Uncommitted title',
-    ])
+    await saveAndRetitlePostInTransaction(query, user.id, post.id, 'Uncommitted title')
 
     const saved = await getUserPostsCollection(user, user.id, 'saved', {}, { query })
 
