@@ -4,8 +4,15 @@ import { createTestUser } from '@voucha/test-helpers'
 import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 
 describe('OAuth request validation', () => {
-  describe.each(['facebook', 'apple'] as const)('%s provider 422 validation', provider => {
-    it('PUT /connect should return 422 when token is missing', async () => {
+  describe.each([
+    ['facebook', 'token'],
+    ['apple', 'token'],
+    ['google', 'credential'],
+    ['x', 'code'],
+    ['linkedin', 'code'],
+    ['microsoft', 'code'],
+  ] as const)('%s provider 422 validation', (provider, field) => {
+    it(`PUT /connect should return 422 when ${field} is missing`, async () => {
       const request = createRequest()
       const user = await createTestUser()
       await request.authenticateAs(user!)
@@ -16,7 +23,7 @@ describe('OAuth request validation', () => {
       expect(response.body.message).toBe('Invalid request body')
     })
 
-    it('POST /continue should return 422 when token is missing', async () => {
+    it(`POST /continue should return 422 when ${field} is missing`, async () => {
       const request = createRequest()
       const response = await request
         .post(`/api/v1/auth/oauth/${provider}/continue`)
@@ -25,35 +32,7 @@ describe('OAuth request validation', () => {
       expect(response.body.message).toBe('Invalid request body')
     })
   })
-
-  describe('google provider 422 validation', () => {
-    it('PUT /connect should return 422 when credential is missing', async () => {
-      const request = createRequest()
-      const user = await createTestUser()
-      await request.authenticateAs(user!)
-      const response = await request.put('/api/v1/auth/oauth/google/connect').send({}).expect(422)
-      expect(response.body.message).toBe('Invalid request body')
-    })
-
-    it('POST /continue should return 422 when credential is missing', async () => {
-      const request = createRequest()
-      const response = await request.post('/api/v1/auth/oauth/google/continue').send({}).expect(422)
-      expect(response.body.message).toBe('Invalid request body')
-    })
-  })
-
   describe.each(['x', 'linkedin', 'microsoft'] as const)('%s provider 422 validation', provider => {
-    it('PUT /connect should return 422 when code is missing', async () => {
-      const request = createRequest()
-      const user = await createTestUser()
-      await request.authenticateAs(user!)
-      const response = await request
-        .put(`/api/v1/auth/oauth/${provider}/connect`)
-        .send({})
-        .expect(422)
-      expect(response.body.message).toBe('Invalid request body')
-    })
-
     it('PUT /connect should return 422 when redirectUri is missing', async () => {
       const request = createRequest()
       const user = await createTestUser()
@@ -78,15 +57,6 @@ describe('OAuth request validation', () => {
         })
         .expect(422)
       expect(response.body.message).toContain('codeVerifier is required')
-    })
-
-    it('POST /continue should return 422 when code is missing', async () => {
-      const request = createRequest()
-      const response = await request
-        .post(`/api/v1/auth/oauth/${provider}/continue`)
-        .send({})
-        .expect(422)
-      expect(response.body.message).toBe('Invalid request body')
     })
 
     it('POST /continue should return 422 when redirectUri is missing', async () => {

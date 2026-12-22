@@ -79,14 +79,17 @@ describe('background-cpu processor domain pause', () => {
     expect(handle).not.toHaveBeenCalled()
   })
 
-  it('runs the handler when its domain is not paused', async () => {
-    const { run, handle, moveToDelayed, rateLimitGroup } = setUp('group', newDomain())
+  it.each(['group', 'job'] as const)(
+    'runs the %s handler when its domain is not paused',
+    async deferral => {
+      const { run, handle, moveToDelayed, rateLimitGroup } = setUp(deferral, newDomain())
 
-    await expect(run()).resolves.toBe('handled')
-    expect(handle).toHaveBeenCalledOnce()
-    expect(moveToDelayed).not.toHaveBeenCalled()
-    expect(rateLimitGroup).not.toHaveBeenCalled()
-  })
+      await expect(run()).resolves.toBe('handled')
+      expect(handle).toHaveBeenCalledOnce()
+      expect(moveToDelayed).not.toHaveBeenCalled()
+      expect(rateLimitGroup).not.toHaveBeenCalled()
+    },
+  )
 
   it('turns a provider rate limit into the same group deferral, without a provider lane', async () => {
     const { run, rateLimitGroup, moveToDelayed } = setUp('group', newDomain(), () => {

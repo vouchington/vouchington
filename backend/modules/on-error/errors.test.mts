@@ -72,7 +72,8 @@ describe('CrawlerConnectError', () => {
 
   it('is an instance of Error but not of CrawlerNetworkError', () => {
     const err = new CrawlerConnectError('https://example.com', 100, new Error('boom'))
-    expect(err).toBeInstanceOf(Error)
+    expect(err).toEqual(expect.any(Error))
+    expect(err.toString()).toBe(`${err.name}: ${err.message}`)
     expect(err).not.toBeInstanceOf(CrawlerNetworkError)
   })
 })

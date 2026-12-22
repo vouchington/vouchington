@@ -51,8 +51,10 @@ describe('rss-feed categories', () => {
     it('is idempotent on conflict — does not error on duplicate upsert', async () => {
       const feed = await createTestRssFeed({})
       await upsertRssFeedCategories(feed.id, ['Comedy'])
-      // Re-upsert same categories — should not throw
-      await expect(upsertRssFeedCategories(feed.id, ['Comedy'])).resolves.not.toThrow()
+      await upsertRssFeedCategories(feed.id, ['Comedy'])
+      expect((await getRssFeedCategories(feed.id)).map(row => row.category_text)).toEqual([
+        'comedy',
+      ])
     })
 
     it('updates topic_id on conflict when a matching topic is created after the initial upsert', async () => {
@@ -76,7 +78,7 @@ describe('rss-feed categories', () => {
 
     it('does nothing for empty input', async () => {
       const feed = await createTestRssFeed({})
-      await expect(upsertRssFeedCategories(feed.id, [])).resolves.not.toThrow()
+      await expect(upsertRssFeedCategories(feed.id, [])).resolves.toBeUndefined()
       const rows = await getRssFeedCategories(feed.id)
       expect(rows).toHaveLength(0)
     })
@@ -113,7 +115,8 @@ describe('rss-feed categories', () => {
 
     it('is a no-op for a feed with no categories', async () => {
       const feed = await createTestRssFeed({})
-      await expect(deleteRssFeedCategories(feed.id)).resolves.not.toThrow()
+      await deleteRssFeedCategories(feed.id)
+      expect(await getRssFeedCategories(feed.id)).toEqual([])
     })
   })
 

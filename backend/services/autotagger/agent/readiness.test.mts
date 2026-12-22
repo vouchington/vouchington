@@ -79,7 +79,9 @@ describe('C7 sweep eligibility (real PG)', () => {
 
   it('never discovers a subject the first stage never completed', async () => {
     const fixture = await createAutotaggerPostFixture()
-
+    expect(
+      await getSubjectClassifierRunRequestFacts(fixture.subject, AUTOTAGGER_AGENT_SLUG),
+    ).toEqual([])
     expect(await sweepableSubjectIds()).not.toContain(fixture.post.id)
   })
 })

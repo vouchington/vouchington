@@ -16,7 +16,10 @@ describe('routes — user and admin', () => {
           () => integrationClientReads.getFriendRecommendations<unknown>(),
           harness.userCookieHeader,
         ),
-      ).resolves.not.toThrow()
+      ).resolves.toMatchObject({
+        results: expect.any(Array),
+        page_info: { has_next_page: expect.any(Boolean) },
+      })
     })
 
     it('bookmarkEntity creates a bookmark for the topic', async () => {
@@ -33,7 +36,7 @@ describe('routes — user and admin', () => {
           () => clientRoutes.unbookmarkEntity('topic', harness.topicId, 'follow'),
           harness.userCookieHeader,
         ),
-      ).resolves.not.toThrow()
+      ).resolves.toBeUndefined()
     })
   })
 })

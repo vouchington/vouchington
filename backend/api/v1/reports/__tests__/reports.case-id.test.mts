@@ -39,8 +39,9 @@ function assertReportListResponse(body: unknown): asserts body is ReportListResp
   ])
   expect(pageInfo.has_next_page).toBeTypeOf('boolean')
   expect(pageInfo.has_previous_page).toBeTypeOf('boolean')
-  expect(pageInfo.end_cursor === null || typeof pageInfo.end_cursor === 'string').toBe(true)
-  expect(pageInfo.start_cursor === null || typeof pageInfo.start_cursor === 'string').toBe(true)
+  const cursor = expect.any(String)
+  expect(pageInfo.end_cursor).toEqual(pageInfo.has_next_page ? cursor : null)
+  expect(pageInfo.start_cursor).toBeTypeOf('string')
 }
 
 describe('GET /api/v1/reports case ids', () => {

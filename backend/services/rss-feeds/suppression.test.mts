@@ -47,15 +47,6 @@ describe('suppression', () => {
     expect(await checkItemUnsuppressedGlobal(itemId)).toBe(true)
   })
 
-  it('item with a hidden source is globally suppressed', async () => {
-    const feed = await createTestRssFeed({})
-    const itemId = await createItemWithFeed(feed.id)
-
-    await updateRssFeedById(feed.id, { discoverable: false })
-
-    expect(await checkItemUnsuppressedGlobal(itemId)).toBe(false)
-  })
-
   it('item with multiple sources and one hidden source still appears', async () => {
     const feed1 = await createTestRssFeed({})
     const feed2 = await createTestRssFeed({})

@@ -3,6 +3,7 @@ import { v7 } from 'uuid'
 import {
   beginTransaction,
   createTestUser,
+  getTestUserRaw,
   setTestOAuthAccountData,
   setTestOAuthAccountTokens,
   setTestOAuthAccountTokenExpiry,
@@ -20,7 +21,8 @@ import { deleteUserAndDrainForTest } from '@voucha/test-helpers/services/users/d
 describe('sanitizeOAuthAccountPii (via deleteUser)', () => {
   it('completes successfully when user has no connected OAuth accounts', async () => {
     const user = await createTestUser()
-    await expect(deleteUserAndDrainForTest(user, user)).resolves.not.toThrow()
+    await deleteUserAndDrainForTest(user, user)
+    expect((await getTestUserRaw(user.id))?.deleted_at).toBeInstanceOf(Date)
   })
 
   it('nulls out email, data, and tokens for a connected Facebook account', async () => {

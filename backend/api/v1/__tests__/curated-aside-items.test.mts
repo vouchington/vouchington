@@ -29,7 +29,7 @@ describe('GET /api/v1/curated-aside-items admin caller', () => {
     const response = await request.get('/api/v1/curated-aside-items?type=topic').expect(200)
     expect(Array.isArray(response.body.curated_aside_items)).toBe(true)
     const cacheControl = response.headers['cache-control'] as string | undefined
-    expect(cacheControl == null || !cacheControl.includes('public')).toBe(true)
+    expect(cacheControl).toBe('private, no-store')
   })
 })
 

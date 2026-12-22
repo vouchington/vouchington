@@ -1,6 +1,6 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import '@/test-helpers/lib/routes/thin-route-coverage.mock-support'
-import { assert, describe, expect, it } from 'vitest'
+import { assert, describe, it } from 'vitest'
 
 // Static imports execute each thin route's module-level factory call.
 // The static route coverage check owns the complete file inventory.
@@ -106,10 +106,8 @@ const topicRoutes = [
 ]
 
 describe('rewards and topic route modules load and export defaults', () => {
-  it('exports a default component from each thin route module', () => {
-    expect(topicRoutes.length).toBeGreaterThan(0)
-    for (const route of topicRoutes) {
-      assert(route.default !== undefined, 'thin route module must export default')
-    }
+  assert(topicRoutes.length > 0, 'expected at least one thin route')
+  it.each(topicRoutes)('exports a default component from thin route %#', route => {
+    assert(route.default !== undefined, 'thin route module must export default')
   })
 })

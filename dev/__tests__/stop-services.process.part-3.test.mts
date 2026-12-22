@@ -1,3 +1,4 @@
+import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -14,9 +15,13 @@ describe('dev/stop-services (process termination)', () => {
     const binDir = await makeFakeBin()
     const child = spawn(
       process.execPath,
-      ['-e', 'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume()'],
-      { stdio: ['pipe', 'ignore', 'ignore'] },
+      [
+        '-e',
+        'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume(); process.stdout.write("ready")',
+      ],
+      { stdio: ['pipe', 'pipe', 'ignore'] },
     )
+    await once(child.stdout, 'data')
     const exitPromise = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(
       resolve => {
         child.once('exit', (code, signal) => resolve({ code, signal }))
@@ -28,7 +33,6 @@ describe('dev/stop-services (process termination)', () => {
       env: { FAKE_DOCKER_PS: '', FAKE_LSOF_CWD: cwd, FAKE_LSOF_3900: String(child.pid) },
     })
     const exit = await exitPromise
-    expect([0, null]).toContain(exit.code)
-    expect([null, 'SIGTERM']).toContain(exit.signal)
+    expect(exit).toEqual({ code: 0, signal: null })
   })
 })

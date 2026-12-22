@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 
-// Phase C6: this guardrail's job flipped from "assert every AP-shaped path stays absent"
-// (pre-Phase-C) to "assert the specific dead surfaces from the old, removed federation server stay
-// dead, while the real Phase C routes serve." Same 8 paths as before this swap, re-partitioned by
-// what actually changed. Deep per-route behavior (success/error bodies, signature verification,
-// etc.) is covered by webfinger.test.mts, nodeinfo.test.mts, actor.test.mts, and inbox.test.mts —
-// this file only guards route *existence*, not behavior.
+// WebFinger's missing-resource test checks that route is mounted. Here we guard
+// the removed federation paths and the two live NodeInfo endpoints.
 describe('surfaces removed with the old federation server stay absent', () => {
   it.each([
     '/api/v1/activitypub/inbox',
@@ -21,13 +17,6 @@ describe('surfaces removed with the old federation server stay absent', () => {
 })
 
 describe('Phase C ActivityPub discovery surfaces now serve', () => {
-  it('mounts GET /.well-known/webfinger', async () => {
-    const request = createRequest()
-    // A bare request with no `resource` query is a 400 (bad request, route present), never a 404
-    // (route absent) — that distinction is exactly what this guardrail exists to prove.
-    await request.get('/.well-known/webfinger').expect(400)
-  })
-
   it('mounts GET /.well-known/nodeinfo', async () => {
     const request = createRequest()
     const response = await request.get('/.well-known/nodeinfo').expect(200)

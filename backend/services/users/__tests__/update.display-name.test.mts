@@ -22,7 +22,7 @@ describe('updateUserFields - use_display_name_from username validation', () => {
   it('allows setting use_display_name_from to username when user has a username', async () => {
     await expect(
       updateUserFields(userWithUsername.id, { use_display_name_from: 'username' }),
-    ).resolves.not.toThrow()
+    ).resolves.toMatchObject({ use_display_name_from: 'username' })
   })
 
   it('allows setting username and use_display_name_from to username together', async () => {
@@ -32,6 +32,6 @@ describe('updateUserFields - use_display_name_from username validation', () => {
         username: newUsername,
         use_display_name_from: 'username',
       }),
-    ).resolves.not.toThrow()
+    ).resolves.toMatchObject({ username: newUsername, use_display_name_from: 'username' })
   })
 })

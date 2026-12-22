@@ -235,6 +235,9 @@ describe('createCriticalModerationAlertNotification', () => {
     const adminId = (await createTestUserDirect({ username: safeUsername('cman-delete-race') })).id
     const survivorId = uuidAfter(adminId)
     await createTestUserWithId(survivorId, safeUsername('cman-delete-race-survivor'))
+    const laterId = uuidAfter(survivorId)
+    await createTestUserWithId(laterId, safeUsername('cman-later'))
+    await addUserRole(laterId, 'moderator')
     await insertTestTotpAuthenticator(adminId, 'critical-alert-delete-race')
     await Promise.all([addUserRole(adminId, 'administrator'), addUserRole(survivorId, 'moderator')])
 
@@ -262,7 +265,7 @@ describe('createCriticalModerationAlertNotification', () => {
     )
     if (!('value' in outcome))
       throw new Error('Critical alert FK race failed', { cause: outcome.error })
-    expect([null, survivorId]).toContain(outcome.value.nextAfterUserId)
+    expect(outcome.value.nextAfterUserId).toBe(survivorId)
     const { notifications } = await listNotifications(survivorId)
     expect(
       Object.values(notifications).filter(

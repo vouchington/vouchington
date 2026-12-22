@@ -33,7 +33,9 @@ describe('aside-preferences service', () => {
 
   it('restoreAside is a no-op if key was not dismissed', async () => {
     const user = await createTestUser()
-    await expect(restoreAside(user.id, 'non-existent-key')).resolves.not.toThrow()
+    await dismissAside(user.id, 'curated-topics')
+    await restoreAside(user.id, 'non-existent-key')
+    expect((await listAsidePreferences(user.id)).map(p => p.aside_key)).toEqual(['curated-topics'])
   })
 
   it('listAsidePreferences returns all dismissed asides ordered by dismissed_at desc', async () => {

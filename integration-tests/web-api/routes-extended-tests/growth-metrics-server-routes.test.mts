@@ -73,20 +73,12 @@ describe('routes-extended', () => {
         infrastructure: expect.any(Object),
       })
       const { infrastructure } = metrics
-      expect(
-        infrastructure.crawler_success_rate === null ||
-          typeof infrastructure.crawler_success_rate === 'number',
-      ).toBe(true)
-      expect(
-        infrastructure.queue_throughput === null ||
-          typeof infrastructure.queue_throughput === 'number',
-      ).toBe(true)
-      expect(
-        infrastructure.cache_hit_rate === null || typeof infrastructure.cache_hit_rate === 'number',
-      ).toBe(true)
-      expect(
-        infrastructure.ai_token_usage === null || typeof infrastructure.ai_token_usage === 'number',
-      ).toBe(true)
+      expect(infrastructure).toEqual({
+        crawler_success_rate: null,
+        queue_throughput: null,
+        cache_hit_rate: null,
+        ai_token_usage: null,
+      })
       for (const mrr of metrics.revenue.mrr_by_currency) {
         expect(mrr).toEqual({
           amount: expect.stringMatching(/^(0|[1-9]\d*)$/),

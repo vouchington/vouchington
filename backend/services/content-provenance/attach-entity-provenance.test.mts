@@ -140,16 +140,21 @@ describe('attach entity provenance', () => {
     })
 
     it('labels a staff-verified client with its id and registered name', async () => {
-      expect((await labelFor('mcpVerified', null)).provenance).toEqual({
+      const labeled = await labelFor('mcpVerified', null)
+      expect(labeled.id).toBe(ids.mcpVerified)
+      expect(labeled.provenance).toEqual({
         via: 'mcp',
         app: { kind: 'verified', client_id: verifiedPublicId, client_name: VERIFIED_NAME },
       })
     })
 
-    it('never gives a signed-out, regular or creator viewer the staff detail', async () => {
-      for (const viewer of [null, undefined, reader, author]) {
-        expect((await labelFor('mcpVerified', viewer)).staff_provenance).toBeUndefined()
-      }
+    it.each([
+      ['signed out', () => null],
+      ['unspecified', () => undefined],
+      ['reader', () => reader],
+      ['creator', () => author],
+    ] as const)('hides staff detail from %s', async (_, viewer) => {
+      expect((await labelFor('mcpVerified', viewer())).staff_provenance).toBeUndefined()
     })
 
     it.each([

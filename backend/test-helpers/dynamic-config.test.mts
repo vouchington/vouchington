@@ -233,14 +233,12 @@ describe('DynamicConfig suite lifecycle isolation fixture', () => {
       })
 
       overrideDynamicConfigFieldsForTest(config, { label: 'test-only' })
+      expect(config.fields.get('label')).toBe('test-only')
     })
 
     it('restores per-test mutations without removing beforeAll overrides', () => {
-      expect(Object.fromEntries(config.fields)).toEqual({
-        enabled: true,
-        limit: 5,
-        label: 'suite',
-      })
+      expect(config.fields.get('label')).toBe('suite')
+      expect(Object.fromEntries(config.fields)).toEqual({ enabled: true, limit: 5, label: 'suite' })
     })
   })
 
