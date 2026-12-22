@@ -83,7 +83,7 @@ async function persistInTransaction(
     if (!hostnames.has(url.hostname)) throw new Error(`Hostname not found for ${url.hostname}`)
   }
 
-  const values: unknown[] = [
+  const values: [string[], ...unknown[]] = [
     uniqueUrls.map(url => url.toString()),
     uniqueUrls.map(url => hostnames.get(url.hostname)!),
     uniqueUrls.map(url => url.pathname),
@@ -126,14 +126,10 @@ async function persistInTransaction(
   )
 
   // Invalidation must see committed URL rows; otherwise a concurrent lookup can cache a miss.
-  const updatedIds = rows.flatMap(row => {
-    const r = row as { inserted?: boolean; id?: string }
-    return r.inserted === false && r.id ? [r.id] : []
-  })
-  if (!queryOptions.client && (insertedIds.length > 0 || updatedIds.length > 0)) {
-    const changedIdSet = new Set([...insertedIds, ...updatedIds])
-    const changedIds = [...changedIdSet]
-    const changedUrlStrings = rows.flatMap(row => (changedIdSet.has(row.id) ? [row.url] : []))
+  const changed = rows.filter(row => row.inserted || row.media_type_changed)
+  if (!queryOptions.client && changed.length > 0) {
+    const changedIds = changed.map(row => row.id)
+    const changedUrlStrings = changed.map(row => row.url)
     registerPostCommitAction(options.query, async () => {
       await invalidate.urls(...changedUrlStrings, ...changedIds)
     })

@@ -80,6 +80,7 @@ export async function persistPostLinkWhileCanonicalRewriteForTest(
   urls: Parameters<typeof persistPostLinkEdit>[3],
   rewrittenUrlId: string,
   nextDestinationId: string,
+  queryMarker: 'flattenCanonicalChain' | 'setCanonicalUrl',
 ): Promise<{ selectedId: string; rewrittenId: string }> {
   await using holder = await beginTransaction()
   const persisted = await persistPostLinkEdit(holder, userId, changes, urls)
@@ -90,7 +91,7 @@ export async function persistPostLinkWhileCanonicalRewriteForTest(
       holderProcessId,
       pool: 'write',
       lock: { kind: 'transaction' },
-      queryMarker: 'flattenCanonicalChain',
+      queryMarker,
       releaseHolder: () => holder[Symbol.asyncDispose](),
     },
     async waitForLock => {

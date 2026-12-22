@@ -1,3 +1,4 @@
+import { upsertUrlRows } from '../services/urls/upsert-write.mts'
 import { beginTransaction, withTransactionOptions, type QueryExecutor } from '@data-stores/psql'
 import { addUrl } from '../services/urls/upsert.mts'
 import { retryCanonicalWrite } from '../services/urls/canonical-write-retry.mts'
@@ -60,4 +61,36 @@ export async function insertVariantDuringCanonicalRewriteForTest(
     },
   )
   return variant?.canonical_url_id ?? null
+}
+
+/** Race the URL writes directly so hostname preparation cannot serialize the inserts. */
+export async function insertSameUrlConcurrentlyForTest(href: string, hostnameId: string) {
+  const values: [string[], ...unknown[]] = [
+    [href],
+    [hostnameId],
+    [new URL(href).pathname],
+    [{}],
+    [null],
+  ]
+  await using holder = await beginTransaction()
+  const first = await upsertUrlRows(values, null, { query: holder })
+  const second = await withTestOwnedPostgresWait(
+    {
+      holderProcessId: await getTestPostgresBackendProcessId(holder),
+      pool: 'write',
+      lock: { kind: 'transaction' },
+      queryMarker: 'addUrls',
+      releaseHolder: () => holder[Symbol.asyncDispose](),
+    },
+    async waitForLock => {
+      await using waiter = await beginTransaction()
+      const pending = upsertUrlRows(values, null, { query: waiter })
+      await waitForLock(pending)
+      await holder.commit()
+      const result = await pending
+      await waiter.commit()
+      return result
+    },
+  )
+  return { first, second }
 }

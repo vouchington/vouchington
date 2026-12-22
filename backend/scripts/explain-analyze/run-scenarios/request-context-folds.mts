@@ -7,7 +7,7 @@ import { canViewPostsBatch } from '@services/posts/check-privacy-access-batch'
 import { getPostByAny } from '@services/posts/get'
 import { createTopic, readCreatedTopic } from '@services/topics/create'
 import { getTopicByAny } from '@services/topics/get'
-import { addUrl } from '@services/urls/upsert'
+import { addUrl, addUrls } from '@services/urls/upsert'
 import { updateUserFields } from '@services/users/update-fields'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
@@ -100,14 +100,24 @@ async function runUrlUpsertHydration(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 2 },
     ],
   })
+  const href = 'https://www.seed-host-0.example.com/request-fold'
+  await addUrl(seedUser.id, href, { content_type: 'text/html' })
   await runAndCapture(
     'url-upsert-hydration',
     async () => {
-      const url = await addUrl(seedUser.id, 'https://www.seed-host-0.example.com/request-fold')
-      if (!url?.hostname.id) throw new Error('Upsert must return the hydrated URL')
+      // Roll back the new row and media change so both replayed writes return real rows.
+      await using query = await beginTransaction()
+      const [known, inserted] = await addUrls(seedUser.id, [href, `${href}/new`], {
+        query,
+        skipCreatedEvents: true,
+      })
+      if (!known?.hostname.id || !inserted?.hostname.id || known.id === inserted.id)
+        throw new Error('Expected both the unchanged and inserted URL with hostnames')
+      const typed = await addUrl(seedUser.id, href, { query, content_type: 'application/pdf' })
+      if (typed?.id !== known.id) throw new Error('Expected the same URL after a media change')
     },
     undefined,
-    'addUrls',
+    ['addUrls', 'addUrls.unchanged', 'addUrls:withContentType'],
   )
 }
 
