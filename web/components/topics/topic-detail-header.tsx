@@ -1,5 +1,7 @@
 'use client'
 
+import { Suspense, use } from 'react'
+import { SourceFollowSkeleton } from './topic-section-skeletons'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
@@ -25,7 +27,10 @@ const FollowButton = dynamic<Parameters<typeof FollowButtonComponent>[0]>(() =>
   import('@/components/shared/follow-button').then(mod => mod.FollowButton),
 )
 
+export type SourceFollow = Promise<{ id: string; following: boolean } | null | 'error'>
+
 interface TopicDetailHeaderProps {
+  sourceFollow?: SourceFollow
   topic: Pick<
     Topic,
     | 'id'
@@ -54,6 +59,7 @@ export function TopicDetailHeader({
   election,
   electionVote,
   isFollowing,
+  sourceFollow,
   rssFeedId,
   isFollowingRssFeed,
   displayName,
@@ -66,6 +72,15 @@ export function TopicDetailHeader({
   const isSource = topic.topic_type === 'rss_feed'
   const provenanceOwner = isSource ? sourceFeed : topic
 
+  const actions = (
+    <FollowActions
+      topicId={topic.id}
+      isFollowing={isFollowing}
+      sourceFollow={sourceFollow}
+      rssFeedId={isSource ? rssFeedId : undefined}
+      isFollowingRssFeed={isFollowingRssFeed}
+    />
+  )
   return (
     <div
       data-pw='topic-detail-header'
@@ -123,39 +138,62 @@ export function TopicDetailHeader({
             signedOut={!currentUserId}
           />
         )}
-        <div className='flex flex-wrap items-center gap-2'>
-          {/* Source topics: show Follow Source + Follow Topic as two distinct primary actions */}
-          {topic.topic_type === 'rss_feed' && rssFeedId ? (
-            <>
-              <FollowButton
-                entityType='rss_feed'
-                entityId={rssFeedId}
-                isFollowing={isFollowingRssFeed}
-                inactiveLabel={t('extracted.topics.topicDetailHeader.followSource_b91a62b0')}
-                activeLabel={t('extracted.topics.topicDetailHeader.followingSource_61443d49')}
-                tooltip={t('extracted.topics.topicDetailHeader.followThisSourceToSeeIts_19f3a38d')}
-                data-pw='follow-source-button'
-              />
-              <FollowButton
-                entityType='topic'
-                entityId={topic.id}
-                isFollowing={isFollowing}
-                inactiveLabel={t('extracted.topics.topicDetailHeader.followTopic_afc9d3f8')}
-                activeLabel={t('extracted.topics.topicDetailHeader.followingTopic_e101254e')}
-                tooltip={t('extracted.topics.topicDetailHeader.followThisTopicToSeeIts_34a6d300')}
-                data-pw='follow-topic-button'
-              />
-            </>
-          ) : (
-            <FollowButton
-              entityType='topic'
-              entityId={topic.id}
-              isFollowing={isFollowing}
-              tooltip={t('extracted.topics.topicDetailHeader.followThisTopicToSeeIts_34a6d300')}
-            />
-          )}
-        </div>
+        {sourceFollow ? (
+          <Suspense fallback={<SourceFollowSkeleton />}>{actions}</Suspense>
+        ) : (
+          actions
+        )}
       </div>
+    </div>
+  )
+}
+
+function FollowActions({
+  topicId,
+  isFollowing,
+  sourceFollow,
+  rssFeedId,
+  isFollowingRssFeed,
+}: Pick<
+  TopicDetailHeaderProps,
+  'isFollowing' | 'sourceFollow' | 'rssFeedId' | 'isFollowingRssFeed'
+> & { topicId: string }) {
+  const t = useTranslations()
+  const source = sourceFollow ? use(sourceFollow) : null
+  const state = source === 'error' ? null : source
+  const feedId = state?.id ?? rssFeedId
+  const topicButton = {
+    entityType: 'topic',
+    entityId: topicId,
+    isFollowing,
+    tooltip: t('extracted.topics.topicDetailHeader.followThisTopicToSeeIts_34a6d300'),
+  }
+  return (
+    <div className='flex flex-wrap items-center gap-2'>
+      {source === 'error' && (
+        <div role='alert'>{t('extracted.app.error.somethingWentWrong_ab827e3f')}</div>
+      )}
+      {feedId && (
+        <FollowButton
+          entityType='rss_feed'
+          entityId={feedId}
+          isFollowing={state?.following ?? isFollowingRssFeed}
+          inactiveLabel={t('extracted.topics.topicDetailHeader.followSource_b91a62b0')}
+          activeLabel={t('extracted.topics.topicDetailHeader.followingSource_61443d49')}
+          tooltip={t('extracted.topics.topicDetailHeader.followThisSourceToSeeIts_19f3a38d')}
+          data-pw='follow-source-button'
+        />
+      )}
+      {feedId ? (
+        <FollowButton
+          {...topicButton}
+          inactiveLabel={t('extracted.topics.topicDetailHeader.followTopic_afc9d3f8')}
+          activeLabel={t('extracted.topics.topicDetailHeader.followingTopic_e101254e')}
+          data-pw='follow-topic-button'
+        />
+      ) : (
+        <FollowButton {...topicButton} />
+      )}
     </div>
   )
 }

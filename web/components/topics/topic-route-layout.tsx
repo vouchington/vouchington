@@ -1,10 +1,12 @@
+import { SequentialSuspense } from '@/components/sequential-suspense'
+import { topicSectionError } from './topic-stream'
+import { loadTopicResources, shouldStreamTopicRoute } from './topic-route-resources'
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { headers } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { MessageKey } from '@ts-shared/ui-messages'
-import { getMembership, getTopic } from '@/lib/api/server'
-import { getRssFeeds } from '@/lib/api/server/rss-feeds'
+import { getTopic } from '@/lib/api/server'
 import { createTopicPathname, topicHref } from '@/lib/links/entity-href'
 import { getTopicTypeSlug, topicTypes, type TopicTypes } from '@/types/topics'
 import { topicRouteConfigs } from '@/lib/route-configs'
@@ -21,8 +23,6 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { TopicRouteAsides } from './topic-route-asides'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
-import { getFediverseInstance } from '@/lib/api/server/fediverse'
-import { canCurrentUserViewCrawlHistory } from '@/lib/permissions/can-view-crawl-history'
 
 interface TopicRouteLayoutProps {
   id: string
@@ -30,11 +30,12 @@ interface TopicRouteLayoutProps {
   children: React.ReactNode
 }
 async function loadTopicRoute(id: string, topicType: TopicTypes) {
-  const [topicData, currentUser, t, uiLocale] = await Promise.all([
+  const [topicData, currentUser, t, uiLocale, requestHeaders] = await Promise.all([
     getTopic(id),
     getCurrentUser(),
     getTranslations(),
     getResolvedUiLocale(),
+    headers(),
   ])
   if (!topicData) {
     notFound()
@@ -42,9 +43,8 @@ async function loadTopicRoute(id: string, topicType: TopicTypes) {
 
   const topic = topicData.topic
   if (topicData.topic_redirect) {
-    const headersList = await headers()
-    const pathname = headersList.get('x-pathname') ?? ''
-    const search = headersList.get('x-search') ?? ''
+    const pathname = requestHeaders.get('x-pathname') ?? ''
+    const search = requestHeaders.get('x-search') ?? ''
     const sourcePath = createTopicPathname({
       topic_type: topicData.topic_redirect.source_topic_type,
       id,
@@ -56,50 +56,35 @@ async function loadTopicRoute(id: string, topicType: TopicTypes) {
   if (topic.topic_type !== topicType) {
     notFound()
   }
-  return { topicData, currentUser, t, uiLocale }
-}
-
-async function loadTopicResources(
-  topicId: string,
-  topicType: TopicTypes,
-  needsMembership: boolean,
-) {
-  const [rssFeeds, ownRssFeedResult, membershipResult, fediverseInstanceData] = await Promise.all([
-    getRssFeeds({
-      searchParams: { topic: topicId, include_descendants: true, enabled: true, limit: 1 },
-    }),
-    topicType === 'rss_feed'
-      ? getRssFeeds({ searchParams: { topic: topicId, limit: 1 } })
-      : Promise.resolve(null),
-    needsMembership ? getMembership() : Promise.resolve(null),
-    topicType === 'fediverse_instance' ? getFediverseInstance(topicId) : Promise.resolve(null),
-  ])
-  if (topicType === 'fediverse_instance' && !fediverseInstanceData) {
-    notFound()
-  }
-  const membership = membershipResult?.membership ?? null
-  return { rssFeeds, ownRssFeedResult, membership, fediverseInstanceData }
+  return { topicData, currentUser, t, uiLocale, requestHeaders }
 }
 
 export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLayoutProps) {
-  const { topicData, currentUser, t, uiLocale } = await loadTopicRoute(id, topicType)
+  const { topicData, currentUser, t, uiLocale, requestHeaders } = await loadTopicRoute(
+    id,
+    topicType,
+  )
   const { topic } = topicData
   const isAdmin = currentUser?.roles.includes('administrator') ?? false
   // Topic detail omits the entire map when the viewer has no bookmarks.
   const isFollowing = currentUser ? topicData.bookmarks?.[topic.id]?.follow === true : undefined
-  const { rssFeeds, ownRssFeedResult, membership, fediverseInstanceData } =
-    await loadTopicResources(
-      topic.id,
-      topicType,
-      topicType === 'rss_feed' && !!currentUser && !isAdmin,
-    )
-  const firstRssFeed = rssFeeds.results[0] ?? null
+  const stream = !!currentUser && shouldStreamTopicRoute(topic, requestHeaders.get('x-pathname'))
+  const {
+    feeds,
+    rssFeeds,
+    ownRssFeedResult,
+    canViewCrawlHistory,
+    crawlAccess,
+    sourceFollow,
+    fediverseInstanceData,
+  } = await loadTopicResources(topic.id, topicType, currentUser, stream)
+  const firstRssFeed = rssFeeds?.results[0] ?? null
   const ownRssFeed = ownRssFeedResult?.results[0] ?? firstRssFeed
   const topicDisplayName = getTopicDisplayName(topic, {
     feedType: ownRssFeed?.topic?.id === topic.id ? ownRssFeed.feed_type : undefined,
   })
   const isFollowingRssFeed = firstRssFeed
-    ? (rssFeeds.bookmarks?.[firstRssFeed.id]?.follow ?? false)
+    ? (rssFeeds?.bookmarks?.[firstRssFeed.id]?.follow ?? false)
     : undefined
   const isMuted = currentUser ? topicData.bookmarks?.[topic.id]?.mute === true : undefined
   const slugPlural = topicTypes[topicType]?.slugPlural ?? topicType
@@ -142,8 +127,9 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
               topicDisplayName={topicDisplayName}
               isAuthenticated={!!currentUser}
               isMuted={isMuted}
-              firstRssFeed={firstRssFeed}
-              rssFeeds={rssFeeds}
+              firstRssFeed={stream ? null : firstRssFeed}
+              rssFeeds={feeds}
+              stream={stream}
             />
           </>
         }
@@ -170,9 +156,10 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
           isFollowing={isFollowing}
           isAuthenticated={!!currentUser}
           isAdmin={isAdmin}
-          canViewCrawlHistory={
-            topicType === 'rss_feed' && canCurrentUserViewCrawlHistory(currentUser, membership)
-          }
+          canViewCrawlHistory={canViewCrawlHistory}
+          crawlAccess={crawlAccess}
+          sectionError={topicSectionError(t)}
+          sourceFollow={sourceFollow}
           rssFeedId={firstRssFeed?.id}
           isFollowingRssFeed={isFollowingRssFeed}
           displayName={topicDisplayName}
@@ -182,8 +169,20 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
           fediverseInstance={fediverseInstanceData?.fediverse_instance}
           hostnameElection={fediverseInstanceData?.hostname_election}
         >
-          {currentUser && <TopicFollowContext id={topic.id} />}
-          {children}
+          {stream ? (
+            <SequentialSuspense>
+              <TopicFollowContext
+                id={topic.id}
+                stream
+              />
+              {children}
+            </SequentialSuspense>
+          ) : (
+            <>
+              {currentUser && <TopicFollowContext id={topic.id} />}
+              {children}
+            </>
+          )}
         </TopicDetailLayout>
       </PageWithAside>
     </NewsHistoryProvider>

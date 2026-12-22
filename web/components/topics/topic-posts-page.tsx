@@ -1,3 +1,4 @@
+import { observeTopicRequest, renderTopicList } from './topic-stream'
 import { getPosts } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostList } from '@/components/posts/post-list'
@@ -10,11 +11,12 @@ import { postTimeRangeParams } from '@/lib/posts/time-range'
 import { getTopicPostSort, TOPIC_POST_SORT_OPTIONS } from './topic-post-sort'
 
 interface TopicPostsPageProps {
+  stream?: boolean
   id: string
   searchParams?: Record<string, string | string[] | undefined>
 }
 
-export async function TopicPostsPage({ id, searchParams }: TopicPostsPageProps) {
+export async function TopicPostsPage({ stream, id, searchParams }: TopicPostsPageProps) {
   const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   const sort = getTopicPostSort(searchParams?.sort, currentUser)
   const q = typeof searchParams?.q === 'string' ? searchParams.q : undefined
@@ -26,37 +28,41 @@ export async function TopicPostsPage({ id, searchParams }: TopicPostsPageProps) 
     sort,
     limit: 25,
   }
-  const dataResult = await getPosts({ searchParams: queryParams }).catch((err: unknown) => {
+  const request = getPosts({ searchParams: queryParams }).catch((err: unknown) => {
     const message = getListSearchErrorMessage(err)
     if (!message) throw err
     return { error: message }
   })
-  const hasSearchError = isListSearchErrorResult(dataResult)
+  if (stream && currentUser) observeTopicRequest(request, 'topic-posts')
 
   const filtersNode = (
-    <PostFilters
-      sortOptions={TOPIC_POST_SORT_OPTIONS}
-      defaultSort={sort}
-      showTimeRange
-    />
+    <div className='min-h-11'>
+      <PostFilters
+        sortOptions={TOPIC_POST_SORT_OPTIONS}
+        defaultSort={sort}
+        showTimeRange
+      />
+    </div>
   )
 
   return (
     <div className='space-y-4'>
       {filtersNode}
-      {hasSearchError ? (
-        <ListSearchError
-          t={t}
-          message={dataResult.error}
-        />
-      ) : (
-        <PostList
-          data={dataResult}
-          nextPageEndpoint='/api/v1/posts'
-          nextPageParams={queryParams}
-          filterReviewTopicIds={[id]}
-          hideDownCount={hideDownCount}
-        />
+      {await renderTopicList(!!stream && !!currentUser, request, t, dataResult =>
+        isListSearchErrorResult(dataResult) ? (
+          <ListSearchError
+            t={t}
+            message={dataResult.error}
+          />
+        ) : (
+          <PostList
+            data={dataResult}
+            nextPageEndpoint='/api/v1/posts'
+            nextPageParams={queryParams}
+            filterReviewTopicIds={[id]}
+            hideDownCount={hideDownCount}
+          />
+        ),
       )}
     </div>
   )

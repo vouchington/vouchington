@@ -4,6 +4,8 @@ import { SequentialSuspense } from '@/components/sequential-suspense'
 
 interface Props {
   children: ReactNode
+  /** Optional sections can resolve to nothing. Avoid a placeholder that collapses. */
+  showSkeleton?: boolean
 }
 
 /**
@@ -15,6 +17,10 @@ interface Props {
  *
  * This avoids layout jank by ensuring at most one skeleton is visible at a time.
  */
-export function SequentialAsideSuspense({ children }: Props) {
-  return <SequentialSuspense fallback={<AsideSkeleton />}>{children}</SequentialSuspense>
+export function SequentialAsideSuspense({ children, showSkeleton = true }: Props) {
+  return (
+    <SequentialSuspense fallback={showSkeleton ? <AsideSkeleton /> : null}>
+      {children}
+    </SequentialSuspense>
+  )
 }

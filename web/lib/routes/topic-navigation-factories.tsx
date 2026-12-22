@@ -7,6 +7,7 @@
  * only the section label, path, RSS query, and page component differ.
  */
 
+import { streamsTopicLists } from '@/components/topics/topic-stream'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
@@ -78,6 +79,7 @@ function createTopicSectionPage({
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
         <Page
+          stream={streamsTopicLists(slug)}
           id={id}
           pathname={`/${slug}/${id}/${path}`}
           searchParams={resolvedSearchParams}

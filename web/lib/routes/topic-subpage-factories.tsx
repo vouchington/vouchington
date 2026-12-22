@@ -1,5 +1,6 @@
 /** Topic subpage route factories. Each closes over a hardcoded topicType/slug. */
 
+import { streamsTopicLists } from '@/components/topics/topic-stream'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -59,6 +60,7 @@ export function createTopicPostsPage(slug: string) {
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
         <TopicPostsPage
+          stream={streamsTopicLists(slug)}
           id={topicData.topic.id}
           searchParams={resolvedSearchParams}
         />
@@ -112,6 +114,7 @@ export function createTopicReviewsPage(slug: string) {
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
         <TopicReviewsPage
+          stream={streamsTopicLists(slug)}
           id={topicData.topic.id}
           searchParams={resolvedSearchParams}
         />
@@ -165,6 +168,8 @@ export function createTopicExperiencesPage(slug: string) {
         <AnonymousStructuredDataScript data={structuredData.topic} />
         <AnonymousStructuredDataScript data={structuredData.breadcrumbs} />
         <TopicExperiencesPage
+          hasExperiences={(topicData.topic_metrics?.count?.experiences ?? 0) > 0}
+          stream={streamsTopicLists(slug)}
           id={topicData.topic.id}
           slug={topicData.topic.slug}
           searchParams={resolvedSearchParams}

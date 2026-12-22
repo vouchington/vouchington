@@ -27,7 +27,8 @@ interface TopicRouteAsidesProps {
   isAuthenticated: boolean
   isMuted: boolean | undefined
   firstRssFeed: RssFeedsListResponseBody['results'][number] | null
-  rssFeeds: RssFeedsListResponseBody
+  stream: boolean
+  rssFeeds: Promise<RssFeedsListResponseBody>
 }
 
 export function TopicRouteAsides({
@@ -38,9 +39,11 @@ export function TopicRouteAsides({
   isAuthenticated,
   isMuted,
   firstRssFeed,
+  stream,
   rssFeeds,
 }: TopicRouteAsidesProps) {
   const topic = topicData.topic
+  const streamPodcast = stream && topic.topic_type === 'rss_feed'
 
   return (
     <>
@@ -52,16 +55,29 @@ export function TopicRouteAsides({
         contentUpdate={topicData.topic_content_update}
         contentLanguage={topic.lingua_rs_detected_language}
       />
-      {firstRssFeed?.feed_type === 'podcast' && firstRssFeed.topic.id === topic.id && (
-        <PodcastShowMetadataAside
-          t={t}
-          feed={firstRssFeed}
-        />
+      {!streamPodcast && (
+        <>
+          {firstRssFeed?.feed_type === 'podcast' && firstRssFeed.topic.id === topic.id && (
+            <PodcastShowMetadataAside
+              t={t}
+              feed={firstRssFeed}
+            />
+          )}
+          <ReferralCtaAside />
+        </>
       )}
-      <ReferralCtaAside />
-      <SequentialAsideSuspense>
+      <SequentialAsideSuspense showSkeleton={!stream}>
+        {streamPodcast && (
+          <TopicPodcastMetadata
+            t={t}
+            rssFeeds={rssFeeds}
+            topicId={topic.id}
+          />
+        )}
+        {streamPodcast && <ReferralCtaAside />}
         <TopicRouteSources
           t={t}
+          stream={stream}
           rssFeeds={rssFeeds}
           topicId={topic.id}
         />
@@ -107,4 +123,19 @@ export function TopicRouteAsides({
       </SequentialAsideSuspense>
     </>
   )
+}
+
+async function TopicPodcastMetadata({
+  t,
+  rssFeeds,
+  topicId,
+}: Pick<TopicRouteAsidesProps, 't' | 'rssFeeds'> & { topicId: string }) {
+  // The sources section reports a failed shared feed read in this column.
+  const feed = (await rssFeeds.catch(() => null))?.results[0]
+  return feed?.feed_type === 'podcast' && feed.topic.id === topicId ? (
+    <PodcastShowMetadataAside
+      t={t}
+      feed={feed}
+    />
+  ) : null
 }

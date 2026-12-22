@@ -31,6 +31,7 @@ export function PodcastShowMetadataAside({ t, feed }: PodcastShowMetadataAsidePr
 
   return (
     <AsideAccordion
+      animateOpen={false}
       title={t('extracted.podcasts.podcastShowMetadataAside.aboutThisPodcast_36d99c8d')}
       data-pw='podcast-show-metadata-aside'
     >

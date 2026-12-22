@@ -1,6 +1,9 @@
+import { renderToString } from 'react-dom/server'
+import { captureException } from '@sentry/nextjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 const {
   mockGetTopic,
   mockGetTopicRssFeeds,
@@ -175,10 +178,14 @@ describe('createTopicSourceCrawlsPage', () => {
     expect(mockGetServerRssFeedCrawls).not.toHaveBeenCalled()
   })
 
-  it('propagates error when getServerRssFeedCrawls throws', async () => {
-    mockGetServerRssFeedCrawls.mockRejectedValue(new Error('fetch error'))
-    await expect(CrawlsPage({ params: Promise.resolve({ id: 'source-topic' }) })).rejects.toThrow(
-      'fetch error',
-    )
+  it('keeps the crawl heading when the list fails and reports the failure once', async () => {
+    const error = new Error('fetch error')
+    mockGetServerRssFeedCrawls.mockRejectedValue(error)
+    const page = await CrawlsPage({ params: Promise.resolve({ id: 'source-topic' }) })
+    const html = renderToString(page)
+    expect(html).toContain('source-crawls-heading')
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(error, {
+      tags: { context: 'source-crawls' },
+    })
   })
 })
