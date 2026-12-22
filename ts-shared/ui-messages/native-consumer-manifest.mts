@@ -67,6 +67,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_62_EXPERIENCE_SERIES } from './native-c
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_63_REVIEW_EXPERIENCE_LINKS } from './native-consumer-manifest/claims-63-review-experience-links.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_64_TOPIC_EXPERIENCES } from './native-consumer-manifest/claims-64-topic-experiences.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS } from './native-consumer-manifest/claims-65-login-and-posts.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES } from './native-consumer-manifest/claims-66-modmail-names.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -145,6 +146,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_63_REVIEW_EXPERIENCE_LINKS,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_64_TOPIC_EXPERIENCES,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_65_LOGIN_AND_POSTS,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_66_MODMAIL_NAMES,
 ]
 
 export const NATIVE_CONSUMER_MANIFEST =

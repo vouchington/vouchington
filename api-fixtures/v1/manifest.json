@@ -13226,7 +13226,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/modmail": {
       "bodyKind": "content",
-      "hash": "845b3c38aa0e7e9229210bba4e87fc4bb867431c4084100bf4a9cd79ea9f45b3",
+      "hash": "f80cf424fc92efe663d5a54c9dff01af58aad659dd6d04c0dea650a26385a47b",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -13304,7 +13304,27 @@
                         ]
                       }
                     },
+                    "assigned_moderator_deleted": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
                     "assigned_moderator_user_id": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "assigned_moderator_username": {
                       "required": true,
                       "schema": {
                         "type": "union",
@@ -13326,6 +13346,12 @@
                       }
                     },
                     "community_id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "community_name": {
                       "required": true,
                       "schema": {
                         "type": "string"
@@ -13385,10 +13411,30 @@
                         ]
                       }
                     },
+                    "subject_deleted": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
                     "subject_user_id": {
                       "required": true,
                       "schema": {
                         "type": "string"
+                      }
+                    },
+                    "subject_username": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
                       }
                     },
                     "title": {
@@ -13407,6 +13453,193 @@
                   "type": "object"
                 },
                 "type": "array"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/communities/modmail.mts",
+      "statusKnowledge": "default"
+    },
+    "GET:/api/v1/communities/:communitySlug/modmail/:threadId": {
+      "bodyKind": "content",
+      "hash": "2fcd836515f053a7bc585d0389d95293dd9fb73b82791eada7dd30c449f78453",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/modmail/:conversationId",
+      "schema": {
+        "definitions": {},
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "required": true,
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "assigned_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "assigned_moderator_deleted": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  },
+                  "assigned_moderator_user_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "assigned_moderator_username": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "channel_type": {
+                    "required": true,
+                    "schema": {
+                      "type": "literal",
+                      "value": "modmail"
+                    }
+                  },
+                  "community_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "community_name": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "created_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "created_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "resolved_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "resolved_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "subject_deleted": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
+                  },
+                  "subject_user_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "subject_username": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "title": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  },
+                  "updated_at": {
+                    "required": true,
+                    "schema": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
               }
             }
           },
@@ -107120,6 +107353,55 @@
     },
     {
       "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/modmail",
+      "bodyFile": "responses/web.communities.modmail.names.json",
+      "consumers": ["swift-core", "dotnet-core"],
+      "id": "web.communities.modmail.names",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/modmail.mts"],
+      "path": "/api/v1/communities/test-community/modmail",
+      "responseSchema": {
+        "hash": "dd7451adb237df530436c63ff43a30fb09a05e759e23f53367cdf72f1e2af32a",
+        "key": "web.communities.modmail.names"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/modmail"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/modmail/:threadId",
+      "bodyFile": "responses/web.communities.modmail-thread.default.json",
+      "consumers": ["swift-core", "dotnet-core"],
+      "id": "web.communities.modmail-thread.default",
+      "method": "GET",
+      "migratedFrom": ["backend/api/v1/communities/modmail.mts"],
+      "path": "/api/v1/communities/test-community/modmail/00000000-0000-7000-8000-000000000501",
+      "responseSchema": {
+        "hash": "461df116cf23fcf6aec626b871fb1e693e88b00012cb1f2db510b8b3359f3d5d",
+        "key": "web.communities.modmail-thread.default"
+      },
+      "route": {
+        "pathParams": {
+          "communitySlug": "test-community",
+          "threadId": "00000000-0000-7000-8000-000000000501"
+        },
+        "routeTemplate": "/api/v1/communities/:communitySlug/modmail/:threadId"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/modmail/:threadId/messages",
       "bodyFile": "responses/web.communities.modmail-messages.default.json",
       "consumers": ["web", "swift-core", "swift-ui", "dotnet-core"],
@@ -107157,7 +107439,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "e1eb45b1d7ef406bfcb307170c32ab34747fe90e6b1c25fb369d2f75046d1a7b",
+        "hash": "f84c12a94958574dd82dc9ff25d2aacd7588943dfcf4107e3f6ea0120d62711d",
         "key": "web.communities.modmail.page-2"
       },
       "route": {
