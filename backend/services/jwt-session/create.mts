@@ -42,13 +42,14 @@ export async function createDeviceAndSessionTokens({
   sessionExpiresAt,
   credentialReplay,
   deviceRenewal,
+  revokedBefore,
   clock,
   query,
 }: SessionMintOptions): Promise<DeviceAndSessionTokenResult> {
   validateUUIDv7(did)
   validateUUIDv7(sid)
   if (uid !== null) validateUUIDv7(uid)
-  const now = await getSessionIssuedAt(uid, clock)
+  const now = await getSessionIssuedAt(uid, clock, revokedBefore)
   let binding = uid
     ? createSessionAssuranceBinding(
         clientBinding ?? createSessionClientBinding(deviceClass, deviceContext),

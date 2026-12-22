@@ -1,3 +1,4 @@
+import { getUserSessionsRevokedBefore } from './session-revocation-keys.mts'
 import type { SessionTokenPayload } from './types.mts'
 import { sessionReloginRequired } from './device-authority.mts'
 import { filterSessionRoles } from './assurance.mts'
@@ -14,14 +15,24 @@ export type EnrichedSessionClaims = {
   uiLocale: string | null
 }
 
+// Only preload cache inputs. Roles and account state come from the admitted user.
+export async function loadLoginContext(userId: string) {
+  const [context, revokedBefore] = await Promise.all([
+    getUserRateLimitContext(userId),
+    getUserSessionsRevokedBefore(userId),
+  ])
+  return { context, revokedBefore }
+}
+
 // Accepts an already-fetched user instead of a bare userId so this service never depends on
 // @services/users (that dependency would recreate a users<->jwt-session workspace cycle).
 // Callers that only hold a userId must fetch the user themselves before calling this.
 export async function getEnrichedSessionClaims(
   user: PrivateUser,
   assurance: { mfaVerifiedAt?: number } = {},
+  login?: Awaited<ReturnType<typeof loadLoginContext>>,
 ): Promise<EnrichedSessionClaims> {
-  const context = await getUserRateLimitContext(user.id)
+  const context = login?.context ?? (await getUserRateLimitContext(user.id))
   const roles = filterSessionRoles(user.roles, assurance.mfaVerifiedAt)
   const trustTier = computeTrustTier({ ...user, roles }, context)
 

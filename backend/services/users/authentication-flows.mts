@@ -12,6 +12,7 @@ import {
 import {
   createDeviceAndSessionTokens,
   getEnrichedSessionClaims,
+  loadLoginContext,
   getSessionResponseUser,
   type DeviceClass,
   type DeviceContext,
@@ -89,14 +90,15 @@ export async function loginWithEmailAddressToken(options: {
       userAgent: options.deviceContext?.user_agent,
     })
 
+    const login = await loadLoginContext(existing.id)
     await using query = await beginTransaction()
     const firstFactor = { type: 'email' as const, emailAddress }
     await lockLoginCredentialAdmission(existing.id, firstFactor, query)
     const loaded = await getPrivateUserByAny(existing.id, { query })
     if (!loaded) throw createHttpError(401, 'Sign-in account no longer exists')
-    const claims = await getEnrichedSessionClaims(loaded)
 
     if (await userHasMfa(loaded.id, { query })) {
+      await query.commit()
       const loginAttemptId = await createLoginAttempt({
         firstFactor,
         userId: loaded.id,
@@ -106,11 +108,12 @@ export async function loginWithEmailAddressToken(options: {
         deviceClass: options.deviceClass,
         authOrigin: options.authOrigin,
       })
-      await query.commit()
       return { mfaRequired: true as const, loginAttemptId }
     }
 
+    const claims = await getEnrichedSessionClaims(loaded, {}, login)
     const tokens = await createDeviceAndSessionTokens({
+      revokedBefore: login.revokedBefore,
       did: options.deviceId,
       uid: loaded.id,
       roles: claims?.roles,

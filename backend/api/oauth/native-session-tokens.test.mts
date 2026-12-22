@@ -1,3 +1,4 @@
+import { revokeAtSessionCheck } from '@voucha/test-helpers/transaction-boundary'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { v7 } from 'uuid'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -205,6 +206,17 @@ describe('native session MCP token mint', () => {
       await limiter.addAndCheck([`user:${userLimited.user.id}`], 30)
     await mint(userLimited.cookies).expect(429)
   })
+
+  it.each([1, 2])(
+    'rejects a Valkey-only revocation at check %i outside the token transaction',
+    async check => {
+      const native = await sessionCookies('native')
+      const { body } = await mint(native.cookies).expect(200)
+      const observations = revokeAtSessionCheck(native.sid, check)
+      await expect(validateOAuthAccessToken(body.access_token, 'user')).resolves.toBeNull()
+      expect(observations).toEqual(check === 1 ? [false] : [false, false])
+    },
+  )
 
   it('cuts off a minted token when its session is revoked', async () => {
     const native = await sessionCookies('native')

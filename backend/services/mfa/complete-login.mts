@@ -4,6 +4,7 @@ import createHttpError from 'http-errors'
 import {
   createDeviceAndSessionTokens,
   getEnrichedSessionClaims,
+  loadLoginContext,
   type DeviceClass,
   type DeviceContext,
 } from '@services/jwt-session'
@@ -33,12 +34,13 @@ export async function completeMfaLoginWithContext(
   factor: VerifiedMfaFactor,
   deviceContext?: DeviceContext,
 ): Promise<CompletedMfaLogin> {
+  const login = await loadLoginContext(attempt.userId)
   await using query = await beginTransaction()
   const user = await readAdmittedMfaUser(attempt, factor, fetchUser, query)
   if (!user || user.id !== attempt.userId) {
     throw createHttpError(401, 'Login attempt expired or invalid')
   }
-  const tokens = await mintVerifiedMfaSession(user, attempt, factor, deviceContext, query)
+  const tokens = await mintVerifiedMfaSession(user, attempt, factor, deviceContext, query, login)
   await query.commit()
   return {
     userId: user.id,
@@ -84,9 +86,11 @@ async function mintVerifiedMfaSession(
   factor: VerifiedMfaFactor,
   deviceContext: DeviceContext | undefined,
   query: TransactionQuery,
+  login: Awaited<ReturnType<typeof loadLoginContext>>,
 ) {
-  const claims = await getEnrichedSessionClaims(user, { mfaVerifiedAt: factor.verifiedAt })
+  const claims = await getEnrichedSessionClaims(user, { mfaVerifiedAt: factor.verifiedAt }, login)
   return createDeviceAndSessionTokens({
+    revokedBefore: login.revokedBefore,
     did: attempt.deviceId,
     uid: user.id,
     roles: claims.roles,

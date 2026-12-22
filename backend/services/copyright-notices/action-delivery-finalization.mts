@@ -126,6 +126,8 @@ async function completeCopyrightActionAndInvalidate(input: {
         query: input.transaction,
       }),
     () => syncCopyrightIncidentsAfterStatutoryRestoreInTransaction(input.legal, input.transaction),
+    // Keep completion tentative until invalidation succeeds. Committing first would
+    // strand a failed purge on a terminal intent that lease recovery cannot reclaim.
     () =>
       invalidateCopyrightLegalRemovalSurfaces(
         { placement_id: input.legal.placement_id, action: input.action },
