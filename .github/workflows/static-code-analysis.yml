@@ -150,6 +150,14 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
+      - name: Prevent additions to the web English baseline
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD^1' }}
+        # Only the initial rollout adds the file. Later modifications may delete rows only.
+        run: |
+          git diff --diff-filter=M --numstat "$BASE_SHA" HEAD -- static-code-analysis/web-english-baseline.txt |
+            awk '$1 != 0 { print "Translate new English instead of adding baseline rows"; exit 1 }'
+        timeout-minutes: 1
       - name: Check query-profile baseline issues are open
         # Pull requests and merge groups run it only when the baseline file changes. Scheduled and
         # manual runs always run it, so an issue closed elsewhere is still caught.

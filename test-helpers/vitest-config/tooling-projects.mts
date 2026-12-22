@@ -58,6 +58,7 @@ export const toolingProjects = [
       include: [
         'static-code-analysis/__tests__/ast-grep-tsx-parity.test.mts',
         'static-code-analysis/__tests__/ast-grep-backend-manifests.test.mts',
+        'static-code-analysis/__tests__/web-english.test.mts',
         'static-code-analysis/__tests__/no-inline-noop-promise-catch-oxlint.test.mts',
         'static-code-analysis/__tests__/no-explicit-any-oxlint.test.mts',
       ],

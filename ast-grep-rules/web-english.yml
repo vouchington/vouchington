@@ -1,0 +1,127 @@
+id: web-english
+language: Tsx
+severity: error
+files:
+  - '**/web/{app,components,lib}/**/*.{ts,tsx,mts,cts}'
+message: Use a translated web catalog message for user-visible text.
+ignores:
+  - '**/*.{test,spec,stories,story}.*'
+  - '**/{__tests__,tests,test-helpers,stories,storybook,admin,staff}/**'
+  # Rendering fixture and machine health probe.
+  - '**/web/app/{(posts)/test-markdown-html,healthz}/**'
+  # Restricted routes and their dedicated staff controls. Community owners
+  # can use moderation tools, so shared moderation components stay in scope.
+  - '**/web/app/{(rss-feed-categories),(crawlers),(report-integrity)}/**'
+  - '**/web/app/(curated-asides)/curated-asides/**'
+  - '**/web/app/(memberships)/memberships/grants/**'
+  - '**/web/app/(topics)/topics/{aliases,create}/**'
+  - '**/web/app/(landing)/landing/*/*/analytics/**'
+  - '**/web/app/{(growth),(reports)/reports}/**'
+  - '**/web/app/(posts)/posts/review-queue/**'
+  - '**/web/app/(public)/copyright/{review-queue,email-review}/**'
+  - '**/web/components/copyright/copyright-{staff,email}-*'
+  - '**/web/lib/routes/{referral-validation,topic-management,topic-settings}-factories.tsx'
+  - '**/web/lib/routes/topic-validations-factory.tsx'
+  - '**/web/components/topics/topic-admin-tab-items.tsx'
+  - '**/web/components/copyright/copyright-repeat-infringer-{actions,account}.tsx'
+  - '**/web/components/evals/{embedding-calibration,embedding-curve,stale-pairs}.tsx'
+  - '**/web/components/urls/trigger-url-crawl-button.tsx'
+  - '**/web/components/topics/settings/**'
+utils:
+  visible:
+    any:
+      - kind: jsx_attribute
+        has:
+          kind: property_identifier
+          regex: &names '^(title|description|label|placeholder|aria-label|subtitle)$'
+      - kind: jsx_expression
+        inside:
+          any:
+            - kind: jsx_element
+            - kind: jsx_attribute
+              has:
+                kind: property_identifier
+                regex: *names
+      - kind: pair
+        has:
+          field: key
+          regex: '^["'']?(title|description|label|placeholder|aria-label|subtitle)["'']?$'
+      # Breadcrumb objects pair a visible name with a path.
+      - kind: pair
+        has: { field: key, regex: '^name$' }
+        inside:
+          kind: object
+          has:
+            kind: pair
+            has: { field: key, regex: '^path$' }
+      - kind: arguments
+        inside:
+          kind: call_expression
+          has:
+            field: function
+            regex: '^createNoIndexMetadata$'
+rule:
+  all:
+    - any:
+        - kind: jsx_text
+        - all:
+            - any:
+                - kind: string
+                - kind: template_string
+                  has: { kind: string_fragment, regex: '[A-Za-z]' }
+            - any:
+                - inside: { matches: visible }
+                - inside:
+                    kind: ternary_expression
+                    inside: { matches: visible }
+    - regex: '[A-Za-z]'
+    - not:
+        any:
+          - inside: { kind: pair, field: key }
+          - inside: { kind: ternary_expression, field: condition }
+          # Catalog aliases, paths, instrumentation IDs and keyboard/time symbols.
+          - regex: '^["''`](common|copyright|evals|extracted|moderation|nav|notifications|settings|shared)\.'
+          - regex: '^["''`](/|https?://|(global-)?error-page-)'
+          - regex: '^\s*["''`]?(UTC|K|Ctrl\+/|/sources|you\.bsky\.social)["''`]?\s*$'
+          # Product, sign-in provider and media/model names retain their spelling.
+          - regex: '^\s*["''`]?(Voucha|Google|GitHub|PeerTube|Mastodon|Lemmy|Facebook|Apple|X|LinkedIn|Microsoft|Bluesky|YouTube|OpenAI|OpenRouter|Gemini)["''`]?\s*$'
+examples:
+  - file: web/app/page.tsx
+    code: '<p>please sign in</p>'
+    isValid: false
+  - file: web/components/form.tsx
+    code: '<Field aria-label="Email" />'
+    isValid: false
+  - file: web/components/form.tsx
+    code: '<Field placeholder={"Email"} />'
+    isValid: false
+  - file: web/components/form.tsx
+    code: '<Field subtitle={ready ? "Continue" : t("common.wait")} />'
+    isValid: false
+  - file: web/lib/routes.ts
+    code: 'const metadata = createPageMetadata({ title: "Videos" })'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'export const metadata = { description: `Browse ${category} here` }'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'export const metadata = createNoIndexMetadata("Inbox")'
+    isValid: false
+  - file: web/lib/options.ts
+    code: 'const option = { label: "Publish" }'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'const tail = [{ name: "Communities", path: "/communities" }]'
+    isValid: false
+  - file: web/components/form.tsx
+    code: '<Field label={t("common.email")} title="PeerTube" data-pw="Test">Google {t("common.save")}</Field>'
+    isValid: true
+  - file: web/app/admin/page.tsx
+    code: '<div>Staff review</div>'
+    isValid: true
+  - file: web/components/form.stories.tsx
+    code: '<div>Story</div>'
+    isValid: true
+  - file: web/lib/form.test.ts
+    code: 'const input = { title: "Example" }'
+    isValid: true
