@@ -55,7 +55,7 @@ function UnpublishFromCommunityDialog({
   return (
     <AlertDialog
       open
-      onOpenChange={menu.handleClose}
+      onOpenChange={isUnpublishing ? undefined : menu.handleClose}
     >
       <AlertDialogContent data-pw='post-unpublish-from-community-dialog'>
         <AlertDialogHeader>

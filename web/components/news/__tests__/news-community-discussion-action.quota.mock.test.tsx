@@ -92,14 +92,11 @@ describe('NewsCommunityDiscussionAction — quota alert', () => {
   })
 
   it('shows a failed retry after setting a username from the discussion menu', async () => {
+    const retry =
+      Promise.withResolvers<Awaited<ReturnType<typeof createLinkedCommunityDiscussion>>>()
     mockCreateLinkedCommunityDiscussion
       .mockRejectedValueOnce(new ApiError('Username required', 403, { code: 'IDENTITY_REQUIRED' }))
-      .mockRejectedValueOnce(
-        new ApiError('Limit reached', 429, {
-          code: 'CONTRIBUTION_QUOTA_EXCEEDED',
-          retry_after_seconds: 1500,
-        }),
-      )
+      .mockReturnValueOnce(retry.promise)
     render(
       <DropdownMenu defaultOpen>
         <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
@@ -121,8 +118,19 @@ describe('NewsCommunityDiscussionAction — quota alert', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Discuss in Rewards' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Start discussion' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Set username' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(dialog).toBeInTheDocument()
+    retry.reject(
+      new ApiError('Limit reached', 429, {
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: 1500,
+      }),
+    )
     expect(await screen.findByRole('alert')).toHaveTextContent('You have reached the posting limit')
     expect(screen.getByRole('button', { name: 'Start discussion' })).toBeEnabled()
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(dialog).not.toBeInTheDocument()
   })
 
   it('shows inline retry time and /plans link on 429 CONTRIBUTION_QUOTA_EXCEEDED without calling onError', async () => {

@@ -151,6 +151,7 @@ export function useNewsCommunityDiscussionAction({
   }
 
   function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen && onClose && isSubmitting) return
     setQuotaError(null)
     setOpen(nextOpen)
     if (nextOpen) void loadCommunities()
