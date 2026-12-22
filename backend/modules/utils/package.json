@@ -31,7 +31,7 @@
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/url-signing": "workspace:^",
     "@ts-shared/utils": "workspace:^",
-    "@valkey/valkey-glide": "^2.6.0",
+    "@valkey/valkey-glide": "^2.7.0",
     "@voucha/types": "workspace:^",
     "@vouchington/frontmatter": "^0.0.0",
     "@vouchington/http-transport": "^0.2.2",

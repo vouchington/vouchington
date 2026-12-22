@@ -53,8 +53,8 @@ importers:
         specifier: npm:typescript@^7.0.2
         version: typescript@7.0.2
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -1472,8 +1472,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/session-jwt
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       valkyries:
         specifier: ^0.17.0
         version: 0.17.0
@@ -2665,8 +2665,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -3284,8 +3284,8 @@ importers:
         specifier: workspace:^
         version: link:../../modules/scheduled-job-manifest
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -4529,8 +4529,8 @@ importers:
         specifier: workspace:^
         version: link:../../modules/on-error
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -4786,8 +4786,8 @@ importers:
         specifier: workspace:^
         version: link:../mfa
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -4939,8 +4939,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -5004,8 +5004,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -8098,8 +8098,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/session-jwt
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -8665,8 +8665,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -9388,8 +9388,8 @@ importers:
         specifier: workspace:^
         version: link:../users
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
@@ -9948,8 +9948,8 @@ importers:
         specifier: ^14.2.0
         version: 14.2.0
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
@@ -10728,8 +10728,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
@@ -12417,8 +12417,8 @@ importers:
         version: 0.17.0
     devDependencies:
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -13055,8 +13055,8 @@ importers:
         specifier: workspace:^
         version: link:../users
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -13150,8 +13150,8 @@ importers:
         specifier: workspace:^
         version: link:../users
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -13323,8 +13323,8 @@ importers:
         specifier: workspace:^
         version: link:../../ts-shared/url-signing
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
       '@voucha/api-fixtures':
         specifier: workspace:^
         version: link:../../api-fixtures
@@ -13854,8 +13854,8 @@ importers:
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
     devDependencies:
       '@valkey/valkey-glide':
-        specifier: ^2.6.0
-        version: 2.6.0
+        specifier: ^2.7.0
+        version: 2.7.0
 
   backend/workers/background:
     dependencies:
@@ -21257,42 +21257,47 @@ packages:
   '@ungap/structured-clone@1.3.2':
     resolution: {integrity: sha512-5jsZFwgR5rTdKwidH9Qmat75RKwqfpKlWWB1frDkljN127mwqBu8K0PYo7/hFpF03IEJpfVPpCQDY/eDx3iHvA==}
 
-  '@valkey/valkey-glide-darwin-arm64@2.6.0':
-    resolution: {integrity: sha512-AUrmRaOjov5D9+eqgwj3MrHlzg39dNA1PbkxjZwyi1qLuCtorD2UGpF96pqQ3y6HbIjH45+AZioP13tjlx1I6Q==}
+  '@valkey/valkey-glide-darwin-arm64@2.7.0':
+    resolution: {integrity: sha512-R2s5wyWM4B9dIWH+y7uVUkTyUmPi8nY5XoPZx+Vzjj9JdhbiKmyif6GMU+x0KX0Cy3LZngc0BwEILfjNSRDSrw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@valkey/valkey-glide-darwin-x64@2.6.0':
-    resolution: {integrity: sha512-W4agR7sGPFVelfx4uYMOAAdsxxQPRPpb5IQFnZahtlCBZSl0kihy2tHzZnYdRJXw391jTBlhC+B6ZZ7588tZ0g==}
+  '@valkey/valkey-glide-darwin-x64@2.7.0':
+    resolution: {integrity: sha512-3oDAq32QyQizNvr9UR2rH/EGm8KkVBHWNZ/bW+BbGRoy7GNcuoe2DpEVVlkIIWkkt98FqKkqdJoQs+vlZRGcSA==}
     cpu: [x64]
     os: [darwin]
 
-  '@valkey/valkey-glide-linux-arm64-gnu@2.6.0':
-    resolution: {integrity: sha512-dAprivzsyAMqaP1DhB2fq3I9TV31YBbcZS+YjkUaqFu3DQwGwknORnYDhIVczuZiCFMhczKdfu1PGAHRFF+IKw==}
+  '@valkey/valkey-glide-linux-arm64-gnu@2.7.0':
+    resolution: {integrity: sha512-l7tk6gW29WEKrGPs+nIVA4LVSGjndHU70yS5Qx75hBsOmAY7IR90cmB9siG8AgCd50FuXsAnMxJz59+WvXRXPg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@valkey/valkey-glide-linux-arm64-musl@2.6.0':
-    resolution: {integrity: sha512-Gtt0vWYm084P63RQpRVgVnQV3Tkm5l+4zyBYJHcJRNHRx1oOQyNrfq73GqiV6hJkBKn/AB9vALXfyqOab039+A==}
+  '@valkey/valkey-glide-linux-arm64-musl@2.7.0':
+    resolution: {integrity: sha512-7dmtTgWpBxRcAywDUZc3JH0y/rMHIiotnDuhJROcTYQcGwFwnwvguYk+R38FsNV/N1sFRokj4vAba4plYbamYA==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@valkey/valkey-glide-linux-x64-gnu@2.6.0':
-    resolution: {integrity: sha512-frKlFE8i6xbULU5/AAyBBdqNPSe6+ncsDdRENtSyqzngQCDyFgwGH1Gb3n+Q8bOF2Fb2SH0APn74XyW0hUekeA==}
+  '@valkey/valkey-glide-linux-x64-gnu@2.7.0':
+    resolution: {integrity: sha512-X1JTbFBlOpi54AIvpDvxI+IpWA5E2RAe/8LmSO8tXqu5ZW+0spcUMG01nqYclc8x6lIRbhK61PzT/rnyMk+vxg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@valkey/valkey-glide-linux-x64-musl@2.6.0':
-    resolution: {integrity: sha512-Z9SFPB+Pjq345fnEYYZs23bx02lTR08TCx3M6Cn6aEDgtrqDXBg08HIWUBFCho/AXULC1KiJIInPfzxjwxNm0w==}
+  '@valkey/valkey-glide-linux-x64-musl@2.7.0':
+    resolution: {integrity: sha512-sQUtCJHegZoBH3+dcKr2Hk3YwQvgU4ZP7gLudFJ14/55ZcWEIpVTcLF6MEGTIplTWDimpMDljPtXQHG276Wv0Q==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@valkey/valkey-glide@2.6.0':
-    resolution: {integrity: sha512-5lLrm/0VLCIsWSgHSgAc1FwfDQ+kEDk5yfvGELblIG1c6lmsQ6jSofvbDjcPcpvD131hOJy/tfGrO+QFcrcGIw==}
+  '@valkey/valkey-glide-win32-x64-msvc@2.7.0':
+    resolution: {integrity: sha512-cMcPkkTK0O7q7q+z5K8NHL2944mF6fdJixZmGJDrA0sPCrsSrQXIz+tOXeeai72l1f962rPQerzHQztj+O4Xgw==}
+    cpu: [x64]
+    os: [win32]
+
+  '@valkey/valkey-glide@2.7.0':
+    resolution: {integrity: sha512-JjbpMhxIIKQF1GYVZ6JmPebBC8Q61kcPOg5XTbh0tokwmZcYqEnXUejhtQb6DLGQBRgan8tq5el3annMhOeFFw==}
     engines: {node: '>=20'}
 
   '@vitejs/plugin-react@6.3.1':
@@ -29910,35 +29915,39 @@ snapshots:
 
   '@ungap/structured-clone@1.3.2': {}
 
-  '@valkey/valkey-glide-darwin-arm64@2.6.0':
+  '@valkey/valkey-glide-darwin-arm64@2.7.0':
     optional: true
 
-  '@valkey/valkey-glide-darwin-x64@2.6.0':
+  '@valkey/valkey-glide-darwin-x64@2.7.0':
     optional: true
 
-  '@valkey/valkey-glide-linux-arm64-gnu@2.6.0':
+  '@valkey/valkey-glide-linux-arm64-gnu@2.7.0':
     optional: true
 
-  '@valkey/valkey-glide-linux-arm64-musl@2.6.0':
+  '@valkey/valkey-glide-linux-arm64-musl@2.7.0':
     optional: true
 
-  '@valkey/valkey-glide-linux-x64-gnu@2.6.0':
+  '@valkey/valkey-glide-linux-x64-gnu@2.7.0':
     optional: true
 
-  '@valkey/valkey-glide-linux-x64-musl@2.6.0':
+  '@valkey/valkey-glide-linux-x64-musl@2.7.0':
     optional: true
 
-  '@valkey/valkey-glide@2.6.0':
+  '@valkey/valkey-glide-win32-x64-msvc@2.7.0':
+    optional: true
+
+  '@valkey/valkey-glide@2.7.0':
     dependencies:
       long: 5.3.2
       protobufjs: 7.6.6
     optionalDependencies:
-      '@valkey/valkey-glide-darwin-arm64': 2.6.0
-      '@valkey/valkey-glide-darwin-x64': 2.6.0
-      '@valkey/valkey-glide-linux-arm64-gnu': 2.6.0
-      '@valkey/valkey-glide-linux-arm64-musl': 2.6.0
-      '@valkey/valkey-glide-linux-x64-gnu': 2.6.0
-      '@valkey/valkey-glide-linux-x64-musl': 2.6.0
+      '@valkey/valkey-glide-darwin-arm64': 2.7.0
+      '@valkey/valkey-glide-darwin-x64': 2.7.0
+      '@valkey/valkey-glide-linux-arm64-gnu': 2.7.0
+      '@valkey/valkey-glide-linux-arm64-musl': 2.7.0
+      '@valkey/valkey-glide-linux-x64-gnu': 2.7.0
+      '@valkey/valkey-glide-linux-x64-musl': 2.7.0
+      '@valkey/valkey-glide-win32-x64-msvc': 2.7.0
 
   '@vitejs/plugin-react@6.3.1(babel-plugin-react-compiler@1.0.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
@@ -33996,7 +34005,7 @@ snapshots:
 
   valkyries@0.17.0:
     dependencies:
-      '@valkey/valkey-glide': 2.6.0
+      '@valkey/valkey-glide': 2.7.0
 
   vary@1.1.2: {}
 
