@@ -25,7 +25,7 @@ export async function fillUneditedTopicMergeDestination(
   // Two statuses cannot share a lifetime version, so the source gives up its link first.
   if (table === 'rewards_program_status_topics')
     await query(
-      `/* fillUneditedTopicMergeDestination statuses */ WITH settings AS MATERIALIZED (
+      `/* fillUneditedTopicMergeDestination statuses */ WITH settings AS (
         SELECT NULLIF(source.lifetime_version_id, $2::uuid) AS lifetime_version_id, source.order_index
         FROM rewards_program_status_topics source
         JOIN rewards_program_status_topics destination ON destination.topic_id = $2::uuid
