@@ -1,4 +1,4 @@
-import { topicSectionError } from './topic-stream'
+import { sectionError } from '@/components/shared/stream-section'
 import { FollowContextCard } from '@/components/social/follow-context-card'
 import { getTopicFollowContext } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -16,7 +16,7 @@ export default async function TopicFollowContext({
   if (!currentUser) return null
 
   const context = request ? await request.catch(() => null) : await getTopicFollowContext(id)
-  if (request && !context) return topicSectionError(t)
+  if (request && !context) return sectionError(t)
   if (!context) return null
   const followers = context.following_topic_followers
   const totalIsExact = followers.total_is_exact !== false

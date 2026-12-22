@@ -9,6 +9,14 @@ export function NewsListSkeleton() {
         <Skeleton className='h-9 w-64' />
       </div>
       {/* News item rows */}
+      <NewsListRows />
+    </div>
+  )
+}
+
+export function NewsListRows() {
+  return (
+    <div className='space-y-4'>
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}

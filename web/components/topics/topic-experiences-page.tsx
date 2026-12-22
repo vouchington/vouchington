@@ -1,8 +1,8 @@
-import { TopicSection } from './topic-section'
+import { RequestSection } from '@/components/shared/request-section'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { Suspense } from 'react'
 import { SequentialSuspense } from '@/components/sequential-suspense'
-import { observeTopicRequest, topicSectionError } from './topic-stream'
+import { observeSectionRequest, sectionError } from '@/components/shared/stream-section'
 import { TopicSummarySkeleton, TopicRowsSkeleton } from './topic-section-skeletons'
 import { getPosts, getTopicExperienceSummary } from '@/lib/api/server'
 import { PostFilters } from '@/components/posts/post-filters'
@@ -47,8 +47,8 @@ export async function renderTopicExperiencesPage({
   const summary = getTopicExperienceSummary(slug)
   const viewerRequest = stream ? getCurrentUser() : null
   if (viewerRequest) {
-    observeTopicRequest(posts, 'topic-experiences', viewerRequest)
-    observeTopicRequest(summary, 'topic-summary', viewerRequest)
+    observeSectionRequest(posts, 'topic-experiences', viewerRequest)
+    observeSectionRequest(summary, 'topic-summary', viewerRequest)
   }
   const [t, locale, viewer] = await Promise.all([
     getTranslations(),
@@ -94,18 +94,18 @@ export async function renderTopicExperiencesPage({
       </div>
     )
   }
-  const error = topicSectionError(t)
+  const error = sectionError(t)
   return (
     <div className='space-y-4'>
       <SequentialSuspense fallback={hasExperiences ? <TopicSummarySkeleton /> : null}>
-        <TopicSection
+        <RequestSection
           request={summary}
           render={renderSummary}
           error={error}
         />
         {filters}
         <Suspense fallback={hasExperiences ? <TopicRowsSkeleton /> : null}>
-          <TopicSection
+          <RequestSection
             request={posts}
             render={renderPosts}
             error={error}

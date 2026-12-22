@@ -1,10 +1,16 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { NewsListRows } from '@/components/news/news-list-skeleton'
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
-import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
+import { NewsHistoryProvider } from '@/components/news/news-history-slot'
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
-import { Suspense, type ReactNode } from 'react'
-import { DiscoveryAsides } from '@/components/asides/discovery-asides'
+import type { ReactNode } from 'react'
+import {
+  MediaItemListingAside,
+  NewsListingAside,
+  SessionListingAside,
+} from './media-listing-asides'
 import {
   MediaItemListingView,
   type MediaItemListingDataPw,
@@ -41,32 +47,6 @@ export interface MediaItemListingPageConfig {
   headerActions: () => ReactNode | Promise<ReactNode>
 }
 
-function MediaItemListingAside() {
-  return (
-    <Suspense fallback={null}>
-      <DiscoveryAsides />
-    </Suspense>
-  )
-}
-
-function NewsListingAside() {
-  return (
-    <>
-      <RecentlyViewedAside inline />
-      <MediaItemListingAside />
-    </>
-  )
-}
-
-function SessionListingAside() {
-  return (
-    <>
-      <NewsHistorySlot />
-      <MediaItemListingAside />
-    </>
-  )
-}
-
 function mediaItemListEntries(data: RssFeedItemsFeedResponseBody | null): ItemListInput[] {
   return (data?.results ?? []).slice(0, 10).reduce<ItemListInput[]>((acc, result) => {
     const item = data?.rss_feed_items[result.entity_id ?? result.id]
@@ -100,16 +80,29 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
     return { queryParams, dataResult }
   }
 
-  const [t, hnConfig, { queryParams, dataResult }, currentUser, headerActions] = await Promise.all([
-    getTranslations(),
-    configPromise,
-    loadItems(),
-    getCurrentUser(),
-    config.headerActions(),
-  ])
-  const hasSearchError = isListSearchErrorResult(dataResult)
-  const searchError = hasSearchError ? dataResult.error : null
-  const data = hasSearchError ? null : dataResult
+  const translations = getTranslations()
+  const request = loadItems()
+  const viewer = getCurrentUser()
+  const actions = config.headerActions()
+  observeSectionRequest(request, 'feed/media-item-listing', viewer)
+  if (actions instanceof Promise) observeSectionRequest(actions, 'media-header', viewer)
+  const [t, hnConfig, currentUser] = await Promise.all([translations, configPromise, viewer])
+  const anonymous = currentUser ? null : await Promise.all([request, actions])
+  const anonymousItems = anonymous?.[0]
+  const headerActions = anonymous
+    ? anonymous[1]
+    : actions instanceof Promise
+      ? await renderStreamedSection(
+          true,
+          actions,
+          t,
+          value => value,
+          <div
+            aria-hidden
+            className='h-9 w-64 max-w-full'
+          />,
+        )
+      : actions
   const breadcrumbItems = buildBreadcrumbsForPath(config.path, {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
@@ -134,32 +127,52 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
       breadcrumbSchema={
         breadcrumbItems.length > 0 ? createBreadcrumbSchema(breadcrumbItems, t) : null
       }
-      itemListSchema={createItemListSchema(mediaItemListEntries(data), t(config.titleKey))}
+      itemListSchema={
+        anonymousItems
+          ? createItemListSchema(
+              mediaItemListEntries(
+                isListSearchErrorResult(anonymousItems.dataResult)
+                  ? null
+                  : anonymousItems.dataResult,
+              ),
+              t(config.titleKey),
+            )
+          : null
+      }
       breadcrumbItems={breadcrumbItems}
       routeKey={config.routeKey}
       headerActions={headerActions}
       dataPw={config.dataPw}
-      feed={
-        data ? (
-          <NewsItemClusterList
-            data={projectMediaListing(data)}
-            nextPageEndpoint={NEXT_PAGE_ENDPOINT}
-            nextPageParams={{
-              ...queryParams,
-            }}
-          >
-            {modal}
-          </NewsItemClusterList>
-        ) : (
-          <>
-            <ListSearchError
-              t={t}
-              message={searchError ?? 'Search failed'}
-            />
-            {modal}
-          </>
-        )
-      }
+      feed={await renderStreamedSection(
+        !!currentUser,
+        request,
+        t,
+        ({ queryParams, dataResult }) => {
+          const hasSearchError = isListSearchErrorResult(dataResult)
+          const searchError = hasSearchError ? dataResult.error : null
+          const data = hasSearchError ? null : dataResult
+          return data ? (
+            <NewsItemClusterList
+              data={projectMediaListing(data)}
+              nextPageEndpoint={NEXT_PAGE_ENDPOINT}
+              nextPageParams={{
+                ...queryParams,
+              }}
+            >
+              {modal}
+            </NewsItemClusterList>
+          ) : (
+            <>
+              <ListSearchError
+                t={t}
+                message={searchError ?? 'Search failed'}
+              />
+              {modal}
+            </>
+          )
+        },
+        <NewsListRows />,
+      )}
     />
   )
   return (
