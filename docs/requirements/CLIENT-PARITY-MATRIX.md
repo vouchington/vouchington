@@ -217,7 +217,7 @@ the shared response contract without adding a native UI parity claim; clients ad
 | Render Turnstile fallback with its operation action and configured web origin                                                                                                                                                                       | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Complete a server-directed bot challenge and retry the pending mutation once                                                                                                                                                                        | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Read image, claimant-target and follower-recipient caps from `GET /api/v1/content-limits`                                                                                                                                                           | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
-| Disable email code resend for the `resend_after_seconds` returned by login and re-auth code requests, and for `Retry-After` on a 429; on the 429 code `email_code_recently_sent`, continue to the code input because a code is already in the inbox | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
+| Disable email code resend for the `resend_after_seconds` returned by login and re-auth code requests, and for `Retry-After` on a 429; on the 429 code `email_code_recently_sent`, continue to the code input because a code is already in the inbox | Full                                             | Full                                                                          | Full                                                                          |
 | Render the "View plans" CTA on gated contribution screens from the additive `can_upgrade` boolean in `GET /api/v1/my/contribution-status` instead of deriving it from tier                                                                          | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Read `retry_after_seconds` (plus `Retry-After`) and `can_upgrade` from 429 `CONTRIBUTION_QUOTA_EXCEEDED` responses across windowed, daily-only, and action/submission quota paths (REST and MCP `retryAfterSeconds` / `canUpgrade`)                 | Full                                             | Pending client adoption                                                       | Pending client adoption                                                       |
 | Show the retry time from 429 `POSTING_COOLDOWN` (`retry_after_seconds` and `Retry-After`; MCP `retryAfterSeconds`) when a submission or an edit that adds a topic is blocked                                                                        | Full                                             | Pending client adoption (generic error fallback)                              | Pending client adoption (generic error fallback)                              |
@@ -481,17 +481,6 @@ more. Saved content remains visible when its candidate lies on an older page. Re
 content requires loading its eligible candidate page. Swift and .NET adoption of paging and the
 effective item cap is tracked in [clients #541](https://github.com/vouchington/vouchington-clients/issues/541);
 the candidate-picker row remains partial for both clients until that work has executable evidence.
-
-## Growth metrics deprecated fallbacks
-
-`GET /api/v1/growth-metrics` no longer computes crawler, queue, cache, AI-call or landing-page visit
-numbers; they moved to a Grafana dashboard over Athena. Released Swift and .NET clients still decode
-`infrastructure`, `network_effects.landing_page_visits` and `network_effects.signup_visit_ratio` as
-required fields, so the producer keeps them as fixed deprecated fallbacks: `infrastructure` with
-every field null, and both network-effects fields 0. The web dashboard does not read them. Remove
-them from the producer after the clients drop them
-([vouchington-clients#883](https://github.com/vouchington/vouchington-clients/issues/883), producer
-removal [#7912](https://github.com/vouchington/vouchington/issues/7912)).
 
 ## Landing page analytics identity
 
@@ -1162,8 +1151,8 @@ writes. Existing active relations remain valid when capacity is lowered; adding 
 requires removing enough active relations to make room. This preserves the existing response
 shape and makes no new native UI parity claim.
 
-Swift and .NET adoption is tracked in [vouchington-clients#538](https://github.com/vouchington/vouchington-clients/issues/538). Native implementation
-does not gate the producer, and this change makes no new native UI parity claim.
+Swift and .NET show the follow, subscribe and skipped-import refusals
+([vouchington-clients#947](https://github.com/vouchington/vouchington-clients/pull/947)).
 
 ## Hacker News reference facts
 
@@ -1233,10 +1222,11 @@ continuation. Each continuation count describes that suffix and must not be summ
 from other pages.
 
 Web continues until it has filled its five-person preview or the cursor is exhausted, without
-skipping eligible users. Swift and .NET adoption is tracked in
-[vouchington-clients#758](https://github.com/vouchington/vouchington-clients/issues/758). The
-producer contract is settled, but native adoption remains pending the producer merge and native
-implementation; no native completion is claimed here.
+skipping eligible users. Swift and .NET show the same followed-people preview with continuation and
+lower-bound counts
+([vouchington-clients#949](https://github.com/vouchington/vouchington-clients/pull/949)). They remain
+partial: neither topic page shows the positive and negative vote groups, the "and N more" overflow
+line or the "Follow this topic" heading.
 
 ## Personal eval keys
 

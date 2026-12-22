@@ -43,11 +43,7 @@ export type Engagement = {
 export type NetworkEffects = {
   referral_coefficient: number
   topic_coverage_rate: number // fraction of topics with >= 5 reviews
-  // Deprecated: Always 0. Kept for released native clients; see CLIENT-PARITY-MATRIX.
-  landing_page_visits: number
   new_signups: number
-  // Deprecated: Always 0. Kept for released native clients; see CLIENT-PARITY-MATRIX.
-  signup_visit_ratio: number
 }
 
 export type MembershipsByTier = Record<string, number>
@@ -62,14 +58,6 @@ export type Revenue = {
   churn_rate: number
 }
 
-// Deprecated: Every field is always null. Kept for released native clients; see CLIENT-PARITY-MATRIX.
-export type InfrastructureMetrics = {
-  crawler_success_rate: number | null
-  queue_throughput: number | null
-  cache_hit_rate: number | null
-  ai_token_usage: number | null
-}
-
 export type GrowthMetrics = {
   range: GrowthRange
   period_start: string // ISO datetime
@@ -79,7 +67,5 @@ export type GrowthMetrics = {
   engagement: Engagement
   network_effects: NetworkEffects
   revenue: Revenue
-  // Deprecated: Always all-null. Kept for released native clients; see CLIENT-PARITY-MATRIX.
-  infrastructure: InfrastructureMetrics
 }
 import type { ScaledMoneyAggregate } from '@ts-shared/money'

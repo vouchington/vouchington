@@ -86,15 +86,11 @@ describe('getNetworkEffects', () => {
 
     expect(typeof result.referral_coefficient).toBe('number')
     expect(typeof result.topic_coverage_rate).toBe('number')
-    expect(typeof result.landing_page_visits).toBe('number')
     expect(typeof result.new_signups).toBe('number')
-    expect(typeof result.signup_visit_ratio).toBe('number')
 
     expect(result.referral_coefficient).toBeGreaterThanOrEqual(0)
     expect(result.topic_coverage_rate).toBeGreaterThanOrEqual(0)
     expect(result.topic_coverage_rate).toBeLessThanOrEqual(1)
-    expect(result.landing_page_visits).toBe(0)
-    expect(result.signup_visit_ratio).toBe(0)
     expect(result.new_signups).toBeGreaterThanOrEqual(0)
   })
 })
@@ -165,12 +161,6 @@ describe('getGrowthMetrics', () => {
     expect(metrics).toHaveProperty('engagement')
     expect(metrics).toHaveProperty('network_effects')
     expect(metrics).toHaveProperty('revenue')
-    expect(metrics.infrastructure).toEqual({
-      crawler_success_rate: null,
-      queue_throughput: null,
-      cache_hit_rate: null,
-      ai_token_usage: null,
-    })
   })
 
   it('returns correct range for each valid range value', async () => {

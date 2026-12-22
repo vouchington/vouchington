@@ -1,11 +1,10 @@
 /**
- * Shared schema definitions for experience verticals.
+ * Allowed values shared by experience features.
  *
- * These definitions are the single source of truth for allowed field values.
- * They are used by:
- *  - Web frontend: rendering form dropdowns with labels
+ * The web formats experience details with these options. Backend search, financial profile
+ * validation, MCP input schemas and the money JSON schemas also read them.
  *
- * When adding new verticals, results, or allowed values, update this file only.
+ * Templates, attempts and outcomes are defined in `templates.mts` and `financial-templates.mts`.
  */
 
 import { CURRENCIES } from '@ts-shared/money'
