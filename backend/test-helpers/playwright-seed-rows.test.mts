@@ -8,7 +8,8 @@ import {
   insertTestPost,
   setTestPostClearanceStatus,
 } from '@voucha/test-helpers'
-import { createPlaywrightSeedQuery, seedPlaywrightFixtures } from './playwright-seed-data.mts'
+import { seedPlaywrightCoreData } from './playwright-seed-core.mts'
+import { createPlaywrightSeedQuery } from './playwright-seed-data.mts'
 import { approveSeedPosts } from './playwright-seed-rows.mts'
 
 describe('approveSeedPosts', () => {
@@ -42,32 +43,47 @@ describe('approveSeedPosts', () => {
   })
 })
 
-describe('seedPlaywrightFixtures', () => {
-  it('reseeds a fixture landing page without removing another page sharing its URL', async () => {
+describe('seedPlaywrightCoreData', () => {
+  it('reclaims fixture hostnames and removes only landing links to their URLs on reseed', async () => {
     await using transaction = await beginTransaction()
     const query = createPlaywrightSeedQuery(transaction)
-    await seedPlaywrightFixtures(transaction)
+    await query(
+      "INSERT INTO url_hostnames (hostname) VALUES ('example.com') ON CONFLICT DO NOTHING",
+    )
+    const existing = await query("SELECT id FROM url_hostnames WHERE hostname = 'example.com'")
+    expect(existing.rows[0].id).not.toBe('019c64e6-1000-7000-b000-000000000001')
+
+    await seedPlaywrightCoreData(query, 'tests@voucha.ai')
+    const hostname = `independent-${randomUUID()}.example.org`
+    const {
+      rows: [other],
+    } = await query<{ id: string }>(
+      `
+      WITH host AS (INSERT INTO url_hostnames (hostname) VALUES ($1) RETURNING id)
+      INSERT INTO urls (url, hostname_id, pathname, search_params)
+      SELECT $2, id, '/', '{}'::jsonb FROM host RETURNING id`,
+      [hostname, `https://${hostname}/`],
+    )
     const {
       rows: [page],
     } = await query<{ id: string }>(`
       INSERT INTO user_landing_pages (user_id, title, slug)
       VALUES ('00000000-0000-0000-0000-000000000001', 'Independent', 'independent')
       RETURNING id`)
-    const urlId = '019c64e6-b510-7000-b000-000000000001'
     await query(
       `
       INSERT INTO user_landing_page_items (landing_page_id, item_type, sort_order, link_label, url_id)
-      VALUES ('019c64e6-b550-7000-b000-000000000001', 'link', 2, 'Fixture', $1),
-             ($2, 'link', 0, 'Independent', $1)`,
-      [urlId, page.id],
+      VALUES ($1, 'link', 0, 'Fixture', '019c64e6-2000-7000-8000-000000000001'),
+             ($1, 'link', 1, 'Independent', $2)`,
+      [page.id, other.id],
     )
 
-    await seedPlaywrightFixtures(transaction)
+    await seedPlaywrightCoreData(query, 'tests@voucha.ai')
 
     const { rows } = await query(
-      'SELECT landing_page_id FROM user_landing_page_items WHERE url_id = $1',
-      [urlId],
+      'SELECT url_id FROM user_landing_page_items WHERE landing_page_id = $1',
+      [page.id],
     )
-    expect(rows).toEqual([{ landing_page_id: page.id }])
+    expect(rows).toEqual([{ url_id: other.id }])
   })
 })

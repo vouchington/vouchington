@@ -30,8 +30,21 @@ async function seedPlaywrightCleanupAndUsers(
   await query(
     `/* seedPlaywrightCleanupAndUsers */ DELETE FROM topics WHERE slug IN ('test-news-source', 'credit-card-news', 'doctor-of-credit-news')`,
   )
-  // URLs and hostnames are shared with non-fixture pages and posts. Reuse them
-  // through the seed upserts and reset the fixture user’s pages in the referral seed.
+  // Landing links restrict URL deletion. Their group members cascade with the item.
+  await query(
+    `/* seedPlaywrightCleanupAndUsers */ DELETE FROM user_landing_page_items WHERE url_id IN ( SELECT id FROM urls WHERE hostname_id IN ( SELECT id FROM url_hostnames WHERE hostname IN ('example.com', 'test.org', 'blocked-site.com', 'www.doctorofcredit.com', 'thepointsguy.com') ) )`,
+  )
+  // Delete link posts that reference these URLs before deleting the URLs themselves
+  // (posts.url_id → urls.id has ON DELETE RESTRICT).
+  await query(
+    `/* seedPlaywrightCleanupAndUsers */ DELETE FROM posts WHERE url_id IN ( SELECT id FROM urls WHERE hostname_id IN ( SELECT id FROM url_hostnames WHERE hostname IN ('example.com', 'test.org', 'blocked-site.com', 'www.doctorofcredit.com', 'thepointsguy.com') ) )`,
+  )
+  await query(
+    `/* seedPlaywrightCleanupAndUsers */ DELETE FROM urls WHERE hostname_id IN ( SELECT id FROM url_hostnames WHERE hostname IN ('example.com', 'test.org', 'blocked-site.com', 'www.doctorofcredit.com', 'thepointsguy.com') )`,
+  )
+  await query(
+    `/* seedPlaywrightCleanupAndUsers */ DELETE FROM url_hostnames WHERE hostname IN ('example.com', 'test.org', 'blocked-site.com', 'www.doctorofcredit.com', 'thepointsguy.com')`,
+  )
   await query(
     `/* seedPlaywrightCleanupAndUsers */ UPDATE users SET username = 'tests-legacy-nil-id' WHERE id = '00000000-0000-0000-0000-000000000000' AND LOWER(username) = 'tests'`,
   )
