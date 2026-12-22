@@ -119,6 +119,11 @@ export const caches = {
     prefix: 'communities:v1',
     ttlSeconds: CACHE_TTLS_SECONDS.communities,
   }),
+  community_list_item_counts: new ValkeyCache({
+    prefix: 'community_list_item_counts',
+    ttlSeconds: CACHE_TTLS_SECONDS.community_list_item_counts,
+    staleRefresh: false,
+  }),
   experience_series_membership: new ValkeyCache({
     prefix: 'experience_series_membership',
     ttlSeconds: CACHE_TTLS_SECONDS.experience_series_membership,

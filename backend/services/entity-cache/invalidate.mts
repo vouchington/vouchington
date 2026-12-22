@@ -1,4 +1,4 @@
-import { getEntityCacheWorkLimit } from './work-limits.mts'
+import { deleteFromCachesInChunks, wrap } from './cache-deletion.mts'
 import {
   getUserCacheKeys,
   getTopicCacheKeys,
@@ -11,15 +11,11 @@ import {
   getUrlHostnameCacheKeys,
   getCacheKeys,
 } from './keys.mts'
-import { ValkeyCache } from '@data-stores/valkey/cache'
-import { retrySaturationError } from 'valkyries'
 import { caches } from './caches.mts'
 import { getOwnedCommunityCacheKeys } from './owned-community-keys.mts'
 import onError from '@modules/on-error'
 import type { EntityRelationElectionCacheKey } from './entity-relation-election-key.mts'
 import { createPostCacheInvalidator } from './post-invalidation.mts'
-type InvalidateFunction<Keys extends unknown[] = unknown[]> = (...keys: Keys) => Promise<void>
-type CacheDeleteGroups = Parameters<typeof ValkeyCache.deleteFromCaches>[0]
 
 /** Strict post-commit observers retain raw failures; best-effort callers use the same operation. */
 export const startPostCacheInvalidation = createPostCacheInvalidator(deleteFromCachesInChunks)
@@ -45,6 +41,9 @@ export const invalidate = {
   // relation family's cached election, so callers pass relation-table-qualified keys.
   entity_relation_elections: wrap(async (...keys: EntityRelationElectionCacheKey[]) => {
     await deleteFromCachesInChunks([{ cache: caches.entity_relation_elections, keys }])
+  }),
+  community_list_item_counts: wrap(async (...ids: string[]) => {
+    await deleteFromCachesInChunks([{ cache: caches.community_list_item_counts, keys: ids }])
   }),
   // Pass every identity the write touched (id, previous slug, new slug) after the commit; no read.
   communities: wrap(async (...keys: unknown[]): Promise<void> => {
@@ -168,33 +167,4 @@ async function invalidateTopicCaches(keys: unknown[], includeMetrics: boolean): 
       : []),
   ])
   await invalidation
-}
-
-/** Publication reconciliation cannot acknowledge best-effort cache work. */
-export async function deleteFromCachesInChunks(groups: CacheDeleteGroups): Promise<void> {
-  const CACHE_DELETE_KEYS_PER_BATCH = getEntityCacheWorkLimit('delete_keys_per_batch')
-  const maxKeys = Math.max(0, ...groups.map(group => group.keys.length))
-  async function deleteNextChunk(start: number): Promise<void> {
-    if (start >= maxKeys) return
-    await retrySaturationError(() =>
-      ValkeyCache.deleteFromCaches(
-        groups.map(({ cache, keys }) => ({
-          cache,
-          keys: keys.slice(start, start + CACHE_DELETE_KEYS_PER_BATCH),
-        })),
-      ),
-    )
-    await deleteNextChunk(start + CACHE_DELETE_KEYS_PER_BATCH)
-  }
-  await deleteNextChunk(0)
-}
-
-function wrap<Keys extends unknown[]>(fn: InvalidateFunction<Keys>): InvalidateFunction<Keys> {
-  return async (...keys) => {
-    try {
-      await fn(...keys)
-    } catch (err) {
-      onError(err as Error)
-    }
-  }
 }

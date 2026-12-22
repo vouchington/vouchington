@@ -142,7 +142,7 @@ export const webCommunityListItemApiFixtureCases: ApiFixtureCase[] = [
     },
     auth: 'fixture-user',
     status: 200,
-    body: { topic: 1, rss_feed: 1, post: 1, url: 1, url_hostname: 1 },
+    body: { counts_are_minimum: true, topic: 1, rss_feed: 1, post: 1, url: 1, url_hostname: 1 },
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/communities/list-items.mts'],
   },

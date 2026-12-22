@@ -1,6 +1,6 @@
+import { getCommunityListItemCountsCached } from '@services/communities'
 import type { MergedToolSource } from './create-merged-tool.mts'
 import { communityReferenceSchema } from './entity-reference-schema.mts'
-import { getCommunityListItemCounts } from '@services/communities'
 import type { BasicUser } from '@services/users/types'
 import { COMMUNITY_LIST_ITEM_TYPES } from './mcp-community-list-item-output.mts'
 import { COMMUNITY_NOT_FOUND, loadPublicCommunity } from './mcp-community-output.mts'
@@ -41,7 +41,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       if (!community) return COMMUNITY_NOT_FOUND
       return {
         success: true,
-        ...(await getCommunityListItemCounts(community.id, { currentUser: null })),
+        ...(await getCommunityListItemCountsCached(community.id)),
       }
     },
 }

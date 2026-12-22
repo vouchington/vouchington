@@ -1,5 +1,10 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { listHardDeleteRssFeedNextPages } from './hard-delete-next-page.mts'
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import {
+  registerPostCommitAction,
+  runWithTransaction,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import {
   uniquePublicationKeys,
   type PublicationCapturedKey,
@@ -136,6 +141,12 @@ export async function hardDeleteRssFeedChildPage(
     const ids = candidates.map(row => row.id)
     const { rows } = await mutateChildren(query, phase, rssFeedId, ids)
     if (rows.length > 0) {
+      if (phase === 'community_list_feeds') {
+        const communityIds = rows.flatMap(row => (row.community_id ? [row.community_id] : []))
+        registerPostCommitAction(query, () =>
+          invalidate.community_list_item_counts(...communityIds),
+        )
+      }
       const keys: PublicationCapturedKey[] = uniquePublicationKeys([
         ...rows.flatMap(row =>
           row.topic_id ? [{ kind: 'impact_topic' as const, uuidValue: row.topic_id }] : [],

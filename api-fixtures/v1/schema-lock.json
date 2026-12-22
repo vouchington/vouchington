@@ -3584,7 +3584,7 @@
     },
     "web.communities.list-items.counts.default": {
       "fixtureIds": ["web.communities.list-items.counts.default"],
-      "hash": "e84e3b8c594d53f41b4896a90a7ad136df2a01e68574b5217fd7e424c059480c"
+      "hash": "ca6ff41a612b1d83f187dc8187fe0a9ef690cc9fe2c8740d7f8b12e57d65ef0f"
     },
     "web.communities.list-items.domains.default": {
       "fixtureIds": ["web.communities.list-items.domains.default"],

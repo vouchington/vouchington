@@ -90,6 +90,12 @@ describeCommunityListItemRoutes({
           .get(`/api/v1/communities/${community.slug}/list-items/counts`)
           .expect(200)
 
+        expect(response.body.counts_are_minimum).toBe(false)
+        await request.authenticateAs(context().owner)
+        const signedIn = await request
+          .get(`/api/v1/communities/${community.slug}/list-items/counts`)
+          .expect(200)
+        expect(signedIn.body).toEqual({ ...response.body, counts_are_minimum: true })
         expect(typeof response.body.topic).toBe('number')
         expect(typeof response.body.rss_feed).toBe('number')
         expect(typeof response.body.post).toBe('number')

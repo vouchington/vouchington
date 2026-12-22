@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import { caches } from '@services/entity-cache/caches'
-import { deleteFromCachesInChunks } from '@services/entity-cache/invalidate'
+import { deleteFromCachesInChunks } from '@services/entity-cache/cache-deletion'
 import onError from '@modules/on-error'
 import type {
   HackerNewsLookupTarget,

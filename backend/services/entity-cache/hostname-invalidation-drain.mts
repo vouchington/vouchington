@@ -1,7 +1,7 @@
 import { write } from '@data-stores/psql'
 import { CACHE_TTLS_SECONDS } from './config.mts'
 import { caches } from './caches.mts'
-import { deleteFromCachesInChunks } from './invalidate.mts'
+import { deleteFromCachesInChunks } from './cache-deletion.mts'
 import { entityCacheWorkConfig, getEntityCacheWorkLimit } from './work-limits.mts'
 
 type ClaimedHostname = {

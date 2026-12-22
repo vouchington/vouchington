@@ -193,7 +193,7 @@ describe('get', () => {
       expect(counts.rss_feed).toBe(0)
     })
 
-    it('keeps post counts consistent with anonymous and viewer list eligibility', async () => {
+    it('counts only public posts while the owner can still list private posts', async () => {
       const listCommunity = await insertTestCommunity({ createdById: owner.id })
       const privatePost = await createTestPost({
         user: owner,
@@ -206,17 +206,41 @@ describe('get', () => {
         entityId: privatePost.id,
       })
 
-      const [anonymousList, anonymousCounts, ownerList, ownerCounts] = await Promise.all([
+      const [anonymousList, anonymousCounts, ownerList] = await Promise.all([
         searchCommunityListItems(listCommunity.id, 'post'),
         getCommunityListItemCounts(listCommunity.id),
         searchCommunityListItems(listCommunity.id, 'post', { currentUser: owner }),
-        getCommunityListItemCounts(listCommunity.id, { currentUser: owner }),
       ])
 
       expect(anonymousList.results).toHaveLength(0)
       expect(anonymousCounts.post).toBe(0)
       expect(ownerList.results.map(item => item.entity_id)).toEqual([privatePost.id])
-      expect(ownerCounts.post).toBe(1)
+    })
+
+    it('checks the stored root when counting replies', async () => {
+      const list = await insertTestCommunity({ createdById: owner.id })
+      for (const privacy of ['public', 'private'] as const) {
+        const root = await createTestPost({
+          user: owner,
+          privacy,
+          broadcast: privacy === 'public' ? 'everyone' : 'followers',
+        })
+        const reply = await insertTestPost({
+          createdById: owner.id,
+          postType: 'comment',
+          title: 'List reply',
+          slug: `list-reply-${createRandomString(8)}`,
+          markdown: 'A reply to a curated post.',
+          parentId: root.id,
+          rootId: root.id,
+        })
+        await insertTestCommunityListItem({
+          communityId: list.id,
+          itemType: 'post',
+          entityId: reply,
+        })
+      }
+      expect((await getCommunityListItemCounts(list.id)).post).toBe(1)
     })
 
     it('keeps archived-community post rows and counts readable', async () => {

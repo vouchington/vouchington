@@ -6,7 +6,7 @@ import {
 } from './keys.mts'
 import { caches } from './caches.mts'
 import type { EntityRelationElectionCacheKey } from './entity-relation-election-key.mts'
-import { deleteFromCachesInChunks } from './invalidate.mts'
+import { deleteFromCachesInChunks } from './cache-deletion.mts'
 
 /** Strict local cache effects: failures propagate to the owning retry work. */
 export async function invalidatePostStrict(...keys: unknown[]): Promise<void> {

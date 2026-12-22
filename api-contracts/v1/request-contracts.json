@@ -14630,6 +14630,7 @@
     "CommunityListItemCounts": {
       "additionalProperties": false,
       "properties": {
+        "counts_are_minimum": { "type": "boolean" },
         "post": {
           "type": "number"
         },
@@ -14646,7 +14647,7 @@
           "type": "number"
         }
       },
-      "required": ["post", "rss_feed", "topic", "url", "url_hostname"],
+      "required": ["counts_are_minimum", "post", "rss_feed", "topic", "url", "url_hostname"],
       "type": "object"
     },
     "CommunityMember": {

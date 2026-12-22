@@ -1,3 +1,4 @@
+import { invalidateCommunityListItemCounts } from './invalidate-counts.mts'
 import { read, write, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import createHttpError from 'http-errors'
@@ -87,6 +88,7 @@ export async function addCommunityListItem(
     }
   })()
 
+  await invalidateCommunityListItemCounts(community.id, options)
   const row = rows[0]!
   return {
     __entity_type: 'community_list_item',

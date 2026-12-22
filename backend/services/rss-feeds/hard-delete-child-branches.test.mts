@@ -1,3 +1,4 @@
+import { caches } from '@services/entity-cache/caches'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createRandomString,
@@ -55,7 +56,15 @@ describe('RSS feed child cleanup', () => {
     const user = await createTestUser()
     const community = await insertTestCommunity({ createdById: user.id, list_type: 'follow' })
     const id = await insertTestCommunityFeed(feed.id, community.id, user.id)
+    await caches.community_list_item_counts.set(community.id, {
+      topic: 0,
+      post: 0,
+      rss_feed: 1,
+      url: 0,
+      url_hostname: 0,
+    })
     await cleanChild(feed.id, 'community_list_feeds', id)
+    expect(await caches.community_list_item_counts.get(community.id)).toBeNull()
     expect(await readTestCommunityFeed(id)).toEqual([])
     await expectFinalization(feed.id)
   })
