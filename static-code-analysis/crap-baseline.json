@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "backend/services/posts/update.mts",
+      "symbol": "updatePost::updatePostInTransaction::updatePostRows",
+      "max": 33,
+      "maxComplexity": 33,
+      "reason": "The post edit transaction already has complexity 33 at full line coverage. Changing the row lock adds no branches. Keep both limits at the measured values so extra branches or missed lines fail."
+    }
+  ]
+}
