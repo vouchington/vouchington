@@ -1,3 +1,6 @@
+import { renderToString } from 'react-dom/server'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { makeAsideUser } from '@/test-helpers/aside-user'
 import '@/test-helpers/i18n/mock-json-messages'
 import type { ComponentType, ReactNode } from 'react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
@@ -10,6 +13,9 @@ import type { TopicListProps } from './topic-list'
 
 type TopicListLoader = NonNullable<Parameters<typeof TopicListPage>[0]['loadPage']>
 
+vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
+  getResolvedUiLocale: vi.fn<VitestLooseMock>(async () => 'en'),
+}))
 const captureTopicListProps = vi.fn<(value: Record<string, unknown>) => void>()
 
 vi.mock(import('@/lib/api/server'), () => ({
@@ -154,6 +160,37 @@ describe('TopicListPage', () => {
     })
   })
 
+  it('starts topics before viewer resolution and renders the member shell while topics are pending', async () => {
+    const viewer = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentUser>>>()
+    const started = Promise.withResolvers<void>()
+    const topics = Promise.withResolvers<Awaited<ReturnType<typeof getTopics>>>()
+    vi.mocked(getCurrentUser).mockReturnValueOnce(viewer.promise)
+    const loadPage: TopicListLoader = () => {
+      started.resolve()
+      return topics.promise
+    }
+    const page = TopicListPage({ loadPage, config: mockConfig, searchParams: Promise.resolve({}) })
+    await started.promise
+    viewer.resolve(makeAsideUser())
+    const html = renderToString(await page)
+    expect(html).toContain('Topics')
+    expect(html).toContain('topic filters')
+    expect(captureTopicListProps).not.toHaveBeenCalled()
+    topics.resolve(await getTopics({ searchParams: {} }))
+  })
+  it('awaits the anonymous list and propagates a failed read', async () => {
+    const topics = Promise.withResolvers<Awaited<ReturnType<typeof getTopics>>>()
+    const started = Promise.withResolvers<void>()
+    const loadPage: TopicListLoader = () => {
+      started.resolve()
+      return topics.promise
+    }
+    const page = TopicListPage({ loadPage, config: mockConfig, searchParams: Promise.resolve({}) })
+    await Promise.all([
+      expect(page).rejects.toThrow('unavailable'),
+      started.promise.then(() => topics.reject(new Error('unavailable'))),
+    ])
+  })
   it('renders RecommendedTopicsAside when intent is topics', async () => {
     mockGetActiveIntent.mockReturnValue('topics')
     const ui = await TopicListPage({ config: mockConfig, searchParams: Promise.resolve({}) })

@@ -1,6 +1,6 @@
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
-import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { notFound } from 'next/navigation'
 import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
 import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
@@ -59,7 +59,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
     if (!message) throw err
     return { error: message }
   })
-  observeTopicRequest(request, 'community-news', viewer)
+  observeSectionRequest(request, 'community-news', viewer)
   const currentUser = await viewer
 
   const { community } = communityData
@@ -102,7 +102,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
         />
         <NewsFilters />
       </div>
-      {await renderTopicList(!!currentUser, request, t, newsData =>
+      {await renderStreamedSection(!!currentUser, request, t, newsData =>
         isListSearchErrorResult(newsData) ? (
           <>
             <ListSearchError

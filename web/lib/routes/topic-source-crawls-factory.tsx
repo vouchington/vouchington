@@ -1,4 +1,4 @@
-import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -53,7 +53,7 @@ export function createTopicSourceCrawlsPage() {
           searchParams: { limit: 20 },
         })
       : null
-    if (crawls) observeTopicRequest(crawls, 'source-crawls')
+    if (crawls) observeSectionRequest(crawls, 'source-crawls')
 
     const latestPath = topicHref(topic, 'latest')
     const sourcePath = topicHref(topic)
@@ -91,7 +91,7 @@ export function createTopicSourceCrawlsPage() {
           </Link>
         </div>
         {crawls ? (
-          await renderTopicList(true, crawls, t, data => (
+          await renderStreamedSection(true, crawls, t, data => (
             <SourceCrawlsPage
               data={data}
               rssFeedId={rssFeed!.id}

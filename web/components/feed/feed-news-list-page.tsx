@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { NewsListRows } from '@/components/news/news-list-skeleton'
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
@@ -56,15 +58,10 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
     return { queryParams, dataResult }
   }
 
-  const [t, hnConfig, { queryParams, dataResult }] = await Promise.all([
-    getTranslations(),
-    configPromise,
-    loadItems(),
-  ])
-  const hasSearchError = isListSearchErrorResult(dataResult)
-  const searchError = hasSearchError ? dataResult.error : null
-  const data = hasSearchError ? null : dataResult
-
+  const translations = getTranslations()
+  const request = loadItems()
+  observeSectionRequest(request, 'feed/feed-news-list')
+  const [t, hnConfig] = await Promise.all([translations, configPromise])
   const emptyState = getMediaFeedEmptyState(config.feedType, config.category)
 
   const modal = (
@@ -84,23 +81,35 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
           viewToggle={<FeedViewToggle />}
           action={action}
         />
-        {data ? (
-          <NewsItemClusterList
-            data={projectMediaListing(data)}
-            nextPageEndpoint={endpoint}
-            nextPageParams={queryParams}
-            emptyState={emptyState}
-          >
-            {modal}
-          </NewsItemClusterList>
-        ) : (
-          <>
-            <ListSearchError
-              t={t}
-              message={searchError ?? 'Search failed'}
-            />
-            {modal}
-          </>
+        {await renderStreamedSection(
+          true,
+          request,
+          t,
+          ({ queryParams, dataResult }) => {
+            const hasSearchError = isListSearchErrorResult(dataResult)
+            const searchError = hasSearchError ? dataResult.error : null
+            const data = hasSearchError ? null : dataResult
+
+            return data ? (
+              <NewsItemClusterList
+                data={projectMediaListing(data)}
+                nextPageEndpoint={endpoint}
+                nextPageParams={queryParams}
+                emptyState={emptyState}
+              >
+                {modal}
+              </NewsItemClusterList>
+            ) : (
+              <>
+                <ListSearchError
+                  t={t}
+                  message={searchError ?? 'Search failed'}
+                />
+                {modal}
+              </>
+            )
+          },
+          <NewsListRows />,
         )}
       </div>
     </HackerNewsConfigProvider>

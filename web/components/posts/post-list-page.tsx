@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { PostListRows } from '@/components/posts/post-list-skeleton'
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 /**
@@ -65,16 +67,11 @@ export async function PostListPage({ config, searchParams, beforePosts }: PostLi
     return { queryParams, dataResult }
   }
 
-  const [t, hnConfig, { queryParams, dataResult }, currentUser] = await Promise.all([
-    getTranslations(),
-    configPromise,
-    loadPosts(),
-    getCurrentUser(),
-  ])
-  const hasSearchError = isListSearchErrorResult(dataResult)
-  const searchError = hasSearchError ? dataResult.error : null
-  const data = hasSearchError ? null : dataResult
-
+  const translations = getTranslations()
+  const request = loadPosts()
+  const viewer = getCurrentUser()
+  observeSectionRequest(request, 'posts/post-list', viewer)
+  const [t, hnConfig, currentUser] = await Promise.all([translations, configPromise, viewer])
   const emptyState = (
     <PostListEmptyState
       config={config}
@@ -120,19 +117,31 @@ export async function PostListPage({ config, searchParams, beforePosts }: PostLi
 
           {beforePosts}
 
-          {data ? (
-            <PostList
-              data={data}
-              nextPageEndpoint='/api/v1/posts'
-              nextPageParams={queryParams}
-              emptyState={emptyState}
-              hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
-            />
-          ) : (
-            <ListSearchError
-              t={t}
-              message={searchError ?? 'Search failed'}
-            />
+          {await renderStreamedSection(
+            !!currentUser,
+            request,
+            t,
+            ({ queryParams, dataResult }) => {
+              const hasSearchError = isListSearchErrorResult(dataResult)
+              const searchError = hasSearchError ? dataResult.error : null
+              const data = hasSearchError ? null : dataResult
+
+              return data ? (
+                <PostList
+                  data={data}
+                  nextPageEndpoint='/api/v1/posts'
+                  nextPageParams={queryParams}
+                  emptyState={emptyState}
+                  hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
+                />
+              ) : (
+                <ListSearchError
+                  t={t}
+                  message={searchError ?? 'Search failed'}
+                />
+              )
+            },
+            <PostListRows />,
           )}
         </div>
       </PageWithAside>

@@ -1,3 +1,4 @@
+import { streamsTopicLists } from '@/components/topics/topic-stream'
 /**
  * Factory function for the topic referral-links subpage.
  *
@@ -6,11 +7,7 @@
  * [topicType] dynamic segment.
  */
 
-import {
-  observeTopicRequest,
-  renderTopicList,
-  streamsTopicLists,
-} from '@/components/topics/topic-stream'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -71,7 +68,7 @@ export function createTopicReferralLinksPage(slug: string) {
 
     const stream = !!currentUser && streamsTopicLists(slug)
     const links = getPrioritizedReferralLinks(referralProgramId)
-    if (stream) observeTopicRequest(links, 'topic-referrals')
+    if (stream) observeSectionRequest(links, 'topic-referrals')
     const [, myLinks, validationInfo, officialLinksData] = await Promise.all([
       stream ? null : links,
       currentUser ? getMyReferralLinks(referralProgramId) : null,
@@ -138,7 +135,7 @@ export function createTopicReferralLinksPage(slug: string) {
               )}
             </p>
           )}
-          {await renderTopicList(stream, links, t, response => (
+          {await renderStreamedSection(stream, links, t, response => (
             <ReferralLinkList
               t={t}
               response={response}

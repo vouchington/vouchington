@@ -1,5 +1,5 @@
 import { SequentialSuspense } from '@/components/sequential-suspense'
-import { observeTopicRequest, topicSectionError } from './topic-stream'
+import { observeSectionRequest, sectionError } from '@/components/shared/stream-section'
 import { loadTopicResources, shouldStreamTopicRoute } from './topic-route-resources'
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
@@ -72,7 +72,7 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
   // A nonempty panel changes the list's vertical position. Start it alongside
   // the feed reads so ordering the reveal costs as little as possible.
   const followContext = stream ? getTopicFollowContext(topic.id) : undefined
-  if (followContext) observeTopicRequest(followContext, 'topic-follow-context')
+  if (followContext) observeSectionRequest(followContext, 'topic-follow-context')
   const {
     feeds,
     rssFeeds,
@@ -162,7 +162,7 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
           isAdmin={isAdmin}
           canViewCrawlHistory={canViewCrawlHistory}
           crawlAccess={crawlAccess}
-          sectionError={topicSectionError(t)}
+          sectionError={sectionError(t)}
           sourceFollow={sourceFollow}
           rssFeedId={firstRssFeed?.id}
           isFollowingRssFeed={isFollowingRssFeed}

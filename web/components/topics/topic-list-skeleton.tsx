@@ -11,6 +11,14 @@ export function TopicListSkeleton() {
         <Skeleton className='h-9 w-64' />
       </div>
       {/* Topic cards */}
+      <TopicListRows />
+    </div>
+  )
+}
+
+export function TopicListRows() {
+  return (
+    <div className='space-y-4'>
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}

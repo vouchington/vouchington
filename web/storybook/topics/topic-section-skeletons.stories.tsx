@@ -1,5 +1,8 @@
+import { TopicListRows } from '@/components/topics/topic-list-skeleton'
+import { PostListRows } from '@/components/posts/post-list-skeleton'
+import { NewsListRows } from '@/components/news/news-list-skeleton'
 import { use } from 'react'
-import { TopicSection } from '@/components/topics/topic-section'
+import { RequestSection } from '@/components/shared/request-section'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import {
   TopicRowsSkeleton,
@@ -18,7 +21,7 @@ export const Summary: StoryObj<typeof meta> = { render: () => <TopicSummarySkele
 export const Follow: StoryObj<typeof meta> = { render: () => <SourceFollowSkeleton /> }
 export const Tabs: StoryObj<typeof meta> = { render: () => <SourceTabsSkeleton /> }
 
-const failedSection = TopicSection({
+const failedSection = RequestSection({
   request: Promise.reject(new Error('Unavailable')),
   render: () => null,
   error: (
@@ -36,3 +39,9 @@ export const Failed: StoryObj<typeof meta> = {
     return <>{use(failedSection)}</>
   },
 }
+
+export const NewsRows: StoryObj<typeof meta> = { render: () => <NewsListRows /> }
+
+export const PostRows: StoryObj<typeof meta> = { render: () => <PostListRows /> }
+
+export const TopicRows: StoryObj<typeof meta> = { render: () => <TopicListRows /> }
