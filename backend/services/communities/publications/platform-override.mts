@@ -34,7 +34,13 @@ export async function overridePublication(
     createPlatformOverrideUpdate(communityId, postId, currentUser.id, override),
     { query },
   )
-  assert(rows[0], 409, 'Community post review changed concurrently')
+  assert(
+    rows[0],
+    409,
+    override.action === 'reject'
+      ? 'Cannot reject a post that is published or has already been removed'
+      : 'Community post review changed concurrently',
+  )
   await recordPublicationReviewChange(query, {
     communityId,
     postId,
@@ -87,6 +93,7 @@ function createPlatformOverrideUpdate(
         platform_override_private_note = ${override.privateNote ?? null}
     WHERE community_id = ${communityId}
       AND post_id = ${postId}
+      AND (NOT ${isReject} OR (approved_at IS NULL AND unpublished_at IS NULL))
     RETURNING OLD.unpublished_at IS NOT NULL AS already_unpublished`
 }
 
