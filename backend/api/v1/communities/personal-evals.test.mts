@@ -256,9 +256,9 @@ describe('personal eval controls', () => {
       .send({ rule: 'Mentions dogs', text: 'A cat', matches: false })
       .expect(200)
     const start = (key_id: string) => request.post(path).send({ set_id: suite.body.id, key_id })
-    await start(saved.body.key.id).expect(400)
-    const matching = await savePersonalKey(moderator.id, 'openai', key, async () => true)
-    const run = await start(matching.id).expect(200)
+    const mismatched = await savePersonalKey(moderator.id, 'openai', key, async () => true)
+    await start(mismatched.id).expect(400)
+    const run = await start(saved.body.key.id).expect(200)
     expect(run.text).not.toContain(key)
     const queued = await request.get(path).expect(200)
     expect(queued.body.sets[0].source_visibilities).toEqual(['custom'])
@@ -269,32 +269,29 @@ describe('personal eval controls', () => {
     expect(run.body).toStrictEqual({ id: expect.any(String) })
     const suiteFacts = { classifier_slug, created_at, set_id: suite.body.id }
     expect(queued.body.runs).toMatchObject([
-      { id: run.body.id, ...suiteFacts, status: 'queued', model: 'gpt-6-luna' },
+      { id: run.body.id, ...suiteFacts, status: 'queued', model: GEMINI_DECISION_MODEL },
     ])
     // Publish in reverse submission order so the sweeper must use publication order.
-    const newer = await start(matching.id).expect(200)
-    const deps = {
-      decisionFetch: async () => {
-        throw new Error('unavailable')
-      },
-    }
+    const newer = await start(saved.body.key.id).expect(200)
+    const deps = { decisionFetch: () => Promise.reject(new Error('unavailable')) }
     // Ungraded provider errors leave round two undecided, so each job needs both steps.
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(run.body.id, deps)
     expect((await request.get(path).expect(200)).body.runs).toContainEqual(
-      expect.objectContaining({ id: run.body.id, status: 'running', model: 'gpt-6-luna' }),
+      expect.objectContaining({ id: run.body.id, status: 'running', model: GEMINI_DECISION_MODEL }),
     )
     await processEvalJob(run.body.id, deps)
     const { runs } = (await request.get(path).expect(200)).body
+    const failed = { ...suiteFacts, status: 'failed', model: GEMINI_DECISION_MODEL, errors: 3 }
     expect(runs).toMatchObject([
-      { id: run.body.id, ...suiteFacts, status: 'failed', model: 'gpt-6-luna', errors: 3 },
-      { id: newer.body.id, ...suiteFacts, status: 'failed', model: 'gpt-6-luna', errors: 3 },
+      { id: run.body.id, ...failed },
+      { id: newer.body.id, ...failed },
     ])
     await startEvalRunRetirement(suite.body.id)
     expect((await request.get(path).expect(200)).body.runs).toEqual([runs[0]])
-    await request.delete(`/api/v1/my/eval-provider-keys/${matching.id}`).expect(200)
     await request.delete(`/api/v1/my/eval-provider-keys/${saved.body.key.id}`).expect(200)
+    await request.delete(`/api/v1/my/eval-provider-keys/${mismatched.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.keys).toEqual([])
   })
 })

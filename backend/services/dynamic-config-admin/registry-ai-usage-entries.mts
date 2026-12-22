@@ -31,15 +31,15 @@ export const aiUsageDynamicConfigRegistryEntries = [
   }),
   defineDynamicConfigNamespace({
     namespace: 'gemini-text',
-    label: 'Gemini text generation',
+    label: 'Gemini text and classifiers',
     description:
-      'Allow Gemini text calls and new batch submissions. Embeddings and pending jobs are unaffected.',
+      'Allow Gemini text calls, live classifier decisions and new batch submissions. While off, classifiers that use Gemini do not run. Embeddings and pending jobs are unaffected.',
     config: geminiTextConfig,
     access: { update_roles: ['developer'] },
     fields: {
       enabled: {
         description:
-          'Enable before selecting Gemini in AI Model Routing. Restore previous routes before disabling.',
+          'On by default. Turning it off stops Gemini text calls and live classifier decisions: classifiers do not run while it is off, and no other provider takes over. Restore previous AI Model Routing routes before disabling.',
       },
     },
   }),

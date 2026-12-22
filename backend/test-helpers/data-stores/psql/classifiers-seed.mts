@@ -1,4 +1,10 @@
-import { write } from '@data-stores/psql'
+import {
+  beginTransaction,
+  write,
+  type OwnedTransaction,
+  type QueryExecutor,
+} from '@data-stores/psql'
+import { runConfigDrivenStatementsInTransaction } from '@vouchington/postgres'
 import sql from 'sql-template-strings'
 
 // Package-local substitute for @voucha/test-helpers' classifier fixtures (same workspace-cycle
@@ -91,5 +97,80 @@ export async function getLocalClassifierSeedFacts(slug: string): Promise<LocalCl
     WHERE classifier.slug = ${slug}
   `,
   )
+  return rows[0]!
+}
+
+/** Runs a seed the way a deploy does, inside `query`'s transaction, so the caller can roll it back. */
+export async function runSeedInside(query: OwnedTransaction, statements: string): Promise<void> {
+  await runConfigDrivenStatementsInTransaction(statements, {
+    beginTransaction: async () =>
+      Object.assign((text: string) => query(text), {
+        commit: async () => {},
+        [Symbol.asyncDispose]: async () => {},
+      }) as unknown as OwnedTransaction,
+  })
+}
+
+type SeededThresholdFacts = {
+  model_class: string
+  model_version: string | null
+  lower: number
+  upper: number
+  active_prompts: number
+  prompt_version_id: string
+  prompt: string
+}
+
+/**
+ * Puts a classifier back on the Luna revision an earlier seed wrote, runs the seed over it twice,
+ * and returns the state before and after. Nothing commits, so other tests never see the old state.
+ */
+export async function reseedFromLunaRevision(
+  slug: string,
+  statements: string,
+  old: { lower: number; upper: number },
+): Promise<{ before: SeededThresholdFacts; after: SeededThresholdFacts[] }> {
+  await using query = await beginTransaction()
+  await query(sql`/* deactivateSeededPromptForReseedTest */
+    UPDATE classifier_prompt_versions SET deactivated_at = CURRENT_TIMESTAMP
+    WHERE classifier_id = (SELECT id FROM classifiers WHERE slug = ${slug})
+      AND activated_at IS NOT NULL AND deactivated_at IS NULL AND deleted_at IS NULL
+  `)
+  await query(sql`/* insertLunaPromptForReseedTest */
+    INSERT INTO classifier_prompt_versions (
+      classifier_id, prompt, model_class, model_version,
+      default_lower_threshold, default_upper_threshold, activated_at, created_by_id
+    )
+    SELECT classifier_id, prompt, 'openai/luna', '6', ${old.lower}, ${old.upper},
+      CURRENT_TIMESTAMP, created_by_id
+    FROM classifier_prompt_versions
+    WHERE classifier_id = (SELECT id FROM classifiers WHERE slug = ${slug})
+    ORDER BY deactivated_at DESC NULLS LAST, id DESC
+    LIMIT 1
+  `)
+  const before = await readSeededThresholdFacts(slug, query)
+  const after: SeededThresholdFacts[] = []
+  for (let run = 0; run < 2; run += 1) {
+    await runSeedInside(query, statements)
+    after.push(await readSeededThresholdFacts(slug, query))
+  }
+  return { before, after }
+}
+
+async function readSeededThresholdFacts(
+  slug: string,
+  query: QueryExecutor,
+): Promise<SeededThresholdFacts> {
+  const { rows } = await query<SeededThresholdFacts>(sql`/* readSeededThresholdFacts */
+    SELECT prompt.id AS prompt_version_id, prompt.prompt, prompt.model_class, prompt.model_version,
+      prompt.default_lower_threshold::float8 AS lower,
+      prompt.default_upper_threshold::float8 AS upper,
+      (count(*) OVER ())::int AS active_prompts
+    FROM classifiers classifier
+    JOIN classifier_prompt_versions prompt ON prompt.classifier_id = classifier.id
+      AND prompt.activated_at IS NOT NULL AND prompt.deactivated_at IS NULL
+      AND prompt.deleted_at IS NULL
+    WHERE classifier.slug = ${slug}
+  `)
   return rows[0]!
 }

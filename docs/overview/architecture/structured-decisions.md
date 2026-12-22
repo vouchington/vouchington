@@ -1,7 +1,7 @@
 # Structured decisions
 
 `@modules/structured-decisions` is the provider-neutral boundary for native Noul, Choice, and Score
-decisions. Seeded classifiers use OpenAI Decisions. The client also supports Gemini and personal
+decisions. Seeded classifiers use Gemini Decision 2. The client also supports OpenAI and personal
 OpenRouter keys. Jev is available only through OpenRouter. Classifiers own candidate selection, persistence, thresholds and side effects.
 The client validates the remote call and normalizes its result.
 
@@ -19,10 +19,10 @@ flowchart LR
 
 Callers pass a concrete `{ provider, model }` to each classifier entry point. The active prompt
 version determines the selection. A provider failure cannot trigger a switch to another model
-because the decision thresholds are calibrated for a specific model. The seeded thresholds
-were calibrated against Jev and carry over until recalibrated for OpenAI Decisions.
+because the decision thresholds are calibrated for a specific model. The seeded thresholds are
+calibrated for Gemini Decision 2; recalibrate them before changing a seeded model.
 
-OpenAI Decisions runs at Standard and bills input only, so the ledger records zero output tokens.
+Gemini and OpenAI Decisions bill input only, so the ledger records zero output tokens.
 The client makes one attempt per call. The
 [billing hooks](../../../backend/agents/_shared/structured-decision-billing-hooks.mts) enforce
 the spend cap and record billed responses outside the client. Local-only post classification

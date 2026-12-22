@@ -3,7 +3,10 @@ import { MODERATION_SYSTEM_USERNAME } from '@voucha/types/entities/user-constant
 import { describe, expect, it } from 'vitest'
 import { runConfigDrivenStatementsInTransaction } from '@vouchington/postgres'
 import { beginTransaction } from '@voucha/test-helpers'
-import { getLocalClassifierSeedFacts } from '../../../../test-helpers/data-stores/psql/classifiers-seed.mts'
+import {
+  getLocalClassifierSeedFacts,
+  reseedFromLunaRevision,
+} from '../../../../test-helpers/data-stores/psql/classifiers-seed.mts'
 import generateSeedCommunityModerationClassifierSQL from '../0635-00-04-seed-community-moderation-classifier.mts'
 
 const generated = generateSeedCommunityModerationClassifierSQL()
@@ -51,11 +54,34 @@ describe('0635-00-04-seed-community-moderation-classifier (real DB)', () => {
       candidate_kind: 'community_prompt',
       stored_candidates: 0,
       active_prompts: 1,
-      model_version: '6',
+      model_version: '2',
       default_lower_threshold: '0.2500',
       default_upper_threshold: '0.7500',
       created_by_username: MODERATION_SYSTEM_USERNAME,
     })
     expect(second.prompt!.split('{{candidate}}')).toHaveLength(2)
+  })
+
+  it('moves an already seeded Luna classifier to Gemini Decision 2 on the next run', async () => {
+    const { before, after } = await reseedFromLunaRevision(
+      COMMUNITY_MODERATION_CLASSIFIER_SLUG,
+      generated,
+      {
+        lower: 0.25,
+        upper: 0.75,
+      },
+    )
+
+    expect(before).toMatchObject({ model_class: 'openai/luna', model_version: '6' })
+    expect(after[0]).toMatchObject({
+      model_class: 'gemini/decision',
+      model_version: '2',
+      lower: 0.25,
+      upper: 0.75,
+      prompt: before.prompt,
+      active_prompts: 1,
+    })
+    expect(after[0]!.prompt_version_id).not.toBe(before.prompt_version_id)
+    expect(after[1]).toEqual(after[0])
   })
 })

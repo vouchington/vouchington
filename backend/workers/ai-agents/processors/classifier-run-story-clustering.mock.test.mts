@@ -74,7 +74,7 @@ describe('C9 story clustering through the shared lifecycle (real PG, mocked prov
   })
   beforeEach(() => {
     askedCriteria = []
-    vi.stubEnv('OPENAI_API_KEY', 'test-provider-key')
+    vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
   })
   afterEach(() => {
     vi.unstubAllEnvs()

@@ -5,6 +5,7 @@ import {
   getLocalClassifierBySlug,
   listLocalActiveClassifierPromptVersions,
   countLocalAgentsForSystemUsername,
+  reseedFromLunaRevision,
 } from '../../../../test-helpers/data-stores/psql/classifiers-seed.mts'
 import { getLocalTestUserRawByUsername } from '../../../../test-helpers/data-stores/psql/users.mts'
 import generateSeedStoryClusteringClassifierSQL from '../0635-00-05-seed-story-clustering-classifier.mts'
@@ -52,11 +53,34 @@ describe('0635-00-05-seed-story-clustering-classifier (real DB)', () => {
 
     const promptRows = await listLocalActiveClassifierPromptVersions(classifier!.id)
     expect(promptRows).toHaveLength(1)
-    expect(promptRows[0]!.model_class).toBe('openai/luna')
+    expect(promptRows[0]!.model_class).toBe('gemini/decision')
 
     const user = await getLocalTestUserRawByUsername('story-clustering-classifier')
     expect(user).not.toBeNull()
     expect(user!.platform_account_kind).toBe('system')
     expect(await countLocalAgentsForSystemUsername('story-clustering-classifier')).toBe(1)
+  })
+
+  it('moves an already seeded Luna classifier to Gemini Decision 2 on the next run', async () => {
+    const { before, after } = await reseedFromLunaRevision(
+      'story-clustering-classifier',
+      generateSeedStoryClusteringClassifierSQL(),
+      {
+        lower: 0.65,
+        upper: 0.95,
+      },
+    )
+
+    expect(before).toMatchObject({ model_class: 'openai/luna', model_version: '6' })
+    expect(after[0]).toMatchObject({
+      model_class: 'gemini/decision',
+      model_version: '2',
+      lower: 0.65,
+      upper: 0.95,
+      prompt: before.prompt,
+      active_prompts: 1,
+    })
+    expect(after[0]!.prompt_version_id).not.toBe(before.prompt_version_id)
+    expect(after[1]).toEqual(after[0])
   })
 })

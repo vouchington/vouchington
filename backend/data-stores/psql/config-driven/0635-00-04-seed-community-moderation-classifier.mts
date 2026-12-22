@@ -1,8 +1,9 @@
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import { MODERATION_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 
-const MODEL_CLASS = 'openai/luna'
-const MODEL_VERSION = '6'
+const MODEL_CLASS = 'gemini/decision'
+const MODEL_VERSION = '2'
+// Checked against Gemini Decision 2. Recalibrate before changing the model.
 const DEFAULT_LOWER_THRESHOLD = '0.2500'
 const DEFAULT_UPPER_THRESHOLD = '0.7500'
 

@@ -341,7 +341,7 @@ COMMENT ON COLUMN classifier_runs.provider_attempts_started IS
 COMMENT ON COLUMN classifier_runs.sweep_enqueue_count IS
   'Recovery-sweep enqueues that actually added a job for this run; monotone and bounded, and a run at the bound is made terminal once its last job is gone.';
 COMMENT ON COLUMN classifier_runs.terminal_failure_kind IS
-  'Durable reason the run stopped for good; client-unavailable means the provider client could not be built, sweep-bound-exceeded means the recovery sweep re-enqueued the run its bounded number of times.';
+  'Durable reason the run stopped for good; client-unavailable means the provider switch is off or its API key is missing, sweep-bound-exceeded means the recovery sweep re-enqueued the run its bounded number of times.';
 COMMENT ON COLUMN classifier_runs.terminal_failed_at IS
   'Time the run became terminal for this content and configuration identity; a terminal run is never dispatched again.';
 COMMENT ON COLUMN classifier_runs.lease_token IS

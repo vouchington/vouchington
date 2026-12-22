@@ -70,7 +70,7 @@ describe('C5 post classifier local-only call efficiency (real PG, deterministic 
       detector: 'typed-external-detector-fixture',
       detectorModelVersion: 'fixture-negative-v1',
     }))
-    vi.stubEnv('OPENAI_API_KEY', 'test-provider-key')
+    vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
   })
   afterEach(() => {
     vi.mocked(vurst.detectAiGeneratedText).mockReset()
@@ -244,8 +244,8 @@ describe('C5 post classifier local-only call efficiency (real PG, deterministic 
           await getSubjectClassifierRunFacts(seed.subject, POST_CLASSIFIER_SYSTEM_USERNAME),
         ).toMatchObject([{ provider_attempts_started: 1, outcomes_persisted_at: expect.any(Date) }])
         const [[url, init]] = vi.mocked(fetchStructuredDecisionProvider).mock.calls
-        expect(url).toContain('api.openai.com')
-        expect(JSON.stringify(init?.body)).toContain('gpt-6-luna')
+        expect(url).toContain('generativelanguage.googleapis.com')
+        expect(JSON.stringify(init?.body)).toContain('gemini-decision-2')
       })
     } finally {
       await reseedPostClassifierForTest()
