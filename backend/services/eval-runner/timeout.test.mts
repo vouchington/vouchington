@@ -1,5 +1,5 @@
 import { loadEvalJobActor } from '@services/evals/authorization'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { once } from 'node:events'
 import { ModelProviderError } from '@vouchington/ai/providers'
 import { evalConfig } from '@services/evals/config'
@@ -24,7 +24,7 @@ import { requestEvalRun, processEvalJob } from './index.mts'
 describe('eval pilot deadline', () => {
   it('applies the configured pilot deadline to platform Gemini Decisions', async () => {
     const { id, request, caseId, history } = await setupClassifier(true, 'gemini')
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { pilot_timeout_seconds: 1 }))
     vi.stubEnv('GEMINI_API_KEY', 'synthetic-test-key')
     onTestFinished(() => {

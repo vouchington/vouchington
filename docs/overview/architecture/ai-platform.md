@@ -101,7 +101,7 @@ owns completion-time permissions and effects.
 
 ## Provider and removal boundaries
 
-Agents can select Anthropic, OpenAI or Gemini. `gemini-text.enabled` is on by default and
+Agents can select Anthropic, OpenAI or Gemini. `gemini.enabled` is on by default and
 covers Gemini text generation, new batch submissions and classifier decisions (not embeddings).
 While a developer has it off, those calls are rejected: live classifier runs end as
 `client-unavailable`, community rule previews fail, and no other provider takes over. Turning it

@@ -1,7 +1,7 @@
 import { StructuredDecisionError } from '@vouchington/ai/structured-decisions'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { loadEvalJobActor } from '@services/evals/authorization'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { background } from '@queues/background/queues'
 import { readEnqueuedJob } from '@voucha/test-helpers'
@@ -175,7 +175,7 @@ describe('synchronous Decisions arms', () => {
   })
 
   it('scores both Decisions arms synchronously as production-equivalent', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const { id, request, history, classifierId } = await setup(false, 'gemini')
     const second = await createEvalPrompt(classifierId, 'openai')
     const job = await requestEvalRun(await loadEvalJobActor(id), {

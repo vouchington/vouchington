@@ -1,6 +1,6 @@
 import { modelRoutingConfig } from '@services/ai-usage/model-routing-config'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { AgentToolTurnCaller } from '@agents/_shared'
@@ -68,7 +68,7 @@ describe.each([
   ['RSS feed item', createAutotaggerFeedItemFixture],
 ] as const)('executeAutotaggerAgentRun for a %s (real PG)', (_name, create) => {
   it('releases the first turn for deferral when Gemini rate limits the request', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const { fixture, lease } = await leasedAgentRun(create)
     const configuration = {
       ...lease.resolved.configuration,

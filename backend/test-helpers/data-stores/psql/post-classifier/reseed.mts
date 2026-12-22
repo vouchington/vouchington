@@ -53,15 +53,15 @@ export async function reseedPostClassifierFromLuna(statements: string) {
 export async function reseedPostClassifierOverOutdatedBounds(
   statements: string,
   outdated: { topicSlug: string; upper: number },
-  staff: { topicSlug: string; upper: number },
+  staff: { topicSlug: string; upper: number; userId: string },
 ) {
   await using query = await beginTransaction()
   await runSeedInside(query, statements)
   const seeded = await getPostClassifierSeedState(query)
   const bySlug = new Map(seeded.candidates.map(row => [row.topicSlug, row]))
-  for (const [change, bySeed] of [
-    [outdated, true],
-    [staff, false],
+  for (const [change, authorId] of [
+    [outdated, null],
+    [staff, staff.userId],
   ] as const) {
     const candidate = bySlug.get(change.topicSlug)!
     await query(sql`/* deactivatePostClassifierThresholdForReseedTest */
@@ -74,7 +74,7 @@ export async function reseedPostClassifierOverOutdatedBounds(
         lower_threshold_override, upper_threshold_override, created_by_id
       )
       SELECT classifier_id, candidate_id, prompt_version_id, lower_threshold_override,
-        ${change.upper}, CASE WHEN ${bySeed} THEN created_by_id END
+        ${change.upper}, COALESCE(${authorId}::uuid, created_by_id)
       FROM classifier_candidate_thresholds WHERE id = ${candidate.thresholdId}
     `)
   }

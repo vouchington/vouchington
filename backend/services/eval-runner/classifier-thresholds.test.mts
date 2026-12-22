@@ -1,5 +1,5 @@
 import { removeEvalCaseFixture } from '../../test-helpers/data-stores/psql/eval-cases.mts'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { listClassifierThresholdRevisions } from '@services/classifiers'
 import { addEvalCase, listEvalAttempts, listEvalRuns, loadRunThresholdChart } from '@services/evals'
@@ -254,7 +254,7 @@ describe('classifier threshold tuning', () => {
       }),
     ).toMatchObject({ outcome: 'conflict' })
 
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const geminiPrompt = await createEvalPrompt(fixture.classifierId, 'gemini')
     const geminiJob = await requestEvalRun(admin, {
       evalSetId,

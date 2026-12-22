@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Run with node backend/check-gemini-batch.mts <model> in an initialized backend with
-// gemini-text.enabled on locally. Never submit a paid job from this smoke check.
+// gemini.enabled on locally. Never submit a paid job from this smoke check.
 import { randomUUID } from 'node:crypto'
 import metadata from './package.json' with { type: 'json' }
 
@@ -43,7 +43,7 @@ export async function runGeminiBatchCli(
   const flag = args.find(arg => arg.startsWith('-'))
   if (flag === '--help' || flag === '-h') {
     output.log(
-      'Usage: check-gemini-batch <model>\nRun a local fake Vertex batch with gemini-text.enabled on.\n  -h, --help  Show usage\n  --version   Show version',
+      'Usage: check-gemini-batch <model>\nRun a local fake Vertex batch with gemini.enabled on.\n  -h, --help  Show usage\n  --version   Show version',
     )
     return 0
   }

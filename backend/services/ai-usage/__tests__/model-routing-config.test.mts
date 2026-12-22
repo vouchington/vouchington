@@ -34,10 +34,10 @@ describe('model routing config', () => {
 
 describe('Gemini text generation', () => {
   it('admits Gemini by default and rejects it while a developer has it off', async () => {
-    const { geminiTextConfig } = await import('../gemini-config.mts')
+    const { geminiConfig } = await import('../gemini-config.mts')
     const { assertGeminiEnabled } = await import('../gemini-rollout.mts')
     await expect(assertGeminiEnabled()).resolves.toBeUndefined()
-    const restore = overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: false })
+    const restore = overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: false })
     try {
       await expect(assertGeminiEnabled()).rejects.toMatchObject({
         code: 'client-unavailable',

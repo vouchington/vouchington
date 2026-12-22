@@ -5,7 +5,7 @@ import {
 } from '@voucha/types/entities/post-classifier'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 import { runConfigDrivenStatementsInTransaction } from '@vouchington/postgres'
-import { beginTransaction } from '@voucha/test-helpers'
+import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import {
   getPostClassifierSeedState,
   replacePostClassifierThreshold,
@@ -119,10 +119,11 @@ describe('post classifier config-driven seed (real DB)', () => {
   })
 
   it('replaces an outdated seeded label bound and keeps a staff bound', async () => {
+    const staff = await createTestUser()
     const { seeded, after } = await reseedPostClassifierOverOutdatedBounds(
       generateSeedPostClassifierSQL(),
       { topicSlug: 'vague-post', upper: 0.7 },
-      { topicSlug: 'click-bait', upper: 0.8 },
+      { topicSlug: 'click-bait', upper: 0.8, userId: staff!.id },
     )
 
     expect(after.activePromptIds).toEqual(seeded.activePromptIds)

@@ -4,7 +4,7 @@ import {
   spendCapConfig,
 } from '@services/ai-usage/spend-cap-config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { evalConfig, evalLimits } from '@services/evals/config'
 import { modelRoutingRegistryEntry } from './registry-model-routing-entry.mts'
 
@@ -30,11 +30,11 @@ export const aiUsageDynamicConfigRegistryEntries = [
     },
   }),
   defineDynamicConfigNamespace({
-    namespace: 'gemini-text',
+    namespace: 'gemini',
     label: 'Gemini text and classifiers',
     description:
       'Allow Gemini text calls, live classifier decisions and new batch submissions. While off, classifiers that use Gemini do not run. Embeddings and pending jobs are unaffected.',
-    config: geminiTextConfig,
+    config: geminiConfig,
     access: { update_roles: ['developer'] },
     fields: {
       enabled: {
