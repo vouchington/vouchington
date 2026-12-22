@@ -47,6 +47,15 @@ adding an email address) is also printed to the backend tab as `[local dev] emai
 `herdr pane read <backend pane> --source recent-unwrapped`. Source submit plus crawl needs IO/CPU workers;
 prefer `seed-source`.
 
+Each round, try a brand-new account and a second language. Return 500 for a write, then drop the
+network for another. Check for errors on the page, in toasts and inside any open window or dialog.
+After each write, compare totals and lists as the author, another member and a signed-out visitor.
+
+Sign in separately per browser. Reusing a saved session can revoke it. Accounts on one machine
+share IP limits alongside account limits. A new session's first write may get `403 BOT_CHALLENGE_REQUIRED`.
+Read the final response after the web client retries. If raw SQL inserts give 404s, run the matching
+Bloom filter backfills at `/admin/queues`. Missing moderation provider keys can leave posts pending.
+
 Staff personas: `administrator` (not `admin`) reaches `/admin/*` only after an authenticator is enrolled. Log in
 without the role, enroll at `/my/identity` (it asks for the "Confirm it's you" email code when setup starts and
 again when it verifies), then rerun `login-as` with the role and enter the authenticator code. `moderator` needs no
