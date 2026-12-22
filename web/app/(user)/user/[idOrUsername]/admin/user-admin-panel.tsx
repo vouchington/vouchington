@@ -1,5 +1,6 @@
 'use client'
 
+import onError from '@/lib/on-error'
 import { useId, useState, useTransition, type ChangeEvent, type SubmitEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Ban, RotateCcw } from 'lucide-react'
@@ -60,11 +61,7 @@ export function UserAdminPanel({ user }: UserAdminPanelProps) {
       startRefresh(() => refresh())
     } catch (err) {
       setFormState(current => ({ ...current, action: null }))
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t('extracted.admin.userAdminPanel.failedToSuspendUser_1b9e4d63'),
-      )
+      onError(err, { fallback: t('extracted.admin.userAdminPanel.failedToSuspendUser_1b9e4d63') })
     }
   }
 
@@ -82,11 +79,7 @@ export function UserAdminPanel({ user }: UserAdminPanelProps) {
       startRefresh(() => refresh())
     } catch (err) {
       setFormState(current => ({ ...current, action: null }))
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t('extracted.admin.userAdminPanel.failedToUnsuspendUser_7e3a19d5'),
-      )
+      onError(err, { fallback: t('extracted.admin.userAdminPanel.failedToUnsuspendUser_7e3a19d5') })
     }
   }
 

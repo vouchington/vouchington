@@ -1,3 +1,4 @@
+import onError from '@/lib/on-error'
 import type { useTranslations } from '@/lib/i18n/use-translations'
 import { ApiError } from '@vouchington/api-client'
 import type { CreateMembershipRefundBody } from '@/lib/api/client/memberships'
@@ -54,7 +55,8 @@ export function refundErrorMessage(error: unknown, t: ReturnType<typeof useTrans
     if (error.code === 'MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED')
       return t('extracted.admin.membershipRefundForm.refundPendingLimit')
   }
-  return error instanceof Error
-    ? error.message
-    : t('extracted.admin.membershipRefundForm.failedToIssueRefund_9a1c4e77')
+  return onError(error, {
+    display: 'inline',
+    fallback: t('extracted.admin.membershipRefundForm.failedToIssueRefund_9a1c4e77'),
+  })
 }

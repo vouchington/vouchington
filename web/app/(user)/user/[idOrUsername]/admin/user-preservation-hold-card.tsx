@@ -1,5 +1,6 @@
 'use client'
 
+import onError from '@/lib/on-error'
 import { useEffect, useEffectEvent, useId, useState, useTransition, type SubmitEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { LockKeyhole, LockKeyholeOpen } from 'lucide-react'
@@ -57,7 +58,7 @@ export function UserPreservationHoldCard({
       .catch((err: unknown) => {
         if (cancelled) return
         setState({ status: 'error' })
-        toast.error(err instanceof Error ? err.message : loadFailureMessage())
+        onError(err, { fallback: loadFailureMessage() })
       })
     return () => {
       cancelled = true
@@ -84,11 +85,11 @@ export function UserPreservationHoldCard({
       toast.success(t('extracted.admin.userPreservationHoldCard.preservationHoldPlaced_e9e2c131'))
       if (deletedAt) startRefresh(() => router.refresh())
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t('extracted.admin.userPreservationHoldCard.failedToPlacePreservationHold_516c14a6'),
-      )
+      onError(err, {
+        fallback: t(
+          'extracted.admin.userPreservationHoldCard.failedToPlacePreservationHold_516c14a6',
+        ),
+      })
     } finally {
       setIsBusy(false)
     }
@@ -101,11 +102,11 @@ export function UserPreservationHoldCard({
       setState({ status: 'loaded', holds: holds.map(item => (item.id === hold.id ? hold : item)) })
       toast.success(t('extracted.admin.userPreservationHoldCard.preservationHoldReleased_1077a4b9'))
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t('extracted.admin.userPreservationHoldCard.failedToReleasePreservationHold_e2e095b7'),
-      )
+      onError(err, {
+        fallback: t(
+          'extracted.admin.userPreservationHoldCard.failedToReleasePreservationHold_e2e095b7',
+        ),
+      })
     } finally {
       setIsBusy(false)
     }

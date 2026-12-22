@@ -65,7 +65,7 @@ describe('TriggerUrlCrawlButton', () => {
     fireEvent.click(screen.getByRole('button', { name: /trigger crawl/i }))
 
     await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith('Network error')
+      expect(mockToastError).toHaveBeenCalledWith('Failed to trigger crawl')
       expect(mockToastSuccess).not.toHaveBeenCalled()
     })
   })

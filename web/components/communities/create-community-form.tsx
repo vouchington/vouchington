@@ -1,5 +1,6 @@
 'use client'
 
+import onError from '@/lib/on-error'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -66,9 +67,12 @@ export function CreateCommunityForm() {
           setQuotaError(quota)
         } else {
           setError(
-            err instanceof Error
-              ? err.message
-              : t('extracted.communities.createCommunityForm.failedToCreateCommunity_fc11ae3b'),
+            onError(err, {
+              display: 'inline',
+              fallback: t(
+                'extracted.communities.createCommunityForm.failedToCreateCommunity_fc11ae3b',
+              ),
+            }),
           )
         }
         setLoading(false)

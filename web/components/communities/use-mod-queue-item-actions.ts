@@ -5,7 +5,7 @@ import { approvePost, rejectPost, unpublishCommunityPost } from '@/lib/api/clien
 import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
-import { onSuccess } from '@/lib/on-error'
+import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
@@ -42,10 +42,10 @@ export function useModQueueItemActions({
     } catch (err) {
       dispatch({
         type: 'fail',
-        message:
-          err instanceof Error
-            ? err.message
-            : t('extracted.communities.modQueue.failedToApprovePost_fe0bb0b7'),
+        message: onError(err, {
+          display: 'inline',
+          fallback: t('extracted.communities.modQueue.failedToApprovePost_fe0bb0b7'),
+        }),
       })
     } finally {
       dispatch({ type: 'stop' })
@@ -65,10 +65,10 @@ export function useModQueueItemActions({
     } catch (err) {
       dispatch({
         type: 'fail',
-        message:
-          err instanceof Error
-            ? err.message
-            : t('extracted.communities.modQueue.failedToRejectPost_05661041'),
+        message: onError(err, {
+          display: 'inline',
+          fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
+        }),
       })
     } finally {
       dispatch({ type: 'stop' })
@@ -88,10 +88,10 @@ export function useModQueueItemActions({
     } catch (err) {
       dispatch({
         type: 'fail',
-        message:
-          err instanceof Error
-            ? err.message
-            : t('extracted.communities.modQueue.failedToRejectPost_05661041'),
+        message: onError(err, {
+          display: 'inline',
+          fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
+        }),
       })
     } finally {
       dispatch({ type: 'stop' })
@@ -115,10 +115,10 @@ export function useModQueueItemActions({
     } catch (err) {
       dispatch({
         type: 'fail',
-        message:
-          err instanceof Error
-            ? err.message
-            : t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
+        message: onError(err, {
+          display: 'inline',
+          fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
+        }),
       })
     } finally {
       dispatch({ type: 'stop' })
@@ -158,10 +158,10 @@ export function useModQueueItemActions({
       } else {
         dispatch({
           type: 'fail',
-          message:
-            err instanceof Error
-              ? err.message
-              : t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
+          message: onError(err, {
+            display: 'inline',
+            fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
+          }),
         })
       }
     } finally {

@@ -90,7 +90,7 @@ describe('MembershipRefundForm', () => {
     fireEvent.submit(container.querySelector('form')!)
 
     await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith('Stripe error')
+      expect(mockToastError).toHaveBeenCalledWith('Failed to issue refund')
     })
     expect(onReload).not.toHaveBeenCalled()
   })

@@ -7,7 +7,9 @@ const { mockIssueVerificationToken, mockVerifyDomain, mockSubmitForManualReview,
     mockIssueVerificationToken: vi.fn<VitestLooseMock>(),
     mockVerifyDomain: vi.fn<VitestLooseMock>(),
     mockSubmitForManualReview: vi.fn<VitestLooseMock>(),
-    mockOnError: vi.fn<VitestLooseMock>(),
+    mockOnError: vi.fn<typeof import('@/lib/on-error').default>(
+      (_error, options) => options.fallback,
+    ),
   }))
 
 vi.mock(import('@/lib/api/client/topic-claims'), () => ({
@@ -164,7 +166,7 @@ describe('DomainVerificationPanel', () => {
     await waitFor(() =>
       expect(mockOnError).toHaveBeenCalledWith(
         error,
-        expect.objectContaining({ fallback: 'An error occurred' }),
+        expect.objectContaining({ display: 'inline', fallback: 'Failed to submit for review' }),
       ),
     )
   })
@@ -227,6 +229,6 @@ describe('DomainVerificationPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /generate verification token/i }))
 
-    await waitFor(() => expect(screen.getByText('Token failed')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Failed to issue token')).toBeInTheDocument())
   })
 })

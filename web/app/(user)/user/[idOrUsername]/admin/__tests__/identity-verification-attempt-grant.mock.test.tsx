@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IdentityVerificationAttemptGrant } from '../identity-verification-attempt-grant'
@@ -85,7 +86,9 @@ describe('IdentityVerificationAttemptGrant', () => {
   })
 
   it('shows the request error returned by the API', async () => {
-    mockGrantIdentityVerificationAttempt.mockRejectedValue(new Error('Attempt is not eligible'))
+    mockGrantIdentityVerificationAttempt.mockRejectedValue(
+      new ApiError('Attempt is not eligible', 409),
+    )
     const { form, note } = renderGrant()
 
     fireEvent.change(note, { target: { value: 'Provider confirmation received' } })

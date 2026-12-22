@@ -1,5 +1,6 @@
 'use client'
 
+import onError from '@/lib/on-error'
 import { useId, useState, type SubmitEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -25,11 +26,9 @@ export function IdentityVerificationAttemptGrant({ userId }: { userId: string })
       setNote('')
       toast.success(t('extracted.admin.identityVerificationAttemptGrant.retryGranted_89ad4ef2'))
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t('extracted.admin.identityVerificationAttemptGrant.retryFailed_d1edc4b9'),
-      )
+      onError(err, {
+        fallback: t('extracted.admin.identityVerificationAttemptGrant.retryFailed_d1edc4b9'),
+      })
     } finally {
       setIsGranting(false)
     }

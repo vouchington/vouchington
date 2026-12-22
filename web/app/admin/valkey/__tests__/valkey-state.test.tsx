@@ -88,7 +88,7 @@ describe('useValkeyAdminState', () => {
 
     const { result } = renderHook(() => useValkeyAdminState())
 
-    await waitFor(() => expect(result.current.error).toBe('Cache groups unavailable'))
+    await waitFor(() => expect(result.current.error).toBe('Failed to load cache groups'))
 
     await emitDefaultSnapshot()
 
@@ -101,14 +101,14 @@ describe('useValkeyAdminState', () => {
 
     const { result } = renderHook(() => useValkeyAdminState())
 
-    await waitFor(() => expect(result.current.error).toBe('Cache groups unavailable'))
+    await waitFor(() => expect(result.current.error).toBe('Failed to load cache groups'))
 
     const es = MockEventSource.instances.at(-1)!
     await act(async () => {
       es.emit('snapshot', { groups: null })
     })
 
-    expect(result.current.error).toBe('Cache groups unavailable')
+    expect(result.current.error).toBe('Failed to load cache groups')
   })
 
   it('surfaces Valkey stream refresh errors without clearing stale cache groups', async () => {

@@ -1,5 +1,6 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useEffectEvent, useEffect, useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { enqueuePsqlJob, fetchMigrations, fetchPartitions } from '@/lib/api/client/psql'
 import type { MigrationStatusResponse, PartitionStatusResponseBody } from '@/types/api-responses'
@@ -28,6 +29,7 @@ export const PARTITION_ACTION_TOOLTIPS: Record<PartitionAction, string> = {
   cleanupPartitions: 'Drops expired partitions that are past their retention period',
 }
 export function usePostgreSQLAdminState() {
+  const t = useTranslations()
   const [partitions, setPartitions] = useState<PartitionStatusResponseBody | null>(null)
   const [status, setStatus] = useState<MigrationStatusResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -78,7 +80,7 @@ export function usePostgreSQLAdminState() {
       }
     } catch (err) {
       if (requestRevision === revision.current) {
-        setError(err instanceof Error ? err.message : 'Failed to load PostgreSQL status')
+        setError(onError(err, { display: 'inline', fallback: t('requestError.databaseStatus') }))
       }
     } finally {
       loadDataPendingRef.current = false
@@ -112,9 +114,10 @@ export function usePostgreSQLAdminState() {
   })
 
   // Load once even when the stream is slow or unavailable.
+  const initialRefresh = useEffectEvent(refresh)
   useEffect(() => {
     void loadPartitions()
-    void refresh()
+    void initialRefresh()
   }, [])
 
   async function handleAction(

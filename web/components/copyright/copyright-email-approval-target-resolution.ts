@@ -1,5 +1,8 @@
 'use client'
 
+import onError from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { CopyrightTargetLookupError } from '@/lib/api/client/copyright-target-lookup-error'
 import { useEffect, useState } from 'react'
 import {
   resolveCopyrightNoticeTargets,
@@ -14,6 +17,7 @@ export function useCopyrightEmailApprovalTargetResolution(
   draft: CopyrightEmailApprovalDraft,
   onChange: (draft: CopyrightEmailApprovalDraft) => void,
 ) {
+  const t = useTranslations()
   const [resolved, setResolved] = useState<Record<string, CopyrightNoticeResolvedTarget[]>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   useEffect(() => {
@@ -22,7 +26,9 @@ export function useCopyrightEmailApprovalTargetResolution(
     )
     if (pending.length === 0) return undefined
     let current = true
-    void Promise.all(pending.map(resolveTarget)).then(results => {
+    void Promise.all(
+      pending.map(target => resolveTarget(target, t('requestError.resolveUrl'))),
+    ).then(results => {
       if (!current) return
       const failed = new Map(results.filter(isFailure))
       setResolved(previous => ({ ...previous, ...Object.fromEntries(results.filter(isResolved)) }))
@@ -39,15 +45,20 @@ export function useCopyrightEmailApprovalTargetResolution(
     return () => {
       current = false
     }
-  }, [draft, onChange])
+  }, [draft, onChange, t])
   return { errors, resolved }
 }
 
-async function resolveTarget(target: CopyrightEmailApprovalTarget) {
+async function resolveTarget(target: CopyrightEmailApprovalTarget, fallback: string) {
   try {
     return [target.id, await resolveCopyrightNoticeTargets(target.target_url.trim())] as const
   } catch (err) {
-    return [target.id, err instanceof Error ? err.message : 'Unable to resolve this URL.'] as const
+    return [
+      target.id,
+      err instanceof CopyrightTargetLookupError
+        ? err.message
+        : onError(err, { display: 'inline', fallback }),
+    ] as const
   }
 }
 

@@ -1,7 +1,8 @@
 'use client'
 
+import onError from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef, useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { OAuthCancelledError } from '@vouchington/utils/oauth-popup'
 import type { OAuthLoginToken } from '@/lib/auth/oauth-login-token'
@@ -33,6 +34,7 @@ export function ProviderButton({
   provider: OAuthProvider
   buttonClassName: string
 } & OAuthButtonProps) {
+  const t = useTranslations()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submittingRef = useRef(false)
   if (!auth.isAvailable) return null
@@ -45,9 +47,7 @@ export function ProviderButton({
       await onToken(await getToken())
     } catch (err) {
       if (!(err instanceof OAuthCancelledError)) {
-        const message =
-          err instanceof Error ? err.message : 'Authentication failed. Please try again.'
-        toast.error(message)
+        onError(err, { fallback: t('requestError.authentication') })
       }
     } finally {
       submittingRef.current = false

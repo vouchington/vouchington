@@ -82,7 +82,7 @@ describe('SubmitLinkForm', () => {
     await waitFor(() => {
       const alert = screen.getByRole('alert')
       expect(alert).toHaveAttribute('data-pw', 'submit-link-error')
-      expect(alert).toHaveTextContent('Server error')
+      expect(alert).toHaveTextContent('Failed to submit link. Please try again.')
     })
     expect(mockTurnstileReset).toHaveBeenCalled()
   })

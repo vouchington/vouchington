@@ -25,8 +25,8 @@ describe('loadTopicEditState', () => {
     mockFetchTopic.mockRejectedValueOnce(new Error('Boom'))
     mockFetchSpending.mockResolvedValueOnce(null as never)
 
-    const result = await loadTopicEditState('topic-1')
-    expect(result.loadError).toBe('Boom')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
+    expect(result.loadError).toBe('Failed to load topic')
     expect(result.loading).toBe(false)
   })
 
@@ -34,7 +34,7 @@ describe('loadTopicEditState', () => {
     mockFetchTopic.mockRejectedValueOnce('weird')
     mockFetchSpending.mockResolvedValueOnce(null as never)
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.loadError).toBe('Failed to load topic')
   })
 
@@ -42,7 +42,7 @@ describe('loadTopicEditState', () => {
     mockFetchTopic.mockResolvedValueOnce(null as never)
     mockFetchSpending.mockResolvedValueOnce(null as never)
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.topic).toBeNull()
     expect(result.loading).toBe(false)
   })
@@ -51,7 +51,7 @@ describe('loadTopicEditState', () => {
     mockFetchTopic.mockResolvedValueOnce({ id: 'topic-1', topic_type: null } as never)
     mockFetchSpending.mockResolvedValueOnce(null as never)
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.typeAttributes).toBeNull()
     expect(result.topic).toEqual({ id: 'topic-1', topic_type: null })
   })
@@ -61,7 +61,7 @@ describe('loadTopicEditState', () => {
     mockFetchSpending.mockResolvedValueOnce(null as never)
     mockGetTypeAttrs.mockRejectedValueOnce(new Error('Attrs failed'))
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.typeAttributes).toBeNull()
   })
 
@@ -70,7 +70,7 @@ describe('loadTopicEditState', () => {
     mockFetchSpending.mockResolvedValueOnce(null as never)
     mockGetTypeAttrs.mockResolvedValueOnce({ annual_fee: 95 } as never)
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.typeAttributes).toEqual({ annual_fee: 95 })
   })
 
@@ -86,7 +86,7 @@ describe('loadTopicEditState', () => {
       brand_topic_id: 'missing',
     } as never)
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.typeAttributeNames).toEqual({ bank_topic_id: 'Chase' })
   })
 
@@ -98,7 +98,7 @@ describe('loadTopicEditState', () => {
     mockFetchSpending.mockResolvedValueOnce(null as never)
     mockGetTypeAttrs.mockResolvedValueOnce({ bank_topic_id: 'bank-1' } as never)
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.typeAttributeNames).toEqual({})
   })
 
@@ -106,7 +106,7 @@ describe('loadTopicEditState', () => {
     mockFetchTopic.mockResolvedValueOnce({ id: 'topic-1', topic_type: 'topic' } as never)
     mockFetchSpending.mockRejectedValueOnce(new Error('Spending failed'))
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.isForeignTransaction).toBe(false)
     expect(result.spendingFrequency).toBe('')
   })
@@ -118,7 +118,7 @@ describe('loadTopicEditState', () => {
       default_spending_frequency: 'monthly',
     } as never)
 
-    const result = await loadTopicEditState('topic-1')
+    const result = await loadTopicEditState('topic-1', 'Failed to load topic')
     expect(result.isForeignTransaction).toBe(true)
     expect(result.spendingFrequency).toBe('monthly')
   })

@@ -272,7 +272,7 @@ describe('MembershipRefundPanel reconciliation', () => {
       await act(() => vi.advanceTimersByTimeAsync(1000))
       mockCreateMembershipRefund.mockRejectedValueOnce(new Error('Network unavailable'))
       await act(() => vi.advanceTimersByTimeAsync(1000))
-      expect(mockToastError).toHaveBeenCalledWith('Network unavailable')
+      expect(mockToastError).toHaveBeenCalledWith('Failed to issue refund')
       expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
       await act(() => vi.advanceTimersByTimeAsync(300_000))
       mockCreateMembershipRefund.mockResolvedValueOnce({

@@ -1,3 +1,4 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useEffect, useReducer, useRef } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { getRssFeedCrawls } from '@/lib/api/client'
@@ -19,6 +20,7 @@ import {
 } from './manage-source-model'
 
 export function useManageSourcePage(id: string, initialData?: Partial<ManageSourceState>) {
+  const t = useTranslations()
   const [state, dispatch] = useReducer(manageSourceReducer, {
     ...initialManageSourceState,
     ...initialData,
@@ -39,13 +41,13 @@ export function useManageSourcePage(id: string, initialData?: Partial<ManageSour
     // previous topic: reset that state immediately rather than leaving it to the
     // (now-stale-gated) settlement of the old request, which may never touch it again.
     dispatch({ loadingMoreHostnames: false, hostnamesFetchError: null })
-    void loadManageSourceState(id).then(nextState => {
+    void loadManageSourceState(id, t('requestError.sourceLoad')).then(nextState => {
       if (!lifetime.signal.aborted) dispatch(nextState)
     })
     return () => {
       lifetime.abort()
     }
-  }, [id])
+  }, [id, t])
 
   const handlePrimaryHostnameSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -167,7 +169,7 @@ export function useManageSourcePage(id: string, initialData?: Partial<ManageSour
   }
 }
 
-async function loadManageSourceState(id: string): Promise<ManageSourceAction> {
+async function loadManageSourceState(id: string, fallback: string): Promise<ManageSourceAction> {
   try {
     const [feedData, topicData, additionalHostnamesData] = await Promise.all([
       fetchRssFeeds(id, { enabled: null, discoverable: null }),
@@ -186,6 +188,6 @@ async function loadManageSourceState(id: string): Promise<ManageSourceAction> {
     }
   } catch (err) {
     /* c8 ignore next -- error path requires injecting a load failure */
-    return { loadError: err instanceof Error ? err.message : 'Failed to load', loading: false }
+    return { loadError: onError(err, { display: 'inline', fallback }), loading: false }
   }
 }

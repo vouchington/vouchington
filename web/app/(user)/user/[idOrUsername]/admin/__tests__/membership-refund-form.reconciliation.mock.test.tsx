@@ -101,9 +101,7 @@ describe('MembershipRefundForm reconciliation', () => {
 
     await submitRefund()
 
-    expect(mockToastError).toHaveBeenCalledWith(
-      'Unsupported refund cancellation status: unsupported',
-    )
+    expect(mockToastError).toHaveBeenCalledWith('Failed to issue refund')
     expect(mockToastSuccess).not.toHaveBeenCalled()
     expect(sessionStorage.getItem(storageKey)).not.toBeNull()
     expect(onReload).not.toHaveBeenCalled()
@@ -286,7 +284,7 @@ describe('MembershipRefundForm reconciliation', () => {
 
     await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
-    expect(mockToastError).toHaveBeenCalledWith('Network unavailable')
+    expect(mockToastError).toHaveBeenCalledWith('Failed to issue refund')
     expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
 
     await act(() => vi.advanceTimersByTimeAsync(299_999))

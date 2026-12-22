@@ -1,5 +1,6 @@
 'use client'
 
+import onError from '@/lib/on-error'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import { useState } from 'react'
@@ -63,9 +64,12 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
       refresh()
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : t('extracted.communities.applicationReview.failedToApproveApplication_ebdd8f6e'),
+        onError(err, {
+          display: 'inline',
+          fallback: t(
+            'extracted.communities.applicationReview.failedToApproveApplication_ebdd8f6e',
+          ),
+        }),
       )
     } finally {
       setLoading(null)
@@ -83,9 +87,10 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
       refresh()
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : t('extracted.communities.applicationReview.failedToRejectApplication_a6453cea'),
+        onError(err, {
+          display: 'inline',
+          fallback: t('extracted.communities.applicationReview.failedToRejectApplication_a6453cea'),
+        }),
       )
     } finally {
       setLoading(null)

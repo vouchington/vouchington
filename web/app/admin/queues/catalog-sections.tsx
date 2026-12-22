@@ -115,7 +115,7 @@ export function BackfillsSection({ initial }: { initial: Promise<SectionResult<B
       <div className='mt-8'>
         <ScheduledJobsErrorAlert
           title={t('extracted.queues.backfillsTable.backfills_a48b0e52')}
-          error={result.error || 'Failed to load backfills'}
+          error={result.error || t('requestError.backfills')}
         />
       </div>
     )
