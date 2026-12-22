@@ -17,6 +17,7 @@ export function UserRssFeedItemList({
   emptyDescription,
   children,
   relationAction,
+  onRemoved,
   thumbnailUrls,
   embeds,
   hackerNewsReferences,
@@ -26,6 +27,7 @@ export function UserRssFeedItemList({
   emptyDescription: string
   /** Modal rendered inside the nav context so it can access orderedItemIds. */
   children?: ReactNode
+  onRemoved?: (id: string) => void
   relationAction?: RelationManagementActionConfig
   thumbnailUrls?: Record<string, string>
   embeds?: Record<string, UrlEmbed>
@@ -61,6 +63,7 @@ export function UserRssFeedItemList({
                 <RelationManagementAction
                   entityId={item.id}
                   config={relationAction}
+                  onRemoved={onRemoved}
                 />
               ) : null}
             </div>

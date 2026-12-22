@@ -49,6 +49,20 @@ export const FollowedFeeds: Story = {
   ),
 }
 
+export const MutedFeeds: Story = {
+  render: () => (
+    <StoryFrame width='max-w-3xl'>
+      <PaginatedUserRssFeedList
+        initialData={feedsPage}
+        endpoint='/api/v1/users/user-alex/rss-feeds/muted'
+        relationAction={USER_RELATION_ACTIONS.rssFeed.muted}
+        emptyTitle='No muted feeds'
+        emptyDescription='Feeds you mute will appear here.'
+      />
+    </StoryFrame>
+  ),
+}
+
 export const NoFeeds: Story = {
   render: () => (
     <StoryFrame width='max-w-3xl'>
