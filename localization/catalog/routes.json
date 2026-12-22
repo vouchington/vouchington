@@ -16455,6 +16455,7 @@
 {"alias":"extracted.communities.communityHeader.nameBanner_9c730ecf","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"extracted.communities.communityHeader.nameProfile_8fa6c108","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"extracted.communities.communityHeader.private_c63eb672","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
+{"alias":"extracted.communities.communityMemberRow.unknownUser_0bca6947","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"extracted.communities.communityModeratorsAside.moderators_0f118fc3","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"extracted.communities.communityModeratorsAside.owner_4b1b8aa3","consumer":"web","pattern":"/communities/[slug]/settings/invites"},
 {"alias":"extracted.communities.communityNav.analytics_94c116ee","consumer":"web","pattern":"/communities/[slug]/settings/invites"},

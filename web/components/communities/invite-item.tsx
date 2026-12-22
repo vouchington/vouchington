@@ -45,7 +45,11 @@ export function InviteItem({ invite, recipient, loading, onRevoke }: Props) {
               <UserLink
                 user={recipient}
                 className='hover:underline'
-              />
+              >
+                {recipient.username
+                  ? undefined
+                  : t('extracted.communities.communityMemberRow.unknownUser_0bca6947')}
+              </UserLink>
             ) : (
               t('shared.user.deletedUser')
             ))}
