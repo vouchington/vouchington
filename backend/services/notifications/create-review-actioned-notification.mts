@@ -3,15 +3,13 @@ import sql from 'sql-template-strings'
 import { enqueueBulkDeliverNotificationPushIntents } from '@queues/notifications/enqueues'
 
 /**
- * Notifies the review post's *author* (not the disputant) that a moderator actioned their review.
+ * Notifies the review post's *author* (not the disputant) that a moderator annotated their review.
  * Fire-and-forget — do not await at the call site.
  */
 export async function createReviewActionedNotification(
   postAuthorUserId: string,
   disputeId: string,
-  action: 'remove' | 'annotate',
 ): Promise<void> {
-  const kind = action === 'remove' ? 'review_actioned_removed' : 'review_actioned_note'
   const { rows } = await write(sql`/* createReviewActionedNotification */
     INSERT INTO notifications (
       user_id,
@@ -25,7 +23,7 @@ export async function createReviewActionedNotification(
       ${postAuthorUserId},
       'review_dispute',
       ${disputeId},
-      ${kind}::notification_kinds,
+      'review_actioned_note',
       'subscription',
       '/my/disputes'
     )

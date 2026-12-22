@@ -6,13 +6,16 @@ export async function createPostRemovedNotification(
   authorUserId: string,
   postId: string,
   removal: { query: TransactionQuery } & (
-    | { communityId: string; changeId: string }
-    | { communityId?: never }
+    | { communityId: string; changeId: string; disputeId?: never }
+    | { communityId?: never; disputeId?: string }
   ),
 ): Promise<void> {
   // Consecutive site rejections confirm the same removal. Only a transition out of
   // rejected state starts a new interval. The caller already holds the post write lock.
+  // Accepted limit: after 72 months, retention can purge the last non-reject
+  // change. The site key can then change or repeat, duplicating or suppressing a notice.
   const communityKey = removal.communityId ? `post-removed:${removal.changeId}` : null
+  const { disputeId } = removal
   const { rows } = await removal.query<{
     user_id: string
     id: string
@@ -22,6 +25,7 @@ export async function createPostRemovedNotification(
       entity_type,
       post_id,
       community_id,
+      review_dispute_id,
       kind,
       delivery_type,
       target_path,
@@ -29,12 +33,13 @@ export async function createPostRemovedNotification(
     )
     VALUES (
       ${authorUserId}::uuid,
-      'post',
-      ${postId}::uuid,
+      ${disputeId ? 'review_dispute' : 'post'},
+      ${disputeId ? null : postId}::uuid,
       ${removal.communityId ?? null}::uuid,
-      'post_removed',
+      ${disputeId ?? null}::uuid,
+      ${disputeId ? 'review_actioned_removed' : 'post_removed'},
       'subscription',
-      '/my/removed-posts',
+      ${disputeId ? '/my/disputes' : '/my/removed-posts'},
       COALESCE(${communityKey}::text,
         'post-removed:site:' || ${postId}::text || ':' || COALESCE((
           SELECT id::text FROM post_clearance_changes

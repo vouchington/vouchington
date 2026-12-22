@@ -58,13 +58,9 @@ export async function resolveReviewDisputeRemove(
       { query },
     )
     if (row.post_author_id) {
-      registerPostCommitAction(query, async () => {
-        import('@services/notifications/create-review-actioned-notification')
-          .then(({ createReviewActionedNotification }) =>
-            createReviewActionedNotification(row.post_author_id!, disputeId, 'remove'),
-          )
-          .catch(onError)
-      })
+      const { createPostRemovedNotification } =
+        await import('@services/notifications/create-post-removed-notification')
+      await createPostRemovedNotification(row.post_author_id, row.post_id, { query, disputeId })
     }
     await logDisputeResolution(staffUserId, 'resolve_report', disputeId, row.post_id, { query })
     return getReviewDisputeAfterMutation(disputeId, { query })
@@ -122,7 +118,7 @@ export async function resolveReviewDisputeAnnotate(
       registerPostCommitAction(query, async () => {
         import('@services/notifications/create-review-actioned-notification')
           .then(({ createReviewActionedNotification }) =>
-            createReviewActionedNotification(row.post_author_id!, disputeId, 'annotate'),
+            createReviewActionedNotification(row.post_author_id!, disputeId),
           )
           .catch(onError)
       })
