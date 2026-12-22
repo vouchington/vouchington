@@ -691,3 +691,94 @@
   scope: repository
   options:
     scriptDirs: [ci]
+
+# New workflows need an explicit empty list. Only the jobs below may read named secrets.
+- name: GitHub Actions jobs read only their approved secrets
+  rule: github-actions-secret-allowlist
+  scope: repository
+  options:
+    builtInExemptions: []
+    allowed:
+      .github/workflows/actionlint.yml: []
+      .github/workflows/backend-web.yml: []
+      .github/workflows/cancel-dequeued-merge-group-runs.yml: []
+      .github/workflows/cancel-replaced-merge-group-runs.yml: []
+      .github/workflows/checks-backend-smoke.yml: []
+      .github/workflows/checks-static.yml: []
+      .github/workflows/ci-area-coverage.yml: []
+      .github/workflows/ci-detect-changes.yml: []
+      .github/workflows/cleanup-artifacts.yml: []
+      .github/workflows/cloudflare-worker.yml: []
+      .github/workflows/dependency-mirror.yml: []
+      .github/workflows/dispatch-completed-deploy.yml: []
+      .github/workflows/docs-publish.yml: []
+      .github/workflows/explain-analyze.yml: []
+      .github/workflows/forward-clock.yml: []
+      .github/workflows/ghcr-cleanup.yml: []
+      .github/workflows/gitleaks.yml: []
+      .github/workflows/initialize-smoke-test.yml: []
+      .github/workflows/label-pr.yml: []
+      .github/workflows/lambdas.yml: []
+      .github/workflows/lint-links.yml: []
+      .github/workflows/main-backend.yml: []
+      .github/workflows/main-cloudflare-worker.yml: []
+      .github/workflows/main-lambdas.yml: []
+      .github/workflows/main-storybook.yml: []
+      .github/workflows/main-tests.yml: []
+      .github/workflows/main-web.yml: []
+      .github/workflows/nightly.yml: []
+      .github/workflows/plan-completion.yml: []
+      .github/workflows/pnpm-dedupe.yml: []
+      .github/workflows/prepare-postgres.yml: []
+      .github/workflows/publish-backend-images.yml: []
+      .github/workflows/publish-web-images.yml: []
+      .github/workflows/static-code-analysis.yml: []
+      .github/workflows/static.yml: []
+      .github/workflows/storybook.yml: []
+      .github/workflows/sync-articles.yml: []
+      .github/workflows/tests-backend-credentialed.yml: []
+      .github/workflows/tests-backend-live-providers.yml: []
+      .github/workflows/tests-backend-modules.yml: []
+      .github/workflows/tests-backend-unit.yml: []
+      .github/workflows/tests-cloudflare-worker.yml: []
+      .github/workflows/tests-lambdas.yml: []
+      .github/workflows/tests-playwright-credentialed.yml: []
+      .github/workflows/tests-playwright.yml: []
+      .github/workflows/tests-portability.yml: []
+      .github/workflows/tests-postgres-schema.yml: []
+      .github/workflows/tests-tooling.yml: []
+      .github/workflows/tests-ts-shared.yml: []
+      .github/workflows/tests-web-api.yml: []
+      .github/workflows/tests-web-integration.yml: []
+      .github/workflows/tests-web.yml: []
+      .github/workflows/tooling.yml: []
+      .github/workflows/backend-web.yml#publish-backend-images: [AWS_TEST_ROLE_ARN]
+      .github/workflows/backend-web.yml#publish-web-images: [AWS_TEST_ROLE_ARN, SENTRY_AUTH_TOKEN]
+      .github/workflows/backend-web.yml#test-backend-credentialed: [AWS_TEST_ROLE_ARN]
+      .github/workflows/backend-web.yml#test-playwright-credentialed:
+        - AWS_TEST_ROLE_ARN
+        - S3_BUCKET_IMAGES
+        - S3_BUCKET_IMAGE_UPLOADS
+      .github/workflows/backend-web.yml#validate-backend-images: [AWS_TEST_ROLE_ARN]
+      .github/workflows/backend-web.yml#validate-web-images: [AWS_TEST_ROLE_ARN]
+      .github/workflows/ci-area-coverage.yml#coverage: [GITHUB_TOKEN]
+      .github/workflows/dispatch-completed-deploy.yml#dispatch:
+        - VOUCHINGTON_INFRA_APP_ID
+        - VOUCHINGTON_INFRA_APP_PRIVATE_KEY
+      .github/workflows/nightly.yml#backend-live-providers: [LIGHTPANDA_TOKEN, OPENAI_API_KEY]
+      .github/workflows/nightly.yml#test-backend-credentialed: [AWS_TEST_ROLE_ARN]
+      .github/workflows/nightly.yml#test-playwright-credentialed:
+        - AWS_TEST_ROLE_ARN
+        - S3_BUCKET_IMAGES
+        - S3_BUCKET_IMAGE_UPLOADS
+      .github/workflows/pnpm-dedupe.yml#dedupe: [CI_PUSH_TOKEN]
+      .github/workflows/publish-backend-images.yml#build: [AWS_TEST_ROLE_ARN]
+      .github/workflows/publish-web-images.yml#build: [AWS_TEST_ROLE_ARN, SENTRY_AUTH_TOKEN]
+      .github/workflows/tests-backend-credentialed.yml#backend-credentialed-tests:
+        [AWS_TEST_ROLE_ARN]
+      .github/workflows/tests-backend-live-providers.yml#backend-lightpanda: [LIGHTPANDA_TOKEN]
+      .github/workflows/tests-backend-live-providers.yml#backend-openai: [OPENAI_API_KEY]
+      .github/workflows/tests-playwright-credentialed.yml#playwright-credentialed-tests:
+        - AWS_TEST_ROLE_ARN
+        - S3_BUCKET_IMAGES
+        - S3_BUCKET_IMAGE_UPLOADS
