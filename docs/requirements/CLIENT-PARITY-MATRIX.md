@@ -999,7 +999,7 @@ Swift and .NET support is pending (`pending: true`).
 ## Private community applications
 
 The community detail response for prospective applicants contains only
-`application.name` and `application.markdown`. Web opens the application form.
+`application.id`, `application.name` and `application.markdown`. Web loads questions and submits by ID.
 Swift and .NET support is pending (`pending: true`).
 
 ## Community application review rows

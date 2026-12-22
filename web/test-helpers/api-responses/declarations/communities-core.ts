@@ -104,7 +104,7 @@ export const COMMUNITIES_CORE_DECLARATIONS = [
     communitiesShowDefault,
     context => context.server.communities.getCommunity('test-community'),
   ),
-  defineWebApiFixture<{ application: { name: string; markdown: string | null } }>()(
+  defineWebApiFixture<{ application: { id: string; name: string; markdown: string | null } }>()(
     'web.communities.show.application',
     communitiesShowApplication,
     async context => {

@@ -12,11 +12,12 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { ApplicationQuestionFields } from './application-question-fields'
 
 interface ApplicationFormProps {
+  communityId: string
   communitySlug: string
   questions: CommunityApplicationQuestion[]
 }
 
-export function ApplicationForm({ communitySlug, questions }: ApplicationFormProps) {
+export function ApplicationForm({ communityId, communitySlug, questions }: ApplicationFormProps) {
   const t = useTranslations()
   const { push } = useRouter()
   const [loading, setLoading] = useState(false)
@@ -35,7 +36,7 @@ export function ApplicationForm({ communitySlug, questions }: ApplicationFormPro
     setError(null)
     setLoading(true)
     try {
-      await applyToCommunity(communitySlug, answers, message || undefined)
+      await applyToCommunity(communityId, answers, message || undefined)
       push(createCommunityPathname(communitySlug))
     } catch (err) {
       setError(

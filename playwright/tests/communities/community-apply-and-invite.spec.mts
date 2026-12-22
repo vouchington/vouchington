@@ -48,7 +48,7 @@ test('applies to a private community with a question and owner approves the appl
   const submitResponsePromise = page.waitForResponse(
     response =>
       response.request().method() === 'POST' &&
-      new URL(response.url()).pathname === `/api/v1/communities/${community.slug}/applications`,
+      new URL(response.url()).pathname === `/api/v1/communities/${community.id}/applications`,
   )
   await submitButton.click()
   const submitResponse = await submitResponsePromise

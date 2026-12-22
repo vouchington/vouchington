@@ -31,7 +31,7 @@ interface GetOptions {
 
 type CommunityDetail =
   | CommunityResponseBody
-  | { application: { name: string; markdown: string | null } }
+  | { application: { id: string; name: string; markdown: string | null } }
 
 export const getCommunityDetail = cache(
   async (

@@ -37,6 +37,7 @@ describe('ApplicationForm', () => {
 
     render(
       <ApplicationForm
+        communityId='original'
         communitySlug='test-community'
         questions={[]}
       />,
@@ -45,7 +46,7 @@ describe('ApplicationForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply to Join' }))
 
     await waitFor(() => {
-      expect(mockApplyToCommunity).toHaveBeenCalledWith('test-community', {}, undefined)
+      expect(mockApplyToCommunity).toHaveBeenCalledWith('original', {}, undefined)
       expect(mockRouterPush).toHaveBeenCalledWith('/communities/test-community')
     })
 
@@ -55,6 +56,7 @@ describe('ApplicationForm', () => {
   it('renders message textarea when there are no questions', () => {
     render(
       <ApplicationForm
+        communityId='original'
         communitySlug='test-community'
         questions={[]}
       />,
@@ -66,6 +68,7 @@ describe('ApplicationForm', () => {
   it('renders message textarea alongside questions', () => {
     render(
       <ApplicationForm
+        communityId='original'
         communitySlug='test-community'
         questions={
           [
@@ -89,6 +92,7 @@ describe('ApplicationForm', () => {
 
     render(
       <ApplicationForm
+        communityId='original'
         communitySlug='test-community'
         questions={[]}
       />,
@@ -99,7 +103,7 @@ describe('ApplicationForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply to Join' }))
 
     await waitFor(() => {
-      expect(mockApplyToCommunity).toHaveBeenCalledWith('test-community', {}, 'I want to learn')
+      expect(mockApplyToCommunity).toHaveBeenCalledWith('original', {}, 'I want to learn')
     })
   })
 
@@ -107,6 +111,7 @@ describe('ApplicationForm', () => {
     mockApplyToCommunity.mockResolvedValue(undefined)
     render(
       <ApplicationForm
+        communityId='original'
         communitySlug='test-community'
         questions={
           [
@@ -125,11 +130,7 @@ describe('ApplicationForm', () => {
     fireEvent.change(input, { target: { value: 'because' } })
     void expectInputEnterSubmits({ input, onSubmit: mockApplyToCommunity })
     await waitFor(() => {
-      expect(mockApplyToCommunity).toHaveBeenCalledWith(
-        'test-community',
-        { q1: 'because' },
-        undefined,
-      )
+      expect(mockApplyToCommunity).toHaveBeenCalledWith('original', { q1: 'because' }, undefined)
     })
   })
 
@@ -138,6 +139,7 @@ describe('ApplicationForm', () => {
 
     render(
       <ApplicationForm
+        communityId='original'
         communitySlug='test-community'
         questions={
           [
@@ -158,13 +160,14 @@ describe('ApplicationForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit Application' }))
 
     await waitFor(() => {
-      expect(mockApplyToCommunity).toHaveBeenCalledWith('test-community', {}, 'Extra context')
+      expect(mockApplyToCommunity).toHaveBeenCalledWith('original', {}, 'Extra context')
     })
   })
 
   it('Cmd+Enter and Ctrl+Enter submit from a long-text textarea; plain Enter does not', () => {
     render(
       <ApplicationForm
+        communityId='original'
         communitySlug='test-community'
         questions={
           [

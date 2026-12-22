@@ -41,9 +41,9 @@ const questions: CommunityApplicationQuestion[] = [
 ]
 
 export const WithQuestions: Story = {
-  args: { communitySlug: communities[0]!.slug, questions },
+  args: { communityId: communities[0]!.id, communitySlug: communities[0]!.slug, questions },
 }
 
 export const MessageOnly: Story = {
-  args: { communitySlug: communities[0]!.slug, questions: [] },
+  args: { communityId: communities[0]!.id, communitySlug: communities[0]!.slug, questions: [] },
 }

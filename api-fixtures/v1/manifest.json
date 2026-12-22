@@ -8146,7 +8146,7 @@
     },
     "GET:/api/v1/communities/:communitySlug": {
       "bodyKind": "content",
-      "hash": "5e58f62de2cbab70c2339059f1559b6a19d3ec6e4db8646e6380afbe8952da2b",
+      "hash": "1a14fddfd747ddb5453d31cc86acbe129c1c7a951c14bdda9493172829e60e06",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -9031,6 +9031,12 @@
                   "schema": {
                     "additionalProperties": false,
                     "properties": {
+                      "id": {
+                        "required": true,
+                        "schema": {
+                          "type": "string"
+                        }
+                      },
                       "markdown": {
                         "required": true,
                         "schema": {
@@ -106472,7 +106478,7 @@
       "path": "/api/v1/communities/private-community",
       "pending": true,
       "responseSchema": {
-        "hash": "73504c45d7476d312bf65b6883701a62648c33f8e67891e736a46f848958dd7a",
+        "hash": "3a4496dd85d526a944f8228cfb83f972eb12bdf87e1e463a8cfd48c1492b03e2",
         "key": "web.communities.show.application"
       },
       "route": {
