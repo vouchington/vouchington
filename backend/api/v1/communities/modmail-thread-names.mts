@@ -1,5 +1,5 @@
-import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
-import type { ModmailThread } from './types.mts'
+import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch/get'
+import type { ModmailThread } from '@services/modmail/types'
 
 export async function withModmailNames(threads: ModmailThread[], communityName: string) {
   const ids = new Set<string>()
@@ -7,7 +7,7 @@ export async function withModmailNames(threads: ModmailThread[], communityName: 
     if (thread.subject_user_id) ids.add(thread.subject_user_id)
     if (thread.assigned_moderator_user_id) ids.add(thread.assigned_moderator_user_id)
   }
-  const users = await getPublicUsersByAnyBatch([...ids])
+  const users = await getUserPublicByAnyCachedBatch([...ids])
   const names = new Map<string, string | null>()
   for (const user of users) {
     if (user) names.set(user.id, user.username ?? null)

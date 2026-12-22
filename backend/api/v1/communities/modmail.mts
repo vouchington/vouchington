@@ -1,4 +1,4 @@
-import { withModmailNames } from '@services/modmail/thread-names'
+import { withModmailNames } from './modmail-thread-names.mts'
 import {
   loadModmailOpeningAccess,
   openAuthorizedModmailThread,

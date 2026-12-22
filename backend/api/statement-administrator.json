@@ -367,12 +367,12 @@
   },
   "GET /api/v1/communities/:idOrSlug/modmail": {
     "cold": 5,
-    "warm": 3,
+    "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/modmail/:conversationId": {
     "cold": 5,
-    "warm": 3,
+    "warm": 2,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/modmail/:conversationId/messages": {
