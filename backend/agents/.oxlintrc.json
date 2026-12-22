@@ -96,14 +96,14 @@
     ]
   },
   "overrides": [
-    // #5883: Defer only direct children of directories with shared state. Keep existing test coverage below.
+    // #5883 tracks each file with deliberate state. Existing test coverage stays in place below.
     {
       "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "excludeFiles": [
         "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures}.*",
         "**/{tests,__tests__,test-helpers,fixtures,__fixtures__}/**",
-        "autotagger/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "classifier-runs/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+        "autotagger/agent-run.mts",
+        "classifier-runs/execute.mts"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

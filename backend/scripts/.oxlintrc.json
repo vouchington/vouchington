@@ -99,14 +99,15 @@
     "no-await-in-loop": "off"
   },
   "overrides": [
-    // #5883: Direct scripts still collect cleanup IDs. Start in subdirectories and retain test coverage below.
+    // #5883 tracks each file with deliberate state. Existing test coverage stays in place below.
     {
-      "files": ["*/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "excludeFiles": [
         "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures}.*",
         "**/{tests,__tests__,test-helpers,fixtures,__fixtures__}/**",
-        "native-mv-contracts/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "seed/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+        "native-mv-contracts/trending-http.mts",
+        "rss-crawl-tier-contract.mts",
+        "seed/copyright-emails.mts"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
