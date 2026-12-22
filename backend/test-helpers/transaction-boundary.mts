@@ -1,5 +1,10 @@
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { getJwtRevokedKey, admitLogoutCleanupScript } from '../services/jwt-session/constants.mts'
+import { revokeUserSessionsBefore } from '../services/jwt-session/session-revocation-keys.mts'
+import {
+  getJwtUserRevokedBeforeKey,
+  getJwtRevokedKey,
+  admitLogoutCleanupScript,
+} from '../services/jwt-session/constants.mts'
 import { writePool, type PoolClient } from '@data-stores/psql'
 import { onTestFinished, vi } from 'vitest'
 import * as rateLimits from '../services/user-rate-limits/context.mts'
@@ -71,6 +76,30 @@ export function observeLoginAttemptWrites() {
   const spy = vi.spyOn(sessionValkeyClient, 'set').mockImplementation((...args) => {
     if (String(args[0]).startsWith('mfa-login-attempt:')) boundary.sample()
     return set.call(sessionValkeyClient, ...args)
+  })
+  onTestFinished(() => {
+    spy.mockRestore()
+  })
+  return boundary.observations
+}
+
+export function observeLoginCutoff(userId: string, logoutAfterRead = false) {
+  const key = getJwtUserRevokedBeforeKey(userId)
+  const boundary = observeTransactionBoundary()
+  const get = sessionValkeyClient.get
+  const spy = vi.spyOn(sessionValkeyClient, 'get').mockImplementation(async (...args) => {
+    if (args[0] !== key) return get.call(sessionValkeyClient, ...args)
+    boundary.sample()
+    const value = await get.call(sessionValkeyClient, ...args)
+    if (logoutAfterRead && boundary.observations.length === 1) {
+      await revokeUserSessionsBefore(userId)
+      const later = Date.now() + 2000
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(later)
+      onTestFinished(() => {
+        clock.mockRestore()
+      })
+    }
+    return value
   })
   onTestFinished(() => {
     spy.mockRestore()

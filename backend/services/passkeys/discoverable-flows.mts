@@ -7,6 +7,7 @@ import { toPasskeyAuthenticationOptions } from './options.mts'
 import {
   createDeviceAndSessionTokens,
   getEnrichedSessionClaims,
+  loadLoginContext,
   type DeviceClass,
   type DeviceContext,
 } from '@services/jwt-session'
@@ -57,12 +58,13 @@ export async function verifyDiscoverablePasskeyAuthentication(opts: {
   const mfaVerifiedAt = Math.floor(Date.now() / 1000)
   const credentialId = (opts.response as { id?: unknown })?.id
   if (typeof credentialId !== 'string') throw createHttpError(401, 'Passkey sign-in failed')
+  const login = await loadLoginContext(verification.userId)
   await using query = await beginTransaction()
   const credential = await readAdmittedPasskey(verification, credentialId, query)
   if (!credential) throw createHttpError(401, 'Passkey sign-in failed')
   const user = await opts.fetchUser(verification.userId, query)
   if (!user || user.id !== verification.userId) throw createHttpError(401, 'Passkey sign-in failed')
-  const tokens = await mintDiscoverableSession(user, opts, mfaVerifiedAt, query)
+  const tokens = await mintDiscoverableSession(user, opts, mfaVerifiedAt, login, query)
   await query.commit()
 
   return {
@@ -113,11 +115,14 @@ async function mintDiscoverableSession(
   user: PrivateUser,
   opts: Parameters<typeof verifyDiscoverablePasskeyAuthentication>[0],
   mfaVerifiedAt: number,
+  login: Awaited<ReturnType<typeof loadLoginContext>>,
   query: TransactionQuery,
 ) {
-  const claims = await getEnrichedSessionClaims(user, { mfaVerifiedAt })
+  const claims = await getEnrichedSessionClaims(user, { mfaVerifiedAt }, login)
 
   return createDeviceAndSessionTokens({
+    clock: () => mfaVerifiedAt * 1000,
+    revokedBefore: login.revokedBefore,
     did: opts.deviceId,
     uid: user.id,
     roles: claims.roles,
