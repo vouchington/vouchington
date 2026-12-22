@@ -142,6 +142,11 @@ export const ADMIN_INTENTS: readonly NavIntent[] = [
             href: '/admin/ai-costs',
             dataPw: 'sidebar-link-ai-costs',
           },
+          {
+            label: 'evals.title',
+            href: '/admin/evals',
+            dataPw: 'sidebar-link-evals',
+          },
         ],
       },
       {

@@ -16,6 +16,7 @@ describe('AppSidebar Admin section visibility', () => {
     renderSidebar()
     expect(screen.queryByText('CMS')).toBeNull()
     expect(screen.queryByText('Engineering')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Evaluations' })).toBeNull()
     expect(screen.queryByText('Design')).toBeNull()
   })
 
@@ -23,6 +24,7 @@ describe('AppSidebar Admin section visibility', () => {
     renderSidebar({ id: 'u1', roles: ['user'] } as User)
     expect(screen.queryByText('CMS')).toBeNull()
     expect(screen.queryByText('Engineering')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Evaluations' })).toBeNull()
     expect(screen.queryByText('Design')).toBeNull()
   })
 
@@ -99,6 +101,10 @@ describe('AppSidebar Admin section visibility', () => {
     setMockPathname('/admin/queues')
     renderSidebar({ id: 'u1', roles: ['administrator'] } as User)
     expect(screen.getByText('Operations')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Evaluations' })).toHaveAttribute(
+      'href',
+      '/admin/evals',
+    )
     expect(screen.getByRole('link', { name: /Dynamic Config/i })).toBeInTheDocument()
     expect(screen.queryByText('Design')).toBeNull()
   })
@@ -112,6 +118,7 @@ describe('AppSidebar Admin section visibility', () => {
       '/admin/dynamic-config',
     )
     expect(screen.queryByText('Operations')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Evaluations' })).toBeNull()
     expect(screen.queryByRole('link', { name: /^Queues$/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /^PostgreSQL$/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /^Valkey$/i })).toBeNull()

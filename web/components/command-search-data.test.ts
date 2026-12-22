@@ -56,6 +56,13 @@ describe('getMatchingShortcuts', () => {
     expect(recommendResults.some(s => t(s.label) === 'Recommend New Topics')).toBe(true)
   })
 
+  it('only suggests global evaluations to administrators', () => {
+    const evaluations = expect.objectContaining({ href: '/admin/evals' })
+    expect(getMatchingShortcuts(t, 'evaluations', true, true)).toContainEqual(evaluations)
+    expect(getMatchingShortcuts(t, 'evaluations', false, true)).not.toContainEqual(evaluations)
+    expect(getMatchingShortcuts(t, 'evaluations', false)).not.toContainEqual(evaluations)
+  })
+
   it('keeps admin shortcut hrefs on canonical routes', () => {
     const migratedTopicAdminPrefix = '/admin/topics'
     const derivedHrefs = DERIVED_PAGE_SHORTCUTS.map(s => s.href)

@@ -337,7 +337,6 @@
 {"id":"copy.evals.addACaseToStartARun","value":"Add a case to start a run."},
 {"id":"copy.evals.addCase","value":"Add case"},
 {"id":"copy.evals.addCaseAndRunPilot","value":"Add case and run pilot"},
-{"id":"copy.evals.admin","value":"Admin"},
 {"id":"copy.evals.allSets","value":"All sets"},
 {"id":"copy.evals.apiKey","value":"API key"},
 {"id":"copy.evals.archiveCase","value":"Archive case"},
