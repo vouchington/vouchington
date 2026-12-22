@@ -15,6 +15,8 @@ interface OnErrorOptions {
   displayMessageByCode?: Readonly<Record<string, string>>
   tags?: Record<string, string>
   extra?: Record<string, unknown>
+  /** Inline callers render the message themselves. */
+  display?: 'toast' | 'inline'
   skipSentry?: boolean
 }
 
@@ -32,7 +34,7 @@ export default function onError(err: unknown, options: OnErrorOptions): string {
   } else {
     message = fallback
   }
-  toast.error(message)
+  if (options.display !== 'inline') toast.error(message)
   if (!skipSentry) {
     captureError({ captureException }, err, {
       fallbackMessage: fallback,

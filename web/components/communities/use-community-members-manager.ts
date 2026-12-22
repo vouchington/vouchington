@@ -1,6 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { isExpectedApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRouter } from 'next/navigation'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { banMember, removeMember, transferOwnership, updateMemberRole } from '@/lib/api/client'
@@ -25,6 +28,13 @@ export function useCommunityMembersManager({
   currentUserMembership: CommunityMember | null | undefined
   data: CommunityMembersResponseBody
 }) {
+  const t = useTranslations()
+  function reportMemberError(err: unknown) {
+    const fallback = t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda')
+    const message = onError(err, { fallback, display: 'inline' })
+    return isExpectedApiError(err) ? message.trim() || fallback : fallback
+  }
+
   const router = useRouter()
   const endpoint = `/api/v1/communities/${encodeURIComponent(community.slug)}/members`
   const paginated = usePaginatedList(data, endpoint, {})
@@ -32,7 +42,8 @@ export function useCommunityMembersManager({
   const communityMembers = mergeRecords(paginated.pages, page => page.community_members)
   const users = mergeRecords(paginated.pages, page => page.users)
   const [loading, setLoading] = useState<CommunityMemberLoading>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [rowErrors, setRowErrors] = useState<Record<string, string | undefined>>({})
+  const [dialogError, setDialogError] = useState<string | null>(null)
   const [transferDialogUserId, setTransferDialogUserId] = useState<string | null>(null)
   const [banDialogUserId, setBanDialogUserId] = useState<string | null>(null)
   // Membership rows removed/banned this session. router.refresh() only refreshes the first page, so
@@ -62,36 +73,36 @@ export function useCommunityMembersManager({
   }
 
   async function updateRole(userId: string, role: 'member' | 'moderator') {
-    setError(null)
+    setRowErrors(prev => ({ ...prev, [userId]: undefined }))
     setLoading({ userId, action: 'role' })
     try {
       await updateMemberRole(community.slug, userId, role)
       router.refresh()
     } catch (err) {
-      /* c8 ignore next -- error path requires injecting a role update failure */
-      setError(err instanceof Error ? err.message : 'Failed to update role')
+      const message = reportMemberError(err)
+      setRowErrors(prev => ({ ...prev, [userId]: message }))
     } finally {
       setLoading(null)
     }
   }
 
   async function handleRemove(userId: string) {
-    setError(null)
+    setRowErrors(prev => ({ ...prev, [userId]: undefined }))
     setLoading({ userId, action: 'remove' })
     try {
       await removeMember(community.slug, userId)
       dismissUser(userId)
       router.refresh()
     } catch (err) {
-      /* c8 ignore next -- error path requires injecting a remove failure */
-      setError(err instanceof Error ? err.message : 'Failed to remove member')
+      const message = reportMemberError(err)
+      setRowErrors(prev => ({ ...prev, [userId]: message }))
     } finally {
       setLoading(null)
     }
   }
 
   async function handleBan(userId: string, opts?: { reason?: string; expiresAt?: string }) {
-    setError(null)
+    setDialogError(null)
     setLoading({ userId, action: 'ban' })
     try {
       await banMember(community.slug, userId, opts)
@@ -99,22 +110,21 @@ export function useCommunityMembersManager({
       dismissUser(userId)
       router.refresh()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to ban member')
+      setDialogError(reportMemberError(err))
     } finally {
       setLoading(null)
     }
   }
 
   async function handleTransferOwnership(userId: string) {
-    setError(null)
+    setDialogError(null)
     setLoading({ userId, action: 'transfer' })
     try {
       await transferOwnership(community.slug, userId)
       setTransferDialogUserId(null)
       router.refresh()
     } catch (err) {
-      /* c8 ignore next -- error path requires injecting a transfer failure */
-      setError(err instanceof Error ? err.message : 'Failed to transfer ownership')
+      setDialogError(reportMemberError(err))
     } finally {
       setLoading(null)
     }
@@ -123,7 +133,8 @@ export function useCommunityMembersManager({
   return {
     ...paginated,
     banDialogUserId,
-    error,
+    dialogError,
+    rowErrors,
     handleBan,
     handleLoadMore: paginated.loadMore,
     handleMakeModerator,
@@ -134,8 +145,14 @@ export function useCommunityMembersManager({
     isModerator: currentUserMembership?.role === 'moderator',
     loading,
     members,
-    setBanDialogUserId,
-    setTransferDialogUserId,
+    setBanDialogUserId(id: string | null) {
+      setDialogError(null)
+      setBanDialogUserId(id)
+    },
+    setTransferDialogUserId(id: string | null) {
+      setDialogError(null)
+      setTransferDialogUserId(id)
+    },
     transferDialogUserId,
     users,
   }

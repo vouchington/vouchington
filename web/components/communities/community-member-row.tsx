@@ -22,6 +22,7 @@ interface CommunityMemberRowProps {
 
 export function CommunityMemberRow(props: CommunityMemberRowProps) {
   const t = useTranslations()
+  const rowError = props.state.rowErrors?.[props.member.user_id]
   const user = props.state.users[props.member.user_id]
   const isCurrentUserMember = props.member.user_id === props.currentUserMembership?.user_id
   const isMemberOwner = props.member.role === 'owner'
@@ -86,6 +87,14 @@ export function CommunityMemberRow(props: CommunityMemberRowProps) {
           />
         )}
       </div>
+      {rowError && (
+        <p
+          role='alert'
+          className='w-full text-sm text-destructive'
+        >
+          {rowError}
+        </p>
+      )}
     </div>
   )
 }

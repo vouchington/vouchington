@@ -127,6 +127,14 @@ export function BanDialog({ banLoading, community, member, state, username }: Pr
             </Select>
           </div>
         </div>
+        {state.dialogError && (
+          <p
+            role='alert'
+            className='text-sm text-destructive'
+          >
+            {state.dialogError}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={banLoading}>
             {t('extracted.communities.communityBanDialog.cancel_19766ed6')}
