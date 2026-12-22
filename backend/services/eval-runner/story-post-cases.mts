@@ -7,7 +7,7 @@ import assert from 'http-assert'
 export const captureStoryPost: StoryPostCapture = async source => {
   const storyId =
     source.kind === 'story'
-      ? source.id
+      ? source.id.toLowerCase()
       : (await getPostStoryByPostId(source.id, { readOnly: false }))?.story_id
   assert(storyId, 409, 'Post is not linked to a story')
   const [stories, summaries] = await Promise.all([
