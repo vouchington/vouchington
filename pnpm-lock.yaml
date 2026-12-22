@@ -6568,8 +6568,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/dynamic-config':
-        specifier: ^0.3.0
-        version: 0.3.0(valkyries@0.17.0)
+        specifier: ^0.4.0
+        version: 0.4.0(valkyries@0.17.0)
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -21434,11 +21434,11 @@ packages:
     resolution: {integrity: sha512-JyQzxxDvD8BDU5ThlKA8dmztIWJhO8Hx9pLFh+3pNE5eSJdMlgFoovR6jjcqB/2y6P38Q09hVM9pmrGF42OhUA==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/dynamic-config@0.3.0':
-    resolution: {integrity: sha512-CL4s6M/dLYV5PFHnkLGfb/xv5JpSdD0ufgx/pxoB0l04u3gNgHz7vwYaFHPv0tn83cXkR2+mpTFM9GxEVv+26g==}
+  '@vouchington/dynamic-config@0.4.0':
+    resolution: {integrity: sha512-sO6Ni2yNVM5HCk+tKenIo+NEoEpBcNbW6TaIsJcgiW99aMLiUk6TLyTpQO9aWeUXVCoCWFayCfssEwOf58fhfA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      valkyries: ^0.10.0
+      valkyries: ^0.17.0
 
   '@vouchington/edge@0.12.0':
     resolution: {integrity: sha512-Lq3uRgK5HMgPHygPyne8MSwK72LcP4FWqXXlhgDEjmERAM0lj5SM9KQuxH6WFe1B2DM/Qqe+tAvQeQArRMbvVA==}
@@ -30085,7 +30085,7 @@ snapshots:
 
   '@vouchington/domain-verification@0.0.0': {}
 
-  '@vouchington/dynamic-config@0.3.0(valkyries@0.17.0)':
+  '@vouchington/dynamic-config@0.4.0(valkyries@0.17.0)':
     dependencies:
       valkyries: 0.17.0
 
