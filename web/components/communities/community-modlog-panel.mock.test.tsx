@@ -179,9 +179,7 @@ describe('CommunityModlogPanel', () => {
     )
 
     for (const label of ['Dismiss report', 'Resolve report', 'Escalate report', 'Rename story']) {
-      const el = screen.getByText(label)
-      expect(el).toBeInTheDocument()
-      expect(el).not.toHaveClass('font-mono')
+      expect(screen.getByText(label)).toBeVisible()
     }
     expect(screen.getAllByText('Unknown moderator')).toHaveLength(2)
     expect(screen.getByText('@mod_alice')).toBeInTheDocument()

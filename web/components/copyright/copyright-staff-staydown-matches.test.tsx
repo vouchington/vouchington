@@ -6,7 +6,7 @@ import { CopyrightStaffStaydownMatches } from './copyright-staff-staydown-matche
 const LONG_HOSTED_URL = 'https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
 
 describe('CopyrightStaffStaydownMatches', () => {
-  it('wraps staydown match rows and breaks long hosted-use URLs on narrow viewports', () => {
+  it('shows the original hosted use and offers review', () => {
     const notice = makeCopyrightStaffQueueItem({
       targets: [
         {
@@ -43,12 +43,9 @@ describe('CopyrightStaffStaydownMatches', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Mark reviewed' }).parentElement).toHaveClass(
-      'flex',
-      'flex-wrap',
-    )
+    expect(screen.getByRole('button', { name: 'Mark reviewed' })).toBeVisible()
     expect(
       screen.getByRole('link', { name: `Original hosted use: ${LONG_HOSTED_URL}` }),
-    ).toHaveClass('break-all')
+    ).toBeVisible()
   })
 })

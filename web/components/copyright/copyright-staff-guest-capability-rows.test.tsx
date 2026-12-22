@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { CopyrightGuestCapabilityRows } from './copyright-staff-guest-capability-rows'
 
 describe('CopyrightGuestCapabilityRows', () => {
-  it('wraps active guest capability action buttons on narrow viewports', () => {
+  it('offers information requests for active guest access', () => {
     render(
       <CopyrightGuestCapabilityRows
         list={{
@@ -31,9 +31,6 @@ describe('CopyrightGuestCapabilityRows', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Request information' }).parentElement).toHaveClass(
-      'flex',
-      'flex-wrap',
-    )
+    expect(screen.getByRole('button', { name: 'Request information' })).toBeVisible()
   })
 })

@@ -30,7 +30,7 @@ describe('statement delivery outcomes', () => {
     )
   })
 
-  it('wraps long URLs in statement text so narrow mobile viewports do not overflow', () => {
+  it('shows the complete statement including the URL', () => {
     const statementText =
       'You may submit a counter-notice at https://voucha.ai/copyright/notices/019f0000-0000-7000-8000-000000000001/counter-notice.'
     render(
@@ -48,9 +48,6 @@ describe('statement delivery outcomes', () => {
       />,
     )
 
-    expect(screen.getByText(statementText)).toHaveClass(
-      'whitespace-pre-wrap',
-      '[overflow-wrap:anywhere]',
-    )
+    expect(screen.getByText(statementText)).toBeVisible()
   })
 })

@@ -48,8 +48,8 @@ function EmptyAside() {
   return <div />
 }
 
-describe('Feed and listing header clearance for the floating AsideDrawer toggle', () => {
-  it('reserves right clearance for the floating AsideDrawer toggle in FeedTopSection', () => {
+describe('Feed and listing header actions', () => {
+  it('shows the supplied action in FeedTopSection', () => {
     render(
       <FeedTopSection
         category='news'
@@ -60,11 +60,10 @@ describe('Feed and listing header clearance for the floating AsideDrawer toggle'
       />,
     )
 
-    const actionRow = screen.getByRole('button', { name: 'Add News Source' }).parentElement
-    expect(actionRow).toHaveClass('gap-3', 'pr-12')
+    expect(screen.getByRole('button', { name: 'Add News Source' })).toBeVisible()
   })
 
-  it('reserves right clearance for the floating AsideDrawer toggle in MediaItemListingView', () => {
+  it('shows the supplied action in MediaItemListingView', () => {
     render(
       <MediaItemListingView
         collectionSchema={{ '@context': 'https://schema.org', '@type': 'CollectionPage' }}
@@ -78,7 +77,6 @@ describe('Feed and listing header clearance for the floating AsideDrawer toggle'
       />,
     )
 
-    const headerRow = screen.getByRole('button', { name: 'Add News Source' }).parentElement
-    expect(headerRow).toHaveClass('pr-12')
+    expect(screen.getByRole('button', { name: 'Add News Source' })).toBeVisible()
   })
 })

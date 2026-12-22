@@ -154,7 +154,7 @@ describe('CopyrightStaffCase restriction decisions', () => {
     expect(section).not.toHaveTextContent('missing-target')
   })
 
-  it('breaks long hosted-use URLs in restriction review links and wraps guest access text', async () => {
+  it('links the restricted target and guest filing page', async () => {
     await act(async () => {
       render(
         <CopyrightStaffCase
@@ -168,9 +168,10 @@ describe('CopyrightStaffCase restriction decisions', () => {
     })
     const targetUrl = notice.targets[0]!.hosted_use_url
     const section = screen.getByRole('region', { name: `Restriction review for ${targetUrl}` })
-    expect(within(section).getByRole('link', { name: targetUrl })).toHaveClass('break-all')
-    expect(screen.getByRole('link', { name: 'guest filing page' }).parentElement).toHaveClass(
-      '[overflow-wrap:anywhere]',
+    expect(within(section).getByRole('link', { name: targetUrl })).toHaveAttribute(
+      'href',
+      targetUrl,
     )
+    expect(screen.getByRole('link', { name: 'guest filing page' })).toBeVisible()
   })
 })

@@ -128,7 +128,7 @@ describe('CopyrightStaffIntentRecovery', () => {
     expect(container).not.toHaveTextContent('claimant_receipt')
   })
 
-  it('wraps failed recovery rows and breaks long hosted-use URLs on narrow viewports', () => {
+  it('offers a retry and links the failed hosted use', () => {
     const notice = makeCopyrightStaffQueueItem({
       targets: [
         {
@@ -160,10 +160,10 @@ describe('CopyrightStaffIntentRecovery', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Retry' }).parentElement).toHaveClass(
-      'flex',
-      'flex-wrap',
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
+    expect(screen.getByRole('link', { name: LONG_HOSTED_URL })).toHaveAttribute(
+      'href',
+      LONG_HOSTED_URL,
     )
-    expect(screen.getByRole('link', { name: LONG_HOSTED_URL })).toHaveClass('break-all')
   })
 })

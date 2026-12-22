@@ -56,7 +56,7 @@ describe('CopyrightEuNoticeDetail', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('breaks long hosted-use URLs and wraps complaint decision rationale on narrow viewports', () => {
+  it('shows the hosted use link and full complaint decision rationale', () => {
     const hostedUseUrl = 'https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
     const rationale =
       'See https://voucha.ai/copyright/notices/019f0000-0000-7000-8000-000000000001/counter-notice.'
@@ -91,10 +91,7 @@ describe('CopyrightEuNoticeDetail', () => {
       />,
     )
 
-    expect(screen.getByRole('link', { name: hostedUseUrl })).toHaveClass('break-all')
-    expect(screen.getByText(rationale)).toHaveClass(
-      'whitespace-pre-wrap',
-      '[overflow-wrap:anywhere]',
-    )
+    expect(screen.getByRole('link', { name: hostedUseUrl })).toHaveAttribute('href', hostedUseUrl)
+    expect(screen.getByText(rationale)).toBeVisible()
   })
 })

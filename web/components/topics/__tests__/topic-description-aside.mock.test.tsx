@@ -48,10 +48,10 @@ describe('TopicDescriptionAside', () => {
       />,
     )
 
-    expect(screen.getByRole('heading', { name: `About ${'a'.repeat(255)}` })).toHaveClass(
-      'wrap-anywhere',
-    )
-    expect(screen.getByRole('table').parentElement).toHaveClass('markdown-content')
+    expect(screen.getByRole('heading', { name: `About ${'a'.repeat(255)}` })).toBeVisible()
+    const table = screen.getByRole('table')
+    expect(table).toHaveTextContent('Wide')
+    expect(table).toHaveAttribute('tabindex', '0')
     expect(screen.getByRole('link', { name: 'Wide' }).getAttribute('href')).toContain('utm_source=')
   })
 

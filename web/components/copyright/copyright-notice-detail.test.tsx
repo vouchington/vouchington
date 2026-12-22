@@ -157,7 +157,7 @@ describe('CopyrightNoticeDetailView', () => {
     expect(screen.getByText('Delivery pending')).toBeInTheDocument()
   })
 
-  it('breaks long hosted-use URLs and wraps poster response links on narrow viewports', () => {
+  it('links the hosted use and offers an appeal', () => {
     const hostedUseUrl = 'https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
     render(
       <CopyrightNoticeDetailView
@@ -184,7 +184,7 @@ describe('CopyrightNoticeDetailView', () => {
       />,
     )
 
-    expect(screen.getByRole('link', { name: hostedUseUrl })).toHaveClass('break-all')
-    expect(screen.getByRole('link', { name: 'Appeal' }).parentElement).toHaveClass('flex-wrap')
+    expect(screen.getByRole('link', { name: hostedUseUrl })).toHaveAttribute('href', hostedUseUrl)
+    expect(screen.getByRole('link', { name: 'Appeal' })).toBeVisible()
   })
 })

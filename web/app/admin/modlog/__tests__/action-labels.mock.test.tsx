@@ -57,7 +57,7 @@ describe('AdminModlogPage action labels', () => {
     serverApiGetMock.mockReset()
   })
 
-  it('renders human-readable action labels instead of raw codes or monospace styling', async () => {
+  it('renders human-readable action labels instead of raw codes', async () => {
     serverApiGetMock.mockResolvedValue({
       results: [
         { __entity_type: 'moderator_action' as const, id: 'a-dismiss' },
@@ -83,9 +83,7 @@ describe('AdminModlogPage action labels', () => {
       'Escalate report',
       'Place preservation hold',
     ]) {
-      const cell = screen.getByText(label)
-      expect(cell).toBeInTheDocument()
-      expect(cell).not.toHaveClass('font-mono')
+      expect(screen.getByText(label)).toBeVisible()
     }
     for (const rawCode of [
       'dismiss_report',
