@@ -3,10 +3,6 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 /** Notification copy native clients render from each row's kind and params, plus their generic row. */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_55_NOTIFICATION_KINDS = [
   ...[
-    'notifications.kind.post_manual_send.data_point.anonymous',
-    'notifications.kind.post_manual_send.data_point.byUser',
-    'notifications.kind.post_new.data_point.anonymous',
-    'notifications.kind.post_new.data_point.byUser',
     'notifications.kind.post_manual_send.experience.anonymous',
     'notifications.kind.post_manual_send.experience.byUser',
     'notifications.kind.post_new.experience.anonymous',
