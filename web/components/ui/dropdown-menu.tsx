@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useComposedRefs } from '@radix-ui/react-compose-refs'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 
 import { cn } from '@/lib/utils'
@@ -15,14 +16,16 @@ function DropdownMenu(props: React.ComponentProps<typeof DropdownMenuPrimitive.R
   )
 }
 
-function DropdownMenuTrigger(
-  props: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger>,
-) {
+function DropdownMenuTrigger({
+  ref,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
   const { trigger } = useMenuDialog()
+  const setTrigger = useComposedRefs(trigger, ref)
   return (
     <DropdownMenuPrimitive.Trigger
       {...props}
-      ref={trigger}
+      ref={setTrigger}
     />
   )
 }

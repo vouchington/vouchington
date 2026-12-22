@@ -1,3 +1,5 @@
+import { createRef } from 'react'
+import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
@@ -29,6 +31,25 @@ function OpenItem() {
 }
 
 describe('MenuDialogHost', () => {
+  it('shares the menu button with its tooltip anchor', () => {
+    const anchor = createRef<HTMLButtonElement>()
+    render(
+      <DropdownMenu>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              asChild
+              ref={anchor}
+            >
+              <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+            </TooltipTrigger>
+          </Tooltip>
+        </TooltipProvider>
+      </DropdownMenu>,
+    )
+    expect(anchor.current).toBe(screen.getByRole('button', { name: 'Actions' }))
+  })
+
   it('keeps selected content mounted after the menu closes and restores focus on cancellation', async () => {
     render(
       <DropdownMenu defaultOpen>
