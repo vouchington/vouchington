@@ -1,4 +1,4 @@
-import { modmailThreadOutput } from './modmail-thread-output.mts'
+import { modmailThreadOutput } from './my-message-tool.mts'
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
 import {

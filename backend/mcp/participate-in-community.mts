@@ -1,4 +1,3 @@
-import { modmailThreadOutput } from './modmail-thread-output.mts'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
 import { getCommunityOrThrow, joinCommunity } from '@services/communities'
 import {
@@ -15,7 +14,7 @@ import { adminOutputSchema, wrapAdminOutput } from './untrusted-output.mts'
 import { requireActiveToolUser } from './private-user.mts'
 import { communityReferenceSchema, userReferenceSchema } from './entity-reference-schema.mts'
 import { entityIdOrMissing } from '@services/entity-references'
-import { readMessageBody } from './my-message-tool.mts'
+import { modmailThreadOutput, readMessageBody } from './my-message-tool.mts'
 
 type Option = 'join' | 'open_modmail' | 'reply_modmail'
 type Args = {

@@ -1,3 +1,4 @@
+import type { ModmailThread } from '@services/modmail/types'
 import { Buffer } from 'node:buffer'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
@@ -82,4 +83,10 @@ export async function readMessageBody<T>(body: T): Promise<T> {
     'Request entity too large',
   )
   return body
+}
+
+/** The MCP thread schema excludes web display names. */
+export function modmailThreadOutput(thread: ModmailThread) {
+  const { subject_username: _subject, assigned_moderator_username: _assignee, ...output } = thread
+  return output
 }
