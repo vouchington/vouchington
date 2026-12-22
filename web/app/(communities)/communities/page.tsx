@@ -57,12 +57,22 @@ function buildNormalizedSortRedirectPath(
   return `/communities${qs ? `?${qs}` : ''}`
 }
 
+/** A rejected search is data for the page; `errorMessage` is null when the API sent no text. */
+async function readCommunities(
+  searchParams: NonNullable<Parameters<typeof getCommunities>[0]>['searchParams'],
+): Promise<{ data?: CommunitiesSearchResponseBody; errorMessage?: string | null }> {
+  try {
+    return { data: await getCommunities({ searchParams }) }
+  } catch (err) {
+    if (!(err instanceof ApiError) || (err.status !== 400 && err.status !== 422)) throw err
+    const errorData = err.data as Record<string, unknown> | undefined
+    if (typeof errorData?.error === 'string') return { errorMessage: errorData.error }
+    return { errorMessage: typeof errorData?.message === 'string' ? errorData.message : null }
+  }
+}
+
 export default async function CommunitiesPage({ searchParams }: PageProps) {
-  const [t, params, currentUser] = await Promise.all([
-    getTranslations(),
-    searchParams,
-    getCurrentUser(),
-  ])
+  const params = await searchParams
   const q = typeof params.q === 'string' ? params.q : undefined
   const sortParam = typeof params.sort === 'string' ? params.sort : undefined
   const after = typeof params.after === 'string' ? params.after : undefined
@@ -80,23 +90,15 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
     ...(hasListItems ? { has_list_items: true } : {}),
   }
 
-  let data: CommunitiesSearchResponseBody | undefined = undefined
-  let searchError: string | undefined = undefined
-  try {
-    data = await getCommunities({ searchParams: queryParams })
-  } catch (err) {
-    if (err instanceof ApiError && (err.status === 400 || err.status === 422)) {
-      const errorData = err.data as Record<string, unknown> | undefined
-      searchError =
-        typeof errorData?.error === 'string'
-          ? errorData.error
-          : typeof errorData?.message === 'string'
-            ? errorData.message
-            : t('extracted.communities.page.invalidSearchQuery_7a4e91cd')
-    } else {
-      throw err
-    }
-  }
+  const [t, currentUser, { data, errorMessage }] = await Promise.all([
+    getTranslations(),
+    getCurrentUser(),
+    readCommunities(queryParams),
+  ])
+  const searchError =
+    errorMessage === null
+      ? t('extracted.communities.page.invalidSearchQuery_7a4e91cd')
+      : errorMessage
 
   const breadcrumbItems = buildBreadcrumbsForPath('/communities', {
     isAuthenticated: !!currentUser,

@@ -11,9 +11,9 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createNoIndexMetadata('My Warnings')
 
 export default async function MyWarningsPage() {
-  const t = await getTranslations()
   await requireCurrentUser()
-  const warnings = projectMyWarnings((await getMyWarnings()).warnings)
+  const [t, data] = await Promise.all([getTranslations(), getMyWarnings()])
+  const warnings = projectMyWarnings(data.warnings)
 
   return (
     <div

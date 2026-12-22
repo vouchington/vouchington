@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -115,5 +116,16 @@ describe('CreateReviewPage', () => {
     expect(cta).toBeInTheDocument()
     expect(cta).toHaveAttribute('data-can-upgrade', 'false')
     expect(screen.queryByTestId('post-form')).toBeNull()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the form reads before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    await renderWhileTranslationsPend(mockGetMyContributionStatus, () =>
+      CreateReviewPage({ searchParams: createPostPageEmptySearchParams }),
+    )
+
+    expect(mockGetMyContributionStatus).toHaveBeenCalled()
   })
 })

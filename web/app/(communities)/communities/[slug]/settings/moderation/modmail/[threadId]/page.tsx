@@ -30,7 +30,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function ModmailThreadPage({ params }: PageProps) {
-  const t = await getTranslations()
   const { slug, threadId } = await params
   const currentUser = await getCurrentUser()
 
@@ -40,7 +39,8 @@ export default async function ModmailThreadPage({ params }: PageProps) {
 
   // Load community and thread concurrently. Community may be null for non-members of
   // private communities, but subject users are still authorized by the thread endpoint.
-  const [communityData, threadData, messagesData] = await Promise.all([
+  const [t, communityData, threadData, messagesData] = await Promise.all([
+    getTranslations(),
     getCommunity(slug),
     getModmailThreadServer(slug, threadId),
     getModmailThreadMessagesServer(slug, threadId),

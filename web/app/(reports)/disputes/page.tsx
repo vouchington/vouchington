@@ -23,17 +23,20 @@ export default async function ReviewDisputesPage({ searchParams }: PageProps) {
   if (!currentUser) redirect(await requestLoginHref())
   if (!isModerationStaff(currentUser)) redirect('/my/disputes')
 
-  const [t, params] = await Promise.all([getTranslations(), searchParams])
+  const params = await searchParams
   const cursor = typeof params.cursor === 'string' ? params.cursor : undefined
   const statusParam = typeof params.status === 'string' ? params.status : undefined
 
-  const data = await getReviewDisputes({
-    searchParams: {
-      limit: 50,
-      ...(cursor ? { cursor } : {}),
-      ...(statusParam ? { status: statusParam } : {}),
-    },
-  })
+  const [t, data] = await Promise.all([
+    getTranslations(),
+    getReviewDisputes({
+      searchParams: {
+        limit: 50,
+        ...(cursor ? { cursor } : {}),
+        ...(statusParam ? { status: statusParam } : {}),
+      },
+    }),
+  ])
 
   const breadcrumbItems = buildBreadcrumbsForPath('/disputes', {
     isAuthenticated: true,

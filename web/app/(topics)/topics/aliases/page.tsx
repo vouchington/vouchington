@@ -15,28 +15,29 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createNoIndexMetadata('Topic Aliases | Admin')
 
+interface TopicAliasResult {
+  topic_id: string
+  alias: string
+  topic: { id: string; name: string; slug: string; topic_type: string }
+}
+
+async function searchTopicAliases(q: string) {
+  const data = await getTopicAliasesSearch<{ results: TopicAliasResult[] }>({ q, limit: '24' })
+  return data.results
+}
+
 export default async function TopicAliasesPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>
 }) {
-  const t = await getTranslations()
   await requireAdmin()
   const params = await searchParams
 
-  let results: {
-    topic_id: string
-    alias: string
-    topic: { id: string; name: string; slug: string; topic_type: string }
-  }[] = []
-
-  if (params.q) {
-    const data = await getTopicAliasesSearch<{ results: typeof results }>({
-      q: params.q,
-      limit: '24',
-    })
-    results = data.results
-  }
+  const [t, results] = await Promise.all([
+    getTranslations(),
+    params.q ? searchTopicAliases(params.q) : [],
+  ])
 
   const breadcrumbItems = buildBreadcrumbsForPath('/topics/aliases', {
     isAuthenticated: true,

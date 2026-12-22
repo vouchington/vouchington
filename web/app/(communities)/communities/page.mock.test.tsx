@@ -1,6 +1,7 @@
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import type { ReactNode } from 'react'
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeCommunitiesSearchResponse, makeCommunity } from '@/test-helpers/api-responses'
@@ -255,5 +256,17 @@ describe('CommunitiesPage', () => {
       ],
       'Communities',
     )
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the community list read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(null)
+    mockHeaders.mockResolvedValue({ get: () => null })
+    await renderWhileTranslationsPend(mockGetCommunities, () =>
+      CommunitiesPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(mockGetCommunities).toHaveBeenCalled()
   })
 })

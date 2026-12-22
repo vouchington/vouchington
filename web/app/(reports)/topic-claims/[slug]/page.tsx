@@ -18,7 +18,6 @@ interface Props {
 }
 
 export default async function ClaimTopicPage({ params }: Props) {
-  const t = await getTranslations()
   const { slug } = await params
   const currentUser = await getCurrentUser()
   if (!currentUser) redirect(`/login?next=${encodeURIComponent(topicClaimHref(slug))}`)
@@ -29,7 +28,10 @@ export default async function ClaimTopicPage({ params }: Props) {
     permanentRedirect(topicClaimHref(topicData.topic))
   }
 
-  const existingClaims = await getTopicClaims(slug, true, true).catch(() => ({ results: [] }))
+  const [t, existingClaims] = await Promise.all([
+    getTranslations(),
+    getTopicClaims(slug, true, true).catch(() => ({ results: [] })),
+  ])
   const existingClaim = existingClaims.results[0]
 
   return (

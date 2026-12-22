@@ -19,6 +19,53 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
+/** A failed clustered read falls back to the flat first page. */
+async function loadStaffReports({
+  after,
+  before,
+  statusParam,
+  sort,
+  requestSort,
+  useClusteredReports,
+  aboutCommunityModerator,
+}: {
+  after: string | undefined
+  before: string | undefined
+  statusParam: string | undefined
+  sort: ModerationReportSortParam
+  requestSort: ModerationReportSortParam
+  useClusteredReports: boolean
+  aboutCommunityModerator: boolean
+}) {
+  try {
+    const data = await getStaffPendingModerationReports({
+      searchParams: {
+        limit: 50,
+        ...(after ? { after } : {}),
+        ...(before ? { before } : {}),
+        ...(statusParam ? { status: statusParam } : {}),
+        sort: requestSort,
+        ...(useClusteredReports ? { cluster: 'entity' as const } : {}),
+        ...(aboutCommunityModerator ? { about_community_moderator: true } : {}),
+      },
+    })
+    const effectiveClusterMode: 'entity' | 'none' = useClusteredReports ? 'entity' : 'none'
+    return { data, effectiveAfter: after, effectiveClusterMode }
+  } catch (err) {
+    if (!useClusteredReports || aboutCommunityModerator) throw err
+    Sentry.captureException(err)
+    const data = await getStaffPendingModerationReports({
+      searchParams: {
+        limit: 50,
+        ...(statusParam ? { status: statusParam } : {}),
+        sort,
+      },
+    })
+    const effectiveClusterMode: 'entity' | 'none' = 'none'
+    return { data, effectiveAfter: undefined, effectiveClusterMode }
+  }
+}
+
 export default async function ReportsPage({ searchParams }: PageProps) {
   const params = await searchParams
   const after = typeof params.after === 'string' ? params.after : undefined
@@ -34,7 +81,6 @@ export default async function ReportsPage({ searchParams }: PageProps) {
     (currentUser?.roles.includes('moderator') ?? false)
   // Members see their own reports at `/my/reports`; `/reports` is the staff queue.
   if (!isStaff) redirect(buildMemberReportsPath(params))
-  const t = await getTranslations()
   const canBulkRemoveReports = currentUser?.roles.includes('administrator') ?? false
   const sort = getModerationReportSort(sortParam)
   const requestedFlatStaffSort = sortParam === 'severity' || sortParam === 'most_reported'
@@ -46,34 +92,18 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const requestSort = useClusteredReports ? clusteredSort : sort
   const aboutCommunityModerator = useClusteredReports && aboutCommunityModeratorParam
 
-  let effectiveAfter = after
-  let effectiveClusterMode: 'entity' | 'none' = useClusteredReports ? 'entity' : 'none'
-  let data
-  try {
-    data = await getStaffPendingModerationReports({
-      searchParams: {
-        limit: 50,
-        ...(after ? { after } : {}),
-        ...(before ? { before } : {}),
-        ...(statusParam ? { status: statusParam } : {}),
-        sort: requestSort,
-        ...(useClusteredReports ? { cluster: 'entity' as const } : {}),
-        ...(aboutCommunityModerator ? { about_community_moderator: true } : {}),
-      },
-    })
-  } catch (err) {
-    if (!useClusteredReports || aboutCommunityModerator) throw err
-    Sentry.captureException(err)
-    effectiveAfter = undefined
-    effectiveClusterMode = 'none'
-    data = await getStaffPendingModerationReports({
-      searchParams: {
-        limit: 50,
-        ...(statusParam ? { status: statusParam } : {}),
-        sort,
-      },
-    })
-  }
+  const [t, { data, effectiveAfter, effectiveClusterMode }] = await Promise.all([
+    getTranslations(),
+    loadStaffReports({
+      after,
+      before,
+      statusParam,
+      sort,
+      requestSort,
+      useClusteredReports,
+      aboutCommunityModerator,
+    }),
+  ])
   const reportsClient = (
     <ReportsClient
       viewerTier='staff'

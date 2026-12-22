@@ -25,12 +25,14 @@ export default async function AdminOAuthClientsPage({
 }: {
   searchParams: Promise<{ after?: string; verification?: string }>
 }) {
-  const t = await getTranslations()
   await requireAdmin()
   const params = await searchParams
   const verification = parseVerificationFilter(params.verification)
 
-  const data = await getAdminOAuthClients({ verification, after: params.after, limit: 25 })
+  const [t, data] = await Promise.all([
+    getTranslations(),
+    getAdminOAuthClients({ verification, after: params.after, limit: 25 }),
+  ])
 
   const filters: readonly { value: OAuthClientVerificationFilter; label: string }[] = [
     { value: 'unverified', label: t('extracted.oauthClients.page.unverified_33c8e8de') },

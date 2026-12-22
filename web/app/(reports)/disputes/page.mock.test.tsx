@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerAppealsDisputesPageCases } from '@/test-helpers/app/reports/appeals-disputes-page-cases'
 
@@ -71,5 +72,16 @@ describe('ReviewDisputesPage', () => {
     clientSelector: '[data-pw="disputes-client"]',
     fetchCaseName: 'fetches disputes with cursor when provided',
     clientCaseName: 'renders the disputes client component',
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the dispute queue read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue({ roles: ['administrator'] })
+    await renderWhileTranslationsPend(mockGetReviewDisputes, () =>
+      ReviewDisputesPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(mockGetReviewDisputes).toHaveBeenCalled()
   })
 })

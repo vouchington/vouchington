@@ -32,7 +32,6 @@ export async function ManageTagsTabs({
     redirect(await requestLoginHref())
   }
 
-  const t = await getTranslations()
   const activeTabConfig = tabs.find(tab => tab.value === activeTab) ?? tabs[0]!
   const relationsPromise = getEntityRelations(
     entityType,
@@ -42,10 +41,11 @@ export async function ManageTagsTabs({
     { searchParams: { sort: 'best' } },
   )
 
-  const enumOptions =
-    activeTabConfig.predicate === 'publisher_type'
-      ? (await getPublisherTypes()).publisher_types
-      : undefined
+  const [t, publisherTypes] = await Promise.all([
+    getTranslations(),
+    activeTabConfig.predicate === 'publisher_type' ? getPublisherTypes() : undefined,
+  ])
+  const enumOptions = publisherTypes?.publisher_types
 
   return (
     <div className='space-y-4'>

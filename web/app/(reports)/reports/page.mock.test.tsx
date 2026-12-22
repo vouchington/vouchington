@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -187,4 +188,15 @@ describe('ReportsPage', () => {
       )
     },
   )
+})
+
+describe('read ordering', () => {
+  it('starts the report queue read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue({ roles: ['administrator'] })
+    await renderWhileTranslationsPend(mockGetStaffPendingModerationReports, () =>
+      ReportsPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(mockGetStaffPendingModerationReports).toHaveBeenCalled()
+  })
 })

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -167,5 +168,14 @@ describe('UrlDetailPage', () => {
       }),
     ).rejects.toThrow('NEXT_NOT_FOUND')
     expect(permanentRedirectMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the URL read before translations resolve', async () => {
+    getCurrentUserMock.mockResolvedValue({ id: 'user-1', roles: [] })
+    await renderWhileTranslationsPend(getUrlMock, () => UrlDetailPage({ params }))
+
+    expect(getUrlMock).toHaveBeenCalled()
   })
 })

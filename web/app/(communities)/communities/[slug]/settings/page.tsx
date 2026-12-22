@@ -22,7 +22,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function CommunitySettingsPage({ params }: PageProps) {
-  const t = await getTranslations()
   const { slug } = await params
   const currentUser = await getCurrentUser()
 
@@ -30,7 +29,7 @@ export default async function CommunitySettingsPage({ params }: PageProps) {
     redirect(await requestLoginHref())
   }
 
-  const communityData = await getCommunity(slug)
+  const [t, communityData] = await Promise.all([getTranslations(), getCommunity(slug)])
 
   if (!communityData) {
     notFound()

@@ -28,7 +28,6 @@ export function createTopicSourceCrawlsPage() {
   }
 
   async function TopicSourceCrawlsRoutePage({ params }: CrawlSubPageProps) {
-    const t = await getTranslations()
     const currentUser = await requireCurrentUser()
     const membership = currentUser.roles.includes('administrator')
       ? null
@@ -36,7 +35,8 @@ export function createTopicSourceCrawlsPage() {
     if (!canCurrentUserViewCrawlHistory(currentUser, membership)) notFound()
 
     const { id } = await params
-    const [topicData, feedData] = await Promise.all([
+    const [t, topicData, feedData] = await Promise.all([
+      getTranslations(),
       getTopic(id),
       getTopicRssFeeds<ManageSourceRssFeed>(id, {
         enabled: null,

@@ -21,12 +21,12 @@ export default async function CopyrightNoticesPage({
   searchParams: Promise<{ after?: string | string[] }>
 }) {
   await requireCurrentUser()
-  const t = await getTranslations()
   const { after } = await searchParams
-  const uiLocale = await getResolvedUiLocale()
-  const notices = await getCopyrightNotices({
-    after: typeof after === 'string' ? after : undefined,
-  })
+  const [t, uiLocale, notices] = await Promise.all([
+    getTranslations(),
+    getResolvedUiLocale(),
+    getCopyrightNotices({ after: typeof after === 'string' ? after : undefined }),
+  ])
   return (
     <div className='max-w-3xl space-y-5'>
       <AdminPageHeader title='Accepted copyright notices' />

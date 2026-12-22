@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -110,5 +111,14 @@ describe('MyWarningsPage', () => {
       createdAt: '2026-05-31T00:00:00.000Z',
       publicMessage: 'Visible message',
     })
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the warnings read before translations resolve', async () => {
+    mockRequireCurrentUser.mockResolvedValue(baseUser)
+    await renderWhileTranslationsPend(mockGetMyWarnings, () => MyWarningsPage())
+
+    expect(mockGetMyWarnings).toHaveBeenCalled()
   })
 })

@@ -10,11 +10,9 @@ import { createCrawlerPathname } from '@/lib/links/entity-href'
 export const dynamic = 'force-dynamic'
 
 export default async function CrawlersListPage() {
-  const t = await getTranslations()
   await requireAdmin()
+  const [t, data] = await Promise.all([getTranslations(), getCrawlers({ limit: 100 })])
   const title = t('extracted.crawlers.page.crawlers_9bb7d6d4')
-
-  const data = await getCrawlers({ limit: 100 })
   const { results: crawlers } = data
   const columns = [
     t('extracted.crawlers.page.hostname_2db53355'),

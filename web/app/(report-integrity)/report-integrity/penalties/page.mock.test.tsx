@@ -46,6 +46,7 @@ vi.mock(import('./report-integrity-penalties-client'), () => {
 })
 
 import ReportIntegrityPenaltiesPage, { dynamic, metadata } from './page'
+import { getTranslations } from '@/lib/i18n/get-translations'
 
 const penaltyPage = {
   results: [{ id: 'penalty-1' }],
@@ -159,5 +160,22 @@ describe('ReportIntegrityPenaltiesPage', () => {
     await expect(ReportIntegrityPenaltiesPage({ searchParams: Promise.resolve({}) })).rejects.toBe(
       failure,
     )
+  })
+
+  it('starts the penalty read before translations resolve', async () => {
+    const translations = Promise.withResolvers<Awaited<ReturnType<typeof getTranslations>>>()
+    const started = Promise.withResolvers<void>()
+    vi.mocked(getTranslations).mockReturnValueOnce(translations.promise)
+    mocks.getPenalties.mockImplementationOnce(() => {
+      started.resolve()
+      return Promise.resolve(penaltyPage)
+    })
+
+    const page = ReportIntegrityPenaltiesPage({ searchParams: Promise.resolve({}) })
+    await started.promise
+    translations.resolve(((key: string) => key) as never)
+    await page
+
+    expect(mocks.getPenalties).toHaveBeenCalledOnce()
   })
 })

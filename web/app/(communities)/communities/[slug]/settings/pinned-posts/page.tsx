@@ -19,11 +19,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function CommunityPinnedPostsPage({ params }: PageProps) {
-  const t = await getTranslations()
   const { slug } = await params
   const community = await requireCommunityStaff(slug)
 
-  const [postsData, pinnedData] = await Promise.all([
+  const [t, postsData, pinnedData] = await Promise.all([
+    getTranslations(),
     // A picker, not a time-bound list: moderators can pin posts of any age.
     getCommunityPosts(slug, { searchParams: { time_range: 'all' } }),
     getCommunityPinnedPosts(slug),

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { makeCommunity, makeCommunityResponse } from '@/test-helpers/api-responses'
@@ -264,5 +265,16 @@ describe('ModmailThreadPage (communities)', () => {
       }),
     ).rejects.toThrow('NOT_FOUND')
     expect(mockNotFound).toHaveBeenCalled()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the thread reads before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [] })
+    await renderWhileTranslationsPend(mockGetModmailThreadServer, () =>
+      ModmailThreadPage({ params: Promise.resolve({ slug: 'rewards', threadId: 'thread-1' }) }),
+    )
+
+    expect(mockGetModmailThreadServer).toHaveBeenCalled()
   })
 })
