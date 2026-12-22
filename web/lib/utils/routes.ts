@@ -35,7 +35,8 @@ export function isBackendPath(pathname: string): boolean {
 }
 
 export function shouldBypassProxyPath(pathname: string): boolean {
-  if (isBackendPath(pathname)) {
+  // URL detail pages can end in the extension of the URL they describe.
+  if (isBackendPath(pathname) || pathname.startsWith('/url/')) {
     return false
   }
 

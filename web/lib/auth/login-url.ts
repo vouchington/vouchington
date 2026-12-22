@@ -2,16 +2,18 @@ export function sanitizeLoginNext(value: string | undefined): string {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return '/'
   if (hasUnsafePathCharacter(value)) return '/'
 
-  let decodedValue: string
+  let decodedPath: string
   try {
-    decodedValue = decodeURIComponent(value)
+    // Split before decoding so encoded delimiters stay part of the path.
+    const end = value.search(/[?#]/)
+    decodedPath = decodeURIComponent(end === -1 ? value : value.slice(0, end))
   } catch {
     return '/'
   }
 
   // Remove decoded tab, LF, FF, and CR before protocol-relative checks.
-  const normalizedValue = decodedValue.replace(/[\t\n\f\r]/g, '')
-  if (normalizedValue.startsWith('//') || normalizedValue.includes('\\')) {
+  const normalizedPath = decodedPath.replace(/[\t\n\f\r]/g, '')
+  if (normalizedPath.startsWith('//') || normalizedPath.includes('\\')) {
     return '/'
   }
 
