@@ -52275,17 +52275,6 @@
         "$ref": "#/components/schemas/GrantConsentRequest"
       }
     },
-    "POST:/api/v1/my/conversations/:conversationId/title": {
-      "path": {
-        "properties": {
-          "conversationId": {
-            "type": "string"
-          }
-        },
-        "required": ["conversationId"],
-        "type": "object"
-      }
-    },
     "POST:/api/v1/my/email-addresses": {
       "body": {
         "$ref": "#/components/schemas/AddEmailAddressRequest"

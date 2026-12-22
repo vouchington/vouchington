@@ -24,11 +24,6 @@ import {
 import { apiQuery } from '../../api-query-contract.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { assertNotSuspended } from '@services/users'
-import { assertDailySpendCapNotBreached, loadServiceModelSelection } from '@services/ai-usage'
-import {
-  getConversationTitleGenerationInput,
-  generateChatTitleFromInput,
-} from '@agents/conversation-title'
 import {
   buildPageInfo,
   decodeUuidCursor,
@@ -145,44 +140,4 @@ app.route('/api/v1/my/conversations/:conversationId').delete(async (ctx: Context
   await softDeleteConversation(conversationId, currentUser.id)
 
   ctx.setStatus(204)
-})
-
-// POST /api/v1/my/conversations/:conversationId/title
-app.route('/api/v1/my/conversations/:conversationId/title').post(async (ctx: Context) => {
-  const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/conversations/:conversationId/title')
-
-  const conversationId = ctx.params.conversationId!
-  const conversation = await getConversationById(conversationId)
-
-  if (!conversation) ctx.throw(404, 'Conversation not found')
-  if (!(await currentUserCanUpdateConversation(currentUser, conversation)))
-    ctx.throw(403, 'Access denied')
-  assertNotSuspended(currentUser)
-  validateRequestContract(ctx, 'POST:/api/v1/my/conversations/:conversationId/title', {
-    path: ctx.params,
-  })
-
-  if (conversation.title?.trim()) {
-    ctx.json({ conversation: toConversationTranscript(conversation) })
-    return
-  }
-
-  const titleInput = await getConversationTitleGenerationInput(conversationId)
-  let title: string
-  if (titleInput === null) {
-    // No messages yet -- this local fallback never calls OpenAI for this case, so
-    // enforcing the spend cap here would 429 a request that was always going to be free.
-    title = 'New Conversation'
-  } else {
-    const spendCapBreach = await assertDailySpendCapNotBreached('chat-generate-title')
-    ctx.assert(!spendCapBreach, 429, 'Daily AI spend cap reached, try again after UTC midnight')
-    title = await generateChatTitleFromInput(
-      titleInput,
-      currentUser.id,
-      await loadServiceModelSelection('chat-generate-title'),
-    )
-  }
-
-  const updated = await updateConversationTitle(conversationId, title, currentUser.id)
-  ctx.json({ conversation: updated ? toConversationTranscript(updated) : null })
 })

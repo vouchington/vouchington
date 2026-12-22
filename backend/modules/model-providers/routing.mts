@@ -7,7 +7,6 @@ export type PromptServiceSlug = (typeof PROMPT_SERVICE_SLUGS)[number]
 
 export const DIRECT_SERVICE_SLUGS = [
   'appeal-resolution',
-  'chat-generate-title',
   'copyright-appeal-recommendation',
   'copyright-email-intake',
   'copyright-form-screening',

@@ -16,7 +16,7 @@ describe('inline response recovery admission on real GlideMQ', () => {
     const jobId = backgroundResponseRecoveryJobId(responseId)
     const response = {
       responseId,
-      agentSlug: 'conversation-title',
+      agentSlug: 'copyright-email-intake',
       communityId: null,
       postId: null,
       createdAt: new Date().toISOString(),
@@ -49,7 +49,7 @@ describe('inline response recovery admission on real GlideMQ', () => {
           const responseId = `resp_${randomUUID()}`
           await enqueueRecoverBackgroundResponse({
             responseId,
-            agentSlug: 'conversation-title',
+            agentSlug: 'copyright-email-intake',
             communityId: null,
             postId: null,
             createdAt: new Date().toISOString(),

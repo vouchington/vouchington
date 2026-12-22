@@ -201,9 +201,6 @@ importers:
 
   backend/agents/_shared:
     dependencies:
-      '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -413,31 +410,6 @@ importers:
       undici:
         specifier: ^8.14.1
         version: 8.14.1
-
-  backend/agents/conversation-title:
-    dependencies:
-      '@agents/_shared':
-        specifier: workspace:^
-        version: link:../_shared
-      '@modules/model-providers':
-        specifier: workspace:^
-        version: link:../../modules/model-providers
-      '@modules/openai-utils':
-        specifier: workspace:^
-        version: link:../../modules/openai-utils
-      '@services/conversations-messages':
-        specifier: workspace:^
-        version: link:../../services/conversations-messages
-    devDependencies:
-      '@services/users':
-        specifier: workspace:^
-        version: link:../../services/users
-      '@voucha/test-helpers':
-        specifier: workspace:^
-        version: link:../../test-helpers
-      openai:
-        specifier: ^7.74.0
-        version: 7.74.0(@aws-sdk/credential-provider-node@3.972.102)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/agents/copyright-appeal-recommendation:
     dependencies:
@@ -710,9 +682,6 @@ importers:
       '@agents/community-moderation':
         specifier: workspace:^
         version: link:../agents/community-moderation
-      '@agents/conversation-title':
-        specifier: workspace:^
-        version: link:../agents/conversation-title
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../data-stores/psql

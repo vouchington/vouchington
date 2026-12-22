@@ -11,7 +11,7 @@ app.route('/api/v1/conversations').post(async (ctx: Context) => {
 
   const body = (await parseJsonBody(ctx, '1mb')) as Record<string, unknown>
   validateRequestContract(ctx, 'POST:/api/v1/conversations', { body })
-  // Chat composer callers intentionally omit `title` so /my/conversations/:id/title can later generate one; other callers may pass a title here.
+  // Native clients can omit the title at creation and save it later with PATCH.
   const title = typeof body.title === 'string' ? body.title : ''
 
   const conversation = await createConversation(currentUser.id, title)

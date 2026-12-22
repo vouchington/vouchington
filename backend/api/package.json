@@ -44,7 +44,6 @@
   "scripts": {},
   "dependencies": {
     "@agents/community-moderation": "workspace:^",
-    "@agents/conversation-title": "workspace:^",
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
     "@data-stores/valkey-glide-mq": "workspace:^",
