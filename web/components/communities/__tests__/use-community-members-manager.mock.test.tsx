@@ -1,3 +1,5 @@
+import { captureException } from '@sentry/nextjs'
+import { toast } from 'sonner'
 import { ApiError } from '@vouchington/api-client'
 import { removeMember, transferOwnership, updateMemberRole } from '@/lib/api/client'
 import { CommunityMembersManager } from '../community-members-manager'
@@ -6,6 +8,11 @@ import { act, fireEvent, render, screen, within, renderHook, waitFor } from '@te
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityMembersResponseBody } from '@/types/api-responses'
 import { makeCommunity, makeCommunityMember } from '@/test-helpers/api-responses/communities'
+
+vi.mock(import('@sentry/nextjs'), () => ({
+  captureException: vi.fn<typeof captureException>(),
+}))
+vi.mock(import('sonner'), { spy: true })
 
 const { mockBanMember, mockRefresh } = vi.hoisted(() => ({
   mockBanMember: vi.fn<VitestLooseMock>(),
@@ -107,15 +114,24 @@ function renderMembers(role: 'member' | 'moderator' = 'member') {
 }
 
 describe('Member action errors', () => {
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
   it('keeps the reason and announces a failed ban inside the dialog', async () => {
-    mockBanMember.mockRejectedValueOnce(new ApiError('Internal Server Error', 500))
+    const error = new ApiError('Internal Server Error', 500)
+    mockBanMember.mockRejectedValueOnce(error)
     renderMembers()
     fireEvent.click(screen.getByRole('button', { name: 'Ban' }))
     const dialog = within(screen.getByRole('alertdialog'))
     fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'spam' } })
     fireEvent.click(dialog.getByRole('button', { name: /ban user/i }))
-    expect(await dialog.findByRole('alert')).toHaveTextContent(/try again/i)
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      'An error occurred. Please try again.',
+    )
     expect(dialog.getByRole('textbox')).toHaveValue('spam')
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(error, expect.anything())
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('shows a transfer refusal inside the dialog', async () => {
@@ -125,18 +141,37 @@ describe('Member action errors', () => {
     const dialog = within(screen.getByRole('alertdialog'))
     fireEvent.click(dialog.getByRole('button', { name: /transfer ownership/i }))
     expect(await dialog.findByRole('alert')).toHaveTextContent('No longer a moderator')
+    expect(captureException).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('reports an unexpected transfer failure without a toast', async () => {
+    const error = new Error('Network failure')
+    vi.mocked(transferOwnership).mockRejectedValueOnce(error)
+    renderMembers('moderator')
+    fireEvent.click(screen.getByRole('button', { name: /transfer ownership/i }))
+    const dialog = within(screen.getByRole('alertdialog'))
+    fireEvent.click(dialog.getByRole('button', { name: /transfer ownership/i }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      'An error occurred. Please try again.',
+    )
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(error, expect.anything())
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it.each([
     ['Make moderator', updateMemberRole],
     ['Remove', removeMember],
   ] as const)('announces a failed %s in the affected row', async (name, request) => {
-    vi.mocked(request).mockRejectedValueOnce(new ApiError('Internal Server Error', 500))
+    const error = new ApiError('Internal Server Error', 500)
+    vi.mocked(request).mockRejectedValueOnce(error)
     renderMembers()
     const button = screen.getByRole('button', { name: new RegExp(`^${name}$`, 'i') })
     fireEvent.click(button)
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/try again/i)
     expect(button.closest('[data-community-member-id]')).toContainElement(alert)
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(error, expect.anything())
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

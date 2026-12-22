@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { ApiError, getApiErrorMessage } from '@vouchington/api-client'
+import { isExpectedApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRouter } from 'next/navigation'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -28,10 +29,10 @@ export function useCommunityMembersManager({
   data: CommunityMembersResponseBody
 }) {
   const t = useTranslations()
-  function errorMessage(err: unknown) {
+  function reportMemberError(err: unknown) {
     const fallback = t('extracted.api.errorHelpers.anErrorOccurredPleaseTryAgain_9c170dda')
-    if (!(err instanceof ApiError) || err.status >= 500) return fallback
-    return getApiErrorMessage(err, fallback).trim() || fallback
+    const message = onError(err, { fallback, display: 'inline' })
+    return isExpectedApiError(err) ? message.trim() || fallback : fallback
   }
 
   const router = useRouter()
@@ -78,7 +79,7 @@ export function useCommunityMembersManager({
       await updateMemberRole(community.slug, userId, role)
       router.refresh()
     } catch (err) {
-      const message = errorMessage(err)
+      const message = reportMemberError(err)
       setRowErrors(prev => ({ ...prev, [userId]: message }))
     } finally {
       setLoading(null)
@@ -93,7 +94,7 @@ export function useCommunityMembersManager({
       dismissUser(userId)
       router.refresh()
     } catch (err) {
-      const message = errorMessage(err)
+      const message = reportMemberError(err)
       setRowErrors(prev => ({ ...prev, [userId]: message }))
     } finally {
       setLoading(null)
@@ -109,7 +110,7 @@ export function useCommunityMembersManager({
       dismissUser(userId)
       router.refresh()
     } catch (err) {
-      setDialogError(errorMessage(err))
+      setDialogError(reportMemberError(err))
     } finally {
       setLoading(null)
     }
@@ -123,7 +124,7 @@ export function useCommunityMembersManager({
       setTransferDialogUserId(null)
       router.refresh()
     } catch (err) {
-      setDialogError(errorMessage(err))
+      setDialogError(reportMemberError(err))
     } finally {
       setLoading(null)
     }
