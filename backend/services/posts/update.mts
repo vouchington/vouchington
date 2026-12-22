@@ -58,6 +58,7 @@ export const updatePost = async (
     let previousPost = post
     let changes = normalizedChanges
     await using query = await beginTransaction({ serializable: checkCooldown })
+    // no-mistakes-disable-next-line crap: Existing complexity 33 at 100% line coverage. The lock mode changes no branches. See jongleberry/no-mistakes#8498.
     async function updatePostRows() {
       if (assessment.urls) {
         normalizedChanges = await persistPostLinkEdit(
