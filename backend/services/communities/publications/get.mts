@@ -6,7 +6,7 @@ import type { CommunityPostReview } from '../types.mts'
 import sql from 'sql-template-strings'
 import { encodeCursor } from '@modules/pagination'
 import { resolveCommunityIdCursorPage } from '../id-cursor-page.mts'
-import { getAutomodHoldsByPostId } from './automod-hold.mts'
+import type { CommunityAutomodHold } from './automod-hold.mts'
 
 type CommunityFeedPost = {
   id: string
@@ -23,7 +23,14 @@ export async function searchPendingPosts(
   const { limit, cursorId } = resolveCommunityIdCursorPage(options)
 
   const query = sql`/* searchPendingPosts */
-    SELECT hydrated.*, cpr.escalated_at, cpr.escalated_by_id
+    SELECT hydrated.*, cpr.escalated_at, cpr.escalated_by_id,
+      CASE WHEN cpr.automod_action = 'hold' THEN jsonb_build_object(
+        'rule_id', cpr.automod_community_agent_prompt_id,
+        'rule_text', (
+          SELECT LEFT(hold_rule.prompt, 200) FROM agent_prompts hold_rule
+          WHERE hold_rule.id = cpr.automod_community_agent_prompt_id
+        )
+      ) END AS automod_hold
     FROM community_post_reviews cpr
     INNER JOIN posts live_post ON live_post.id = cpr.post_id
     INNER JOIN view_posts hydrated ON hydrated.id = live_post.id
@@ -38,12 +45,16 @@ export async function searchPendingPosts(
   query.append(sql` ORDER BY cpr.post_id ASC LIMIT ${limit + 1}`)
 
   const { rows } = await read<
-    PostViewRow & { escalated_at: Date | null; escalated_by_id: string | null }
+    PostViewRow & {
+      escalated_at: Date | null
+      escalated_by_id: string | null
+      automod_hold: CommunityAutomodHold | null
+    }
   >(query, options)
   const hasNextPage = rows.length > limit
-  const posts = rows.slice(0, limit).map(postFromView)
-  const holds = await getAutomodHoldsByPostId(posts.map(post => post.id))
-  const results = posts.map(post => ({ ...post, automod_hold: holds.get(post.id) ?? null }))
+  const results = rows
+    .slice(0, limit)
+    .map(row => ({ ...postFromView(row), automod_hold: row.automod_hold }))
   const endId = results.at(-1)?.id
 
   return {

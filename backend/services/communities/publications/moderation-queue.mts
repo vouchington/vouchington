@@ -9,7 +9,7 @@ import { attachPostModerationContext } from '@services/moderation-reports/post-m
 import { decodeCommunityModerationQueueCursor } from './moderation-queue-cursor.mts'
 import { buildCommunityReportQueueQuery } from './moderation-queue-report-sql.mts'
 import { buildCommunityReviewQueueQuery } from './moderation-queue-review-sql.mts'
-import { getAutomodHoldsByPostId, type CommunityAutomodHold } from './automod-hold.mts'
+import type { CommunityAutomodHold } from './automod-hold.mts'
 export { encodeCommunityModerationQueueCursor } from './moderation-queue-cursor.mts'
 
 export type CommunityModerationQueueSource = 'report' | 'community_review'
@@ -118,14 +118,11 @@ export async function searchCommunityModerationQueue(
   const pageRows = hasNextPage
     ? (rows as CommunityModerationQueueEntry[]).slice(0, limit)
     : (rows as CommunityModerationQueueEntry[])
-  const holds = await getAutomodHoldsByPostId(
-    pageRows.flatMap(row => (row.queue_source === 'community_review' ? [row.entity_id] : [])),
-  )
   const labelled = pageRows.map(row => ({
     ...applyDeletedTargetLabel(row),
     target_is_restricted: row.target_is_restricted,
     target_is_anonymous: row.target_is_anonymous,
-    automod_hold: holds.get(row.entity_id) ?? null,
+    automod_hold: row.automod_hold,
   }))
   const withJudgements = await attachJudgements(labelled, options)
   const contextTier = viewerTier === 'moderator' ? 'staff' : 'public'
