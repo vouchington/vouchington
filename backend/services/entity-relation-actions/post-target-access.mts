@@ -12,20 +12,9 @@ import type { EntityRelationActionAuthority } from './create.mts'
 export type PostTargetGuard = NonNullable<UpsertEntityRelationOptions['postMutationGuard']>
 
 /**
- * Authorizes naming one post as the target of a write. Ordinary existence and visibility come
- * first, so a hidden post is never disclosed. A delegated credential then needs the exact
- * `post-relations.owned-private:write` grant, and must own the post and its root, to reach a
- * private post. Returns the same plain check for the write transaction.
+ * Read all candidate roots once, then check visibility before delegated consent for each
+ * target independently. Each write guard rechecks its own root inside the transaction.
  */
-export async function assertPostTargetAccess(
-  currentUser: PrivateUser,
-  authority: EntityRelationActionAuthority,
-  postId: string,
-): Promise<PostTargetGuard> {
-  const guardFor = await loadPostTargetGuards(currentUser, authority, [postId])
-  return guardFor(postId)
-}
-
 export async function loadPostTargetGuards(
   currentUser: PrivateUser,
   authority: EntityRelationActionAuthority,
