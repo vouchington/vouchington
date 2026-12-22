@@ -64,7 +64,6 @@
     "@services/post-revisions": "workspace:^",
     "@services/referral-program-link-validations": "workspace:^",
     "@services/review-disputes": "workspace:^",
-    "@services/rss-feeds": "workspace:^",
     "@services/tag-limits": "workspace:^",
     "@services/topics": "workspace:^",
     "@services/urls": "workspace:^",
