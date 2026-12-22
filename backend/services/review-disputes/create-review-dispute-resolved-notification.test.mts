@@ -45,7 +45,7 @@ describe('createReviewDisputeResolvedNotification', () => {
     expect(response.body.removed_posts).toContainEqual(
       expect.objectContaining({ post_id: postId, post_removal_kind: 'platform' }),
     )
-    await authorNotice(reviewer.id, disputeId).toMatchObject({
+    expect(await authorNotice(reviewer.id, disputeId)).toMatchObject({
       kind: 'review_actioned_removed',
       target_path: '/my/removed-posts',
     })
@@ -64,17 +64,15 @@ describe('createReviewDisputeResolvedNotification', () => {
     )
     const response = await request.get(`/api/v1/posts/${postId}`).expect(200)
     expect(response.body.post.id).toBe(postId)
-    await authorNotice(reviewer.id, disputeId).toMatchObject({
+    expect(await authorNotice(reviewer.id, disputeId)).toMatchObject({
       kind: 'review_actioned_note',
       target_path: `/review/${postId}`,
     })
   })
 
-  function authorNotice(userId: string, disputeId: string) {
-    return expect.poll(async () => {
-      const result = await listNotifications(userId)
-      return Object.values(result.notifications).find(item => item.review_dispute_id === disputeId)
-    })
+  async function authorNotice(userId: string, disputeId: string) {
+    const result = await listNotifications(userId)
+    return Object.values(result.notifications).find(item => item.review_dispute_id === disputeId)
   }
 
   async function createReviewDisputeFixture() {
