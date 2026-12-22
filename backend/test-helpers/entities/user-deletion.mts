@@ -1,3 +1,4 @@
+import { waitForContendingWrite } from '../commit-during-write.mts'
 import { getEntityRelationVoteTableIdentifier } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
 import { entityRelationMetadatum } from '@voucha/types/entities/entity-relations-metadata'
 import { beginTransaction, read, type TransactionQuery, write } from '@data-stores/psql'
@@ -169,3 +170,21 @@ export {
   insertTestUserDeletionFollowPostRelations,
   countTestUserDeletionFollowPostRelations,
 } from './user-deletion-batch-fixtures.mts'
+
+export async function readDeletedAuthorPosts(userId: string) {
+  const { rows } = await write(sql`/* readDeletedAuthorPosts */
+ SELECT users.deleted_at, posts.id AS post_id FROM users
+ LEFT JOIN posts ON posts.created_by_id=users.id WHERE users.id=${userId}`)
+  return rows
+}
+
+export async function deleteDuringPostCreation(userId: string, create: () => Promise<unknown>) {
+  await using holder = await beginTransaction()
+  await holder(
+    sql`/* deleteDuringPostCreation */ UPDATE users SET deleted_at=now() WHERE id=${userId}`,
+  )
+  const creation = create().catch((err: unknown) => err)
+  await waitForContendingWrite(holder, 'lockActiveUserSubjectsForMutation', creation)
+  await holder.commit()
+  return creation
+}
