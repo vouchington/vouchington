@@ -44,14 +44,28 @@ while [ $# -gt 0 ]; do
     *) shift;;
   esac
 done
+count_request() {
+  n=0
+  if [[ -f "$1" ]]; then read -r n < "$1"; fi
+  n=$((n + 1))
+  echo "$n" > "$1"
+}
 case "$url" in
   *"/artifacts?"*)
-    n=$(( $(cat "${root}/list.count" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/list.count"
+    count_request "${root}/list.count"
     if [ $n -le ${hiddenListCalls} ]; then cp "${root}/lagging.json" "$out"; else cp "${root}/list.json" "$out"; fi;;
   *"/zip")
     id="\${url%/zip}"
-    n=$(( $(cat "${root}/zip.count" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/zip.count"
-    status=$(sed -n "\${n}p" "${root}/zip.statuses" 2>/dev/null); status=\${status:-$(tail -n 1 "${root}/zip.statuses" 2>/dev/null)}; status=\${status:-200}
+    count_request "${root}/zip.count"
+    status=200
+    if [[ -f "${root}/zip.statuses" ]]; then
+      # Repeat the last response when the sequence runs out.
+      i=0
+      while read -r response; do
+        status=$response
+        (( ++i == n )) && break
+      done < "${root}/zip.statuses"
+    fi
     zip="${root}/\${id##*/}.zip"
     [ -e "${root}/zip-\${id##*/}.status" ] && status=$(cat "${root}/zip-\${id##*/}.status")
     case "$status" in
