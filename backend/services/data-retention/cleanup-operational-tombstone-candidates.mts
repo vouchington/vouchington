@@ -41,10 +41,6 @@ const PLANS = {
 
 export type GenericFamily = keyof typeof PLANS
 
-export function operationalTombstoneTable(family: GenericFamily) {
-  return PLANS[family].table
-}
-
 export type CursoredOperationalTombstoneFamily =
   | 'remote_actors'
   | 'feed_hostname_blocks'
