@@ -2694,7 +2694,7 @@
           ]
         },
         "swift": {
-          "status": "partial",
+          "status": "full",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/PodcastPlayback/PodcastMiniPlayerView.swift",
             "swift-clients/ui/Sources/VouchaDesignSystem/ProviderEmbedPreview.swift",
@@ -2702,30 +2702,31 @@
           ],
           "behaviorTests": [
             "swift-clients/ui/Tests/VouchaUITests/PodcastPlaybackControllerTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/PodcastPlaybackControllerConcurrencyTests.swift",
+            "swift-clients/core/Tests/VouchaCoreTests/PodcastPlaybackSessionTests.swift",
+            "swift-clients/core/Tests/VouchaCoreTests/EndpointAdditionalTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/ProviderEmbedPreviewTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/DirectVideoSessionTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/VideoFeedPlaybackTests.swift"
           ]
         },
         "dotnet": {
-          "status": "partial",
+          "status": "full",
           "uiEvidence": [
             "dotnet-clients/src/Voucha.Client.App/Pages/MediaPlaybackPage.xaml",
             "dotnet-clients/src/Voucha.Client.App/Pages/EmbedPlayerPage.cs"
           ],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Content/UrlEmbedPlaybackTests.cs",
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/NewsFeedsViewModelVideoFeedTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/NewsFeedsViewModelVideoFeedTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/PodcastPlaybackSessionTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Api/VouchaApiClientRssAndPostsTests.cs"
           ],
           "sourceAuditTests": [
             "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/MediaPlaybackPageSourceTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/ProviderEmbedPlayerSourceTests.cs"
           ]
         }
-      },
-      "gap": {
-        "summary": "Swift and .NET do not send playback_session_id and sequence with podcast position saves, which the API requires.",
-        "trackingIssue": "https://github.com/vouchington/vouchington/issues/8960"
       }
     },
     {
