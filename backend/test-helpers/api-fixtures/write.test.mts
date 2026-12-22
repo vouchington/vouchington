@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { fromCaseFile } from './resolve-case-file.mts'
 import type { BackendResponseContract } from './response-contract-types.mts'
+import { buildApiFixtureSchemaLock, responseContractHash } from './schema-lock.mts'
 import type { ApiFixtureCase, ApiFixtureManifest } from './types.mts'
 import { buildApiFixtureManifest } from './write.mts'
 
@@ -11,6 +12,25 @@ const manifest = JSON.parse(
 ) as ApiFixtureManifest
 
 describe('fixture validation with explicit response contracts', () => {
+  it('changes the hash when a property becomes required', () => {
+    const name = { required: false, schema: { type: 'string' } as const }
+    const schema = {
+      definitions: {},
+      root: { type: 'object', properties: { name }, additionalProperties: false },
+    } as const
+    const optional = responseContractHash(schema)
+    name.required = true
+    expect(responseContractHash(schema)).not.toBe(optional)
+  })
+
+  it('replaces stale checked-in hashes in both the manifest and lock', () => {
+    const contracts = manifest.backendResponseContracts
+    const [key, contract] = Object.entries(contracts)[0]!
+    const stale = { ...contracts, [key]: { ...contract, hash: 'stale' } }
+    expect(buildApiFixtureManifest(stale).backendResponseContracts[key]!.hash).toBe(contract.hash)
+    expect(buildApiFixtureSchemaLock(stale).backendResponseContracts[key]!.hash).toBe(contract.hash)
+  })
+
   it('preserves pending fixture adoption metadata in serialized manifests', () => {
     const original: ApiFixtureCase = {
       id: 'synthetic.pending',

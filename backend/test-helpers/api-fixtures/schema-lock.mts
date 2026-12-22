@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   buildFixtureSchemaLock,
   responseSchemaFor as responseSchemaForFromTooling,
@@ -23,6 +24,15 @@ export function responseSchemaFor(id: string, key: string | undefined, body: unk
   return responseSchemaForFromTooling(id, key, body, DISCRIMINATOR_KEYS)
 }
 
+// SHA-256 of the schema alone as compact JSON with recursively sorted object keys.
+export function responseContractHash(schema: BackendResponseContract['schema']): string {
+  const json = JSON.stringify(schema, (_key, value: unknown) => {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+    return Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+  })
+  return createHash('sha256').update(json).digest('hex')
+}
+
 export function buildApiFixtureSchemaLock(
   backendContracts: Record<string, BackendResponseContract> = backendResponseContracts,
 ): ApiFixtureSchemaLock {
@@ -34,7 +44,10 @@ export function buildApiFixtureSchemaLock(
       backendResponseContractKey: fixtureCase.backendResponseContractKey,
     })),
     backendContracts: Object.fromEntries(
-      Object.entries(backendContracts).map(([key, contract]) => [key, { hash: contract.hash }]),
+      Object.entries(backendContracts).map(([key, contract]) => [
+        key,
+        { hash: responseContractHash(contract.schema) },
+      ]),
     ),
     discriminatorKeys: DISCRIMINATOR_KEYS,
     source: {
