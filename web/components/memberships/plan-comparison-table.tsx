@@ -1,3 +1,4 @@
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import type { Translator } from '@ts-shared/ui-messages'
 import type { MembershipBenefitCatalog, MembershipPlanSku } from '@/types/api-responses'
 import { formatMoney } from '@/lib/money'
@@ -35,7 +36,7 @@ export function PlanComparisonTable({
     pro: monthlyPrice(plans.pro, locale),
   }
   return (
-    <section aria-labelledby='compare-plans-heading'>
+    <>
       <h2
         id='compare-plans-heading'
         data-pw='plan-comparison-heading'
@@ -43,7 +44,10 @@ export function PlanComparisonTable({
       >
         {t('extracted.memberships.planComparisonTable.comparePlans_3c2bc4a1')}
       </h2>
-      <div className='overflow-x-auto scrollbar-hide rounded-lg border'>
+      <TableScrollRegion
+        aria-labelledby='compare-plans-heading'
+        className='scrollbar-hide rounded-lg border'
+      >
         <table
           data-pw='plan-comparison-table'
           className='w-full text-sm'
@@ -97,8 +101,8 @@ export function PlanComparisonTable({
             ))}
           </tbody>
         </table>
-      </div>
-    </section>
+      </TableScrollRegion>
+    </>
   )
 }
 

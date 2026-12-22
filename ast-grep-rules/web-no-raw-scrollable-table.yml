@@ -1,0 +1,39 @@
+id: web-no-raw-scrollable-table
+language: Tsx
+severity: error
+message: 'Use TableScrollRegion with a translated name so keyboard users can focus and scroll the table.'
+files:
+  - 'web/**/*.tsx'
+rule:
+  kind: jsx_element
+  all:
+    - has:
+        kind: jsx_opening_element
+        has:
+          kind: jsx_attribute
+          regex: '(?s)^className\s*=.*\boverflow-(x-)?auto\b'
+    - has:
+        any:
+          - pattern: <table $$$>$$$</table>
+          - pattern: <table $$$ />
+examples:
+  - code: |
+      <div className='relative overflow-auto'><table /></div>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <div className='overflow-x-auto rounded'><table className='w-full'><tbody /></table></div>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <TableScrollRegion aria-label={title}><table /></TableScrollRegion>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <div className='overflow-x-auto'><button>Next</button></div>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <div className='overflow-auto'><article><table /></article></div>
+    isValid: true
+    file: 'web/components/a.tsx'

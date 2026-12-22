@@ -1,5 +1,6 @@
 'use client'
 
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import Link from 'next/link'
 import { useMemo } from 'react'
 import { Lock } from 'lucide-react'
@@ -30,6 +31,9 @@ export function ModerationTransparencyPanel({
   scope,
 }: ModerationTransparencyPanelProps) {
   const t = useTranslations()
+  const tableTitle = t(
+    'extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9',
+  )
   const uiLocale = useUiLocale()
   const monthFormatter = useMemo(
     () => new Intl.DateTimeFormat(uiLocale, { month: 'short', timeZone: 'UTC', year: 'numeric' }),
@@ -92,11 +96,7 @@ export function ModerationTransparencyPanel({
     <section className='space-y-3'>
       {showTitle ? (
         <div>
-          <h2 className='text-lg font-semibold'>
-            {t(
-              'extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9',
-            )}
-          </h2>
+          <h2 className='text-lg font-semibold'>{tableTitle}</h2>
           <p className='text-sm text-muted-foreground'>
             {t(
               'extracted.moderationAnalytics.moderationTransparencyPanel.releasedAggregateModerationDataCountsAreDelayedAndPrivacyProtected_9a7a228c',
@@ -116,18 +116,15 @@ export function ModerationTransparencyPanel({
           </Card>
         )
       ) : (
-        <div className='overflow-x-auto rounded-md border'>
+        <TableScrollRegion
+          aria-label={tableTitle}
+          className='rounded-md border'
+        >
           <table
-            aria-label={t(
-              'extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9',
-            )}
+            aria-label={tableTitle}
             className='w-full text-sm'
           >
-            <caption className='sr-only'>
-              {t(
-                'extracted.moderationAnalytics.moderationTransparencyPanel.moderationTransparency_0e1d33a9',
-              )}
-            </caption>
+            <caption className='sr-only'>{tableTitle}</caption>
             <thead className='bg-muted/50 text-left text-muted-foreground'>
               <tr>
                 <th
@@ -180,7 +177,7 @@ export function ModerationTransparencyPanel({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScrollRegion>
       )}
       {isAllTime ? (
         <PaginatedListFooter

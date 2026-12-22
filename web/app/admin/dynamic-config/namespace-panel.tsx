@@ -1,5 +1,6 @@
 'use client'
 
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import { useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -83,7 +84,10 @@ export function DynamicConfigNamespacePanel({
           <p className='break-words text-sm text-muted-foreground'>{details.description}</p>
         </CardHeader>
         <CardContent>
-          <div className='w-full max-w-full overflow-x-auto'>
+          <TableScrollRegion
+            aria-label={details.label}
+            className='w-full max-w-full'
+          >
             <table
               className='w-full'
               data-pw='dynamic-config-fields-table'
@@ -127,7 +131,7 @@ export function DynamicConfigNamespacePanel({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScrollRegion>
           {details.namespace === 'feature-flags' && canUpdate && (
             <div className='mt-4'>
               <Button

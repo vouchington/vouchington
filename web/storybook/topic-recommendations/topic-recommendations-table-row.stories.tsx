@@ -29,7 +29,7 @@ type Story = StoryObj<typeof meta>
 function RowStory({ isAdmin }: { isAdmin: boolean }) {
   return (
     <StoryFrame width='max-w-5xl'>
-      <Table>
+      <Table scrollLabel='Topic recommendations'>
         <TableHeader>
           <TableRow>
             <TableHead>Recommendation</TableHead>

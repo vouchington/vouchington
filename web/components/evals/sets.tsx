@@ -53,7 +53,7 @@ export function Sets({ model }: { model: Model }) {
           ) : null}
         </div>
         {workspace.results.length > 0 && (
-          <Table>
+          <Table scrollLabel={t('evals.evaluationSets')}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('evals.classifier')}</TableHead>

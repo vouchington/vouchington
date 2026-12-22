@@ -73,7 +73,10 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
                 {t('evals.credible', { interval: interval(r.credible95) })}
               </p>
             ))}
-          <Table className='min-w-[36rem] text-left'>
+          <Table
+            scrollLabel={t('evals.arm', { number: i + 1 })}
+            className='min-w-[36rem] text-left'
+          >
             <caption className='text-left text-muted-foreground'>{t('evals.intervals')}</caption>
             <TableHeader>
               <TableRow>

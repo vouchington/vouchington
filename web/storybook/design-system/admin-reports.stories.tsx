@@ -1,3 +1,4 @@
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import Link from 'next/link'
@@ -81,7 +82,7 @@ function ReportsTable({ data }: { data: ModerationReport[] }) {
     )
   }
   return (
-    <div className='overflow-x-auto'>
+    <TableScrollRegion aria-label='Reports'>
       <table
         className='w-full text-sm'
         data-pw='admin-reports-table'
@@ -146,7 +147,7 @@ function ReportsTable({ data }: { data: ModerationReport[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScrollRegion>
   )
 }
 
