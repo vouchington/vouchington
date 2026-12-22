@@ -20,7 +20,7 @@ describe('CommunityAgentPromptItem simulation', () => {
         time_window_hours: 168,
         sample_count: 2,
         would_flag_count: 1,
-        community_automod_action: 'record_only',
+        automod_action: 'record_only',
         false_positive_estimate: {
           sampled_flagged_count: 0,
           sampled_approved_count: 0,
@@ -73,7 +73,7 @@ describe('CommunityAgentPromptItem simulation', () => {
         time_window_hours: 168,
         sample_count: 1,
         would_flag_count: 1,
-        community_automod_action: 'record_only',
+        automod_action: 'record_only',
         false_positive_estimate: null,
       },
       results: [

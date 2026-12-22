@@ -10,7 +10,7 @@ import { advanceCommunityModerationRequest } from './moderation-run-progress.mts
 
 export type CommunityModerationEffects = {
   flaggedPromptIds: readonly string[]
-  /** The community action this run applied to the post; null when nothing was flagged or acted on. */
+  /** The action selected from matching rules and applied to the post, or null if none was applied. */
   appliedAction: Exclude<CommunityAutomodAction, 'record_only'> | null
 }
 
@@ -18,7 +18,7 @@ type PromptResult = { promptId: string; flagged: boolean; probability: number; u
 
 /**
  * Applies the durable community moderation decision in the completion transaction: the per-prompt
- * `agent_moderations` projection first, then the community's `automod_action` after the final
+ * `agent_moderations` projection first, then the strongest matched rule action after the final
  * page if a newly evaluated decision occurred and any page flagged the post. The action is read
  * here, not pinned in the run, so changing it never re-bills a classification.
  */
@@ -32,21 +32,18 @@ export async function applyCommunityModerationEffects(
   const results = readPromptResults(outcomes)
   await recordAgentModerations(query, { postId, inputSha256: lease.inputSha256, results })
   const flaggedPromptIds = results.flatMap(result => (result.flagged ? [result.promptId] : []))
-  const { anyFlagged, hasMore, hasNewDecision, advanced } = await advanceCommunityModerationRequest(
-    query,
-    {
-      runId: lease.runId,
-      postId,
-      inputSha256: lease.inputSha256,
-      nextCursor: lease.resolved.configuration.nextCursor,
-      pageFlagged: flaggedPromptIds.length > 0,
-      newDecision: outcomes.remoteDecision !== null,
-    },
-  )
-  if (!advanced || hasMore || !anyFlagged || !hasNewDecision)
-    return { flaggedPromptIds, appliedAction: null }
+  const requestId = await advanceCommunityModerationRequest(query, {
+    runId: lease.runId,
+    postId,
+    inputSha256: lease.inputSha256,
+    nextCursor: lease.resolved.configuration.nextCursor,
+    flaggedPromptIds,
+    newDecision: outcomes.remoteDecision !== null,
+  })
+  if (!requestId) return { flaggedPromptIds, appliedAction: null }
   const { communityId, actorId } = lease.resolved.configuration
   const appliedAction = await applyCommunityModerationAction(query, {
+    requestId,
     communityId,
     postId,
     inputSha256: lease.inputSha256,
@@ -58,10 +55,19 @@ export async function applyCommunityModerationEffects(
 /** The final page may be a reused receipt; action still belongs to this traversal's new work. */
 export async function applyCommunityModerationAction(
   query: OwnedTransaction,
-  input: { communityId: string; postId: string; inputSha256: Buffer; actorId: string },
+  input: {
+    requestId: string
+    communityId: string
+    postId: string
+    inputSha256: Buffer
+    actorId: string
+  },
 ): Promise<CommunityModerationEffects['appliedAction']> {
-  const action = await readCommunityAutomodAction(query, input.communityId)
+  const winner = await readCommunityAutomodAction(query, input.communityId, input.requestId)
+  if (!winner) return null
+  const action = winner.automod_action
   const target = {
+    ruleId: winner.id,
     communityId: input.communityId,
     postId: input.postId,
     contentSha256: input.inputSha256,
@@ -97,9 +103,8 @@ function readPromptResults(outcomes: ClassifierRunOutcomes<never>): PromptResult
 }
 
 /**
- * One projection row per prompt asked, keyed by the post, its content digest and the prompt, so a
- * replay or a concurrent writer never duplicates or overwrites one. The row carries the model's
- * probability against the threshold it was judged by; a page's classifier call gives no reason.
+ * Keep the first result for each post, content digest and rule. A later rule edit can change
+ * the matched rules for this traversal without replacing the original moderation evidence.
  */
 async function recordAgentModerations(
   query: OwnedTransaction,
@@ -135,13 +140,24 @@ async function recordAgentModerations(
   )
 }
 
+type WinningRule = { id: string; automod_action: CommunityAutomodAction }
+
 async function readCommunityAutomodAction(
   query: OwnedTransaction,
   communityId: string,
-): Promise<CommunityAutomodAction> {
-  const { rows } = await query<{ automod_action: CommunityAutomodAction }>(sql`
+  requestId: string,
+): Promise<WinningRule | null> {
+  const { rows } = await query<WinningRule>(sql`
     /* readCommunityAutomodAction */
-    SELECT automod_action FROM communities WHERE id = ${communityId}
+    SELECT rule.id, rule.automod_action
+    FROM classifier_run_requests request
+    JOIN classifier_run_request_matches matched ON matched.request_id = request.id
+      AND matched.traversal = request.community_prompt_traversal
+    JOIN community_agent_prompts rule ON rule.id = matched.community_agent_prompt_id
+    WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
+      AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
+    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'review_queue' THEN 1 ELSE 0 END DESC, rule.id ASC
+    LIMIT 1
   `)
-  return rows[0]?.automod_action ?? 'record_only'
+  return rows[0] ?? null
 }

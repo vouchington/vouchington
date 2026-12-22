@@ -50,7 +50,7 @@ export default function generateSeedAgentsSQL(): string {
   parts.push(buildAgentSeedSQL('story-teller', 'storyteller', true))
 
   // Upsert moderator_agents rows. The C5 classifiers are record-only (the community action is
-  // communities.automod_action). Their prompt, model and provider are seeded by
+  // community_agent_prompts.automod_action). Their prompt, model and provider are seeded by
   // 0635-00-03-seed-post-classifier, so no per-moderator agent_prompts rows exist.
   for (const config of MODERATOR_CONFIGS) {
     parts.push(`

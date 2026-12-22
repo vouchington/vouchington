@@ -46,6 +46,7 @@ function automodAction(overrides: Partial<CommunityAutomodAction> = {}): Communi
     is_flagged: true,
     categories: ['self-promotion'],
     model_output: {},
+    automod_action: null,
     current_state: 'rejected',
     feedback_label: null,
     ...overrides,

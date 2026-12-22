@@ -48,7 +48,6 @@ export function mapCommunitySearchResult(
       post_approval_required_at: row.post_approval_required_at,
       should_allow_review_posts: row.should_allow_review_posts,
       should_allow_experience_posts: row.should_allow_experience_posts,
-      automod_action: row.automod_action,
       trusted_at: row.trusted_at,
       profile_image_id: row.profile_image_id,
       banner_image_id: row.banner_image_id,

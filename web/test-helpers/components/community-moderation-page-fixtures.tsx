@@ -141,9 +141,6 @@ vi.mock(import('@/components/communities/community-bans-panel'), () => ({
 vi.mock(import('@/components/communities/community-raid-mode-panel'), () => ({
   CommunityRaidModePanel: () => <div>raid-mode-panel</div>,
 }))
-vi.mock(import('@/components/communities/community-automod-action-form'), () => ({
-  CommunityAutomodActionForm: () => <div>automod-action-form</div>,
-}))
 vi.mock(import('@/components/communities/community-post-type-settings-form'), () => ({
   CommunityPostTypeSettingsForm: () => <div>post-type-settings</div>,
 }))
@@ -170,7 +167,6 @@ export function makeCommunityData(
       name: 'Test Community',
       should_allow_review_posts: false,
       should_allow_experience_posts: false,
-      automod_action: 'record_only',
     },
     membership: role ? { role, removed_at: removedAt } : null,
   }

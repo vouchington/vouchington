@@ -14,6 +14,28 @@ describe('CommunityAgentPromptItem', () => {
     resetCommunityAgentPromptItemMocks()
   })
 
+  it('saves just the action for another moderator’s rule', async () => {
+    const rule = prompt({ can_edit_text: false })
+    mocks.updateCommunityAgentPrompt.mockResolvedValueOnce({
+      community_agent_prompt: { ...rule, automod_action: 'unpublish' },
+    })
+    const view = render(
+      <CommunityAgentPromptItem
+        prompt={rule}
+        communitySlug={COMMUNITY_SLUG}
+      />,
+    )
+    fireEvent.click(view.getByRole('button', { name: 'Edit' }))
+    expect(view.queryByRole('textbox')).toBeNull()
+    fireEvent.click(view.getByRole('radio', { name: 'Unpublish' }))
+    fireEvent.click(view.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(mocks.updateCommunityAgentPrompt).toHaveBeenCalledWith(COMMUNITY_SLUG, rule.id, {
+        automod_action: 'unpublish',
+      }),
+    )
+  })
+
   it('renders the item with prompt text', () => {
     render(
       <CommunityAgentPromptItem

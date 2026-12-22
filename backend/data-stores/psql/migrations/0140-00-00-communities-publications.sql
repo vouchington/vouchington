@@ -24,7 +24,7 @@ DO $$ BEGIN
   END IF;
 END $$;
 
--- What a community does when its moderation classifier flags a post. The community setting
+-- What a community rule does when the classifier flags a post. Each rule
 -- uses all three values; a post's recorded automod flag uses review_queue or unpublish.
 DO $$ BEGIN
   CREATE TYPE community_automod_actions AS ENUM ('record_only', 'review_queue', 'unpublish');
@@ -57,7 +57,6 @@ CREATE TABLE IF NOT EXISTS communities (
   post_approval_required_at TIMESTAMPTZ,
   should_allow_review_posts BOOLEAN NOT NULL DEFAULT false,
   should_allow_data_point_posts BOOLEAN NOT NULL DEFAULT false,
-  automod_action community_automod_actions NOT NULL DEFAULT 'record_only',
   trusted_at TIMESTAMPTZ,
   profile_image_id UUID REFERENCES images ON DELETE SET NULL,
   banner_image_id UUID REFERENCES images ON DELETE SET NULL,
@@ -124,7 +123,7 @@ COMMENT ON COLUMN communities.member_roster_visibility IS 'Who can see regular m
 COMMENT ON COLUMN communities.member_invites_allowed_at IS 'When set, existing members can invite new members (not just owners/moderators). NULL means only owners/moderators can invite.';
 COMMENT ON COLUMN communities.post_approval_required_at IS 'When set, posts must be approved by a moderator before becoming visible. NULL means no approval required.';
 COMMENT ON COLUMN communities.should_allow_review_posts IS 'When true, active community members can create review posts in this community.';
-COMMENT ON COLUMN communities.automod_action IS 'What the community moderation classifier does when a post trips one of the community''s active prompts: record_only (the default, only the per-prompt agent_moderations projection), review_queue (the post stays published and enters the moderator review queue) or unpublish. Read when the classifier run completes, so changing it never re-runs a classification.';
+
 COMMENT ON COLUMN communities.should_allow_data_point_posts IS 'When true, active community members can create data point posts in this community.';
 COMMENT ON COLUMN communities.trusted_at IS 'When set, posts in this community bypass the clearance pending gate and are immediately visible. NULL means standard clearance flow.';
 COMMENT ON COLUMN communities.profile_image_id IS 'Optional avatar/logo image for the community.';
@@ -441,6 +440,7 @@ CREATE TABLE IF NOT EXISTS community_post_reviews (
   -- Automod flag: the community moderation classifier's latest flag on this post, written with
   -- the same row-level shape as escalated_* (the flag is superseded by content, not lifted).
   automod_action community_automod_actions,
+  automod_community_agent_prompt_id UUID,
   automod_flagged_at TIMESTAMPTZ,
   automod_flagged_content_sha256 BYTEA,
   automod_dismissed_at TIMESTAMPTZ,
@@ -534,6 +534,7 @@ COMMENT ON COLUMN community_post_reviews.unpublished_by_id IS 'User who removed 
 COMMENT ON COLUMN community_post_reviews.escalated_at IS 'When a moderator escalated this pending post review for senior-mod attention. NULL means not escalated.';
 COMMENT ON COLUMN community_post_reviews.escalated_by_id IS 'The moderator who escalated this pending post review.';
 COMMENT ON COLUMN community_post_reviews.automod_action IS 'What the community moderation classifier did when it last flagged this post: review_queue (queued for a moderator) or unpublish. NULL means never flagged. record_only flags are projected to agent_moderations only and never stored here. Flags written for new content must clear the dismissal columns in the same update.';
+COMMENT ON COLUMN community_post_reviews.automod_community_agent_prompt_id IS 'Rule that supplied the recorded action. Soft deletion preserves attribution for moderator feedback.';
 COMMENT ON COLUMN community_post_reviews.automod_flagged_at IS 'When the classifier flag in automod_action was written.';
 COMMENT ON COLUMN community_post_reviews.automod_flagged_content_sha256 IS 'The post llm_moderation_content_sha256 the flag was computed for. The flag is current only while it equals the post''s digest, so an edit supersedes it without a write.';
 COMMENT ON COLUMN community_post_reviews.automod_dismissed_at IS 'When a moderator dismissed the review_queue flag as not needing action. NULL means not dismissed.';
@@ -581,6 +582,7 @@ COMMENT ON COLUMN community_pinned_posts.pinned_by_id IS 'Moderator who pinned t
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS community_agent_prompts (
+  automod_action community_automod_actions NOT NULL DEFAULT 'record_only',
   -- extension table: id IS an agent_prompts.id; timestamps come from agent_prompts
   id UUID NOT NULL PRIMARY KEY REFERENCES agent_prompts(id) ON DELETE CASCADE,
 
@@ -598,6 +600,16 @@ CREATE TABLE IF NOT EXISTS community_agent_prompts (
     CHECK (NOT (activated_at IS NOT NULL AND deactivated_at IS NOT NULL)),
   CONSTRAINT uq_community_agent_prompts__id__community UNIQUE (id, community_id)
 );
+
+ALTER TABLE community_post_reviews
+  ADD CONSTRAINT fk_community_post_reviews__automod_community_agent_prompt_id
+  FOREIGN KEY (automod_community_agent_prompt_id) REFERENCES community_agent_prompts (id) ON DELETE SET NULL
+  NOT VALID;
+ALTER TABLE community_post_reviews
+  VALIDATE CONSTRAINT fk_community_post_reviews__automod_community_agent_prompt_id;
+CREATE INDEX IF NOT EXISTS idx_community_post_reviews__automod_community_agent_prompt_id
+  ON community_post_reviews (automod_community_agent_prompt_id)
+  WHERE automod_community_agent_prompt_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_community_agent_prompts__deleted_by_id
   ON community_agent_prompts (deleted_by_id) WHERE deleted_by_id IS NOT NULL;
@@ -756,6 +768,7 @@ DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION fn_project_deleted_user_prompt_slot_counts();
 
 COMMENT ON TABLE community_agent_prompts IS 'Extension table linking agent prompts to communities, with slot allocation and activation lifecycle.';
+COMMENT ON COLUMN community_agent_prompts.automod_action IS 'Action for a matching rule at traversal completion. Unpublish takes precedence over review queue and record only. Action edits do not trigger classification.';
 COMMENT ON COLUMN community_agent_prompts.community_id IS 'The community this agent prompt belongs to.';
 COMMENT ON COLUMN community_agent_prompts.is_slot_allocated IS 'Whether this prompt has been allocated a slot for active use.';
 COMMENT ON COLUMN community_agent_prompts.activated_at IS 'When the prompt was activated for community use. Mutually exclusive with deactivated_at.';

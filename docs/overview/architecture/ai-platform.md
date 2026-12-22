@@ -25,7 +25,7 @@ every expected candidate must have exactly one valid answer.
 | C5 post classifier      | Global, approved post           | Topic relations, relation votes and detected labels; no clearance, review or publication changes |
 | C6 autotagger           | Global, post or RSS feed item   | Topic relations, without publication changes                                                     |
 | C7 `autotagger-agent`   | Global, post or RSS feed item   | Bounded, add-only reasoning agent over topics paying users follow                                |
-| C8 community moderation | Per community publication, post | Community rule flags and the community's completion-time action                                  |
+| C8 community moderation | Per community publication, post | Community rule flags and the strongest matched rule action                                       |
 | C9 story clustering     | Global, RSS feed item           | Story membership, separate from summary generation                                               |
 
 C6's completion transaction writes C7's durable request. C7 runs on the same shared lifecycle,
@@ -90,9 +90,12 @@ Malformed, partial, duplicate or mismatched results fail closed. Provider failur
 votes, labels, joins or moderation actions. Missing credentials, permanent rejection, spend-cap
 parking and transient retry use the shared executor's explicit failure paths and attempt cap.
 
-Community moderation alone reads `communities.automod_action` when a run completes: `record_only`
-is the default, with `review_queue` and `unpublish` available. Changing this setting never triggers
-classification again. Global C5, C6 and C7 remain record-only for publication: they never clear,
+Community moderation accumulates matched rule IDs across new and replayed pages. At completion
+it reads `community_agent_prompts.automod_action` for those active rules. Unpublish wins over
+review queue (the post stays visible), then record only (the default). A replay with no new
+decision has no effect. Action edits never trigger another classification. Current community
+owners, moderators and administrators can set any rule's action. Only the author can edit text.
+Combined edits require both permissions. Rule history records the editor and changed fields. Global C5, C6 and C7 remain record-only for publication: they never clear,
 review or unpublish content. The community moderation service
 owns completion-time permissions and effects.
 

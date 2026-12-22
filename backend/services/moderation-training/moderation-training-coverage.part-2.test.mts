@@ -84,6 +84,7 @@ describe('moderation-training feedback coverage', () => {
         is_flagged: true,
         categories: [],
         model_output: null,
+        automod_action: null,
         current_state: 'rejected',
         feedback_label: null,
       }),

@@ -1,5 +1,9 @@
+import { setTestCommunityAutomodAction } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { describe, expect, it } from 'vitest'
 import {
+  beginTransaction,
+  deleteTestAgentModerations,
+  setTestCommunityAgentPromptDeletedAt,
   createRandomString,
   createTestUser,
   getTestPostClearanceState,
@@ -12,6 +16,8 @@ import {
   setTestCommunityPostReviewAutomodFlag,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
+import { getAutomodFeedbackContext } from './automod-feedback-context.mts'
+import { hasOtherActiveAutomodSignals } from './active-signals.mts'
 import { recordAutomodActionFeedback } from './automod-feedback.mts'
 import { searchRecentAutomodActions } from './recent-actions.mts'
 
@@ -25,6 +31,110 @@ import { searchRecentAutomodActions } from './recent-actions.mts'
 // community-post-review state and agent-moderation rows, not on createPost's real
 // write-path side effects.
 describe('moderation-training feedback', () => {
+  it.each([
+    'newer record-only match',
+    'action edited after removal',
+    'deleted moderation',
+    'soft-deleted rule',
+  ] as const)('keeps attribution consistent for a %s', async scenario => {
+    const owner = await createTestUser()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    const rule = { communityId: community.id, createdById: owner.id, slotAllocated: true }
+    const removal = await insertTestCommunityAgentPrompt({ ...rule, prompt: 'No referral links' })
+    await setTestCommunityAutomodAction(community.id, 'unpublish')
+    const postId = await insertTestPost({
+      title: 'Save 20% with my referral link',
+      slug: `referral-offer-${createRandomString(8)}`,
+      createdById: owner.id,
+      markdown: 'Use my referral link for 20% off.',
+      postType: 'discussion',
+    })
+    await insertTestCommunityPostReview({
+      communityId: community.id,
+      postId,
+      submittedById: owner.id,
+    })
+    const flaggedAt = new Date()
+    const match = { postId, flagged: true, occurredAt: flaggedAt }
+    const removalId = await insertTestAgentModeration({
+      ...match,
+      agentId: removal.agent_id,
+      promptId: removal.id,
+    })
+    const record = await insertTestCommunityAgentPrompt({
+      ...rule,
+      prompt: 'Track discount offers',
+    })
+    expect(record.automod_action).toBe('record_only')
+    const newestId = await insertTestAgentModeration({
+      ...match,
+      agentId: record.agent_id,
+      promptId: record.id,
+      occurredAtSequence: 1,
+    })
+    await updateTestCommunityPostReviewState({
+      communityId: community.id,
+      postId,
+      unpublishedAt: flaggedAt,
+    })
+    await setTestCommunityPostReviewAutomodFlag({
+      postId,
+      action: 'unpublish',
+      flaggedAt,
+      ruleId: removal.id,
+    })
+    if (scenario === 'action edited after removal') {
+      await setTestCommunityAutomodAction(community.id, 'review_queue')
+    }
+    if (scenario === 'deleted moderation') await deleteTestAgentModerations([removalId])
+    if (scenario === 'soft-deleted rule')
+      await setTestCommunityAgentPromptDeletedAt(removal.id, new Date())
+    const deleted = scenario === 'deleted moderation'
+    const { actions } = await searchRecentAutomodActions(community.id, {
+      sourceType: 'community_prompt',
+      limit: 5,
+    })
+    await using query = await beginTransaction()
+    const context = (id: string) =>
+      getAutomodFeedbackContext(community.id, 'community_prompt', id, null, { query })
+    const other = (sourceId: string) =>
+      hasOtherActiveAutomodSignals({
+        query,
+        communityId: community.id,
+        postId,
+        sourceType: 'community_prompt',
+        sourceId,
+        inputSha256: null,
+      })
+    expect(await context(newestId)).toBeNull()
+    expect(await other(removalId)).toBe(false)
+    expect(await other(newestId)).toBe(!deleted)
+    expect((await context(removalId))?.agent_moderation_id ?? null).toBe(deleted ? null : removalId)
+    await query.commit()
+    expect(actions).toMatchObject(
+      deleted
+        ? []
+        : [
+            {
+              post_id: postId,
+              agent_moderation_id: removalId,
+              automod_action: 'unpublish',
+              current_state: 'unpublished',
+            },
+          ],
+    )
+    if (deleted) return
+    const feedback = await recordAutomodActionFeedback({
+      communityId: community.id,
+      sourceKey: actions[0]!.source_key,
+      actorUserId: owner.id,
+      outcome: 'true_positive',
+      action: 'keep_removed',
+    })
+    expect(feedback.agent_moderation_id).toBe(removalId)
+  })
+
   it('records community-prompt automod feedback only for posts the unpublish action removed', async () => {
     const owner = await createTestUser()
     const random = createRandomString(8)
@@ -42,6 +152,7 @@ describe('moderation-training feedback', () => {
       createdById: owner.id,
       slotAllocated: true,
     })
+    await setTestCommunityAutomodAction(community.id, 'unpublish')
     const reviewQueuePostId = await insertTestPost({
       title: `Prompt review queue ${random}`,
       slug: `prompt-review-queue-${random}`,
@@ -82,16 +193,17 @@ describe('moderation-training feedback', () => {
       postId: promptPostId,
       unpublishedAt: flaggedAt,
     })
-    await setTestCommunityPostReviewAutomodFlag({
-      postId: promptPostId,
-      action: 'unpublish',
-      flaggedAt,
-    })
     await insertTestAgentModeration({
       postId: promptPostId,
       agentId: unpublishPrompt.agent_id,
       promptId: unpublishPrompt.id,
       flagged: true,
+    })
+    await setTestCommunityPostReviewAutomodFlag({
+      postId: promptPostId,
+      ruleId: unpublishPrompt.id,
+      action: 'unpublish',
+      flaggedAt,
     })
 
     const promptActions = await searchRecentAutomodActions(community.id, {
@@ -102,6 +214,7 @@ describe('moderation-training feedback', () => {
     expect(promptActions.actions).toEqual([
       expect.objectContaining({
         post_id: promptPostId,
+        automod_action: 'unpublish',
         community_id: community.id,
         source_type: 'community_prompt',
       }),
@@ -139,17 +252,19 @@ describe('moderation-training feedback', () => {
       postId: keepPromptPostId,
       unpublishedAt: keepFlaggedAt,
     })
-    await setTestCommunityPostReviewAutomodFlag({
-      postId: keepPromptPostId,
-      action: 'unpublish',
-      flaggedAt: keepFlaggedAt,
-    })
     await insertTestAgentModeration({
       postId: keepPromptPostId,
       agentId: unpublishPrompt.agent_id,
       promptId: unpublishPrompt.id,
       flagged: true,
     })
+    await setTestCommunityPostReviewAutomodFlag({
+      postId: keepPromptPostId,
+      ruleId: unpublishPrompt.id,
+      action: 'unpublish',
+      flaggedAt: keepFlaggedAt,
+    })
+
     const keepPromptActions = await searchRecentAutomodActions(community.id, {
       sourceType: 'community_prompt',
       limit: 5,

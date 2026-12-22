@@ -38,7 +38,7 @@ describe('Community Agent Prompts Routes', () => {
       expect(res.body.community_agent_prompt.prompt).toBe('Updated moderation prompt text.')
     })
 
-    it('returns 403 for non-creator moderator', async () => {
+    it('allows another moderator to edit the action but refuses text edits', async () => {
       const [owner, mod] = await Promise.all([createTestUser(), createTestUser()])
       const random = createRandomString(8)
       const community = await insertTestCommunity({
@@ -65,8 +65,17 @@ describe('Community Agent Prompts Routes', () => {
       await request
         .patch(`/api/v1/communities/${community.slug}/agent-prompts/${prompt.id}`)
         .set('Content-Type', 'application/json')
-        .send({ prompt: 'Hacked prompt' })
+        .send({ prompt: 'Hacked prompt', automod_action: 'unpublish' })
         .expect(403)
+      const response = await request
+        .patch(`/api/v1/communities/${community.slug}/agent-prompts/${prompt.id}`)
+        .send({ automod_action: 'review_queue' })
+        .expect(200)
+      expect(response.body.community_agent_prompt).toMatchObject({
+        can_edit_text: false,
+        automod_action: 'review_queue',
+        prompt: prompt.prompt,
+      })
     })
 
     it('rejects a removed former owner who created the prompt', async () => {

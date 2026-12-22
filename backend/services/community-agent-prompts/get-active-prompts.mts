@@ -30,7 +30,7 @@ export async function getActiveCommunityAgentPromptPage(
   const statement = sql`
     /* getActiveCommunityAgentPromptPage */
     WITH candidates AS MATERIALIZED (
-      SELECT id, created_by_id, activated_at, deleted_by_id
+      SELECT id, automod_action, created_by_id, activated_at, deleted_by_id
       FROM community_agent_prompts
       WHERE community_id = ${communityId}
         AND is_slot_allocated = true
@@ -47,7 +47,7 @@ export async function getActiveCommunityAgentPromptPage(
       ORDER BY activated_at, id
       LIMIT ${limit + 1}
     )
-    SELECT cap.id, ${communityId}::uuid AS community_id, cap.created_by_id,
+    SELECT cap.id, cap.automod_action, ${communityId}::uuid AS community_id, cap.created_by_id,
       true AS is_slot_allocated, cap.activated_at, NULL::timestamptz AS deactivated_at,
       NULL::timestamptz AS deleted_at, cap.deleted_by_id,
       ap.agent_id, ap.prompt, ap.model_name, ap.model_provider, ap.created_at, ap.updated_at,

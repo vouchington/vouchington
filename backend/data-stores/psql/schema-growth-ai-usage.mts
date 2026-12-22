@@ -20,6 +20,10 @@ export const CLASSIFIER_GROWTH_POLICIES = [
     'At most one current-state count row per creator; rows grow with creators who have allocated prompts, remain after deallocation, and are deleted by the deferred trigger when the live user is hard-deleted. Primary-key reads stay creator-scoped.',
   ],
   [
+    'classifier_run_request_matches',
+    'One match per request and rule, replaced on replay and deleted by cascade when either parent retires.',
+  ],
+  [
     'classifier_run_requests',
     'Minimal request identity survives run payload retirement for pending recovery and exact deduplication while its real subject exists; bounded cleanup removes requests whose subject is gone before retained identity roots retire.',
   ],

@@ -3,6 +3,7 @@ export type CommunityAgentPrompt = {
   community_id: string
   created_by_id: string | null
   agent_id: string
+  automod_action: import('@voucha/types').CommunityAutomodAction
   prompt: string
   model_name: string
   model_provider: string

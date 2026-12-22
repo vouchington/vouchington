@@ -69,10 +69,6 @@ export interface CommunityClassifierSlotResponseBody {
   classifier_slot: CommunityClassifierSlot | null
 }
 
-export interface CommunityAutomodSettingsResponseBody {
-  community: Community
-}
-
 export interface CommunityMembersResponseBody {
   results: Array<{ __entity_type: 'community_member'; id: string }>
   page_info: PageInfo
@@ -136,6 +132,8 @@ export interface CommunityAgentPrompt {
   prompt: string
   model_name: string
   model_provider: string
+  automod_action: import('./community-automod').CommunityAutomodActionSetting
+  can_edit_text: boolean
   is_slot_allocated: boolean
   activated_at: string | null
   deactivated_at: string | null

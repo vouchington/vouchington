@@ -1193,7 +1193,7 @@
 {"id":"copy.extracted.communities.communityAiAgentsPanel.nameDisabled_79e3c2ff","value":"{name} desabilitado"},
 {"id":"copy.extracted.communities.communityAiAgentsPanel.nameEnabled_52997ef0","value":"{name} habilitado"},
 {"id":"copy.extracted.communities.communityAutomodActionForm.automodActionSaved_5a7127b1","value":"Ação do automod salva"},
-{"id":"copy.extracted.communities.communityAutomodActionForm.automodAction_83211784","value":"Ação do automod"},
+{"id":"copy.extracted.communities.communityAutomodActionForm.automodAction_83211784","value":"Ação da regra"},
 {"id":"copy.extracted.communities.communityAutomodActionForm.chooseWhatHappensToAPublishedPost_b2e29694","value":"Escolha o que acontece com uma publicação publicada quando um dos prompts de agente desta comunidade a sinaliza. A sinalização é sempre registrada e alterar isso nunca executa um prompt novamente."},
 {"id":"copy.extracted.communities.communityAutomodActionForm.couldNotSaveTheAutomodAction_d095dea5","value":"Não foi possível salvar a ação do automod."},
 {"id":"copy.extracted.communities.communityAutomodActionForm.keepThePostPublishedAndAddIt_56f75b30","value":"Mantenha a publicação publicada e adicione-a à fila de revisão para que um moderador descarte a sinalização ou remova a publicação."},

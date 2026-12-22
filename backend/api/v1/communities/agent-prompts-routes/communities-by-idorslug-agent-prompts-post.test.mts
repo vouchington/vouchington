@@ -29,7 +29,11 @@ describe('community agent prompt creation route', () => {
     await request.authenticateAs(owner)
     const path = `/api/v1/communities/${community.slug}/agent-prompts`
 
-    await request.post(path).send({ prompt: 'First moderation prompt.' }).expect(201)
+    const created = await request
+      .post(path)
+      .send({ prompt: 'First moderation prompt.', automod_action: 'unpublish' })
+      .expect(201)
+    expect(created.body.community_agent_prompt.automod_action).toBe('unpublish')
     const rejected = await request
       .post(path)
       .send({ prompt: 'Second moderation prompt.' })

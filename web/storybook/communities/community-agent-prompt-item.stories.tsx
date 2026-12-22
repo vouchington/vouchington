@@ -32,6 +32,8 @@ const allocatedPrompt: CommunityAgentPrompt = {
   prompt: promptText,
   model_name: 'gpt-4.1-mini',
   model_provider: 'openai',
+  automod_action: 'record_only',
+  can_edit_text: true,
   is_slot_allocated: true,
   activated_at: '2026-04-02T15:00:00.000Z',
   deactivated_at: null,

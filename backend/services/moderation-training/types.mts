@@ -102,6 +102,7 @@ export type RecentAutomodAction = {
   is_flagged: boolean
   categories: string[]
   model_output: unknown
+  automod_action: FiniteValue<'community_automod_actions'> | null
   current_state: 'rejected' | 'in_review' | 'unpublished'
   feedback_label: ModerationTrainingLabel | null
 }

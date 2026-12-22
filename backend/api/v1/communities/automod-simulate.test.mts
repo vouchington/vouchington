@@ -95,7 +95,7 @@ describe('POST /api/v1/communities/:slug/automod/simulate', () => {
       time_window_hours: 24,
       sample_count: 0,
       would_flag_count: 0,
-      community_automod_action: 'record_only',
+      automod_action: 'record_only',
       false_positive_estimate: {
         sampled_flagged_count: 0,
         sampled_approved_count: 0,
