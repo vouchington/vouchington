@@ -8,6 +8,7 @@ import { prepareStoryChoiceDecision } from './story-choice.mts'
 import { openRouterDecisionCost } from '@modules/model-providers/pricing'
 import type { JsonBatchResult } from '@modules/model-providers'
 import {
+  GEMINI_DECISION_MODEL,
   openRouterDecision,
   createStructuredDecisionClient,
   structuredDecisionApiKey,
@@ -114,7 +115,7 @@ export async function runEvalDecision(
   let billed: BilledModelResponse | undefined
   const transport = openRouterDecision(model)
     ? 'openrouter'
-    : model === 'gemini-decision-1'
+    : model === GEMINI_DECISION_MODEL
       ? 'gemini'
       : model === 'gpt-6-luna'
         ? 'openai'

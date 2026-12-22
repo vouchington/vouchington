@@ -40,7 +40,7 @@ describe('createTransportRequest model', () => {
   })
   it.each([
     ['openai', 'gpt-6-luna'],
-    ['gemini', 'gemini-decision-1'],
+    ['gemini', 'gemini-decision-2'],
   ] as const)(
     'asks the %s transport its own decision model unless the caller names one',
     (transport, model) => {

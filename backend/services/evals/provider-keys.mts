@@ -1,4 +1,8 @@
-import { openRouterDecision, openRouterDecisions } from '@modules/structured-decisions'
+import {
+  GEMINI_DECISION_MODEL,
+  openRouterDecision,
+  openRouterDecisions,
+} from '@modules/structured-decisions'
 import { encryptSecret, decryptSecret } from '@modules/token-secrets'
 import { checkpointEvalJob, type EvalJob } from './job-store.mts'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
@@ -157,5 +161,5 @@ export function evalSelection(
     return entry
   }
   assert(provider !== 'typesafe', 400, 'Jev requires a personal OpenRouter key')
-  return { provider, model: provider === 'gemini' ? 'gemini-decision-1' : 'gpt-6-luna' }
+  return { provider, model: provider === 'gemini' ? GEMINI_DECISION_MODEL : 'gpt-6-luna' }
 }

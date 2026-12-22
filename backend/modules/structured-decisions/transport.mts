@@ -6,7 +6,7 @@ import {
 } from '@vouchington/ai/structured-decisions'
 import { getLongRunningExternalRequestDispatcher } from '@modules/utils/http'
 import { fetch as undiciFetch, type Response } from 'undici'
-import { openRouterDecision } from './openrouter.mts'
+import { GEMINI_DECISION_MODEL, openRouterDecision } from './openrouter.mts'
 import type { StructuredDecisionTransport } from './types.mts'
 const OPENAI_DECISIONS_URL = 'https://api.openai.com/v1/decisions'
 const OPENAI_DECISION_MODEL = 'gpt-6-luna'
@@ -30,7 +30,7 @@ export function createTransportRequest(
       provider: 'Google',
       headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
       body: {
-        model: model ?? 'gemini-decision-1',
+        model: model ?? GEMINI_DECISION_MODEL,
         input: request.state,
         questions: Object.fromEntries(
           request.questions.map(q => [

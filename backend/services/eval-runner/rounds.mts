@@ -1,3 +1,4 @@
+import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions'
 import type { getEvalCaseForRun } from '@services/evals/case-reads'
 import { caseTarget } from '@services/evals/scoring'
 import type { Progress } from '@services/evals/job-store'
@@ -80,5 +81,5 @@ export function nextStep(progress: Progress, cases: Snapshot[]): Progress | unde
 
 // Production equivalence controls calibration. Gemini also needs synchronous replay fencing.
 export function isDecisionArm(arm: Progress['arms'][number]) {
-  return arm.is_production_equivalent || arm.model === 'gemini-decision-1'
+  return arm.is_production_equivalent || arm.model === GEMINI_DECISION_MODEL
 }

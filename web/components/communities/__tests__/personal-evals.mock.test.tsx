@@ -33,7 +33,7 @@ const options = {
     },
   ],
   keys: [{ provider: 'gemini', id: 'credential', last_four: '1234' }],
-  models: { gemini: 'gemini-decision-1' },
+  models: { gemini: 'gemini-decision-2' },
   sets: [
     {
       source_visibilities: ['custom'],
@@ -94,7 +94,7 @@ describe('Personal evals', () => {
     render(<PersonalEvals slug='books' />)
     await click('Personal eval keys')
     expect(
-      await screen.findByText('This run uses gemini-decision-1. Production uses gemini-3.5-flash.'),
+      await screen.findByText('This run uses gemini-decision-2. Production uses gemini-3.5-flash.'),
     ).toBeVisible()
     const first = 'Run suite community moderation · 2026-12-15 12:30:00.000Z · #aaaaaaaa'
     expect(screen.getByRole('button', { name: first })).toBeVisible()
