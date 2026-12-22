@@ -26,7 +26,6 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 export default async function DomainsComparePage({ searchParams }: PageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const hostnamesParam = typeof params.hostnames === 'string' ? params.hostnames : ''
   const hostnames = hostnamesParam
@@ -36,7 +35,8 @@ export default async function DomainsComparePage({ searchParams }: PageProps) {
         ),
       ].slice(0, 10)
     : []
-  const [currentUser, compareData] = await Promise.all([
+  const [t, currentUser, compareData] = await Promise.all([
+    getTranslations(),
     getCurrentUser(),
     hostnames.length > 0 ? getHostnamesCompare(hostnames) : Promise.resolve(null),
   ])

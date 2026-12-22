@@ -55,14 +55,15 @@ export default async function ListPage({
   params: Promise<{ id: string }>
   searchParams?: Promise<{ tab?: string; after?: string }>
 }) {
-  const t = await getTranslations()
-  const [{ id }, sp, currentUser] = await Promise.all([
+  const [{ id }, sp] = await Promise.all([
     params,
     searchParams ?? Promise.resolve({} as { tab?: string; after?: string }),
-    getCurrentUser(),
   ])
-
-  const listData = await getList(id)
+  const [t, currentUser, listData] = await Promise.all([
+    getTranslations(),
+    getCurrentUser(),
+    getList(id),
+  ])
   if (!listData) notFound()
   const { list } = listData
 

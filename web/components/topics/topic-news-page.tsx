@@ -21,7 +21,7 @@ export async function renderTopicNewsPage({
   pathname: string
   searchParams: Record<string, string | string[] | undefined>
 }) {
-  const t = await getTranslations()
+  const translations = getTranslations()
   const q = typeof searchParams.q === 'string' ? searchParams.q : undefined
   const queryParams = { category_topic: id, ...(q ? { q } : {}), limit: 25 }
   const request = getRssFeedItems({ searchParams: queryParams }).catch((err: unknown) => {
@@ -32,7 +32,9 @@ export async function renderTopicNewsPage({
 
   const viewerRequest = stream ? getCurrentUser() : null
   if (viewerRequest) observeSectionRequest(request, 'topic-news', viewerRequest)
-  const currentUser = await viewerRequest
+  // The signed-out section awaits the request below; this only covers a failure before then.
+  else void request.catch(() => undefined)
+  const [t, currentUser] = await Promise.all([translations, viewerRequest])
   const modal = (
     <RssFeedItemModal
       pathname={pathname}

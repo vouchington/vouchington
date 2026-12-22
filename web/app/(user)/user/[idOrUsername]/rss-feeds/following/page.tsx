@@ -22,9 +22,11 @@ export async function generateMetadata({
 }
 
 export default async function UserFollowingRssFeedsRoute({ params, searchParams }: PageProps) {
-  const t = await getTranslations()
   const [{ idOrUsername }, { feed_type: feedType }] = await Promise.all([params, searchParams])
-  const rssFeedsData = await getUserRssFeedsCollection(idOrUsername, 'following', { feedType })
+  const [t, rssFeedsData] = await Promise.all([
+    getTranslations(),
+    getUserRssFeedsCollection(idOrUsername, 'following', { feedType }),
+  ])
   if (!rssFeedsData) notFound()
 
   return (
