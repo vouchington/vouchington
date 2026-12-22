@@ -9,6 +9,9 @@ Load `job-queues` and `queue-rules` first; they own the generic rules (priority 
 queues, ordering lanes, payload safety, replay, job IDs, backlog guards, schedulers, flows,
 backfills, transition matrix). This skill holds Voucha's package, registry, and policy facts.
 
+Before launch, override `queue-rules` for job renames and payload changes. Ship producers,
+consumers and schema together in one step with no support for the old shape.
+
 ## Placement
 
 - Update the domain queue/worker README, the
