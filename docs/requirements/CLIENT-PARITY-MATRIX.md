@@ -511,6 +511,12 @@ content requires loading its eligible candidate page. Swift and .NET adoption of
 effective item cap is tracked in [clients #541](https://github.com/vouchington/vouchington-clients/issues/541);
 the candidate-picker row remains partial for both clients until that work has executable evidence.
 
+## Landing page address conflicts
+
+Creating a landing page, or changing its slug, to one the owner already uses returns HTTP 409 with
+`LANDING_PAGE_SLUG_TAKEN`. Clients show their own localized text for the code. Web also stops the
+title, slug and subtitle fields at the server's limits. Native adoption is pending.
+
 ## Landing page analytics identity
 
 Staff analytics reads identify a landing page by its owner's username and page slug. This matches
