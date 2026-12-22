@@ -15,9 +15,12 @@ if (!step) throw new Error('Missing intent step')
 describe('completed deploy dispatch', () => {
   it.each([
     ['', '', 1, true],
-    ['502', '', 2, true],
-    ['500', '503', 2, false],
-    ['403', '', 1, false],
+    ['gh: Server Error (HTTP 502)', '', 2, true],
+    ['gh: HTTP 502', '', 2, true],
+    ['gh: HTTP 403', '', 1, false],
+    ['malformed', '', 1, false],
+    ['gh: HTTP 500', 'gh: HTTP 503', 2, false],
+    ['gh: Forbidden (HTTP 403)', '', 1, false],
     ['connection refused', '', 1, false],
   ] as const)('reads route intent with errors "%s", "%s"', (first, second, count, ok) => {
     const dir = mkdtempSync(join(tmpdir(), 'dispatch-'))
@@ -25,11 +28,17 @@ describe('completed deploy dispatch', () => {
     writeFileSync(
       join(dir, 'gh'),
       `#!/usr/bin/env bash
+if [[ " $* " == *" --jq "* ]]; then echo "Expected a raw GET" >&2; exit 1; fi
 error=$FIRST
 if [ -f calls ]; then error=$SECOND; fi
 echo "$*" >> calls
-if [ -n "$error" ]; then echo "gh: failure (HTTP $error)" >&2; exit 1; fi
-echo 0
+if [ -n "$error" ]; then
+  echo '<html>Bad Gateway</html>'
+  if [ "$error" = malformed ]; then exit 0; fi
+  echo "$error" >&2
+  exit 1
+fi
+echo '{"jobs":[]}'
 `,
       { mode: 0o755 },
     )
@@ -53,7 +62,7 @@ echo 0
         'api --method GET repos/o/r/actions/runs/7/jobs?filter=all&per_page=100',
       )
     expect(result.status === 0).toBe(ok)
-    expect(result.stderr).toContain(first)
+    expect(result.stderr).toContain(first === 'malformed' ? 'parse error' : first)
     expect(result.stderr).toContain(second)
     expect(readFileSync(join(dir, 'output'), 'utf8').includes('should_dispatch=false')).toBe(ok)
   })

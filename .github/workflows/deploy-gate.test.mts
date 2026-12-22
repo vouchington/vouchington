@@ -16,9 +16,21 @@ const intentAttempt = (conclusion: string, completed_at = '2026-11-20T10:00:00Z'
 describe('deploy gate decision', () => {
   afterEach(cleanFixtures)
 
-  it('discards partial pages before retrying a failed gate read', () => {
-    expect(run(passing, { FAIL_FIRST: '502' }).proceed).toBe('true')
-  })
+  it.each(['gh: Server Error (HTTP 502)', 'gh: HTTP 502'])(
+    'discards failed pages before retrying %s',
+    error => {
+      expect(run(passing, { FAIL_FIRST: error }).proceed).toBe('true')
+    },
+  )
+
+  it.each(['gh: HTTP 403', 'gh: Forbidden (HTTP 403)', 'malformed'])(
+    'fails without retrying a gate response of %s',
+    error => {
+      expect(() => run(passing, { FAIL_FIRST: error })).toThrow(
+        error === 'malformed' ? /parse error/ : error,
+      )
+    },
+  )
 
   it('skips when the newest attempt of the gate job did not succeed', () => {
     expect(run({ gateJobs: [gated('success', 1), gated('skipped', 2)] }).proceed).toBe('false')

@@ -28,8 +28,7 @@ type Fixture = {
   compareBy?: Record<string, string>
 }
 
-// A fake `gh` that answers each endpoint from a JSON file and applies the script's own --jq filter
-// with the real jq, so the filters are exercised too.
+// Serve raw response bodies so the gate runs its real jq filters.
 export function run(fixture: Fixture, env: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), 'deploy-gate-'))
   roots.push(root)
@@ -80,14 +79,15 @@ export function run(fixture: Fixture, env: Record<string, string> = {}) {
   writeFileSync(
     join(bin, 'gh'),
     `#!/usr/bin/env bash
+if [[ " $* " == *" --jq "* ]]; then echo "Expected a raw GET" >&2; exit 1; fi
 if [ -n "$FAIL_FIRST" ] && [ ! -e "${root}/failed" ]; then
   touch "${root}/failed"
-  echo '99 failure'
-  echo "gh: Server Error (HTTP $FAIL_FIRST)" >&2
+  echo '<html>Bad Gateway</html>'
+  if [ "$FAIL_FIRST" = malformed ]; then exit 0; fi
+  echo "$FAIL_FIRST" >&2
   exit 1
 fi
 url=$2; [ "$1" = api ] && [ "$2" = --paginate ] && url=$3
-for a in "$@"; do if [ "$prev" = --jq ]; then filter=$a; fi; prev=$a; done
 case "$url" in
   *"/runs/7/jobs?filter=all"*) file=gate.json ;;
   *"/runs/"*"/jobs?filter=all"*) id=\${url##*/runs/}; id=\${id%%/*}
@@ -99,7 +99,7 @@ case "$url" in
     file=compare.json; [ -f "${root}/compare-$base.json" ] && file=compare-$base.json ;;
   *) echo "unexpected: $url" >&2; exit 1 ;;
 esac
-jq -r "$filter" "${root}/$file"
+cat "${root}/$file"
 `,
     { mode: 0o755 },
   )
