@@ -32,7 +32,7 @@
     "@services/jwt-session": "workspace:^",
     "@services/oauth-accounts": "workspace:^",
     "@services/user-product-limits": "workspace:^",
-    "@simplewebauthn/server": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@valkey/valkey-glide": "^2.7.0",
     "@voucha/types": "workspace:^",
     "@vouchington/auth": "^0.1.0",
