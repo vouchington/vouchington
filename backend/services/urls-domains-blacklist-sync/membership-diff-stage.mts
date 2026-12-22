@@ -29,17 +29,11 @@ async function stageDiffFile(
   path: string,
 ): Promise<void> {
   await client.query(
-    table === 'tmp_domain_blacklist_added_domains'
-      ? '/* syncDomainsWithDatabase */ CREATE TEMP TABLE tmp_domain_blacklist_added_domains (domain TEXT NOT NULL)'
-      : '/* syncDomainsWithDatabase */ CREATE TEMP TABLE tmp_domain_blacklist_removed_domains (domain TEXT NOT NULL)',
+    `/* syncDomainsWithDatabase */ CREATE TEMP TABLE ${table} (domain TEXT NOT NULL)`,
   )
   const copyStream = client.query(
     copyFrom(`/* syncDomainsWithDatabase */ COPY ${table} (domain) FROM STDIN`),
   )
   await pipeline(createReadStream(path), copyStream)
-  await client.query(
-    table === 'tmp_domain_blacklist_added_domains'
-      ? '/* syncDomainsWithDatabase */ CREATE INDEX ON tmp_domain_blacklist_added_domains (domain)'
-      : '/* syncDomainsWithDatabase */ CREATE INDEX ON tmp_domain_blacklist_removed_domains (domain)',
-  )
+  await client.query(`/* syncDomainsWithDatabase */ CREATE INDEX ON ${table} (domain)`)
 }
