@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { Suspense, type ComponentProps } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { CommunityContributeActions } from '@/components/communities/community-contribute-actions'
+import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
 import { notFound } from 'next/navigation'
 import { getCommunity, getCommunityPosts, getMyContributionStatus } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -120,6 +121,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
       return { error: message }
     },
   )
+  if (currentUser) observeTopicRequest(postsRequest, 'community-posts')
   const contributionRequest =
     canCreatePost && currentUser
       ? getMyContributionStatus({ action: 'discussion' }).catch((err: unknown) => {
@@ -147,10 +149,21 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
       />
     </Suspense>
   )
-  const postsDataResult = await postsRequest
-  const hasSearchError = isListSearchErrorResult(postsDataResult)
-  const searchError = hasSearchError ? postsDataResult.error : null
-  const postsData = hasSearchError ? null : postsDataResult
+  const posts = await renderTopicList(!!currentUser, postsRequest, t, result =>
+    isListSearchErrorResult(result) ? (
+      <ListSearchError
+        t={t}
+        message={result.error}
+      />
+    ) : (
+      <CommunityFeed
+        data={result}
+        communitySlug={community.slug}
+        contributeActions={contributeActions}
+        nextPageParams={nextPageParams}
+      />
+    ),
+  )
   const breadcrumbItems = buildBreadcrumbsForPath(communityHref(community), {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
@@ -178,19 +191,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
           enableRelevanceSort={false}
           showTimeRange
         />
-        {postsData ? (
-          <CommunityFeed
-            data={postsData}
-            communitySlug={community.slug}
-            contributeActions={contributeActions}
-            nextPageParams={nextPageParams}
-          />
-        ) : (
-          <ListSearchError
-            t={t}
-            message={searchError ?? 'Search failed'}
-          />
-        )}
+        {posts}
       </div>
     </>
   )

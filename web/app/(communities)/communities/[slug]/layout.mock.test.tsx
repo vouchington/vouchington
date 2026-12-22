@@ -4,14 +4,17 @@ import { renderToReadableStream } from 'react-dom/server.node'
 import { notFound } from 'next/navigation'
 import { ApiError } from '@vouchington/api-client'
 import { CommunityRoster } from './community-roster'
+import CommunityPage from './page'
 import CommunityLayout from './layout'
 
 const {
+  mockPosts,
   mockGetCommunity,
   mockGetCommunityListItemCounts,
   mockGetCommunityMembers,
   mockGetCurrentUser,
 } = vi.hoisted(() => ({
+  mockPosts: vi.fn<VitestLooseMock>(),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetCommunityListItemCounts: vi.fn<VitestLooseMock>(),
   mockGetCommunityMembers: vi.fn<VitestLooseMock>(),
@@ -36,6 +39,7 @@ vi.mock(import('next/navigation'), () => ({
 }))
 
 vi.mock(import('@/lib/api/server'), () => ({
+  getCommunityPosts: mockPosts,
   getCommunity: mockGetCommunity,
   getCommunityListItemCounts: mockGetCommunityListItemCounts,
   getCommunityMembers: mockGetCommunityMembers,
@@ -59,6 +63,16 @@ vi.mock(import('@/components/communities/community-nav'), () => ({
 
 vi.mock(import('@/components/page-with-aside'), () => ({
   PageWithAside: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}))
+
+vi.mock(import('@/components/communities/community-feed'), () => ({
+  CommunityFeed: () => <div>resolved feed</div>,
+}))
+vi.mock(import('@/components/posts/post-filters'), () => ({
+  PostFilters: () => <div>filters</div>,
+}))
+vi.mock(import('@/components/seo/anonymous-structured-data-script'), () => ({
+  AnonymousStructuredDataScript: async () => null,
 }))
 
 const communityData = {
@@ -100,6 +114,28 @@ describe('CommunityLayout', () => {
         children: <div>child</div>,
       }),
     ).rejects.toBe(error)
+  })
+
+  it('streams the header and filters before the posts request completes', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'member', roles: [] })
+    mockGetCommunityListItemCounts.mockResolvedValue({ topic: 0, rss_feed: 0 })
+    const posts = Promise.withResolvers<unknown>()
+    mockPosts.mockReturnValueOnce(posts.promise)
+    const params = Promise.resolve({ slug: 'rewards' })
+    const children = await CommunityPage({ params })
+    expect(mockPosts).toHaveBeenCalledOnce()
+    const layout = await CommunityLayout({ params, children })
+    const stream = await renderToReadableStream(layout)
+    const [shell, complete] = stream.tee()
+    const reader = shell.getReader()
+    const first = new TextDecoder().decode((await reader.read()).value)
+    expect(first).toContain('community header')
+    expect(first).toContain('filters')
+    expect(first).not.toContain('resolved feed')
+    posts.resolve({ results: [] })
+    await stream.allReady
+    expect(await new Response(complete).text()).toContain('resolved feed')
+    expect(mockPosts).toHaveBeenCalledOnce()
   })
 
   it('sends the signed-in header and child while News availability is pending', async () => {

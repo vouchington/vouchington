@@ -1,7 +1,7 @@
 import { headers } from 'next/headers'
 import { Suspense, type ComponentProps } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { Skeleton } from '@/components/ui/skeleton'
+import { CommunityNavSkeleton } from '@/components/communities/community-nav-skeleton'
 import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 export const dynamic = 'force-dynamic'
 
@@ -113,7 +113,7 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
     path?.startsWith(base) &&
     listRoutes.has(path.slice(base.length))
   const navigation = stream ? (
-    <Suspense fallback={<Skeleton className='h-[38px] w-full' />}>
+    <Suspense fallback={<CommunityNavSkeleton />}>
       <CommunityTabs
         nav={nav}
         news={news.catch((err: unknown) => {
@@ -154,7 +154,7 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
         aside={
           <>
             <NewsHistorySlot />
-            {asideContent}
+            {stream ? <Suspense fallback={null}>{asideContent}</Suspense> : asideContent}
           </>
         }
       >

@@ -65,7 +65,7 @@ export async function CommunityAside({
         )}
       </div>
       {!hasPendingApplication && (
-        <SequentialAsideSuspense>
+        <SequentialAsideSuspense showSkeleton={!roster}>
           <CommunityRoster
             slug={slug}
             request={roster}

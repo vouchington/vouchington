@@ -11,7 +11,7 @@ interface Props {
 /**
  * Wraps RSC aside children in nested Suspense boundaries for sequential loading.
  *
- * - The first loading RSC aside shows a skeleton fallback.
+ * - The first loading RSC aside shows a skeleton fallback, unless `showSkeleton` is false.
  * - All subsequent loading asides render nothing (fallback={null}).
  * - Asides resolve in order: later asides cannot appear before earlier ones.
  *
