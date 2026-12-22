@@ -8,6 +8,7 @@ import {
   insertTestPost,
   setTestPostClearanceStatus,
 } from '@voucha/test-helpers'
+import { seedPlaywrightCleanupAndUsers } from './playwright-seed-cleanup-and-users.mts'
 import { seedPlaywrightCoreData } from './playwright-seed-core.mts'
 import { createPlaywrightSeedQuery } from './playwright-seed-data.mts'
 import { approveSeedPosts } from './playwright-seed-rows.mts'
@@ -47,10 +48,11 @@ describe('seedPlaywrightCoreData', () => {
   it('reclaims fixture hostnames and removes only landing links to their URLs on reseed', async () => {
     await using transaction = await beginTransaction()
     const query = createPlaywrightSeedQuery(transaction)
-    await query(
-      "INSERT INTO url_hostnames (hostname) VALUES ('example.com') ON CONFLICT DO NOTHING",
+    // Clear prior Playwright rows before creating the conflicting hostname.
+    await seedPlaywrightCleanupAndUsers(query, 'tests@voucha.ai')
+    const existing = await query(
+      "INSERT INTO url_hostnames (hostname) VALUES ('example.com') RETURNING id",
     )
-    const existing = await query("SELECT id FROM url_hostnames WHERE hostname = 'example.com'")
     expect(existing.rows[0].id).not.toBe('019c64e6-1000-7000-b000-000000000001')
 
     await seedPlaywrightCoreData(query, 'tests@voucha.ai')
