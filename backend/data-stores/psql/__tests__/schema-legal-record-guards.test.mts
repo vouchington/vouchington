@@ -19,7 +19,7 @@ import { createRetentionParsedEmail } from '@voucha/test-helpers/services/copyri
 import {
   placeCopyrightEmailReceiptPreservationHold,
   releaseCopyrightEmailReceiptPreservationHold,
-} from '@services/copyright-notices/retention-receipt-preservation'
+} from '@services/copyright-notices'
 import { onGracefulShutdown } from '../index.mts'
 
 describe('retained legal records', () => {
