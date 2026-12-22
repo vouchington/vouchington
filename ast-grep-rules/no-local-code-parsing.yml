@@ -1,0 +1,99 @@
+id: no-local-code-parsing
+language: Tsx
+severity: error
+message: >-
+  Do not parse code or SQL in this repository. Use an ast-grep or no-mistakes rule, or add the
+  parsing to vouchington-tooling. Ask a human before adding an exception (AGENTS.md).
+ignores:
+  # Checks over SQL that TypeScript generates, which no-mistakes cannot read as source.
+  - 'backend/data-stores/psql/config-driven/__tests__/0000-00-01b-entity-relation-indexes.test.mts'
+  - 'backend/data-stores/psql/config-driven/__tests__/generated-ddl-insert-invariants-trigger-safety.test.mts'
+  - 'backend/data-stores/psql/config-driven/__tests__/on-conflict-excluded-provenance.test.mts'
+  - 'backend/test-helpers/data-stores/psql/config-driven/generated-ddl-execute-helpers.mts'
+  - 'backend/test-helpers/data-stores/psql/config-driven/generated-ddl-schema-invariants.mts'
+  - 'backend/test-helpers/post-search-query-syntax.test.mts'
+  - 'ci/generated-ddl-inserts/generated-ddl-insert-invariants.mts'
+  - 'ci/generated-ddl-inserts/schema-snapshot-facts.mts'
+  # Policy checks that read typed SQL facts from an upstream parser.
+  - 'static-code-analysis/explain-coverage.mts'
+  - 'static-code-analysis/repo-file-policy/explain-coverage-incomplete.test.mts'
+  - 'static-code-analysis/repo-file-policy/migration-table-policy.mts'
+  - 'static-code-analysis/repo-file-policy/moderation-history-guard.mts'
+  - 'static-code-analysis/repo-file-policy/monetary-migration-tables.mts'
+  - 'static-code-analysis/repo-file-policy/uuidv7-created-at-ddl-guard.mts'
+  - 'static-code-analysis/repo-file-policy/uuidv7-created-at-ddl-guard-identifiers.test.mts'
+  # Import-boundary fixture. It imports typescript and never calls it.
+  - 'backend/dependency-cruiser-rules/__tests__/fixtures/typescript-reachability/unrelated-runtime.mts'
+utils:
+  parser-module:
+    kind: string
+    regex: '^[''"](?:typescript|ts-morph|recast|espree|oxc-parser|libpg-query|node-sql-parser|pgsql-(?:ast-)?parser|pgsql-parser|acorn(?:-[a-z-]+)?|@babel/(?:parser|traverse|core)|@swc/core|@typescript-eslint/(?:parser|typescript-estree)|@ast-grep/napi|@libpg-query/.+|@pgsql/.+|vouchington-tooling/(?:sql-ast|sql-scanner))[''"]$'
+  sql-facts-module:
+    kind: string
+    regex: '^[''"]no-mistakes[''"]$'
+rule:
+  any:
+    - all:
+        - any:
+            - kind: import_statement
+            - kind: export_statement
+        - has:
+            field: source
+            matches: parser-module
+        - not:
+            regex: '^(?:import|export)\s+type\b'
+        # initSqlAst only loads the parser that upstream checks use.
+        - not:
+            regex: '^import\s*\{\s*initSqlAst\s*,?\s*\}'
+    - all:
+        - any:
+            - kind: import_statement
+            - kind: export_statement
+        - has:
+            field: source
+            matches: sql-facts-module
+        - has:
+            stopBy: end
+            any:
+              - kind: import_specifier
+              - kind: export_specifier
+            regex: '^(?:parsePostgresSql|extractExecutedPostgresSql)\b'
+    - all:
+        - kind: call_expression
+        - has:
+            field: function
+            any:
+              - kind: import
+              - regex: '^require$'
+        - has:
+            field: arguments
+            has:
+              matches: parser-module
+examples:
+  - code: "import { initSqlAst, parseSql } from 'vouchington-tooling/sql-ast'"
+    isValid: false
+    file: 'backend/scripts/new-plan-gate.mts'
+  - code: "import ts from 'typescript'"
+    isValid: false
+    file: 'ci/new-policy.mts'
+  - code: "import { type PostgresSqlStatement, parsePostgresSql } from 'no-mistakes'"
+    isValid: false
+    file: 'static-code-analysis/new-guard.mts'
+  - code: "export { parseSql } from 'vouchington-tooling/sql-ast'"
+    isValid: false
+    file: 'ci/new-policy.mts'
+  - code: "const parser = await import('@babel/parser')"
+    isValid: false
+    file: 'ci/new-policy.mts'
+  - code: "import { parsePostgresSql } from 'no-mistakes'"
+    isValid: true
+    file: 'static-code-analysis/repo-file-policy/moderation-history-guard.mts'
+  - code: "import { initSqlAst } from 'vouchington-tooling/sql-ast'"
+    isValid: true
+    file: 'static-code-analysis/new-guard.test.mts'
+  - code: "import type ts from 'typescript'"
+    isValid: true
+    file: 'ci/new-policy.mts'
+  - code: "import { resolveConfig, type PostgresSqlInsert } from 'no-mistakes'"
+    isValid: true
+    file: 'ci/new-policy.mts'

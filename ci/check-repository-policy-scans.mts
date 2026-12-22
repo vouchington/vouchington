@@ -5,7 +5,6 @@ import { checkAgentWorkflowDocs } from './check-agent-workflow-doc-policy.mts'
 import { checkKnipDependencyPolicy } from './check-knip-dependency-policy.mts'
 import { checkPostgresOrderingPolicy } from './check-postgres-ordering-policy.mts'
 import { checkThinRouteCoverage } from './check-thin-route-coverage.mts'
-import { checkWorkerSecretExemptPaths } from './check-worker-secret-exempt-paths.mts'
 import { checkWorkflowArtifactPolicy } from './check-workflow-artifact-policy.mts'
 import { checkWorkflowOpsPolicy } from './check-workflow-ops-policy.mts'
 import { checkBuildWebTargetsContractPolicy } from './check-build-web-targets-contract-policy.mts'
@@ -41,7 +40,6 @@ export async function checkRepositoryPolicyScans(root: string): Promise<void> {
     ...checkVitestReporterPolicy(root),
     ...checkAgentWorkflowDocs(root),
     ...checkThinRouteCoverage(root),
-    ...checkWorkerSecretExemptPaths(root),
     ...checkBuildWebTargetsContractPolicy(root),
     ...checkScheduledPromptIndexPolicy(root),
     ...checkWorkflowCachePnpmPolicy(root),

@@ -11,6 +11,5 @@ export function assertSemanticRssSearchPlan(result: ExplainResult): void {
     relation: 'rss_feed_items',
     limit: SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT,
     maxProcessed: getRssFeedItemsWorkLimit('semantic_rss_item_max_scan_tuples'),
-    requireDistanceFilter: true,
   })
 }

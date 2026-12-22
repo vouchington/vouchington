@@ -19,8 +19,9 @@
   `git fetch origin main` then `git rebase origin/main`. Recover with `git rebase --abort`, not
   `git reset --hard`.
 - Never reshape code only to satisfy a static analyzer; record the exception with its reason and file the analyzer gap upstream. An exception, allowance, or baseline count is not an outcome: a PR that removes one says what it was hiding, or that it hid nothing.
-- No local AST parsers; ask a human first. Voucha-specific parsing and Oxlint plugins go in
-  `vouchington-tooling`, generic rules in `no-mistakes`; ast-grep and Oxlint rules may live here.
+- No local parsing of code or SQL: no AST walks, tokenizers, or regexes that extract code structure;
+  ask a human first. Use an ast-grep or `no-mistakes` rule. Voucha-specific parsing and Oxlint plugins
+  go in `vouchington-tooling`, generic rules in `no-mistakes`; ast-grep and Oxlint rules may live here.
 - Local skills live in `.agents/skills/<name>/SKILL.md` (new ones named `vouchington-*`) and are
   linked with `pnpm exec vouchington link-skill <name> --source-root .agents/skills --target-root .claude/skills`;
   never vendor or adapt upstream skills.
