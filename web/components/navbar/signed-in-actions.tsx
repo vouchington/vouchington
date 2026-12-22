@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { Bell, User } from 'lucide-react'
+import { Bell, Mail, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -17,6 +17,21 @@ export function SignedInActions({
   const t = useTranslations()
   return (
     <>
+      <Button
+        variant='ghost'
+        size='touchSm'
+        asChild
+        className='hidden md:inline-flex'
+      >
+        <Link
+          href='/messages'
+          data-pw='navbar-messages-link'
+          prefetch={false}
+          aria-label={t('extracted.components.navbar.messages_04d7b483')}
+        >
+          <Mail className='size-4' />
+        </Link>
+      </Button>
       <ErrorBoundary
         fallback={
           <Button
@@ -56,6 +71,11 @@ export function SignedInActions({
       >
         {profile}
       </ErrorBoundary>
+      {/* Keep last: the navbar row stays invisible until the parser reaches it. */}
+      <span
+        data-slot='actions-end'
+        hidden
+      />
     </>
   )
 }
