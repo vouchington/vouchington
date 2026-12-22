@@ -1902,18 +1902,44 @@
         "no-mistakes/no-object-mutation": ["error", { "allow": ["cursors", "resumedCursors"] }]
       }
     },
-    // #5883 tracks deliberate state per file. Keep existing test coverage below.
     {
       "files": ["**/{cloudflare-worker,dev}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "excludeFiles": [
         "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
-        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**",
-        "cloudflare-worker/scripts/wrangler/config.mts",
-        "dev/fake-vertex-google.mts",
-        "dev/fake-vertex.mts",
-        "dev/herdr-servers.mts"
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/cloudflare-worker/scripts/wrangler/config.mts"],
+      "rules": {
+        // Carry partial output and stack suppression across workerd stream chunks.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["state"] }]
+      }
+    },
+    {
+      "files": ["**/dev/fake-vertex-google.mts"],
+      "rules": {
+        // Expose cancellation through the fake job registry to later polls.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["job"] }]
+      }
+    },
+    {
+      "files": ["**/dev/fake-vertex.mts"],
+      "rules": {
+        // Install and restore the local Vertex environment and transport hooks.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["env", "federationCredentialsProvider", "apiEgressProxyTransport"] }
+        ]
+      }
+    },
+    {
+      "files": ["**/dev/herdr-servers.mts"],
+      "rules": {
+        // Persist live tab and pane IDs as each server starts.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["state"] }]
+      }
     },
     {
       "files": ["**/lambdas/*-server.mts"],

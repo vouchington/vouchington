@@ -31,20 +31,58 @@
     "no-void": "off"
   },
   "overrides": [
-    // #5883 tracks deliberate state per file. Keep existing test coverage below.
     {
       "files": ["**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "excludeFiles": [
         "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
-        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**",
-        "config-inventory/policy.mts",
-        "i18n-extract/diagnostics.mts",
-        "i18n-extract/file-list.mts",
-        "i18n-extract/route-selector-map.mts",
-        "repo-file-policy/monetary-migration-tables.mts",
-        "repo-file-policy/route-admin-surface-query.mts"
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["config-inventory/policy.mts"],
+      "rules": {
+        // Collect inventory and documentation failures in check order.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["errors"] }]
+      }
+    },
+    {
+      "files": ["i18n-extract/diagnostics.mts"],
+      "rules": {
+        // Record elapsed times by extraction phase.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["phases"] }]
+      }
+    },
+    {
+      "files": ["i18n-extract/file-list.mts"],
+      "rules": {
+        // Buffer child stdout and stderr independently until close.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["chunks", "errChunks"] }]
+      }
+    },
+    {
+      "files": ["i18n-extract/route-selector-map.mts"],
+      "rules": {
+        // Start the shared selector budget on first use.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["budget"] }]
+      }
+    },
+    {
+      "files": ["repo-file-policy/monetary-migration-tables.mts"],
+      "rules": {
+        // Track columns across migration operations in the monetary schema model.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["table.columns"] }]
+      }
+    },
+    {
+      "files": ["repo-file-policy/route-admin-surface-query.mts"],
+      "rules": {
+        // Collect ranges and captures during the route query walk.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["facts.bodies", "facts.containers", "facts.topicComparisons", "target"] }
+        ]
+      }
     },
     {
       "files": [
