@@ -15023,6 +15023,8 @@
 {"alias":"extracted.communities.applicationForm.writeYourAnswer_10a15f8f","consumer":"web","pattern":"/communities/[slug]/apply"},
 {"alias":"extracted.communities.applicationForm.yes_85a39ab3","consumer":"web","pattern":"/communities/[slug]/apply"},
 {"alias":"extracted.communities.applicationForm.yourAnswer_d0e869b7","consumer":"web","pattern":"/communities/[slug]/apply"},
+{"alias":"extracted.ui.breadcrumb.breadcrumb_d6dc6b5e","consumer":"web","pattern":"/communities/[slug]/apply"},
+{"alias":"nav.home","consumer":"web","pattern":"/communities/[slug]/apply"},
 {"alias":"extracted.communities.communityHeader.membercountPostcount_008daebc","consumer":"web","pattern":"/communities/[slug]/lists"},
 {"alias":"extracted.communities.communityHeader.nameBanner_9c730ecf","consumer":"web","pattern":"/communities/[slug]/lists"},
 {"alias":"extracted.communities.communityHeader.nameProfile_8fa6c108","consumer":"web","pattern":"/communities/[slug]/lists"},

@@ -5,6 +5,8 @@ import { notFound, redirect } from 'next/navigation'
 import { getCommunityDetail, getCommunityApplicationQuestions } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { ApplicationForm } from '@/components/communities/application-form'
+import { Breadcrumbs } from '@/components/ui/breadcrumb'
+import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { Button } from '@/components/ui/button'
 import { communityHref } from '@/lib/links/entity-href'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -56,10 +58,30 @@ export default async function CommunityApplyPage({ params }: PageProps) {
     redirect(communityHref({ slug }))
   }
 
+  const path = communityHref({ slug })
+  const breadcrumbs = (
+    <Breadcrumbs
+      items={buildBreadcrumbsForPath(path, {
+        isAuthenticated: true,
+        userRoles: currentUser.roles,
+        tail: [
+          { name: community.name, path },
+          {
+            name: t('extracted.apply.page.applyToJoinCommunityname_bb70bc63', {
+              communityName: community.name,
+            }),
+            path: `${path}/apply`,
+          },
+        ],
+      })}
+    />
+  )
+
   // Already has a pending application
   if (hasPendingApplication) {
     return (
       <div className='max-w-xl space-y-4'>
+        {breadcrumbs}
         <div>
           <h1 className='text-2xl font-bold'>{community.name}</h1>
           <p className='mt-1 text-muted-foreground'>
@@ -80,13 +102,21 @@ export default async function CommunityApplyPage({ params }: PageProps) {
 
   return (
     <div className='max-w-xl space-y-4'>
+      {breadcrumbs}
       <div>
         <h1 className='text-2xl font-bold'>
           {t('extracted.apply.page.applyToJoinCommunityname_bb70bc63', {
             communityName: community.name,
           })}
         </h1>
-        {preview && community.markdown && <p>{community.markdown}</p>}
+        {preview && community.markdown && (
+          <p
+            lang=''
+            dir='auto'
+          >
+            {community.markdown}
+          </p>
+        )}
         <p className='text-sm text-muted-foreground'>
           {t('extracted.apply.page.completeTheFormBelowToSubmit_b8b71ef9')}
         </p>

@@ -33,7 +33,12 @@ describe('CommunityApplyPage', () => {
     mockQuestions.mockResolvedValue({ questions: [{ question: 'Why join?' }] })
     render(await CommunityApplyPage({ params }))
     expect(screen.getByRole('heading', { name: 'Apply to Join Rewards' })).toBeInTheDocument()
-    expect(screen.getByText('Private group')).toBeInTheDocument()
+    expect(screen.getByText('Private group')).toHaveAttribute('lang', '')
+    expect(screen.getByText('Private group')).toHaveAttribute('dir', 'auto')
+    expect(screen.getByRole('link', { name: 'Rewards' })).toHaveAttribute(
+      'href',
+      '/communities/rewards',
+    )
     expect(screen.getByText('Why join?')).toBeInTheDocument()
   })
 

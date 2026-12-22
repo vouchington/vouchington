@@ -133,7 +133,7 @@ describe('Community Application Questions Routes', () => {
         }
         const request = createRequest()
         await request.authenticateAs(caller)
-        if (state === 'archived' || state === 'banned') {
+        if (state === 'banned') {
           await request
             .get(`/api/v1/communities/${community.slug}/application-questions`)
             .expect(404)
