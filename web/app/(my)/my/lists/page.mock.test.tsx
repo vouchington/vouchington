@@ -10,6 +10,13 @@ const { mockRequireCurrentUser, mockGetMyLists } = vi.hoisted(() => ({
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
   requireCurrentUser: mockRequireCurrentUser,
 }))
+vi.mock(
+  import('next/navigation'),
+  () =>
+    ({
+      useRouter: () => ({ push: vi.fn<VitestLooseMock>() }),
+    }) as unknown as typeof import('next/navigation'),
+)
 vi.mock(import('@/lib/api/server/lists'), () => ({
   getMyLists: mockGetMyLists,
 }))
@@ -69,6 +76,7 @@ describe('MyListsPage', () => {
     mockGetMyLists.mockResolvedValue(emptyListsResponse)
     render(await MyListsPage())
     expect(screen.getByText(/you have no lists yet/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New list' })).toBeEnabled()
   })
 
   it('renders list items when lists exist', async () => {
