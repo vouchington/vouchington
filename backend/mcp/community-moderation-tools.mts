@@ -39,13 +39,13 @@ async function resolveModerationReferences(args: unknown): Promise<CommunityMode
     ? (next.post_ids as unknown[]).filter((id): id is string => typeof id === 'string')
     : []
   const postReferences = [...(postIdPresent ? [next.postId as string] : []), ...postIds]
-  const [, resolvedPosts] = await Promise.all([
+  const [resolved, resolvedPosts] = await Promise.all([
     resolveReferenceFields(next, REFERENCE_FIELDS),
     postReferences.length > 0 ? canonicalEntityIds('post', postReferences) : Promise.resolve([]),
   ])
   const postIdOffset = postIdPresent ? 1 : 0
   return {
-    ...next,
+    ...resolved,
     ...(postIdPresent && { postId: resolvedPosts[0] ?? MISSING_REFERENCE_ID }),
     ...(postIdsPresent && {
       post_ids: resolvedPosts.slice(postIdOffset).map(id => id ?? MISSING_REFERENCE_ID),

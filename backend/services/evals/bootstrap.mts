@@ -22,8 +22,8 @@ function posterior(random: () => number, passes: number, attempts: number) {
 }
 
 function interval(samples: Float64Array) {
-  samples.sort()
-  return { low: samples[250]!, high: samples[9749]! }
+  const sorted = samples.toSorted()
+  return { low: sorted[250]!, high: sorted[9749]! }
 }
 
 type Observation = { passes: number; weight: number }

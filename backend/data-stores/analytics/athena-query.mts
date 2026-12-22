@@ -97,14 +97,12 @@ export function convertAthenaValue(type: string, value: string | undefined) {
 }
 
 function convertRow(columns: ColumnInfo[], data: Datum[] | undefined): Record<string, unknown> {
-  const row: Record<string, unknown> = {}
-  columns.forEach((column, index) => {
-    row[column.Label ?? column.Name ?? String(index)] = convertAthenaValue(
-      column.Type ?? 'varchar',
-      data?.[index]?.VarCharValue,
-    )
-  })
-  return row
+  return Object.fromEntries(
+    columns.map((column, index) => [
+      column.Label ?? column.Name ?? String(index),
+      convertAthenaValue(column.Type ?? 'varchar', data?.[index]?.VarCharValue),
+    ]),
+  )
 }
 
 const TERMINAL_FAILURES = new Set(['FAILED', 'CANCELLED'])

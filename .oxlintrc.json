@@ -1240,6 +1240,40 @@
     "__filename": "readonly"
   },
   "overrides": [
+    // #5883: Defer only direct children of directories with shared state. Keep existing test coverage below.
+    {
+      "files": ["**/backend/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__}/**",
+        "backend/api/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/api/context/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/data-stores/graceful-shutdown/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/data-stores/valkey-core/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/data-stores/valkey-glide-mq/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/modules/aws/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/modules/utils/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/queues/account-lifecycle/enqueues/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/queues/vote-aggregation/enqueues/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/classifier-runs/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/comments/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/communities/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/contribution-gating/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/crawler-html/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/elections-votes/shared/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/engagement-emails/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/evals/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/moderation-reports/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/oauth/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/stories/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/services/stripe/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/workers/background-cpu/workers/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/workers/email-digests/processors/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/workers/gemini-embeddings-batch/processors/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "backend/workers/ses-inbound/processors/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
     {
       "files": [
         "**/.github/workflows/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

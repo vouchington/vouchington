@@ -99,6 +99,17 @@
     "no-await-in-loop": "off"
   },
   "overrides": [
+    // #5883: Direct scripts still collect cleanup IDs. Start in subdirectories and retain test coverage below.
+    {
+      "files": ["*/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "excludeFiles": [
+        "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures}.*",
+        "**/{tests,__tests__,test-helpers,fixtures,__fixtures__}/**",
+        "native-mv-contracts/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "seed/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
     {
       "files": [
         "build/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
