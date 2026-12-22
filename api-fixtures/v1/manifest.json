@@ -65019,7 +65019,7 @@
     },
     "GET:/api/v1/users/:idOrSlug": {
       "bodyKind": "content",
-      "hash": "80265383d1da2718bb79ae860fab2588afa7e23ed048dcc42576189792e7d003",
+      "hash": "4f0c006670338bef26a27bf271a5b20f7f63d7833d3ca9e1e294bce0c92a87ad",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -67111,7 +67111,7 @@
     },
     "GET:/api/v1/users/:idOrSlug#self": {
       "bodyKind": "content",
-      "hash": "14a554f0fe14cce62ebb102ac9ce6d722623f6397b4d57cb0c0e3fbd618a621c",
+      "hash": "7f83a00f3ff250610024f3fb1aa1f4222e97816a299cc08bb12386daed490fd0",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
