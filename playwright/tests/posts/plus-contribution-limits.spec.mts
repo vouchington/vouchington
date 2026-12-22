@@ -124,7 +124,7 @@ test.describe('Plus member contribution limits', () => {
       await loginAsUser(page, plusUser.id)
       await navigateTo(page, `/discussion/${postId}`)
 
-      await waitForCommentTree(page)
+      await waitForCommentTree(page.getByTestId('comment-tree'))
       const textarea = page.getByTestId('root-comment-textarea')
       const commentForm = page.locator('form', { has: textarea })
       const submitButton = commentForm.getByTestId('comment-reply-submit')

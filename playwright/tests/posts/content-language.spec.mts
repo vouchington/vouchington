@@ -155,7 +155,7 @@ test.describe('Content Language Rendering', () => {
     expect(computedDirection).toBe('rtl')
 
     const replyText = `رد تجريبي باللغة العربية ${suffix}`
-    await waitForCommentTree(page)
+    await waitForCommentTree(page.getByTestId('comment-tree'))
     await page.getByTestId('root-comment-textarea').fill(replyText)
 
     const replyPromise = page.waitForResponse(
