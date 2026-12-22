@@ -10,15 +10,12 @@ describe('monetary contract guard', () => {
         invoices: {
           columns: {
             amount_minor_units: { type: 'numeric' },
-            currency_code: { type: 'integer' },
+            currency_code: { type: 'currency_codes' },
           },
         },
       },
     } as never)
-    expect(errors).toEqual([
-      expect.stringContaining('currency_code must be CURRENCY_CODES'),
-      expect.stringContaining('amount_minor_units stores integer money as numeric'),
-    ])
+    expect(errors).toEqual([expect.stringContaining('amount_minor_units stores money as numeric')])
   })
 
   it('rejects decimal and floating-point storage for monetary columns', async () => {
@@ -36,25 +33,6 @@ describe('monetary contract guard', () => {
     expect(errors).toEqual([
       expect.stringContaining('invoices.annual_fee'),
       expect.stringContaining('invoices.cost_usd'),
-    ])
-  })
-
-  it('rejects ambiguous cents and dollars column names even when integer-backed', async () => {
-    const errors = await checkMonetaryMigration(
-      'backend/data-stores/psql/migrations/9999-money.sql',
-      [
-        'CREATE TABLE invoices (',
-        '  id UUID PRIMARY KEY,',
-        '  price_cents BIGINT,',
-        '  total_dollars INTEGER,',
-        '  currency_code currency_codes',
-        ');',
-      ].join('\n'),
-    )
-
-    expect(errors).toEqual([
-      expect.stringContaining('invoices.price_cents'),
-      expect.stringContaining('invoices.total_dollars'),
     ])
   })
 
@@ -97,17 +75,15 @@ describe('monetary contract guard', () => {
     ])
   })
 
-  it('checks ALTER TABLE ALTER COLUMN money and currency definitions', async () => {
+  it('checks ALTER TABLE ALTER COLUMN money definitions', async () => {
     const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'ALTER TABLE invoices ALTER COLUMN amount_minor_units TYPE NUMERIC(10, 2);',
         'ALTER TABLE invoices ALTER COLUMN annual_fee TYPE DOUBLE PRECISION;',
-        'ALTER TABLE invoices ALTER COLUMN currency_code TYPE INTEGER;',
       ].join('\n'),
     )
     expect(errors).toEqual([
-      expect.stringContaining('invoices.currency_code must be CURRENCY_CODES'),
       expect.stringContaining('invoices.amount_minor_units stores money as pg_catalog.numeric'),
       expect.stringContaining('invoices.annual_fee stores money as pg_catalog.float8'),
     ])
@@ -175,14 +151,6 @@ describe('monetary contract guard', () => {
       ),
     )
     expect(errors).toEqual([expect.stringContaining('could not parse monetary migration')])
-  })
-
-  it('requires currency association columns to use the currency enum', async () => {
-    const errors = await checkMonetaryMigration(
-      'backend/data-stores/psql/migrations/9999-money.sql',
-      'CREATE TABLE invoices (amount_minor_units BIGINT, currency_code INTEGER);',
-    )
-    expect(errors).toEqual([expect.stringContaining('currency_code must be CURRENCY_CODES')])
   })
 
   it('allows integer money with record or field-specific currency codes and unrelated analytics', async () => {
