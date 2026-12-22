@@ -159,6 +159,7 @@ export function useNewsCommunityDiscussionAction({
 
   function handleUsernameSet() {
     setUsernameDialogOpen(false)
+    setOpen(true)
     void submit()
   }
 

@@ -1,3 +1,8 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -56,6 +61,18 @@ vi.mock(import('../news-community-discussion-helpers'), async () => {
   }
 })
 
+vi.mock(import('@/components/shared/username-required-dialog'), () => ({
+  UsernameRequiredDialog: ({ open, onUsernameSet }) => (
+    <button
+      hidden={!open}
+      type='button'
+      onClick={onUsernameSet}
+    >
+      Set username
+    </button>
+  ),
+}))
+
 const mockCreateLinkedCommunityDiscussion = vi.mocked(createLinkedCommunityDiscussion)
 const mockLoadAvailableCommunities = vi.mocked(loadAvailableCommunities)
 const mockOnError = vi.mocked(onError)
@@ -72,6 +89,40 @@ describe('NewsCommunityDiscussionAction — quota alert', () => {
         post_approval_required_at: null,
       },
     ])
+  })
+
+  it('shows a failed retry after setting a username from the discussion menu', async () => {
+    mockCreateLinkedCommunityDiscussion
+      .mockRejectedValueOnce(new ApiError('Username required', 403, { code: 'IDENTITY_REQUIRED' }))
+      .mockRejectedValueOnce(
+        new ApiError('Limit reached', 429, {
+          code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+          retry_after_seconds: 1500,
+        }),
+      )
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <NewsCommunityDiscussionAction
+            fixedCommunity={{
+              id: 'community-1',
+              name: 'Rewards',
+              slug: 'rewards',
+              visibility: 'public',
+              post_approval_required_at: null,
+            }}
+            relatedUrls={[{ id: 'url-1', url: 'https://example.com/article' }]}
+            variant='menu-item'
+          />
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    )
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Discuss in Rewards' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Start discussion' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Set username' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('You have reached the posting limit')
+    expect(screen.getByRole('button', { name: 'Start discussion' })).toBeEnabled()
   })
 
   it('shows inline retry time and /plans link on 429 CONTRIBUTION_QUOTA_EXCEEDED without calling onError', async () => {
