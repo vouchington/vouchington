@@ -4,9 +4,14 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import {
+  NewsHistoryProvider,
+  NewsHistorySlot,
+  PublishNewsHistory,
+} from '@/components/news/news-history-slot'
 import { RssFeedItemModal } from './rss-feed-item-modal'
-import type { RssFeedItem } from '@/types/rss-feed-items'
-import type { RssFeedItemResponseBody, UrlEmbed } from '@/types/api-responses'
+import { ITEM_ID, rssFeedItem, videoEmbed } from '@/test-helpers/rss-feed-item-modal'
+import type { RssFeedItemResponseBody } from '@/types/api-responses'
 
 const mockGetRssFeedItem = vi.hoisted(() =>
   vi.fn<(id: string) => Promise<RssFeedItemResponseBody | null>>(),
@@ -68,68 +73,30 @@ vi.mock(import('@/components/feed/podcast-episode-player'), () => ({
   ),
 }))
 
-const ITEM_ID = '11111111-1111-4111-8111-111111111111'
-
-const rssFeedItem: RssFeedItem = {
-  __entity_type: 'rss_feed_item',
-  id: ITEM_ID,
-  published_at: '2026-06-20T12:00:00Z',
-  lingua_rs_detected_language: null,
-  data: {
-    link: 'https://www.youtube.com/watch?v=abc123',
-    guid: 'yt:video:abc123',
-    title: 'YouTube RSS video',
-    contentSnippet: '<p>&nbsp;</p>',
-    'media:description': 'Description from the YouTube RSS media payload.',
-    video_platform: 'youtube',
-    'media:statistics': { views: 12 },
-  },
-  url: { id: 'url-1', url: 'https://www.youtube.com/watch?v=abc123' },
-  rss_feed: {
-    __entity_type: 'rss_feed',
-    id: 'feed-1',
-    title: 'YouTube Feed',
-    is_discoverable: true,
-    feed_type: 'video',
-    topic: {
-      id: 'topic-1',
-      name: 'Videos',
-      slug: 'videos',
-      topic_type: 'card',
-    },
-  },
-  rss_feed_sources: [],
-  categories: [],
-}
-
-const videoEmbed: UrlEmbed = {
-  rss_feed_item_id: ITEM_ID,
-  source_url: rssFeedItem.url.url,
-  media_type: 'video',
-  video_id: 'abc123',
-  video_platform: 'youtube',
-  player_url: 'https://www.youtube-nocookie.com/embed/abc123',
-  player_width: 640,
-  player_height: 360,
-  enclosure_url: null,
-  enclosure_type: null,
-  duration_seconds: null,
-  thumbnail_url: null,
-  title: 'Embedded video',
-  description: null,
-  provider_name: null,
-  markdown: null,
-  show_id: null,
-  show_title: null,
-  show_topic_slug: null,
-  show_topic_type: null,
-  embed_metadata: null,
-  meta_tags: null,
-  embed_oembed_url: null,
-  embed_oembed_resolved_at: null,
-}
-
 describe('RssFeedItemModal', () => {
+  it.each(['article', 'audio', 'video'] as const)(
+    'updates Recently viewed on open for articles only (%s)',
+    async media_type => {
+      mockGetResolvedUiLocale.mockResolvedValue('en')
+      mockGetRssFeedItem.mockResolvedValue({
+        rss_feed_item: { ...rssFeedItem, media_type },
+        rss_feed_item_embeds: { [ITEM_ID]: videoEmbed },
+        rss_feed_item_election: null,
+        content_html: null,
+        bookmarks: {},
+      })
+      render(
+        <NewsHistoryProvider>
+          <PublishNewsHistory items={[]} />
+          <NewsHistorySlot />
+          {await RssFeedItemModal({ pathname: '/news', searchParams: { rss_item: ITEM_ID } })}
+        </NewsHistoryProvider>,
+      )
+      const link = screen.queryByRole('link', { name: 'YouTube RSS video' })
+      expect(link !== null).toBe(media_type === 'article')
+    },
+  )
+
   it('renders media:description and YouTube metadata from the feed item payload', async () => {
     mockGetResolvedUiLocale.mockResolvedValue('en')
     mockGetRssFeedItem.mockResolvedValue({

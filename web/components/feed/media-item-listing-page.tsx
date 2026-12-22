@@ -1,9 +1,5 @@
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
-import {
-  NewsHistoryProvider,
-  NewsHistorySlot,
-  SessionNewsHistory,
-} from '@/components/news/news-history-slot'
+import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
@@ -168,9 +164,9 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
   )
   return (
     <HackerNewsConfigProvider initialConfig={hnConfig}>
-      {news && !currentUser ? (
+      {news ? (
         <NewsHistoryProvider>
-          <SessionNewsHistory />
+          {!currentUser && <RecentlyViewedAside />}
           {listing}
         </NewsHistoryProvider>
       ) : (

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { createContext, use, useEffect, useState, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { AsideAccordion } from '@/components/asides/aside-accordion'
 import { RssFeedItemTitle } from '@/components/rss-feed-items/rss-feed-item-title'
 import { fetchViewedNews } from '@/lib/api/client/rss-feed-items'
@@ -19,14 +19,53 @@ interface HistoryList {
 const History = createContext<HistoryList | null>(null)
 const Publish = createContext<((list: HistoryList | null) => void) | null>(null)
 
+type Article = NewsHistoryItems[number]
+const OpenArticle = createContext<((article: Article) => void) | null>(null)
+const Opened = createContext<NewsHistoryItems>([])
+
+function useListKey() {
+  const pathname = usePathname()
+  const query = new URLSearchParams(useSearchParams())
+  query.delete(RSS_ITEM_PARAM)
+  query.delete('rss_item_nav')
+  return `${pathname}?${query}`
+}
+
+export function OpenedNewsArticle({ article }: { article: Article }) {
+  const open = use(OpenArticle)
+  useEffect(() => {
+    if (!hasNavigatorGlobalPrivacyControl()) open?.(article)
+  }, [article, open])
+  return null
+}
+
 // Layouts persist across tabs. The active list page supplies one result to
 // both the desktop column and the drawer, and clears it when leaving the list.
 export function NewsHistoryProvider({ children }: { children: ReactNode }) {
   const [list, setList] = useState<HistoryList | null>(null)
+  const key = useListKey()
+  const [opened, setOpened] = useState<{ key: string; items: NewsHistoryItems }>({ key, items: [] })
+  if (opened.key !== key) setOpened({ key, items: [] })
+  const open = useCallback(
+    (article: Article) => {
+      setOpened(previous => ({
+        key,
+        items: [article, ...previous.items.filter(item => item.id !== article.id)].slice(
+          0,
+          NEWS_HISTORY_LIMIT,
+        ),
+      }))
+    },
+    [key],
+  )
   return (
-    <Publish value={setList}>
-      <History value={list}>{children}</History>
-    </Publish>
+    <OpenArticle value={open}>
+      <Opened value={opened.items}>
+        <Publish value={setList}>
+          <History value={list}>{children}</History>
+        </Publish>
+      </Opened>
+    </OpenArticle>
   )
 }
 
@@ -41,10 +80,10 @@ export function PublishNewsHistory({ items }: { items: NewsHistoryItems }) {
 
 export function SessionNewsHistory() {
   const publish = use(Publish)
-  const pathname = usePathname()
-  const query = useSearchParams()?.toString()
+  const key = useListKey()
   useEffect(() => {
     if (!publish || hasNavigatorGlobalPrivacyControl()) return
+    publish({ items: [], signedIn: false })
     const controller = new AbortController()
     async function load() {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
@@ -67,7 +106,7 @@ export function SessionNewsHistory() {
       controller.abort()
       publish(null)
     }
-  }, [pathname, query, publish])
+  }, [key, publish])
   return null
 }
 
@@ -77,7 +116,13 @@ export function NewsHistorySlot() {
   return <NewsHistoryList {...list} />
 }
 
-export function NewsHistoryList({ items, signedIn }: HistoryList) {
+export function NewsHistoryList({ items: initial, signedIn }: HistoryList) {
+  // A slow initial read fills the remaining places behind articles opened meanwhile.
+  const opened = use(Opened)
+  const items = [
+    ...opened,
+    ...initial.filter(item => !opened.some(entry => entry.id === item.id)),
+  ].slice(0, NEWS_HISTORY_LIMIT)
   const pathname = usePathname()
   const t = useTranslations()
   const params = useSearchParams()

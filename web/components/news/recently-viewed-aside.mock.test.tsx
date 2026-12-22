@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeRssFeedItem } from '@/test-helpers/api-responses/rss-feed-items'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
@@ -7,7 +7,8 @@ import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
 import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import { mergeMessages } from '@/lib/i18n/use-translations'
 import { NewsHistory } from './recently-viewed-aside'
-import { NewsHistoryProvider, NewsHistorySlot } from './news-history-slot'
+import { projectNewsArticle } from './news-history'
+import { OpenedNewsArticle, NewsHistoryProvider, NewsHistorySlot } from './news-history-slot'
 
 const { user, history, get, requestHeaders } = vi.hoisted(() => ({
   user: vi.fn<VitestLooseMock>(),
@@ -83,6 +84,12 @@ describe('Recently viewed news', () => {
     await screen.findByText('Article 0')
     expect(get).toHaveBeenCalledExactlyOnceWith(5, expect.any(AbortSignal))
     expect(screen.queryByText('View all')).toBeNull()
+    route.setSearchParams('q=coffee&rss_item=new&rss_item_nav=next')
+    rerender(await page())
+    expect(screen.getByText('Article 0')).toBeVisible()
+    route.setSearchParams('q=coffee')
+    rerender(await page())
+    expect(get).toHaveBeenCalledTimes(1)
     route.setSearchParams('q=tea')
     get.mockResolvedValue({ results: [] })
     rerender(await page())
@@ -92,11 +99,24 @@ describe('Recently viewed news', () => {
 
   it('skips both reads under Global Privacy Control', async () => {
     vi.stubGlobal('navigator', { globalPrivacyControl: true })
-    const { container } = render(await page())
+    const opened = <OpenedNewsArticle article={projectNewsArticle(results[0]!)} />
+    const { container, rerender } = render(
+      <NewsHistoryProvider>
+        {await NewsHistory()}
+        {opened}
+        <NewsHistorySlot />
+      </NewsHistoryProvider>,
+    )
     await Promise.resolve()
     user.mockResolvedValue({ id: 'reader' })
     requestHeaders.mockResolvedValue(new Headers({ 'sec-gpc': '1' }))
-    expect(await NewsHistory()).toBeNull()
+    rerender(
+      <NewsHistoryProvider>
+        {await NewsHistory()}
+        {opened}
+        <NewsHistorySlot />
+      </NewsHistoryProvider>,
+    )
     expect(get).not.toHaveBeenCalled()
     expect(history).not.toHaveBeenCalled()
     expect(container).toBeEmptyDOMElement()
@@ -125,9 +145,85 @@ describe('Recently viewed news', () => {
     )
   })
 
-  it('leaves no placeholder for an empty account', async () => {
+  it.each([true, false])(
+    'moves opens to the front without another read (signed in: %s)',
+    async signedIn => {
+      if (signedIn) user.mockResolvedValue({ id: 'reader' })
+      const publisher = await NewsHistory()
+      function listing(index?: number) {
+        return (
+          <NewsHistoryProvider>
+            {publisher}
+            <NewsHistorySlot />
+            {index !== undefined && (
+              <OpenedNewsArticle article={projectNewsArticle(results[index]!)} />
+            )}
+          </NewsHistoryProvider>
+        )
+      }
+      const { rerender } = render(listing())
+      await screen.findByText('Article 0')
+      for (const index of [5, 2, 5]) {
+        route.setSearchParams(`q=coffee&rss_item=${index}`)
+        rerender(listing(index))
+      }
+      route.setSearchParams('q=coffee')
+      rerender(listing())
+      expect(screen.getAllByText(/^Article /).map(node => node.textContent)).toEqual([
+        'Article 5',
+        'Article 2',
+        'Article 0',
+        'Article 1',
+        'Article 3',
+      ])
+      expect(history).toHaveBeenCalledTimes(signedIn ? 1 : 0)
+      expect(get).toHaveBeenCalledTimes(signedIn ? 0 : 1)
+      route.setSearchParams('q=tea')
+      rerender(listing())
+      expect(screen.queryByText('Article 5')).toBeNull()
+    },
+  )
+
+  it('keeps an open ahead of a late session reply', async () => {
+    const pending = Promise.withResolvers<{ results: typeof results }>()
+    get.mockReturnValue(pending.promise)
+    render(
+      <NewsHistoryProvider>
+        {await NewsHistory()}
+        <NewsHistorySlot />
+        <OpenedNewsArticle article={projectNewsArticle(results[5]!)} />
+      </NewsHistoryProvider>,
+    )
+    expect(screen.getByText('Article 5')).toBeVisible()
+    await act(async () => pending.resolve({ results }))
+    expect(screen.getAllByText(/^Article /).map(node => node.textContent)).toEqual([
+      'Article 5',
+      'Article 0',
+      'Article 1',
+      'Article 2',
+      'Article 3',
+    ])
+    expect(get).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([true, false])('shows the first open in an empty account (inline: %s)', async inline => {
     user.mockResolvedValue({ id: 'reader' })
     history.mockResolvedValue({ results: [] })
-    expect(await NewsHistory()).toBeNull()
+    const aside = await NewsHistory({ inline })
+    function listing(open: boolean) {
+      return (
+        <NewsHistoryProvider>
+          {aside}
+          {!inline && <NewsHistorySlot />}
+          {open && <OpenedNewsArticle article={projectNewsArticle(results[0]!)} />}
+        </NewsHistoryProvider>
+      )
+    }
+    const { container, rerender } = render(listing(false))
+    expect(container).toBeEmptyDOMElement()
+    rerender(listing(true))
+    expect(screen.getByText('Article 0')).toBeVisible()
+    expect(screen.getByText('View all')).toBeVisible()
+    expect(history).toHaveBeenCalledTimes(1)
   })
 })
