@@ -7,10 +7,7 @@ interface CommandListRegistration {
   setList: (list: HTMLElement | null) => void
 }
 
-export const CommandListContext = React.createContext<CommandListRegistration>({
-  list: null,
-  setList: () => {},
-})
+export const CommandListContext = React.createContext<CommandListRegistration | null>(null)
 
 function getHighlightedItemId(list: HTMLElement | null) {
   return list?.querySelector('[cmdk-item][aria-selected="true"]')?.id

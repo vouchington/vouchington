@@ -57,8 +57,8 @@ function CommandList({
 }: React.ComponentPropsWithoutRef<typeof CommandPrimitive.List> & {
   ref?: React.Ref<React.ComponentRef<typeof CommandPrimitive.List>>
 }) {
-  const { setList } = React.useContext(CommandListContext)
-  const listRef = useComposedRefs(ref, setList)
+  const registration = React.useContext(CommandListContext)
+  const listRef = useComposedRefs(ref, registration?.setList)
 
   return (
     <CommandPrimitive.List
@@ -128,7 +128,7 @@ const CommandInput = React.forwardRef<
   React.ComponentRef<typeof CommandPrimitive.Input>,
   Omit<React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>, 'asChild' | 'children'>
 >(function CommandInput({ className, ...props }, ref) {
-  const { list } = React.useContext(CommandListContext)
+  const list = React.useContext(CommandListContext)?.list ?? null
   const highlightedItemId = useHighlightedItemId(list)
 
   return (
