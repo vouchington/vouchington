@@ -136,6 +136,10 @@ export function evalKeyProvider(
   return openRouterDecision(arm.model) ? 'openrouter' : arm.provider
 }
 
+export function usesPersonalTextModel(kind: string | undefined, model: string) {
+  return kind === 'topics' || (kind === 'story_choice' && model !== GEMINI_DECISION_MODEL)
+}
+
 export function isProductionDecision(kind: string, provider: string, model: string) {
   return (
     (kind === 'classifier' || kind === 'story_choice') &&
@@ -149,7 +153,7 @@ export function evalSelection(
   model: string,
   key?: PersonalProvider,
 ) {
-  if (kind === 'story_choice' && model === GEMINI_DECISION_MODEL) {
+  if (kind === 'story_choice' && !usesPersonalTextModel(kind, model)) {
     assert(!key || key === provider, 400, 'Key provider must match the selected prompt version')
     return { provider, model }
   }

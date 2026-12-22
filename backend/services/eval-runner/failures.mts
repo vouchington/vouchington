@@ -13,13 +13,16 @@ import {
 import { isModelProviderError } from '@vouchington/ai/providers'
 import { finishEvalAttempt, prepareEvalRequest } from './execution.mts'
 
+function errorStatus(error: unknown) {
+  return error instanceof Error && 'status' in error && typeof error.status === 'number'
+    ? error.status
+    : undefined
+}
+
 // SDK exceptions can include request bodies. Report only machine-readable metadata.
 export function reportFailure(job: EvalJob, stage: string, error: unknown) {
   const arm = job.progress.arms[job.progress.armIndex]!
-  const status =
-    error instanceof Error && 'status' in error && typeof error.status === 'number'
-      ? error.status
-      : undefined
+  const status = errorStatus(error)
   const code =
     isModelProviderError(error) || isStructuredDecisionError(error)
       ? error.code
@@ -43,8 +46,8 @@ export function unavailableReceipt(error: unknown): undefined {
   // A missing GCS generation is not evidence that the Vertex receipt expired.
   if (error instanceof GoogleBatchApiError && error.storage) throw error
   // A permanent client or credential error says nothing about receipt lifetime.
-  if (error instanceof Error && 'status' in error && (error.status === 404 || error.status === 410))
-    return undefined
+  const status = errorStatus(error)
+  if (status === 404 || status === 410) return undefined
   throw error
 }
 

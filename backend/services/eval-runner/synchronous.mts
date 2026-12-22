@@ -1,8 +1,11 @@
-import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions/openrouter'
 import { runPlatformDecision, type PlatformDecisionDependencies } from './platform-decision.mts'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
-import { claimPersonalCall, evalKeyProvider } from '@services/evals/provider-keys'
+import {
+  claimPersonalCall,
+  evalKeyProvider,
+  usesPersonalTextModel,
+} from '@services/evals/provider-keys'
 import { classifierEvalContext, prepareEvalRequest, evalPilotFailure } from './execution.mts'
 import assert from 'http-assert'
 import { getEvalConfig } from '@services/evals/config'
@@ -61,11 +64,7 @@ export async function scoreDecisions(
       let dispatch: (() => Promise<JsonBatchResult<unknown> | undefined>) | undefined
       try {
         const keyId = p.keyId
-        if (
-          keyId !== null &&
-          arm.model !== GEMINI_DECISION_MODEL &&
-          (snapshot.grader_kind === 'topics' || snapshot.grader_kind === 'story_choice')
-        ) {
+        if (keyId !== null && usesPersonalTextModel(snapshot.grader_kind, arm.model)) {
           const provider = arm.provider
           assert(provider !== 'typesafe', 403, 'Eval key unavailable')
           const request = await prepareEvalRequest(prompt.prompt, snapshot, job.requested_by_id)
