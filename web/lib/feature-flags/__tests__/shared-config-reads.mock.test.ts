@@ -1,10 +1,10 @@
 // @vitest-environment node
 
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCaptchaConfig } from '@/lib/api/server/captcha-config'
-import { clearSharedReads } from '@/lib/shared-read'
-import { encodeFeatureFlagCookie } from './shared'
-import { getEffectiveServerFeatureFlag, getGlobalServerFeatureFlags } from './server'
+import { expireSharedReads } from '@/test-helpers/shared-reads'
+import { encodeFeatureFlagCookie } from '../shared'
+import { getEffectiveServerFeatureFlag, getGlobalServerFeatureFlags } from '../server'
 
 const { mockCookies, mockHeaders, mockFetch } = vi.hoisted(() => ({
   mockCookies: vi.fn<VitestLooseMock>(),
@@ -32,9 +32,13 @@ function renderAs(sessionToken: string, overrides?: Record<string, boolean>): vo
 
 describe('config reads shared between viewers', () => {
   beforeEach(() => {
-    clearSharedReads()
+    expireSharedReads()
     mockFetch.mockReset()
     mockHeaders.mockResolvedValue(new Headers())
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   afterAll(() => {

@@ -3,8 +3,6 @@ import 'server-only'
 /** How long one web server process reuses a viewer-independent config read. */
 export const SHARED_READ_TTL_MS = 10_000
 
-const clears = new Set<() => void>()
-
 /**
  * Shares one in-flight or successful read across every render in this process for
  * `SHARED_READ_TTL_MS`, counted from when the read started. Expiry is checked on read, so there is
@@ -15,9 +13,6 @@ const clears = new Set<() => void>()
  */
 export function createSharedRead<T>(load: () => Promise<T>): () => Promise<T> {
   let entry: { value: Promise<T>; expiresAt: number } | undefined
-  clears.add(() => {
-    entry = undefined
-  })
 
   return () => {
     if (entry && Date.now() < entry.expiresAt) return entry.value
@@ -29,9 +24,4 @@ export function createSharedRead<T>(load: () => Promise<T>): () => Promise<T> {
     entry = { value, expiresAt }
     return value
   }
-}
-
-/** Empties every shared read, so a test in the same process reads fresh values. */
-export function clearSharedReads(): void {
-  for (const clear of clears) clear()
 }

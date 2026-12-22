@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearSharedReads, createSharedRead, SHARED_READ_TTL_MS } from './shared-read'
+import { createSharedRead, SHARED_READ_TTL_MS } from './shared-read'
 
 describe('createSharedRead', () => {
   beforeEach(() => {
@@ -53,14 +53,5 @@ describe('createSharedRead', () => {
     await expect(first).resolves.toBe(failure)
     await expect(read()).resolves.toBe(2)
     expect(load).toHaveBeenCalledTimes(2)
-  })
-
-  it('reads again after clearSharedReads', async () => {
-    const load = vi.fn<() => Promise<number>>().mockResolvedValueOnce(1).mockResolvedValueOnce(2)
-    const read = createSharedRead(load)
-
-    await expect(read()).resolves.toBe(1)
-    clearSharedReads()
-    await expect(read()).resolves.toBe(2)
   })
 })
