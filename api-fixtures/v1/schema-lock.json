@@ -1089,11 +1089,11 @@
     },
     "GET:/api/v1/users/:idOrSlug": {
       "fixtureIds": ["native.users.profile.restricted"],
-      "hash": "80265383d1da2718bb79ae860fab2588afa7e23ed048dcc42576189792e7d003"
+      "hash": "4f0c006670338bef26a27bf271a5b20f7f63d7833d3ca9e1e294bce0c92a87ad"
     },
     "GET:/api/v1/users/:idOrSlug#self": {
       "fixtureIds": ["native.users.profile.default", "native.users.profile.private-counts.owner"],
-      "hash": "14a554f0fe14cce62ebb102ac9ce6d722623f6397b4d57cb0c0e3fbd618a621c"
+      "hash": "7f83a00f3ff250610024f3fb1aa1f4222e97816a299cc08bb12386daed490fd0"
     },
     "GET:/api/v1/users/:idOrSlug/communities/:listType": {
       "fixtureIds": [
@@ -3296,7 +3296,7 @@
     },
     "native.users.profile.default": {
       "fixtureIds": ["native.users.profile.default"],
-      "hash": "53c9d1b5b70d639f7cf77dfcbcef18f278dbc4d0806e63d7b4dc770a437bd236"
+      "hash": "631fefa472cbf85cb6f95326d51cf3bab8981d784612343e4d98b8796c26a015"
     },
     "native.users.profile.posts.all": {
       "fixtureIds": ["native.users.profile.posts.all"],
@@ -3324,11 +3324,11 @@
     },
     "native.users.profile.private-counts.owner": {
       "fixtureIds": ["native.users.profile.private-counts.owner"],
-      "hash": "6e3346f4c1ea15b84545e309ce4012a18cbc315d3f3917e2b422a9c38f7fda14"
+      "hash": "a5c7cfcfdf176eaaa397179242d92ec0461ab6293a87539e41db7f0dab2a34d5"
     },
     "native.users.profile.restricted": {
       "fixtureIds": ["native.users.profile.restricted"],
-      "hash": "c53b4e34605b25c81b8ff70735cc0cfbdf185ea3cf18c655f7cafa917fc3a4b8"
+      "hash": "31bf08bc8c045aed0f81bdde4a46c6b65065f50e548cbb140b3ae79b23f50cf2"
     },
     "native.users.profile.sources-following.article": {
       "fixtureIds": ["native.users.profile.sources-following.article"],

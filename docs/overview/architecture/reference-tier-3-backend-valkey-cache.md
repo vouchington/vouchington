@@ -46,7 +46,7 @@ there. Any
 viewer-aware tab counts used for `N+` / `0+` UI are computed at request time for authenticated
 topic detail responses and are not written into the shared entity cache.
 
-All viewers share `user_metrics:v2`, keyed by user ID or username. Posts and community
+All viewers share `user_metrics:v3`, keyed by user ID or username. Posts and community
 memberships count public activity only. Collection totals are masked after lookup using cached
 anonymous visibility or live signed-in permissions. The signed-in minimum flag is set on the
 response. A non-administrator owner reads private totals from `user_metrics_owner:v2` by ID in

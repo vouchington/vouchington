@@ -1,4 +1,9 @@
-import type { PrivateUser, UserPrivacySettings } from '@services/users/types'
+import type {
+  PrivateUser,
+  UserMetrics,
+  UserPrivacyAudience,
+  UserPrivacySettings,
+} from '@services/users/types'
 import { currentUserCanViewUserContent } from '@services/users/authorization'
 import { getUserPrivacySettings } from '@services/users/privacy'
 
@@ -8,20 +13,43 @@ export type CollectionSettings = Pick<
   | 'followers_visibility'
   | 'topic_follows_visibility'
   | 'rss_feed_follows_visibility'
+  | 'community_memberships_visibility'
 >
 
 export async function getMetricsCollectionVisibility(
   currentUser: PrivateUser | undefined,
   targetUserId: string,
   collectionSettings?: CollectionSettings,
-) {
+): Promise<UserMetrics['lists_visible']> {
   const settings = collectionSettings ?? (await getUserPrivacySettings(targetUserId))
   const viewer = currentUser ?? null
-  const [follows, followers, topicFollows, rssFeedFollows] = await Promise.all([
-    currentUserCanViewUserContent(viewer, targetUserId, settings.follows_visibility),
-    currentUserCanViewUserContent(viewer, targetUserId, settings.followers_visibility),
-    currentUserCanViewUserContent(viewer, targetUserId, settings.topic_follows_visibility),
-    currentUserCanViewUserContent(viewer, targetUserId, settings.rss_feed_follows_visibility),
+  // Lists often share an audience, and a follower audience costs a query, so check each one once.
+  const checks = new Map<UserPrivacyAudience, Promise<boolean>>()
+  function canView(audience: UserPrivacyAudience): Promise<boolean> {
+    const existing = checks.get(audience)
+    if (existing) return existing
+    const check = currentUserCanViewUserContent(viewer, targetUserId, audience)
+    checks.set(audience, check)
+    return check
+  }
+  const [
+    users_following,
+    users_followers,
+    topics_following,
+    rss_feeds_following,
+    communities_member,
+  ] = await Promise.all([
+    canView(settings.follows_visibility),
+    canView(settings.followers_visibility),
+    canView(settings.topic_follows_visibility),
+    canView(settings.rss_feed_follows_visibility),
+    canView(settings.community_memberships_visibility),
   ])
-  return { follows, followers, topicFollows, rssFeedFollows }
+  return {
+    users_following,
+    users_followers,
+    topics_following,
+    rss_feeds_following,
+    communities_member,
+  }
 }

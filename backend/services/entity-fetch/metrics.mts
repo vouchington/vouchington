@@ -19,6 +19,21 @@ import onError from '@modules/on-error'
 
 type UserMetricsRow = CollectionSettings & { id: string; deleted_at: Date | null }
 
+const ALL_LISTS_VISIBLE: UserMetrics['lists_visible'] = {
+  users_following: true,
+  users_followers: true,
+  topics_following: true,
+  rss_feeds_following: true,
+  communities_member: true,
+}
+
+const AUDIENCE_GATED_COUNTS = [
+  'users_following',
+  'users_followers',
+  'topics_following',
+  'rss_feeds_following',
+] as const
+
 async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}) {
   const row = await getUserMetricsRowByAny(idOrUsername, options)
   if (!row) return null
@@ -86,20 +101,16 @@ async function buildUserMetrics(
 ): Promise<UserMetrics> {
   const { id } = shared
   const privileged = currentUserCanAccessUser(currentUser ?? null, id)
-  const collectionVisibility = privileged
-    ? { follows: true, followers: true, topicFollows: true, rssFeedFollows: true }
-    : (visibility ?? shared.anonymousVisibility)
+  const listsVisible = privileged ? ALL_LISTS_VISIBLE : (visibility ?? shared.anonymousVisibility)
   // Mask copies so a restricted response never mutates another audience's cache entry.
   const counts = { ...shared.count }
   const countsCapped = { ...shared.count_capped }
-  function hide(key: keyof UserMetrics['count']) {
+  // The membership total is not masked: it only ever counts memberships shown to everyone.
+  for (const key of AUDIENCE_GATED_COUNTS) {
+    if (listsVisible[key]) continue
     counts[key] = 0
     countsCapped[key] = false
   }
-  if (!collectionVisibility.follows) hide('users_following')
-  if (!collectionVisibility.followers) hide('users_followers')
-  if (!collectionVisibility.topicFollows) hide('topics_following')
-  if (!collectionVisibility.rssFeedFollows) hide('rss_feeds_following')
 
   const privateCounts = isAdminUser(currentUser ?? null)
     ? await getPrivateCounts(id, {})
@@ -111,6 +122,7 @@ async function buildUserMetrics(
     counts_are_minimum: Boolean(currentUser),
     count: counts,
     count_capped: countsCapped,
+    lists_visible: listsVisible,
     ...privateCounts,
   }
 }
@@ -138,14 +150,14 @@ async function getUserMetricsRowByAny(
   const { rows } = isId
     ? await read<UserMetricsRow>(
         `/* getUserMetricsRowByAny */
-        SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility
+        SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility, community_memberships_visibility
         FROM users WHERE id = $1 LIMIT 1`,
         [idOrUsername],
         options,
       )
     : await read<UserMetricsRow>(
         `/* getUserMetricsRowByAny */
-        SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility
+        SELECT id, deleted_at, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility, community_memberships_visibility
         FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
         [idOrUsername],
         options,
