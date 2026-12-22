@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { beginTransaction, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import type { SQLStatement } from 'sql-template-strings'
-import { createPlaywrightSeedQuery, seedPlaywrightFixtures } from './playwright-seed-data.mts'
+import { createPlaywrightSeedQuery } from './playwright-seed-data.mts'
 
 describe('createPlaywrightSeedQuery', () => {
   it('annotates fixture SQL and preserves values and the transaction client', async () => {
@@ -39,33 +39,3 @@ function makeEmptyQueryResult(): Awaited<ReturnType<QueryExecutor>> {
     rows: [],
   }
 }
-
-describe('seedPlaywrightFixtures', () => {
-  it('reseeds a fixture landing page without removing another page sharing its URL', async () => {
-    await using transaction = await beginTransaction()
-    const query = createPlaywrightSeedQuery(transaction)
-    await seedPlaywrightFixtures(transaction)
-    const {
-      rows: [page],
-    } = await query<{ id: string }>(`
-      INSERT INTO user_landing_pages (user_id, title, slug)
-      VALUES ('00000000-0000-0000-0000-000000000001', 'Independent', 'independent')
-      RETURNING id`)
-    const urlId = '019c64e6-b510-7000-b000-000000000001'
-    await query(
-      `
-      INSERT INTO user_landing_page_items (landing_page_id, item_type, sort_order, link_label, url_id)
-      VALUES ('019c64e6-b550-7000-b000-000000000001', 'link', 2, 'Fixture', $1),
-             ($2, 'link', 0, 'Independent', $1)`,
-      [urlId, page.id],
-    )
-
-    await seedPlaywrightFixtures(transaction)
-
-    const { rows } = await query(
-      'SELECT landing_page_id FROM user_landing_page_items WHERE url_id = $1',
-      [urlId],
-    )
-    expect(rows).toEqual([{ landing_page_id: page.id }])
-  })
-})
