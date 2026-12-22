@@ -66,7 +66,6 @@ async function cleanupOAuthFriendEdgePage(
   const accountFilter = accountId ? 'AND id = $2::uuid' : ''
   const accountParameters = accountId ? [now, accountId] : [now]
   await using query = await beginTransaction()
-  // lock-reason: prevents: retaining or erasing edges from the wrong linkage generation; writer: OAuth provider unlink and relink.
   if (phase === 'erase') {
     const { rows } = await query<{ id: string; cutoff: string }>(
       provider === 'facebook'
@@ -77,6 +76,7 @@ async function cleanupOAuthFriendEdgePage(
          AND friend_edges_invalidated_at < $1::timestamptz
          AND friend_edges_cleanup_completed_at IS DISTINCT FROM friend_edges_invalidated_at
          ${accountFilter}
+       -- lock-reason: prevents: retaining or erasing edges from the wrong linkage generation; writer: OAuth provider unlink and relink.
        ORDER BY friend_edges_invalidated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
         : provider === 'github'
           ? `/* lockUnlinkedFriendEdgeAccount */
@@ -86,6 +86,7 @@ async function cleanupOAuthFriendEdgePage(
          AND friend_edges_invalidated_at < $1::timestamptz
          AND friend_edges_cleanup_completed_at IS DISTINCT FROM friend_edges_invalidated_at
          ${accountFilter}
+       -- lock-reason: prevents: retaining or erasing edges from the wrong linkage generation; writer: OAuth provider unlink and relink.
        ORDER BY friend_edges_invalidated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
           : `/* lockUnlinkedFriendEdgeAccount */
        SELECT id, friend_edges_invalidated_at::text AS cutoff
@@ -94,6 +95,7 @@ async function cleanupOAuthFriendEdgePage(
          AND friend_edges_invalidated_at < $1::timestamptz
          AND friend_edges_cleanup_completed_at IS DISTINCT FROM friend_edges_invalidated_at
          ${accountFilter}
+       -- lock-reason: prevents: retaining or erasing edges from the wrong linkage generation; writer: OAuth provider unlink and relink.
        ORDER BY friend_edges_invalidated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
       accountParameters,
     )

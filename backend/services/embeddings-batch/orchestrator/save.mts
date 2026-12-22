@@ -36,10 +36,6 @@ export async function applyBatchUpdates(
   )
   await pipeline(createReadStream(filePath), copyStream)
 
-  // Pre-lock target entity rows in ascending id order BEFORE the embedding upsert so
-  // that both lock acquisitions happen in a consistent order (entity then embedding).
-  // Without this, a concurrent transaction that already holds an entity row lock and then
-  // needs an embedding lock can deadlock with us if we hold the embedding lock first.
   const { rows: metadata } = await query<{ entity_id: string; hash: string }>(
     `/* applyBatchUpdates metadata */ SELECT entity_id, encode(content_sha256, 'hex') AS hash FROM temp_embedding_updates`,
   )
@@ -50,7 +46,8 @@ export async function applyBatchUpdates(
       SELECT id FROM ${tableName}
       WHERE id = ANY($1::uuid[])
       ORDER BY id
-      FOR UPDATE`,
+      -- lock-reason: prevents: deadlock with a writer holding the entity and waiting for the same embedding; writer: concurrent embedding batches.
+      FOR NO KEY UPDATE`,
     [entityIds],
   )
 

@@ -72,15 +72,16 @@ async function deleteCompletedImportPage(
     )
   }
 
-  // lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
   if (batchId) {
     const { rows } = await query<{ id: string }>(
       family === 'admin'
         ? `/* lockCurrentImportRetentionBatch */
        SELECT id FROM admin_import_batches WHERE id = $1 AND completed_at < $2
+         -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
          AND completed_at >= $3 FOR UPDATE`
         : `/* lockCurrentImportRetentionBatch */
        SELECT id FROM user_rss_feed_import_batches WHERE id = $1 AND completed_at < $2
+         -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
          AND completed_at >= $3 FOR UPDATE`,
       [batchId, cutoff, lowerBound ?? new Date(0)],
     )
@@ -93,11 +94,13 @@ async function deleteCompletedImportPage(
        SELECT id FROM admin_import_batches
        WHERE completed_at IS NOT NULL AND completed_at < $1
          AND completed_at >= $2
+       -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
        ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
         : `/* selectCompletedImportRetentionBatch */
        SELECT id FROM user_rss_feed_import_batches
        WHERE completed_at IS NOT NULL AND completed_at < $1
          AND completed_at >= $2
+       -- lock-reason: prevents: an import batch cascade or cursor SET NULL midway through the capped child drain; writer: account purge and import batch cleanup.
        ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
       [cutoff, lowerBound ?? new Date(0)],
     )

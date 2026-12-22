@@ -40,7 +40,7 @@
     executorTypeNames: *postgres_lock_types
     extraExecutorNames: *postgres_lock_executors
     sqlInclude: *postgres_lock_sql
-    maxUnmarked: 26
+    maxUnmarked: 0
 
 - name: PostgreSQL polymorphic targets use foreign keys
   rule: postgres-polymorphic-target

@@ -16,6 +16,7 @@ export async function lockModerationCases(
 ): Promise<void> {
   const ids = [...new Set(caseIds)]
   if (ids.length === 0) return
+  // lock-reason: prevents: two reviewers each seeing the other report open and leaving the case unresolved; writer: single and bulk report resolution.
   await query(
     sql`/* lockModerationCases */ SELECT id FROM moderation_cases WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`,
   )

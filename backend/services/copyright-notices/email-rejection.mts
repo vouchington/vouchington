@@ -77,7 +77,7 @@ export async function rejectCopyrightEmailIntake(input: {
     FROM copyright_notice_email_intakes intake
     WHERE intake.id = ${input.intakeId} AND intake.raw_storage_object_id IS NOT NULL
       AND intake.erased_at IS NULL
-    FOR UPDATE OF intake
+    FOR NO KEY UPDATE OF intake
   `)
   const intake = rows[0]
   assertEmailReviewSource(intake, input.recommendationId)

@@ -35,7 +35,7 @@ export async function placeCopyrightEmailReceiptPreservationHold(
       has_final_explanation: boolean
     }>(sql`/* lockCopyrightEmailReceiptPreservation */
     SELECT review_decision, review_rationale_ciphertext IS NOT NULL AS has_final_explanation
-    FROM copyright_notice_email_intakes WHERE id = ${receiptId} FOR UPDATE`)
+    FROM copyright_notice_email_intakes WHERE id = ${receiptId} FOR NO KEY UPDATE`)
     const receipt = receipts[0]
     assert(receipt, 404, 'Copyright email receipt not found')
     assert(

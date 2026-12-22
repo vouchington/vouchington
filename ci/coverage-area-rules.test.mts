@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import picomatch from 'picomatch'
 import { describe, expect, it } from 'vitest'
 import { areaCoverageRules } from './coverage-area-rules.mts'
@@ -63,6 +64,33 @@ describe('PR patch coverage', () => {
     'static-code-analysis/rule.mts',
   ])('exempts %s', path => {
     expect(rules.filter(rule => rule.matches(path))).toEqual([])
+  })
+
+  it('limits the existing post edit score to its backend function', () => {
+    const complexityRules = rules.filter(rule => rule.rule === 'crap')
+    for (const rule of complexityRules) expect(rule.options.max).toBe(30)
+    const baselineFile = 'static-code-analysis/crap-baseline.json'
+    expect(complexityRules.filter(rule => rule.options.baselineFile)).toMatchObject([
+      { area: 'backend', options: { baselineFile } },
+    ])
+    expect(
+      complexityRules.find(rule => rule.matches('backend/services/posts/update.mts'))?.options
+        .baselineFile,
+    ).toBe(baselineFile)
+    expect(
+      JSON.parse(readFileSync(new URL(`../${baselineFile}`, import.meta.url), 'utf8')),
+    ).toEqual({
+      version: 1,
+      entries: [
+        {
+          file: 'backend/services/posts/update.mts',
+          symbol: 'updatePost::updatePostInTransaction::updatePostRows',
+          max: 33,
+          maxComplexity: 33,
+          reason: expect.stringMatching(/\S/),
+        },
+      ],
+    })
   })
 
   it('rejects an unknown owner', () => {

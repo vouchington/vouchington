@@ -59,10 +59,9 @@ export async function listCandidates(
     : [cutoff, limit]
   const plan = PLANS[family]
   // Text transport preserves PostgreSQL's microseconds, unlike node-postgres Date parsing.
-  // lock-reason: prevents: cascading away a remote Follow that commits mid-retention; writer: inbound Follow from a remote actor.
-  // lock-reason: prevents: unbounded SET NULL of newly attached hostname dependents after the capped drain; writer: hostname-block descendant attachment and penalty creation.
   // Advance the bounded keyset over protected cache rows too. Child references are
   // checked only by DELETE, after the raw page has already been capped.
+  // lock-reason: prevents: cascading a new Follow or clearing new hostname references after the capped drain; writer: inbound Follow, hostname descendant attachment and penalty creation.
   const { rows } = await query<OperationalTombstoneCandidate>(
     hasCursor
       ? `/* no-mistakes: deadlock-safe -- each fixed family locks one ordered indexed page with SKIP LOCKED, then deletes that page in the same transaction. */

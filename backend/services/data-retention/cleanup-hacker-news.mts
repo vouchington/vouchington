@@ -57,10 +57,11 @@ async function cleanupHackerNewsReferenceBatch(
     WHERE looked_up_at < ${cutoff}`
   // Keep the scoped fixture predicate out of the scheduled sweep's generic plan.
   if (urlIds !== undefined) statement.append(sql` AND url_id = ANY(${[...urlIds]}::uuid[])`)
-  // lock-reason: prevents: deleting stories or comments from a newer lookup; writer: replaceHackerNewsReferences locks url_hacker_news_totals before replacing its children.
   // If refresh takes the totals lock first, retention skips it or sees the newer lookup time.
   // A refresh that waits for retention recreates a complete fresh snapshot after deletion.
-  statement.append(sql` ORDER BY looked_up_at, url_id LIMIT ${batchSize} FOR UPDATE SKIP LOCKED`)
+  statement.append(sql`
+    -- lock-reason: prevents: deleting stories or comments from a newer lookup; writer: replaceHackerNewsReferences.
+    ORDER BY looked_up_at, url_id LIMIT ${batchSize} FOR UPDATE SKIP LOCKED`)
   const page = await query<{ url_id: string; present: boolean }>(statement)
   const ids = page.rows.map(row => row.url_id)
   if (ids.length === 0) return 0
