@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 
 import { ErrorBoundary } from '@/components/ui/error-boundary'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { getEntityRelations } from '@/lib/api/server'
 import { getPublisherTypes } from '@/lib/api/server/topics'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -28,7 +29,7 @@ export async function ManageTagsTabs({
 }: ManageTagsTabsProps) {
   const currentUser = await getCurrentUser()
   if (!currentUser) {
-    redirect('/login')
+    redirect(await requestLoginHref())
   }
 
   const t = await getTranslations()
