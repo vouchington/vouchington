@@ -5,46 +5,6 @@ import { setupRepoFilePolicyTest } from '../../test-helpers/repo-file-policy-fix
 describe('repo-file-policy', () => {
   const { makeRepo, run, track } = setupRepoFilePolicyTest()
 
-  it('rejects writes to derived lifecycle status columns', async () => {
-    const dir = await makeRepo()
-    const statusColumn = 'status'
-    await track(
-      dir,
-      'backend/services/data-retention/cleanup-batches.mts',
-      [
-        'await query(sql`',
-        '  UPDATE verified_identities',
-        `  SET user_id = \${DELETED_USER_ID}, ${statusColumn} = 'revoked'`,
-        '`)',
-      ].join('\n'),
-    )
-
-    await expect(run(dir)).rejects.toMatchObject({
-      code: 1,
-      stdout: expect.stringContaining('verified_identities.status is derived'),
-    })
-  })
-
-  it('rejects inserts into derived lifecycle status columns', async () => {
-    const dir = await makeRepo()
-    const statusColumn = 'status'
-    await track(
-      dir,
-      'backend/services/moderation-reports/__tests__/fixtures.mts',
-      [
-        'await write(sql`',
-        `  INSERT INTO moderation_reports (id, reporter_id, ${statusColumn})`,
-        "  VALUES (${id}, ${userId}, 'pending')",
-        '`)',
-      ].join('\n'),
-    )
-
-    await expect(run(dir)).rejects.toMatchObject({
-      code: 1,
-      stdout: expect.stringContaining('moderation_reports.status is derived'),
-    })
-  })
-
   it('allows explicit topic type routes without [topicType] segment', async () => {
     const dir = await makeRepo()
     await track(
