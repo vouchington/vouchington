@@ -95,6 +95,9 @@
     "email-templates": {
       // The build emits runtime and declaration entrypoints for external consumers.
       "includeEntryExports": false,
+      // Knip expects this package because the preview script runs `email dev`. It is left out on
+      // purpose: it pins its own Next.js, and the preview command offers to install it.
+      "ignoreDependencies": ["@react-email/ui"],
     },
     "playwright": {
       "entry": [
