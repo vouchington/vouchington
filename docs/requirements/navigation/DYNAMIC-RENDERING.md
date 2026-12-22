@@ -1,7 +1,7 @@
 # Dynamic Rendering
 
 For logged-out users, all components should be rendered server-side with no streaming.
-For logged-in users, most components (except for the main content, navbar, and sidebar) should be streamed.
+For signed-in viewers, await the shell and a single main entity such as a post or linked comment. Resolve every `notFound()` and redirect before the first boundary. Stream lists, including the page’s main list, and independent sections in separate async Server Components with their own Suspense boundaries and skeletons.
 
 ## Key Principles
 

@@ -5,13 +5,14 @@
  * runtime check that was needed in the old catch-all dynamic segment.
  */
 
+import { renderPostComments, startPostComments } from './post-comments-section'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { CommentPermalink } from '@/components/comments/comment-permalink'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
-import { getPostAncestors, getPostDescendants } from '@/lib/api/server'
+import { getPostAncestors } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
@@ -101,9 +102,9 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       markdown_to_html: {},
     }
 
-    const [ancestors, descendants, currentUser, t] = await Promise.all([
+    const comments = startPostComments(commentId)
+    const [ancestors, currentUser, t] = await Promise.all([
       getPostAncestors(commentId, { limit: 5 }).catch(() => null),
-      getPostDescendants(commentId).catch(() => emptyDescendants),
       getCurrentUser(),
       getTranslations(),
     ])
@@ -113,9 +114,11 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
     if (!rootPost) notFound()
     if (rootPost.post_type !== postType) notFound()
 
-    const targetPost = ancestors.posts[commentId] ?? descendants.posts[commentId]
-    const targetHtml =
-      ancestors.markdown_to_html?.[commentId] ?? descendants.markdown_to_html?.[commentId] ?? ''
+    const targetPost = ancestors.posts[commentId]
+    if (!targetPost) notFound()
+
+    const descendants = currentUser ? null : await comments.catch(() => emptyDescendants)
+    const targetHtml = ancestors.markdown_to_html?.[commentId] ?? ''
     const rootPostPath = getPostPath(slug, rootPost)
     const canonicalPath = `${rootPostPath}/comment/${commentId}`
     const rootCommunity = rootPost.community_id
@@ -139,7 +142,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
     })
 
     const author =
-      (!targetPost?.is_anonymous && targetPost?.created_by) ||
+      (!targetPost.is_anonymous && targetPost.created_by) ||
       (!rootPost.is_anonymous && rootPost.created_by) ||
       undefined
     const authorName = author?.display_account?.name || author?.username || undefined
@@ -150,17 +153,17 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
           data={createPostSchema({
             kind: 'comment',
             title: `Comment on ${rootPost.title || 'Untitled Post'}`,
-            description: createExcerpt(targetHtml || targetPost?.markdown || rootPost.markdown),
+            description: createExcerpt(targetHtml || targetPost.markdown || rootPost.markdown),
             path: canonicalPath,
-            createdAt: targetPost?.created_at ?? rootPost.created_at,
-            updatedAt: targetPost?.updated_at ?? rootPost.updated_at,
+            createdAt: targetPost.created_at,
+            updatedAt: targetPost.updated_at,
             authorName,
             authorUrl: author ? userHref(author) : undefined,
-            comments: buildCommentsForSchema(descendants),
+            comments: descendants ? buildCommentsForSchema(descendants) : undefined,
             inLanguage: contentLanguageOf(targetPost),
             interactionStats: buildInteractionStats(
-              ancestors.post_elections?.[targetPost?.id ?? rootPost.id],
-              ancestors.posts_metrics?.[targetPost?.id ?? rootPost.id],
+              ancestors.post_elections?.[targetPost.id],
+              ancestors.posts_metrics?.[targetPost.id],
             ),
           })}
         />
@@ -176,6 +179,11 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
           rootPost={rootPost}
           ancestors={ancestors}
           descendants={descendants}
+          streamedReplies={
+            currentUser
+              ? await renderPostComments(commentId, comments, rootPost, slug, currentUser, t)
+              : null
+          }
           isAdmin={currentUser?.roles.includes('administrator') ?? false}
           hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
           t={t}

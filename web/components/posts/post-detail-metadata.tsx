@@ -51,7 +51,10 @@ export function PostDetailMetadata({
       )}
       <UserAccountBadge accountType={author?.account_type} />
       <span>{separatorLabel}</span>
-      <TimeAgo date={createdAt} />
+      {/* Keep the byline width stable when the UTC date becomes relative time. */}
+      <span className='w-28 max-w-[40%] shrink-0 truncate'>
+        <TimeAgo date={createdAt} />
+      </span>
     </div>
   )
 }

@@ -8,7 +8,7 @@ import PostFollowContext from '@/components/posts/post-follow-context'
 import { PostReferralLinksAside } from '@/components/posts/post-referral-links-aside'
 import { PostAuthorAside } from '@/components/posts/post-author-aside'
 import type { Post, AuthorAside } from '@/types/posts'
-import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
+import { SequentialSuspense } from '@/components/sequential-suspense'
 import type { getTranslations } from '@/lib/i18n/get-translations'
 
 interface PostDetailAsideProps {
@@ -34,15 +34,16 @@ export function PostDetailAside({
           postType={post.post_type}
         />
       )}
-      <SequentialAsideSuspense>
+      {/* Empty sections take no space. Keep later cards behind each pending read. */}
+      <SequentialSuspense>
         <PostFollowContext id={post.id} />
         <PostReferralLinksAside post={post} />
         <PostRelatedTopicsAside post={post} />
         <PostRelatedPostsAside post={post} />
         <PostRelatedUrlsAside post={post} />
         <ContributeCtaAside />
-      </SequentialAsideSuspense>
-      <HackerNewsReferencesAside references={hackerNewsReferences} />
+        <HackerNewsReferencesAside references={hackerNewsReferences} />
+      </SequentialSuspense>
     </>
   )
 }

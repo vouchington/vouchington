@@ -8,6 +8,8 @@ interface RenderAuthGatedStreamingOptions<T> {
   renderStreaming: ReactNode
   errorFallback?: ReactNode
   loadingFallback?: ReactNode
+  /** Defer to an enclosing SequentialSuspense so later sections cannot paint first. */
+  suspense?: 'local' | 'parent'
 }
 
 const DEFAULT_ERROR_FALLBACK = <div className='text-sm text-destructive'>Error loading tags</div>
@@ -20,6 +22,7 @@ export async function renderAuthGatedStreaming<T>({
   renderStreaming,
   errorFallback = DEFAULT_ERROR_FALLBACK,
   loadingFallback = DEFAULT_LOADING_FALLBACK,
+  suspense = 'local',
 }: RenderAuthGatedStreamingOptions<T>): Promise<ReactNode> {
   if (!isAuthenticated) {
     return renderLoggedOut(await dataPromise)
@@ -27,7 +30,11 @@ export async function renderAuthGatedStreaming<T>({
 
   return (
     <ErrorBoundary fallback={errorFallback}>
-      <Suspense fallback={loadingFallback}>{renderStreaming}</Suspense>
+      {suspense === 'parent' ? (
+        renderStreaming
+      ) : (
+        <Suspense fallback={loadingFallback}>{renderStreaming}</Suspense>
+      )}
     </ErrorBoundary>
   )
 }

@@ -1,5 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { captureException } from '@sentry/nextjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 
 const { mockGetPostAncestors, mockGetPostDescendants, mockNotFound } = vi.hoisted(() => ({
   mockGetPostAncestors: vi.fn<VitestLooseMock>(),
@@ -56,6 +58,7 @@ vi.mock(import('@/lib/links/entity-href'), () => ({
 vi.mock(import('@/lib/permissions/can-see-downvotes'), () => ({
   canCurrentUserSeeDownvotes: vi.fn<VitestLooseMock>(() => true),
 }))
+vi.mock(import('@/components/posts/post-comments'), () => ({ PostComments: () => <div /> }))
 vi.mock(import('@/components/comments/comment-permalink'), () => ({
   CommentPermalink: () => <div data-testid='comment-permalink' />,
 }))
@@ -130,11 +133,34 @@ describe('createCommentPermalinkPage', () => {
     ).rejects.toThrow('notFound')
   })
 
+  it('starts replies while ancestors are pending and handles an early failure even on a 404', async () => {
+    const ancestors = Promise.withResolvers<Awaited<ReturnType<typeof getPostAncestors>>>()
+    vi.mocked(getPostAncestors).mockReturnValueOnce(ancestors.promise)
+    const reported = Promise.withResolvers<void>()
+    vi.mocked(captureException).mockImplementationOnce(() => {
+      reported.resolve()
+      return 'event-id'
+    })
+    vi.mocked(getPostDescendants).mockRejectedValueOnce(new Error('offline'))
+    const page = CommentPage({ params: Promise.resolve({ id: 'post-1', commentId: 'missing' }) })
+    const outcome = page.catch((err: unknown) => err)
+    await reported.promise
+    expect(getPostDescendants).toHaveBeenCalledWith('missing')
+    ancestors.resolve({
+      ...emptyDescendants,
+      results: [{ id: 'post-1' }],
+      posts: { 'post-1': basePost },
+    } as never)
+    expect(await outcome).toEqual(new Error('notFound'))
+    expect(captureException).toHaveBeenCalledTimes(1)
+    expect(getPostDescendants).toHaveBeenCalledTimes(1)
+  })
+
   it('renders CommentPermalink when ancestors exist with matching post type', async () => {
     vi.mocked(getPostAncestors).mockResolvedValue({
       ...emptyDescendants,
       results: [{ id: 'post-1' }],
-      posts: { 'post-1': basePost },
+      posts: { 'post-1': basePost, 'c-1': { ...basePost, id: 'c-1', post_type: 'comment' } },
     } as never)
     const result = await CommentPage({
       params: Promise.resolve({ id: 'post-1', commentId: 'c-1' }),

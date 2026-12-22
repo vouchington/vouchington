@@ -5,7 +5,8 @@ import { notFound } from 'next/navigation'
 
 import { PageWithAside } from '@/components/page-with-aside'
 import { PostDetailAside } from '@/components/posts/post-detail-aside'
-import { PostComments } from '@/components/posts/post-comments'
+import { renderPostComments, startPostComments } from './post-comments-section'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PostDetail } from '@/components/posts/post-detail'
 import { ExperienceSeriesPanel } from '@/components/posts/experience-series-panel'
 import { PostDetailTabs } from '@/components/posts/post-detail-tabs'
@@ -14,7 +15,7 @@ import { ReviewReferralPrograms } from '@/components/posts/review-referral-progr
 import { ReviewDisputeEntry } from '@/components/disputes/review-dispute-entry'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
-import { getPost, getPostDescendants } from '@/lib/api/server'
+import { getPost } from '@/lib/api/server'
 import { loadPostCommunityPinState } from '@/lib/routes/post-community-pin-state'
 import { buildPostDetailMetadata } from '@/lib/routes/post-detail-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -57,12 +58,17 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     const postCommunity = post.community_id
       ? (postResponse.communities?.[post.community_id] ?? post.community)
       : null
-    const [descendants, pinState, t] = await Promise.all([
-      getPostDescendants(id),
-      loadPostCommunityPinState(postCommunity ?? null, post.id),
-      getTranslations(),
-    ])
-    const { currentUser, isCommunityMod, isPostPinned } = pinState
+    const comments = startPostComments(id)
+    const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
+    const descendants = currentUser ? null : await comments
+    const pinState =
+      currentUser && postCommunity
+        ? loadPostCommunityPinState(
+            postCommunity,
+            post.id,
+            currentUser.roles.includes('administrator'),
+          )
+        : undefined
     const metrics = postResponse.post_metrics
     const election = postResponse.post_election
     const authorAside = postResponse.author_aside ?? null
@@ -125,7 +131,8 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               imagePath: buildPlacementImagePath(post.images?.[0]),
               reviewRating: firstRating?.rating,
               itemName: firstRating?.topic?.name ?? primaryTopic?.name,
-              comments: isDiscussionPost ? buildCommentsForSchema(descendants) : undefined,
+              comments:
+                isDiscussionPost && descendants ? buildCommentsForSchema(descendants) : undefined,
               interactionStats: buildInteractionStats(election, metrics),
               inLanguage: contentLanguageOf(post),
               itemReviewedType: firstRating?.category_slug
@@ -147,8 +154,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             initialSaved={bookmark?.save === true}
             initialHidden={bookmark?.hide === true}
             community={postCommunity}
-            isCommunityMod={isCommunityMod}
-            isPostPinned={isPostPinned}
+            pinState={pinState}
             linkEmbed={postResponse.link_embed}
           />
           <ReviewReferralPrograms
@@ -178,15 +184,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             postId={post.slug || post.id}
             isAuthenticated={!!currentUser}
           />
-          <PostComments
-            data={descendants}
-            rootPostId={post.id}
-            rootPostSlug={post.slug}
-            rootPostType={slug}
-            rootLockedAt={post.locked_at ?? null}
-            isAdmin={currentUser?.roles.includes('administrator') ?? false}
-            hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
-          />
+          {await renderPostComments(id, comments, post, slug, currentUser, t)}
         </div>
       </PageWithAside>
     )

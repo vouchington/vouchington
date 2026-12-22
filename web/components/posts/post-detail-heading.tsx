@@ -1,3 +1,4 @@
+import { PostModerationState, type PinState } from './post-moderation-state'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { getContentLanguageDir } from '@ts-shared/languages/content-languages'
@@ -15,6 +16,7 @@ export function PostDetailHeading({
   community,
   isCommunityMod,
   isPostPinned,
+  pinState,
   isOwner,
   isAdmin,
   currentUserId,
@@ -28,6 +30,7 @@ export function PostDetailHeading({
   community?: PostCommunity | null
   isCommunityMod?: boolean
   isPostPinned?: boolean
+  pinState?: Promise<PinState>
   isOwner: boolean
   isAdmin: boolean
   currentUserId: string | null
@@ -49,27 +52,34 @@ export function PostDetailHeading({
   return (
     <>
       {overflowVisible ? (
-        <PostDetailOverflowLazy
-          post={{
-            id: post.id,
-            slug: post.slug,
-            post_type: post.post_type,
-            privacy: post.privacy,
-            broadcast: post.broadcast,
-            created_by_id: post.created_by_id,
-            can_edit_content: post.can_edit_content,
-            can_delete: post.can_delete,
-            can_lock: post.can_lock,
-            can_unpublish_from_community: post.can_unpublish_from_community,
-            community_id: post.community_id,
-            locked_at: post.locked_at,
-          }}
-          // null = route explicitly says no community; undefined = prop omitted, fall back to post.community
-          communitySlug={(community !== undefined ? community : post.community)?.slug}
-          isCommunityMod={isCommunityMod}
-          isPostPinned={isPostPinned}
-          className='absolute right-2 top-2 z-20'
-        />
+        <PostModerationState
+          pending={pinState}
+          initial={{ isCommunityMod, isPostPinned }}
+        >
+          {state => (
+            <PostDetailOverflowLazy
+              post={{
+                id: post.id,
+                slug: post.slug,
+                post_type: post.post_type,
+                privacy: post.privacy,
+                broadcast: post.broadcast,
+                created_by_id: post.created_by_id,
+                can_edit_content: post.can_edit_content,
+                can_delete: post.can_delete,
+                can_lock: post.can_lock,
+                can_unpublish_from_community: post.can_unpublish_from_community,
+                community_id: post.community_id,
+                locked_at: post.locked_at,
+              }}
+              // null = route explicitly says no community; undefined = prop omitted, fall back to post.community
+              communitySlug={(community !== undefined ? community : post.community)?.slug}
+              isCommunityMod={state.isCommunityMod}
+              isPostPinned={state.isPostPinned}
+              className='absolute right-2 top-2 z-20'
+            />
+          )}
+        </PostModerationState>
       ) : null}
       <div className='space-y-4'>
         <h1

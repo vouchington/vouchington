@@ -1,3 +1,4 @@
+import { PostModerationState, type PinState } from './post-moderation-state'
 import { humanizePostType } from '@ts-shared/utils/format'
 import { Card } from '@/components/ui/card'
 import { ProofVerifiedBadge } from './proof-verified-badge'
@@ -37,6 +38,7 @@ export interface PostDetailViewProps {
   community?: PostCommunity | null
   isCommunityMod?: boolean
   isPostPinned?: boolean
+  pinState?: Promise<PinState>
   linkEmbed?: PostResponseBody['link_embed']
   hideProofControls?: boolean
 }
@@ -74,6 +76,7 @@ export function PostDetailView({
   community,
   isCommunityMod,
   isPostPinned,
+  pinState,
   linkEmbed,
   hideProofControls = false,
   currentUserId = null,
@@ -99,21 +102,33 @@ export function PostDetailView({
         community={community}
         isCommunityMod={isCommunityMod}
         isPostPinned={isPostPinned}
+        pinState={pinState}
         isOwner={isOwner}
         isAdmin={isAdmin}
         currentUserId={currentUserId}
       >
         {post.proof_verified && <ProofVerifiedBadge />}
-        <PostDetailBody
-          post={post}
-          html={html}
-          labels={labels}
-          isOwner={isOwner}
-          isAdmin={isAdmin}
-          isModerator={isModerator}
-          isCommunityMod={isCommunityMod}
-          linkEmbed={linkEmbed}
-        />
+        <PostModerationState
+          pending={
+            post.clearance_status === 'rejected' || post.clearance_status === 'in_review'
+              ? pinState
+              : undefined
+          }
+          initial={{ isCommunityMod, isPostPinned }}
+        >
+          {state => (
+            <PostDetailBody
+              post={post}
+              html={html}
+              labels={labels}
+              isOwner={isOwner}
+              isAdmin={isAdmin}
+              isModerator={isModerator}
+              isCommunityMod={state.isCommunityMod}
+              linkEmbed={linkEmbed}
+            />
+          )}
+        </PostModerationState>
         {!hideProofControls &&
           post.post_type !== 'comment' &&
           post.post_type !== 'topic_recommendation' &&
