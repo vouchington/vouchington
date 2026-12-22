@@ -28,11 +28,11 @@
     "@modules/on-error": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/urls-domains-blacklist": "workspace:^",
-    "@vouchington/http-transport": "^0.2.1",
+    "@vouchington/http-transport": "^0.2.2",
     "@vouchington/robots": "^0.0.2",
     "@vouchington/sentry": "^0.10.0",
     "sql-template-strings": "^2.2.2",
-    "ssrf-guard": "^2.2.0"
+    "ssrf-guard": "^2.3.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"
