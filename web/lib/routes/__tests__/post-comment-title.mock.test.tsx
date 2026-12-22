@@ -24,6 +24,7 @@ vi.mock(
       AnonymousStructuredDataScript: () => null,
     }) as unknown as typeof import('@/components/seo/anonymous-structured-data-script'),
 )
+vi.mock(import('@/components/posts/post-comments'), () => ({ PostComments: () => <div /> }))
 vi.mock(import('@/components/comments/comment-permalink'), () => ({
   CommentPermalink: () => <div />,
 }))
