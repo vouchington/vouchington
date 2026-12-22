@@ -55,7 +55,7 @@ test.describe('Tag Pages', () => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}/tags/topic`)
 
     // Should redirect to login
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL(`/login?next=%2Fdiscussion%2F${DISCUSSION_ID}%2Ftags%2Ftopic`)
   })
 
   test('shows tag management page for discussion when authenticated', async ({ page }) => {

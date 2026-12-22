@@ -113,7 +113,7 @@ test.describe('Copyright notice authentication', () => {
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
     await navigateTo(page, '/copyright/notices')
 
-    await expect(page).toHaveURL(/\/login$/)
+    await expect(page).toHaveURL('/login?next=%2Fcopyright%2Fnotices')
     const emailInput = page.getByTestId('login-email-input')
     await expect(emailInput).toBeVisible()
     await emailInput.pressSequentially('claimant@example.test')

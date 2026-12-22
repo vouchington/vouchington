@@ -72,7 +72,7 @@ test.describe('Direct Messages inbox', () => {
   test('unauthenticated user is redirected to login', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/messages')
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Fmessages')
   })
 })
 

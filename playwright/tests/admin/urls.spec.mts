@@ -113,7 +113,7 @@ test.describe('Admin URLs', () => {
     await navigateTo(page, '/urls')
 
     // Should redirect to login
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Furls')
   })
 
   test('should allow admin to view URLs list', async ({ page }) => {

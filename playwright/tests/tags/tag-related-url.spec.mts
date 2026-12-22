@@ -25,7 +25,7 @@ test.describe('Related Links (URL tags) Page', () => {
   test('redirects to login when not authenticated', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, `/discussion/${DISCUSSION_4_ID}/tags/url`)
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL(`/login?next=%2Fdiscussion%2F${DISCUSSION_4_ID}%2Ftags%2Furl`)
   })
 
   test('shows min-length hint when query is too short', async ({ page }) => {
