@@ -1067,8 +1067,7 @@ insights cohort and is available at `GET /api/v1/topics/:idOrSlug/experience-sum
 reports count together and pending outcomes are excluded. Post detail provides referral topic
 links for all REST clients.
 
-Swift and .NET adoption of the timeline, summary, and referral links is pending. All REST
-clients receive the same referral topics on experience detail pages.
+Swift and .NET adoption of the timeline, summary, and referral links is pending.
 MCP keeps the existing topic insights option.
 
 ## Household experience subjects

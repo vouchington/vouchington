@@ -62,6 +62,44 @@ describe('native experience REST contract', () => {
     ['swift', 'ios'],
     ['dotnet', 'windows'],
   ])(
+    'accepts current structured data for an experience from %s compose',
+    async (client, platform) => {
+      const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+      const topicId = await insertTestCard({ createdById: author.id })
+      const request = createRequest()
+      await request.authenticateAs(author)
+      request.setClientInfo({ 'x-voucha-client': client, 'x-voucha-platform': platform })
+      const structuredData = {
+        topic_ids: [topicId],
+        result: 'approved',
+        currency: 'usd',
+        credit_score_range: '740-799',
+        application_date: '2026-03-15',
+        attempt: 'apply',
+      }
+      const response = await request.post('/api/v1/posts').send({
+        post_type: 'experience',
+        experience_template_key: 'credit_card',
+        title: 'Credit card application from native compose',
+        markdown: 'Applied online and received a decision.',
+        structured_data: structuredData,
+      })
+      expect({ status: response.status, body: response.body }).toEqual({
+        status: 201,
+        body: expect.any(Object),
+      })
+      expect(response.body.post).toMatchObject({
+        post_type: 'experience',
+        experience_template_key: 'credit_card',
+        structured_data: structuredData,
+      })
+    },
+  )
+
+  it.each([
+    ['swift', 'ios'],
+    ['dotnet', 'windows'],
+  ])(
     'accepts version-1 structured data for an experience from %s compose',
     async (client, platform) => {
       const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
