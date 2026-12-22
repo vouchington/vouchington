@@ -280,3 +280,13 @@
       - file: .github/workflows/gitleaks.yml
         pattern: 'version:\s*(\d+\.\d+\.\d+)'
         label: gitleaks
+
+# Service tests exercise storage directly. HTTP fixtures belong in API tests.
+- name: Service tests stay below the HTTP layer
+  rule: forbidden-dependencies
+  scope: repository
+  include: ['backend/services/**/*.test.mts']
+  options:
+    roots: [backend]
+    relationships: [import]
+    forbiddenModules: [supertest]

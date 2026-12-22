@@ -104,6 +104,25 @@
   },
   "overrides": [
     {
+      // Wait for hydration before the next click. Keep the response when testing HTTP status.
+      "files": ["**/*.{ts,mts}"],
+      "excludeFiles": ["helpers/hydration.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^reload$",
+                "discardedResultOnly": true,
+                "message": "Use reloadPage(page) to wait for hydration."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": [
         "./*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "config/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
