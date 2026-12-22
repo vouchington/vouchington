@@ -1,21 +1,13 @@
 import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
-import { CLASSIFIER_RESULT_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
+import { CLASSIFIER_RESULT_PARTITION_TABLES as CLASSIFIER_RESULT_TABLES } from '../config-driven/utils/partition-config.mts'
 import type { QueryExecutor } from '../types.mts'
 import {
   CLASSIFIER_PARTITION_MAX_TOTAL_ROWS,
   matchesClassifierPartitionBound,
 } from './classifier-partition-range.mts'
 
-export type ClassifierResultTable =
-  | 'topic_classifier_results'
-  | 'story_classifier_results'
-  | 'community_prompt_classifier_results'
-  | 'classifier_decision_batch_candidates'
-
-export const CLASSIFIER_RESULT_TABLES: readonly ClassifierResultTable[] =
-  CLASSIFIER_RESULT_PARTITION_TABLES.map(
-    table => assertSafeSqlIdentifier(table) as ClassifierResultTable,
-  )
+export { CLASSIFIER_RESULT_TABLES }
+for (const table of CLASSIFIER_RESULT_TABLES) assertSafeSqlIdentifier(table)
 
 export type ClassifierChild = {
   parent_table: string | null

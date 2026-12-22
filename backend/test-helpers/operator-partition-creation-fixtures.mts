@@ -191,3 +191,10 @@ export async function invalidatePartitionRaceExportReference(query: QueryExecuto
     [fromId],
   )
 }
+
+export function expectedClassifierDefaultStatements(tables: readonly string[]) {
+  return tables.map(table => ({
+    text: `/* createClassifierResultRange:newDefault */ CREATE TABLE ${table}__default PARTITION OF ${table} DEFAULT`,
+    values: [],
+  }))
+}
