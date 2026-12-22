@@ -1,3 +1,4 @@
+import { OpenedNewsArticle } from '@/components/news/opened-news-article'
 import { Suspense } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { RssFeedItemModalShell } from './rss-feed-item-modal-shell'
@@ -10,7 +11,7 @@ import { VideoEmbed } from '@/components/feed/video-embed'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import RssFeedItemFollowContext from './rss-feed-item-follow-context'
 import { RssFeedItemViewTracker } from './rss-feed-item-view-tracker'
-import { OpenedNewsArticle } from '@/components/news/news-history-slot'
+
 import { projectNewsArticle } from '@/components/news/news-history'
 import { NewsItemActions } from '@/components/news/news-item-actions'
 import { NewsItemHeader } from '@/components/news/news-item-header'

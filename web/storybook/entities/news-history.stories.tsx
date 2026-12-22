@@ -1,8 +1,8 @@
+import { OpenedNewsArticle } from '@/components/news/opened-news-article'
 import '@/storybook/mocks/client-api-instance'
 import {
   NewsHistoryProvider,
   NewsHistorySlot,
-  OpenedNewsArticle,
   PublishNewsHistory,
   SessionNewsHistory,
   NewsHistoryList,

@@ -1,3 +1,4 @@
+import { OpenedNewsArticle } from '@/components/news/opened-news-article'
 import { StrictMode } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +9,7 @@ import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import { mergeMessages } from '@/lib/i18n/use-translations'
 import { NewsHistory } from './recently-viewed-aside'
 import { projectNewsArticle } from './news-history'
-import { OpenedNewsArticle, NewsHistoryProvider, NewsHistorySlot } from './news-history-slot'
+import { NewsHistoryProvider, NewsHistorySlot } from './news-history-slot'
 
 const { user, history, get, requestHeaders } = vi.hoisted(() => ({
   user: vi.fn<VitestLooseMock>(),

@@ -9,6 +9,7 @@ import { fetchViewedNews } from '@/lib/api/client/rss-feed-items'
 import { hasNavigatorGlobalPrivacyControl } from '@/lib/privacy/global-privacy-control'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
+import { OpenArticle } from './open-article-context'
 import { NEWS_HISTORY_LIMIT, projectNewsHistory, type NewsHistoryItems } from './news-history'
 
 interface HistoryList {
@@ -20,7 +21,6 @@ const History = createContext<HistoryList | null>(null)
 const Publish = createContext<((list: HistoryList | null) => void) | null>(null)
 
 type Article = NewsHistoryItems[number]
-const OpenArticle = createContext<((article: Article) => void) | null>(null)
 const Opened = createContext<NewsHistoryItems>([])
 
 function useListKey() {
@@ -29,14 +29,6 @@ function useListKey() {
   query.delete(RSS_ITEM_PARAM)
   query.delete('rss_item_nav')
   return `${pathname}?${query}`
-}
-
-export function OpenedNewsArticle({ article }: { article: Article }) {
-  const open = use(OpenArticle)
-  useEffect(() => {
-    if (!hasNavigatorGlobalPrivacyControl()) open?.(article)
-  }, [article, open])
-  return null
 }
 
 // Layouts persist across tabs. The active list page supplies one result to
