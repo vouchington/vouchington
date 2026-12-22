@@ -26,6 +26,7 @@ import { ApiError } from '@vouchington/api-client'
 import { getHostname } from '../hostnames'
 import { getList } from '../lists'
 import { getPost } from '../posts'
+import { getTopicRecommendation } from '../topic-recommendations'
 import { getUrl } from '../urls'
 import { getUserLandingPage } from '../user-landing-page'
 import { getUserProfile } from '../users'
@@ -34,6 +35,7 @@ describe.each([
   ['getHostname', getHostname],
   ['getList', getList],
   ['getPost', getPost],
+  ['getTopicRecommendation', getTopicRecommendation],
   ['getUrl', getUrl],
   ['getUserLandingPage', getUserLandingPage],
   ['getUserProfile', getUserProfile],
