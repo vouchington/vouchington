@@ -20,8 +20,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!(await getCurrentUser())) return {}
   const data = await getCommunityDetail(slug)
   if (!data) return {}
+  const t = await getTranslations()
   return createNoIndexMetadata(
-    `Apply: ${'application' in data ? data.application.name : data.community.name}`,
+    t('extracted.apply.page.applyToJoinCommunityname_bb70bc63', {
+      communityName: 'application' in data ? data.application.name : data.community.name,
+    }),
   )
 }
 

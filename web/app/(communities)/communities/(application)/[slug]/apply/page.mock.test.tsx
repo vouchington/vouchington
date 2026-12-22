@@ -14,9 +14,9 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({
 }))
 
 describe('CommunityApplyPage metadata', () => {
-  it('titles the page with a colon, not an em-dash', async () => {
-    mockGetCommunity.mockResolvedValue({ community: { name: 'Rewards' } })
+  it('uses the translated heading for an application preview', async () => {
+    mockGetCommunity.mockResolvedValue({ application: { name: 'Rewards' } })
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
-    expect(metadata.title).toBe('Apply: Rewards')
+    expect(metadata.title).toBe('Apply to Join Rewards')
   })
 })
