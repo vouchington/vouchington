@@ -8,7 +8,7 @@ export async function readUntilAborted<T>(
   signal.throwIfAborted()
   const cancelled = Promise.withResolvers<never>()
   function abort() {
-    cancelled.reject(new DOMException('Aborted', 'AbortError'))
+    cancelled.reject(signal.reason)
   }
   signal.addEventListener('abort', abort, { once: true })
   try {
