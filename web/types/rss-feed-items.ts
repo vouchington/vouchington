@@ -79,6 +79,7 @@ export interface RssFeedItemElection {
 }
 
 export interface RssFeedItem {
+  media_type?: RssFeedItemData['media_type']
   __entity_type: 'rss_feed_item'
   id: string
   published_at: string

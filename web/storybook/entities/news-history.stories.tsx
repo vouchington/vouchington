@@ -1,3 +1,4 @@
+import { OpenedNewsArticle } from '@/components/news/opened-news-article'
 import '@/storybook/mocks/client-api-instance'
 import {
   NewsHistoryProvider,
@@ -6,7 +7,7 @@ import {
   SessionNewsHistory,
   NewsHistoryList,
 } from '@/components/news/news-history-slot'
-import { projectNewsHistory } from '@/components/news/news-history'
+import { projectNewsArticle, projectNewsHistory } from '@/components/news/news-history'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { newsItems } from './fixtures/feeds'
 
@@ -48,5 +49,15 @@ export const Empty: Story = {
       items={[]}
       signedIn={false}
     />
+  ),
+}
+
+export const FirstArticleOpened: Story = {
+  render: () => (
+    <NewsHistoryProvider>
+      <PublishNewsHistory items={[]} />
+      <NewsHistorySlot />
+      <OpenedNewsArticle article={projectNewsArticle(newsItems[0]!)} />
+    </NewsHistoryProvider>
   ),
 }

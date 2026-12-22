@@ -1,3 +1,4 @@
+import { OpenedNewsArticle } from '@/components/news/opened-news-article'
 import { Suspense } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { RssFeedItemModalShell } from './rss-feed-item-modal-shell'
@@ -10,6 +11,8 @@ import { VideoEmbed } from '@/components/feed/video-embed'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import RssFeedItemFollowContext from './rss-feed-item-follow-context'
 import { RssFeedItemViewTracker } from './rss-feed-item-view-tracker'
+
+import { projectNewsArticle } from '@/components/news/news-history'
 import { NewsItemActions } from '@/components/news/news-item-actions'
 import { NewsItemHeader } from '@/components/news/news-item-header'
 import { YoutubeRssMetadataRow } from '@/components/news/youtube-rss-metadata-row'
@@ -158,6 +161,7 @@ export async function renderItem(
           <RssFeedItemFollowContext id={item.id} />
         </Suspense>
       </div>
+      {item.media_type === 'article' && <OpenedNewsArticle article={projectNewsArticle(item)} />}
       <RssFeedItemViewTracker
         key={item.id}
         itemId={item.id}

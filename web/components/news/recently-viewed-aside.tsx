@@ -11,13 +11,12 @@ const historyOptions = { mediaType: 'article', limit: NEWS_HISTORY_LIMIT }
 
 export async function NewsHistory({ inline = false }: { inline?: boolean } = {}) {
   const user = await getCurrentUser()
-  if (!user) return <SessionNewsHistory />
   if (hasGlobalPrivacyControlHeader(await headers())) return null
+  if (!user) return <SessionNewsHistory />
   const history = await getUserRssFeedItemsCollection(user.id, 'viewed', historyOptions).catch(
     () => null,
   )
-  if (!history?.results.length) return null
-  const items = projectNewsHistory(history.results)
+  const items = projectNewsHistory(history?.results ?? [])
   return inline ? (
     <NewsHistoryList
       items={items}

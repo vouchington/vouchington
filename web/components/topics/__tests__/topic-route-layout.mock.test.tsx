@@ -1,3 +1,4 @@
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { TopicRouteLayout } from '../topic-route-layout'
@@ -24,6 +25,7 @@ vi.mock(
   import('next/navigation'),
   () =>
     ({
+      ...navMockModule,
       notFound: vi.fn<VitestLooseMock>(() => {
         throw new Error('notFound')
       }),
