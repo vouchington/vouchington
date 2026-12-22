@@ -27,21 +27,36 @@ ignores:
   - web/app/[(]my[)]/my/data/data-request-download-link-retry.ts
 # Relative sibling resolution needs https://github.com/jongleberry/no-mistakes/issues/8352
 utils:
-  # Stop before an outer router binding if a nested function reuses the name.
-  shadows-router-binding:
+  router-local-name:
     any:
-      - has: { field: parameter, pattern: $LOCAL }
-      - has:
-          field: parameters
-          has: { stopBy: end, pattern: $LOCAL }
-      - has:
-          kind: function_declaration
-          has: { field: name, pattern: $LOCAL }
-      - has:
-          kind: lexical_declaration
-          has:
-            kind: variable_declarator
+      - kind: identifier
+        pattern: $LOCAL
+      - kind: object_pattern
+        has:
+          any:
+            - kind: shorthand_property_identifier_pattern
+              pattern: $LOCAL
+            - kind: pair_pattern
+              has: { field: value, pattern: $LOCAL }
+  # stopBy evaluates its matcher without the captured $LOCAL. Check shadows separately.
+  shadows-router-binding:
+    inside:
+      stopBy: end
+      any:
+        - has: { field: parameter, pattern: $LOCAL }
+        - has:
+            field: parameters
+            has:
+              has: { field: pattern, matches: router-local-name }
+        - has:
+            kind: function_declaration
             has: { field: name, pattern: $LOCAL }
+        - has:
+            kind: lexical_declaration
+            has:
+              kind: variable_declarator
+              not: { has: { field: value, pattern: useRouter() } }
+              has: { field: name, matches: router-local-name }
   # Only consider declarations directly in an enclosing block, never in a sibling component.
   router-refresh:
     any:
@@ -49,7 +64,7 @@ utils:
           - kind: identifier
           - pattern: $LOCAL
           - inside:
-              stopBy: { matches: shadows-router-binding }
+              stopBy: end
               has:
                 kind: lexical_declaration
                 has:
@@ -68,16 +83,18 @@ utils:
                               has: { field: key, regex: '^refresh$' }
                               all:
                                 - has: { field: value, pattern: $LOCAL }
+          - not: { matches: shadows-router-binding }
       - all:
           - pattern: $LOCAL.refresh
           - inside:
-              stopBy: { matches: shadows-router-binding }
+              stopBy: end
               has:
                 kind: lexical_declaration
                 has:
                   pattern:
                     context: const $LOCAL = useRouter()
                     selector: variable_declarator
+          - not: { matches: shadows-router-binding }
   client-import:
     kind: import_statement
     has:
@@ -170,6 +187,71 @@ rule:
                 kind: call_expression
                 has: { field: function, matches: self-reference }
 examples:
+  - code: |
+      function Feed() {
+        const { refresh } = useRouter()
+        const go = ({ refresh: other }) => { setTimeout(refresh, 5000) }
+      }
+    file: web/components/feed.tsx
+    isValid: false
+  - code: |
+      function Feed() {
+        const { refresh } = useRouter()
+        const go = (props) => {
+          const { refresh } = props
+          setTimeout(refresh, 5000)
+        }
+      }
+    file: web/components/feed.tsx
+    isValid: true
+  - code: |
+      function L2() {
+        const { refresh } = useRouter()
+        useEffect(() => { const id = setTimeout(() => refresh(), 5000) }, [])
+      }
+    file: web/components/feed.tsx
+    isValid: false
+  - code: |
+      function L3() {
+        const { refresh } = useRouter()
+        useEffect(() => { const other = 1; setTimeout(() => refresh(), 5000) }, [])
+      }
+    file: web/components/feed.tsx
+    isValid: false
+  - code: |
+      function L4() {
+        const { refresh } = useRouter()
+        const go = (event) => { setTimeout(() => refresh(), 5000) }
+      }
+    file: web/components/feed.tsx
+    isValid: false
+  - code: |
+      function L7() {
+        const nav = useRouter()
+        useEffect(() => { const id = setTimeout(() => nav.refresh(), 5000) }, [])
+      }
+    file: web/components/feed.tsx
+    isValid: false
+  - code: |
+      function Feed() {
+        const { refresh } = useRouter()
+        useEffect(() => {
+          const id = setTimeout(() => refresh(), 5000)
+          return () => clearTimeout(id)
+        }, [])
+      }
+    file: web/components/feed.tsx
+    isValid: false
+  - code: |
+      const { refresh } = useRouter()
+      function Clock({ refresh }) {
+        useEffect(() => {
+          const delay = 5000
+          setTimeout(() => refresh(), delay)
+        }, [])
+      }
+    file: web/components/feed.tsx
+    isValid: true
   - code: |
       const { refresh } = useRouter()
       function Clock({ refresh }) { setTimeout(refresh, 5000) }
