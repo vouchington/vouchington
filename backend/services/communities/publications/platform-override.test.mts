@@ -75,6 +75,23 @@ describe('platform publication overrides', () => {
     })
   })
 
+  it('preserves an existing removal when staff try to reject the post', async () => {
+    const postId = await insertPost(false)
+    await unpublishPost(owner, community.id, postId)
+    const removed = await getPublicationReview(community.id, postId)
+    expect(removed?.unpublished_at).toBeInstanceOf(Date)
+    await expect(
+      rejectPublication(siteModerator, community.id, postId, 'Policy'),
+    ).rejects.toMatchObject({
+      status: 409,
+      message: 'Cannot reject a post that is published or has already been removed',
+    })
+    await expect(getPublicationReview(community.id, postId)).resolves.toMatchObject({
+      rejected_at: null,
+      unpublished_at: removed?.unpublished_at,
+    })
+  })
+
   it('silently rejects a pending post', async () => {
     const postId = await insertPost(true)
     await rejectPublication(siteModerator, community.id, postId, 'Policy')

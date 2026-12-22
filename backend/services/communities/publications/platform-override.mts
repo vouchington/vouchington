@@ -38,7 +38,7 @@ export async function overridePublication(
     rows[0],
     409,
     override.action === 'reject'
-      ? 'Use Unpublish to remove a published post'
+      ? 'Cannot reject a post that is published or has already been removed'
       : 'Community post review changed concurrently',
   )
   await recordPublicationReviewChange(query, {
