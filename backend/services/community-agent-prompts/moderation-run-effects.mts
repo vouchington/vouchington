@@ -10,7 +10,7 @@ import { advanceCommunityModerationRequest } from './moderation-run-progress.mts
 
 export type CommunityModerationEffects = {
   flaggedPromptIds: readonly string[]
-  /** The community action this run applied to the post; null when nothing was flagged or acted on. */
+  /** The action selected from matching rules and applied to the post, or null if none was applied. */
   appliedAction: Exclude<CommunityAutomodAction, 'record_only'> | null
 }
 
