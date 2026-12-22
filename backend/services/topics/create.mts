@@ -4,6 +4,7 @@ import { enqueueOnTopicCreated } from '@queues/entity-listeners/enqueues'
 import { topicTypes } from '@voucha/types/entities/topic'
 import type { CreateTopicUpdates, Topic } from './types.mts'
 import { createTopicEmbeddingContent } from './content.mts'
+import { ensureTopicTypeAttributes } from './ensure-type-attributes.mts'
 import { setTopicHostnameLink } from './hostname-link.mts'
 import { prepareTopicHostnameCreation } from './prepare-topic-hostname-creation.mts'
 import type { PrivateUser } from '@services/users/types'
@@ -164,6 +165,7 @@ async function createTopicInDatabase(
   )
 
   const topicId = rows[0].id as string
+  await ensureTopicTypeAttributes(topicId, topicType, options.query)
   if (updates.source_topic_alias_id) {
     await linkTopicAlias(topicId, updates.source_topic_alias_id, {
       ...options,

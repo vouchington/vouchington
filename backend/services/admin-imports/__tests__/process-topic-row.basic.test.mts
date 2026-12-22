@@ -5,6 +5,7 @@ import { getRssFeedByTopicId } from '@services/rss-feeds/get'
 import { createImportBatch } from '../create-batch.mts'
 import { processTopicRow } from '../process-topic-row.mts'
 import { getTopicByAny } from '@services/topics/get'
+import { assertUserReferenceTopicExists } from '@services/topics/user-reference-topic-validation'
 import type { PrivateUser } from '@services/users/types'
 import type { ImportRow } from '../types.mts'
 
@@ -43,6 +44,19 @@ describe('process-topic-row (basic)', () => {
     expect(topic!.slug).toBe(`process-new-${suffix}`)
     expect(topic!.name).toBe(`Process New ${suffix}`)
     expect(topic!.created_by?.id).toBe(admin.id)
+  })
+
+  it('imports a rewards program that members can reference right away', async () => {
+    const row = await makeRow(admin, {
+      slug: `imported-program-${randomSuffix()}`,
+      topic_type: 'rewards_program',
+    })
+
+    const topicId = await processTopicRow(admin, row)
+
+    await expect(
+      assertUserReferenceTopicExists(topicId, 'rewards_program', 'Invalid reference'),
+    ).resolves.toBeUndefined()
   })
 
   it('defaults name to slug when name not provided on create', async () => {
