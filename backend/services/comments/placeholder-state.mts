@@ -14,16 +14,26 @@ export async function commentPlaceholderHasValidReply(
   rootId: string,
   commentId: string,
 ): Promise<boolean> {
+  return (await commentsWithValidReplies(viewer, [{ rootId, commentId }])).has(
+    commentId.toLowerCase(),
+  )
+}
+
+export async function commentsWithValidReplies(
+  viewer: PrivateUser | null,
+  comments: readonly { rootId: string; commentId: string }[],
+): Promise<Set<string>> {
+  if (!comments.length) return new Set()
   const eligibility = {
     currentUserId: viewer?.id ?? null,
     isModerationStaff: isModerationStaff(viewer),
   }
   const query = sql`/* commentPlaceholderHasValidReply */
-    SELECT COALESCE(look_down_result.keep, false) AS keep
-    FROM posts c
-    `.append(buildLookDownKeepLateral('c.id', rootId, eligibility, getCommentLookDownLimits()))
-    .append(sql`
-    WHERE c.id = ${commentId}`)
-  const { rows } = await read<{ keep: boolean }>(query.text, query.values)
-  return rows[0]?.keep ?? false
+    SELECT c.id FROM unnest(${comments.map(c => c.commentId)}::uuid[], ${comments.map(c => c.rootId)}::uuid[]) AS c(id, root_id)
+    `.append(
+    buildLookDownKeepLateral('c.id', sql`c.root_id`, eligibility, getCommentLookDownLimits()),
+  ).append(sql`
+    WHERE look_down_result.keep`)
+  const { rows } = await read<{ id: string }>(query.text, query.values)
+  return new Set(rows.map(row => row.id))
 }

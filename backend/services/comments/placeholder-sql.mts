@@ -31,7 +31,7 @@ export function buildCommentIsValidSql(
  */
 export function buildLookDownKeepLateral(
   parentIdSql: string,
-  rootId: string,
+  rootId: string | SQLStatement,
   options: DirectPostEligibilityOptions,
   limits: CommentLookDownLimits,
   /** Extra condition on the first level; the walk passes "the outer row is a hidden placeholder". */
@@ -44,9 +44,11 @@ export function buildLookDownKeepLateral(
     .append(
       sql` AS is_valid
         FROM posts k
-        WHERE k.root_post_id = ${rootId}
-          AND k.parent_post_id = `,
+        WHERE k.root_post_id = `,
     )
+    .append(typeof rootId === 'string' ? sql`${rootId}` : rootId)
+    .append(sql`
+          AND k.parent_post_id = `)
     .append(parentIdSql)
     .append(`
           AND k.id > `)
@@ -58,13 +60,15 @@ export function buildLookDownKeepLateral(
     .append(sql`
         UNION ALL
         SELECT k.id, look_down.depth + 1, `)
-    .append(buildCommentIsValidSql('k', options)).append(sql`
+    .append(buildCommentIsValidSql('k', options))
+    .append(sql`
         FROM look_down
         JOIN posts k ON k.parent_post_id = look_down.id
         WHERE NOT look_down.is_valid
           AND look_down.depth < ${limits.maxDepth}
           AND k.id > look_down.id
-          AND k.root_post_id = ${rootId}
+          AND k.root_post_id = `)
+    .append(typeof rootId === 'string' ? sql`${rootId}` : rootId).append(sql`
           AND k.post_type = 'comment'
       )
       SELECT true AS keep

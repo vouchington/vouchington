@@ -133,6 +133,15 @@ export async function assertPostMutationAccess(
   loaded?: PostMutationAccess,
 ): Promise<Map<string, string>> {
   const access = loaded ?? (await loadPostMutationAccess(viewer, posts, options))
+  return assertLoadedPostMutationAccess(authority, posts, access, expectedRootIds)
+}
+
+export function assertLoadedPostMutationAccess(
+  authority: PostMutationAuthority,
+  posts: { readonly subjectIds: readonly string[]; readonly objectIds: readonly string[] },
+  access: PostMutationAccess,
+  expectedRootIds?: ReadonlyMap<string, string>,
+) {
   assertRelatablePostIds(posts, access)
   return authorizePostMutationSnapshots(authority, [...access.snapshots.values()], expectedRootIds)
 }

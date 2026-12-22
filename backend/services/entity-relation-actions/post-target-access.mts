@@ -1,4 +1,8 @@
-import { assertPostMutationAccess } from '@services/entity-relations/post-access'
+import {
+  assertLoadedPostMutationAccess,
+  loadPostMutationAccess,
+  assertPostMutationAccess,
+} from '@services/entity-relations/post-access'
 import type { UpsertEntityRelationOptions } from '@services/entity-relations/upsert'
 import { entityRelationViewerFor } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
@@ -18,11 +22,29 @@ export async function assertPostTargetAccess(
   authority: EntityRelationActionAuthority,
   postId: string,
 ): Promise<PostTargetGuard> {
+  const guardFor = await loadPostTargetGuards(currentUser, authority, [postId])
+  return guardFor(postId)
+}
+
+export async function loadPostTargetGuards(
+  currentUser: PrivateUser,
+  authority: EntityRelationActionAuthority,
+  objectIds: string[],
+) {
   const viewer = entityRelationViewerFor(currentUser)
-  const posts = { subjectIds: [], objectIds: [postId] }
-  const rootIds = await assertPostMutationAccess(viewer, authority, posts)
-  return {
-    assertAllowed: query =>
-      assertPostMutationAccess(viewer, authority, posts, { query }, rootIds).then(() => undefined),
+  const access = await loadPostMutationAccess(viewer, { subjectIds: [], objectIds })
+  return (postId: string): PostTargetGuard => {
+    const posts = { subjectIds: [], objectIds: [postId] }
+    const snapshot = access.snapshots.get(postId)
+    const rootIds = assertLoadedPostMutationAccess(authority, posts, {
+      ...access,
+      snapshots: new Map(snapshot ? [[postId, snapshot]] : []),
+    })
+    return {
+      assertAllowed: query =>
+        assertPostMutationAccess(viewer, authority, posts, { query }, rootIds).then(
+          () => undefined,
+        ),
+    }
   }
 }

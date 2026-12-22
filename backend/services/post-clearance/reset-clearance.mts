@@ -1,7 +1,7 @@
 import { beginTransaction, withTransactionOptions, type QueryOptions } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { invalidate } from '@services/entity-cache/invalidate'
-import { recordPostPublicationChange } from '@services/post-publication'
+import { recordPostPublicationChanges } from '@services/post-publication'
 
 /**
  * Resets a post back to pending when content changes. A proof-expiry rejection stays in force until
@@ -12,29 +12,43 @@ export async function resetPostClearance(
   changedById?: string | null,
   options: QueryOptions = {},
 ): Promise<boolean> {
-  const run = async (query: TransactionQuery): Promise<boolean> => {
-    const { rowCount } = await query(
-      `/* resetPostClearance:advanceVersion */
+  const changed = await runInTransaction(options, query =>
+    resetLockedPostClearances(query, [postId], changedById),
+  )
+  if (changed.size && !options.query) await invalidate.posts(postId)
+  return changed.size > 0
+}
+
+/** Multi-post callers already hold the page's post locks in ascending order. */
+export async function resetLockedPostClearances(
+  query: TransactionQuery,
+  postIds: readonly string[],
+  changedById?: string | null,
+): Promise<Set<string>> {
+  const { rows } = await query<{ id: string }>(
+    `/* resetPostClearance:advanceVersion */
     UPDATE posts
     SET clearance_version = clearance_version + 1
-    WHERE id = $1
+    WHERE id = ANY($1::uuid[])
       AND (rejected_at IS NULL OR clearance_public_reason_code IS DISTINCT FROM 'proof_deadline_expired')
       AND (
         approved_at IS NOT NULL
         OR rejected_at IS NOT NULL
         OR in_review_at IS NOT NULL
         OR clearance_changed_at IS NOT NULL
-      )`,
-      [postId],
-    )
-    if (rowCount === 0) return false
+      ) RETURNING id`,
+    [postIds],
+  )
+  const changed = new Set(rows.map(row => row.id))
+  if (!changed.size) return changed
+  const ids = [...changed].toSorted()
 
-    // Append the receipt after the version write settles concurrent changes to this post.
-    await query(
-      `/* resetPostClearance */
+  // Append the receipt after the version write settles concurrent changes to this post.
+  await query(
+    `/* resetPostClearance */
     WITH inserted_change AS (
       INSERT INTO post_clearance_changes (post_id, change_type, changed_by_id)
-      VALUES ($1, 'reset_to_pending', $2)
+      SELECT id, 'reset_to_pending', $2 FROM unnest($1::uuid[]) AS input(id) ORDER BY id
       RETURNING post_id, created_at, changed_by_id
     )
     UPDATE posts
@@ -48,16 +62,13 @@ export async function resetPostClearance(
       in_review_at = NULL
     FROM inserted_change
     WHERE posts.id = inserted_change.post_id`,
-      [postId, changedById ?? null],
-    )
-    await recordPostPublicationChange(query, {
-      scope: { type: 'post', postId },
-      reason: 'post_clearance_changed',
-    })
-    return true
-  }
-  const changed = await runInTransaction(options, run)
-  if (changed && !options.query) await invalidate.posts(postId)
+    [ids, changedById ?? null],
+  )
+  await recordPostPublicationChanges(
+    query,
+    'post_clearance_changed',
+    ids.map(postId => ({ postId })),
+  )
   return changed
 }
 
