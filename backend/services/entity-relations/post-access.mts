@@ -84,6 +84,7 @@ export async function loadPostMutationAccess(
   posts: { readonly subjectIds: readonly string[]; readonly objectIds: readonly string[] },
   options?: QueryOptions,
   excludedObjectAccessPostTypes?: readonly string[],
+  contributorId?: string,
 ): Promise<PostMutationAccess> {
   const identifiers = [...posts.subjectIds, ...posts.objectIds]
   if (identifiers.length > 0 && !identifiers.every(isUUID)) {
@@ -106,6 +107,7 @@ export async function loadPostMutationAccess(
       },
     ],
     options,
+    contributorId,
   )
 }
 

@@ -5,11 +5,8 @@ import {
   parseEntityRelationCreateInput,
   upsertEntityRelation,
 } from '@services/entity-relations'
-import {
-  assertPostMutationAccess,
-  assertRelatablePostAccess,
-  loadPostMutationAccess,
-} from '@services/entity-relations/post-access'
+import { assertLoadedPostMutationAccess } from '@services/entity-relations/post-access'
+import { loadPostContributionAccess } from '@services/entity-relations/post-contribution-access'
 import { refreshEntityRelationVoteStatsFromPrimaryWithFallback } from '@services/elections-votes/entity-relation/refresh-stats'
 import { createEntityRelationElectionTarget } from '@services/elections-votes/entity-relation/target'
 import { consumeVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
@@ -73,19 +70,11 @@ export async function createEntityRelationAction(
   }
   const membershipPlan = getLoadedMembershipPlan(currentUser)
   // ast-grep-ignore: no-three-sequential-awaits -- Visibility, user-tag/contribution, community, quota and delegated-private checks must reject in this order before upsertEntityRelation writes.
-  const loaded = await loadPostMutationAccess(viewer, postIds)
-  await assertRelatablePostAccess(viewer, postIds, undefined, loaded)
+  const loaded = await loadPostContributionAccess(viewer, postIds)
   const resolvedUserTagTargetId = await resolveUserTagTarget(currentUser, parsed, membershipPlan)
   await assertCommunityAuthorization(currentUser, parsed)
   await assertRelationLimit(currentUser, parsed, membershipPlan)
-  const postRootIds = await assertPostMutationAccess(
-    viewer,
-    authority,
-    postIds,
-    undefined,
-    undefined,
-    loaded,
-  )
+  const postRootIds = assertLoadedPostMutationAccess(authority, postIds, loaded)
   const relations = await upsertEntityRelation(
     currentUser,
     parsed.metadata,
@@ -96,10 +85,10 @@ export async function createEntityRelationAction(
       ...(postIds.subjectIds.length > 0 || postIds.objectIds.length > 0
         ? {
             postMutationGuard: {
-              assertAllowed: query =>
-                assertPostMutationAccess(viewer, authority, postIds, { query }, postRootIds).then(
-                  () => undefined,
-                ),
+              assertAllowed: async query => {
+                const access = await loadPostContributionAccess(viewer, postIds, { query })
+                assertLoadedPostMutationAccess(authority, postIds, access, postRootIds)
+              },
             },
           }
         : {}),

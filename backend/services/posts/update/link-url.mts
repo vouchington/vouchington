@@ -75,6 +75,14 @@ export async function assertCommunityLinkEditAllowed(
   options: QueryOptions,
 ): Promise<void> {
   if (!post.community_id) return
+  const moderationFields = ['archive', 'slug', 'broadcast', 'privacy']
+  if (
+    creator.roles.includes('administrator') &&
+    Object.entries(changes).every(
+      ([key, value]) => value === undefined || moderationFields.includes(key),
+    )
+  )
+    return
   await assertCommunityNoLinksAllowed({
     communityId: post.community_id,
     currentUser: creator,

@@ -1,3 +1,4 @@
+import { assertCommunityContributionAllowed } from '@services/communities/restrictions/enforce'
 import type { TransactionQuery } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
 import type { PrivateUser } from '@services/users/types'
@@ -12,6 +13,7 @@ export async function uploadPostProofInTransaction(
 ) {
   const post = await lockPostForProof(query, postId)
   assert(post.created_by_id === currentUser.id, 404, 'Post not found')
+  await assertCommunityContributionAllowed(currentUser, post.community_id, { query })
   const ciphertext = encryptSecret(content, `post-proof:${postId}`)
   const { rowCount } = await query(
     `/* uploadPostProof */

@@ -1,5 +1,6 @@
+import { noActiveCommunityViewerBanSql } from '@modules/feed-query-builders/community-contribution'
 import type { PrivateUser } from '@services/users/types'
-import { isAdminUser, isModerationStaff } from '@services/users'
+import { isModerationStaff } from '@services/users'
 import { createCodedError } from '@vouchington/sentry'
 import { IDENTITY_REQUIRED } from '@modules/on-error/error-codes'
 import type { Community, CommunityMember } from './types.mts'
@@ -49,11 +50,11 @@ export function currentUserCanModerateCommunityPublication(
 
 export function currentUserCanPostInCommunity(
   currentUser: PrivateUser | null,
-  _community: Community,
+  community: Community,
   membership?: CommunityMember | null,
 ): boolean {
   if (!currentUser) return false
-  if (currentUser.roles.includes('administrator')) return true
+  if (community.visibility === 'public' && currentUser.roles.includes('administrator')) return true
   return !!membership && !membership.removed_at
 }
 
@@ -92,7 +93,7 @@ export function currentUserCanViewCommunity(
 ): boolean {
   if (community.visibility === 'public') return true
   if (!currentUser) return false
-  if (currentUser.roles.includes('administrator')) return true
+  if (isModerationStaff(currentUser)) return true
   // Private access ends as soon as the ban commits, even before membership cleanup runs.
   return !hasActiveBan && !!membership && !membership.removed_at
 }
@@ -102,7 +103,7 @@ export function communityViewerVisibilitySql(
   viewer: PrivateUser | null | undefined,
   membershipKnown = false,
 ): SQLStatement {
-  if (isAdminUser(viewer ?? null)) return sql`TRUE`
+  if (isModerationStaff(viewer ?? null)) return sql`TRUE`
   if (!viewer) return sql`c.visibility = 'public'`
 
   const checkMembership = membershipKnown
@@ -117,13 +118,4 @@ export function communityViewerVisibilitySql(
     .append(sql`))`)
 }
 
-export function noActiveCommunityViewerBanSql(viewerId: string): SQLStatement {
-  // A scalar probe with the active-expiry index order keeps generic plans from
-  // choosing a per-community history scan when ban rows are skewed toward one user.
-  return sql`(SELECT TRUE FROM community_bans ban
-    WHERE ban.community_id = c.id AND ban.user_id = ${viewerId}
-      AND ban.lifted_at IS NULL
-      AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-    ORDER BY COALESCE(ban.expires_at, 'infinity'::timestamptz), ban.id
-    LIMIT 1) IS NOT TRUE`
-}
+export { noActiveCommunityViewerBanSql }

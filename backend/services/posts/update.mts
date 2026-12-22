@@ -112,8 +112,7 @@ export const updatePost = async (
       const hasAiSummaryUpdate =
         changes.ai_summary_markdown !== undefined &&
         changes.ai_summary_markdown !== currentPost.ai_summary_markdown
-      if (hasContentUpdates)
-        await assertCommunityLinkEditAllowed(creator, currentPost, changes, options)
+      await assertCommunityLinkEditAllowed(creator, currentPost, changes, options)
       if (changes.slug) {
         await createPostSlug(currentPost, changes.slug, options)
         changed = true
@@ -127,13 +126,12 @@ export const updatePost = async (
           currentPost.declared_language
       )
         changed = true
-      if (hasContentUpdates || hasAiSummaryUpdate) contentChanged = true
-      shouldEnqueuePostUpdated =
-        changed || hasContentUpdates || hasAiSummaryUpdate || changes.categories !== undefined
+      contentChanged = hasContentUpdates || hasAiSummaryUpdate
+      shouldEnqueuePostUpdated = changed || contentChanged || changes.categories !== undefined
       await writePostUpdates({
         changed,
         changes,
-        contentChanged: hasContentUpdates || hasAiSummaryUpdate,
+        contentChanged,
         hasAiSummaryUpdate,
         creator,
         query,

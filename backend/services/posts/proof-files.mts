@@ -1,3 +1,4 @@
+import { assertCommunityContributionAllowed } from '@services/communities/restrictions/enforce'
 import { write } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import { recordPostPublicationChange } from '@services/post-publication'
@@ -62,6 +63,7 @@ export async function removePostProof(currentUser: PrivateUser, postId: string) 
   await runPostProofTransaction(async ({ query }) => {
     const post = await lockPostForProof(query, postId)
     assert(post.created_by_id === currentUser.id, 404, 'Post not found')
+    await assertCommunityContributionAllowed(currentUser, post.community_id, { query })
     assert(!post.legal_hold, 409, 'Post is under legal hold')
     const { rows } = await query<{ verified_at: Date | null }>(
       '/* removePostProof */ DELETE FROM post_proofs WHERE post_id = $1 RETURNING verified_at',

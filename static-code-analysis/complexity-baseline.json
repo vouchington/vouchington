@@ -107,11 +107,6 @@
       "max": 31
     },
     {
-      "file": "backend/services/posts/update.mts",
-      "symbol": "updatePost::updatePostInTransaction::updatePostRows",
-      "max": 33
-    },
-    {
       "file": "backend/services/rss-feeds/fetch.mts",
       "symbol": "fetchRssFeed",
       "max": 40

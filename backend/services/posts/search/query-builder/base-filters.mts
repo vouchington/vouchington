@@ -1,6 +1,6 @@
 import type { BasicUser } from '@services/users/types'
 import { areHackerNewsReferencesVisible } from '@services/urls/hacker-news-visibility-config'
-import { isAdminUser } from '@services/users/authorization'
+import { isAdminUser, isModerationStaff } from '@services/users/authorization'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import {
   buildHostnameExclusionExists,
@@ -14,6 +14,7 @@ import { buildFollowingPhaseFilter } from './ranked-page-queries.mts'
 export function buildBaseFilters(
   currentUser: BasicUser | undefined,
   {
+    community_id,
     exclude_for_user_id,
     following_phase,
     has_hacker_news_references,
@@ -36,7 +37,7 @@ export function buildBaseFilters(
       : []),
     buildDiscoveryEligibility(
       currentUser,
-      isAdmin,
+      isAdmin || (!!community_id && isModerationStaff(currentUser ?? null)),
       include_archived_communities === true,
       has_hacker_news_references === true && areHackerNewsReferencesVisible(),
     ),

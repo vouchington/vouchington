@@ -1,3 +1,4 @@
+import { postCommunityContributionSql } from '@modules/feed-query-builders/community-contribution'
 import { read, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
@@ -14,8 +15,14 @@ export async function canViewPostsBatch(
   posts: PostAccessInput[],
   {
     query,
+    forVote,
     ...options
-  }: { query?: QueryExecutor; client?: QueryOptions['client']; readOnly?: boolean } = {},
+  }: {
+    forVote?: boolean
+    query?: QueryExecutor
+    client?: QueryOptions['client']
+    readOnly?: boolean
+  } = {},
 ): Promise<Map<string, boolean>> {
   if (posts.length === 0) return new Map()
 
@@ -24,6 +31,9 @@ export async function canViewPostsBatch(
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
   })
+  if (forVote && currentUser) {
+    eligibility.append(sql` AND `).append(postCommunityContributionSql(currentUser.id))
+  }
   const filter = sql`input(post_id) AS (
       SELECT UNNEST(${uniquePosts.map(post => post.id)}::uuid[])
     )

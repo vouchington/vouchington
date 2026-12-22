@@ -102,6 +102,21 @@ describe('CreateCommunityPostPage', () => {
     )
   })
 
+  it.each(['administrator', 'moderator'])(
+    'redirects a private community non-member with role %s',
+    async role => {
+      mockGetCurrentUser.mockResolvedValue({ roles: [role] })
+      mockGetCommunity.mockResolvedValue({
+        ...activeCommunity,
+        community: { ...activeCommunity.community, visibility: 'private' },
+        membership: null,
+      })
+      await expect(CreateCommunityPostPage({ params: makeParams() })).rejects.toThrow(
+        'redirect:/communities/test-community',
+      )
+    },
+  )
+
   it('redirects non-members back to the community page', async () => {
     mockGetCurrentUser.mockResolvedValue(memberUser)
     mockGetCommunity.mockResolvedValue({ ...activeCommunity, membership: null })

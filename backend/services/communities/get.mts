@@ -2,6 +2,7 @@ import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
+import { isModerationStaff } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 import { selectCommunityWithOwner } from './select-community.mts'
 import { getCommunitiesByAnyMaybeCached } from './get-cached.mts'
@@ -26,7 +27,7 @@ export async function loadCommunityForViewer(
   options?: QueryOptions,
 ): Promise<LoadedCommunity> {
   const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
-    includeActiveBan: !currentUser?.roles.includes('administrator'),
+    includeActiveBan: !isModerationStaff(currentUser),
   })
   assert(
     currentUserCanViewCommunity(
@@ -48,11 +49,17 @@ export async function loadCommunityDetail(
 ) {
   const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
     includePendingApplication: true,
-    includeActiveBan: !currentUser?.roles.includes('administrator'),
+    includeActiveBan: !!currentUser,
   })
   const { community, membership, hasPendingApplication, hasActiveBan } = loaded
   if (currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)) {
-    return { ...loaded, applicationOnly: false, hasPendingApplication: false }
+    // Staff can read through a ban, but a membership awaiting cleanup must not offer posting.
+    return {
+      ...loaded,
+      membership: hasActiveBan && community.visibility === 'private' ? null : membership,
+      applicationOnly: false,
+      hasPendingApplication: false,
+    }
   }
   assert(currentUser && !hasActiveBan, 404, 'Community not found')
   assert(!community.archived_at || hasPendingApplication, 404, 'Community not found')

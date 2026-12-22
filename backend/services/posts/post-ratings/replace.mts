@@ -2,7 +2,6 @@ import type { PrivateUser } from '@services/users/types'
 import type { Post } from '../types.mts'
 import { write } from '@data-stores/psql'
 import { runWithTransaction } from '@data-stores/psql/run-with-transaction'
-import { currentUserCanUpdatePost } from '../authorization.mts'
 import {
   assertReviewTopicsAllowReviews,
   assertValidReviewTopicRatings,
@@ -13,7 +12,7 @@ import type { ContributionLimitMembershipPlan } from '@services/contribution-gat
 import { postTypeCooldownApplies } from '@services/user-rate-limits/config'
 import { assertPostingCooldown } from '../create/posting-cooldown.mts'
 import { throwPostWriteSerializationConflict } from '@modules/utils/serialization-conflict'
-import { settlePostRatingEffects } from '../post-ratings.mts'
+import { assertPostRatingWriteAllowed, settlePostRatingEffects } from '../post-ratings.mts'
 import { lockDelegatedPostThread } from '../delegated-write-locks.mts'
 import { invalidatePostProofVerification } from '../invalidate-proof-verification.mts'
 import assert from 'http-assert'
@@ -28,8 +27,7 @@ export async function replacePostRatings(
   expectedRatings: NewPostRating[],
   membershipPlan: ContributionLimitMembershipPlan = null,
 ) {
-  assert(currentUserCanUpdatePost(user, post), 403, 'Forbidden')
-  assert(post.post_type === 'review', 422, 'Post is not a review')
+  await assertPostRatingWriteAllowed(user, post)
   for (const rating of ratings) {
     assert(
       Number.isInteger(rating.order_index) &&
