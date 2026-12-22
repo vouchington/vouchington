@@ -1,3 +1,4 @@
+import { observeLoginClaims, observeLoginCutoff } from '@voucha/test-helpers/transaction-boundary'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { v7 } from 'uuid'
 import { verifyDeviceJwt } from '@ts-shared/session-jwt'
@@ -20,6 +21,27 @@ import { listActiveUserSessions } from './list-active-user-sessions.mts'
 const userAgent = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36'
 
 describe('original MFA across verified native authority changes', () => {
+  it('rejects native upgrade when logout lands after the cutoff read', async () => {
+    const user = await createTestUserDirect()
+    const did = v7()
+    const original = await createDeviceAndSessionTokens({
+      uid: user.id,
+      did,
+      deviceContext: { user_agent: userAgent },
+    })
+    const cutoff = observeLoginCutoff(user.id, true)
+    await expect(
+      upgradeVerifiedNativeSession({
+        deviceToken: original.deviceToken.token,
+        uid: user.id,
+        did,
+        sid: original.sessionToken.payload.sid,
+        fetchUser: (uid, query) => getTestPrivateUserById(uid, { query }),
+      }),
+    ).rejects.toMatchObject({ code: 'SESSION_RELOGIN_REQUIRED' })
+    expect(cutoff).toEqual([false])
+  })
+
   it('rejects a mismatched identity and a consumed web device credential during upgrade', async () => {
     const user = await createTestUserDirect()
     const original = await createDeviceAndSessionTokens({
@@ -98,6 +120,8 @@ describe('original MFA across verified native authority changes', () => {
         mfaVerifiedAt: verifiedAt,
         deviceContext: { user_agent: userAgent },
       })
+      const claims = observeLoginClaims(user.id)
+      const cutoff = observeLoginCutoff(user.id)
       const upgraded = await upgradeVerifiedNativeSession({
         deviceToken: original.deviceToken.token,
         uid: user.id,
@@ -105,6 +129,8 @@ describe('original MFA across verified native authority changes', () => {
         sid: original.sessionToken.payload.sid,
         fetchUser: (uid, query) => getTestPrivateUserById(uid, { query }),
       })
+      expect(claims).toEqual([false])
+      expect(cutoff).toEqual([false])
       expect(upgraded.sessionToken.payload.sid).not.toBe(original.sessionToken.payload.sid)
       expect(upgraded.deviceToken.payload.mfa_at).toBe(verifiedAt)
       expect(upgraded.sessionToken.payload.mfa_at).toBe(verifiedAt)

@@ -143,7 +143,7 @@ export async function createSessionToken({
   query,
 }: Omit<
   SessionMintOptions,
-  'credentialReplay' | 'deviceRenewal' | 'mfaVerifiedAt'
+  'credentialReplay' | 'deviceRenewal' | 'mfaVerifiedAt' | 'revokedBefore'
 >): Promise<SessionTokenResult> {
   validateUUIDv7(did)
   validateUUIDv7(sid)

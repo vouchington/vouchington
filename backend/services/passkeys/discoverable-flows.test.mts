@@ -1,3 +1,4 @@
+import { observeLoginClaims, observeLoginCutoff } from '@voucha/test-helpers/transaction-boundary'
 import { verifyDeviceAndSessionTokens } from '@services/jwt-session'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { getActiveTestUserSessions } from '@voucha/test-helpers/entities/user-sessions'
@@ -22,6 +23,25 @@ const RP_ID = 'localhost'
 const ORIGIN = `https://${RP_ID}`
 
 describe('discoverable passkey flows', () => {
+  it('rejects passkey sign-in when logout lands after the cutoff read', async () => {
+    const user = await createTestUser()
+    const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, ORIGIN)
+    const deviceId = v7()
+    const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
+    const cutoff = observeLoginCutoff(user.id, true)
+    await expect(
+      verifyDiscoverablePasskeyAuthentication({
+        deviceId,
+        sessionId: v7(),
+        expectedOrigin: ORIGIN,
+        response: authenticator.createAssertion(options.challenge, { userVerified: true }),
+        deviceContext: { user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36' },
+        fetchUser: (uid, query) => getTestPrivateUserById(uid, { query }),
+      }),
+    ).rejects.toMatchObject({ code: 'SESSION_RELOGIN_REQUIRED' })
+    expect(cutoff).toEqual([false])
+  })
+
   it('returns options with userVerification required and empty allowCredentials', async () => {
     const deviceId = `disc-opts-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
@@ -128,6 +148,8 @@ describe('discoverable passkey flows', () => {
       const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, ORIGIN)
       const deviceId = v7()
       const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
+      const claims = observeLoginClaims(user.id)
+      const cutoff = observeLoginCutoff(user.id)
       const result = await verifyDiscoverablePasskeyAuthentication({
         deviceId,
         sessionId: v7(),
@@ -136,6 +158,8 @@ describe('discoverable passkey flows', () => {
         deviceContext: { user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36' },
         fetchUser: (userId, query) => getTestPrivateUserById(userId, { query }),
       })
+      expect(claims).toEqual([false])
+      expect(cutoff).toEqual([false])
       expect(result.userId).toBe(user.id)
       expect(result.sessionToken.payload.uid).toBe(user.id)
       expect(Number.isSafeInteger(result.sessionToken.payload.mfa_at)).toBe(true)

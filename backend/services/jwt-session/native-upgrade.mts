@@ -7,7 +7,7 @@ import sql from 'sql-template-strings'
 import { verifyDeviceJwt } from '@ts-shared/session-jwt'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { createDeviceAndSessionTokens } from './create.mts'
-import { getEnrichedSessionClaims } from './enrich.mts'
+import { getEnrichedSessionClaims, loadLoginContext } from './enrich.mts'
 import { revokeSessionKey } from './session-revocation-keys.mts'
 import {
   assertActiveDeviceAuthority,
@@ -34,6 +34,9 @@ export async function upgradeVerifiedNativeSession(options: {
     device.did !== options.did
   )
     throw sessionReloginRequired()
+  // A wait across a second boundary must not date issuance after a concurrent logout.
+  const verifiedAt = Date.now()
+  const login = await loadLoginContext(options.uid)
   return runWithTransaction(undefined, async query => {
     await lockSessionDeviceAuthority(query, options.uid, options.sid)
     const row = await readSessionDeviceAuthority(options.sid, query, true)
@@ -51,7 +54,7 @@ export async function upgradeVerifiedNativeSession(options: {
       throw sessionReloginRequired()
     const user = await options.fetchUser(options.uid, query)
     if (!user || user.id !== options.uid) throw sessionReloginRequired()
-    const claims = await getEnrichedSessionClaims(user, { mfaVerifiedAt: device.mfa_at })
+    const claims = await getEnrichedSessionClaims(user, { mfaVerifiedAt: device.mfa_at }, login)
     const consumed = await query(sql`/* upgradeVerifiedNativeSession */
       UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP, last_seen_at = CURRENT_TIMESTAMP
       WHERE id = ${options.sid} AND user_id = ${options.uid} AND revoked_at IS NULL
@@ -62,6 +65,8 @@ export async function upgradeVerifiedNativeSession(options: {
     registerPostCommitAction(query, () => revokeSessionKey(options.sid))
     return createDeviceAndSessionTokens({
       query,
+      clock: () => verifiedAt,
+      revokedBefore: login.revokedBefore,
       did: options.did,
       uid: options.uid,
       mfaVerifiedAt: device.mfa_at,
