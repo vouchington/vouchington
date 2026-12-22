@@ -68,29 +68,9 @@ async function cleanupOAuthFriendEdgePage(
   await using query = await beginTransaction()
   if (phase === 'erase') {
     const { rows } = await query<{ id: string; cutoff: string }>(
-      provider === 'facebook'
-        ? `/* lockUnlinkedFriendEdgeAccount */
+      `/* lockUnlinkedFriendEdgeAccount */
        SELECT id, friend_edges_invalidated_at::text AS cutoff
-       FROM facebook_accounts
-       WHERE friend_edges_invalidated_at IS NOT NULL
-         AND friend_edges_invalidated_at < $1::timestamptz
-         AND friend_edges_cleanup_completed_at IS DISTINCT FROM friend_edges_invalidated_at
-         ${accountFilter}
-       -- lock-reason: prevents: retaining or erasing edges from the wrong linkage generation; writer: OAuth provider unlink and relink.
-       ORDER BY friend_edges_invalidated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
-        : provider === 'github'
-          ? `/* lockUnlinkedFriendEdgeAccount */
-       SELECT id, friend_edges_invalidated_at::text AS cutoff
-       FROM github_accounts
-       WHERE friend_edges_invalidated_at IS NOT NULL
-         AND friend_edges_invalidated_at < $1::timestamptz
-         AND friend_edges_cleanup_completed_at IS DISTINCT FROM friend_edges_invalidated_at
-         ${accountFilter}
-       -- lock-reason: prevents: retaining or erasing edges from the wrong linkage generation; writer: OAuth provider unlink and relink.
-       ORDER BY friend_edges_invalidated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`
-          : `/* lockUnlinkedFriendEdgeAccount */
-       SELECT id, friend_edges_invalidated_at::text AS cutoff
-       FROM x_accounts
+       FROM ${provider}_accounts
        WHERE friend_edges_invalidated_at IS NOT NULL
          AND friend_edges_invalidated_at < $1::timestamptz
          AND friend_edges_cleanup_completed_at IS DISTINCT FROM friend_edges_invalidated_at
