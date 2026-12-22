@@ -59,7 +59,7 @@ test.describe('Post Images', () => {
   test.describe('Failed moderator exposure load', () => {
     test.use({
       allowErrorToasts:
-        'The test injects a 503 from the moderation exposure endpoint on purpose, which shows the "API request failed: Service Unavailable" error toast',
+        'The test injects a 503 from the moderation exposure endpoint on purpose, which shows the "Failed to load exposure state" error toast',
     })
 
     test('offers a retry when moderator exposure state cannot load', async ({ page }) => {
@@ -82,7 +82,7 @@ test.describe('Post Images', () => {
 
       await navigateTo(page, `/discussion/${slug}`)
       await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText(
-        'Service Unavailable',
+        'Failed to load exposure state',
       )
       await expect(page.getByTestId('post-detail-images-exposure-gate-retry')).toBeVisible()
     })
