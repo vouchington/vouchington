@@ -21,8 +21,8 @@ export function CommunityDangerZone(props: CommunityDangerZoneProps) {
       </h2>
       <p className='mb-4 text-sm text-muted-foreground'>
         {props.isArchived
-          ? 'Restoring a community makes it writable again.'
-          : 'Archiving a community makes it read-only.'}
+          ? t('shared.communityArchive.restoreHelp')
+          : t('shared.communityArchive.archiveHelp')}
       </p>
       {props.error && (
         <div
@@ -41,15 +41,15 @@ export function CommunityDangerZone(props: CommunityDangerZoneProps) {
       >
         {props.loading && props.confirmArchive
           ? props.isArchived
-            ? 'Restoring...'
-            : 'Archiving...'
+            ? t('shared.communityArchive.restoring')
+            : t('shared.communityArchive.archiving')
           : props.confirmArchive
             ? props.isArchived
-              ? 'Confirm Restore'
-              : 'Confirm Archive'
+              ? t('shared.communityArchive.confirmRestore')
+              : t('shared.communityArchive.confirmArchive')
             : props.isArchived
-              ? 'Restore Community'
-              : 'Archive Community'}
+              ? t('shared.communityArchive.restore')
+              : t('shared.communityArchive.archive')}
       </Button>
     </div>
   )

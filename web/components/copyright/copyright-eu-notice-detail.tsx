@@ -1,3 +1,4 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import Link from 'next/link'
 import type { CopyrightParticipantNoticeDetail } from '@/types/copyright-notices'
@@ -8,9 +9,11 @@ import { copyrightCaseLabel } from './copyright-case-label'
 
 export function CopyrightEuNoticeDetail({
   notice,
+  t,
   uiLocale,
 }: {
   notice: Extract<CopyrightParticipantNoticeDetail, { jurisdiction: 'eu_dsa' }>
+  t: Translator
   uiLocale: string
 }) {
   const eu = notice.eu
@@ -66,6 +69,7 @@ export function CopyrightEuNoticeDetail({
         </section>
       )}
       <CopyrightNoticeStatements
+        t={t}
         statements={notice.statements}
         uiLocale={uiLocale}
       />

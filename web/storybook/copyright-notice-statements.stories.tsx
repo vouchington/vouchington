@@ -1,10 +1,11 @@
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { CopyrightNoticeStatements } from '@/components/copyright/copyright-notice-statements'
 
 const meta = {
   title: 'Copyright/Statements of Reasons',
   component: CopyrightNoticeStatements,
-  args: { uiLocale: 'en-US' },
+  args: { t: defaultTranslator, uiLocale: 'en-US' },
 } satisfies Meta<typeof CopyrightNoticeStatements>
 export default meta
 type Story = StoryObj<typeof meta>

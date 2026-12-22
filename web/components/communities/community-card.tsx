@@ -110,7 +110,7 @@ export function CommunityCard({
                 community.profile_image_placement.image_id,
                 { width: 80 },
               )}
-              alt={`${community.name} icon`}
+              alt={t('shared.communityIcon', { name: community.name })}
               width={40}
               height={40}
               unoptimized

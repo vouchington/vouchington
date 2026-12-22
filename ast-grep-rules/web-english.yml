@@ -28,12 +28,17 @@ ignores:
   - '**/web/components/urls/trigger-url-crawl-button.tsx'
   - '**/web/components/topics/settings/**'
 utils:
+  # Neither a ternary test nor a logical left operand is a fallback.
+  condition:
+    any:
+      - inside: { kind: ternary_expression, field: condition }
+      - inside: { kind: binary_expression, field: left }
   visible:
     any:
       - kind: jsx_attribute
         has:
           kind: property_identifier
-          regex: &names '^(title|description|label|placeholder|aria-label|subtitle)$'
+          regex: &names '^(title|description|label|placeholder|aria-label|subtitle|alt)$'
       - kind: jsx_expression
         inside:
           any:
@@ -45,7 +50,7 @@ utils:
       - kind: pair
         has:
           field: key
-          regex: '^["'']?(title|description|label|placeholder|aria-label|subtitle)["'']?$'
+          regex: '^["'']?(title|description|label|placeholder|aria-label|subtitle|alt)["'']?$'
       # Breadcrumb objects pair a visible name with a path.
       - kind: pair
         has: { field: key, regex: '^name$' }
@@ -69,16 +74,22 @@ rule:
                 - kind: string
                 - kind: template_string
                   has: { kind: string_fragment, regex: '[A-Za-z]' }
-            - any:
-                - inside: { matches: visible }
-                - inside:
-                    kind: ternary_expression
-                    inside: { matches: visible }
+            - inside:
+                matches: visible
+                stopBy:
+                  not:
+                    all:
+                      - any:
+                          - kind: parenthesized_expression
+                          - kind: ternary_expression
+                          - kind: binary_expression
+                            has: { field: operator, regex: '^(&&|\|\||\?\?)$' }
+                      - not: { matches: condition }
     - regex: '[A-Za-z]'
     - not:
         any:
           - inside: { kind: pair, field: key }
-          - inside: { kind: ternary_expression, field: condition }
+          - matches: condition
           # Catalog aliases, paths, instrumentation IDs and keyboard/time symbols.
           - regex: '^["''`](common|copyright|evals|extracted|moderation|nav|notifications|settings|shared)\.'
           - regex: '^["''`](/|https?://|(global-)?error-page-)'
@@ -124,4 +135,49 @@ examples:
     isValid: true
   - file: web/lib/form.test.ts
     code: 'const input = { title: "Example" }'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<p>{ready && "Sign in"}</p>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<p>{ready && kind === "post"}</p>'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<img alt={title || `Untitled ${type}`} />'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<img alt={title || t("fallback")} />'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<Field label={name ?? "Untitled"} />'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<Field label={name ?? t("fallback")} />'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<img alt="Profile picture" />'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<img alt="" />'
+    isValid: true
+  - file: web/components/example.tsx
+    code: 'const image = { alt: "Profile picture" }'
+    isValid: false
+  - file: web/components/example.tsx
+    code: 'const image = { alt: t("picture") }'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<p>{ready && (a ? b : (c ? name : ("Unknown")))}</p>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<p>{ready && (a ? b : (kind === "post" ? name : t("unknown")))}</p>'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<Field label={(name ?? "Guest") === value ? name : value} />'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<Field label={(name ?? "Guest") ? name : value} />'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<Field label={("internal") && name} />'
     isValid: true

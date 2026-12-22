@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { unsubscribeEmailToken } from '@/lib/api/client/my'
 import onError, { onSuccess } from '@/lib/on-error'
 
 export function UnsubscribeForm({ token }: { token: string }) {
+  const t = useTranslations()
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
 
@@ -15,10 +17,10 @@ export function UnsubscribeForm({ token }: { token: string }) {
     try {
       await unsubscribeEmailToken(token)
       setDone(true)
-      onSuccess('Unsubscribed')
+      onSuccess(t('shared.unsubscribeEmail.done'))
     } catch (err) {
       onError(err, {
-        fallback: 'Failed to unsubscribe',
+        fallback: t('shared.unsubscribeEmail.error'),
         tags: { form: 'public-email-unsubscribe' },
       })
     } finally {
@@ -33,7 +35,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
           className='text-destructive text-sm'
           role='alert'
         >
-          Invalid or missing unsubscribe token. Check the link in your email.
+          {t('shared.unsubscribeEmail.invalid')}
         </p>
       )}
       <Button
@@ -44,7 +46,11 @@ export function UnsubscribeForm({ token }: { token: string }) {
           void submit()
         }}
       >
-        {done ? 'Unsubscribed' : loading ? 'Unsubscribing' : 'Unsubscribe'}
+        {done
+          ? t('shared.unsubscribeEmail.done')
+          : loading
+            ? t('shared.unsubscribeEmail.busy')
+            : t('shared.unsubscribeEmail.action')}
       </Button>
     </div>
   )

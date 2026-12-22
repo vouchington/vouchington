@@ -1,3 +1,4 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
 import { getPlacementImageUrl } from '@/lib/utils/image-url'
 import type { ImagePlacementTuple } from '@/types/user'
@@ -10,6 +11,7 @@ interface TopicLogoProps {
 }
 
 export function TopicLogo({ placement, name, className, width = 200 }: TopicLogoProps) {
+  const t = useTranslations()
   if (!placement) return null
   return (
     <Image
@@ -20,7 +22,7 @@ export function TopicLogo({ placement, name, className, width = 200 }: TopicLogo
         placement.image_id,
         { width },
       )}
-      alt={`${name} logo`}
+      alt={t('shared.topicLogo', { name })}
       unoptimized
       className={className ?? 'h-16 w-16 flex-shrink-0 rounded-lg object-contain'}
       width={width}
