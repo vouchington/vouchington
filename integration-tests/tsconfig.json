@@ -20,6 +20,7 @@
       "@ts-shared/money": ["../ts-shared/money/index.mts"],
       "@ts-shared/route-classification": ["../ts-shared/route-classification/index.mts"],
       "@ts-shared/session-jwt": ["../ts-shared/session-jwt/index.mts"],
+      "@ts-shared/ui-messages": ["../ts-shared/ui-messages/index.mts"],
       "@modules/pagination": ["../backend/modules/pagination/index.mts"],
       "@voucha/scripts/seed": ["../backend/scripts/seed/index.mts"],
       "@services/embeddings": ["../backend/services/embeddings/index.mts"],

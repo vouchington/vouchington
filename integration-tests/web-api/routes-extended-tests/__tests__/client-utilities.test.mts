@@ -1,14 +1,23 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 // Pure-function modules — no HTTP server needed for these imports
-import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
+import { getRateLimitMessage, setRateLimitTranslator } from '@/lib/api/rate-limit-error'
 
 import { buildWorkerSecretHeader } from '@/lib/api/worker-secret'
 
 import { ApiError } from '@vouchington/api-client'
+import { enMessages } from '../../../../ts-shared/test-helpers/locale-catalogs.mts'
+import { createTranslator } from '@ts-shared/ui-messages'
 
 describe('client-utilities', () => {
   describe('rate-limit-error (pure)', () => {
+    beforeEach(() => {
+      setRateLimitTranslator(createTranslator('en', enMessages))
+    })
+    afterEach(() => {
+      setRateLimitTranslator(null)
+    })
+
     it('getRateLimitMessage returns seconds message when retry_after is 1', () => {
       const error = new ApiError('Too many requests', 429, { retry_after: 1 })
       expect(getRateLimitMessage(error)).toBe(
