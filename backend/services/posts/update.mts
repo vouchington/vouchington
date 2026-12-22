@@ -112,7 +112,7 @@ export const updatePost = async (
       const hasAiSummaryUpdate =
         changes.ai_summary_markdown !== undefined &&
         changes.ai_summary_markdown !== currentPost.ai_summary_markdown
-      if (hasContentUpdates)
+      if (currentPost.community_id)
         await assertCommunityLinkEditAllowed(creator, currentPost, changes, options)
       if (changes.slug) {
         await createPostSlug(currentPost, changes.slug, options)

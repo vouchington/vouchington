@@ -1,3 +1,4 @@
+import { noActiveCommunityViewerBanSql } from '@services/communities/authorization'
 import { read, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
@@ -14,8 +15,14 @@ export async function canViewPostsBatch(
   posts: PostAccessInput[],
   {
     query,
+    forVote,
     ...options
-  }: { query?: QueryExecutor; client?: QueryOptions['client']; readOnly?: boolean } = {},
+  }: {
+    forVote?: boolean
+    query?: QueryExecutor
+    client?: QueryOptions['client']
+    readOnly?: boolean
+  } = {},
 ): Promise<Map<string, boolean>> {
   if (posts.length === 0) return new Map()
 
@@ -24,6 +31,19 @@ export async function canViewPostsBatch(
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
   })
+  if (forVote && currentUser) {
+    eligibility
+      .append(sql` AND (access_post.community_id IS NULL OR EXISTS (
+      SELECT 1 FROM communities c
+      WHERE c.id = access_post.community_id AND c.deleted_at IS NULL
+        AND (c.visibility = 'public' OR EXISTS (
+          SELECT 1 FROM community_members cm
+          WHERE cm.community_id = c.id AND cm.user_id = ${currentUser.id}
+            AND cm.removed_at IS NULL AND `)
+      .append(noActiveCommunityViewerBanSql(currentUser.id)).append(sql`
+        ))
+    ))`)
+  }
   const filter = sql`input(post_id) AS (
       SELECT UNNEST(${uniquePosts.map(post => post.id)}::uuid[])
     )

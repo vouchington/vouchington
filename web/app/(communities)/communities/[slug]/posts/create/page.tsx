@@ -24,7 +24,9 @@ export default async function CreateCommunityPostPage({ params }: PageProps) {
 
   const { community } = communityData
   const membership = communityData.membership
-  const canPost = user.roles.includes('administrator') || (membership && !membership.removed_at)
+  const canPost =
+    (community.visibility === 'public' && user.roles.includes('administrator')) ||
+    (membership && !membership.removed_at)
   if (!canPost) redirect(communityHref(community))
 
   redirect(`/discussions/create?community=${encodeURIComponent(community.slug)}`)

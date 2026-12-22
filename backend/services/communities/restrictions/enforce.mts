@@ -4,7 +4,7 @@ import type { BasicUser, PrivateUser } from '@services/users/types'
 import type { CommunityRestriction, CommunityRestrictionType, CommunityMember } from '../types.mts'
 import { activeRestrictionSet, getActiveCommunityRestrictions } from './get.mts'
 import type { CreatePostInput } from '@voucha/types/entities/post'
-import { getCommunityMember } from '../members/get.mts'
+import { loadCommunityWithViewer } from '../load-with-viewer.mts'
 import extract from '@modules/markdown-extraction'
 
 export async function getCommunityPostRestrictionDecision({
@@ -44,7 +44,13 @@ export async function assertCommunityNoLinksAllowed({
   options?: QueryOptions
   updates: CreatePostInput
 }): Promise<void> {
-  const membership = await getCommunityMember(communityId, currentUser.id, options)
+  const { community, membership, hasActiveBan } = await loadCommunityWithViewer(
+    communityId,
+    currentUser.id,
+    options,
+    { includeActiveBan: true },
+  )
+  assert(community.visibility === 'public' || (membership && !hasActiveBan), 403, 'Forbidden')
   if (canBypassBlockRestrictions(currentUser, membership)) return
   const restrictions = await getActiveCommunityRestrictions(communityId, options)
   await assertNoLinks(activeRestrictionSet(restrictions), updates)

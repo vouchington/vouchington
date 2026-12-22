@@ -53,7 +53,10 @@ export const postVoteOptions: CreateVoteHandlerOptions<
         ? commentRecommendationRoot
         : routeAccessPost
     const visible = accessPost
-      ? await canViewPostsBatch(currentUser, [targetPost, accessPost])
+      ? await canViewPostsBatch(currentUser, [targetPost, accessPost], {
+          forVote: true,
+          readOnly: false,
+        })
       : new Map()
     ctx.assert(
       accessPost && visible.get(targetPost.id) && visible.get(accessPost.id),
