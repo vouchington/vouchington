@@ -660,7 +660,6 @@
 {"file":"backend/services/individuals-households/individuals/rewards-program-point-valuations.mts","key":"9a8535468ec6ee10d04ae1a46e50ad4e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/form-intakes.mts","key":"9ab25f9e16f8b31ce9747eb0cad4cd0c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/microsoft/process-verification.mts","key":"9ab4ecf0d7131fbe425fd95eb2e61236#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/communities/members/invalidate-user-metrics.mts","key":"9ac339b3249610a1c19f66f6e9e9baf3#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/user-deletions/advance-attempt.mts","key":"9b049c2075fa339e1a72eb397829b15e#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"9b28458d61f9f009bdbeffe7e21f7bef#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}
 {"file":"backend/services/bluesky-accounts/native-completion-persistence.mts","key":"9b3fef1cbba6d10d10d565752966678f#1","reason":"executor SQL could not be resolved","count":1}
