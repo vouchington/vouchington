@@ -1043,7 +1043,7 @@
 {"id":"copy.extracted.comments.commentNodeHeader.expandCommentThread_5a325f11","value":"Développer le fil de commentaires"},
 {"id":"copy.extracted.comments.commentNodeReply.writeAReply_de9ef972","value":"Rédiger une réponse..."},
 {"id":"copy.extracted.comments.commentPermalink.anonymous_e7a8aa2d","value":"Anonyme"},
-{"id":"copy.extracted.comments.commentPermalink.commentOnTitle_02b6af38","value":"Commenter sur {title}"},
+{"id":"copy.extracted.comments.commentPermalink.commentOnTitle_02b6af38","value":"Commentaire sur {title}"},
 {"id":"copy.extracted.comments.commentPermalink.untitledPost_2e2fc1fc","value":"Publication Sans Titre"},
 {"id":"copy.extracted.comments.commentReplyForm.commentPosted_f79769cc","value":"Commentaire publié"},
 {"id":"copy.extracted.comments.commentReplyForm.comment_44f5e3fb","value":"Commentaire"},
