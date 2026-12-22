@@ -9,17 +9,12 @@ import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginate
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { CommunityContributeActions } from './community-contribute-actions'
-import type { ContributionWait } from '@/lib/api/contribution-limit-message'
+import type { ReactNode } from 'react'
 
 interface CommunityFeedProps {
   data: CommunityPostsResponseBody
   communitySlug: string
-  canCreatePost?: boolean
-  /** Why posting is on hold and for how long, so the wait shows before anyone clicks Start. */
-  contributionWait?: ContributionWait | null
-  allowReviewPosts?: boolean
-  allowExperiencePosts?: boolean
+  contributeActions?: ReactNode
   nextPageParams?: PaginatedListParams
 }
 
@@ -28,10 +23,7 @@ const EMPTY_PAGE_PARAMS: PaginatedListParams = {}
 export function CommunityFeed({
   data,
   communitySlug,
-  canCreatePost = false,
-  contributionWait = null,
-  allowReviewPosts = false,
-  allowExperiencePosts = false,
+  contributeActions,
   nextPageParams = EMPTY_PAGE_PARAMS,
 }: CommunityFeedProps) {
   const t = useTranslations()
@@ -51,14 +43,6 @@ export function CommunityFeed({
   const hackerNewsReferences = mergeRecords(pages, page => page.post_hacker_news_references ?? {})
   const linkEmbeds = mergeRecords(pages, page => page.post_link_embeds ?? {})
   const pinnedPosts = pinnedPostIds.flatMap(id => (data.posts[id] ? [data.posts[id]] : []))
-  const contributeActions = canCreatePost ? (
-    <CommunityContributeActions
-      communitySlug={communitySlug}
-      allowReviewPosts={allowReviewPosts}
-      allowExperiencePosts={allowExperiencePosts}
-      contributionWait={contributionWait}
-    />
-  ) : null
   if (pinnedPosts.length === 0 && visiblePosts.length === 0 && !(hasNextPage && endCursor)) {
     return (
       <EmptyState

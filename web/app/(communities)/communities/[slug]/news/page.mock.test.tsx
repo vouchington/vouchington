@@ -1,3 +1,4 @@
+import { renderToReadableStream } from 'react-dom/server.node'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -29,6 +30,10 @@ vi.mock(
 vi.mock(import('@/lib/api/server'), () => ({
   getCommunity: mockGetCommunity,
   getCommunityNews: mockGetCommunityNews,
+}))
+
+vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
+  getResolvedUiLocale: vi.fn<VitestLooseMock>(async () => 'en'),
 }))
 
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
@@ -196,10 +201,12 @@ describe('CommunityNewsPage', () => {
       params: Promise.resolve({ slug: 'rewards' }),
       searchParams: Promise.resolve({}),
     })
-    render(result)
+    const stream = await renderToReadableStream(result)
+    await stream.allReady
+    const html = await new Response(stream).text()
 
-    expect(screen.getByTestId('news-list').getAttribute('data-community-target')).toBe('')
-    expect(screen.getByTestId('rss-modal').getAttribute('data-community-target')).toBe('')
+    expect(html).toContain('data-testid="news-list" data-community-target=""')
+    expect(html).toContain('data-testid="rss-modal" data-community-target=""')
   })
 
   it('passes a community discussion target to members', async () => {
@@ -212,10 +219,42 @@ describe('CommunityNewsPage', () => {
       params: Promise.resolve({ slug: 'rewards' }),
       searchParams: Promise.resolve({}),
     })
-    render(result)
+    const stream = await renderToReadableStream(result)
+    await stream.allReady
+    const html = await new Response(stream).text()
 
-    expect(screen.getByTestId('news-list').getAttribute('data-community-target')).toBe('rewards')
-    expect(screen.getByTestId('rss-modal').getAttribute('data-community-target')).toBe('rewards')
+    expect(html).toContain('data-testid="news-list" data-community-target="rewards"')
+    expect(html).toContain('data-testid="rss-modal" data-community-target="rewards"')
+  })
+
+  it('starts the list alongside the explicit viewer read and returns before list data', async () => {
+    const started = Promise.withResolvers<void>()
+    const viewer = Promise.withResolvers<{ id: string; roles: string[] }>()
+    const list = Promise.withResolvers<typeof newsData>()
+    mockGetCurrentUser.mockReturnValue(viewer.promise)
+    mockGetCommunityNews.mockImplementation(() => {
+      started.resolve()
+      return list.promise
+    })
+    const page = CommunityNewsAllPage({
+      params: Promise.resolve({ slug: 'rewards' }),
+      searchParams: Promise.resolve({}),
+    })
+    await started.promise
+    viewer.resolve({ id: 'user-1', roles: [] })
+    await page
+    expect(mockGetCommunityNews).toHaveBeenCalledOnce()
+    list.resolve(newsData)
+  })
+
+  it('awaits list errors for signed-out viewers', async () => {
+    mockGetCommunityNews.mockRejectedValue(new Error('list unavailable'))
+    await expect(
+      CommunityNewsAllPage({
+        params: Promise.resolve({ slug: 'rewards' }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow('list unavailable')
   })
 
   it('calls notFound when has_pending_application is true', async () => {

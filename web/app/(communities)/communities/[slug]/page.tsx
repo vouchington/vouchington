@@ -1,5 +1,9 @@
 export const dynamic = 'force-dynamic'
 
+import { Suspense, type ComponentProps } from 'react'
+import * as Sentry from '@sentry/nextjs'
+import { CommunityContributeActions } from '@/components/communities/community-contribute-actions'
+import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
 import { notFound } from 'next/navigation'
 import { getCommunity, getCommunityPosts, getMyContributionStatus } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -50,6 +54,36 @@ const PENDING_APPLICATION_MESSAGE = (
   </p>
 )
 
+type ActionProps = Omit<ComponentProps<typeof CommunityContributeActions>, 'contributionWait'>
+
+async function ContributionActions({
+  request,
+  actions,
+}: {
+  request: Promise<Awaited<ReturnType<typeof getMyContributionStatus>> | null>
+  actions: ActionProps
+}) {
+  const status = await request
+  const wait = getContributionWait(status, Date.now())
+  const t = await getTranslations()
+  return (
+    <>
+      <CommunityContributeActions
+        {...actions}
+        contributionWait={wait}
+      />
+      {status === null && (
+        <p
+          role='alert'
+          className='text-sm text-destructive'
+        >
+          {t('extracted.app.error.somethingWentWrong_ab827e3f')}
+        </p>
+      )}
+    </>
+  )
+}
+
 export default async function CommunityPage({ params, searchParams }: PageProps) {
   const [{ slug }, resolvedSearchParams = {}] = await Promise.all([params, searchParams])
   const q = typeof resolvedSearchParams.q === 'string' ? resolvedSearchParams.q : undefined
@@ -80,20 +114,56 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
   const membership = communityData.membership
   const canCreatePost =
     community.archived_at == null && membership != null && membership.removed_at == null
-  const [postsDataResult, contributionStatus] = await Promise.all([
-    getCommunityPosts(slug, { searchParams: nextPageParams }).catch((err: unknown) => {
+  const postsRequest = getCommunityPosts(slug, { searchParams: nextPageParams }).catch(
+    (err: unknown) => {
       const message = getListSearchErrorMessage(err)
       if (!message) throw err
       return { error: message }
-    }),
+    },
+  )
+  if (currentUser) observeTopicRequest(postsRequest, 'community-posts')
+  const contributionRequest =
     canCreatePost && currentUser
-      ? getMyContributionStatus({ action: 'discussion' }).catch(() => null)
-      : Promise.resolve(null),
-  ])
-  const hasSearchError = isListSearchErrorResult(postsDataResult)
-  const searchError = hasSearchError ? postsDataResult.error : null
-  const postsData = hasSearchError ? null : postsDataResult
-  const contributionWait = getContributionWait(contributionStatus, Date.now())
+      ? getMyContributionStatus({ action: 'discussion' }).catch((err: unknown) => {
+          Sentry.captureException(err, { tags: { context: 'community-contribution' } })
+          return null
+        })
+      : null
+  const actions = {
+    communitySlug: community.slug,
+    allowReviewPosts: community.should_allow_review_posts ?? false,
+    allowExperiencePosts: community.should_allow_experience_posts ?? false,
+  }
+  const contributeActions = contributionRequest && (
+    <Suspense
+      fallback={
+        <CommunityContributeActions
+          {...actions}
+          contributionWait={null}
+        />
+      }
+    >
+      <ContributionActions
+        request={contributionRequest}
+        actions={actions}
+      />
+    </Suspense>
+  )
+  const posts = await renderTopicList(!!currentUser, postsRequest, t, result =>
+    isListSearchErrorResult(result) ? (
+      <ListSearchError
+        t={t}
+        message={result.error}
+      />
+    ) : (
+      <CommunityFeed
+        data={result}
+        communitySlug={community.slug}
+        contributeActions={contributeActions}
+        nextPageParams={nextPageParams}
+      />
+    ),
+  )
   const breadcrumbItems = buildBreadcrumbsForPath(communityHref(community), {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
@@ -121,22 +191,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
           enableRelevanceSort={false}
           showTimeRange
         />
-        {postsData ? (
-          <CommunityFeed
-            data={postsData}
-            communitySlug={community.slug}
-            canCreatePost={canCreatePost}
-            contributionWait={contributionWait}
-            allowReviewPosts={community.should_allow_review_posts}
-            allowExperiencePosts={community.should_allow_experience_posts}
-            nextPageParams={nextPageParams}
-          />
-        ) : (
-          <ListSearchError
-            t={t}
-            message={searchError ?? 'Search failed'}
-          />
-        )}
+        {posts}
       </div>
     </>
   )

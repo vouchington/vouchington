@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CommunityListItemTypePage, { generateMetadata } from './page'
 
@@ -82,12 +83,49 @@ describe('CommunityListItemTypePage', () => {
     expect(mockGetCommunityListTopics).toHaveBeenCalled()
   })
 
+  it('rejects inherited keys before starting any list request', async () => {
+    await expect(
+      CommunityListItemTypePage({
+        params: Promise.resolve({ slug: 'rewards', itemType: 'constructor' }),
+      }),
+    ).rejects.toThrow('notFound')
+    expect(mockGetCommunity).not.toHaveBeenCalled()
+  })
+
   it('maps feeds route segment to rss_feed list config', async () => {
     const result = await CommunityListItemTypePage({
       params: Promise.resolve({ slug: 'rewards', itemType: 'feeds' }),
     })
     expect(result).toBeTruthy()
     expect(mockGetCommunityListRssFeeds).toHaveBeenCalledWith('rewards')
+  })
+
+  it('starts the list alongside the explicit viewer read and returns before list data', async () => {
+    const started = Promise.withResolvers<void>()
+    const viewer = Promise.withResolvers<{ id: string; roles: string[] }>()
+    const list = Promise.withResolvers<typeof topicsData>()
+    mockGetCurrentUser.mockReturnValue(viewer.promise)
+    mockGetCommunityListTopics.mockImplementation(() => {
+      started.resolve()
+      return list.promise
+    })
+    const page = CommunityListItemTypePage({
+      params: Promise.resolve({ slug: 'rewards', itemType: 'topics' }),
+    })
+    await started.promise
+    viewer.resolve({ id: 'user-1', roles: [] })
+    await page
+    expect(mockGetCommunityListTopics).toHaveBeenCalledOnce()
+    list.resolve(topicsData)
+  })
+
+  it('awaits list errors for signed-out viewers', async () => {
+    mockGetCommunityListTopics.mockRejectedValue(new Error('list unavailable'))
+    await expect(
+      CommunityListItemTypePage({
+        params: Promise.resolve({ slug: 'rewards', itemType: 'topics' }),
+      }),
+    ).rejects.toThrow('list unavailable')
   })
 
   it('calls notFound when has_pending_application is true', async () => {

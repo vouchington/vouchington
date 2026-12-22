@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic'
 
+import { observeTopicRequest, renderTopicList } from '@/components/topics/topic-stream'
 import { notFound } from 'next/navigation'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getCommunity, getCommunityMembers } from '@/lib/api/server'
 import { CommunityMembersManager } from '@/components/communities/community-members-manager'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -27,7 +29,10 @@ export default async function CommunityMembersPage({ params }: PageProps) {
     notFound()
   }
 
-  const membersData = await getCommunityMembers(slug)
+  const request = getCommunityMembers(slug)
+  const viewer = getCurrentUser()
+  observeTopicRequest(request, 'community-members', viewer)
+  const currentUser = await viewer
 
   return (
     <>
@@ -36,11 +41,13 @@ export default async function CommunityMembersPage({ params }: PageProps) {
           communityName: communityData.community.name,
         })}
       </h1>
-      <CommunityMembersManager
-        community={communityData.community}
-        currentUserMembership={communityData.membership}
-        data={membersData}
-      />
+      {await renderTopicList(!!currentUser, request, t, membersData => (
+        <CommunityMembersManager
+          community={communityData.community}
+          currentUserMembership={communityData.membership}
+          data={membersData}
+        />
+      ))}
     </>
   )
 }

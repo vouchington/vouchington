@@ -47,10 +47,12 @@ export function SidebarSiteFooter() {
   // Captured once per mount; the year has no later update, so the setter stays unused.
   // oxlint-disable-next-line react/hook-use-state -- omitting the unused setter
   const [year] = useState(readCopyrightYear)
+  // A streamed chunk can end inside the links. Painting a partial bottom-aligned
+  // footer moves every visible row upward as the remaining HTML arrives.
   return (
     <footer
       data-pw='sidebar-site-footer'
-      className='space-y-1 px-2 py-1 text-xs text-muted-foreground'
+      className='space-y-1 px-2 py-1 text-xs text-muted-foreground [&:not(:has(>[data-slot=copyright]:not(:empty)))]:hidden'
     >
       <div className='flex flex-wrap gap-x-3 gap-y-1'>
         <FooterLinks links={footerSiteLinks} />
@@ -58,7 +60,10 @@ export function SidebarSiteFooter() {
       <div className='flex flex-wrap gap-x-3 gap-y-1'>
         <FooterLinks links={footerContentLinks} />
       </div>
-      <div suppressHydrationWarning>
+      <div
+        data-slot='copyright'
+        suppressHydrationWarning
+      >
         {t('extracted.components.sidebarSiteFooter.yearVouchaAllRightsReserved_6dbfae4a', {
           year,
         })}
