@@ -14,6 +14,15 @@ import {
 
 const TOPIC_IMPORT_REPLAY_RETENTION_HOURS = 48
 
+export const selectTopicImportAttempt = `/* claimTopicImportAttempt.get */
+  SELECT id, intent_sha256, response,
+    retention_expires_at <= clock_timestamp() AS expired
+  FROM user_topic_import_attempts
+  WHERE user_id = $1 AND idempotency_key = $2
+    AND ($3::boolean OR retention_expires_at > clock_timestamp())
+  -- lock-reason: prevents: replacing an attempt while another claimant extends its replay or a finalizer publishes its response; writer: topic import claim and completion.
+  FOR UPDATE`
+
 type TopicImportAttemptRow = {
   id: string
   intent_sha256: string
@@ -69,14 +78,11 @@ async function claimTopicImportAttemptInTransaction(
         )
         ON CONFLICT (user_id, idempotency_key) DO NOTHING`)
   }
-  // lock-reason: prevents: replacing an attempt while another claimant extends its replay or a finalizer publishes its response; writer: topic import claim and completion.
-  const result = await query<TopicImportAttemptRow>(sql`/* claimTopicImportAttempt.get */
-      SELECT id, intent_sha256, response,
-        retention_expires_at <= clock_timestamp() AS expired
-      FROM user_topic_import_attempts
-      WHERE user_id = ${userId} AND idempotency_key = ${idempotencyKey}
-        AND (${canAdmit}::boolean OR retention_expires_at > clock_timestamp())
-      FOR UPDATE`)
+  const result = await query<TopicImportAttemptRow>(selectTopicImportAttempt, [
+    userId,
+    idempotencyKey,
+    canAdmit,
+  ])
   const row = result.rows[0]
   if (!canAdmit) assert(row && !row.expired, 400, admissionRejection)
   if (!row) throw new Error('Topic import attempt was not returned')

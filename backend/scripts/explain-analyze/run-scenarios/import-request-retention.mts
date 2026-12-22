@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
-import { cleanupExpiredUserDataRequestAttempts } from '@services/data-retention/cleanup-user-data-request-attempts'
+import {
+  selectCompletedAdminImportBatch,
+  selectAdminImportRowPage,
+} from '@services/data-retention/cleanup-import-batches'
+import {
+  cleanupExpiredUserDataRequestAttempts,
+  selectUserDataRequestAttemptRetentionPage,
+} from '@services/data-retention/cleanup-user-data-request-attempts'
 import { runAccountDataExportScenarios } from './account-data-export.mts'
 import { runUserImportApprovalScenarios } from './user-import-approval.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -27,13 +34,7 @@ export async function runImportRequestRetentionScenarios(): Promise<void> {
     seededRows: { admin_import_batches: 20_001 },
   })
   await runAndCapture('import-retention-parent', () =>
-    write(
-      `/* selectCompletedImportRetentionBatch */ SELECT id FROM admin_import_batches
-       WHERE completed_at IS NOT NULL AND completed_at < $1::timestamptz
-         AND completed_at >= $2::timestamptz
-       ORDER BY completed_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
-      [new Date(), new Date(0)],
-    ),
+    write(selectCompletedAdminImportBatch, [new Date(), new Date(0)]),
   )
 
   registerScenarioContract('import-retention-child-continuation', {
@@ -49,12 +50,11 @@ export async function runImportRequestRetentionScenarios(): Promise<void> {
     seededRows: { admin_import_rows: 20_000 },
   })
   await runAndCapture('import-retention-child-continuation', () =>
-    write(
-      `/* selectImportRowRetentionPage */ SELECT id FROM admin_import_rows
-       WHERE batch_id = $1::uuid AND id > $2::uuid
-       ORDER BY id LIMIT 101 FOR UPDATE`,
-      ['019e0000-7a01-7000-8000-000000000000', '019e0000-7a02-7000-8000-000000010000'],
-    ),
+    write(selectAdminImportRowPage, [
+      '019e0000-7a01-7000-8000-000000000000',
+      '019e0000-7a02-7000-8000-000000010000',
+      101,
+    ]),
   )
 
   registerScenarioContract('request-attempt-retention-continuation', {
@@ -65,19 +65,13 @@ export async function runImportRequestRetentionScenarios(): Promise<void> {
     seededRows: { user_data_request_attempts: 20_001 },
   })
   await runAndCapture('request-attempt-retention-continuation', () =>
-    write(
-      `/* selectUserDataRequestAttemptRetentionPage */
-       SELECT request_id, processing_attempt_id FROM user_data_request_attempts
-       WHERE request_id < $1::uuid AND request_id >= $2::uuid
-         AND (request_id, processing_attempt_id) > ($3::uuid, $4::uuid)
-       ORDER BY request_id, processing_attempt_id LIMIT 101`,
-      [
-        'ffffffff-ffff-7fff-bfff-ffffffffffff',
-        '00000000-0000-7000-8000-000000000000',
-        requestId,
-        '019e0000-7c02-7000-8000-000000010000',
-      ],
-    ),
+    write(selectUserDataRequestAttemptRetentionPage, [
+      'ffffffff-ffff-7fff-bfff-ffffffffffff',
+      '00000000-0000-7000-8000-000000000000',
+      requestId,
+      '019e0000-7c02-7000-8000-000000010000',
+      101,
+    ]),
   )
 
   registerScenarioContract('request-attempt-retention-delete', {
