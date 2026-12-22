@@ -1,7 +1,8 @@
 # Feature Flags
 
 Runtime feature toggles backed by Valkey's `DynamicConfig` system. Flags can be changed without redeployment and reach every backend instance in real time. Web server
-rendering follows about 10 seconds later, as described under [Reading Flags](#reading-flags).
+rendering can follow later, by up to `SHARED_READ_TTL_MS`, as described under
+[Reading Flags](#reading-flags).
 
 ## Reading Flags
 
