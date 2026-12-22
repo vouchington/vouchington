@@ -1904,7 +1904,7 @@
     },
     // #5883 tracks deliberate state per file. Keep existing test coverage below.
     {
-      "files": ["{cloudflare-worker,dev}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "files": ["**/{cloudflare-worker,dev}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "excludeFiles": [
         "**/*.{test,spec,test-helper,test-helpers,fixture,fixtures,stories,story}.*",
         "**/{tests,__tests__,test-helpers,fixtures,__fixtures__,stories,storybook}/**",
