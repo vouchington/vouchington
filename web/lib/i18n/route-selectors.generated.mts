@@ -203,7 +203,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/my/domains/muted", selectorId: "web.route.c2655700597ef87a.8baf10d03affc18a", hasMembership: true },
   { pattern: "/my/friend-recommendations", selectorId: "web.route.152c17db7413ea00.90074fe6269b3624", hasMembership: true },
   { pattern: "/my/friend-recommendations/dismissed", selectorId: "web.route.60f207314e53a26a.a36b5daf0920cda0", hasMembership: true },
-  { pattern: "/my/household", selectorId: "web.route.e2f822599ce44122.59cc2d30e46fc835", hasMembership: true },
+  { pattern: "/my/household", selectorId: "web.route.e2f822599ce44122.c3d54393c5140ead", hasMembership: true },
   { pattern: "/my/identity", selectorId: "web.route.040cfd375f74a043.28e832b8da344b71", hasMembership: true },
   { pattern: "/my/identity-verification", selectorId: "web.route.3fb2cb5869f8593d.70be8089e933beb4", hasMembership: true },
   { pattern: "/my/landing-page/[slug]", selectorId: "web.route.10215e7b127df690.d401e8d8c6f15ba4", hasMembership: true },

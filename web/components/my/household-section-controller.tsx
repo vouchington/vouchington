@@ -7,6 +7,7 @@ import { getHouseholdMembershipsClient, removeHouseholdMembership } from '@/lib/
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import type { ListResponse } from '@/types/api-responses'
 import onError, { onSuccess } from '@/lib/on-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
   initialSection: HouseholdSection
@@ -17,6 +18,7 @@ interface Props {
 const MEMBERSHIP_PAGE_LIMIT = 25
 
 export function HouseholdSectionController({ initialSection, sharedCount, sharedIndex }: Props) {
+  const t = useTranslations()
   const [refreshedInitialPage, setRefreshedInitialPage] =
     useState<ListResponse<HouseholdMembership> | null>(null)
   const initialPage = useMemo(
@@ -88,7 +90,10 @@ export function HouseholdSectionController({ initialSection, sharedCount, shared
       setRefreshedLoadError(false)
     } catch (err) {
       if (initialRetryVersion.current !== requestVersion) return
-      onError(err, { fallback: 'Failed to load household members', extra: { householdId } })
+      onError(err, {
+        fallback: t('extracted.my.householdManager.failedToLoadHouseholdMembers_d06ad700'),
+        extra: { householdId },
+      })
     } finally {
       if (initialRetryVersion.current === requestVersion) setRetryingInitial(false)
     }
@@ -109,13 +114,13 @@ export function HouseholdSectionController({ initialSection, sharedCount, shared
     setConfirmingKey(null)
     try {
       await removeHouseholdMembership(householdId, membership.id)
-      onSuccess('Member removed')
+      onSuccess(t('extracted.my.householdManager.memberRemoved_5dcec1a4'))
     } catch (err) {
       removedIdsRef.current.delete(membership.id)
       setRemovedIds(new Set(removedIdsRef.current))
       setRestoredMemberships(current => new Map(current).set(membership.id, membership))
       onError(err, {
-        fallback: 'Failed to remove member',
+        fallback: t('extracted.my.householdManager.failedToRemoveMember_1cff79b7'),
         extra: { householdId, membershipId: membership.id },
       })
     } finally {
