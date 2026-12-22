@@ -31,6 +31,7 @@ export async function retractEntityRelationVote(
   if (!participants) {
     throw createError(404, 'Entity relation not found')
   }
+  // ast-grep-ignore: no-three-sequential-awaits -- Authorize before charging quota, then recheck the target after admission in case it was deleted.
   await assertRelationVoteAccess(user, participants.postIds)
   await beforeMutation?.()
   const target = await resolveEntityRelationElectionTargetById(id)

@@ -108,7 +108,7 @@
       - {
           file: backend/services/entity-relation-actions/create.mts,
           callee: 'refreshEntityRelationVoteStatsFromPrimaryWithFallback',
-          line: 114,
+          line: 103,
         }
       # Static entityRelationMetadatum bounds the export to one cursor per user bookmark table.
       - {
