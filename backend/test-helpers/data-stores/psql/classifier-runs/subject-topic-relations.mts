@@ -38,7 +38,10 @@ export async function readSubjectTopicRelationFacts(
   subject: TopicRelationSubject,
   query: QueryExecutor = write,
 ): Promise<SubjectTopicRelationFact[]> {
-  const isPost = subject.postId !== null
+  const table =
+    subject.postId === null
+      ? 'relation__rss_feed_item__category__topic'
+      : 'relation__post__category__topic'
   const { rows } = await query<{
     id: string
     topic_id: string
@@ -54,19 +57,13 @@ export async function readSubjectTopicRelationFacts(
           SELECT json_agg(json_build_object('userId', vote.user_id, 'score', vote.score)
             ORDER BY vote.id)
           FROM `
-      .append(
-        isPost
-          ? 'relation__post__category__topic__votes'
-          : 'relation__rss_feed_item__category__topic__votes',
-      )
+      .append(`${table}__votes`)
       .append(
         sql` vote WHERE vote.entity_relation_id = relation.id
         ), '[]'::json) AS votes
       FROM `,
       )
-      .append(
-        isPost ? 'relation__post__category__topic' : 'relation__rss_feed_item__category__topic',
-      ).append(sql` relation
+      .append(table).append(sql` relation
       WHERE relation.subject_id = ${subject.postId ?? subject.rssFeedItemId}::uuid
       ORDER BY relation.object_id
     `),

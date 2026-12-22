@@ -39,36 +39,21 @@ export async function refreshMaterializedViewForTest(viewName: string): Promise<
   await withMaterializedViewRefreshLockHeldForTest(refreshQueryForView(viewName))
 }
 
+const views = [
+  { name: 'mv_referral_program_link_counts' },
+  { name: 'mv_top_hashtags' },
+  { name: 'mv_trending_communities' },
+  { name: 'mv_community_search_counts' },
+  { name: 'mv_trending_topics' },
+] as const
+
 function refreshQueryForView(viewName: string): (client: PoolClient) => Promise<unknown> {
-  switch (viewName) {
-    case 'mv_referral_program_link_counts':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_referral_program_link_counts"',
-        )
-    case 'mv_top_hashtags':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_top_hashtags"',
-        )
-    case 'mv_trending_communities':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_trending_communities"',
-        )
-    case 'mv_community_search_counts':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_community_search_counts"',
-        )
-    case 'mv_trending_topics':
-      return (client: PoolClient) =>
-        client.query(
-          '/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "mv_trending_topics"',
-        )
-    default:
-      throw new Error(`Invalid materialized view: ${viewName}`)
-  }
+  const view = views.find(item => item.name === viewName)
+  if (!view) throw new Error(`Invalid materialized view: ${viewName}`)
+  return (client: PoolClient) =>
+    client.query(
+      `/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY "${view.name}"`,
+    )
 }
 
 async function unlock(client: PoolClient): Promise<Error | undefined> {

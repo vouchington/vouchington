@@ -127,14 +127,10 @@ export async function countTestRetainedUserAuditRows(
   table: RetainedUserAuditTable,
   actorId: string,
 ): Promise<number> {
+  const target = retainedUserAuditReferences.find(item => item.table === table)
+  if (!target) throw new Error('Unknown audit table')
   const { rows } = await query<{ count: string }>(
-    table === 'post_clearance_changes'
-      ? `/* countTestRetainedUserAuditRows */ SELECT COUNT(*)::text AS count FROM post_clearance_changes WHERE changed_by_id = $1`
-      : table === 'post_moderation_dispositions'
-        ? `/* countTestRetainedUserAuditRows */ SELECT COUNT(*)::text AS count FROM post_moderation_dispositions WHERE actor_user_id = $1`
-        : table === 'oauth_authorization_server_events'
-          ? `/* countTestRetainedUserAuditRows */ SELECT COUNT(*)::text AS count FROM oauth_authorization_server_events WHERE user_id = $1`
-          : `/* countTestRetainedUserAuditRows */ SELECT COUNT(*)::text AS count FROM mcp_call_audit_events WHERE actor_user_id = $1`,
+    `/* countTestRetainedUserAuditRows */ SELECT COUNT(*)::text AS count FROM ${target.table} WHERE ${target.column} = $1`,
     [actorId],
   )
   return Number(rows[0]!.count)
