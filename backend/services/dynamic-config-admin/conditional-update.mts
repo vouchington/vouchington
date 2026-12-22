@@ -31,19 +31,18 @@ export async function applyConditionalUpdate(
 ): Promise<boolean> {
   const { config, namespace } = entry
   if (!(config instanceof DynamicConfig)) throw new Error('Expected a Valkey dynamic config')
-  const expected: DynamicConfigFields = {}
   for (const field of Object.keys(changes)) {
     if (!Object.hasOwn(loaded, field) || typeof loaded[field] !== config.fieldTypes[field]) {
       throw new DynamicConfigValidationError(`Invalid expected value for ${field}`)
     }
-    expected[field] = loaded[field]!
   }
   if (Object.keys(loaded).length !== Object.keys(changes).length) {
     throw new DynamicConfigValidationError('Expected values must match the edited fields')
   }
 
-  const previous = { ...normalizeFields(entry, config.getFields()), ...expected }
-  const update = await validateEdit(entry, config, previous, expected, changes)
+  const previous = { ...normalizeFields(entry, config.getFields()), ...loaded }
+  const compared = new Set(Object.keys(changes))
+  const update = await validateEdit(entry, config, previous, compared, changes)
   if (namespace === 'copyright' && Object.hasOwn(changes, 'automaticProvisionalWithholding')) {
     const since = deriveAutomaticWithholdingSince(
       previous.automaticProvisionalWithholding,
@@ -51,11 +50,12 @@ export async function applyConditionalUpdate(
       new Date(),
     )
     if (since !== undefined) {
-      expected.automaticProvisionalWithholdingSince = previous.automaticProvisionalWithholdingSince!
+      compared.add('automaticProvisionalWithholdingSince')
       update.changes.automaticProvisionalWithholdingSince = since
     }
   }
   // Even an apparent no-op can be stale. Only Valkey can decide.
+  const expected = Object.fromEntries(Array.from(compared, field => [field, previous[field]!]))
   const result = await config.setFieldsIfUnchanged(expected, update.changes)
   if (!result.applied) throw new DynamicConfigConflict(result.current)
   if (update.changed) {
@@ -75,7 +75,7 @@ async function validateEdit(
   entry: DynamicConfigRegistryEntry,
   config: InstanceType<typeof DynamicConfig>,
   previous: DynamicConfigFields,
-  expected: DynamicConfigFields,
+  compared: Set<string>,
   changes: Record<string, unknown>,
 ) {
   try {
@@ -85,7 +85,7 @@ async function validateEdit(
       new Proxy(update.next, {
         get(target, field, receiver): unknown {
           if (typeof field === 'string' && Object.hasOwn(previous, field)) {
-            expected[field] = previous[field]!
+            compared.add(field)
           }
           return Reflect.get(target, field, receiver)
         },
@@ -93,10 +93,10 @@ async function validateEdit(
     )
     return update
   } catch (err) {
-    if (!(err instanceof DynamicConfigValidationError) || !Object.keys(expected).length) throw err
+    if (!(err instanceof DynamicConfigValidationError) || !compared.size) throw err
     // The validator ran against cached dependencies. Compare one primary snapshot
     // without publishing or writing even a no-op to discover a stale edit.
-    const names = Object.keys(expected)
+    const names = [...compared]
     const values = await dynamicConfigPrimaryValkeyClient.hmget(config.key, names)
     const current: DynamicConfigFields = {}
     for (const [index, name] of names.entries()) {
@@ -106,7 +106,7 @@ async function validateEdit(
           ? config.defaultFields[name]!
           : config.parseField(config.fieldTypes[name]!, raw!.toString())
     }
-    if (names.some(name => expected[name] !== current[name]))
+    if (names.some(name => previous[name] !== current[name]))
       throw new DynamicConfigConflict(current)
     throw err
   }
