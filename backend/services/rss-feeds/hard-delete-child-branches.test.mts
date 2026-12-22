@@ -1,3 +1,4 @@
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { caches } from '@services/entity-cache/caches'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
@@ -11,6 +12,8 @@ import { insertTestCuratedAsideItem } from '../../test-helpers/entities/curated-
 import { setCanonicalRssFeed } from '../../test-helpers/data-stores/psql/rss-feed-crawl-tiers.mts'
 import { deleteTestRssFeedRow } from '../../test-helpers/rss-hard-delete-queries.mts'
 import {
+  readFeedSettingChangeIds,
+  expectedFeedChildDelete,
   insertTestCommunityFeed,
   insertTestFeedRequest,
   readTestCommunityFeed,
@@ -43,7 +46,10 @@ async function cleanChild(feedId: string, phase: RssFeedHardDeleteChildPhase, cu
   await hardDeleteRssFeedById(feedId)
   await hardDeleteRssFeedChildPage(feedId, 'setting_changes')
   expect(await listHardDeleteRssFeedNextPages([feedId])).toMatchObject([{ phase, cursor }])
-  await hardDeleteRssFeedChildPage(feedId, phase, cursor)
+  const statements = await captureScopedTestQueries(() =>
+    hardDeleteRssFeedChildPage(feedId, phase, cursor),
+  )
+  return statements.filter(({ text }) => text.includes('hardDeleteRssFeedChildPage:deleteRows'))
 }
 
 async function expectFinalization(feedId: string) {
@@ -51,6 +57,18 @@ async function expectFinalization(feedId: string) {
 }
 
 describe('RSS feed child cleanup', () => {
+  it('deletes the feed setting changes in candidate order', async () => {
+    const feed = await createFeed()
+    await hardDeleteRssFeedById(feed.id)
+    const ids = await readFeedSettingChangeIds(feed.id)
+    expect(ids.length).toBeGreaterThan(0)
+    const statements = await captureScopedTestQueries(() =>
+      hardDeleteRssFeedChildPage(feed.id, 'setting_changes'),
+    )
+    expect(
+      statements.filter(({ text }) => text.includes('hardDeleteRssFeedChildPage:deleteRows')),
+    ).toMatchObject([expectedFeedChildDelete('rss_feed_setting_changes', 'id', feed.id, ids)])
+  })
   it('deletes the community list entry and advances to finalization', async () => {
     const feed = await createFeed()
     const user = await createTestUser()
@@ -63,7 +81,9 @@ describe('RSS feed child cleanup', () => {
       url: 0,
       url_hostname: 0,
     })
-    await cleanChild(feed.id, 'community_list_feeds', id)
+    expect(await cleanChild(feed.id, 'community_list_feeds', id)).toMatchObject([
+      expectedFeedChildDelete('community_list_rss_feeds', 'id, community_id', feed.id, [id]),
+    ])
     expect(await caches.community_list_item_counts.get(community.id)).toBeNull()
     expect(await readTestCommunityFeed(id)).toEqual([])
     await expectFinalization(feed.id)
@@ -77,7 +97,11 @@ describe('RSS feed child cleanup', () => {
       entityId: feed.id,
       createdById: user.id,
     })
-    await cleanChild(feed.id, 'curated_asides', aside.id)
+    expect(await cleanChild(feed.id, 'curated_asides', aside.id)).toMatchObject([
+      expectedFeedChildDelete('curated_aside_items', 'id, topic_id, community_id', feed.id, [
+        aside.id,
+      ]),
+    ])
     expect(await readTestFeedAside(aside.id)).toEqual([])
     await expectFinalization(feed.id)
   })
@@ -86,7 +110,9 @@ describe('RSS feed child cleanup', () => {
     const feed = await createFeed()
     const user = await createTestUser()
     const id = await insertTestFeedRequest(feed.id, user.id, feed.url)
-    await cleanChild(feed.id, 'user_import_requests', id)
+    expect(await cleanChild(feed.id, 'user_import_requests', id)).toMatchObject([
+      expectedFeedChildDelete('user_import_requests', 'id, user_id', feed.id, [id]),
+    ])
     expect(await readTestFeedRequest(id)).toEqual([])
     await expectFinalization(feed.id)
   })
