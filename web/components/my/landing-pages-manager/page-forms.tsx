@@ -8,7 +8,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   LANDING_PAGE_SUBTITLE_MAX_LENGTH,
   LANDING_PAGE_TITLE_MAX_LENGTH,
-} from '@ts-shared/utils/landing-page-limits'
+} from '@ts-shared/utils/validation-core'
 import { DeletePageButton } from './delete-page-button'
 import { SlugInput, TextInput } from './page-form-inputs'
 import { isAllowedSlug } from './slug'

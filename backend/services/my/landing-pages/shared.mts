@@ -5,7 +5,7 @@ import {
   LANDING_PAGE_SLUG_MAX_LENGTH,
   LANDING_PAGE_SUBTITLE_MAX_LENGTH,
   LANDING_PAGE_TITLE_MAX_LENGTH,
-} from '@ts-shared/utils/landing-page-limits'
+} from '@ts-shared/utils/validation-core'
 import { LANDING_PAGE_SLUG_TAKEN } from '@modules/on-error/error-codes'
 import { createCodedError } from '@vouchington/sentry'
 import { validateSlug, validateUUID } from '@modules/utils'
