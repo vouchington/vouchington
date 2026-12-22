@@ -16,7 +16,7 @@ import {
 
 describe('Community Application Questions Routes', () => {
   describe('GET /api/v1/communities/:slug/application-questions', () => {
-    it('limits a private application preview to name and description', async () => {
+    it('limits a private application preview to recipient ID, name and description', async () => {
       const owner = await createTestUser()
       const caller = await createTestUser()
       const community = await insertTestCommunity({ createdById: owner.id, visibility: 'private' })
@@ -26,7 +26,7 @@ describe('Community Application Questions Routes', () => {
       await request.authenticateAs(caller)
       const detail = await request.get(path).expect(200)
       expect(detail.body).toEqual({
-        application: { name: community.name, markdown: community.markdown },
+        application: { id: community.id, name: community.name, markdown: community.markdown },
       })
       await request.get(`${path}/posts`).expect(404)
       await request.get(`${path}/members`).expect(404)
@@ -82,7 +82,7 @@ describe('Community Application Questions Routes', () => {
           if (visibility === 'private' && (role === 'applicant' || role === 'removed-applicant')) {
             await request
               .post(`/api/v1/communities/${community.slug}/applications`)
-              .send({ answers: {} })
+              .send({ community_id: community.id, answers: {} })
               .expect(201)
           }
           expect(response.headers['cache-control']).toBe(

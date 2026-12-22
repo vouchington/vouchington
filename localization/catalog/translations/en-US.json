@@ -1103,6 +1103,7 @@
 {"id":"copy.extracted.communities.applicationForm.applyToJoin_8e81ad87","value":"Apply to Join"},
 {"id":"copy.extracted.communities.applicationForm.failedToSubmitApplication_f7750bae","value":"Failed to submit application"},
 {"id":"copy.extracted.communities.applicationForm.messageOptional_0a411b50","value":"Message (optional)"},
+{"id":"copy.extracted.communities.applicationForm.recipientChanged","value":"This address now belongs to another community. Your application was not sent. Open the original community and try again."},
 {"id":"copy.extracted.communities.applicationForm.selectAnOption_45701e82","value":"Select an option..."},
 {"id":"copy.extracted.communities.applicationForm.submitApplication_dc5ad37a","value":"Submit Application"},
 {"id":"copy.extracted.communities.applicationForm.submitting_64115d5b","value":"Submitting..."},

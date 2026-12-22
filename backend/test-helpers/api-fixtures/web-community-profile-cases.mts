@@ -64,7 +64,9 @@ export const webCommunityProfileApiFixtureCases: ApiFixtureCase[] = [
     },
     auth: 'fixture-user',
     status: 200,
-    body: { application: { name: 'Private community', markdown: 'Apply to join.' } },
+    body: {
+      application: { id: community.id, name: 'Private community', markdown: 'Apply to join.' },
+    },
     consumers: ['web', 'dotnet-core', 'swift-core', 'swift-ui'],
     pending: true,
     migratedFrom: ['backend/api/v1/communities/community.mts'],

@@ -49999,11 +49999,15 @@
           "answers": {
             "$ref": "#/components/schemas/Record_string_unknown"
           },
+          "community_id": {
+            "format": "uuid",
+            "type": "string"
+          },
           "message": {
             "type": "string"
           }
         },
-        "required": ["answers"],
+        "required": ["answers", "community_id"],
         "type": "object"
       },
       "path": {

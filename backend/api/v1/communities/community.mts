@@ -36,7 +36,9 @@ app
 
     if (applicationOnly) {
       ctx.set('Cache-Control', 'private, no-store')
-      ctx.json({ application: { name: community.name, markdown: community.markdown } })
+      ctx.json({
+        application: { id: community.id, name: community.name, markdown: community.markdown },
+      })
       return
     }
     setAnonymousPublicCacheHeaders(ctx, currentUser)

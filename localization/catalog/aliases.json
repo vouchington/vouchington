@@ -5757,6 +5757,7 @@
 {"alias":"extracted.communities.applicationForm.applyToJoin_8e81ad87","consumer":"web","copyId":"copy.extracted.communities.applicationForm.applyToJoin_8e81ad87"},
 {"alias":"extracted.communities.applicationForm.failedToSubmitApplication_f7750bae","consumer":"web","copyId":"copy.extracted.communities.applicationForm.failedToSubmitApplication_f7750bae"},
 {"alias":"extracted.communities.applicationForm.messageOptional_0a411b50","consumer":"web","copyId":"copy.extracted.communities.applicationForm.messageOptional_0a411b50"},
+{"alias":"extracted.communities.applicationForm.recipientChanged","consumer":"web","copyId":"copy.extracted.communities.applicationForm.recipientChanged"},
 {"alias":"extracted.communities.applicationForm.selectAnOption_45701e82","consumer":"web","copyId":"copy.extracted.communities.applicationForm.selectAnOption_45701e82"},
 {"alias":"extracted.communities.applicationForm.submitApplication_dc5ad37a","consumer":"web","copyId":"copy.extracted.communities.applicationForm.submitApplication_dc5ad37a"},
 {"alias":"extracted.communities.applicationForm.submitting_64115d5b","consumer":"web","copyId":"copy.extracted.communities.applicationForm.submitting_64115d5b"},

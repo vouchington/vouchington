@@ -1,3 +1,5 @@
+import { createCodedError } from '@vouchington/sentry'
+import { COMMUNITY_APPLICATION_RECIPIENT_CHANGED } from '@modules/on-error/error-codes'
 import app from '../../app.mts'
 import type {
   CommunityApplicationResponseBody,
@@ -72,6 +74,7 @@ app
     const community = await getCommunityOrThrow(idOrSlug)
 
     const body = (await parseJsonBody(ctx, '1mb')) as {
+      community_id: string
       answers: Record<string, unknown>
       message?: string
     }
@@ -79,6 +82,14 @@ app
       path: ctx.params,
       body,
     })
+
+    if (body.community_id !== community.id) {
+      throw createCodedError(
+        409,
+        'This address now belongs to another community. Your application was not sent.',
+        COMMUNITY_APPLICATION_RECIPIENT_CHANGED,
+      )
+    }
 
     let message: string | undefined
     // The contract types `message` as a string (not nullable), so a present value is

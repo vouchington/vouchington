@@ -59,7 +59,7 @@ describe('Community Applications Routes', () => {
       await request
         .post(`/api/v1/communities/${community.slug}/applications`)
         .set('Content-Type', 'application/json')
-        .send({ answers: {} })
+        .send({ community_id: community.id, answers: {} })
         .expect(422)
     })
 
@@ -79,7 +79,7 @@ describe('Community Applications Routes', () => {
       await request
         .post(`/api/v1/communities/${community.slug}/applications`)
         .set('Content-Type', 'application/json')
-        .send({ answers: {} })
+        .send({ community_id: community.id, answers: {} })
         .expect(409)
     })
 
@@ -98,7 +98,7 @@ describe('Community Applications Routes', () => {
       const response = await request
         .post(`/api/v1/communities/${community.slug}/applications`)
         .set('Content-Type', 'application/json')
-        .send({ answers: {} })
+        .send({ community_id: community.id, answers: {} })
         .expect(201)
 
       expect(response.body).toHaveProperty('community_application')
@@ -120,7 +120,7 @@ describe('Community Applications Routes', () => {
       const response = await request
         .post(`/api/v1/communities/${community.slug}/applications`)
         .set('Content-Type', 'application/json')
-        .send({ answers: {}, message: 'hello' })
+        .send({ community_id: community.id, answers: {}, message: 'hello' })
         .expect(201)
 
       expect(response.body).toHaveProperty('community_application')
@@ -143,7 +143,7 @@ describe('Community Applications Routes', () => {
       await request
         .post(`/api/v1/communities/${community.slug}/applications`)
         .set('Content-Type', 'application/json')
-        .send({ answers: {}, message: 'a'.repeat(5001) })
+        .send({ community_id: community.id, answers: {}, message: 'a'.repeat(5001) })
         .expect(422)
     })
   })
@@ -171,7 +171,7 @@ describe('Community Applications Routes', () => {
         const appResponse = await applicantRequest
           .post(`/api/v1/communities/${community.slug}/applications`)
           .set('Content-Type', 'application/json')
-          .send({ answers: {} })
+          .send({ community_id: community.id, answers: {} })
           .expect(201)
 
         const applicationId = appResponse.body.community_application.id
@@ -217,7 +217,7 @@ describe('Community Applications Routes', () => {
       const appResponse = await applicantRequest
         .post(`/api/v1/communities/${community.slug}/applications`)
         .set('Content-Type', 'application/json')
-        .send({ answers: {} })
+        .send({ community_id: community.id, answers: {} })
         .expect(201)
 
       const applicationId = appResponse.body.community_application.id

@@ -1,5 +1,6 @@
 {
   "application": {
+    "id": "community-1",
     "markdown": "Apply to join.",
     "name": "Private community"
   }

@@ -39,14 +39,8 @@ export default async function CommunityApplyPage({ params }: PageProps) {
     redirect(`/login?next=${encodeURIComponent(`${communityHref({ slug })}/apply`)}`)
   }
 
-  const [communityData, questionsData] = await Promise.all([
-    getCommunityDetail(slug),
-    returnNullForMissingEntity(getCommunityApplicationQuestions(slug)),
-  ])
-
-  if (!communityData || !questionsData) {
-    notFound()
-  }
+  const communityData = await getCommunityDetail(slug)
+  if (!communityData) notFound()
 
   const preview = 'application' in communityData
   const community = preview ? communityData.application : communityData.community
@@ -100,6 +94,11 @@ export default async function CommunityApplyPage({ params }: PageProps) {
     )
   }
 
+  const questionsData = await returnNullForMissingEntity(
+    getCommunityApplicationQuestions(community.id),
+  )
+  if (!questionsData) notFound()
+
   return (
     <div className='max-w-xl space-y-4'>
       {breadcrumbs}
@@ -122,8 +121,9 @@ export default async function CommunityApplyPage({ params }: PageProps) {
         </p>
       </div>
       <ApplicationForm
+        communityId={community.id}
         communitySlug={slug}
-        questions={questionsData?.questions ?? []}
+        questions={questionsData.questions}
       />
     </div>
   )

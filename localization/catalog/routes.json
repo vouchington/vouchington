@@ -15019,6 +15019,7 @@
 {"alias":"extracted.communities.applicationForm.applyToJoin_8e81ad87","consumer":"web","pattern":"/communities/[slug]/apply"},
 {"alias":"extracted.communities.applicationForm.failedToSubmitApplication_f7750bae","consumer":"web","pattern":"/communities/[slug]/apply"},
 {"alias":"extracted.communities.applicationForm.messageOptional_0a411b50","consumer":"web","pattern":"/communities/[slug]/apply"},
+{"alias":"extracted.communities.applicationForm.recipientChanged","consumer":"web","pattern":"/communities/[slug]/apply"},
 {"alias":"extracted.communities.applicationForm.selectAnOption_45701e82","consumer":"web","pattern":"/communities/[slug]/apply"},
 {"alias":"extracted.communities.applicationForm.submitApplication_dc5ad37a","consumer":"web","pattern":"/communities/[slug]/apply"},
 {"alias":"extracted.communities.applicationForm.submitting_64115d5b","consumer":"web","pattern":"/communities/[slug]/apply"},

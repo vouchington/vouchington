@@ -28,7 +28,7 @@ describe('CommunityApplyPage', () => {
   it('renders the preview and application questions', async () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'visitor' })
     mockGetCommunity.mockResolvedValue({
-      application: { name: 'Rewards', markdown: 'Private group' },
+      application: { id: 'original', name: 'Rewards', markdown: 'Private group' },
     })
     mockQuestions.mockResolvedValue({ questions: [{ question: 'Why join?' }] })
     render(await CommunityApplyPage({ params }))
@@ -39,6 +39,7 @@ describe('CommunityApplyPage', () => {
       'href',
       '/communities/rewards',
     )
+    expect(mockQuestions).toHaveBeenCalledWith('original')
     expect(screen.getByText('Why join?')).toBeInTheDocument()
   })
 
@@ -90,7 +91,7 @@ describe('CommunityApplyPage', () => {
 
   it('uses the translated heading for an application preview', async () => {
     mockGetCurrentUser.mockResolvedValue({})
-    mockGetCommunity.mockResolvedValue({ application: { name: 'Rewards' } })
+    mockGetCommunity.mockResolvedValue({ application: { id: 'original', name: 'Rewards' } })
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
     expect(metadata.title).toBe('Apply to Join Rewards')
   })
