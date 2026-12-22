@@ -1,6 +1,8 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/lib/auth/auth-provider'
+import { RateLimitMessages } from '@/lib/i18n/rate-limit-messages'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import type { User } from '@/types/user'
 import { RootAppShell } from './root-app-shell'
 
@@ -55,5 +57,24 @@ describe('RootAppShell auth boundary', () => {
       account_type: 'ai_agent',
       username: 'private-name',
     })
+  })
+
+  it('translates rate limit messages on every page', () => {
+    const tree = RootAppShell({
+      alwaysApprove: false,
+      contentLimits: null,
+      currentUser: null,
+      globalFeatureFlags: {},
+      isStandaloneLandingPage: false,
+      catalogPathname: '/',
+      mainContent: <main />,
+      runtimePublicConfig: {},
+      uiLocale: 'es',
+      uiMessages: {},
+    })
+
+    expect(
+      findElementByType(findElementByType(tree, UiLocaleProvider), RateLimitMessages),
+    ).not.toBeNull()
   })
 })
