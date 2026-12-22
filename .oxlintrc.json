@@ -1490,6 +1490,18 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
+      "files": [
+        "**/.github/{actions,workflows}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/scripts/admin/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "excludeFiles": [
+        "**/*.{test,spec,helper,helpers,test-helper,test-helpers,fixture,fixtures}.*",
+        "**/{test-fixture,test-fixtures,*-test-fixture,*-test-fixtures}.*",
+        "**/{tests,__tests__,helpers,test-helpers,fixtures,__fixtures__}/**"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/{backend,lambdas,ts-shared,monitors}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "excludeFiles": [
         "**/{__tests__,tests,integration-tests,test-helpers,fixtures,storybook,.storybook,scripts,dev,ci,build,static-code-analysis}/**",
