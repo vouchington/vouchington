@@ -43612,7 +43612,7 @@
             "type": "boolean"
           },
           "status": {
-            "default": "pending",
+            "description": "When omitted, members and callers using mine=true see all statuses. The staff queue defaults to pending. Unknown values use pending.",
             "enum": ["pending", "resolved", "dismissed"],
             "type": "string"
           }
