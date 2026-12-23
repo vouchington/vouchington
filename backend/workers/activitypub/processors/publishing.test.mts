@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { getActorUri, getPostUri } from '@modules/activitypub-uris'
 import type { DeliverActivityData } from '@queues/activitypub/enqueues/delivery'
+import type { DistributeActivityData } from '@queues/activitypub/enqueues/publishing'
 import {
   getPostPublication,
   listRecipientInboxPage,
   recordRecipientInbox,
-  removeRecipientInboxBatch,
   syncPostPublication,
 } from '@services/activitypub-delivery'
 import { listRemoteFollowerInboxPage } from '@services/remote-actors'
@@ -24,7 +24,7 @@ import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
 import { deliverActivity } from './delivery.mts'
-import { distributeActivityPage, recoverDistributionsPage, syncPost } from './publishing.mts'
+import { distributeActivityPage, syncPost } from './publishing.mts'
 
 async function queuedDeliveries(memberId: string): Promise<DeliverActivityData[]> {
   const jobs = await readAllQueueJobs(backgroundQueue)
@@ -180,29 +180,48 @@ describe('leaving', () => {
   })
 })
 
-describe('recovery', () => {
-  it('gives up on a server a month after the member left', async () => {
-    const [waiting, expired] = await Promise.all([
-      createPublishingMember(),
-      createPublishingMember(),
-    ])
-    for (const member of [waiting, expired]) {
-      await recordRecipientInbox(member.id, `https://${randomUUID()}.example/inbox`)
-      await updateUserFields(member.id, { is_fediverse_federation_enabled: false })
-    }
-    await ageTestDeparture(expired.id, 31)
-    await recoverDistributionsPage({ source: 'departures' }, 1000)
+describe('coming back', () => {
+  async function leaveAndReturn(memberId: string) {
+    await updateUserFields(memberId, { is_fediverse_federation_enabled: false })
+    await ageTestDeparture(memberId, 1)
+    return () => updateUserFields(memberId, { is_fediverse_federation_enabled: true })
+  }
 
-    expect(await listRecipientInboxPage(waiting.id, null, 10)).toHaveLength(1)
-    expect(await listRecipientInboxPage(expired.id, null, 10)).toEqual([])
+  async function syncQueuedReturn(memberId: string) {
+    const jobs = await readAllQueueJobs(backgroundQueue)
+    const queued = jobs.find(job => {
+      const data = job.data as { kind?: string; userId?: string }
+      return data.kind === 'return' && data.userId === memberId
+    })!
+    await distributeActivityPage(queued.data as DistributeActivityData, 100)
+    return (await readAllQueueJobs(backgroundQueue))
+      .filter(job => job.name === 'activitypub.syncPost')
+      .map(job => (job.data as { postId: string }).postId)
+  }
+
+  it('deletes a post elsewhere that was removed while its author was out', async () => {
+    const { member, create, postId } = await publishedScene()
+    stubActivityPubSocketForTest()
+    await deliverActivity(create)
+    const comeBack = await leaveAndReturn(member.id)
+    await setTestPostReview(postId, 'rejected')
+    expect(await syncPost(postId)).toEqual({ activity: null })
+    await comeBack()
+
+    expect(await syncQueuedReturn(member.id)).toContain(postId)
+    expect(await syncPost(postId)).toEqual({ activity: 'Delete' })
   })
 
-  it('keeps the servers of a member who opted in again since the members were listed', async () => {
-    const member = await createPublishingMember()
-    await recordRecipientInbox(member.id, `https://${randomUUID()}.example/inbox`)
-    await ageTestDeparture(member.id, 31)
+  it('never sends the text of a post from before the return', async () => {
+    const captured = stubActivityPubSocketForTest()
+    const { member, create, postId } = await publishedScene()
+    await (
+      await leaveAndReturn(member.id)
+    )()
+    await editTestPostText(postId, 'Edited after coming back.')
 
-    expect(await removeRecipientInboxBatch([member.id], 10)).toBe(0)
-    expect(await listRecipientInboxPage(member.id, null, 10)).toHaveLength(1)
+    expect(await syncPost(postId)).toEqual({ activity: null })
+    expect(await deliverActivity(create)).toEqual({ delivered: false, reason: 'superseded' })
+    expect(captured).toEqual([])
   })
 })

@@ -1496,7 +1496,7 @@
     "activitypub_inbox_activities.idx_activitypub_inbox_activities__activity_identifier",
     "activitypub_post_publications.activitypub_post_publications_pkey",
     "activitypub_post_publications.idx_activitypub_post_publications__undistributed",
-    "activitypub_post_publications.idx_activitypub_post_publications__user_id",
+    "activitypub_post_publications.idx_activitypub_post_publications__user_id__post_id",
     "activitypub_recipient_inboxes.activitypub_recipient_inboxes_pkey",
     "activitypub_recipient_inboxes.idx_activitypub_recipient_inboxes__user_id__id",
     "activitypub_recipient_inboxes.idx_activitypub_recipient_inboxes__user_id__inbox_url",

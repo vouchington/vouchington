@@ -25,10 +25,14 @@ export type DeliverActivityData =
 
 export type SyncPostData = { postId: string }
 
-/** Fans one activity out, a page of servers per job. `farewell` tells them a member left. */
+/**
+ * Fans one activity out, a page of servers per job. `farewell` tells them a member left. `return`
+ * pages through the posts of a member who came back, to withdraw what was removed meanwhile.
+ */
 export type DistributeActivityData = { cursor?: string; page?: number } & (
   | { kind: 'post'; postId: string; activityId: string }
   | { kind: 'farewell'; userId: string }
+  | { kind: 'return'; userId: string; returnId: string }
 )
 
 export type RecoverDistributionsData = { source: 'posts' | 'departures'; cursor?: string }

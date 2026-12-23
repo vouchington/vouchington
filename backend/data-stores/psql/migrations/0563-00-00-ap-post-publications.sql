@@ -18,8 +18,8 @@ BEFORE UPDATE ON activitypub_post_publications
 FOR EACH ROW
 EXECUTE FUNCTION fn_update_updated_at();
 
-CREATE INDEX IF NOT EXISTS idx_activitypub_post_publications__user_id
-  ON activitypub_post_publications (user_id);
+CREATE INDEX IF NOT EXISTS idx_activitypub_post_publications__user_id__post_id
+  ON activitypub_post_publications (user_id, post_id);
 CREATE INDEX IF NOT EXISTS idx_activitypub_post_publications__undistributed
   ON activitypub_post_publications (post_id) WHERE distributed_at IS NULL;
 

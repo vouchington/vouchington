@@ -62,6 +62,6 @@ async function resolveActivity(
     return 'superseded'
   const post = await getPublishablePost(data.postId)
   if (post.state === 'held') return POST_UNDER_REVIEW
-  if (post.state === 'gone') return 'superseded'
+  if (post.state === 'gone' || !post.isSinceOptIn) return 'superseded'
   return { ...data, note: { ...post.note, revisedAt: publication.revised_at } }
 }

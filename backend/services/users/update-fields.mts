@@ -1,4 +1,7 @@
-import { enqueueFarewellBestEffort } from '@queues/activitypub/enqueues/publishing'
+import {
+  enqueueFarewellBestEffort,
+  enqueueReturnBestEffort,
+} from '@queues/activitypub/enqueues/publishing'
 import { enqueueOnUserUpdatedBestEffort } from '@queues/entity-listeners/enqueues'
 import { getRequestCurrentUser, setRequestCurrentUser } from '@modules/utils/request-context'
 import { getPrivateUserByAny } from './get.mts'
@@ -149,9 +152,14 @@ export async function updateUserFields(
   await Promise.all([
     bloomUpdate,
     enqueueOnUserUpdatedBestEffort(userId),
-    is_fediverse_federation_enabled === false ? enqueueFarewellBestEffort(userId) : undefined,
+    enqueueFederationChange(userId, is_fediverse_federation_enabled),
   ])
   return updatedUser
+}
+
+async function enqueueFederationChange(userId: string, isEnabled: boolean | undefined) {
+  if (isEnabled === true) await enqueueReturnBestEffort(userId)
+  if (isEnabled === false) await enqueueFarewellBestEffort(userId)
 }
 
 async function commitUsernameAwareUpdate(

@@ -62,7 +62,9 @@ its copy after its last follower leaves.
 
 Turning the setting off, or deleting the account, ends the remote follows and sends each recorded server
 a `Delete` of the actor, which removes the account and its posts there. Turning it on again starts
-without followers. A server that does not answer is retried for 30 days and then given up.
+without followers, and posts from before the return get no more edits. A server that never got the
+goodbye still holds those posts, so a return checks each of them and withdraws the ones removed
+meanwhile. A server that does not answer is retried for 30 days and then given up.
 
 Post object ids (`/ap/posts/<id>`) are not served. Servers of followers receive the post directly, but a
 boost to a server without a follower does not show it.

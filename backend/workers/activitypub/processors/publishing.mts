@@ -2,13 +2,10 @@ import {
   getPostActivityType,
   getPostPublication,
   isMemberFederated,
-  listDepartedMembers,
+  listPublishedPostPage,
   listRecipientInboxPage,
-  listStalledPostPublications,
   markPostPublicationDistributed,
-  removeRecipientInboxBatch,
   syncPostPublication,
-  type DepartedMember,
   type PostActivityType,
 } from '@services/activitypub-delivery'
 import { endRemoteFollowsOfMember } from '@services/ap-inbox-activities/end-member-follows'
@@ -17,11 +14,11 @@ import {
   enqueueBulkDeliverFarewells,
   enqueueBulkDeliverPublishedActivity,
   enqueueBulkDistributeActivity,
+  enqueueBulkSyncPosts,
   type DistributeActivityData,
-  type RecoverDistributionsData,
 } from '@queues/activitypub/enqueues/publishing'
 
-type Page<TData> = { result: { enqueued: number }; next?: TData }
+export type Page<TData> = { result: { enqueued: number }; next?: TData }
 
 /** Works out whether other servers must hear about a post, and starts telling them. */
 export async function syncPost(postId: string) {
@@ -37,9 +34,10 @@ export function distributeActivityPage(
   data: DistributeActivityData,
   pageSize: number,
 ): Promise<Page<DistributeActivityData>> {
-  return data.kind === 'post'
-    ? distributePostPage(data, pageSize)
-    : distributeFarewellPage(data, pageSize)
+  if (data.kind === 'post') return distributePostPage(data, pageSize)
+  return data.kind === 'farewell'
+    ? distributeFarewellPage(data, pageSize)
+    : checkReturnedMemberPage(data, pageSize)
 }
 
 // A new post goes to the servers of current followers. An edit or a deletion goes to every server
@@ -126,7 +124,30 @@ async function distributeFarewellPage(
   }
 }
 
-function takePage<TRow>(listed: TRow[], pageSize: number): { rows: TRow[]; hasMore: boolean } {
+// Changes made while the member was out were ignored, and a server that never got the goodbye still
+// holds the posts.
+async function checkReturnedMemberPage(
+  data: Extract<DistributeActivityData, { kind: 'return' }>,
+  pageSize: number,
+): Promise<Page<DistributeActivityData>> {
+  if (!(await isMemberFederated(data.userId))) return { result: { enqueued: 0 } }
+  const { rows: postIds, hasMore } = takePage(
+    await listPublishedPostPage(data.userId, data.cursor ?? null, pageSize + 1),
+    pageSize,
+  )
+  if (postIds.length > 0) {
+    await enqueueBulkSyncPosts(postIds.map(postId => ({ postId, changeId: data.returnId })))
+  }
+  return {
+    result: { enqueued: postIds.length },
+    ...(hasMore ? { next: nextPage(data, postIds.at(-1)) } : {}),
+  }
+}
+
+export function takePage<TRow>(
+  listed: TRow[],
+  pageSize: number,
+): { rows: TRow[]; hasMore: boolean } {
   return { rows: listed.slice(0, pageSize), hasMore: listed.length > pageSize }
 }
 
@@ -136,54 +157,4 @@ function nextPage(
   cursor: string | undefined,
 ): DistributeActivityData {
   return { ...data, page: (data.page ?? 0) + 1, ...(cursor ? { cursor } : {}) }
-}
-
-/** Restarts what a crash or a lost enqueue left behind; the rows say what is still owed. */
-export async function recoverDistributionsPage(
-  data: RecoverDistributionsData,
-  pageSize: number,
-): Promise<Page<RecoverDistributionsData>> {
-  const after = data.cursor ?? null
-  if (data.source === 'posts') {
-    const { rows, hasMore } = takePage(
-      await listStalledPostPublications(after, pageSize + 1),
-      pageSize,
-    )
-    await enqueueDistributions(
-      rows.map(row => ({ kind: 'post', postId: row.post_id, activityId: row.activity_id })),
-    )
-    return recoveryPage(data, rows.length, hasMore ? rows.at(-1)?.post_id : undefined)
-  }
-  const { rows, hasMore } = takePage(await listDepartedMembers(after, pageSize + 1), pageSize)
-  const [expired, waiting] = splitDeparted(rows)
-  // Capped per page: the next hourly run removes what is left.
-  if (expired.length > 0) await giveUpOnServers(expired, pageSize)
-  await enqueueDistributions(waiting.map(userId => ({ kind: 'farewell', userId })))
-  return recoveryPage(data, rows.length, hasMore ? rows.at(-1)?.id : undefined)
-}
-
-/** These rows are the only record of who may still hold the posts, so removing them leaves a trace. */
-async function giveUpOnServers(userIds: string[], limit: number): Promise<void> {
-  const removed = await removeRecipientInboxBatch(userIds, limit)
-  if (removed > 0) {
-    console.info(JSON.stringify({ event: 'activitypub_departure_deliveries_abandoned', removed }))
-  }
-}
-
-function splitDeparted(members: DepartedMember[]): [expired: string[], waiting: string[]] {
-  const groups = Map.groupBy(members, member => member.is_expired)
-  const ids = (isExpired: boolean) => (groups.get(isExpired) ?? []).map(member => member.id)
-  return [ids(true), ids(false)]
-}
-
-async function enqueueDistributions(inputs: DistributeActivityData[]): Promise<void> {
-  if (inputs.length > 0) await enqueueBulkDistributeActivity(inputs)
-}
-
-function recoveryPage(
-  data: RecoverDistributionsData,
-  enqueued: number,
-  cursor: string | undefined,
-): Page<RecoverDistributionsData> {
-  return { result: { enqueued }, ...(cursor ? { next: { ...data, cursor } } : {}) }
 }

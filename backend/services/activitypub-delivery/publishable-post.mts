@@ -29,6 +29,7 @@ type PostRow = {
   created_at: Date
   is_visible: boolean
   is_public_once_approved: boolean
+  is_since_opt_in: boolean
 }
 
 /**
@@ -44,6 +45,8 @@ export type PublishablePost =
       authorId: string
       note: Omit<PublishedNote, 'revisedAt'>
       contentSha256: Buffer
+      /** False for a post from before the author left and came back: its text is not sent again. */
+      isSinceOptIn: boolean
     }
   | { state: 'held' }
   | { state: 'gone' }
@@ -74,7 +77,9 @@ export async function getPublishablePost(postId: string): Promise<PublishablePos
     SELECT candidate.id, candidate.created_by_id, candidate.post_type, candidate.title, candidate.markdown,
       candidate.created_at,
       (SELECT post_slugs.slug FROM post_slugs WHERE post_slugs.post_id = candidate.id
-        ORDER BY post_slugs.id DESC LIMIT 1) AS slug, `
+        ORDER BY post_slugs.id DESC LIMIT 1) AS slug,
+      (SELECT candidate.id >= fn_min_uuidv7(author.fediverse_federation_changed_at) IS TRUE
+        FROM users author WHERE author.id = candidate.created_by_id) AS is_since_opt_in, `
   statement.append(buildPublicOnceApprovedClause()).append(sql` AS is_public_once_approved, `)
   // Archiving closes a post to new activity but keeps its page, so it is not a deletion.
   statement.append(
@@ -103,6 +108,7 @@ export async function getPublishablePost(postId: string): Promise<PublishablePos
     state: 'visible',
     authorId: post.created_by_id,
     note,
+    isSinceOptIn: post.is_since_opt_in,
     contentSha256: createHash('sha256')
       .update(JSON.stringify([note.title, note.excerpt, note.url]))
       .digest(),

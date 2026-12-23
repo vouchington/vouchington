@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { enqueueBulkReactivatingFinished } from '@data-stores/valkey-glide-mq/enqueue-or-reactivate'
 import type { JobOptions } from 'glide-mq'
 import {
@@ -75,8 +75,12 @@ function hashInbox(inboxUrl: string): string {
 }
 
 export function distributionJobId(data: DistributeActivityData): string {
-  const subject = data.kind === 'post' ? `post__${data.activityId}` : `farewell__${data.userId}`
-  return `ap-distribute__${subject}__${data.page ?? 0}`
+  return `ap-distribute__${distributionSubject(data)}__${data.page ?? 0}`
+}
+
+function distributionSubject(data: DistributeActivityData): string {
+  if (data.kind === 'post') return `post__${data.activityId}`
+  return data.kind === 'farewell' ? `farewell__${data.userId}` : `return__${data.returnId}`
 }
 
 const addDistributions = createBackgroundBulkEnqueue(
@@ -114,5 +118,15 @@ export function enqueueDistributionPage(
 export function enqueueFarewellBestEffort(userId: string): Promise<void> {
   return awaitReportedEnqueueAdmission(() =>
     enqueueBulkDistributeActivity([{ kind: 'farewell', userId }]),
+  )
+}
+
+/**
+ * Nothing repeats this one if it is lost. That matters only for a post removed while the member was
+ * out, on a server that never got the goodbye.
+ */
+export function enqueueReturnBestEffort(userId: string): Promise<void> {
+  return awaitReportedEnqueueAdmission(() =>
+    enqueueBulkDistributeActivity([{ kind: 'return', userId, returnId: randomUUID() }]),
   )
 }

@@ -13,7 +13,8 @@ import type {
   RecoverDistributionsData,
 } from '@queues/background/enqueues/activitypub-domain'
 import { deliverActivity, POST_UNDER_REVIEW } from './processors/delivery.mts'
-import { distributeActivityPage, recoverDistributionsPage } from './processors/publishing.mts'
+import { distributeActivityPage } from './processors/publishing.mts'
+import { recoverDistributionsPage } from './processors/recovery.mts'
 
 const REVIEW_RECHECK_MS = 60 * 60 * 1000
 // A review nobody finishes must not keep its jobs forever.

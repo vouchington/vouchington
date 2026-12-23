@@ -1,5 +1,6 @@
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { isMemberFederated } from './eligibility.mts'
 import { getPublishablePost, PUBLISHABLE_POST_TYPES } from './publishable-post.mts'
 
 export type PostPublication = {
@@ -14,6 +15,7 @@ export type PostPublication = {
 export type PostActivityType = 'Create' | 'Update' | 'Delete'
 
 const MAX_SYNC_ATTEMPTS = 3
+const STALLED_AFTER_MINUTES = 15
 
 export function getPostActivityType(publication: PostPublication): PostActivityType {
   if (publication.withdrawn_at) return 'Delete'
@@ -73,7 +75,12 @@ async function trySyncPostPublication(
 ): Promise<PostPublication | null | 'conflict'> {
   const publication = await getPostPublication(postId)
   if (publication?.withdrawn_at) return null
-  if (!publication && (await listPostsToSync([postId])).length === 0) return null
+  // While the author is out nothing can be sent, so nothing is recorded as sent either: a return
+  // compares the post again.
+  const isWanted = publication
+    ? await isMemberFederated(publication.user_id)
+    : (await listPostsToSync([postId])).length > 0
+  if (!isWanted) return null
   // Read after the publication: a post hidden before this point is never recorded as visible.
   const post = await getPublishablePost(postId)
 
@@ -84,6 +91,7 @@ async function trySyncPostPublication(
   }
   if (post.state === 'held') return null
   if (post.state === 'gone') return replaceActivity(publication, { withdrawn: true })
+  if (!post.isSinceOptIn) return null
   if (post.contentSha256.equals(publication.content_sha256)) return null
   // Servers not reached yet still need the Create, which carries the current text. The end of that
   // distribution syncs again and sends the Update.
@@ -138,6 +146,22 @@ export async function markPostPublicationDistributed(
   `)
 }
 
+/** Posts of a member that other servers may still hold, in post order. */
+export async function listPublishedPostPage(
+  userId: string,
+  afterPostId: string | null,
+  limit: number,
+): Promise<string[]> {
+  const statement = sql`/* listPublishedPostPage */
+    SELECT post_id
+    FROM activitypub_post_publications
+    WHERE user_id = ${userId} AND withdrawn_at IS NULL`
+  if (afterPostId) statement.append(sql` AND post_id > ${afterPostId}`)
+  statement.append(sql` ORDER BY post_id LIMIT ${limit}`)
+  const { rows } = await write<{ post_id: string }>(statement)
+  return rows.map(row => row.post_id)
+}
+
 /** Publications whose distribution should have finished by now, in post order. */
 export async function listStalledPostPublications(
   afterPostId: string | null,
@@ -147,7 +171,7 @@ export async function listStalledPostPublications(
     SELECT post_id, activity_id
     FROM activitypub_post_publications
     WHERE distributed_at IS NULL
-      AND updated_at < CURRENT_TIMESTAMP - INTERVAL '15 minutes'`
+      AND updated_at < CURRENT_TIMESTAMP - make_interval(mins => ${STALLED_AFTER_MINUTES})`
   if (afterPostId) statement.append(sql` AND post_id > ${afterPostId}`)
   statement.append(sql` ORDER BY post_id LIMIT ${limit}`)
   const { rows } = await write<Pick<PostPublication, 'post_id' | 'activity_id'>>(statement)

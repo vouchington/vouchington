@@ -88,11 +88,15 @@ describe('ActivityPub publishing jobs', () => {
   it('restarts a stalled fan-out, then sends the edit made meanwhile', async () => {
     const member = await createPublishingMember()
     const follower = await followFromRemoteServer(member.id)
+    const before = await insertPublishablePost(member.id)
     const postId = await insertPublishablePost(member.id)
     const activityId = await insertStalledTestPublication(postId, member.id)
 
     await processRecoverDistributionsJob(
-      pagedJob<RecoverDistributionsData>('activitypub.recoverDistributions', { source: 'posts' }),
+      pagedJob<RecoverDistributionsData>('activitypub.recoverDistributions', {
+        source: 'posts',
+        cursor: before,
+      }),
     )
     const [restarted] = await queuedFor(postId, 'activitypub.distributeActivity')
     expect(restarted?.data).toMatchObject({ kind: 'post', postId, activityId })

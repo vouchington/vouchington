@@ -1,6 +1,11 @@
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
+// How long a server may stay silent after a member left before it is given up.
+const DEPARTURE_RETRY_DAYS = 30
+// A delivery that was running when the member left may still record its server.
+const DEPARTURE_SETTLE_MINUTES = 60
+
 export type RecipientInbox = { id: string; inbox_url: string }
 
 /** Remembers a server before anything is sent to it, so a crash cannot lose track of a copy. */
@@ -61,31 +66,50 @@ export async function removeRecipientInboxBatch(
       JOIN users member ON member.id = recipient.user_id
       WHERE recipient.user_id = ANY(${userIds}::uuid[])
         AND NOT member.is_fediverse_federation_enabled
-        AND member.fediverse_federation_changed_at < CURRENT_TIMESTAMP - INTERVAL '30 days'
+        AND member.fediverse_federation_changed_at < CURRENT_TIMESTAMP
+          - make_interval(days => ${DEPARTURE_RETRY_DAYS})
       ORDER BY recipient.user_id, recipient.id LIMIT ${limit}
     )
   `)
   return rowCount ?? 0
 }
 
-export type DepartedMember = { id: string; is_expired: boolean }
+export type DepartedMember = { id: string; is_expired: boolean; has_servers: boolean }
 
-/** Members who opted out or deleted their account while servers still hold their posts. */
+/**
+ * Members who opted out or deleted their account and are not settled yet. A settled one leaves the
+ * index this walks, so the work does not grow with everyone who ever left.
+ */
 export async function listDepartedMembers(
   afterUserId: string | null,
   limit: number,
 ): Promise<DepartedMember[]> {
   const statement = sql`/* listDepartedMembers */
     SELECT member.id,
-      member.fediverse_federation_changed_at < CURRENT_TIMESTAMP - INTERVAL '30 days' AS is_expired
+      member.fediverse_federation_changed_at < CURRENT_TIMESTAMP
+        - make_interval(days => ${DEPARTURE_RETRY_DAYS}) AS is_expired,
+      EXISTS (
+        SELECT 1 FROM activitypub_recipient_inboxes recipient WHERE recipient.user_id = member.id
+      ) AS has_servers
     FROM users member
     WHERE NOT member.is_fediverse_federation_enabled
-      AND member.fediverse_federation_changed_at IS NOT NULL
-      AND EXISTS (
-        SELECT 1 FROM activitypub_recipient_inboxes recipient WHERE recipient.user_id = member.id
-      )`
+      AND member.fediverse_federation_changed_at IS NOT NULL`
   if (afterUserId) statement.append(sql` AND member.id > ${afterUserId}`)
   statement.append(sql` ORDER BY member.id LIMIT ${limit}`)
   const { rows } = await read<DepartedMember>(statement)
   return rows
+}
+
+/** Ends a departure once no server is left to tell. Checked again here: the list was a replica's. */
+export async function settleDepartures(userIds: readonly string[]): Promise<void> {
+  await write(sql`/* settleDepartures */
+    UPDATE users member SET fediverse_federation_changed_at = NULL
+    WHERE member.id = ANY(${userIds}::uuid[])
+      AND NOT member.is_fediverse_federation_enabled
+      AND member.fediverse_federation_changed_at < CURRENT_TIMESTAMP
+        - make_interval(mins => ${DEPARTURE_SETTLE_MINUTES})
+      AND NOT EXISTS (
+        SELECT 1 FROM activitypub_recipient_inboxes recipient WHERE recipient.user_id = member.id
+      )
+  `)
 }

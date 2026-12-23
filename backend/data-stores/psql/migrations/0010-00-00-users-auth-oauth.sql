@@ -290,7 +290,7 @@ COMMENT ON COLUMN users.should_receive_third_party_marketing IS 'Marketing opt-i
 COMMENT ON COLUMN users.is_engagement_emails_enabled IS 'Whether the user receives engagement recommendation emails.';
 COMMENT ON COLUMN users.news_digest_frequency IS 'Frequency for first-party news digest emails.';
 COMMENT ON COLUMN users.is_moderation_emails_enabled IS 'Whether the user receives community moderation summary emails.';
-COMMENT ON COLUMN users.fediverse_federation_changed_at IS 'When the federation opt-in last changed. While on, only posts created since then are published; while off, other servers are still being told to forget the member. NULL = never opted in.';
+COMMENT ON COLUMN users.fediverse_federation_changed_at IS 'When the federation opt-in last changed. While on, only posts created since then are published or updated; while off, other servers are still being told to forget the member. NULL = never opted in, or opted out and every server was told or given up.';
 COMMENT ON COLUMN users.is_fediverse_federation_enabled IS 'Per-user opt-in to ActivityPub federation (Phase C). Default FALSE; when TRUE, a public AP actor is exposed at /ap/users/:id and inbound follows are auto-accepted.';
 COMMENT ON COLUMN users.community_digest_frequency IS 'Frequency for community digest emails.';
 COMMENT ON COLUMN users.moderation_email_cadence IS 'Cadence for community moderation summary emails.';
