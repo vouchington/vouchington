@@ -63,6 +63,8 @@ describe('list form buttons', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(push).toHaveBeenCalledExactlyOnceWith('/list/new-list')
+    // Without this, Back shows the page as it was before the list existed.
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('stays on the page when a new list is closed', async () => {

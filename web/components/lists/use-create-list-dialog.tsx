@@ -19,6 +19,8 @@ export function useCreateListDialog(): { dialog: ReactNode; openDialog: () => vo
         onClose={() => setOpen(false)}
         onSaved={list => {
           setOpen(false)
+          // Drops the saved copy of this page, so Back shows the new list.
+          router.refresh()
           router.push(listHref(list))
         }}
       />

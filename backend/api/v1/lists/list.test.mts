@@ -106,6 +106,16 @@ describe('PATCH /api/v1/lists/:id', () => {
       .expect(422)
   })
 
+  it('returns 422 when description exceeds 1000 characters', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const response = await request
+      .patch(`/api/v1/lists/${listId}`)
+      .send({ name: 'Reading', description: 'a'.repeat(1001) })
+      .expect(422)
+    expect(response.body.message).toBe('description must be 1000 characters or less')
+  })
+
   it('returns 422 when body is JSON null', async () => {
     const request = createRequest()
     await request.authenticateAs(user)

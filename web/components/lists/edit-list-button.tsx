@@ -25,8 +25,11 @@ export function EditListButton({
         type='button'
         variant='outline'
         size='sm'
-        disabled={refreshing}
-        onClick={() => setOpen(true)}
+        // A disabled button could not take the focus back from the form.
+        aria-disabled={refreshing}
+        onClick={() => {
+          if (!refreshing) setOpen(true)
+        }}
         data-pw='list-edit'
       >
         {t('extracted.lists.editListButton.edit_464c4ffd')}

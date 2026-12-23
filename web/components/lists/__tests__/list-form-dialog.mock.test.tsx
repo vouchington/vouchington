@@ -29,12 +29,12 @@ const list: List = {
 }
 
 /** Resolves with the saved list, or never if the save fails. */
-function renderDialog(existing?: List) {
+function renderDialog(existing?: List, onClose = vi.fn<VitestLooseMock>()) {
   const { promise, resolve: handleSaved } = Promise.withResolvers<List>()
   render(
     <ListFormDialog
       list={existing}
-      onClose={vi.fn<VitestLooseMock>()}
+      onClose={onClose}
       onSaved={handleSaved}
     />,
   )
@@ -83,6 +83,39 @@ describe('ListFormDialog', () => {
       description: null,
       visibility: 'unlisted',
     })
+  })
+
+  it('stays open while a save is running', async () => {
+    const saving = Promise.withResolvers<{ list: List }>()
+    createList.mockReturnValue(saving.promise)
+    const onClose = vi.fn<VitestLooseMock>()
+    const saved = renderDialog(undefined, onClose)
+    fireEvent.change(nameField(), { target: { value: 'Reading' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create list' }))
+
+    fireEvent.keyDown(nameField(), { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+
+    saving.resolve({ list })
+    await expect(saved).resolves.toStrictEqual(list)
+  })
+
+  it('closes on Escape before a save', () => {
+    const onClose = vi.fn<VitestLooseMock>()
+    void renderDialog(undefined, onClose)
+
+    fireEvent.keyDown(nameField(), { key: 'Escape' })
+
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('stops the description at the length the server accepts', () => {
+    void renderDialog()
+
+    expect(screen.getByRole('textbox', { name: 'Description (optional)' })).toHaveAttribute(
+      'maxlength',
+      '1000',
+    )
   })
 
   it('keeps the form and its text when the save fails', async () => {

@@ -38,6 +38,22 @@ test.describe('Managing a list', () => {
     await expect(sidebar.getByRole('link', { name })).toHaveCount(0)
   })
 
+  test('Back after creating a list shows it on My Lists', async ({ page }) => {
+    await withCleanUser(page)
+    const name = `PW Back ${randomSuffix()}`
+
+    await navigateTo(page, '/my/lists')
+    await expect(page.getByTestId('my-lists-empty')).toBeVisible()
+    await page.getByTestId('create-list-button').click()
+    await page.getByTestId('list-form-name').pressSequentially(name)
+    await expect(page.getByTestId('list-form-submit')).toBeEnabled()
+    await page.getByTestId('list-form-submit').click()
+    await expect(page.getByTestId('list-name')).toHaveText(name)
+
+    await page.goBack()
+    await expect(page.getByTestId('my-list-item')).toHaveText(name)
+  })
+
   test('the sidebar button opens the form from another list', async ({ page }) => {
     const user = await withCleanUser(page)
     const list = await insertTestList({ ownerUserId: user.id, name: `PW Open ${randomSuffix()}` })
