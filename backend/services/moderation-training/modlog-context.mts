@@ -8,12 +8,13 @@ export async function loadModlogContext(input: {
   /** `canViewPostsBatch` for this viewer. Passed in: the posts package depends on this one. */
   canViewPosts: (posts: Array<{ id: string }>) => Promise<Map<string, boolean>>
   viewerCanReinstate: boolean
-  moderationSystemUserId: string
+  /** Whose history entries are automod's. Passed in, like the access check. */
+  moderationSystemUsername: string
 }): Promise<{
   posts: Record<string, ModlogPostFacts>
   automod_rules: Record<string, { rule_text: string | null }>
 }> {
-  const { actions, moderationSystemUserId, canViewPosts, communityId, viewerCanReinstate } = input
+  const { actions, canViewPosts, communityId, viewerCanReinstate, moderationSystemUsername } = input
   const postIds = [...new Set(actions.flatMap(action => action.post_id ?? []))]
   const openable = await canViewPosts(postIds.map(id => ({ id })))
   const [posts, rules] = await Promise.all([
@@ -25,8 +26,9 @@ export async function loadModlogContext(input: {
     }),
     listModlogAutomodRules({
       communityId,
-      actionIds: actions.map(action => action.id),
-      moderationSystemUserId,
+      // Only an entry about a post can name a rule, so other pages run no rule query.
+      actionIds: actions.flatMap(action => (action.post_id ? [action.id] : [])),
+      moderationSystemUsername,
     }),
   ])
   return {

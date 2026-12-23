@@ -22,7 +22,7 @@ import type { CommunityModerationHandler } from './community-moderation-contract
 import { communityWithGuard } from './community-moderation-guards.mts'
 import { currentUserCanModerateCommunity } from '@services/communities'
 import { canViewPostsBatch } from '@services/posts'
-import { getModerationSystemUserId } from '@services/users/system-users'
+import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 
 const moderatorStatsParser = createPaginationParser({
   cursor: { type: 'score' },
@@ -106,16 +106,15 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
         ? (args.action_type as (typeof MODERATOR_ACTION_TYPES)[number])
         : undefined,
     })
-    const moderationSystemUserId = await getModerationSystemUserId()
     const [actors, context] = await Promise.all([
       publicUsers(result.results.flatMap(row => (row.actor_user_id ? [row.actor_user_id] : []))),
       loadModlogContext({
         communityId: community.id,
         actions: result.results,
         canViewPosts: posts => canViewPostsBatch(user, posts),
+        moderationSystemUsername: MODERATION_SYSTEM_USERNAME,
         viewerCanReinstate:
           !community.archived_at && currentUserCanModerateCommunity(user, community, membership),
-        moderationSystemUserId,
       }),
     ])
     return {

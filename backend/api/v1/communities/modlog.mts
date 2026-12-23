@@ -13,7 +13,7 @@ import {
 import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { isModerationStaff } from '@services/users'
 import { canViewPostsBatch } from '@services/posts'
-import { getModerationSystemUserId } from '@services/users/system-users'
+import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 import { maskModlogAdminOnlyTarget } from '@services/moderation-reports/target-author'
 import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
@@ -77,17 +77,16 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
   for (const r of result.results) {
     if (r.actor_user_id !== null) actorIds.push(r.actor_user_id)
   }
-  const moderationSystemUserId = await getModerationSystemUserId()
   const [users, context] = await Promise.all([
     getUserPublicByAnyCachedBatch(actorIds),
     loadModlogContext({
       communityId: community.id,
       actions: result.results,
       canViewPosts: posts => canViewPostsBatch(currentUser, posts),
+      moderationSystemUsername: MODERATION_SYSTEM_USERNAME,
       viewerCanReinstate:
         !community.archived_at &&
         currentUserCanModerateCommunity(currentUser, community, membership),
-      moderationSystemUserId,
     }),
   ])
   const actors = users.reduce<Record<string, unknown>>((acc, u) => {

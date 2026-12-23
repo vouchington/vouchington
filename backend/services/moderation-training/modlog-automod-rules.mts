@@ -15,10 +15,10 @@ export type ModlogAutomodRule = {
  * which shares the flag's transaction. Earlier entries have no recorded rule and are left out.
  */
 export async function listModlogAutomodRules(
-  input: { communityId: string; actionIds: string[]; moderationSystemUserId: string },
+  input: { communityId: string; actionIds: string[]; moderationSystemUsername: string },
   options: QueryOptions = {},
 ): Promise<ModlogAutomodRule[]> {
-  const { communityId, moderationSystemUserId } = input
+  const { communityId, moderationSystemUsername } = input
   if (input.actionIds.length === 0) return []
   const { rows } = await read<ModlogAutomodRule>(
     sql`/* listModlogAutomodRules */
@@ -29,9 +29,11 @@ export async function listModlogAutomodRules(
       JOIN community_post_reviews review
         ON review.community_id = action.community_id AND review.post_id = action.post_id
       JOIN agent_prompts prompt ON prompt.id = review.automod_community_agent_prompt_id
+      JOIN users actor ON actor.id = action.actor_user_id
+        AND actor.username = ${moderationSystemUsername}
+        AND actor.platform_account_kind = 'system'
       WHERE action.id = ANY(${input.actionIds}::uuid[])
         AND action.community_id = ${communityId}
-        AND action.actor_user_id = ${moderationSystemUserId}
         AND action.action_type::text = CASE review.automod_action
           WHEN 'unpublish' THEN 'remove' WHEN 'hold' THEN 'hold' WHEN 'approve' THEN 'approve' END
         AND action.id >= fn_min_uuidv7(review.automod_flagged_at)
