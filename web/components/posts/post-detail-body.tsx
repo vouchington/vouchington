@@ -5,6 +5,10 @@ import { PostImage } from '@/components/shared/post-image'
 import type { ExperienceTemplateKey } from '@voucha/types/entities/experience'
 import type { Post } from '@/types/posts'
 import type { PostResponseBody } from '@/types/api-responses'
+import {
+  CommunityReviewNotice,
+  type CommunityReviewState,
+} from '@/components/moderation/notices/community-review-notice'
 import { ContentPendingReviewNotice } from '@/components/moderation/notices/content-pending-review-notice'
 import { ContentRemovedNotice } from '@/components/moderation/notices/content-removed-notice'
 import { ContentUnavailableNotice } from '@/components/moderation/notices/content-unavailable-notice'
@@ -22,6 +26,7 @@ export function PostDetailBody({
   isModerator,
   isCommunityMod,
   linkEmbed,
+  communityReviewState,
 }: {
   post: Post
   html: string
@@ -34,6 +39,7 @@ export function PostDetailBody({
   isModerator?: boolean
   isCommunityMod?: boolean
   linkEmbed?: PostResponseBody['link_embed']
+  communityReviewState?: CommunityReviewState
 }) {
   const { heading, contentLanguage } = getPostDetailTitle(post, labels.untitled)
   const isRejected = post.clearance_status === 'rejected'
@@ -43,7 +49,11 @@ export function PostDetailBody({
 
   return (
     <>
-      {isPendingReview && isOwner && <ContentPendingReviewNotice />}
+      {communityReviewState ? (
+        <CommunityReviewNotice state={communityReviewState} />
+      ) : (
+        isPendingReview && isOwner && <ContentPendingReviewNotice />
+      )}
       {/* Experience details */}
       {post.post_type === 'experience' && (!isRejected || isStaffViewer) && (
         <ExperienceDetail

@@ -13,6 +13,11 @@ import { buildDiscoveryStateClause } from './post-publication-discovery-state.mt
 export type DirectPostEligibilityOptions = {
   currentUserId: string | null
   isModerationStaff: boolean
+  /**
+   * Also admit the viewer's own post while it waits for community approval or is held by automod.
+   * Only for reading, editing and deleting that one post, never for lists or interactions.
+   */
+  includeOwnUnapprovedCommunityPost?: boolean
 }
 
 export type PublicPostEligibilityOptions = {

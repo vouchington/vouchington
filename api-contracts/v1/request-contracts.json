@@ -54609,6 +54609,10 @@
     },
     "GET:/api/v1/posts/:idOrSlug": {
       "properties": {
+        "community_review_state": {
+          "type": "string",
+          "enum": ["pending_approval", "automod_held"]
+        },
         "post": {
           "type": "object",
           "properties": {

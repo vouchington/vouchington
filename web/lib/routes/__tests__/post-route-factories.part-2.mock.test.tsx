@@ -117,6 +117,18 @@ describe('post tag route factory functions', () => {
       ).rejects.toThrow('notFound')
     })
 
+    it('calls notFound for a post its community has not published', async () => {
+      vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1', roles: [] } as never)
+      vi.mocked(getPost).mockResolvedValue({
+        ...basePostResponse,
+        community_review_state: 'pending_approval',
+      } as never)
+
+      await expect(
+        TagsPage({ params: Promise.resolve({ id: 'post-1', objectType: 'topic' }) }),
+      ).rejects.toThrow('notFound')
+    })
+
     it('renders ManagePostTags for authenticated user with valid post', async () => {
       vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1', roles: [] } as never)
 

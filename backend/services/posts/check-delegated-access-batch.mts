@@ -8,7 +8,10 @@ import sql from 'sql-template-strings'
 export async function canViewDelegatedPostsBatch(
   user: PrivateUser,
   posts: Array<{ id: string; created_by_id?: string | null }>,
-  options: QueryOptions = {},
+  {
+    includeOwnUnapprovedCommunityPost,
+    ...options
+  }: QueryOptions & { includeOwnUnapprovedCommunityPost?: boolean } = {},
 ): Promise<Map<string, boolean>> {
   if (posts.length === 0) return new Map()
   const ids = [...new Set(posts.map(post => post.id))]
@@ -16,6 +19,7 @@ export async function canViewDelegatedPostsBatch(
   const actorAccess = buildDirectPostEligibilityFilter('candidate_post', 'access_post', {
     currentUserId: user.id,
     isModerationStaff: isModerationStaff(user),
+    includeOwnUnapprovedCommunityPost,
   })
   const anonymousAccess = buildDirectPostEligibilityFilter('candidate_post', 'access_post', {
     currentUserId: null,

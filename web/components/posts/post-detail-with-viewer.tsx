@@ -21,6 +21,7 @@ export interface PostDetailProps {
   pinState?: Promise<PinState>
   linkEmbed?: PostResponseBody['link_embed']
   hideProofControls?: boolean
+  communityReviewState?: PostResponseBody['community_review_state']
 }
 
 interface PostDetailViewer {
@@ -51,6 +52,7 @@ export function PostDetailWithViewer({
   pinState,
   linkEmbed,
   hideProofControls,
+  communityReviewState,
   currentUser,
   t,
 }: PostDetailWithViewerProps) {
@@ -75,6 +77,7 @@ export function PostDetailWithViewer({
       pinState={pinState}
       linkEmbed={linkEmbed}
       hideProofControls={hideProofControls}
+      communityReviewState={communityReviewState}
     />
   )
 }

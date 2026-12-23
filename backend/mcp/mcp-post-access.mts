@@ -36,6 +36,7 @@ type ReadableThread = {
 export async function resolveReadableThread(
   currentUser: BasicUser,
   idOrSlug: string,
+  options: { includeOwnUnapprovedCommunityPost?: boolean } = {},
 ): Promise<ReadableThread | null> {
   if (!isUUID(idOrSlug) && !isSlug(idOrSlug)) return null
   const [post] = await getPostsOrDeletedCommentStubs([idOrSlug])
@@ -44,7 +45,12 @@ export async function resolveReadableThread(
   if (!root) return null
 
   const viewer = await requirePrivateToolUser(currentUser)
-  const state = await getRequestedPostReadState(viewer, post, post.root_post_id ? root : null)
+  const state = await getRequestedPostReadState(
+    viewer,
+    post,
+    post.root_post_id ? root : null,
+    options,
+  )
   return state ? { post, root, state, viewer } : null
 }
 

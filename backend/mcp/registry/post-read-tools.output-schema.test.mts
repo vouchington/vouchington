@@ -118,7 +118,7 @@ describe('post and story read tool output schemas', () => {
   })
 
   it.each([
-    ['read_posts', getPostTool, ['post'], ['review_linked_experiences']],
+    ['read_posts', getPostTool, ['post'], ['review_linked_experiences', 'community_review_state']],
     ['read_posts', getPostAncestorsTool, ['ancestors', 'page_info'], []],
     ['read_posts', getPostDescendantsTool, ['descendants', 'page_info'], []],
     ['get_story', getStoryTool, ['story', 'items', 'page_info'], []],

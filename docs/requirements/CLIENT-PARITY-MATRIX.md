@@ -1464,3 +1464,11 @@ another account are unchanged. Web prompts, then finishes the action. Swift and 
 same confirmation before deleting the account
 ([vouchington-clients#1041](https://github.com/vouchington/vouchington-clients/pull/1041)). App connection approval is a
 web page, so neither app sends it.
+
+## Author access to unpublished community posts
+
+The author of a community post that waits for approval or is held by automod can now read, edit and
+delete it through `GET`, `PATCH` and `DELETE /api/v1/posts/:idOrSlug` and the matching MCP tools.
+The response carries an optional `community_review_state` (`pending_approval` or `automod_held`),
+set only for that author. Web shows the state and hides voting, saving, subscribing and comments,
+which the API still refuses. Swift and .NET adoption is pending (`pending: true`).

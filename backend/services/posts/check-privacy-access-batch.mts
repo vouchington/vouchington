@@ -16,9 +16,11 @@ export async function canViewPostsBatch(
   {
     query,
     forVote,
+    includeOwnUnapprovedCommunityPost,
     ...options
   }: {
     forVote?: boolean
+    includeOwnUnapprovedCommunityPost?: boolean
     query?: QueryExecutor
     client?: QueryOptions['client']
     readOnly?: boolean
@@ -30,6 +32,7 @@ export async function canViewPostsBatch(
   const eligibility = buildDirectPostEligibilityFilter('candidate_post', 'access_post', {
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
+    includeOwnUnapprovedCommunityPost,
   })
   if (forVote && currentUser) {
     eligibility.append(sql` AND `).append(postCommunityContributionSql(currentUser.id))

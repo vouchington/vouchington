@@ -1,4 +1,5 @@
 import { getTopicByAnyCachedBatch, getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
+import { getCommunityMember } from '@services/communities/members/get'
 import { getCommunityPostReview } from '@services/communities/publications/get'
 import type { CommunityMemberRole } from '@services/communities/types'
 import {
@@ -15,6 +16,7 @@ export async function getPostDetailPermissions(
   post: Post,
   communityMemberRole: CommunityMemberRole | null,
   canUpdatePost: boolean,
+  { published }: { published: boolean },
 ) {
   const fields: Record<string, boolean> = {}
   if (currentUser && canUpdatePost) {
@@ -27,8 +29,15 @@ export async function getPostDetailPermissions(
       fields.can_unpublish_from_community = true
     }
   }
-  if (currentUserCanLockPost(currentUser, post, { communityMemberRole })) fields.can_lock = true
+  // The lock routes do not admit an author to a post the community has not published.
+  if (published && currentUserCanLockPost(currentUser, post, { communityMemberRole }))
+    fields.can_lock = true
   return fields
+}
+
+export async function getPostDetailCommunityMember(currentUser: PrivateUser | null, post: Post) {
+  if (!currentUser || !post.community_id) return null
+  return getCommunityMember(post.community_id, currentUser.id)
 }
 
 export async function getPostExperienceReferralTopics(post: Post) {
