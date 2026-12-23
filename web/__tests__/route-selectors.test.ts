@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chromeSelectorId, routeSelectorId } from '@vouchington/localization'
-import { renderRouteSelectors, routeSelectorsFrom } from './route-selectors.mts'
+import { renderRouteSelectors, routeSelectorsFrom } from '../route-selectors.mts'
 
 describe('route selectors', () => {
   it('derives one selector per route from its message keys, in any row order', () => {
