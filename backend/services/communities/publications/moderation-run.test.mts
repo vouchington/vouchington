@@ -133,8 +133,9 @@ describe('community moderation requests are written with the publication change'
       expect(await communityDispatchers(postId)).toEqual([])
     })
 
-    it('requests nothing for a post that is not published in a community', async () => {
+    it('requests nothing for a post that was rejected from its community', async () => {
       const postId = await insertPendingPost()
+      await rejectPublication(owner, approvalCommunity.id, postId, 'Off topic')
       await using query = await beginTransaction()
 
       await expect(requestCommunityModerationRun(query, postId)).resolves.toBe(false)
@@ -235,13 +236,13 @@ describe('community moderation requests are written with the publication change'
       expect(await communityDispatchers(postId)).toHaveLength(1)
     })
 
-    it('requests nothing for a post that waits for moderator approval', async () => {
+    it('requests the run for a post that waits for moderator approval', async () => {
       const postId = await insertPost(approvalCommunity.id, member.id)
 
       await createCommunityPostReview(member, postId, approvalCommunity.id)
 
-      expect(await requestsOf(postId)).toEqual([])
-      expect(await communityDispatchers(postId)).toEqual([])
+      expect(await requestsOf(postId)).toHaveLength(1)
+      expect(await communityDispatchers(postId)).toHaveLength(1)
     })
 
     it('requests nothing for an administrator, who bypasses community moderation', async () => {

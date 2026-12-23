@@ -61,7 +61,7 @@ export async function unpublishPostAsAgent(
  */
 export async function unpublishPostForAutomodFlag(
   query: TransactionQuery,
-  input: AutomodWithdrawalInput & { reviewVersion: string | null },
+  input: AutomodWithdrawalInput & { reviewVersion?: string | null },
 ): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
   const flagAssignments = automodFlagAssignments('unpublish', input.contentSha256, input.ruleId)
   return unpublishInTransaction(query, input, flagAssignments)

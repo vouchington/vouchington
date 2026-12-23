@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { read, write } from '@data-stores/psql'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import type { CommunityAutomodAction } from '@voucha/types'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import sql from 'sql-template-strings'
@@ -12,6 +12,7 @@ import {
   SLOT_LIMITS_BY_PLAN,
 } from '../../../../services/community-agent-prompts/index.mts'
 import { turnOffCommunityClassifierGating } from './community-moderation-gating-off.mts'
+import { requestCommunityModerationRun } from '../../../../services/communities/publications/moderation-run.mts'
 import { createPostModerationContent } from '../../../../services/posts/content.mts'
 import { getPostByAny } from '../../../../services/posts/get.mts'
 import type { Post } from '../../../../services/posts/types.mts'
@@ -22,6 +23,7 @@ import {
   insertTestCommunityAgentPrompt,
   insertTestCommunityMember,
   insertTestCommunityPostReview,
+  insertTestPendingCommunityPostReview,
   insertTestPost,
   setPostLLMModerationContentSha256,
 } from '../../../index.mts'
@@ -62,6 +64,11 @@ export async function createCommunityModerationFixture(
     automodAction?: CommunityAutomodAction
     title?: string
     markdown?: string
+    /** The post waits for approval instead of being published. */
+    waiting?: boolean
+    clearanceStatus?: 'pending' | 'approved' | 'rejected'
+    /** Makes it a link post, whose text is only its title. */
+    linkUrlId?: string
   } = {},
 ) {
   await turnOffCommunityClassifierGating()
@@ -95,11 +102,12 @@ export async function createCommunityModerationFixture(
     title: options.title ?? `C8 post ${randomUUID()}`,
     slug: `c8-post-${randomUUID()}`,
     createdById: author.id,
-    markdown: options.markdown ?? 'A post under the community rules.',
+    markdown: options.linkUrlId ? '' : (options.markdown ?? 'A post under the community rules.'),
+    ...(options.linkUrlId ? { postType: 'link' as const, urlId: options.linkUrlId } : {}),
     communityId: community.id,
-    clearanceStatus: 'approved',
+    clearanceStatus: options.clearanceStatus ?? 'approved',
   })
-  await insertTestCommunityPostReview({
+  await (options.waiting ? insertTestPendingCommunityPostReview : insertTestCommunityPostReview)({
     communityId: community.id,
     postId,
     submittedById: author.id,
@@ -131,6 +139,25 @@ export async function reserveCommunityModerationFixtureRun(
   fixture: Parameters<typeof requestCommunityModerationFixtureRun>[0],
 ) {
   await requestCommunityModerationFixtureRun(fixture)
+  const reserved = await reserveClassifierRun(
+    createCommunityModerationRunAdapter(),
+    fixture.subject,
+  )
+  if (reserved.kind !== 'reserved') throw new Error(`Expected a reservation, got ${reserved.kind}`)
+  return reserved.run
+}
+
+/** The request a submission or edit of a waiting post writes, then the reservation. */
+export async function reserveWaitingCommunityModerationRun(
+  fixture: Pick<CommunityModerationFixture, 'postId' | 'subject'>,
+) {
+  {
+    await using query = await beginTransaction()
+    if (!(await requestCommunityModerationRun(query, fixture.postId))) {
+      throw new Error('the waiting post was not requested')
+    }
+    await query.commit()
+  }
   const reserved = await reserveClassifierRun(
     createCommunityModerationRunAdapter(),
     fixture.subject,
