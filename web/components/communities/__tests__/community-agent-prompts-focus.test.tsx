@@ -102,7 +102,11 @@ describe('CommunityAgentPromptsPanel keyboard focus', () => {
 
   it('closes the test panel after a save, because its results are for the old prompt', async () => {
     mocks.updateCommunityAgentPrompt.mockResolvedValueOnce({
-      community_agent_prompt: { ...second, prompt: 'Changed rule' },
+      community_agent_prompt: {
+        ...second,
+        prompt: 'Changed rule',
+        updated_at: '2026-01-02T00:00:00.000Z',
+      },
     })
     renderPanel()
     const row = item('Second rule')
@@ -115,5 +119,23 @@ describe('CommunityAgentPromptsPanel keyboard focus', () => {
     press(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(testPanel()).not.toBeInTheDocument())
+  })
+
+  it('keeps the test panel and its draft when a save changes only the action', async () => {
+    mocks.updateCommunityAgentPrompt.mockResolvedValueOnce({
+      community_agent_prompt: { ...second, automod_action: 'unpublish' },
+    })
+    renderPanel()
+    const row = item('Second rule')
+    press(row.getByRole('button', { name: 'Test' }))
+    fireEvent.change(within(testPanel()!).getByRole('textbox'), {
+      target: { value: 'Draft to try' },
+    })
+    press(row.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(row.getByRole('radio', { name: 'Unpublish' }))
+    press(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(row.getByRole('button', { name: 'Edit' })).toHaveFocus())
+    expect(within(testPanel()!).getByRole('textbox')).toHaveValue('Draft to try')
   })
 })

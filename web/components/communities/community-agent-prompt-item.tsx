@@ -44,6 +44,16 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
 
   const disabled = isPending || isRefreshing
 
+  // `updated_at` changes only with the prompt text. A draft, test results or a delete confirmation for
+  // the old text no longer apply, so close them. An action or slot change keeps them.
+  const [shownVersion, setShownVersion] = useState(prompt.updated_at)
+  if (shownVersion !== prompt.updated_at) {
+    setShownVersion(prompt.updated_at)
+    setIsEditing(false)
+    setIsTesting(false)
+    setConfirmDelete(false)
+  }
+
   function refresh() {
     startRefreshing(() => router.refresh())
   }
@@ -60,9 +70,6 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
           ...(action !== prompt.automod_action ? { automod_action: action } : {}),
         })
         setIsEditing(false)
-        // Test results and a delete confirmation were for the old prompt.
-        setIsTesting(false)
-        setConfirmDelete(false)
         onPromptUpdated?.(updated.community_agent_prompt)
         onSuccess(t('extracted.communities.communityAgentPromptItem.promptUpdated_8dc48c5d'))
         refresh()
