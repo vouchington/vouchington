@@ -71,11 +71,6 @@ export function SignedInActions({
       >
         {profile}
       </ErrorBoundary>
-      {/* Keep last: the navbar row stays invisible until the parser reaches it. */}
-      <span
-        data-slot='actions-end'
-        hidden
-      />
     </>
   )
 }
