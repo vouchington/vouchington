@@ -1,3 +1,4 @@
+import { readFeedMarkup } from '@modules/utils/feed-markup'
 /**
  * Media type classification for RSS feed items.
  * Detects podcasts (audio enclosures) and videos (YouTube, Vimeo, PeerTube)
@@ -111,10 +112,11 @@ export function extractDuration(item: FeedItem): number | null {
  * data: URLs are ignored.
  */
 export function extractFirstImageSrc(html: string): string | null {
-  const match = /<img\b[^>]*?\ssrc=["']([^"']+)["']/i.exec(html)
-  if (!match) return null
-  const src = match[1]!.trim()
-  const lower = src.toLowerCase()
-  if (!lower.startsWith('http://') && !lower.startsWith('https://')) return null
-  return src
+  for (const attrs of readFeedMarkup(html, 'img')) {
+    const source = attrs.get('src')
+    if (!source) continue
+    const src = source.trim()
+    return /^https?:\/\//i.test(src) ? src : null
+  }
+  return null
 }

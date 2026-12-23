@@ -78,13 +78,37 @@ describe('rewriteRelativeArticleLinks', () => {
     ['a tilde fence', '~~~md\n[code](./a.md)\n~~~'],
     ['a list fence', '- ```md\n  [code](./a.md)\n  ```'],
     ['a blockquote fence', '> ```md\n> [code](./a.md)\n> ```'],
+    ['a nested quote fence', '> > ~~~md\n> > [code](./a.md)\n> > ~~~'],
+    ['a list inside a quote', '> - ~~~md\n>   [code](./a.md)\n>   ~~~'],
+    ['a quoted list with a blank line', '> - ~~~md\n>\n>   [code](./a.md)\n>   ~~~'],
+    ['a fence with CRLF line endings', '```md\r\n[code](./a.md)\r\n```\r'],
+    ['two lists inside a quote', '> - - ~~~md\n>     [code](./a.md)\n>     ~~~'],
     ['an unclosed list fence', '- ```md\n  [code](./a.md)'],
     ['an unclosed blockquote fence', '> ```md\n> [code](./a.md)'],
     ['an indented block', '    [code](./a.md)'],
+    ['a fence closed by a longer one', '```md\n[code](./a.md)\n`````'],
+    ['an indented block in a quote', '>     [code](./a.md)\n'],
+    ['an indented block after a heading', '# Title\n    [code](./a.md)\n'],
   ])('preserves links inside %s and rewrites the following link', (_, code) => {
     expect(rewriteRelativeArticleLinks(`${code}\n[real](./b.md)`)).toBe(
       `${code}\n[real](/article/b)`,
     )
+  })
+
+  it.each([
+    ['belongs to the list above', '- a\n\n    [real](./b.md)', '- a\n\n    [real](/article/b)'],
+    ['is indented past the list', '- a\n\n      [code](./a.md)', '- a\n\n      [code](./a.md)'],
+    [
+      'follows a paragraph that ended the list',
+      '- a\n\ntext\n\n    [code](./a.md)',
+      '- a\n\ntext\n\n    [code](./a.md)',
+    ],
+  ])('reads an indented line that %s', (_, input, expected) => {
+    expect(rewriteRelativeArticleLinks(input)).toBe(expected)
+  })
+
+  it('does not open a fence when its info string has a backtick', () => {
+    expect(rewriteRelativeArticleLinks('```a`b\n[real](./b.md)')).toBe('```a`b\n[real](/article/b)')
   })
 
   it('rewrites the preceding link and preserves an unclosed fence through end of input', () => {

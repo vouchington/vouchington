@@ -16,6 +16,7 @@
     "node"
   ],
   "jsPlugins": [
+    "eslint-plugin-regexp",
     "eslint-plugin-playwright",
     {
       "name": "react-doctor",
@@ -1212,6 +1213,15 @@
             "functions": ["writeBookmarksCsv", "writeEntityRelationsCsv"]
           }
         ]
+      }
+    },
+    {
+      "files": [
+        "**/backend/**/{opml*,mask-markdown*,media-classify*,rss-text*,feed-markup*,replace-html-tags*}.mts"
+      ],
+      "rules": {
+        "regexp/no-super-linear-backtracking": "error",
+        "regexp/no-super-linear-move": "error"
       }
     },
     {

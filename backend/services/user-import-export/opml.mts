@@ -1,3 +1,4 @@
+import { readFeedMarkup } from '@modules/utils/feed-markup'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 
 export type OpmlOutline = {
@@ -6,28 +7,15 @@ export type OpmlOutline = {
   htmlUrl: string | null
 }
 
-const OUTLINE_PATTERN = /<outline\s[^>]*?xmlUrl\s*=\s*"([^"]*)"[^>]*?\/?>/gi
-const ATTR_PATTERN = /(\w+)\s*=\s*"([^"]*)"/g
-
-function parseOutlineAttributes(tag: string): Record<string, string> {
-  return Object.fromEntries(
-    [...tag.matchAll(ATTR_PATTERN)].map(match => [
-      match[1]!.toLowerCase(),
-      decodeHtmlEntities(match[2]!),
-    ]),
-  )
-}
-
 export function* parseOpmlOutlines(opmlText: string): Generator<OpmlOutline> {
-  for (const match of opmlText.matchAll(OUTLINE_PATTERN)) {
-    const attrs = parseOutlineAttributes(match[0])
-    const xmlUrl = attrs['xmlurl']
+  for (const attrs of readFeedMarkup(opmlText, 'outline')) {
+    const xmlUrl = attrs.get('xmlurl')
     if (!xmlUrl) continue
-
+    const htmlUrl = attrs.get('htmlurl')
     yield {
-      text: attrs['text'] || attrs['title'] || '',
-      xmlUrl,
-      htmlUrl: attrs['htmlurl'] || null,
+      text: decodeHtmlEntities(attrs.get('text') || attrs.get('title') || ''),
+      xmlUrl: decodeHtmlEntities(xmlUrl),
+      htmlUrl: htmlUrl ? decodeHtmlEntities(htmlUrl) : null,
     }
   }
 }
