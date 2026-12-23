@@ -38,12 +38,13 @@ type McpBearerAuthentication =
       suspended: boolean
     })
 
-// Site staff authority needs a second factor. Only the staff audiences (OAuth only) prove one, so
-// every other credential acts without it.
 // One authenticator for every mounted MCP route. The token prefix picks the verifier, so an OAuth token is
 // only checked against this route's resource. A route that does not accept API keys (the admin
 // route) never looks a non-OAuth credential up, so a leaked or stale key is indistinguishable from
 // any other unrecognized token.
+//
+// Site staff authority needs a second factor. Only the staff audiences (OAuth only) prove one, so
+// every other credential acts without it.
 export async function authenticateMcpBearer(
   authorization: string | undefined,
   config: McpServerConfig,
