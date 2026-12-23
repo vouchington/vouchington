@@ -103,9 +103,6 @@ importers:
       eslint-plugin-react-you-might-not-need-an-effect:
         specifier: ^1.4.0
         version: 1.4.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
-      eslint-plugin-vouchington:
-        specifier: ^0.2.0
-        version: 0.2.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
       gh-pr-attach-screenshots:
         specifier: ^0.2.0
         version: 0.2.0
@@ -22365,12 +22362,6 @@ packages:
     peerDependencies:
       eslint: '>=8.40.0'
 
-  eslint-plugin-vouchington@0.2.0:
-    resolution: {integrity: sha512-H1vp1u4xhbRhHplK2bPZs3KKuKsgQoed4a/xsvu6KQKkDtwvvLChXKt486PZLgFUhJMJqCE/4/+rhMESUXeJSA==}
-    engines: {node: '>=24.0.0'}
-    peerDependencies:
-      eslint: '>=9'
-
   eslint-scope@9.1.2:
     resolution: {integrity: sha512-xS90H51cKw0jltxmvmHy2Iai1LIqrfbw57b79w/J7MfvDfkIkFZ+kj6zC3BjtUwh150HsSSdxXZcsuv72miDFQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
@@ -30906,11 +30897,6 @@ snapshots:
   eslint-plugin-react-you-might-not-need-an-effect@1.4.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
       eslint: 10.5.0(jiti@2.7.0)(supports-color@10.2.2)
-
-  eslint-plugin-vouchington@0.2.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2)):
-    dependencies:
-      eslint: 10.5.0(jiti@2.7.0)(supports-color@10.2.2)
-      picomatch: 4.0.7
 
   eslint-scope@9.1.2:
     dependencies:

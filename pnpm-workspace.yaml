@@ -113,7 +113,6 @@ minimumReleaseAgeExclude:
   - '@vouchington/worker-runtime'
   - coverage-check
   - eslint-plugin-no-mistakes
-  - eslint-plugin-vouchington
   - gh-pr-attach-screenshots
   - no-mistakes
   - no-mistakes-darwin-arm64
