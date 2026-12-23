@@ -19,6 +19,23 @@ const countedFollows = new Set([
   'relation__user__follow__rss_feed',
 ])
 
+const communityProxyTables = new Set([
+  'relation__user__proxy_follow__community',
+  'relation__user__proxy_mute__community',
+])
+
+/** The community page counts its proxy followers and muters, so evict those after commit. */
+export async function evictCommunityProxyMetricsAfterWrite(
+  query: QueryExecutor | undefined,
+  relationTable: string,
+  communityIds: readonly string[],
+): Promise<void> {
+  if (!communityProxyTables.has(relationTable) || communityIds.length === 0) return
+  const evict = () => invalidate.community_metrics(...new Set(communityIds))
+  if (query) registerPostCommitAction(query, evict)
+  else await evict()
+}
+
 /** Evict private totals for each user side after commit. Only counted follows also
  * change shared totals, including both following and followers for a user follow. */
 export function evictOwnerMetricsAfterCommit(
@@ -32,7 +49,16 @@ export function evictOwnerMetricsAfterCommit(
     ...(sides.subject ? [change.subject_id] : []),
     ...(sides.object ? [change.object_id] : []),
   ])
-  registerPostCommitAction(query, () => evictRelationMetrics(relationTable, userIds))
+  registerPostCommitAction(query, async () => {
+    await Promise.all([
+      evictRelationMetrics(relationTable, userIds),
+      evictCommunityProxyMetricsAfterWrite(
+        undefined,
+        relationTable,
+        changes.map(change => change.object_id),
+      ),
+    ])
+  })
 }
 
 /** For direct writers: evicts after the caller's transaction commits, or now when there is none. */

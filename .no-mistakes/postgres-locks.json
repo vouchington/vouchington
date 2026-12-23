@@ -534,7 +534,6 @@
 {"file":"backend/services/data-retention/cleanup-legal-records.mts","key":"82c1f9e821afb09ccf9da1665712d35b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/stories/story-post-create.mts","key":"82c24af37d211a74453cc729c98a1c27#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/counter-notice-reviews.mts","key":"8302d16ec65354b614bd2ef9e3750e9a#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/topics/merge-reference-pages.mts","key":"83464e80c6fed4d63368b09c719e277f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/guest-filings.mts","key":"835a34ade545757516dc9c63a1e34ef1#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"8364aba9684e3ba48bc0d4a45cf1119a#1","file":"backend/services/oauth-authorization-server/retention-tokens.mts","category":"skip-locked"}
 {"file":"backend/services/elections-votes/shared/vote-stats-update.mts","key":"83802bf13a668152bc2e0eac3ab233ef#1","reason":"executor SQL could not be resolved","count":1}
@@ -1095,6 +1094,7 @@
 {"key":"f96379bbfc05ec9206abbe40c718f33e#1","file":"backend/services/oauth-authorization-server/retention-tokens.mts","category":"for-update"}
 {"file":"backend/services/jwt-session/device-authority-rotation.mts","key":"f9c07d85fd981fa153ce701a827c6067#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"fa16aecffdb62cd3add229e3e64ad694#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
+{"file":"backend/services/topics/merge-reference-pages.mts","key":"fa2e5b65034b07e43b160d98220f8cee#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/google/process-verification.mts","key":"fb0a090f46be993f76288cf485ae3390#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/google/process-verification.mts","key":"fb0a090f46be993f76288cf485ae3390#2","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-deferred-post-votes.mts","key":"fb42528542f7281de5666eb601fcfeeb#1","reason":"executor SQL could not be resolved","count":1}

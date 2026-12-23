@@ -3,6 +3,7 @@ import { ValkeyCache } from '@data-stores/valkey/cache'
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import type { CommunityMember } from '@voucha/types/entities/community'
 import sql from 'sql-template-strings'
+import { caches } from './caches.mts'
 
 const userCache = new ValkeyCache({
   prefix: 'community-memberships-by-user',
@@ -79,5 +80,6 @@ export async function invalidateCommunityMembershipCaches(
   await ValkeyCache.deleteFromCaches([
     { cache: userCache, keys: [...new Set(userIds)] },
     { cache: moderatorCache, keys: [...new Set(communityIds)] },
+    { cache: caches.community_metrics, keys: [...new Set(communityIds)] },
   ])
 }

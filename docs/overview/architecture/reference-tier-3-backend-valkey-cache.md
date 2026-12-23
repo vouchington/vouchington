@@ -12,6 +12,13 @@ Markdown renderers share `markdown_admin` by author UUID across viewers. A batch
 PostgreSQL primary fills both positive and negative results. Role grants and account deletion evict
 the author's entry after commit. This flag controls author markup and never authorizes a viewer.
 
+The community page shares `community_metrics` by community UUID across viewers. A primary query
+fills each miss from `view_community_metrics`. Every membership mutation, list add or removal,
+proxy follow or mute, and account-deletion purge of those rows evicts the entry after commit.
+`post_count` follows public post eligibility, so post publication drives it: communities named when
+a change is captured are evicted at commit, and the effects job evicts those it learns only from
+live posts, such as the communities of a suspended or deleted author, when it runs.
+
 Content provenance uses two batches. `post_provenance`, `topic_provenance`, `community_provenance`
 and `rss_feed_provenance` hold the creation channel and internal OAuth client ID by entity UUID.
 Entity invalidation evicts these entries alongside the corresponding entity. `provenance_clients`

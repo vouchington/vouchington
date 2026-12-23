@@ -17,6 +17,7 @@ export async function invalidateExactPublicationCacheKeys(
   const posts = new Set<string>([...keys.postIds, ...keys.postSlugs])
   const users = new Set<string>(keys.userKeys)
   const rssFeeds = new Set<string>(keys.rssFeedIds)
+  const communityKeys = [...new Set(keys.communityKeys)]
   const topics = new Set<string>(keys.topicKeys)
   const postKeys = [...posts]
   const userKeys = [...users]
@@ -28,6 +29,7 @@ export async function invalidateExactPublicationCacheKeys(
     { cache: caches.experience_series_membership, keys: postKeys },
     { cache: caches.post_provenance, keys: postKeys },
     { cache: caches.post_metrics, keys: postKeys },
+    { cache: caches.community_metrics, keys: communityKeys },
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
     { cache: caches.user_metrics, keys: userKeys },

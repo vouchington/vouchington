@@ -48,11 +48,19 @@ export function enqueueBulkCapturedPublicationChangesAfterCommit(
   const authorIds = captures.flatMap(capture =>
     capture.keys.flatMap(key => (key.kind === 'identity_author' ? [key.uuidValue] : [])),
   )
+  // A community page counts its public posts, so the communities named at capture are evicted at
+  // commit too. The effects job evicts those it only learns from live posts, such as an author's.
+  const communityIds = captures.flatMap(capture =>
+    capture.keys.flatMap(key =>
+      key.kind === 'identity_community' || key.kind === 'impact_community' ? [key.uuidValue] : [],
+    ),
+  )
   // Register on this query's action scope, so a rolled-back nested transaction drops its jobs.
   registerPostCommitAction(query, async () => {
     await Promise.all([
       enqueueBulkPostPublicationEffects(payloads),
       authorIds.length > 0 ? invalidate.profile_metrics_by_id(...authorIds) : undefined,
+      communityIds.length > 0 ? invalidate.community_metrics(...new Set(communityIds)) : undefined,
     ])
   })
   return changeIds

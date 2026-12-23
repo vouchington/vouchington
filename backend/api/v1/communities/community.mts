@@ -11,7 +11,7 @@ import {
   currentUserCanDeleteCommunity,
   currentUserCanUpdateCommunity,
   deleteCommunity,
-  getCommunityMetrics,
+  getCommunityMetricsCached,
   loadCommunityDetail,
   loadCommunityWithViewer,
   setCommunityArchiveState,
@@ -52,7 +52,7 @@ app
         community: labelledCommunity,
         user: owner,
         membership,
-        community_metrics: getCommunityMetrics(community.id),
+        community_metrics: getCommunityMetricsCached(community.id),
         ...(currentUser ? { has_pending_application: hasPendingApplication } : {}),
       }),
     )

@@ -125,6 +125,12 @@ export const caches = {
     prefix: 'communities:v1',
     ttlSeconds: CACHE_TTLS_SECONDS.communities,
   }),
+  // The community page's metrics by community id (see @services/communities/metrics-cached).
+  community_metrics: new ValkeyCache({
+    prefix: 'community_metrics',
+    ttlSeconds: CACHE_TTLS_SECONDS.community_metrics,
+    staleRefresh: false,
+  }),
   community_list_item_counts: new ValkeyCache({
     prefix: 'community_list_item_counts',
     ttlSeconds: CACHE_TTLS_SECONDS.community_list_item_counts,

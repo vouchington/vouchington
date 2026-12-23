@@ -217,7 +217,7 @@
   },
   "GET /api/v1/communities/:idOrSlug": {
     "cold": 5,
-    "warm": 2,
+    "warm": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/agent-prompts": {
