@@ -36,7 +36,7 @@ const readRuleSet = caches.referral_link_validations.cacheGetByAny(
         rule_set.updated_at AS set_updated_at,
         rule.*
       FROM referral_program_link_validation_rule_sets rule_set
-      LEFT JOIN LATERAL (
+      LEFT JOIN (
         SELECT
           id,
           referral_program_link_validation_rule_set_id AS referral_program_link_validation_id,
@@ -49,7 +49,7 @@ const readRuleSet = caches.referral_link_validations.cacheGetByAny(
           created_at,
           updated_at
         FROM referral_program_link_validation_rules
-        WHERE referral_program_link_validation_rule_set_id = rule_set.id
+        WHERE referral_program_link_validation_rule_set_id = ${ruleSetId}
         ORDER BY id ASC
         LIMIT ${CACHED_REFERRAL_VALIDATION_ROWS + 1}
       ) rule ON TRUE

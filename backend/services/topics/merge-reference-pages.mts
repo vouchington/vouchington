@@ -68,55 +68,51 @@ export async function processTopicMergeReferencePage(
     return processTopicMergeBookmarkReferencePage(query, reference, sourceId, destinationId)
   // A dropped duplicate list row lowers that community's item count, so name it for eviction.
   const removedCommunity = table === 'community_list_topics' ? 's.community_id' : 'NULL::uuid'
-  // A repointed hostname carries `topic_id` in its cache entry, so name it too.
-  const movedHostname =
-    table === 'url_hostnames'
-      ? `jsonb_build_object('id', s.id, 'hostname', s.hostname)`
-      : 'NULL::jsonb'
-  // Cached topic attributes are keyed by the row's owner, which a reference rewrite can differ from.
-  const attributeOwner =
+  // A repointed hostname carries `topic_id` in its cache entry, so name it too. Cached topic
+  // attributes are keyed by the row's owner, so a repointed attribute reference names its owner.
+  const repointsOwnedAttributes =
     table === 'card_topics' ||
     table === 'rewards_program_topics' ||
     table === 'rewards_program_status_topics'
-      ? 's.topic_id'
-      : table === 'retailer_countries'
-        ? 's.retailer_topic_id'
-        : table === 'referral_program_topic_link_validation_rule_sets'
-          ? 's.referral_program_topic_id'
-          : 'NULL::uuid'
+  const movedHostname =
+    table === 'url_hostnames'
+      ? `jsonb_build_object('id', s.id, 'hostname', s.hostname)`
+      : repointsOwnedAttributes
+        ? `jsonb_build_object('owner_id', s.topic_id)`
+        : 'NULL::jsonb'
   const { rows } = await query<{
     consumed: number
-    attribute_owner_ids: string[] | null
     community_ids: string[] | null
-    hostnames: Array<{ id: string; hostname: string }> | null
+    hostnames: Array<{ id: string; hostname: string; owner_id?: string }> | null
   }>(
     `/* processTopicMergeReferencePage */ WITH page AS MATERIALIZED (
       SELECT s.tableoid, s.ctid FROM ${table} s WHERE ${source} LIMIT $3
     ), removed AS (
-      DELETE FROM ${table} s USING page WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND ${collides} RETURNING ${removedCommunity} AS community_id, ${attributeOwner} AS owner_id
+      DELETE FROM ${table} s USING page WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND ${collides} RETURNING ${removedCommunity} AS community_id
     ), moved AS (
       UPDATE ${table} s SET ${assignments} FROM page
-      WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND NOT ${collides} RETURNING ${movedHostname} AS hostname, ${attributeOwner} AS owner_id
+      WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND NOT ${collides} RETURNING ${movedHostname} AS hostname
     ) SELECT count(*)::integer AS consumed,
       (SELECT array_agg(community_id) FILTER (WHERE community_id IS NOT NULL) FROM removed) AS community_ids,
-      (SELECT jsonb_agg(hostname) FILTER (WHERE hostname IS NOT NULL) FROM moved) AS hostnames,
-      (SELECT array_agg(owner_id) FILTER (WHERE owner_id IS NOT NULL)
-        FROM (SELECT owner_id FROM removed UNION SELECT owner_id FROM moved) owners) AS attribute_owner_ids
+      (SELECT jsonb_agg(hostname) FILTER (WHERE hostname IS NOT NULL) FROM moved) AS hostnames
     FROM page`,
     [sourceId, destinationId, limit],
   )
-  const {
-    consumed,
-    community_ids: communityIds,
-    hostnames,
-    attribute_owner_ids: ownerIds,
-  } = rows[0]!
-  if (ownerIds) {
-    const topicIds = [...new Set([sourceId, ...ownerIds])]
-    registerPostCommitAction(query, () => invalidate.topic_attributes(...topicIds))
-  }
+  const { consumed, community_ids: communityIds, hostnames } = rows[0]!
   if (communityIds)
     registerPostCommitAction(query, () => invalidate.community_list_item_counts(...communityIds))
-  if (hostnames) registerPostCommitAction(query, () => invalidate.url_hostnames(...hostnames))
+  if (table === 'url_hostnames' && hostnames)
+    registerPostCommitAction(query, () => invalidate.url_hostnames(...hostnames))
+  // These rows are owned by the source or destination topic, unless a repointed row names another.
+  if (
+    consumed &&
+    (repointsOwnedAttributes ||
+      table === 'retailer_countries' ||
+      table === 'referral_program_topic_link_validation_rule_sets')
+  ) {
+    const ownerIds = hostnames?.flatMap(moved => moved.owner_id ?? []) ?? []
+    const topicIds = [...new Set([sourceId, destinationId, ...ownerIds])]
+    registerPostCommitAction(query, () => invalidate.topic_attributes(...topicIds))
+  }
   return consumed
 }
