@@ -4,6 +4,7 @@ import {
   setStoryMutationFixture,
 } from '@/storybook/mocks/story-mutation-fixture'
 import { TagList } from '@/components/tags/tag-list'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { StoryFrame } from '@/storybook/story-frame'
 import { now } from '@/storybook/entities/fixtures/shared'
 import { topics } from '@/storybook/entities/fixtures/topics'
@@ -39,28 +40,20 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Topics: Story = {
-  render: () => (
+function Example({ isEmpty = false }: { isEmpty?: boolean }) {
+  const t = useTranslations()
+  return (
     <StoryFrame>
       <TagList
-        relations={relations}
+        t={t}
+        relations={isEmpty ? [] : relations}
         objectType='topic'
-        showVoting
-        isAuthenticated
+        showVoting={!isEmpty}
+        isAuthenticated={!isEmpty}
       />
     </StoryFrame>
-  ),
+  )
 }
 
-export const Empty: Story = {
-  render: () => (
-    <StoryFrame>
-      <TagList
-        relations={[]}
-        objectType='topic'
-        showVoting={false}
-        isAuthenticated={false}
-      />
-    </StoryFrame>
-  ),
-}
+export const Topics: Story = { render: () => <Example /> }
+export const Empty: Story = { render: () => <Example isEmpty /> }

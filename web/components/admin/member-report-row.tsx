@@ -1,16 +1,28 @@
 'use client'
 
 import Link from 'next/link'
+import type { MessageKey } from '@ts-shared/ui-messages'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { ReportTargetContent } from '@/components/moderation/report-target-content'
 import { useModerationTargetLabel } from '@/components/moderation/use-moderation-target-label'
+import { moderationTransparencyCategoryLabel } from '@/components/moderation/moderation-transparency-labels'
 import type { MemberModerationReport } from '@/lib/api/client/reports'
+import { useTranslations } from '@/lib/i18n/use-translations'
+
+const STATUS_LABEL_KEYS: Partial<Record<string, MessageKey>> = {
+  pending: 'extracted.admin.reportsClient.statusPending',
+  reviewed: 'extracted.admin.reportsClient.statusReviewed',
+  actioned: 'extracted.admin.reportsClient.statusActioned',
+  dismissed: 'extracted.admin.reportsClient.statusDismissed',
+}
 
 interface MemberReportRowProps {
   report: MemberModerationReport
 }
 
 export function MemberReportRow({ report }: MemberReportRowProps) {
+  const t = useTranslations()
+  const statusLabelKey = STATUS_LABEL_KEYS[report.status]
   const targetLabelFor = useModerationTargetLabel()
   const targetLabel = targetLabelFor(report.target_label)
   return (
@@ -48,11 +60,11 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
         className='px-6 py-4 text-sm'
         data-pw='report-reason'
       >
-        {report.reason}
+        {moderationTransparencyCategoryLabel(report.reason, t)}
       </td>
       <td className='px-6 py-4 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {report.status}
+          {statusLabelKey ? t(statusLabelKey) : report.status}
         </span>
       </td>
     </tr>

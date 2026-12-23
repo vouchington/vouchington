@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useReducer } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -34,6 +35,7 @@ export function DisputesClient({
   statusFilter,
   mine = false,
 }: DisputesClientProps) {
+  const t = useTranslations()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     usePaginatedList(
       data,
@@ -69,7 +71,7 @@ export function DisputesClient({
       data-pw='disputes-list'
     >
       <p className='text-sm text-muted-foreground'>
-        {disputes.length} dispute{disputes.length === 1 ? '' : 's'}
+        {t('shared.countLabel.format', { count: disputes.length, unit: 'dispute' })}
       </p>
       <InfiniteScroll
         hasNextPage={hasNextPage}

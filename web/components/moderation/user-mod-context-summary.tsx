@@ -19,7 +19,7 @@ export function UserModContextSummary({ context }: UserModContextSummaryProps) {
         <span className='text-muted-foreground'>
           {t('extracted.moderation.userModNotesPanel.accountAge_ab747574')}
         </span>
-        <span>{fmtAge(context.account_age_ms)}</span>
+        <span>{fmtAge(context.account_age_ms, uiLocale, t)}</span>
       </div>
       {context.trust_tier !== null && (
         <div className='flex gap-2'>

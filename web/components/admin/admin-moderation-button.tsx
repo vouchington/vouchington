@@ -43,7 +43,7 @@ export default function AdminModerationButton({
             data-pw='admin-moderation-flagged-trigger'
           >
             <Shield className='h-3 w-3' />
-            Flagged
+            {t('shared.aiModeration.flagged')}
           </Button>
         ) : (
           <Button
@@ -53,7 +53,7 @@ export default function AdminModerationButton({
             data-pw='admin-moderation-trigger'
           >
             <Shield className='h-3 w-3' />
-            Moderation
+            {t('extracted.communities.communityNav.moderation_126d4415')}
           </Button>
         )}
       </DialogTrigger>
@@ -89,7 +89,9 @@ export default function AdminModerationButton({
                     <span
                       className={`text-xs font-semibold ${m.is_flagged ? 'text-destructive' : 'text-green-700 dark:text-green-400'}`}
                     >
-                      {m.is_flagged ? 'Flagged' : 'OK'}
+                      {m.is_flagged
+                        ? t('shared.aiModeration.flagged')
+                        : t('shared.aiModeration.passed')}
                     </span>
                   </div>
                   {hasConfidenceMetadata(m.results) ? (

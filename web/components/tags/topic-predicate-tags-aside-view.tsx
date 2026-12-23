@@ -79,6 +79,7 @@ export function TopicPredicateTagsAsideView({
         />
       ) : relations.length > 0 ? (
         <TagList
+          t={t}
           electionVotes={electionVotes}
           isAuthenticated={isAuthenticated}
           objectType='topic'

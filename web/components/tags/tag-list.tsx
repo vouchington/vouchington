@@ -9,7 +9,7 @@ interface TagListProps {
   showVoting?: boolean
   isAuthenticated?: boolean
   allowOfficialAccounts?: boolean
-  t?: ReturnType<typeof useTranslations>
+  t: ReturnType<typeof useTranslations>
   onVoteSubmitted?: () => void
 }
 
@@ -29,9 +29,7 @@ export function TagList({
         className='text-sm text-muted-foreground'
         data-pw='tag-list-empty'
       >
-        {t
-          ? t('extracted.tags.tagList.noObjecttypeSTaggedYet_5b2c9dd9', { objectType })
-          : `No ${objectType}s tagged yet.`}
+        {t('shared.nothingTagged')}
       </div>
     )
   }

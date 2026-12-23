@@ -22,9 +22,6 @@ web/app/(messages)/messages/new/new-message-client.tsx 'Messages'
 web/app/(messages)/messages/new/new-message-client.tsx 'New Message'
 web/app/(messages)/messages/page.tsx 'Messages'
 web/app/(my)/my/appeals/page.tsx 'My Appeals'
-web/app/(my)/my/data/data-request-section.tsx 's'
-web/app/(my)/my/data/data-request-section.tsx Expires in
-web/app/(my)/my/data/data-request-section.tsx day
 web/app/(my)/my/disputes/page.tsx 'My Disputes'
 web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Continue Verification'
 web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Redirecting…'
@@ -56,12 +53,9 @@ web/app/(public)/copyright/notices/[id]/complaint/page.tsx 'Copyright decision c
 web/app/(public)/copyright/notices/[id]/counter-notice/page.tsx 'Counter-notice'
 web/app/(public)/copyright/notices/[id]/guest/page.tsx 'Copyright case filing'
 web/app/(public)/copyright/notices/page.tsx 'Accepted copyright notices'
-web/app/(public)/copyright/notices/page.tsx 's'
-web/app/(public)/copyright/notices/page.tsx . Accepted
 web/app/(public)/copyright/notices/page.tsx Case records show a claimant
 web/app/(public)/copyright/notices/page.tsx Claimant:
 web/app/(public)/copyright/notices/page.tsx Load more accepted copyright notices
-web/app/(public)/copyright/notices/page.tsx affected placement
 web/app/(public)/copyright/notices/page.tsx s current public profile. They exclude private legal identity, correspondence, evidence, and agent analysis.
 web/app/(public)/copyright/page.tsx 'Copyright policy'
 web/app/(public)/copyright/page.tsx 'Copyright policy'
@@ -147,10 +141,6 @@ web/components/appeals/appeal-reasons.ts 'The penalty is disproportionate'
 web/components/appeals/appeal-reasons.ts 'The rule applied does not cover my content'
 web/components/auth/login-code-step.tsx 'Log in'
 web/components/auth/login-code-step.tsx 'Verifying...'
-web/components/comments/comment-node.tsx 'replies'
-web/components/comments/comment-node.tsx 'reply'
-web/components/comments/comment-node.tsx See
-web/components/comments/comment-node.tsx more
 web/components/communities/community-agent-prompt-item-actions.tsx 'Allocate'
 web/components/communities/community-agent-prompt-item-actions.tsx 'Deallocate'
 web/components/communities/community-agent-prompt-test-results.tsx 'Flags'
@@ -246,8 +236,6 @@ web/components/copyright/copyright-response-forms.tsx I accept service of proces
 web/components/copyright/copyright-response-forms.tsx I state under penalty of perjury that I have a good-faith belief the material was removed or disabled because of mistake or misidentification.
 web/components/copyright/copyright-response-forms.tsx If accepted, we will forward your name, address, telephone number, electronic signature, and declarations to the original claimant or their agent.
 web/components/copyright/copyright-response-forms.tsx s agent.
-web/components/disputes/disputes-client.tsx 's'
-web/components/disputes/disputes-client.tsx dispute
 web/components/evals/curve.tsx 'More graded production-equivalent examples are needed.'
 web/components/evals/curve.tsx 'The bounds overlap at this precision.'
 web/components/evals/curve.tsx 'unavailable'
@@ -267,19 +255,8 @@ web/components/evals/curve.tsx · recall
 web/components/evals/curve.tsx · recall
 web/components/memberships/checkout-button.tsx 'Loading...'
 web/components/memberships/checkout-button.tsx `Subscribe to ${planName}`
-web/components/moderation/bulk-action-toolbar.tsx 'dismissal'
-web/components/moderation/bulk-action-toolbar.tsx 'removal'
-web/components/moderation/bulk-action-toolbar.tsx 's'
-web/components/moderation/bulk-action-toolbar.tsx 's'
-web/components/moderation/bulk-action-toolbar.tsx Confirm
-web/components/moderation/bulk-action-toolbar.tsx for
-web/components/moderation/bulk-action-toolbar.tsx item
-web/components/moderation/bulk-action-toolbar.tsx selected
-web/components/moderation/bulk-action-toolbar.tsx selected item
 web/components/moderation/exposure-cooldown-modal.tsx 'I understand, continue'
 web/components/moderation/exposure-cooldown-modal.tsx 'Please wait…'
-web/components/moderation/moderation-queue-badges.tsx 's'
-web/components/moderation/moderation-queue-badges.tsx report
 web/components/my/bluesky-connection.tsx 'Connect'
 web/components/my/bluesky-connection.tsx 'Connecting...'
 web/components/my/bluesky-connection.tsx 'Disconnect'
@@ -348,13 +325,6 @@ web/components/news/news-item-cluster-story-card.tsx 'Creating...'
 web/components/news/news-item-cluster-story-card.tsx 'Discuss the full story'
 web/components/notifications/push-notifications-panel.tsx 'Push notifications are disabled.'
 web/components/notifications/push-notifications-panel.tsx 'Push notifications are enabled.'
-web/components/posts/post-image-lightbox.tsx 'View full-size post image.'
-web/components/posts/post-image-lightbox.tsx 'View full-size post images.'
-web/components/posts/review-content-counter.tsx 'sentence'
-web/components/posts/review-content-counter.tsx 'sentences'
-web/components/posts/review-content-counter.tsx 'word'
-web/components/posts/review-content-counter.tsx 'words'
-web/components/posts/star-rating.tsx `${star} star${star !== 1 ? 's' : ''}`
 web/components/posts/unpublish-from-community-menu-item.tsx 'Unpublish'
 web/components/posts/unpublish-from-community-menu-item.tsx 'Unpublishing...'
 web/components/tags/manage-post-tags.tsx 'Tags'
@@ -362,7 +332,6 @@ web/components/tags/manage-tags-tabs.tsx Error loading tags
 web/components/tags/manage-tags-tabs.tsx Loading...
 web/components/tags/render-auth-gated-streaming.tsx Error loading tags
 web/components/tags/render-auth-gated-streaming.tsx Loading...
-web/components/tags/tag-list.tsx `No ${objectType}s tagged yet.`
 web/components/topics/topic-card-fediverse-row.tsx Unrated
 web/components/topics/topic-detail-tabs.tsx 'crawls'
 web/components/topics/topic-detail-tabs.tsx 'experiences'

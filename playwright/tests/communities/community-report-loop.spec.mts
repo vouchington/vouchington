@@ -135,7 +135,7 @@ test.describe('Community moderation report loop', () => {
           .getByTestId('member-report-row')
           .filter({ hasText: fixture.postTitle })
         await expect(reporterRow).toBeVisible()
-        await expect(reporterRow).toContainText('dismissed')
+        await expect(reporterRow).toContainText('Dismissed')
       })
     } finally {
       await reviewPendingTestModerationReportsByPostSlugPrefixes([fixture.postSlug])

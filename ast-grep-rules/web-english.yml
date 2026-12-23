@@ -6,7 +6,9 @@ files:
 message: Use a translated web catalog message for user-visible text.
 ignores:
   - '**/*.{test,spec,stories,story}.*'
-  - '**/{__tests__,tests,test-helpers,stories,storybook,admin,staff}/**'
+  - '**/{__tests__,tests,test-helpers,stories,storybook,staff}/**'
+  # Staff pages. Members also use the shared components in components/admin.
+  - '**/web/app/**/admin/**'
   # Rendering fixture and machine health probe.
   - '**/web/app/{(posts)/test-markdown-html,healthz}/**'
   # Restricted routes and their dedicated staff controls. Community owners
@@ -80,36 +82,52 @@ utils:
             inside:
               kind: call_expression
               has: { field: function, regex: '^onError$' }
+  # Errors that are thrown or logged are for developers.
+  for-developers:
+    any:
+      - inside: { kind: throw_statement, stopBy: end }
+      - inside:
+          kind: arguments
+          stopBy:
+            not:
+              any:
+                - kind: ternary_expression
+                - kind: parenthesized_expression
+                - kind: template_substitution
+                - kind: template_string
+          inside:
+            any:
+              - kind: new_expression
+                has: { field: constructor, regex: '(Error|Exception)$' }
+              - kind: call_expression
+                has: { field: function, regex: '^(super|console\.\w+)$' }
   # A capitalized word followed by another word reads as a sentence or a title, so it is
   # caught wherever it is written: a constant, a default value, a returned string.
-  # Errors that are thrown or logged are for developers.
   sentence:
     all:
       - any:
           - kind: string
-            regex: "^.[A-Z][A-Za-z'’-]*[,:]? [A-Za-z0-9(]"
+            regex: "^.[A-Z][A-Za-z'’-]*[,:.!?…]? [A-Za-z0-9(“‘#@]"
           - kind: template_string
-            regex: "^.[A-Z][A-Za-z'’-]*[,:]? [A-Za-z0-9($]"
-      - not:
-          any:
-            - inside: { kind: throw_statement, stopBy: end }
-            - inside:
-                kind: arguments
-                inside:
-                  kind: new_expression
-                  has: { field: constructor, regex: '(Error|Exception)$' }
-            - inside:
-                kind: arguments
-                inside:
-                  {
-                    kind: call_expression,
-                    has: { field: function, regex: '^(super|console\.\w+)$' },
-                  }
+            regex: "^.[A-Z][A-Za-z'’-]*[,:.!?…]? [A-Za-z0-9(“‘#@$]"
+      - not: { matches: for-developers }
+  # `count === 1 ? 'reply' : 'replies'` and `count === 1 ? '' : 's'` only work in English.
+  plural:
+    all:
+      - any:
+          - { kind: string, regex: '[A-Za-z]' }
+          - kind: template_string
+            has: { kind: string_fragment, regex: '[A-Za-z]' }
+      - inside:
+          kind: ternary_expression
+          has: { field: condition, regex: '([!=]==?|>|<=) ?1$' }
+      - not: { matches: for-developers }
 rule:
   all:
     - any:
         - kind: jsx_text
         - matches: sentence
+        - matches: plural
         - all:
             - any:
                 - kind: string
@@ -352,4 +370,40 @@ examples:
     isValid: false
   - file: web/lib/labels.ts
     code: 'const option = new Option("All topics")'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = `${n} post${n === 1 ? "" : "s"}`'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = `${n} ${n !== 1 ? "replies" : "reply"}`'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = n > 1 ? "posts" : "post"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = n === 1 ? t("shared.one") : t("shared.many")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const label = kind === "a" ? "one" : "many"'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const sent = "Thanks! Your report was sent."'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const failed = "Sorry. Try again"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const saved = `Add “${name}” list`'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = n === 1 ? `${n} reply` : `${n} replies`'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'throw new Error(n === 1 ? "row failed" : "rows failed")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'console.error(`${n} ${n === 1 ? "row" : "rows"} failed`)'
+    isValid: true
+  - file: web/components/admin/reports.tsx
+    code: '<p>Staff and member reports</p>'
     isValid: false

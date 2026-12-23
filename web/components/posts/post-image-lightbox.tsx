@@ -17,6 +17,7 @@ import {
   type CarouselApi,
 } from '@/components/ui/carousel'
 import { PostImage } from '@/components/shared/post-image'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface LightboxImage {
   imageId: string
@@ -40,6 +41,7 @@ export function PostImageLightbox({
   onOpenChange,
   alt,
 }: PostImageLightboxProps) {
+  const t = useTranslations()
   const [api, setApi] = useState<CarouselApi>()
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export function PostImageLightbox({
         <DialogHeader className='sr-only'>
           <DialogTitle>{alt}</DialogTitle>
           <DialogDescription>
-            {images.length === 1 ? 'View full-size post image.' : 'View full-size post images.'}
+            {t('shared.counts.fullSizeImages', { count: images.length })}
           </DialogDescription>
         </DialogHeader>
         {images.length === 1 ? (

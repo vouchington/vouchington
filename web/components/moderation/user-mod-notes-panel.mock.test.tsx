@@ -23,6 +23,8 @@ vi.mock(import('@/lib/api/client/users'), () => ({
 
 vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
 
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages, esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { UserModNotesPanel } from './user-mod-notes-panel'
 import { fmtAge, panelReducer } from './user-mod-notes-helpers'
 import type { UserModerationContext, UserModNote } from '@/types/api-responses'
@@ -187,27 +189,18 @@ describe('UserModNotesPanel', () => {
 })
 
 describe('fmtAge', () => {
-  it('returns "less than a day" for 0ms', () => {
-    expect(fmtAge(0)).toBe('less than a day')
-  })
+  const day = 86_400_000
 
-  it('returns "1 day" for exactly 86400000ms', () => {
-    expect(fmtAge(86_400_000)).toBe('1 day')
-  })
-
-  it('returns plural days for multiple days', () => {
-    expect(fmtAge(2 * 86_400_000)).toBe('2 days')
-  })
-
-  it('returns months for 360 days (not "0 years")', () => {
-    const result = fmtAge(360 * 86_400_000)
-    expect(result).not.toBe('0 years')
-    expect(result).toMatch(/month/)
-  })
-
-  it('returns years for 365+ days', () => {
-    expect(fmtAge(365 * 86_400_000)).toBe('1 year')
-    expect(fmtAge(730 * 86_400_000)).toBe('2 years')
+  it.each([
+    [0, 'less than a day', 'menos de un día'],
+    [1, '1 day', '1 día'],
+    [2, '2 days', '2 días'],
+    [360, '12 months', '12 meses'],
+    [365, '1 year', '1 año'],
+    [730, '2 years', '2 años'],
+  ])('writes an age of %i days in the language of the interface', (days, english, spanish) => {
+    expect(fmtAge(days * day, 'en', createTranslator('en', enMessages))).toBe(english)
+    expect(fmtAge(days * day, 'es', createTranslator('es', esMessages))).toBe(spanish)
   })
 })
 

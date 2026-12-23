@@ -36,6 +36,7 @@ export function ModerationSlaBadge({ createdAt }: { createdAt: string }) {
 }
 
 export function ReportCountBadge({ count }: { count: number | null | undefined }) {
+  const t = useTranslations()
   const reportCount = typeof count === 'number' && Number.isFinite(count) ? count : 1
   return (
     <Badge
@@ -43,7 +44,7 @@ export function ReportCountBadge({ count }: { count: number | null | undefined }
       className='whitespace-nowrap'
       data-pw='moderation-report-count-badge'
     >
-      {reportCount} report{reportCount === 1 ? '' : 's'}
+      {t('shared.countLabel.format', { count: reportCount, unit: 'report' })}
     </Badge>
   )
 }

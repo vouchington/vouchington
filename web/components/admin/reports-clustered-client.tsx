@@ -120,12 +120,12 @@ export function ClusteredReportsClient({
       </div>
       {(pollingTimedOut || rerunTimedOut) && (
         <output className='block text-sm text-muted-foreground'>
-          AI judgement is taking longer than expected. Refresh this page to check again.
+          {t('shared.reports.judgementSlow')}
         </output>
       )}
       {rerunFailed && (
         <output className='block text-sm text-muted-foreground'>
-          AI judgement could not be completed. You can re-run it.
+          {t('shared.reports.judgementFailed')}
         </output>
       )}
       <DuplicateClusterList

@@ -166,7 +166,7 @@ export function CommentNode({
                     href={permalink}
                     className='text-xs text-blue-600 hover:underline dark:text-blue-400'
                   >
-                    See {children.length} more {children.length === 1 ? 'reply' : 'replies'}
+                    {t('shared.counts.moreReplies', { count: children.length })}
                   </Link>
                 ) : (
                   children.map(child => (

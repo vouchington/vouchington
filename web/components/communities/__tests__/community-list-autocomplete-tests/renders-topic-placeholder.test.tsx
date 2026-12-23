@@ -3,7 +3,6 @@ import '@/test-helpers/components/communities/community-list-autocomplete.mock-s
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { render, screen } from '@testing-library/react'
-import { communityListItemTypeCatalog } from '@voucha/types/entities/community-list-item-type'
 
 import { CommunityListAutocomplete } from '../../community-list-autocomplete'
 
@@ -23,7 +22,6 @@ describe('CommunityListAutocomplete', () => {
   })
 
   it('renders rss_feed placeholder', () => {
-    expect(communityListItemTypeCatalog.rss_feed.searchLabel).toBe('sources')
     render(
       <CommunityListAutocomplete
         itemType='rss_feed'

@@ -56,7 +56,7 @@ export function UserGrowthChart({ userGrowth }: Props) {
             dataKey='signups'
             stroke='#3b82f6'
             fill='#bfdbfe'
-            name='New Users'
+            name={t('extracted.growth.kpiCards.newUsers_d3ee48b0')}
           />
         </AreaChart>
       </ResponsiveContainer>

@@ -54,8 +54,10 @@ export default async function CopyrightNoticesPage({
               {copyrightCaseLabel(notice, t)}
             </Link>
             <p className='text-sm text-muted-foreground'>
-              {notice.target_count} affected placement{notice.target_count === 1 ? '' : 's'}.
-              Accepted {formatUtcDate(notice.accepted_at, uiLocale)}.
+              {t('shared.counts.affectedPlacements', {
+                count: notice.target_count,
+                date: formatUtcDate(notice.accepted_at, uiLocale),
+              })}
             </p>
             {notice.claimant && (
               <p className='text-sm text-muted-foreground'>

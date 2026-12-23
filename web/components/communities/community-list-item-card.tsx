@@ -33,7 +33,7 @@ export function CommunityListItemCard({
   const { refresh } = useRouter()
   const [isRemoving, setIsRemoving] = useState(false)
   const [isPending, startTransition] = useTransition()
-  const label = getCommunityListItemLabel(item, itemType, data)
+  const label = getCommunityListItemLabel(item, itemType, data, t)
   const isBusy = isRemoving || isPending
 
   async function handleRemove() {

@@ -77,7 +77,7 @@ export function DuplicateClusterCard({
           </div>
           <p className='text-sm text-muted-foreground'>
             {t('extracted.admin.reportDuplicateClusterCard.reasons_39086c62')}{' '}
-            {formatReasonBreakdown(duplicate.reason_breakdown, uiLocale)}
+            {formatReasonBreakdown(duplicate.reason_breakdown, uiLocale, t)}
           </p>
           {duplicate.summary_capped ? (
             <p className='text-xs text-muted-foreground'>
