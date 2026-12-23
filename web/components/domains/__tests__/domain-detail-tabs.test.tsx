@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { DomainDetailTabs } from '../domain-detail-tabs'
 
 const overviewContent = <div>overview content</div>
@@ -74,5 +74,22 @@ describe('DomainDetailTabs', () => {
     expect(screen.getByRole('menuitem', { name: 'Crawlers' }).getAttribute('data-active')).toBe(
       'false',
     )
+  })
+
+  it('opens a tab with the keyboard', () => {
+    render(
+      <DomainDetailTabs>
+        {overviewContent}
+        {moderationContent}
+      </DomainDetailTabs>,
+    )
+    const moderation = screen.getByRole('menuitem', { name: 'Moderation' })
+
+    // The browser turns an Enter that nobody cancels into a click.
+    expect(fireEvent.keyDown(moderation, { key: 'Enter' })).toBe(true)
+    fireEvent.keyDown(moderation, { key: ' ' })
+
+    expect(screen.getByText('moderation content')).toBeInTheDocument()
+    expect(moderation).not.toHaveAttribute('aria-haspopup')
   })
 })

@@ -34,6 +34,17 @@ test.describe('Topic Detail Menubar', () => {
     await expect(page.getByTestId('topic-detail-tab-experiences')).toHaveCount(0)
   })
 
+  test('opens a tab with the keyboard', async ({ page }) => {
+    await navigateTo(page, `/card/${CHASE_TOPIC_ID}/experiences`)
+    await page.getByTestId('topic-detail-tab-experiences').focus()
+    await page.keyboard.press('ArrowRight')
+    const posts = page.getByTestId('topic-detail-tab-posts')
+    await expect(posts).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(`/card/${CHASE_TOPIC_SLUG}/posts`)
+  })
+
   test('displays navigation items for card with content', async ({ page }) => {
     const requests: string[] = []
     page.on('request', request => {

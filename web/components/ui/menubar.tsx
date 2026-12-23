@@ -98,4 +98,28 @@ function MenubarItem({
   )
 }
 
-export { Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem }
+/**
+ * A top-level item without a dropdown, such as a link. MenubarTrigger cancels Enter and Space to
+ * open its dropdown, so a link in it cannot be followed from the keyboard.
+ */
+function MenubarAction(props: React.ComponentPropsWithoutRef<typeof MenubarTrigger>) {
+  return (
+    <MenubarMenu>
+      <MenubarTrigger
+        {...props}
+        aria-haspopup={undefined}
+        aria-expanded={undefined}
+        onKeyDownCapture={event => {
+          if (!['Enter', ' ', 'ArrowDown'].includes(event.key)) return
+          event.stopPropagation()
+          // The browser follows a link on Enter, but not on Space.
+          if (event.key !== ' ') return
+          event.preventDefault()
+          event.currentTarget.click()
+        }}
+      />
+    </MenubarMenu>
+  )
+}
+
+export { Menubar, MenubarMenu, MenubarTrigger, MenubarAction, MenubarContent, MenubarItem }
