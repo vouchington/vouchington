@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
-import { primeValkeyCache } from '@voucha/test-helpers/prime-valkey-cache'
-import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import { expectValkeyEviction } from '@voucha/test-helpers/valkey-cache-eviction'
 import { caches } from '@services/entity-cache/caches'
 import {
   getCopyrightJurisdictionAvailabilityCached,
@@ -9,37 +8,25 @@ import {
   withdrawCopyrightJurisdictionPolicyApproval,
 } from './jurisdiction-policy.mts'
 
-/** Statements the next read runs: none while the shared entry is cached. */
-async function statementsAfterPriming(write: () => Promise<unknown>) {
-  await primeValkeyCache(
-    caches.copyright_jurisdiction_availability,
-    'all',
-    getCopyrightJurisdictionAvailabilityCached,
-  )
-  expect(await captureScopedTestQueries(getCopyrightJurisdictionAvailabilityCached)).toHaveLength(0)
-  await write()
-  return (await captureScopedTestQueries(getCopyrightJurisdictionAvailabilityCached)).length
-}
+/** Every test file shares this one entry, so it is never primed here. */
+const expectAvailabilityEviction = <T,>(write: () => PromiseLike<T>) =>
+  expectValkeyEviction(caches.copyright_jurisdiction_availability, 'all', write)
 
 describe('copyright jurisdiction availability cache', () => {
   it('is evicted when an approval is recorded or withdrawn', async () => {
     const administrator = await createTestUser({ administrator: true })
-    let approvalId = ''
 
-    expect(
-      await statementsAfterPriming(async () => {
-        const approval = await recordCopyrightJurisdictionPolicyApproval(administrator, {
-          jurisdiction: 'uk',
-          policyVersion: `uk-${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`,
-        })
-        approvalId = approval.id
+    const approval = await expectAvailabilityEviction(() =>
+      recordCopyrightJurisdictionPolicyApproval(administrator, {
+        jurisdiction: 'uk',
+        policyVersion: `uk-${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`,
       }),
-    ).toBe(1)
+    )
+    expect(await getCopyrightJurisdictionAvailabilityCached()).toMatchObject({ uk: true })
 
-    expect(
-      await statementsAfterPriming(() =>
-        withdrawCopyrightJurisdictionPolicyApproval(administrator, approvalId),
-      ),
-    ).toBe(1)
+    // Other files hold approvals of their own, so availability after this is not ours to assert.
+    await expectAvailabilityEviction(() =>
+      withdrawCopyrightJurisdictionPolicyApproval(administrator, approval.id),
+    )
   })
 })
