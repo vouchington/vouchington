@@ -23,7 +23,6 @@ async function getUserTopicRelationCollection(
   userId: string,
   listType: Exclude<TopicListType, 'viewed'>,
   pagination: { limit: number; after?: string },
-  options: QueryOptions = {},
 ): Promise<{ results: Topic[]; page_info: PageInfo }> {
   const scope = `user:${userId}:topics:${listType}`
   const afterCursor = pagination.after
@@ -33,7 +32,7 @@ async function getUserTopicRelationCollection(
     TOPIC_LIST_TABLES[listType],
     userId,
     pagination.limit + 1,
-    options,
+    {},
     { after: afterCursor },
   )
   const hasNextPage = relationRows.length > pagination.limit
@@ -71,14 +70,13 @@ export async function getUserTopicsCollectionPage(
   owner: RecentlyViewedOwner,
   listType: TopicListType,
   pagination: { limit?: number; after?: string } = {},
-  options: QueryOptions = {},
 ): Promise<{ results: Topic[]; page_info: PageInfo }> {
   const boundedPagination = { limit: pagination.limit ?? DEFAULT_LIMIT, after: pagination.after }
   if (listType === 'viewed') {
     return getUserViewedTopicsCollection(owner, boundedPagination)
   }
   if (typeof owner !== 'string') throw new Error('Relation collections require a user')
-  return getUserTopicRelationCollection(owner, listType, boundedPagination, options)
+  return getUserTopicRelationCollection(owner, listType, boundedPagination)
 }
 
 export async function getUserMemberCommunitiesCollection(

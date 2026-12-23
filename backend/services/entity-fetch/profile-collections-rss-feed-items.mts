@@ -1,5 +1,4 @@
 import { viewedScope } from './viewed-scope.mts'
-import type { QueryOptions } from '@data-stores/psql/types'
 import {
   buildPageInfo,
   decodeScopedScoreCursor,
@@ -27,7 +26,6 @@ async function getUserRssFeedItemRelationCollection(
   listType: Exclude<RssFeedItemListType, 'viewed'>,
   pagination: { limit: number; after?: string },
   filterOptions: { mediaType?: 'article' | 'audio' | 'video' },
-  options: QueryOptions = {},
 ): Promise<{ results: ViewRssFeedItem[]; page_info: PageInfo }> {
   const scope = `user:${userId}:rss-feed-items:${listType}`
   const afterCursor = pagination.after
@@ -42,7 +40,7 @@ async function getUserRssFeedItemRelationCollection(
     RSS_FEED_ITEM_LIST_TABLES[listType],
     userId,
     pagination.limit + 1,
-    options,
+    {},
     { mediaType: filterOptions.mediaType, after: afterCursor },
   )
   const hasNextPage = relationRows.length > pagination.limit
@@ -61,7 +59,6 @@ async function getUserViewedRssFeedItemsCollection(
   owner: RecentlyViewedOwner,
   pagination: { limit: number; after?: string },
   filterOptions: { mediaType?: 'article' | 'audio' | 'video' },
-  options: QueryOptions = {},
 ): Promise<{ results: ViewRssFeedItem[]; page_info: PageInfo }> {
   const mediaType = filterOptions.mediaType
   const scope = mediaType
@@ -98,7 +95,6 @@ async function getUserViewedRssFeedItemsCollection(
   const matchingIds = await filterRssFeedItemIdsByMediaType(
     rows.map(row => row.id),
     mediaType,
-    options,
   )
   const matchingRows = rows.filter(row => matchingIds.has(row.id))
   const hasNextPage = matchingRows.length > pagination.limit
@@ -122,13 +118,12 @@ export async function getUserRssFeedItemsCollection(
     after?: string
     mediaType?: 'article' | 'audio' | 'video'
   } = {},
-  options: QueryOptions = {},
 ): Promise<{ results: ViewRssFeedItem[]; page_info: PageInfo }> {
   const { limit = DEFAULT_LIMIT, after, mediaType } = paginationOptions
   const pagination = { limit, after }
   if (listType === 'viewed') {
-    return getUserViewedRssFeedItemsCollection(owner, pagination, { mediaType }, options)
+    return getUserViewedRssFeedItemsCollection(owner, pagination, { mediaType })
   }
   if (typeof owner !== 'string') throw new Error('Relation collections require a user')
-  return getUserRssFeedItemRelationCollection(owner, listType, pagination, { mediaType }, options)
+  return getUserRssFeedItemRelationCollection(owner, listType, pagination, { mediaType })
 }

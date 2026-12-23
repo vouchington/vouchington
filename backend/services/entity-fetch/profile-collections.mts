@@ -81,7 +81,6 @@ export async function getUserUrlsCollection(
   userId: string,
   listType: UrlListType,
   paginationOptions: { limit?: number; after?: string } = {},
-  options: QueryOptions = {},
 ): Promise<{ results: ViewUrl[]; page_info: PageInfo }> {
   const { limit = DEFAULT_LIMIT, after } = paginationOptions
   const scope = `user:${userId}:urls:${listType}`
@@ -92,10 +91,8 @@ export async function getUserUrlsCollection(
     URL_LIST_TABLES[listType],
     userId,
     limit + 1,
-    options,
-    {
-      after: afterCursor,
-    },
+    {},
+    { after: afterCursor },
   )
   const hasNextPage = relationRows.length > limit
   const pageRows = relationRows.slice(0, limit)
@@ -113,7 +110,6 @@ export async function getUserHostnamesCollection(
   userId: string,
   listType: HostnameListType,
   paginationOptions: { limit?: number; after?: string } = {},
-  options: QueryOptions = {},
 ): Promise<{ results: ViewHostname[]; page_info: PageInfo }> {
   const { limit = DEFAULT_LIMIT, after } = paginationOptions
   const scope = `user:${userId}:domains:${listType}`
@@ -124,7 +120,7 @@ export async function getUserHostnamesCollection(
     HOSTNAME_LIST_TABLES[listType],
     userId,
     limit + 1,
-    options,
+    {},
     { after: afterCursor },
   )
   const hasNextPage = relationRows.length > limit

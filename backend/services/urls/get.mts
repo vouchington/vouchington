@@ -1,10 +1,12 @@
 import { isUUID, normalizeUrlForUrlTable } from '@modules/utils'
-import { read, write } from '@data-stores/psql'
+import { read, withPrimaryReads, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import type { ViewUrl } from './types.mts'
 import createHttpError from 'http-errors'
 import { caches } from '@services/entity-cache/caches'
-import { getUrlHostnameByAny } from '@services/urls-hostnames/get'
+import { getUrlHostnameByAnyCached } from '@services/urls-hostnames/get-cached'
+import type { ViewHostname } from '@services/urls-hostnames/types'
+import { getCanonicalUrlsByAnyBatch } from './get-canonical-batch.mts'
 
 export const getUrlById = async (
   id: string,
@@ -23,6 +25,18 @@ export const getUrlById = async (
   return rows[0] || null
 }
 
+// Normalize the URL to match URL-table storage: http upgrades, fragments strip,
+// and URL parser canonicalization such as host lowercasing/trailing origin slash.
+function toStoredUrlText(reference: string): string {
+  try {
+    return normalizeUrlForUrlTable(reference).toString()
+  } catch (err) {
+    throw createHttpError(422, 'Invalid URL identifier: must be a UUID or a valid URL', {
+      cause: err,
+    })
+  }
+}
+
 export const getUrlByAny = async (
   id: string,
   options: QueryOptions = {},
@@ -33,17 +47,8 @@ export const getUrlByAny = async (
     filter = 'id = $1'
     param = id
   } else {
-    try {
-      // Normalize the URL to match URL-table storage: http upgrades, fragments strip,
-      // and URL parser canonicalization such as host lowercasing/trailing origin slash.
-      const url = normalizeUrlForUrlTable(id)
-      param = url.toString()
-      filter = 'url = $1'
-    } catch (err) {
-      throw createHttpError(422, 'Invalid URL identifier: must be a UUID or a valid URL', {
-        cause: err,
-      })
-    }
+    param = toStoredUrlText(id)
+    filter = 'url = $1'
   }
   const query = options.readOnly === false ? write : read
   const { rows } = await query<ViewUrl>(
@@ -64,23 +69,33 @@ export const getUrlByAny = async (
   return rows[0] || null
 }
 
-const getCachedUrl = caches.urls.cacheGetByAny(getUrlByAny)
-const getCachedHostname = caches.url_hostnames.cacheGetByAny(getUrlHostnameByAny)
+// Misses fill from the primary: a lagging replica would re-cache the row a write just evicted.
+const getCachedUrl = caches.urls.cacheGetByAny((id: string) => getUrlByAny(id, { readOnly: false }))
+const getCachedUrlIds = caches.canonical_urls.cacheGetByAnyBatch((urls: string[]) =>
+  withPrimaryReads(() => getCanonicalUrlsByAnyBatch(urls)),
+)
 
-/** Keep URL identity cached while reading mutable hostname policy from its own cache. */
-export async function getUrlByAnyCached(id: string): Promise<ViewUrl | null> {
+/** The URL snapshot names its hostname; every hostname field comes from the hostname cache. */
+export function withCachedHostname(url: ViewUrl, host: ViewHostname): ViewUrl {
+  const { publicly_introduced_at: _introducedAt, ...hostname } = host
+  return { ...url, hostname: { ...url.hostname, ...hostname } }
+}
+
+/**
+ * Keep URL identity cached while reading mutable hostname policy from its own cache. The URL cache
+ * is keyed by id only, because a write cannot evict every spelling of a URL or of its id.
+ */
+export async function getUrlByAnyCached(reference: string): Promise<ViewUrl | null> {
+  const id = isUUID(reference) ? reference.toLowerCase() : await getStoredUrlId(reference)
+  if (!id) return null
   const url = await getCachedUrl(id)
   if (!url) return null
-  const hostname = await getCachedHostname(url.hostname.id)
-  if (!hostname) return null
-  return {
-    ...url,
-    hostname: {
-      ...url.hostname,
-      is_blocked: hostname.is_blocked,
-      is_crawlable: hostname.is_crawlable,
-      should_skip_web_risk: hostname.should_skip_web_risk,
-      should_follow_link_rel: hostname.should_follow_link_rel,
-    },
-  }
+  const hostname = await getUrlHostnameByAnyCached(url.hostname.id)
+  return hostname ? withCachedHostname(url, hostname) : null
+}
+
+/** A stored URL never changes its id or text, so this resolution needs no eviction. */
+async function getStoredUrlId(reference: string): Promise<string | null> {
+  const [stored] = await getCachedUrlIds([toStoredUrlText(reference)])
+  return stored?.id ?? null
 }

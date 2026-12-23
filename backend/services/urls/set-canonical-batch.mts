@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { invalidateHackerNewsRoots } from './hacker-news-cache.mts'
 import { removeSourceHackerNewsReferences } from './hacker-news-alias-cleanup.mts'
 import { enqueueHackerNewsFlagsBestEffort } from '@queues/hacker-news-flags/enqueues'
@@ -37,7 +38,7 @@ export async function writeCanonicalUrl(
 ): Promise<ResolvedCanonical> {
   if (input.urlId === input.canonicalUrlId) throw new Error('URL cannot be its own canonical')
   const pairs = [input]
-  await promoteVariantTargets(input.promoteVariantTarget ? pairs : [], query)
+  const promotedIds = await promoteVariantTargets(input.promoteVariantTarget ? pairs : [], query)
 
   const urlIds = pairs.map(pair => pair.urlId)
   const canonicalIds = pairs.map(pair => pair.canonicalUrlId)
@@ -61,11 +62,13 @@ export async function writeCanonicalUrl(
   const finalIds = results.map(result => result.finalCanonicalId)
 
   // ast-grep-ignore: no-three-sequential-awaits -- the root FK requires incoming aliases to move before the root key changes; Hacker News cleanup follows that mutation on the same transaction.
-  const flattened = await flattenCanonicalBackReferences(urlIds, finalIds, query)
-  await rewriteCanonicalPointers(urlIds, finalIds, query)
+  const flattenedIds = await flattenCanonicalBackReferences(urlIds, finalIds, query)
+  const rewrittenIds = await rewriteCanonicalPointers(urlIds, finalIds, query)
   await removeSourceHackerNewsReferences(urlIds, query)
+  const changedIds = [...promotedIds, ...flattenedIds, ...rewrittenIds]
+  registerPostCommitAction(query, () => invalidate.urls(...changedIds))
   registerPostCommitAction(query, () =>
-    invalidateHackerNewsRoots([...urlIds, ...canonicalIds], flattened),
+    invalidateHackerNewsRoots([...urlIds, ...canonicalIds], flattenedIds.length > 0),
   )
   registerPostCommitAction(query, async () => {
     await enqueueHackerNewsFlagsBestEffort([...new Set([...urlIds, ...canonicalIds, ...finalIds])])
@@ -76,15 +79,17 @@ export async function writeCanonicalUrl(
 async function promoteVariantTargets(
   pairs: readonly CanonicalPair[],
   query: TransactionQuery,
-): Promise<void> {
-  if (pairs.length === 0) return
-  await query(
+): Promise<string[]> {
+  if (pairs.length === 0) return []
+  const { rows } = await query<{ id: string }>(
     `/* promoteCanonicalVariantTargets */
     UPDATE urls SET canonical_url_id = NULL
     FROM unnest($1::uuid[], $2::uuid[]) AS input(url_id, canonical_url_id)
-    WHERE urls.id = input.canonical_url_id AND urls.canonical_url_id = input.url_id`,
+    WHERE urls.id = input.canonical_url_id AND urls.canonical_url_id = input.url_id
+    RETURNING urls.id`,
     [pairs.map(pair => pair.urlId), pairs.map(pair => pair.canonicalUrlId)],
   )
+  return rows.map(row => row.id)
 }
 
 /** An alias can stop referencing a root only before that root ceases to be terminal. */
@@ -92,18 +97,19 @@ async function flattenCanonicalBackReferences(
   urlIds: string[],
   finalIds: string[],
   query: TransactionQuery,
-): Promise<boolean> {
-  const result = await query(
+): Promise<string[]> {
+  const { rows } = await query<{ id: string }>(
     `/* flattenCanonicalChain */
     -- no-mistakes-disable-next-line postgres-bounded-statements: every direct back-reference must be repointed in this transaction to preserve the canonical-root FK at commit; the number of referencing URLs is uncapped.
     UPDATE urls SET canonical_url_id = input.final_id
     FROM unnest($1::uuid[], $2::uuid[]) AS input(url_id, final_id)
     WHERE urls.canonical_url_id = input.url_id AND urls.id <> input.url_id
       -- A concurrent inverse rewrite can make the stale final_id this alias's own id.
-      AND urls.id <> input.final_id`,
+      AND urls.id <> input.final_id
+    RETURNING urls.id`,
     [urlIds, finalIds],
   )
-  return Boolean(result.rowCount)
+  return rows.map(row => row.id)
 }
 
 /** Points each source at its final terminal target. */
@@ -111,14 +117,16 @@ async function rewriteCanonicalPointers(
   urlIds: string[],
   finalIds: string[],
   query: TransactionQuery,
-): Promise<void> {
-  await query(
+): Promise<string[]> {
+  const { rows } = await query<{ id: string }>(
     `/* setCanonicalUrl */
     UPDATE urls SET canonical_url_id = input.final_id
     FROM unnest($1::uuid[], $2::uuid[]) AS input(url_id, final_id)
-    WHERE urls.id = input.url_id`,
+    WHERE urls.id = input.url_id
+    RETURNING urls.id`,
     [urlIds, finalIds],
   )
+  return rows.map(row => row.id)
 }
 
 async function throwCircularReference(

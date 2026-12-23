@@ -60,9 +60,11 @@ async function getUserViewedRssFeedsCollection(
   const ids = pageRows.map(row => row.id)
   // A type filter has already dropped deleted feeds. Without one, only this live read can:
   // view_rss_feeds keeps soft-deleted feeds, so a cached entry cannot say whether to hide one.
-  const rssFeeds = feedType
-    ? await getRssFeedByIdCachedBatch(ids)
-    : await getRssFeedsByIdBatch(ids, options, { excludeDeleted: true })
+  // A caller's transaction can hold rows the shared cache cannot see.
+  const rssFeeds =
+    feedType && !(options.query || options.client)
+      ? await getRssFeedByIdCachedBatch(ids)
+      : await getRssFeedsByIdBatch(ids, options, { excludeDeleted: true })
   return { results: compactResults(rssFeeds), page_info }
 }
 

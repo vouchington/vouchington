@@ -25,11 +25,13 @@ import { getPostElectionById } from '@services/elections-votes/post/get-election
 import { getPostElectionsByIdBatch } from '@services/elections-votes/post/get-election-batch'
 import { getRssFeedItemElectionsByIdBatch } from '@services/elections-votes/rss-feed-item/get-election-batch'
 import { getUrlsByIdBatch } from '@services/urls/get-batch'
-import { getUrlByAnyCached } from '@services/urls/get'
+import { getUrlByAnyCached, withCachedHostname } from '@services/urls/get'
 import { getCanonicalUrlsByAnyBatch } from '@services/urls/get-canonical-batch'
 import { getCanonicalRssFeedsByAnyBatch } from '@services/rss-feeds/get-canonical-batch'
-import { getUrlHostnameByAny } from '@services/urls-hostnames/get'
-import { getUrlHostnamesByAnyBatch } from '@services/urls-hostnames/get-batch'
+import {
+  getUrlHostnameByAnyCached,
+  getUrlHostnameByAnyCachedBatch,
+} from '@services/urls-hostnames/get-cached'
 import { caches } from '@services/entity-cache/caches'
 
 // deleteUser clears these entries after its commit, so a hit needs no live deletion recheck.
@@ -94,9 +96,7 @@ export const getCanonicalUrlByAnyCachedBatch = caches.canonical_urls.cacheGetByA
 export const getCanonicalRssFeedByAnyCachedBatch = caches.canonical_rss_feeds.cacheGetByAnyBatch(
   getCanonicalRssFeedsByAnyBatch,
 )
-export const getUrlHostnameByAnyCached = caches.url_hostnames.cacheGetByAny(getUrlHostnameByAny)
-export const getUrlHostnameByAnyCachedBatch =
-  caches.url_hostnames.cacheGetByAnyBatch(getUrlHostnamesByAnyBatch)
+export { getUrlHostnameByAnyCached, getUrlHostnameByAnyCachedBatch }
 export const getTopicElectionByIdCachedBatch = caches.topic_elections.cacheGetByAnyBatch(
   getTopicElectionsByIdBatch,
 )
@@ -111,7 +111,10 @@ export const getPostElectionByIdCachedBatch =
 export const getRssFeedItemElectionByIdCachedBatch =
   caches.rss_feed_item_elections.cacheGetByAnyBatch(getRssFeedItemElectionsByIdBatch)
 
-const getCachedUrls = caches.urls.cacheGetByAnyBatch(getUrlsByIdBatch)
+// Misses fill from the primary: a lagging replica would re-cache the row a write just evicted.
+const getCachedUrls = caches.urls.cacheGetByAnyBatch((ids: string[]) =>
+  getUrlsByIdBatch(ids, { readOnly: false }),
+)
 
 /** URL identity is cached; the nested hostname comes from the hostname cache, which writes evict. */
 export async function getUrlsByIdCachedBatch(ids: string[]) {
@@ -122,19 +125,13 @@ export async function getUrlsByIdCachedBatch(ids: string[]) {
   const hostsById = new Map(hosts.flatMap(host => (host ? [[host.id, host] as const] : [])))
   return urls.map(url => {
     const host = url && hostsById.get(url.hostname.id)
-    if (!url || !host) return null
-    const { publicly_introduced_at: _introducedAt, ...hostname } = host
-    return { ...url, hostname: { ...url.hostname, ...hostname } }
+    return url && host ? withCachedHostname(url, host) : null
   })
 }
 
-/** Use the hostname cache for mutable policy, never the URL snapshot. */
 export async function getUrlSummariesByIdCachedBatch(ids: string[], canSeeModeration: boolean) {
-  const rows = await getCachedUrls(ids.map(id => id.toLowerCase()))
-  const urls = rows.flatMap(row => (row ? [row] : []))
-  const hosts = await getUrlHostnameByAnyCachedBatch([...new Set(urls.map(url => url.hostname.id))])
-  const visible = new Set(
-    hosts.flatMap(host => (host && (canSeeModeration || !host.is_blocked) ? [host.id] : [])),
+  const urls = await getUrlsByIdCachedBatch(ids)
+  return urls.flatMap(url =>
+    url && (canSeeModeration || !url.hostname.is_blocked) ? [{ id: url.id, url: url.url }] : [],
   )
-  return urls.flatMap(url => (visible.has(url.hostname.id) ? [{ id: url.id, url: url.url }] : []))
 }
