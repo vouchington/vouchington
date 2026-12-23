@@ -65,7 +65,8 @@
   scope: repository
   options:
     actions:
-      # Artifacts expire after 7 days (public repo); cleanup-artifacts-patterns.mts classifies their names.
+      # Artifacts expire after 7 days. No sweep deletes them earlier: storage for a public repository
+      # has no net cost. Reconsider this if the repository becomes private.
       - uses: actions/upload-artifact
         require:
           retention-days: 7
@@ -147,7 +148,7 @@
         [static-backend, static-cloudflare, static-lambdas, static-web]
       .github/workflows/ci-area-coverage.yml: [coverage]
       .github/workflows/ci-detect-changes.yml: [detect-changes]
-      .github/workflows/cleanup-artifacts.yml: [cache-budget, cleanup-sweep, prune-caches]
+      .github/workflows/cleanup-artifacts.yml: [cache-budget, prune-caches]
       .github/workflows/cloudflare-worker.yml:
         [
           cancel-test-cloudflare-worker,
@@ -429,7 +430,6 @@
       .github/workflows/ci-detect-changes.yml: 'short-lived read-only CI classification'
       .github/workflows/cancel-dequeued-merge-group-runs.yml: 'the reusable callee owns the concurrency group'
       .github/workflows/cancel-replaced-merge-group-runs.yml: 'the reusable callee owns the concurrency group'
-      .github/workflows/cleanup-artifacts.yml: 'the reusable callee owns the concurrency group'
       .github/workflows/pnpm-dedupe.yml: 'the reusable callee owns the concurrency group'
       .github/workflows/explain-analyze.yml: 'parallel-safe idempotent manual tests'
       .github/workflows/initialize-smoke-test.yml: 'parallel-safe idempotent manual tests'
@@ -458,6 +458,8 @@
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha] }
       .github/workflows/backend-web.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }
+      .github/workflows/cleanup-artifacts.yml:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/dependency-mirror.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/cloudflare-worker.yml:

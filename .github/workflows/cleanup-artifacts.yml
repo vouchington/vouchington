@@ -1,40 +1,23 @@
 name: Cleanup Artifacts
 
-# Deletes intermediate CI artifacts once they are no longer needed so the
-# account stays under its billed Actions storage cap. Area workflows leave full LCOV
-# available for patch coverage. The scheduled sweep catches:
-#
-#   - cancelled delete-classified artifacts (rapid-push concurrency cancellation), which become
-#     sweep-eligible once their `created_at` is over 6 hours old
-#   - intermediates such as playwright-otel output
-#
-# See ci/cleanup-artifacts-patterns.json for the shared classification policy; the sweep logic
-# lives in the vouchington-tooling reusable workflow. See also
-# AUTHORING.md's "Artifact Rerun Safety" section for why cancelled artifacts wait for a later
-# 6-hourly sweep after that eligibility threshold, while `failure`, `timed_out`, and
-# `action_required` artifacts remain until GitHub expiration. An unavailable run lookup skips that
-# sweep and is retried later. A failed-jobs rerun may still need sibling artifacts from the original
-# attempt.
+# Reports the Actions cache budget and prunes superseded caches. It deletes no artifacts: see
+# "Budgets and cost" in docs/development/ci.md.
 
 on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
 
+# A manual dispatch does what the schedule does, so two runs must not prune from two plans at once.
+concurrency:
+  group: cleanup-artifacts
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
-  cleanup-sweep:
-    permissions:
-      actions: write
-      contents: read
-    uses: vouchington/vouchington-tooling/.github/workflows/cleanup-artifacts.yml@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
-    with:
-      patterns-file: ci/cleanup-artifacts-patterns.json
-
   cache-budget:
-    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

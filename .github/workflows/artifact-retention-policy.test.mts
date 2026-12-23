@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  artifactNameFromBlock,
   artifactPolicyViolations,
   uploadArtifactBlocks,
 } from '../../ci/workflow-artifact-policy.mts'
@@ -11,18 +10,18 @@ const SYNTHETIC_SHA = '0'.repeat(40)
 const SYNTHETIC_UPLOAD_ARTIFACT_REF = `actions/upload-artifact@${SYNTHETIC_SHA}`
 const SYNTHETIC_WRAPPER_ACTION_REF = `some-org/wrapper-action@${SYNTHETIC_SHA}`
 
-const names = (source: string) => uploadArtifactBlocks(source).map(artifactNameFromBlock)
+const names = (source: string) => uploadArtifactBlocks(source).map(block => block.artifactName)
 
-describe('Artifact classification policy', () => {
-  it('accepts a classified upload', () => {
-    const source = `steps:\n  - uses: ${SYNTHETIC_UPLOAD_ARTIFACT_REF}\n    with:\n      name: web-test-report-shard-1\n`
+describe('Artifact upload name policy', () => {
+  it('accepts a named upload', () => {
+    const source = `steps:\n  - uses: ${SYNTHETIC_UPLOAD_ARTIFACT_REF}\n    with:\n      name: report-\${{ github.sha }}\n`
     expect(artifactPolicyViolations([{ path: 'fixture.yml', source }])).toEqual([])
   })
 
-  it('rejects an unclassified artifact name', () => {
-    const source = `steps:\n  - uses: ${SYNTHETIC_UPLOAD_ARTIFACT_REF}\n    with:\n      name: unknown-artifact\n`
+  it.each(['path: x', "name: ''", 'name: {}'])('rejects an upload with `%s`', input => {
+    const source = `steps:\n  - uses: ${SYNTHETIC_UPLOAD_ARTIFACT_REF}\n    with:\n      ${input}\n`
     expect(artifactPolicyViolations([{ path: 'fixture.yml', source }])).toEqual([
-      'fixture.yml: unclassified artifact name unknown-artifact',
+      expect.stringContaining('fixture.yml: upload-artifact step has no name'),
     ])
   })
 
@@ -72,16 +71,6 @@ describe('Artifact classification policy', () => {
     expect(names(source)).toEqual(['real-artifact'])
   })
 
-  it('normalizes a non-string scalar artifact name', () => {
-    const source = `steps:\n  - uses: ${SYNTHETIC_UPLOAD_ARTIFACT_REF}\n    with:\n      name: 123\n`
-    expect(names(source)).toEqual(['123'])
-  })
-
-  it('replaces interpolations in the artifact name', () => {
-    const source = `steps:\n  - uses: ${SYNTHETIC_UPLOAD_ARTIFACT_REF}\n    with:\n      name: report-\${{ github.sha }}\n`
-    expect(names(source)).toEqual(['report-INTERPOLATED'])
-  })
-
   it('resolves alias-valued `uses` fields, both as a value and as the mapping key itself', () => {
     const source = `x-templates:
   key: &uses-key uses
@@ -128,12 +117,5 @@ steps: *upload-steps
   it('trims and case-normalizes the `name` input the same way the Actions toolkit does', () => {
     const source = `steps:\n  - uses: ${SYNTHETIC_UPLOAD_ARTIFACT_REF}\n    with:\n      Name: ' padded-artifact '\n`
     expect(names(source)).toEqual(['padded-artifact'])
-  })
-
-  it('throws on an upload without a name', () => {
-    const [block] = uploadArtifactBlocks(
-      `steps:\n  - uses: ${SYNTHETIC_UPLOAD_ARTIFACT_REF}\n    with:\n      path: x\n`,
-    )
-    expect(() => artifactNameFromBlock(block!)).toThrow('No artifact name found')
   })
 })

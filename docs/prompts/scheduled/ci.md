@@ -8,7 +8,7 @@ Load `github-actions-authoring` and `github-actions-rules`.
 - Look for path filters that miss tests or run expensive jobs needlessly, and slow setup, cache, install, build, or test steps that can be narrowed safely. Improve fail-fast behavior and diagnostics without hiding failures.
 - When replacing an analyzer, compare diagnostics, environment, stale references, and measured runtime before removing the old path.
 - Partial reruns rerun the selected job and its dependents: verify reused sibling artifacts and bootstrap fingerprints stay coherent.
-- Question every new or widened artifact upload; follow the retention policy in [CI Reference](../../development/ci.md). A new artifact name must be listed under `keep` or `delete` in [ci/cleanup-artifacts-patterns.json](../../../ci/cleanup-artifacts-patterns.json). Confirm current retention-test coverage before claiming a gap.
+- Question every new or widened artifact upload; follow the retention policy in [CI Reference](../../development/ci.md). Artifacts expire after 7 days and no sweep deletes them earlier, because storage for a public repository has no net cost; reconsider this if the repository becomes private. Confirm current retention-test coverage before claiming a gap.
 - Before adding parsing or traversal machinery, grep the target directory for an existing idiom and extend it.
 - Use `pnpm run ci:topology --format json|mermaid` for cross-workflow calls, `needs`, or concurrency.
 - Distinguish merge-gating checks ([Main ruleset](../../../.github/workflows/AGENTS.md)) from report-only ones; call out any promotion.

@@ -1,9 +1,7 @@
 import { parse, stringify } from 'yaml'
-import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
-import { isExplicitlyClassified } from './cleanup-artifacts-patterns.mts'
 
-// no-mistakes github-actions-action-input-policy owns retention-days and overwrite; this policy
-// keeps the Voucha-specific cleanup classification of each uploaded artifact name.
+// no-mistakes github-actions-action-input-policy owns retention-days and overwrite but cannot require
+// an input of any value. An unnamed upload defaults to a shared name, which overwrite would clobber.
 export type UploadArtifactBlock = {
   artifactName: unknown
   stepSource: string
@@ -79,13 +77,6 @@ export function uploadArtifactBlocks(source: string): UploadArtifactBlock[] {
   return blocks
 }
 
-export function artifactNameFromBlock(block: UploadArtifactBlock): string {
-  if (block.artifactName == null) {
-    throw new Error(`No artifact name found in upload-artifact block:\n${block.stepSource}`)
-  }
-  return stringFromUnknown(block.artifactName).replace(/\$\{\{[^}]*\}\}/g, 'INTERPOLATED')
-}
-
 export type WorkflowSource = { path: string; source: string }
 
 /** Evaluate every upload in the tracked workflow and composite-action corpus. */
@@ -94,9 +85,9 @@ export function artifactPolicyViolations(files: readonly WorkflowSource[]): stri
     uploadArtifactBlocks(source).map(block => ({ path, block })),
   )
   const violations = blocks.flatMap(({ path, block }) =>
-    isExplicitlyClassified(artifactNameFromBlock(block))
-      ? []
-      : [`${path}: unclassified artifact name ${artifactNameFromBlock(block)}`],
+    block.artifactName == null || block.artifactName === ''
+      ? [`${path}: upload-artifact step has no name:\n${block.stepSource}`]
+      : [],
   )
   if (blocks.length === 0) violations.push('No upload-artifact steps found')
   return violations
