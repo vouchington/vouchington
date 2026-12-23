@@ -1,6 +1,8 @@
 import { beginTransaction, write } from '@data-stores/psql'
+import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
+import { CONFLICT } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { recordModeratorAction } from '@services/moderator-actions'
@@ -45,12 +47,11 @@ export async function overridePublication(
     throw await createApprovalConflictError(query, postId, approvedVersion)
   }
   assert(
-    rows[0],
+    rows[0] || override.action !== 'reject',
     409,
-    override.action === 'reject'
-      ? 'Cannot reject a post that is published or has already been removed'
-      : 'Community post review changed concurrently',
+    'Cannot reject a post that is published or has already been removed',
   )
+  if (!rows[0]) throw createCodedError(409, 'Community post review changed concurrently', CONFLICT)
   // Rejecting a held post removes it, because it was public.
   const applied = rows[0].removed_held ? 'unpublish' : override.action
   await recordPublicationReviewChange(query, {

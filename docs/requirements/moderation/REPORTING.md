@@ -23,6 +23,17 @@ See also:
 - Pending queues hide reports whose target was deleted, and deleting a post or comment dismisses its
   pending reports.
 
+## Automod feedback and staff decisions
+
+Reinstate and keep removed on an automod recent action never replace a platform staff clearance
+decision, including a review dispute removal, and reinstate never reverses a proof-deadline removal.
+Reinstate also leaves a post alone when the latest completed OpenAI check of its current content
+rejected it for sexual content involving minors, even one made under an earlier policy revision,
+through any recent action including a community rule removal. If that result has been deleted by
+retention, the reason recorded on the post decides.
+The feedback is still saved. Staff reverse all of these through post clearance. A community removal is
+separate: to publish a post that also has one, staff restore it in the community as well.
+
 ## Post proof
 
 Verified members on an active paid plan can flag a post for proof. Site moderators can request

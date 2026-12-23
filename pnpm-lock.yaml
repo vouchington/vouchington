@@ -9023,6 +9023,9 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
       '@services/classifier-run-revival':
         specifier: workspace:^
         version: link:../classifier-run-revival
@@ -9038,6 +9041,9 @@ importers:
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
+      '@vouchington/sentry':
+        specifier: ^0.10.0
+        version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0

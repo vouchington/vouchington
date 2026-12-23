@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import { CONFLICT } from '@modules/on-error/error-codes'
 import {
   createTestUrlWithHostname,
   createTestUser,
@@ -114,7 +115,7 @@ describe('deciding a community post that was already decided', () => {
 
     expect(refused).toMatchObject({
       status: 409,
-      message: 'Community post review changed concurrently',
+      code: CONFLICT,
     })
     expect(await getCommunityPostReview(post.communityId, post.postId)).toMatchObject({
       approved_at: expect.any(Date),

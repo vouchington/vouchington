@@ -39,8 +39,18 @@ export async function resolveReviewDisputeRemove(
     const row = rows[0]
     if (!row) return rejectUnresolvableDispute(disputeId, { query })
 
+    // Marked as a staff decision so community automod feedback cannot reinstate the review. A
+    // deleted review takes no mark, because a platform override throws for it
+    // (ensureCurrentPostModerationVersion excludes deleted posts), and it cannot be reinstated.
     // ast-grep-ignore: no-three-sequential-awaits -- clearance, audit and training feedback share this transaction.
-    await setPostClearanceStatus(row.post_id, 'rejected', staffUserId, { query })
+    await setPostClearanceStatus(
+      row.post_id,
+      'rejected',
+      staffUserId,
+      { query },
+      {},
+      row.post_is_live ? { reasonCode: 'review_dispute_upheld', platformOverride: true } : {},
+    )
     await appendLifecycleChange(disputeId, 'resolve_remove', staffUserId, {}, { query })
     await recordModerationTrainingFeedback(
       {

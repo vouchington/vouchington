@@ -2,7 +2,7 @@ import { createCodedError } from '@vouchington/sentry'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { write, type TransactionQuery } from '@data-stores/psql'
-import { COMMUNITY_POST_CONTENT_CHANGED } from '@modules/on-error/error-codes'
+import { COMMUNITY_POST_CONTENT_CHANGED, CONFLICT } from '@modules/on-error/error-codes'
 import { reviewVersionSql } from './get.mts'
 
 const REVIEW_VERSION = /^[0-9a-f]{64}(?::[0-9a-f-]{36})?$/
@@ -38,5 +38,5 @@ export async function createApprovalConflictError(
         'The post changed since you loaded it. Review it again before approving.',
         COMMUNITY_POST_CONTENT_CHANGED,
       )
-    : createCodedError(409, 'Community post review changed concurrently', 'CONFLICT')
+    : createCodedError(409, 'Community post review changed concurrently', CONFLICT)
 }
