@@ -95,9 +95,9 @@ export function ParticipantsPanel({
       data-pw='participants-panel'
       className='space-y-4 p-4'
     >
-      <h3 className='text-sm font-semibold'>
+      <h2 className='text-sm font-semibold'>
         {t('extracted.messages.participantsPanel.participants_0e27279b')}
-      </h3>
+      </h2>
 
       <div className='space-y-2'>
         {participants.map(participant => (

@@ -35551,6 +35551,7 @@
 {"alias":"extracted.threadid.modmailThreadClient.resolved_dc676b42","consumer":"web","pattern":"/messages/modmail/[communitySlug]/[threadId]"},
 {"alias":"extracted.threadid.modmailThreadClient.send_f6f4688f","consumer":"web","pattern":"/messages/modmail/[communitySlug]/[threadId]"},
 {"alias":"extracted.threadid.modmailThreadClient.writeAReply_182fe0aa","consumer":"web","pattern":"/messages/modmail/[communitySlug]/[threadId]"},
+{"alias":"extracted.threadid.page.modmailThread_a7191508","consumer":"web","pattern":"/messages/modmail/[communitySlug]/[threadId]"},
 {"alias":"shared.user.deletedUser","consumer":"web","pattern":"/messages/modmail/[communitySlug]/[threadId]"},
 {"alias":"extracted.components.asideDrawer.pageSidebar_e6a5a26e","consumer":"web","pattern":"/messages/new"},
 {"alias":"extracted.components.asideDrawer.togglePageSidebar_d151700b","consumer":"web","pattern":"/messages/new"},

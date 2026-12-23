@@ -16,7 +16,7 @@ test.describe('Settings, feed and message page accessibility', { tag: '@a11y' },
   for (const { pattern, path } of routes) {
     test.describe(pattern, () => {
       test('has no axe violations', async ({ page }) => {
-        await assertNoA11yViolations(page, path, 'administrator')
+        await assertNoA11yViolations(page, { pattern, path }, 'administrator')
       })
     })
   }

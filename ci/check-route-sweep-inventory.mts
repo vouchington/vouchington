@@ -2,19 +2,17 @@ import {
   KNOWN_NARROW_OVERFLOW_BUG_PATTERNS,
   KNOWN_BARE_TITLE_BUG_PATTERNS,
 } from '../playwright/helpers/route-sweep/aliases.mts'
-import { SEEDED_ROUTE_SWEEP_DEFAULTS } from '../playwright/helpers/route-sweep/catalog.mts'
+import {
+  routesWithoutA11yCheck,
+  staleA11yEntries,
+} from '../playwright/helpers/route-sweep/a11y-coverage.mts'
 import {
   classifyAppRoutePattern,
   pageFileToRoutePattern,
 } from '../playwright/helpers/route-sweep/discover.mts'
 import { nestedLinksWithoutParent } from '../playwright/helpers/route-sweep/nested-links.mts'
+import { SEEDED_ROUTE_SWEEP_FIXTURES } from '../playwright/helpers/route-sweep/seeded-fixtures.mts'
 import { trackedFiles } from './tracked-files.mts'
-
-const routeFixtures = {
-  ...SEEDED_ROUTE_SWEEP_DEFAULTS,
-  communitySlug: 'route-sweep-sample',
-  editableDiscussionId: SEEDED_ROUTE_SWEEP_DEFAULTS.discussionId,
-}
 
 export function checkRouteSweepInventory(root: string): string[] {
   const appRoot = 'web/app/'
@@ -29,7 +27,7 @@ export function checkRouteSweepInventory(root: string): string[] {
   for (const pattern of patterns) {
     const route = classifyAppRoutePattern(pattern)
     if (route.kind !== 'sweep') continue
-    const url = route.resolve(routeFixtures)
+    const url = route.resolve(SEEDED_ROUTE_SWEEP_FIXTURES)
     if (!url.startsWith('/') || url.includes('[') || url.includes(']')) {
       violations.push(`Route sweep resolver for ${pattern} returned an invalid path: ${url}`)
     }
@@ -50,6 +48,14 @@ export function checkRouteSweepInventory(root: string): string[] {
     violations.push(
       `Nested route ${pattern} has no parent address: add one to SEEDED_NESTED_LINK_PARENTS or to the route sweep`,
     )
+  }
+  for (const pattern of routesWithoutA11yCheck([...patterns])) {
+    violations.push(
+      `No axe check opens ${pattern}: register it in playwright/helpers/route-sweep/a11y-coverage.mts, or give the reason there`,
+    )
+  }
+  for (const pattern of staleA11yEntries([...patterns])) {
+    violations.push(`The axe coverage list names missing route ${pattern}`)
   }
   return violations
 }

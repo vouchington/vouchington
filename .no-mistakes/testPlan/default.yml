@@ -10,7 +10,7 @@ playwright:
           - web/lib/**
           - web/hooks/**
           - web/app/**
-        targets: [route-sweep]
+        targets: [route-sweep, route-a11y]
       - name: harness
         paths:
           - cloudflare-worker/wrangler.local.jsonc

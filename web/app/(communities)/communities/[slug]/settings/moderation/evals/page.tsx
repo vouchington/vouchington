@@ -7,8 +7,6 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getCommunity } from '@/lib/api/server'
 import { getEvalWorkspace } from '@/lib/api/server/evals'
 import { EvalWorkspace } from '@/components/evals/workspace'
-import { Breadcrumbs } from '@/components/ui/breadcrumb'
-import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 
 async function loadAuthorizedCommunity(slug: string) {
@@ -54,15 +52,8 @@ export default async function ModeratorEvalsPage({
   const initial = await getEvalWorkspace(community.id)
   if (!initial) notFound()
   const t = await getTranslations()
-  const path = `/communities/${community.slug}/settings/moderation/evals`
   return (
     <div className='space-y-4'>
-      <Breadcrumbs
-        items={buildBreadcrumbsForPath(path, {
-          isAuthenticated: true,
-          tail: [{ name: t('evals.title'), path }],
-        })}
-      />
       <h1 className='text-2xl font-semibold'>{t('evals.heading')}</h1>
       <p>{t('evals.community')}</p>
       <EvalWorkspace

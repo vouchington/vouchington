@@ -81,10 +81,8 @@ export function createTopicSourceCrawlDetailPage() {
 
     return (
       <div>
-        <nav
-          aria-label={t('extracted.ui.breadcrumb.breadcrumb_d6dc6b5e')}
-          className='mb-6 text-sm text-muted-foreground'
-        >
+        {/* Not a nav: the topic layout already renders the breadcrumb landmark. */}
+        <div className='mb-6 text-sm text-muted-foreground'>
           <Link
             href={crawlsPath}
             prefetch={false}
@@ -94,7 +92,7 @@ export function createTopicSourceCrawlDetailPage() {
           </Link>
           {' / '}
           {t('extracted.crawlid.page.crawlDetails_aa7bec3e')}
-        </nav>
+        </div>
         <div className='mb-6 flex items-center justify-between'>
           <h1
             className='text-xl font-semibold text-foreground'

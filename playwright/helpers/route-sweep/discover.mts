@@ -103,7 +103,9 @@ export function classifyAppRoutePattern(pattern: string): ClassifiedAppRoute {
 
   if (pattern.includes('[')) {
     const topicCanonical = getTopicFactoryCanonical(pattern)
-    if (topicCanonical) {
+    // An unregistered page under a topic type is an alias only if its canonical page is swept.
+    const isKnown = !topicCanonical?.startsWith('/') || DYNAMIC_SWEEP_RESOLVERS[topicCanonical]
+    if (topicCanonical && isKnown) {
       return { kind: 'alias', pattern, canonical: topicCanonical }
     }
     throw new Error(

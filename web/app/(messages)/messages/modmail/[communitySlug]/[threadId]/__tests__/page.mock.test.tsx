@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
@@ -97,6 +98,7 @@ describe('MemberModmailThreadPage', () => {
     })
     render(jsx)
     expect(screen.getByText('client')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Modmail Thread')
   })
 
   it('calls notFound when user is not logged in', async () => {

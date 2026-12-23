@@ -61,6 +61,8 @@ export function LandingPageEditor({ initialPage, candidatesData, username }: Pro
         </Button>
       </div>
 
+      <h1 className='text-2xl font-bold'>{t('shared.pageTitle.editLandingPage')}</h1>
+
       <PageDetailsForm
         loading={ctrl.loading}
         selectedPage={ctrl.page}

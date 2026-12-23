@@ -1,6 +1,6 @@
-import { SEEDED_ROUTE_SWEEP_DEFAULTS, type RouteSweepFixtures } from './catalog.mts'
 import { DYNAMIC_SWEEP_RESOLVERS } from './dynamic-routes.mts'
 import { countDynamicParts, malformedLink } from './malformed-links.mts'
+import { SEEDED_ROUTE_SWEEP_FIXTURES } from './seeded-fixtures.mts'
 
 /** Parents nested-malformed-links.spec.mts seeds, in place of any route sweep address. */
 const SEEDED_NESTED_LINK_PARENTS = [
@@ -13,12 +13,6 @@ const SEEDED_NESTED_LINK_PARENTS = [
 ] as const
 
 export type NestedLinkParents = Record<(typeof SEEDED_NESTED_LINK_PARENTS)[number], string>
-
-const SEEDED_FIXTURES: RouteSweepFixtures = {
-  ...SEEDED_ROUTE_SWEEP_DEFAULTS,
-  communitySlug: SEEDED_ROUTE_SWEEP_DEFAULTS.popularCommunitySlug,
-  editableDiscussionId: SEEDED_ROUTE_SWEEP_DEFAULTS.discussionId,
-}
 
 /** Everything up to and including the first dynamic part, such as `/card/[id]`. */
 export function nestedLinkParent(pattern: string): string {
@@ -47,7 +41,8 @@ export function resolveNestedLinkParent(
   parent: string,
   parents: Readonly<Partial<Record<string, string>>>,
 ): string {
-  const path = parents[parent] ?? DYNAMIC_SWEEP_RESOLVERS[parent]?.resolve(SEEDED_FIXTURES)
+  const path =
+    parents[parent] ?? DYNAMIC_SWEEP_RESOLVERS[parent]?.resolve(SEEDED_ROUTE_SWEEP_FIXTURES)
   if (!path) throw new Error(`No real address for ${parent}. Add one to the nested link test.`)
   return path
 }

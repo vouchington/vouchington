@@ -214,3 +214,11 @@
     overflow-wrap: normal;
   }
 }
+
+/* The toast library's own light text colors are 3.1:1 to 4.4:1 on their backgrounds. */
+.toaster[data-sonner-toaster][data-sonner-theme='light'] {
+  --success-text: hsl(140 100% 22%);
+  --info-text: hsl(210 92% 38%);
+  --warning-text: hsl(31 92% 30%);
+  --error-text: hsl(0 100% 38%);
+}

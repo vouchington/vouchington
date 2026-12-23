@@ -1,3 +1,4 @@
+export { routeA11yCoverage, type RouteA11yViewer, SEEDED_A11Y_PATTERNS } from './a11y-coverage.mts'
 export { COMMUNITY_OWNER_SETTINGS_PATTERNS } from './aliases.mts'
 export {
   ROUTE_SWEEP_MOBILE_VIEWPORT,
@@ -8,7 +9,6 @@ export {
 } from './catalog.mts'
 export {
   buildPersonaSweepPlan,
-  classifyAppRoutePattern,
   chunkItems,
   discoverAppRoutePatterns,
   pageFileToRoutePattern,

@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
+import { PageHeader } from '@/components/shared/page-header'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getModmailThreadServer, getModmailThreadMessagesServer } from '@/lib/api/server/modmail'
@@ -23,7 +25,8 @@ export default async function MemberModmailThreadPage({ params }: PageProps) {
   // (messages) layout handles the redirect to /login when not signed in
   if (!currentUser) notFound()
 
-  const [threadData, messagesData] = await Promise.all([
+  const [t, threadData, messagesData] = await Promise.all([
+    getTranslations(),
     getModmailThreadServer(communitySlug, threadId),
     getModmailThreadMessagesServer(communitySlug, threadId),
   ])
@@ -34,13 +37,16 @@ export default async function MemberModmailThreadPage({ params }: PageProps) {
   const isMod = currentUser.id !== threadData.thread.subject_user_id
 
   return (
-    <ModmailThreadClient
-      communitySlug={communitySlug}
-      thread={threadData.thread}
-      initialMessages={messagesData?.results ?? []}
-      initialHasMore={messagesData?.page_info.has_next_page ?? false}
-      initialEndCursor={messagesData?.page_info.end_cursor ?? null}
-      isMod={isMod}
-    />
+    <div className='space-y-4'>
+      <PageHeader title={t('extracted.threadid.page.modmailThread_a7191508')} />
+      <ModmailThreadClient
+        communitySlug={communitySlug}
+        thread={threadData.thread}
+        initialMessages={messagesData?.results ?? []}
+        initialHasMore={messagesData?.page_info.has_next_page ?? false}
+        initialEndCursor={messagesData?.page_info.end_cursor ?? null}
+        isMod={isMod}
+      />
+    </div>
   )
 }

@@ -20,13 +20,19 @@ export default validatePlaywrightConfigTimeouts(
         },
         {
           name: 'chromium',
-          testIgnore: '**/routes/route-sweep.spec.mts',
+          testIgnore: ['**/routes/route-sweep.spec.mts', '**/seo/route-a11y-*.spec.mts'],
           use: CHROMIUM_USE,
           dependencies: ['setup'],
         },
         {
           name: 'route-sweep',
           testMatch: '**/routes/route-sweep.spec.mts',
+          use: CHROMIUM_USE,
+          dependencies: ['setup'],
+        },
+        {
+          name: 'route-a11y',
+          testMatch: '**/seo/route-a11y-*.spec.mts',
           use: CHROMIUM_USE,
           dependencies: ['setup'],
         },

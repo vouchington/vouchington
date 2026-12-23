@@ -49,5 +49,5 @@ export async function seedTopicRecommendation(
       cleanup.defer(() => softDeleteTopic(topicId, TEST_USER_ID))
     }
   }
-  return { topicSlug, topicTitle }
+  return { postId, topicSlug, topicTitle }
 }

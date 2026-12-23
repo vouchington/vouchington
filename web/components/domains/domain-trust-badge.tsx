@@ -97,7 +97,7 @@ export function DomainTrustBadge({
       <Link
         href={badgeHref}
         prefetch={false}
-        className='hover:opacity-80'
+        className='inline-flex min-h-6 items-center hover:opacity-80'
       >
         {badge}
       </Link>
