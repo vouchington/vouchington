@@ -198,6 +198,12 @@ per group, so a burst of tested commits skips the intermediate ones and deploys 
 intended. The Worker, Lambdas and Storybook artifacts expire after 7 days, so a route red for
 longer needs a fresh run (any change to the area) before it can deploy.
 
+Docs Publish and Sync Articles publish nothing from a Main tests run that did not conclude
+`success`, whichever suite failed or was replaced while pending. Their own runs still end green with
+the intent job skipped, so nothing turns red for the unpublished change. It ships with the next
+successful Main tests run, including a re-run of the failed jobs, because the paths are compared
+with the last published commit.
+
 [Nightly](../../.github/workflows/nightly.yml) keeps what a push run does not do: the static, Cloudflare
 Worker, Lambdas and tooling areas, the backend and web static checks, the credentialed suites and the
 paid live-provider checks. Those need secrets or are off the critical path, so they stay out of
@@ -213,6 +219,12 @@ queued range for merge groups. Workflow and action changes select every area. Se
 Backend Bun compatibility runs as its own job so Node declarations continue to define production
 type safety, while the required backend gate also fails on Bun declaration differences so the
 backend stays switchable to Bun.
+
+Web test jobs download the built runtime that the `static-web` producer job uploaded in the same
+run, and the artifact expires after 7 days. A consumer re-run after that fails on the download:
+re-run the producer job (or all jobs) so it publishes the runtime again. The compiler cache is
+optional and cannot block that publication: its restore is bounded and non-blocking, and its save
+runs after the runtime upload.
 
 <a id="area-workflows"></a>Patch coverage is enforced by each area's `coverage` job on pull requests only, over the layer's own
 lines. `ci/coverage-area-rules.mts` builds the no-mistakes `coverage-patch` rules from the Vitest
