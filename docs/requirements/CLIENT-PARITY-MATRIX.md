@@ -414,8 +414,9 @@ per `private_count` key with the same meaning as `count_capped`. The earlier `us
 posts from the communities the viewer has joined, without shares. The `community` parameter is ignored,
 as it is for `follow_users`. Pages may be short or empty while `has_next_page` is true. Web shows it at
 `/feed/posts/communities` and labels the `follow_users` feeds "People" instead of "Friends". Referral
-links keep "Mutual Friends". Swift and .NET have not adopted the feed or the label, and this section
-makes no native claim.
+links keep "Mutual Friends". Swift and .NET have not adopted the feed or the label
+([vouchington-clients#1030](https://github.com/vouchington/vouchington-clients/issues/1030)), and this
+section makes no native claim.
 
 ## Feed nudge signals
 

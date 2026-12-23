@@ -8,7 +8,7 @@ import { getFeedSubFilters, type FeedCategory } from '@/lib/feed-route-configs'
 
 /**
  * Every way to split one feed, visible at once. The row scrolls sideways on narrow screens.
- * Plain links, not `EntityMenubarNav`: its Radix trigger cancels Enter, so a link never opens.
+ * Plain links in a `nav`, not a menubar: each one opens another page.
  */
 export function FeedSubFilterTabs({
   category,
