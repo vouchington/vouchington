@@ -253,11 +253,15 @@ describe('getPostFeedIds (joined communities in Following)', () => {
       const approved = await createCommunityPost(owner, community.id)
       const pending = await createTestPost({ user: owner, community_id: community.id })
       await insertTestPendingCommunityPostReview({ communityId: community.id, postId: pending.id })
-      for (const post of [approved, pending]) await setPostVotesScoreUp(post.id, 5)
+      try {
+        for (const post of [approved, pending]) await setPostVotesScoreUp(post.id, 1_000_000)
 
-      const listed = await listEntityIds(administrator, { feed_type: 'any', ...options })
+        const listed = await listEntityIds(administrator, { feed_type: 'any', ...options })
 
-      expect(listed).toEqual([approved.id])
+        expect(listed).toEqual([approved.id])
+      } finally {
+        await hardDeleteTestPosts([approved.id, pending.id])
+      }
     },
   )
 
@@ -269,6 +273,7 @@ describe('getPostFeedIds (joined communities in Following)', () => {
       await createCommunityPost(owner, community.id),
       await createCommunityPost(owner, community.id),
     ]
+    await setTestPostVoteScores(kept.id, 0, 5)
     await setTestPostVoteScores(buried.id, 0, 6)
 
     expect(await listEntityIds(viewer, { feed_type: 'any' })).toEqual([kept.id])
