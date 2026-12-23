@@ -1,3 +1,4 @@
+import { streamEntityVotes } from './stream-entity-votes.mts'
 import { mergeVoteStreams, streamRelationVotes } from './stream-relation-votes.mts'
 import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -55,43 +56,8 @@ export function streamPosts(userId: string) {
 
 /** Streams all votes for the given user. */
 export async function* streamVotes(userId: string) {
-  const otherVotes = createAsyncGeneratorFromCursor(sql`/* streamVotes */
-    SELECT sort_id, entity_type, entity_id, choice, created_at FROM (
-    SELECT pv.id AS sort_id, 'post' AS entity_type, pv.post_id AS entity_id,
-      CASE WHEN pv.score IS NULL THEN 'clear'
-        WHEN p.post_type = 'topic_recommendation' AND pv.score = 1 THEN 'support'
-        WHEN p.post_type = 'topic_recommendation' AND pv.score = -1 THEN 'oppose'
-        WHEN p.post_type = 'topic_recommendation' THEN 'clear'
-        WHEN pv.score = 2 THEN 'vouch' WHEN pv.score = 1 THEN 'like'
-        WHEN pv.score = 0 THEN 'neutral' WHEN pv.score = -1 THEN 'dislike' ELSE 'disavow' END AS choice,
-      pv.created_at
-    FROM post_votes pv
-    JOIN posts p ON p.id = pv.post_id
-    WHERE pv.user_id = ${userId}
-    UNION ALL
-    SELECT id AS sort_id, 'topic' AS entity_type, topic_id AS entity_id, CASE score WHEN 2 THEN 'vouch' WHEN 1 THEN 'like' WHEN 0 THEN 'neutral' WHEN -1 THEN 'dislike' WHEN -2 THEN 'disavow' ELSE 'clear' END AS choice, created_at
-    FROM topic_votes
-    WHERE user_id = ${userId}
-    UNION ALL
-    SELECT id AS sort_id, 'hostname' AS entity_type, hostname_id AS entity_id, CASE score WHEN 2 THEN 'vouch' WHEN 1 THEN 'like' WHEN 0 THEN 'neutral' WHEN -1 THEN 'dislike' WHEN -2 THEN 'disavow' ELSE 'clear' END AS choice, created_at
-    FROM hostname_votes
-    WHERE user_id = ${userId}
-    UNION ALL
-    SELECT id AS sort_id, 'rss_feed_item' AS entity_type, rss_feed_item_id AS entity_id, CASE score WHEN 2 THEN 'vouch' WHEN 1 THEN 'like' WHEN 0 THEN 'neutral' WHEN -1 THEN 'dislike' WHEN -2 THEN 'disavow' ELSE 'clear' END AS choice, created_at
-    FROM rss_feed_item_votes
-    WHERE user_id = ${userId}
-    UNION ALL
-    SELECT id AS sort_id, 'agent_moderation' AS entity_type, agent_moderation_id AS entity_id, CASE WHEN score IS NULL THEN 'clear' WHEN score = 1 THEN 'accurate' ELSE 'inaccurate' END AS choice, created_at
-    FROM agent_moderation_votes WHERE user_id = ${userId}
-    UNION ALL
-    SELECT id AS sort_id, 'user_vouch' AS entity_type, target_user_id AS entity_id, CASE score WHEN 2 THEN 'vouch' WHEN 1 THEN 'like' WHEN 0 THEN 'neutral' WHEN -1 THEN 'dislike' WHEN -2 THEN 'disavow' ELSE 'clear' END AS choice, created_at
-    FROM user_vouch_votes
-    WHERE user_id = ${userId}
-    ) votes
-    ORDER BY sort_id ASC
-  `)
   for await (const { sort_id: _sortId, ...row } of mergeVoteStreams(
-    otherVotes,
+    streamEntityVotes(userId),
     streamRelationVotes(userId),
   )) {
     yield row

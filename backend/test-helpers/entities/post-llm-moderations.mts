@@ -183,3 +183,17 @@ export async function getPostLLMModerations(postId: string): Promise<unknown[]> 
   )
   return rows
 }
+
+export async function insertTestAgentModerationVote(options: {
+  postId: string
+  moderationId: string
+  userId: string
+  score: -1 | 1 | null
+  id: string
+}): Promise<void> {
+  await write(sql`/* insertTestAgentModerationVote */
+    INSERT INTO agent_moderation_votes (id, post_id, agent_moderation_id, user_id, score)
+    VALUES (${options.id}, ${options.postId}, ${options.moderationId}, ${options.userId},
+      ${options.score})
+  `)
+}

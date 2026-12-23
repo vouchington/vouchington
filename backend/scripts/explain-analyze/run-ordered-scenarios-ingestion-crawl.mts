@@ -5,6 +5,7 @@ import { runStoryProjectionWorkScenarios } from './run-scenarios/story-projectio
 import { runImageQuarantineScenarios } from './run-scenarios/image-quarantine.mts'
 import { runBloomReconciliationScenarios } from './run-scenarios/bloom-reconciliation.mts'
 import { runJobBackfillPageScenarios } from './run-scenarios/job-backfill-pages.mts'
+import { runAccountExportVotePageScenarios } from './run-scenarios/account-export-vote-pages.mts'
 import { runMaterializedViewRefreshScenarios } from './run-scenarios/materialized-view-refreshes.mts'
 import { runIngestionRawPageScenarios } from './run-scenarios/ingestion-raw-pages.mts'
 import { runHostnameBlocklistScenario } from './run-scenarios/hostname-blocklist.mts'
@@ -48,5 +49,11 @@ export const INGESTION_FIXTURES = [
       'language-detection-topics-page',
       'entity-reconciliation-page-resumed',
     ],
+  },
+  // Its voter's ballots would stay in the shared seed.
+  {
+    name: 'account-export-vote-pages',
+    run: runAccountExportVotePageScenarios,
+    expected: ['account-export-entity-votes-page-resumed'],
   },
 ] as const

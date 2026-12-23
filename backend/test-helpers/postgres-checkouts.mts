@@ -12,6 +12,8 @@ export type TrackedCheckouts = {
   held: () => number
   /** Every checkout this operation has made, so a zero `held()` cannot pass vacuously. */
   total: () => number
+  /** The most connections this operation has held at once. */
+  peak: () => number
 }
 
 /**
@@ -24,9 +26,11 @@ export async function withTrackedPostgresCheckouts<T>(
   const owner = new AsyncLocalStorage<true>()
   const held = new Set<PoolClient>()
   let total = 0
+  let peak = 0
   const track = (client: PoolClient) => {
     total++
     held.add(client)
+    peak = Math.max(peak, held.size)
   }
   const restores = [readPool, writePool].map(pool => {
     const original = pool.connect as Connect
@@ -55,7 +59,9 @@ export async function withTrackedPostgresCheckouts<T>(
     }
   })
   try {
-    return await owner.run(true, () => operation({ held: () => held.size, total: () => total }))
+    return await owner.run(true, () =>
+      operation({ held: () => held.size, total: () => total, peak: () => peak }),
+    )
   } finally {
     for (const restore of restores) restore()
   }
