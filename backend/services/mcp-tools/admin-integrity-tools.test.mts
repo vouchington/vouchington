@@ -37,14 +37,7 @@ describe('registered account and integrity writes', () => {
       reportedUserId: author.id,
       reporterUserIds: [reporter.id],
     })
-    expect(
-      (
-        await invoke(admin, 'apply_integrity_penalty', {
-          option: 'report_abuse',
-          arguments: { id },
-        })
-      ).isError,
-    ).not.toBe(true)
+    expect((await invoke(admin, 'apply_integrity_penalty', { id })).isError).not.toBe(true)
     expect(await readStaffActionTarget('report_flag', id)).toMatchObject({
       resolution: 'penalized',
       resolved_by_id: admin.id,
@@ -60,10 +53,7 @@ describe('registered account and integrity writes', () => {
     expect(history).toEqual([
       expect.objectContaining({ action_type: 'report_integrity_penalty_apply' }),
     ])
-    expectError(
-      await invoke(admin, 'apply_integrity_penalty', { option: 'report_abuse', arguments: { id } }),
-      409,
-    )
+    expectError(await invoke(admin, 'apply_integrity_penalty', { id }), 409)
     expect(await getTestReportAbusePenaltiesByUserId(reporter.id)).toEqual(penalties)
     expect(await readStaffActionHistory(admin.id)).toEqual(history)
   })
@@ -72,17 +62,14 @@ describe('registered account and integrity writes', () => {
     const admin = await createTestUser({ administrator: true })
     const target = await createTestUser()
     const id = await insertTestReportAbusePenalty({ userId: target.id, createdById: admin.id })
-    const option = 'report_abuse'
-    expect(
-      (await invoke(admin, 'lift_integrity_penalty', { option, arguments: { id } })).isError,
-    ).not.toBe(true)
+    expect((await invoke(admin, 'lift_integrity_penalty', { id })).isError).not.toBe(true)
     const state = await readStaffActionTarget('report_penalty', id)
     expect(state).toMatchObject({ revoked_by_id: admin.id, revoked_at: expect.any(String) })
     const history = await readStaffActionHistory(admin.id)
     expect(history).toEqual([
       expect.objectContaining({ action_type: 'report_integrity_penalty_revoke' }),
     ])
-    expectError(await invoke(admin, 'lift_integrity_penalty', { option, arguments: { id } }), 404)
+    expectError(await invoke(admin, 'lift_integrity_penalty', { id }), 404)
     expect(await readStaffActionHistory(admin.id)).toEqual(history)
   })
 })

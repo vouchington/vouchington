@@ -101,7 +101,7 @@ describe('hostname, list and user read tools over MCP HTTP', () => {
       optionArgs('details', { user_id: owner.username! }),
     )
     const users = await readTool(token, 'read_users', optionArgs('search', { q: owner.username! }))
-    const hostnames = await readTool(token, 'read_hostnames', optionArgs('search', { hostname }))
+    const hostnames = await readTool(token, 'read_hostnames', { hostname })
     const mine = await readTool(token, 'read_my_lists', optionArgs('list', {}))
     const one = await readTool(token, 'read_my_lists', optionArgs('get', { list_id: list.id }))
     const items = await readTool(token, 'read_my_lists', optionArgs('items', { list_id: list.id }))

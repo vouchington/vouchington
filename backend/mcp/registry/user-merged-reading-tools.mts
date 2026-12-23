@@ -28,7 +28,6 @@ import read_reference_data_currencies from '../list-currencies.mts'
 import read_topic_compare from '../compare-topics.mts'
 import read_topic_details from '../get-topic-details.mts'
 import read_topic_metrics from '../get-topic-metrics.mts'
-import discover_communities_search from '../search-communities.mts'
 import discover_topics_trending from '../get-trending-topics.mts'
 import discover_topics_search from '../search-topics.mts'
 import read_feed_posts from '../get-post-feed.mts'
@@ -38,7 +37,6 @@ import read_posts_ancestors from '../get-post-ancestors.mts'
 import read_posts_descendants from '../get-post-descendants.mts'
 import read_posts_details from '../get-post.mts'
 import read_posts_search from '../search-posts.mts'
-import read_hostnames_search from '../search-hostnames.mts'
 import read_topic_experience_insights from '../get-topic-insights.mts'
 import read_users_details from '../get-user.mts'
 import read_users_search from '../search-users.mts'
@@ -70,10 +68,6 @@ export const userMergedReadingGroups = [
       { option: 'metrics', source: read_topic_metrics },
       { option: 'experience_insights', source: read_topic_experience_insights },
     ],
-  },
-  {
-    name: 'discover_communities',
-    options: [{ option: 'search', source: discover_communities_search }],
   },
   {
     name: 'discover_topics',
@@ -122,10 +116,6 @@ export const userMergedReadingGroups = [
       { option: 'details', source: read_posts_details },
       { option: 'search', source: read_posts_search },
     ],
-  },
-  {
-    name: 'read_hostnames',
-    options: [{ option: 'search', source: read_hostnames_search }],
   },
   {
     name: 'read_users',

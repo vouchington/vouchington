@@ -19,6 +19,20 @@ Member actions, community moderation, brand claims, and staff operations cross d
 boundaries. Authentication rules vary by audience. The authoritative server fields
 and credential rules live in [`config.mts`](../../../../backend/services/mcp-tools/config.mts).
 
+## Input schemas
+
+A tool keeps one strict schema that validates every call. `tools/list` publishes a client-safe form
+of it, because model APIs refuse a schema with `oneOf`, `anyOf` or `allOf` at its root, and
+clients cope in different ways: some drop the tool, and some flatten the schema and lose which arguments
+belong to which option. The published form is one root object. Each alternative under `arguments`
+is titled with the options that take it.
+
+The published form accepts some calls the strict one refuses, such as one option with another
+option's arguments. The server still refuses those calls.
+
+A tool with a single operation takes its arguments directly. The `{option, arguments}` envelope is
+only for tools with at least two options.
+
 ## Suspended callers
 
 The suspension check runs on every request because access-token validation and refresh do not look

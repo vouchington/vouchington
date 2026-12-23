@@ -54,9 +54,9 @@ function mergedUserCases(): OperationCase[] {
     group.options.map(entry => `${group.name}.${entry.option}`),
   )
   if (
-    keys.length !== 63 ||
-    userFixtures.cases.length !== 68 ||
-    userFixtureKeys.size !== 63 ||
+    keys.length !== 61 ||
+    userFixtures.cases.length !== 66 ||
+    userFixtureKeys.size !== 61 ||
     keys.some(key => !userFixtureKeys.has(key)) ||
     [...userFixtureKeys].some(key => !keys.includes(key))
   ) {

@@ -41,7 +41,7 @@ export const adminReportIntegrityFlagTools = [
     },
   }),
   createAdminTool<{ id: string; resolution: 'dismissed' }>({
-    name: 'review_report_integrity_flag',
+    name: 'review_integrity_flag',
     description: 'Dismiss an unresolved integrity flag.',
     scope: 'account-enforcement:write',
     api: { method: 'PATCH', path: '/api/v1/report-integrity/flags/:id' },

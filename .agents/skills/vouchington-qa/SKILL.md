@@ -1,6 +1,6 @@
 ---
 name: vouchington-qa
-description: Walk Voucha user flows in a live browser, local (https://localhost:$WORKER_PORT) or staging.voucha.ai (Basic Auth, OTP, Stripe test checkout, AWS logs). Use when asked to QA, verify a flow end to end, or check staging.
+description: Walk Voucha user flows in a live browser, local (https://localhost:$WORKER_PORT) or staging.voucha.ai (Basic Auth, OTP, Stripe test checkout, AWS logs), and QA the MCP servers with a real agent client. Use when asked to QA, verify a flow end to end, check staging, or check MCP tools as an agent sees them.
 user-invocable: true
 ---
 
@@ -101,6 +101,11 @@ height, horizontal overflow, console errors, and API time apart from page time. 
 development build, so report them as upper bounds; bytes and node counts do not depend on the build. Also post
 hostile content yourself: a title at and one past the limit, one unbroken long word, a long URL and a wide table.
 Seeded rows that look broken (deleted authors, missing images, empty notifications) are seed artifacts, not bugs.
+
+## MCP
+
+To QA the MCP servers, or any change to a tool's name, schema, description or result, follow
+[MCP QA](references/mcp.md). It needs a real agent client; a browser does not cover it.
 
 ## Staging
 

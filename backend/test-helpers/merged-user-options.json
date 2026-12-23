@@ -391,18 +391,6 @@
       "routes": ["DELETE:/api/v1/lists/:id/items/posts/:entityId"]
     },
     {
-      "target": "discover_communities",
-      "option": "search",
-      "args": {},
-      "routes": ["GET:/api/v1/communities"]
-    },
-    {
-      "target": "read_hostnames",
-      "option": "search",
-      "args": {},
-      "routes": ["GET:/api/v1/hostnames"]
-    },
-    {
       "target": "read_posts",
       "option": "search",
       "args": {},
@@ -598,14 +586,6 @@
       }
     },
     {
-      "target": "discover_communities",
-      "scopes": ["communities:read"],
-      "plan": "free",
-      "annotations": {
-        "readOnlyHint": true
-      }
-    },
-    {
       "target": "discover_topics",
       "scopes": ["topics:read"],
       "plan": "free",
@@ -668,14 +648,6 @@
     {
       "target": "read_posts",
       "scopes": ["posts:read"],
-      "plan": "free",
-      "annotations": {
-        "readOnlyHint": true
-      }
-    },
-    {
-      "target": "read_hostnames",
-      "scopes": ["hostnames:read"],
       "plan": "free",
       "annotations": {
         "readOnlyHint": true

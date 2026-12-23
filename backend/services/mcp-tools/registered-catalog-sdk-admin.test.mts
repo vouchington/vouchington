@@ -138,13 +138,13 @@ describe('registered catalog SDK', () => {
         reporterUserIds: [reporter.id],
       })
       expect(
-        await callAndValidate(catalog, 'review_integrity_flag', 'report', {
+        await callAndValidate(catalog, 'review_integrity_flag', null, {
           id: dismissedFlagId,
           resolution: 'dismissed',
         }),
       ).toBeDefined()
       expect(
-        await callAndValidate(catalog, 'apply_integrity_penalty', 'report_abuse', {
+        await callAndValidate(catalog, 'apply_integrity_penalty', null, {
           id: reportFlagId,
         }),
       ).toBeDefined()
@@ -155,7 +155,7 @@ describe('registered catalog SDK', () => {
         createdById: admin.id,
       })
       expect(
-        await callAndValidate(catalog, 'lift_integrity_penalty', 'report_abuse', {
+        await callAndValidate(catalog, 'lift_integrity_penalty', null, {
           id: penaltyId,
         }),
       ).toBeDefined()

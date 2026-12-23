@@ -70,7 +70,7 @@ export const adminReportIntegrityPenaltyTools = [
     },
   }),
   createAdminTool<{ id: string }>({
-    name: 'apply_report_abuse_penalty',
+    name: 'apply_integrity_penalty',
     description: 'Apply penalties from an unresolved flag and resolve it atomically.',
     scope: 'account-enforcement:penalize',
     api: { method: 'POST', path: '/api/v1/report-integrity/flags/:id/penalties' },
@@ -88,7 +88,7 @@ export const adminReportIntegrityPenaltyTools = [
     run: (user, args) => applyReportAbusePenalty(user.id, args.id),
   }),
   createAdminTool<PenaltyMutation>({
-    name: 'lift_report_abuse_penalty',
+    name: 'lift_integrity_penalty',
     description:
       'Revoke an active account penalty. Pass review to confirm a due penalty and schedule its next annual review instead of revoking it.',
     scope: 'account-enforcement:penalize',

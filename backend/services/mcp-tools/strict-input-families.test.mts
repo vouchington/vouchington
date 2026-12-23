@@ -15,8 +15,8 @@ const id = randomUUID()
 const families: [string, Record<string, unknown>][] = [
   ['read_posts', optionArgs('search', {})],
   ['discover_topics', optionArgs('search', {})],
-  ['discover_communities', optionArgs('search', {})],
-  ['read_hostnames', optionArgs('search', {})],
+  ['discover_communities', {}],
+  ['read_hostnames', {}],
   ['read_users', optionArgs('search', { q: 'sample' })],
   ['discover_rss_feeds', optionArgs('search', {})],
   ['read_rss_feed_item', optionArgs('list', {})],

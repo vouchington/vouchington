@@ -3,30 +3,10 @@
   "formula": "ceil(measured * 1.015 / 1000) * 1000",
   "servers": {
     "user": {
-      "read_my_households": {
-        "measured": {
-          "list": 5684,
-          "core": 2477
-        },
-        "max": {
-          "list": 6000,
-          "core": 3000
-        }
-      },
-      "manage_my_households": {
-        "measured": {
-          "list": 5784,
-          "core": 3226
-        },
-        "max": {
-          "list": 6000,
-          "core": 4000
-        }
-      },
       "read_my_messages": {
         "measured": {
-          "list": 4794,
-          "core": 1736
+          "list": 4451,
+          "core": 1393
         },
         "max": {
           "list": 5000,
@@ -35,8 +15,28 @@
       },
       "manage_my_messages": {
         "measured": {
-          "list": 4976,
-          "core": 2268
+          "list": 4538,
+          "core": 1830
+        },
+        "max": {
+          "list": 5000,
+          "core": 2000
+        }
+      },
+      "read_my_households": {
+        "measured": {
+          "list": 5136,
+          "core": 1929
+        },
+        "max": {
+          "list": 6000,
+          "core": 2000
+        }
+      },
+      "manage_my_households": {
+        "measured": {
+          "list": 5039,
+          "core": 2481
         },
         "max": {
           "list": 6000,
@@ -45,48 +45,38 @@
       },
       "read_community": {
         "measured": {
-          "list": 8553,
-          "core": 3092
+          "list": 8142,
+          "core": 2681
         },
         "max": {
           "list": 9000,
-          "core": 4000
+          "core": 3000
         }
       },
       "read_reference_data": {
         "measured": {
-          "list": 7661,
-          "core": 1986
+          "list": 7310,
+          "core": 1635
         },
         "max": {
           "list": 8000,
-          "core": 3000
+          "core": 2000
         }
       },
       "read_topic": {
         "measured": {
-          "list": 8378,
-          "core": 2252
+          "list": 8078,
+          "core": 1952
         },
         "max": {
-          "list": 8400,
-          "core": 2300
-        }
-      },
-      "discover_communities": {
-        "measured": {
-          "list": 4491,
-          "core": 1461
-        },
-        "max": {
-          "list": 5000,
+          "list": 8100,
           "core": 2000
         }
       },
       "discover_topics": {
         "measured": {
-          "list": 4390,
-          "core": 2741
+          "list": 4287,
+          "core": 2638
         },
         "max": {
           "list": 5000,
@@ -95,8 +85,8 @@
       },
       "discover_rss_feeds": {
         "measured": {
-          "list": 4926,
-          "core": 2427
+          "list": 4837,
+          "core": 2338
         },
         "max": {
           "list": 5000,
@@ -105,8 +95,8 @@
       },
       "read_rss_feed": {
         "measured": {
-          "list": 4515,
-          "core": 1553
+          "list": 4310,
+          "core": 1348
         },
         "max": {
           "list": 5000,
@@ -115,8 +105,8 @@
       },
       "read_rss_feed_item": {
         "measured": {
-          "list": 7699,
-          "core": 3651
+          "list": 7359,
+          "core": 3311
         },
         "max": {
           "list": 8000,
@@ -125,38 +115,28 @@
       },
       "read_feed": {
         "measured": {
-          "list": 5289,
-          "core": 3100
+          "list": 5094,
+          "core": 2905
         },
         "max": {
           "list": 6000,
-          "core": 4000
+          "core": 3000
         }
       },
       "read_posts": {
         "measured": {
-          "list": 12385,
-          "core": 4929
+          "list": 12078,
+          "core": 4622
         },
         "max": {
-          "list": 12400,
+          "list": 12100,
           "core": 5000
-        }
-      },
-      "read_hostnames": {
-        "measured": {
-          "list": 2575,
-          "core": 1266
-        },
-        "max": {
-          "list": 3000,
-          "core": 2000
         }
       },
       "read_users": {
         "measured": {
-          "list": 3313,
-          "core": 1397
+          "list": 3209,
+          "core": 1293
         },
         "max": {
           "list": 4000,
@@ -165,8 +145,8 @@
       },
       "read_my_review_disputes": {
         "measured": {
-          "list": 3271,
-          "core": 1251
+          "list": 3161,
+          "core": 1141
         },
         "max": {
           "list": 4000,
@@ -175,8 +155,8 @@
       },
       "read_my_moderation_appeals": {
         "measured": {
-          "list": 3544,
-          "core": 1432
+          "list": 3434,
+          "core": 1322
         },
         "max": {
           "list": 4000,
@@ -185,28 +165,28 @@
       },
       "read_my_lists": {
         "measured": {
-          "list": 6155,
-          "core": 2889
+          "list": 5826,
+          "core": 2560
         },
         "max": {
-          "list": 7000,
+          "list": 6000,
           "core": 3000
         }
       },
       "read_my_profile": {
         "measured": {
-          "list": 6594,
-          "core": 2004
+          "list": 6357,
+          "core": 1767
         },
         "max": {
           "list": 7000,
-          "core": 3000
+          "core": 2000
         }
       },
       "read_my_preferences": {
         "measured": {
-          "list": 3395,
-          "core": 979
+          "list": 3259,
+          "core": 843
         },
         "max": {
           "list": 4000,
@@ -215,8 +195,8 @@
       },
       "read_my_notifications": {
         "measured": {
-          "list": 8672,
-          "core": 1397
+          "list": 8565,
+          "core": 1290
         },
         "max": {
           "list": 9000,
@@ -225,8 +205,8 @@
       },
       "remove_list_content": {
         "measured": {
-          "list": 1498,
-          "core": 1144
+          "list": 1389,
+          "core": 1035
         },
         "max": {
           "list": 2000,
@@ -235,8 +215,8 @@
       },
       "remove_referral_link": {
         "measured": {
-          "list": 2623,
-          "core": 896
+          "list": 2489,
+          "core": 762
         },
         "max": {
           "list": 3000,
@@ -245,8 +225,8 @@
       },
       "mark_notifications_read": {
         "measured": {
-          "list": 1553,
-          "core": 925
+          "list": 1442,
+          "core": 814
         },
         "max": {
           "list": 2000,
@@ -255,8 +235,8 @@
       },
       "manage_bookmark": {
         "measured": {
-          "list": 2190,
-          "core": 1350
+          "list": 2093,
+          "core": 1253
         },
         "max": {
           "list": 3000,
@@ -265,8 +245,8 @@
       },
       "edit_my_profile": {
         "measured": {
-          "list": 4728,
-          "core": 2572
+          "list": 4517,
+          "core": 2361
         },
         "max": {
           "list": 5000,
@@ -275,12 +255,12 @@
       },
       "edit_my_preferences": {
         "measured": {
-          "list": 5487,
-          "core": 3026
+          "list": 5393,
+          "core": 2932
         },
         "max": {
           "list": 6000,
-          "core": 4000
+          "core": 3000
         }
       },
       "create_post": {
@@ -295,11 +275,11 @@
       },
       "act_on_post": {
         "measured": {
-          "list": 6499,
-          "core": 4896
+          "list": 5688,
+          "core": 4085
         },
         "max": {
-          "list": 7000,
+          "list": 6000,
           "core": 5000
         }
       },
@@ -315,12 +295,12 @@
       },
       "vote": {
         "measured": {
-          "list": 4846,
-          "core": 4341
+          "list": 3934,
+          "core": 3429
         },
         "max": {
-          "list": 5000,
-          "core": 5000
+          "list": 4000,
+          "core": 4000
         }
       },
       "create_community": {
@@ -335,8 +315,8 @@
       },
       "participate_in_community": {
         "measured": {
-          "list": 3382,
-          "core": 1460
+          "list": 3188,
+          "core": 1266
         },
         "max": {
           "list": 4000,
@@ -395,18 +375,18 @@
       },
       "set_rss_feed_item_read": {
         "measured": {
-          "list": 1034,
-          "core": 650
+          "list": 896,
+          "core": 512
         },
         "max": {
-          "list": 2000,
+          "list": 1000,
           "core": 1000
         }
       },
       "share_rss_feed_item": {
         "measured": {
-          "list": 1704,
-          "core": 1255
+          "list": 1596,
+          "core": 1147
         },
         "max": {
           "list": 2000,
@@ -415,8 +395,8 @@
       },
       "submit_rss_feed": {
         "measured": {
-          "list": 3431,
-          "core": 1460
+          "list": 3222,
+          "core": 1251
         },
         "max": {
           "list": 4000,
@@ -425,8 +405,8 @@
       },
       "add_entity_relation": {
         "measured": {
-          "list": 1640,
-          "core": 874
+          "list": 1613,
+          "core": 847
         },
         "max": {
           "list": 2000,
@@ -453,6 +433,26 @@
           "core": 1000
         }
       },
+      "discover_communities": {
+        "measured": {
+          "list": 4262,
+          "core": 1277
+        },
+        "max": {
+          "list": 5000,
+          "core": 2000
+        }
+      },
+      "read_hostnames": {
+        "measured": {
+          "list": 2357,
+          "core": 1093
+        },
+        "max": {
+          "list": 3000,
+          "core": 2000
+        }
+      },
       "search_web": {
         "measured": {
           "list": 1945,
@@ -475,8 +475,8 @@
       },
       "add_list_item": {
         "measured": {
-          "list": 1627,
-          "core": 836
+          "list": 1543,
+          "core": 752
         },
         "max": {
           "list": 2000,
@@ -717,63 +717,63 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 43848,
-          "core": 7662
+          "list": 42411,
+          "core": 6225
         },
         "max": {
-          "list": 45000,
-          "core": 8000
+          "list": 44000,
+          "core": 7000
         }
       },
       "add_community_moderation": {
         "measured": {
-          "list": 11699,
-          "core": 6689
+          "list": 10172,
+          "core": 5162
         },
         "max": {
-          "list": 12000,
-          "core": 7000
+          "list": 11000,
+          "core": 6000
         }
       },
       "update_community_moderation": {
         "measured": {
-          "list": 14678,
-          "core": 6484
+          "list": 13633,
+          "core": 5439
         },
         "max": {
-          "list": 15000,
-          "core": 7000
+          "list": 14000,
+          "core": 6000
         }
       },
       "remove_community_moderation": {
         "measured": {
-          "list": 7940,
-          "core": 6587
+          "list": 5906,
+          "core": 4553
         },
         "max": {
-          "list": 9000,
-          "core": 7000
+          "list": 6000,
+          "core": 5000
         }
       }
     },
     "brand": {
-      "manage_topic_claim": {
-        "measured": {
-          "list": 4977,
-          "core": 2065
-        },
-        "max": {
-          "list": 6000,
-          "core": 3000
-        }
-      },
       "read_my_topic_claims": {
         "measured": {
-          "list": 3838,
-          "core": 1253
+          "list": 3728,
+          "core": 1143
         },
         "max": {
           "list": 4000,
+          "core": 2000
+        }
+      },
+      "manage_topic_claim": {
+        "measured": {
+          "list": 4670,
+          "core": 1758
+        },
+        "max": {
+          "list": 5000,
           "core": 2000
         }
       }
@@ -899,6 +899,16 @@
           "core": 1000
         }
       },
+      "get_landing_page_identity": {
+        "measured": {
+          "list": 668,
+          "core": 265
+        },
+        "max": {
+          "list": 1000,
+          "core": 1000
+        }
+      },
       "get_landing_page_analytics": {
         "measured": {
           "list": 5979,
@@ -916,6 +926,16 @@
         },
         "max": {
           "list": 24000,
+          "core": 1000
+        }
+      },
+      "read_moderation_report": {
+        "measured": {
+          "list": 1678,
+          "core": 242
+        },
+        "max": {
+          "list": 2000,
           "core": 1000
         }
       },
@@ -1029,6 +1049,36 @@
           "core": 1000
         }
       },
+      "review_integrity_flag": {
+        "measured": {
+          "list": 1782,
+          "core": 284
+        },
+        "max": {
+          "list": 2000,
+          "core": 1000
+        }
+      },
+      "apply_integrity_penalty": {
+        "measured": {
+          "list": 2006,
+          "core": 250
+        },
+        "max": {
+          "list": 3000,
+          "core": 1000
+        }
+      },
+      "lift_integrity_penalty": {
+        "measured": {
+          "list": 2347,
+          "core": 341
+        },
+        "max": {
+          "list": 3000,
+          "core": 1000
+        }
+      },
       "search_moderator_actions": {
         "measured": {
           "list": 2592,
@@ -1091,8 +1141,8 @@
       },
       "set_rss_category_rejection": {
         "measured": {
-          "list": 1187,
-          "core": 741
+          "list": 1052,
+          "core": 606
         },
         "max": {
           "list": 2000,
@@ -1101,8 +1151,8 @@
       },
       "read_crawler": {
         "measured": {
-          "list": 5483,
-          "core": 885
+          "list": 5373,
+          "core": 775
         },
         "max": {
           "list": 6000,
@@ -1111,8 +1161,8 @@
       },
       "read_editorial_job": {
         "measured": {
-          "list": 2825,
-          "core": 778
+          "list": 2732,
+          "core": 685
         },
         "max": {
           "list": 3000,
@@ -1121,18 +1171,18 @@
       },
       "read_user_moderation": {
         "measured": {
-          "list": 4938,
-          "core": 1231
+          "list": 4735,
+          "core": 1028
         },
         "max": {
-          "list": 6000,
+          "list": 5000,
           "core": 2000
         }
       },
       "record_user_moderation": {
         "measured": {
-          "list": 2336,
-          "core": 1192
+          "list": 2241,
+          "core": 1097
         },
         "max": {
           "list": 3000,
@@ -1141,68 +1191,38 @@
       },
       "set_user_suspension": {
         "measured": {
-          "list": 6378,
-          "core": 1020
+          "list": 6288,
+          "core": 930
         },
         "max": {
           "list": 7000,
-          "core": 2000
+          "core": 1000
         }
       },
       "configure_user_vote_weight": {
         "measured": {
-          "list": 1993,
-          "core": 1629
+          "list": 1798,
+          "core": 1434
         },
         "max": {
-          "list": 3000,
+          "list": 2000,
           "core": 2000
         }
       },
       "read_report_integrity": {
         "measured": {
-          "list": 5499,
-          "core": 1470
+          "list": 5283,
+          "core": 1254
         },
         "max": {
           "list": 6000,
           "core": 2000
         }
       },
-      "review_integrity_flag": {
-        "measured": {
-          "list": 1966,
-          "core": 468
-        },
-        "max": {
-          "list": 2000,
-          "core": 1000
-        }
-      },
-      "apply_integrity_penalty": {
-        "measured": {
-          "list": 2202,
-          "core": 446
-        },
-        "max": {
-          "list": 3000,
-          "core": 1000
-        }
-      },
-      "lift_integrity_penalty": {
-        "measured": {
-          "list": 2543,
-          "core": 537
-        },
-        "max": {
-          "list": 3000,
-          "core": 1000
-        }
-      },
       "configure_agent_moderation_vote": {
         "measured": {
-          "list": 1223,
-          "core": 871
+          "list": 1114,
+          "core": 762
         },
         "max": {
           "list": 2000,
@@ -1211,8 +1231,8 @@
       },
       "read_moderation_appeal": {
         "measured": {
-          "list": 9421,
-          "core": 815
+          "list": 9311,
+          "core": 705
         },
         "max": {
           "list": 10000,
@@ -1221,28 +1241,28 @@
       },
       "read_review_dispute": {
         "measured": {
-          "list": 7948,
-          "core": 814
+          "list": 7838,
+          "core": 704
+        },
+        "max": {
+          "list": 8000,
+          "core": 1000
+        }
+      },
+      "draft_review_response": {
+        "measured": {
+          "list": 8843,
+          "core": 606
         },
         "max": {
           "list": 9000,
           "core": 1000
         }
       },
-      "draft_review_response": {
-        "measured": {
-          "list": 8978,
-          "core": 741
-        },
-        "max": {
-          "list": 10000,
-          "core": 1000
-        }
-      },
       "approve_review_response": {
         "measured": {
-          "list": 8855,
-          "core": 614
+          "list": 8720,
+          "core": 479
         },
         "max": {
           "list": 9000,
@@ -1251,8 +1271,8 @@
       },
       "deliver_review_response": {
         "measured": {
-          "list": 8854,
-          "core": 614
+          "list": 8719,
+          "core": 479
         },
         "max": {
           "list": 9000,
@@ -1261,81 +1281,61 @@
       },
       "rerun_review_resolution_draft": {
         "measured": {
-          "list": 1057,
-          "core": 632
-        },
-        "max": {
-          "list": 2000,
-          "core": 1000
-        }
-      },
-      "resolve_review_case": {
-        "measured": {
-          "list": 9256,
-          "core": 1021
-        },
-        "max": {
-          "list": 10000,
-          "core": 2000
-        }
-      },
-      "read_admin_metrics": {
-        "measured": {
-          "list": 5665,
-          "core": 1084
-        },
-        "max": {
-          "list": 6000,
-          "core": 2000
-        }
-      },
-      "read_queue_catalog": {
-        "measured": {
-          "list": 3513,
-          "core": 1114
-        },
-        "max": {
-          "list": 4000,
-          "core": 2000
-        }
-      },
-      "run_operational_job": {
-        "measured": {
-          "list": 1035,
-          "core": 694
-        },
-        "max": {
-          "list": 2000,
-          "core": 1000
-        }
-      },
-      "read_dynamic_config": {
-        "measured": {
-          "list": 3858,
-          "core": 1003
-        },
-        "max": {
-          "list": 4000,
-          "core": 2000
-        }
-      },
-      "get_landing_page_identity": {
-        "measured": {
-          "list": 668,
-          "core": 265
+          "list": 922,
+          "core": 497
         },
         "max": {
           "list": 1000,
           "core": 1000
         }
       },
-      "read_moderation_report": {
+      "resolve_review_case": {
         "measured": {
-          "list": 1678,
-          "core": 242
+          "list": 9152,
+          "core": 917
         },
         "max": {
-          "list": 2000,
+          "list": 10000,
+          "core": 1000
+        }
+      },
+      "read_admin_metrics": {
+        "measured": {
+          "list": 5456,
+          "core": 875
+        },
+        "max": {
+          "list": 6000,
+          "core": 1000
+        }
+      },
+      "read_queue_catalog": {
+        "measured": {
+          "list": 3289,
+          "core": 890
+        },
+        "max": {
+          "list": 4000,
+          "core": 1000
+        }
+      },
+      "run_operational_job": {
+        "measured": {
+          "list": 904,
+          "core": 563
+        },
+        "max": {
+          "list": 1000,
+          "core": 1000
+        }
+      },
+      "read_dynamic_config": {
+        "measured": {
+          "list": 3631,
+          "core": 776
+        },
+        "max": {
+          "list": 4000,
           "core": 1000
         }
       }
@@ -1375,6 +1375,16 @@
         "measured": {
           "list": 1083,
           "core": 255
+        },
+        "max": {
+          "list": 2000,
+          "core": 1000
+        }
+      },
+      "get_copyright_claimant_misuse_summary": {
+        "measured": {
+          "list": 1660,
+          "core": 367
         },
         "max": {
           "list": 2000,
@@ -1543,8 +1553,8 @@
       },
       "review_copyright_email_intake": {
         "measured": {
-          "list": 5198,
-          "core": 4477
+          "list": 5105,
+          "core": 4384
         },
         "max": {
           "list": 6000,
@@ -1553,8 +1563,8 @@
       },
       "review_copyright_email_correspondence": {
         "measured": {
-          "list": 2171,
-          "core": 1258
+          "list": 2076,
+          "core": 1163
         },
         "max": {
           "list": 3000,
@@ -1563,18 +1573,8 @@
       },
       "replay_copyright_intent": {
         "measured": {
-          "list": 1206,
-          "core": 849
-        },
-        "max": {
-          "list": 2000,
-          "core": 1000
-        }
-      },
-      "get_copyright_claimant_misuse_summary": {
-        "measured": {
-          "list": 1660,
-          "core": 367
+          "list": 1072,
+          "core": 715
         },
         "max": {
           "list": 2000,

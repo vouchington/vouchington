@@ -27,14 +27,14 @@ const cases = [
     route: '/api/v1/hostnames',
     field: 'topics',
     tool: 'read_hostnames',
-    option: 'search',
+    option: null,
     scope: 'hostnames:read',
   },
   {
     route: '/api/v1/communities',
     field: 'topic',
     tool: 'discover_communities',
-    option: 'search',
+    option: null,
     scope: 'communities:read',
   },
 ] as const

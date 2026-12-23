@@ -45,7 +45,7 @@ describe('registered catalog SDK', () => {
     {
       testCase: cases[0]!,
       name: 'discover_communities',
-      option: 'search',
+      option: null,
       args: { sort: 'trending' },
     },
     { testCase: cases[0]!, name: 'discover_topics', option: 'trending', args: {} },
@@ -59,7 +59,7 @@ describe('registered catalog SDK', () => {
     { testCase: cases[0]!, name: 'read_rss_feed_item', option: 'list', args: {} },
     { testCase: cases[0]!, name: 'read_feed', option: 'posts', args: { feed_type: 'any' } },
     { testCase: cases[0]!, name: 'read_posts', option: 'search', args: { sort: 'trending' } },
-    { testCase: cases[0]!, name: 'read_hostnames', option: 'search', args: { sort: 'trust' } },
+    { testCase: cases[0]!, name: 'read_hostnames', option: null, args: { sort: 'trust' } },
     { testCase: cases[0]!, name: 'read_my_review_disputes', option: 'list', args: {} },
     { testCase: cases[0]!, name: 'read_my_moderation_appeals', option: 'list', args: {} },
     { testCase: cases[0]!, name: 'read_my_lists', option: 'list', args: {} },

@@ -762,7 +762,7 @@ first.
 
 ## Trending and top sorts
 
-`GET /api/v1/communities` and MCP `discover_communities` option `search` accept
+`GET /api/v1/communities` and MCP `discover_communities` accept
 `sort=discovery`, the web homepage and community directory default. An active classifier slot
 can boost Discovery’s member-based ranking and Trending’s activity ranking. Explicit
 `sort=members` stays largest-first. Swift and .NET adoption of Discovery is pending
@@ -771,8 +771,8 @@ same response shape. Clients requesting Trending receive its updated order autom
 
 Trending and top are sort options on the search routes, not routes of their own. `GET /api/v1/rss-feeds`
 and MCP `discover_rss_feeds` option `search` take `sort=trending` and `time_range` (`day`, `week`,
-`month`). `GET /api/v1/communities` and MCP `discover_communities` option `search` take
-`sort=trending`. `GET /api/v1/hostnames` and MCP `read_hostnames` option `search` take
+`month`). `GET /api/v1/communities` and MCP `discover_communities` take
+`sort=trending`. `GET /api/v1/hostnames` and MCP `read_hostnames` take
 `sort=trust`, which replaces the old top list. Each returns the ordinary search shape with a
 sort-key plus id cursor. Trending carries no `trending_score` or count fields. RSS trending takes no
 other filter and answers 400 for one. Community and RSS trending read a materialized score
@@ -780,6 +780,16 @@ refreshed every five minutes, so a new post or follow can take that long to rank
 `GET /api/v1/rss-feeds/trending`, `GET /api/v1/trending-communities`, and the MCP options
 `read_hostnames.top`, `discover_rss_feeds.trending` and `discover_communities.trending`. Native
 adoption is a dependent issue in the clients repository; the producer lands first.
+
+## MCP input schemas
+
+`tools/list` publishes no `oneOf` at the root of an input schema. A tool with options lists their names in
+`properties.option.enum` and its argument sets under `properties.arguments`, either one object or
+an `anyOf` whose entries are titled with their options. `discover_communities` and `read_hostnames`
+take their arguments directly, without `option`. Calls to every other tool are unchanged.
+
+Swift and .NET read option names from the root `oneOf` to pick the output schema, so both need to
+read `properties.option.enum` instead (`pending: true`). The producer lands first.
 
 ## Staff RSS feed deletion
 

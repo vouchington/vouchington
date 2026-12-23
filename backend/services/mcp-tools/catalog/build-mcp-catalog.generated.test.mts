@@ -74,26 +74,12 @@ describe('generated MCP catalog contracts', () => {
     audience => {
       const user = catalog.servers.find(server => server.audience === audience)!
       const canonicalOptions = user.tools.filter(({ tool }) => {
-        const branches = tool.inputSchema['oneOf'] as Record<string, unknown>[] | undefined
-        return (
-          branches?.length &&
-          branches.every(branch => {
-            const properties = branch['properties'] as
-              | Record<string, Record<string, unknown>>
-              | undefined
-            const values = properties?.['option']?.['enum']
-            const required = branch['required'] as string[] | undefined
-            return (
-              Array.isArray(values) &&
-              values.length === 1 &&
-              typeof values[0] === 'string' &&
-              properties?.['arguments'] &&
-              required?.includes('option') &&
-              required.includes('arguments')
-            )
-          })
-        )
+        const properties = tool.inputSchema['properties'] as
+          | Record<string, Record<string, unknown>>
+          | undefined
+        return Array.isArray(properties?.['option']?.['enum']) && properties['arguments']
       })
+      expect(canonicalOptions.length).toBeGreaterThan(0)
       expect(
         user.tools
           .filter(entry => entry.tool['_meta']?.['voucha/optionOutputPointers'])
@@ -119,6 +105,17 @@ describe('generated MCP catalog contracts', () => {
       ).toBe(true)
     },
   )
+
+  it('publishes no input schema with a combinator at its root', () => {
+    const offenders = catalog.servers.flatMap(server =>
+      server.tools.flatMap(({ tool }) =>
+        ['oneOf', 'anyOf', 'allOf', 'not', 'if'].some(keyword => keyword in tool.inputSchema)
+          ? [`${server.audience}/${tool.name}`]
+          : [],
+      ),
+    )
+    expect(offenders).toEqual([])
+  })
 
   it('limits every tool and option description to 400 characters with named offenders', () => {
     const descriptions = [
@@ -174,8 +171,8 @@ describe('generated MCP catalog contracts', () => {
 
   it('pins Reader and Plus participation-discovery snapshots', () => {
     const reader = listMcpToolsForUser(customer, readerScopes, USER_MCP_SERVER_CONFIG)
-    expect(JSON.stringify(reader)).toHaveLength(57630)
-    expect(hash(reader)).toBe('9ebac32480fd7e4f1e9bef97bbd4fd49a76bda1376a7d8e0e8faf8cb2e25ed38')
+    expect(JSON.stringify(reader)).toHaveLength(55740)
+    expect(hash(reader)).toBe('d1317b3bb6a237b2d28bc09f32eab664a6940cc0aaa1b116b19da06bc8fb9dcb')
 
     const paid = listMcpToolsForUser(
       { ...customer, membership_plan: 'plus' },
@@ -190,7 +187,7 @@ describe('generated MCP catalog contracts', () => {
         .toSorted(),
     ).toEqual(participationNames.toSorted())
     expect(hash(paid.filter(tool => !participationNames.includes(tool.name)))).toBe(
-      'd49e8e822afab8b3a8483ca4ae022b574d59f2ae02676561a06552fdcbae448d',
+      '1145129a63dd8e9c011b6e7c1cfe7fbb0929d7180cd1a9eabb652084cbf5d8f7',
     )
     for (const config of [USER_MCP_SERVER_CONFIG, ADMIN_MCP_SERVER_CONFIG]) {
       expect(

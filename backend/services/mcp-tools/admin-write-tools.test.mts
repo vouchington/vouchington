@@ -125,12 +125,7 @@ describe('registered admin MCP writes', () => {
     const target = await createTestUser()
     const id = await insertTestReportIntegrityFlag({ reportedUserId: target.id, reporterCount: 5 })
     expect(
-      (
-        await invoke(admin, 'review_integrity_flag', {
-          option: 'report',
-          arguments: { id, resolution: 'dismissed' },
-        })
-      ).isError,
+      (await invoke(admin, 'review_integrity_flag', { id, resolution: 'dismissed' })).isError,
     ).not.toBe(true)
     const state = await readStaffActionTarget('report_flag', id)
     expect(state).toMatchObject({ resolution: 'dismissed', resolved_by_id: admin.id })
@@ -139,10 +134,7 @@ describe('registered admin MCP writes', () => {
       expect.objectContaining({ action_type: 'report_integrity_flag_review' }),
     ])
     expectTypedError(
-      await invoke(admin, 'review_integrity_flag', {
-        option: 'report',
-        arguments: { id, resolution: 'dismissed' },
-      }),
+      await invoke(admin, 'review_integrity_flag', { id, resolution: 'dismissed' }),
       404,
     )
     expect(await readStaffActionTarget('report_flag', id)).toEqual(state)

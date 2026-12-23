@@ -131,8 +131,8 @@ describe('all merged admin MCP options', () => {
   it('registers 56 admin tools and drops every replaced name', () => {
     const adminTools = ALL_TOOLS.filter(tool => tool.meta?.audience === 'admin')
     expect(adminTools).toHaveLength(56)
-    expect(adminMergedGroups).toHaveLength(26)
-    expect(replacedAdminToolNames.size).toBe(55)
+    expect(adminMergedGroups).toHaveLength(23)
+    expect(replacedAdminToolNames.size).toBe(52)
     for (const name of replacedAdminToolNames) expect(getRegisteredToolByName(name)).toBeUndefined()
     for (const group of adminMergedGroups) expect(getRegisteredToolByName(group.name)).toBeDefined()
   })

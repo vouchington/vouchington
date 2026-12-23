@@ -1,5 +1,5 @@
 import type { McpCommunityEntry } from '../mcp-community-output.mts'
-import { optionArgs, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
+import { callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import { encodeCursor } from '@modules/pagination'
 import {
   HIGHEST_POST_ID,
@@ -57,9 +57,9 @@ describe('discover_communities.search discovery and trending sorts — real DB',
   let hidden: { id: string }
 
   const search = (args: Record<string, unknown>) =>
-    callStructuredMcpTool(caller, 'discover_communities', optionArgs('search', args), [
-      'communities:read',
-    ]) as Promise<Page<McpCommunityEntry>>
+    callStructuredMcpTool(caller, 'discover_communities', args, ['communities:read']) as Promise<
+      Page<McpCommunityEntry>
+    >
   const trending = (args: Record<string, unknown>) => search({ sort: 'trending', ...args })
   /** Community entries nest the community; the REST rows carry the id directly. */
   const withId = (page: Page<McpCommunityEntry>): Page => ({

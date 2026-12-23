@@ -9,7 +9,7 @@ describe('hostname, list and user read tool gating', () => {
   registerMcpReadToolGatingTests({
     scopes: ['hostnames:read', 'users:read', 'lists:read'],
     tools: [
-      ['read_hostnames', 'hostnames:read', optionArgs('search', {})],
+      ['read_hostnames', 'hostnames:read', {}],
       ['read_users', 'users:read', optionArgs('details', { user_id: 'some-user' })],
       ['read_users', 'users:read', optionArgs('search', { q: 'some' })],
       ['read_my_lists', 'lists:read', optionArgs('list', {})],
@@ -17,7 +17,7 @@ describe('hostname, list and user read tool gating', () => {
       ['read_my_lists', 'lists:read', optionArgs('items', { list_id: LIST_ID })],
     ],
     pagedTools: [
-      ['read_hostnames', 'search'],
+      ['read_hostnames'],
       ['read_users', 'search'],
       ['read_my_lists', 'list'],
       ['read_my_lists', 'items'],

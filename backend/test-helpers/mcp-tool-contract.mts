@@ -81,9 +81,9 @@ export async function callStructuredMcpTool(
   return result.structuredContent as Record<string, unknown>
 }
 
-/** The closed arguments envelope used by merged tool calls. */
-export function optionArgs(option: string, args: Record<string, unknown> = {}) {
-  return { option, arguments: args }
+/** The closed arguments envelope of a merged tool call; a null option names a tool without one. */
+export function optionArgs(option: string | null, args: Record<string, unknown> = {}) {
+  return option === null ? args : { option, arguments: args }
 }
 
 function mcpConfigForTool(name: string) {

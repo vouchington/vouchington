@@ -20,7 +20,7 @@ describe('trending, referral, search and reference-data read tool gating', () =>
       'reference-data:read',
     ],
     tools: [
-      ['discover_communities', 'communities:read', optionArgs('search', {})],
+      ['discover_communities', 'communities:read', {}],
       ['discover_topics', 'topics:read', optionArgs('search', { sort: 'link_count' })],
       ['read_topic', 'topics:read', optionArgs('details', { topic_id: 'some-topic' })],
       ['get_referral_links', 'referral-links:read', {}],
@@ -30,11 +30,7 @@ describe('trending, referral, search and reference-data read tool gating', () =>
       ['read_reference_data', 'reference-data:read', optionArgs('platform_stats', {})],
     ],
     // The no-topic referral list uses the REST page-size contract, not the 1 through 25 cap.
-    pagedTools: [
-      ['discover_communities', 'search'],
-      ['search_web'],
-      ['read_reference_data', 'currencies'],
-    ],
+    pagedTools: [['discover_communities'], ['search_web'], ['read_reference_data', 'currencies']],
     requiredArguments: [
       ['read_topic', optionArgs('details', { q: 'some' })],
       ['search_web', {}],
