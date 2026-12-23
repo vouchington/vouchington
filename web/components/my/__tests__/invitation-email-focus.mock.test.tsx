@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
+import { deferred } from '@/test-helpers/components/my/household-manager'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import {
   makeHouseholdInvitation,
@@ -52,12 +53,14 @@ import { HouseholdInvitations } from '../household-invitations'
 
 const onePage = { has_next_page: false, end_cursor: null, start_cursor: null }
 
-/** Answers after a moment, as a server does, so that the page shows the request in progress. */
-function answer(value: unknown) {
-  return () =>
-    new Promise(resolve => {
-      setTimeout(resolve, 0, value)
-    }) as never
+/** Holds a request until `finish` answers it, so that the page shows the request in progress. */
+function holdRequest(request: Mock) {
+  const { promise, resolve } = deferred<unknown>()
+  request.mockReturnValueOnce(promise)
+  return async (value?: unknown) => {
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Remove' })[0]).toBeDisabled())
+    resolve(value)
+  }
 }
 
 function emailList(primary: string, ...others: string[]) {
@@ -124,14 +127,13 @@ describe('keyboard focus on household invitations', () => {
 
 describe('keyboard focus on email addresses', () => {
   beforeEach(() => {
-    vi.mocked(deleteMyEmailAddress).mockImplementation(answer(undefined))
     vi.mocked(requestMyEmailAddressVerification).mockResolvedValue({
-      email_address: 'new@example.com',
+      email_address: 'tests+focus-new@voucha.ai',
     })
   })
 
   it('follows the steps of adding an address', async () => {
-    render(<EmailManager initialData={emailList('a@example.com')} />)
+    render(<EmailManager initialData={emailList('tests+focus-a@voucha.ai')} />)
     expect(document.body).toHaveFocus()
     press('Add email address')
     const input = screen.getByLabelText('New email address')
@@ -140,7 +142,7 @@ describe('keyboard focus on email addresses', () => {
     expect(screen.getByRole('button', { name: 'Add email address' })).toHaveFocus()
     press('Add email address')
     fireEvent.change(screen.getByLabelText('New email address'), {
-      target: { value: 'new@example.com' },
+      target: { value: 'tests+focus-new@voucha.ai' },
     })
     press('Send verification code')
     await waitFor(() => expect(screen.getByLabelText('Verification code')).toHaveFocus())
@@ -148,22 +150,35 @@ describe('keyboard focus on email addresses', () => {
 
   it('moves to the next address after one is removed, and then to the add button', async () => {
     render(
-      <EmailManager initialData={emailList('a@example.com', 'b@example.com', 'c@example.com')} />,
+      <EmailManager
+        initialData={emailList(
+          'tests+focus-a@voucha.ai',
+          'tests+focus-b@voucha.ai',
+          'tests+focus-c@voucha.ai',
+        )}
+      />,
     )
+    const finishFirst = holdRequest(vi.mocked(deleteMyEmailAddress))
     press('Remove')
-    await waitFor(() => expect(rowOf('c@example.com')).toHaveFocus())
+    await finishFirst()
+    await waitFor(() => expect(rowOf('tests+focus-c@voucha.ai')).toHaveFocus())
+    const finishSecond = holdRequest(vi.mocked(deleteMyEmailAddress))
     press('Remove')
+    await finishSecond()
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Add email address' })).toHaveFocus(),
     )
   })
 
   it('stays on an address that became the primary one', async () => {
-    vi.mocked(setPrimaryMyEmailAddress).mockImplementation(
-      answer(emailList('b@example.com', 'a@example.com')),
+    const finish = holdRequest(vi.mocked(setPrimaryMyEmailAddress))
+    render(
+      <EmailManager
+        initialData={emailList('tests+focus-a@voucha.ai', 'tests+focus-b@voucha.ai')}
+      />,
     )
-    render(<EmailManager initialData={emailList('a@example.com', 'b@example.com')} />)
     press('Set primary')
-    await waitFor(() => expect(rowOf('b@example.com')).toHaveFocus())
+    await finish(emailList('tests+focus-b@voucha.ai', 'tests+focus-a@voucha.ai'))
+    await waitFor(() => expect(rowOf('tests+focus-b@voucha.ai')).toHaveFocus())
   })
 })
