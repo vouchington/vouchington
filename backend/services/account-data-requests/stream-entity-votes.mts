@@ -46,16 +46,23 @@ export async function readEntityVoteExportPage(
 ): Promise<EntityVoteRow[]> {
   const { sort_id: id, entity_type: type, entity_id: target } = after ?? BEFORE_FIRST_VOTE
   const { rows } = await read<EntityVoteRow>(sql`/* readEntityVoteExportPage */
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- A complete export reads all of one user's topic_votes; with no (user_id, id) index a LIMIT here would walk every user's ballots.
     WITH topic_ballots AS MATERIALIZED (
       SELECT id, topic_id, score, created_at FROM topic_votes
       WHERE user_id = ${userId} AND id >= ${id}::uuid
-    ), rss_feed_item_ballots AS MATERIALIZED (
+    ),
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- A complete export reads all of one user's rss_feed_item_votes; with no (user_id, id) index a LIMIT here would walk every user's ballots.
+    rss_feed_item_ballots AS MATERIALIZED (
       SELECT id, rss_feed_item_id, score, created_at FROM rss_feed_item_votes
       WHERE user_id = ${userId} AND id >= ${id}::uuid
-    ), agent_moderation_ballots AS MATERIALIZED (
+    ),
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- A complete export reads all of one user's agent_moderation_votes; with no (user_id, id) index a LIMIT here would walk every user's ballots.
+    agent_moderation_ballots AS MATERIALIZED (
       SELECT id, agent_moderation_id, score, created_at FROM agent_moderation_votes
       WHERE user_id = ${userId} AND id >= ${id}::uuid
-    ), user_vouch_ballots AS MATERIALIZED (
+    ),
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- A complete export reads all of one user's user_vouch_votes; with no (user_id, id) index a LIMIT here would walk every user's ballots.
+    user_vouch_ballots AS MATERIALIZED (
       SELECT id, target_user_id, score, created_at FROM user_vouch_votes
       WHERE user_id = ${userId} AND id >= ${id}::uuid
     )
