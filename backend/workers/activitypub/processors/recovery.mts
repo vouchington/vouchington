@@ -46,12 +46,12 @@ async function giveUpOnServers(userIds: string[], limit: number): Promise<void> 
 }
 
 function groupDeparted(members: DepartedMember[]) {
-  const withServers = members.filter(member => member.has_servers)
+  const owed = members.filter(member => member.is_owed)
   const ids = (group: DepartedMember[]) => group.map(member => member.id)
   return {
-    settled: ids(members.filter(member => !member.has_servers)),
-    expired: ids(withServers.filter(member => member.is_expired)),
-    waiting: ids(withServers.filter(member => !member.is_expired)),
+    settled: ids(members.filter(member => !member.is_owed)),
+    expired: ids(owed.filter(member => member.is_expired)),
+    waiting: ids(owed.filter(member => !member.is_expired)),
   }
 }
 

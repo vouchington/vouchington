@@ -43,10 +43,15 @@ export async function listRecipientInboxPage(
   return rows
 }
 
+/** Kept when the member came back while the goodbye was on its way: the server may be in use again. */
 export async function removeRecipientInbox(userId: string, inboxUrl: string): Promise<void> {
   await write(sql`/* removeRecipientInbox */
     DELETE FROM activitypub_recipient_inboxes
     WHERE user_id = ${userId} AND inbox_url = ${inboxUrl}
+      AND EXISTS (
+        SELECT 1 FROM users member
+        WHERE member.id = ${userId} AND NOT member.is_fediverse_federation_enabled
+      )
   `)
 }
 
@@ -74,7 +79,7 @@ export async function removeRecipientInboxBatch(
   return rowCount ?? 0
 }
 
-export type DepartedMember = { id: string; is_expired: boolean; has_servers: boolean }
+export type DepartedMember = { id: string; is_expired: boolean; is_owed: boolean }
 
 /**
  * Members who opted out or deleted their account and are not settled yet. A settled one leaves the
@@ -88,9 +93,12 @@ export async function listDepartedMembers(
     SELECT member.id,
       member.fediverse_federation_changed_at < CURRENT_TIMESTAMP
         - ${DEPARTURE_RETRY_DAYS} * INTERVAL '1 day' AS is_expired,
-      EXISTS (
+      (EXISTS (
         SELECT 1 FROM activitypub_recipient_inboxes recipient WHERE recipient.user_id = member.id
-      ) AS has_servers
+      ) OR EXISTS (
+        SELECT 1 FROM relation__remote_actor__follow__user follow
+        WHERE follow.object_id = member.id AND follow.deleted_at IS NULL
+      )) AS is_owed
     FROM users member
     WHERE NOT member.is_fediverse_federation_enabled
       AND member.fediverse_federation_changed_at IS NOT NULL`
@@ -100,7 +108,7 @@ export async function listDepartedMembers(
   return rows
 }
 
-/** Ends a departure once no server is left to tell. Checked again here: the list was a replica's. */
+/** Ends a departure once no server is left to tell and no follow is left to end. Checked again here: the list was a replica's. */
 export async function settleDepartures(userIds: readonly string[]): Promise<void> {
   await write(sql`/* settleDepartures */
     UPDATE users member SET fediverse_federation_changed_at = NULL
@@ -110,6 +118,10 @@ export async function settleDepartures(userIds: readonly string[]): Promise<void
         - ${DEPARTURE_SETTLE_MINUTES} * INTERVAL '1 minute'
       AND NOT EXISTS (
         SELECT 1 FROM activitypub_recipient_inboxes recipient WHERE recipient.user_id = member.id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM relation__remote_actor__follow__user follow
+        WHERE follow.object_id = member.id AND follow.deleted_at IS NULL
       )
   `)
 }

@@ -91,8 +91,8 @@ async function finishPostDistribution(
   activityType: PostActivityType,
 ): Promise<void> {
   await markPostPublicationDistributed(data.postId, data.activityId)
-  // An edit made while the post was still going out was left for now.
-  if (activityType === 'Create') await syncPost(data.postId)
+  // An edit made meanwhile was left for now, or undone after its hash was recorded.
+  if (activityType !== 'Delete') await syncPost(data.postId)
 }
 
 async function distributeFarewellPage(

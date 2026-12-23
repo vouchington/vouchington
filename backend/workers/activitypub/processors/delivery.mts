@@ -28,14 +28,15 @@ export async function deliverActivity(data: DeliverActivityData) {
   }
   const credentials = await getOutboundActivityDeliveryCredentials(data)
   if ('reason' in credentials) return { delivered: false, reason: credentials.reason }
-  const activity = await resolveActivity(data)
-  if (typeof activity === 'string') return { delivered: false, reason: activity }
-
+  // Recorded before the post is read: a deletion after that read then finds this server.
   if (data.activityType === 'Accept') {
     await recordFollowerServer(data.sourceUserId, data.followActorUri)
   } else if (data.activityType === 'Create') {
     await recordRecipientInbox(data.sourceUserId, data.inboxUrl)
   }
+  const activity = await resolveActivity(data)
+  if (typeof activity === 'string') return { delivered: false, reason: activity }
+
   await deliverActivityToInbox({
     inboxUrl: data.inboxUrl,
     activity: buildActivityJson(activity),

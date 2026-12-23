@@ -90,6 +90,20 @@ describe('publishing to ActivityPub servers', () => {
 
     expect(await deliverActivity(create)).toEqual({ delivered: false, reason: 'superseded' })
     expect(captured).toEqual([])
+    // Had the post been hidden a moment later, its deletion would need this server.
+    expect(await listRecipientInboxPage(create.sourceUserId, null, 10)).toHaveLength(1)
+  })
+
+  it('sends the text again when an edit was undone after it was recorded', async () => {
+    const { postId } = await publishedScene()
+    await editTestPostText(postId, 'Edited text.')
+    const edit = (await syncPostPublication(postId))!
+    await editTestPostText(postId, 'Original text.')
+    await distributeActivityPage({ kind: 'post', postId, activityId: edit.activity_id }, 100)
+
+    const latest = (await getPostPublication(postId))!
+    expect(latest.activity_id).not.toBe(edit.activity_id)
+    expect(latest.content_sha256.equals(edit.content_sha256)).toBe(false)
   })
 
   it('sends a deletion to a server that no longer has a follower', async () => {
