@@ -21,9 +21,8 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_28_CLIENTS_INTEGRATION = [
   {
     key: 'native.communities.automodEstimateSample',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
-  { key: 'native.communities.automodSampleSummary', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'native.communities.automodSampleSummary', consumers: ['dotnet', 'swift'] },
   { key: 'native.communities.membershipLimitReached', consumers: ['dotnet', 'swift'] },
   { key: 'native.communities.moderatorLimitReached', consumers: ['dotnet', 'swift'] },
   { key: 'shared.accountType.aiAgent', consumers: ['dotnet', 'swift'] },

@@ -2843,7 +2843,7 @@
         }
       },
       "gap": {
-        "summary": "Native main can create and revoke API keys only from fixed legacy permissions and has no connected OAuth-grant settings surface or server-audience scope picker. The web picker follows the backend audience policy; native credential selection remains dependent work. Creating or rotating a key now requires a fresh sign-in confirmation; Swift and .NET must adopt it (pending), and their create calls are rejected until they do.",
+        "summary": "Native main can create and revoke API keys only from fixed legacy permissions and has no connected OAuth-grant settings surface or server-audience scope picker. The web picker follows the backend audience policy; native credential selection remains dependent work. Swift and .NET ask for the fresh sign-in confirmation before creating or rotating a key, but do not say that a key may exist when the connection is lost after the request is sent (vouchington-clients#1042).",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/177"
       }
     },
@@ -3481,8 +3481,8 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET choose an action for each rule, including hold, and show which waiting posts automod holds. .NET cannot run a rule simulation, and neither app lists the posts a simulation would flag. In Swift, approving or rejecting a waiting post needs its typed ID (https://github.com/vouchington/vouchington-clients/issues/1015). Sending the reviewed post version with an approval, showing a waiting link post's destination, saying when a reinstate applied nothing, the approve rule action and showing posts automod approved, are pending on both clients.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1005"
+        "summary": "Swift and .NET choose an action for each rule, including hold, show which waiting posts automod holds, and run a rule simulation that lists the posts it would flag. Neither app sends the reviewed post version with an approval, so approval fails with 422. Showing a waiting link post's destination, saying when a reinstate applied nothing, the approve rule action and showing posts automod approved, are also pending on both clients.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1043"
       }
     },
     {

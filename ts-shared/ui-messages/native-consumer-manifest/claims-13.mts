@@ -33,8 +33,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_13 = [
     key: 'native.swift.dynamicConfigFeatureFlags.updatedHistoryFailedReason',
     consumers: ['dotnet'],
   },
-  // Pending because vouchington-clients#973 stops using it; remove it once that merges.
-  { key: 'native.swift.dynamicConfigFeatureFlags.user', consumers: ['swift'], pending: true },
   { key: 'native.swift.dynamicConfigFeatureFlags.value', consumers: ['swift'] },
   { key: 'native.swift.dynamicConfigFeatureFlags.wholeNumber', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.emptyState.addAliasesMessage', consumers: ['swift'] },

@@ -3,9 +3,7 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 /**
  * Web copy the native apps share: topic follow context, dynamic config save outcomes, invite
  * recipient and status labels, past community ban states and the empty rule simulation. The
- * .NET-only keys are invite statuses that Swift already shows with its own texts. The simulation
- * text (vouchington-clients#1005) and the blank rule text error (vouchington-clients#1020) are
- * pending on both apps.
+ * .NET-only keys are invite statuses that Swift already shows with its own texts.
  */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY = [
   ...[
@@ -25,12 +23,10 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY = [
   {
     key: 'extracted.communities.communityAgentPromptForm.promptIsRequired_f7f8a443',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'extracted.communities.communityAgentPromptTestPanel.noProjectedMatches_713caf31',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   { key: 'moderation.communityBans.expired', consumers: ['dotnet', 'swift'] },
   { key: 'moderation.communityBans.lifted', consumers: ['dotnet', 'swift'] },

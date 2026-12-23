@@ -74,6 +74,7 @@ import { NATIVE_CONSUMER_MANIFEST_CLAIMS_69_IMPORT_RESULTS } from './native-cons
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_70_API_KEY_FRESH_AUTHENTICATION } from './native-consumer-manifest/claims-70-api-key-fresh-authentication.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_71_ACCOUNT_CONFIRMATION } from './native-consumer-manifest/claims-71-account-confirmation.mts'
 import { NATIVE_CONSUMER_MANIFEST_CLAIMS_72_HOUSEHOLD_FINANCIAL_ACCESS } from './native-consumer-manifest/claims-72-household-financial-access.mts'
+import { NATIVE_CONSUMER_MANIFEST_CLAIMS_73_NATIVE_CLIENT_FOLLOW_UPS } from './native-consumer-manifest/claims-73-native-client-follow-ups.mts'
 import type { NativeConsumerManifestEntry } from './native-consumer-manifest/types.mts'
 
 export type {
@@ -159,6 +160,7 @@ const NATIVE_CONSUMER_MANIFEST_CLAIM_SLICES: readonly (readonly NativeConsumerMa
   NATIVE_CONSUMER_MANIFEST_CLAIMS_70_API_KEY_FRESH_AUTHENTICATION,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_71_ACCOUNT_CONFIRMATION,
   NATIVE_CONSUMER_MANIFEST_CLAIMS_72_HOUSEHOLD_FINANCIAL_ACCESS,
+  NATIVE_CONSUMER_MANIFEST_CLAIMS_73_NATIVE_CLIENT_FOLLOW_UPS,
 ]
 
 export const NATIVE_CONSUMER_MANIFEST =
