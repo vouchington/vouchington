@@ -56,6 +56,6 @@ COMMENT ON COLUMN activitypub_remote_follow_activities.undone_at IS 'Set by Undo
 
 COMMENT ON TABLE activitypub_inbox_activities IS 'Replay-dedup ledger for the ActivityPub inbox receiver. One row per accepted activity id; a second delivery of the same activity id is rejected before it reaches any write-path.';
 COMMENT ON COLUMN activitypub_inbox_activities.activity_identifier IS 'The ActivityPub activity''s `id` field (a remote URI). Unique — the dedup key.';
-COMMENT ON COLUMN activitypub_inbox_activities.activity_type IS 'The activity''s `type` field (e.g. Follow, Undo, Like), recorded for operational visibility.';
+COMMENT ON COLUMN activitypub_inbox_activities.activity_type IS 'The activity''s `type` field (e.g. Follow, Undo), recorded for operational visibility.';
 COMMENT ON COLUMN activitypub_inbox_activities.actor_uri IS 'The activity''s `actor` field (the sending remote actor''s ActivityPub id), recorded for operational visibility.';
 COMMENT ON COLUMN activitypub_inbox_activities.received_at IS 'When this activity was accepted by the inbox receiver.';

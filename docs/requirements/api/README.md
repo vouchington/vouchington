@@ -60,8 +60,8 @@ the row completes. This keeps request latency independent of remote feed hosts.
   anonymous by design and skip the session preamble.
 - Actor identity is UUID-only; usernames appear only in WebFinger.
 - Federation is per-user opt-in; an opted-out user has no reachable actor.
-- Remote Likes land in an isolated ledger and never in `post_votes`, so a remote actor can never
-  move local ranking.
+- A remote account can only follow and unfollow. Remote likes, replies and boosts are ignored, so a
+  remote actor can never move local ranking.
 - The inbox verifies the HTTP signature, then requires the activity's actor to match the signer.
 - OAuth `/register`, `/token` and `/revoke` are machine-to-machine; `/authorize` is a browser route
   and keeps the ordinary session boundary. `/token` rejects a `resource` that is not the grant's

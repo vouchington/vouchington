@@ -66,12 +66,7 @@ export async function insertOperationalHostnameBlockForTest(
 
 export async function operationalRowExistsForTest(
   query: TransactionQuery,
-  table:
-    | 'activitypub_post_likes'
-    | 'remote_actors'
-    | 'url_hostname_blocks'
-    | 'app_attestation_keys'
-    | 'conversations',
+  table: 'remote_actors' | 'url_hostname_blocks' | 'app_attestation_keys' | 'conversations',
   id: string,
 ): Promise<boolean> {
   const { rows } = await query<{ exists: boolean }>(

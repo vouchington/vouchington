@@ -6,17 +6,10 @@ import type {
 } from './cleanup-operational-tombstone-types.mts'
 
 const PLANS = {
-  activitypub_post_likes: {
-    position: 'source.deleted_at',
-    predicate: 'source.deleted_at IS NOT NULL',
-    guard: '',
-    table: 'activitypub_post_likes',
-  },
   remote_actors: {
     position: 'source.fetched_at',
     predicate: 'source.deleted_at IS NULL',
-    guard: ` AND NOT EXISTS (SELECT 1 FROM relation__remote_actor__follow__user relation WHERE relation.subject_id = source.id)
-         AND NOT EXISTS (SELECT 1 FROM activitypub_post_likes like_row WHERE like_row.remote_actor_id = source.id)`,
+    guard: ` AND NOT EXISTS (SELECT 1 FROM relation__remote_actor__follow__user relation WHERE relation.subject_id = source.id)`,
     table: 'remote_actors',
   },
   feed_hostname_blocks: {
@@ -91,7 +84,7 @@ export async function listCandidates(
 
 export async function deleteUnreferencedTombstonePage(
   query: TransactionQuery,
-  family: 'activitypub_post_likes' | 'app_attestation_keys',
+  family: 'app_attestation_keys',
   cutoff: Date,
   limit: number,
 ): Promise<OperationalTombstonePageResult> {

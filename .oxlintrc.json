@@ -1657,7 +1657,7 @@
         "**/backend/services/{account-data-requests,elections-votes}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/{activitypub-delivery,admin-imports,agents}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/{analytics,ap-actor-keys,ap-inbox-activities}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/{ap-post-likes,api-egress-proxy}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/api-egress-proxy/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/{app-attestation,aside-preferences}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/{attribution,availability,batch-lookup}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/{bloom-filter-config,bloom-filter-maintenance}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",

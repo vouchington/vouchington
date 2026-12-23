@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
 import { getActorUri } from '@modules/activitypub-uris'
-import { getTestApPostLikesTally } from '@voucha/test-helpers/entities/ap-post-likes'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations'
-import {
-  createTestPost,
-  getEntityRelation,
-  withForcedTransactionRollbackForTest,
-} from '@voucha/test-helpers'
+import { getEntityRelation, withForcedTransactionRollbackForTest } from '@voucha/test-helpers'
 import { dispatchInboundActivity } from './dispatch-activity.mts'
 import { recordInboxActivity } from './record-activity.mts'
 import {
@@ -76,58 +70,6 @@ describe('inbound ActivityPub transaction rollback', () => {
     const rows = await getEntityRelation(relation.table_name, remoteActor.id, user.id)
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ deleted_at: null })
-    expect(await recordInboxActivity(activity.id, activity.type, activity.actor)).toBe(true)
-  })
-
-  it('rolls back Like and its marker when a later statement aborts', async () => {
-    const remoteActor = await createRemoteActorFixture()
-    const post = await createTestPost()
-    const activity = {
-      id: `https://remote.example/activities/${randomSuffix()}`,
-      type: 'Like',
-      actor: remoteActor.actor_uri,
-      object: getPostUri(post.id),
-    }
-
-    await expect(
-      withForcedTransactionRollbackForTest(async queryOptions => {
-        await recordInboxActivity(activity.id, activity.type, activity.actor, queryOptions)
-        await dispatchInboundActivity(remoteActor, activity, queryOptions)
-      }),
-    ).rejects.toThrow('Injected transaction rollback for test')
-
-    expect(await getTestApPostLikesTally(post.id)).toBeNull()
-    expect(await recordInboxActivity(activity.id, activity.type, activity.actor)).toBe(true)
-  })
-
-  it('rolls back Undo(Like) and its marker when a later statement aborts', async () => {
-    const remoteActor = await createRemoteActorFixture()
-    const post = await createTestPost()
-    const likeId = `https://remote.example/activities/${randomSuffix()}`
-    await dispatchInboundActivity(remoteActor, {
-      id: likeId,
-      type: 'Like',
-      actor: remoteActor.actor_uri,
-      object: getPostUri(post.id),
-    })
-    const activity = {
-      id: `https://remote.example/activities/${randomSuffix()}`,
-      type: 'Undo',
-      actor: remoteActor.actor_uri,
-      object: { id: likeId, type: 'Like', object: getPostUri(post.id) },
-    }
-
-    await expect(
-      withForcedTransactionRollbackForTest(async queryOptions => {
-        await recordInboxActivity(activity.id, activity.type, activity.actor, queryOptions)
-        await dispatchInboundActivity(remoteActor, activity, queryOptions)
-      }),
-    ).rejects.toThrow('Injected transaction rollback for test')
-
-    expect(await getTestApPostLikesTally(post.id)).toEqual({
-      activitypub_likes_score: 1,
-      activitypub_likes_count: 1,
-    })
     expect(await recordInboxActivity(activity.id, activity.type, activity.actor)).toBe(true)
   })
 })

@@ -77,7 +77,6 @@ export type DataRetentionCleanupResult = {
   federationRetention: FederationRetentionResult
   supersededVoteBallots: VoteBallotCleanupPage[]
   orphanedUserAgentStrings: UserAgentStringCleanupPage
-  undoneActivityPubLikes: OperationalTombstoneCleanupResult
   staleRemoteActors: OperationalTombstoneCleanupResult
   feedHostnameBlocks: OperationalTombstoneCleanupResult
   otherHostnameBlocks: OperationalTombstoneCleanupResult

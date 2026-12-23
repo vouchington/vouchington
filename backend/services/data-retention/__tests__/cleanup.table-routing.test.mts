@@ -46,8 +46,7 @@ describe('cleanup table routing', () => {
   const id = crypto.randomUUID()
   const normalize = (sql: string) => sql.replace(/\s+/gu, ' ').trim()
 
-  const direct = (family: keyof typeof RETENTION) =>
-    family === 'activitypub_post_likes' || family === 'app_attestation_keys'
+  const direct = (family: keyof typeof RETENTION) => family === 'app_attestation_keys'
 
   function capturePage() {
     const record = vi.fn<(sql: string, values: unknown[]) => Promise<unknown>>(async () => {

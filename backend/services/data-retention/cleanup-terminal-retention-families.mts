@@ -21,7 +21,6 @@ export async function cleanupTerminalRetentionFamilies(
 ): Promise<
   Pick<
     DataRetentionCleanupResult,
-    | 'undoneActivityPubLikes'
     | 'staleRemoteActors'
     | 'feedHostnameBlocks'
     | 'otherHostnameBlocks'
@@ -53,12 +52,6 @@ export async function cleanupTerminalRetentionFamilies(
         family.startsWith('copyright'),
       ),
   })
-  const undoneActivityPubLikes = inline('undoneActivityPubLikes')
-    ? await cleanupOperationalTombstones(
-        'activitypub_post_likes',
-        withLimits(options.undoneActivityPubLikes),
-      )
-    : { deleted: 0, hasMore: false, continuation: null }
   const staleRemoteActors = inline('staleRemoteActors')
     ? await cleanupOperationalTombstones('remote_actors', withLimits(options.staleRemoteActors))
     : { deleted: 0, hasMore: false, continuation: null }
@@ -105,7 +98,6 @@ export async function cleanupTerminalRetentionFamilies(
   if (active('analyticsLocalFiles')) await cleanupAnalyticsLocalFiles()
   return {
     ...copyright,
-    undoneActivityPubLikes,
     staleRemoteActors,
     feedHostnameBlocks,
     otherHostnameBlocks,

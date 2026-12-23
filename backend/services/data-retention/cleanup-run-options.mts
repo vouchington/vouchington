@@ -122,7 +122,6 @@ export type DataRetentionCleanupOptions = {
     Parameters<typeof cleanupFederationRetention>[0],
     'batchSize' | 'maxBatches'
   >
-  undoneActivityPubLikes?: OptionalRetentionLimits<OperationalCleanupOptions>
   staleRemoteActors?: OptionalRetentionLimits<OperationalCleanupOptions>
   feedHostnameBlocks?: OptionalRetentionLimits<OperationalCleanupOptions>
   otherHostnameBlocks?: OptionalRetentionLimits<OperationalCleanupOptions>

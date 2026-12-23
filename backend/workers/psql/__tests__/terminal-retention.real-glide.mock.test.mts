@@ -15,7 +15,6 @@ vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => i
 
 const terminalFamilies = {
   follow: 'follow',
-  like: 'like',
   followerDistributions: 'followerDistributions',
 } as const satisfies Record<
   TerminalActivityRetentionData['family'],
@@ -39,11 +38,7 @@ function terminalProcessorJob(
   if (typeof data !== 'object' || data === null || !('family' in data)) {
     throw new Error('missing terminal retention family')
   }
-  if (
-    data.family !== 'follow' &&
-    data.family !== 'like' &&
-    data.family !== 'followerDistributions'
-  ) {
+  if (data.family !== 'follow' && data.family !== 'followerDistributions') {
     throw new Error('missing terminal retention family')
   }
   // moveToDelayed yields only after a worker has marked the job active.
@@ -107,10 +102,8 @@ describe('terminal identity family native admission', () => {
     await (await psql.getJob(terminalJobId(family)))?.remove()
     const partial = { deleted: 0, hasMore: true, continuationPosition: { id: 'remaining' } }
     removeTerminalJobOnFinish('follow')
-    removeTerminalJobOnFinish('like')
     await seedTerminalActivityRetention()
     await requireTerminalJob('follow')
-    await requireTerminalJob('like')
     const process = createTerminalActivityRetentionProcessor(
       () => {
         throw new Error('unexpected identity cleanup')

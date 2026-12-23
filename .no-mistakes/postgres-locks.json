@@ -455,7 +455,6 @@
 {"file":"backend/services/communities/restrictions/search.mts","key":"6cf332427965271e3b2065af9167cf79#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/check-privacy-access-batch.mts","key":"6d213a26c355e2a02745bfa7eef0b12b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/entity-relation/resolve-election-target.mts","key":"6d392ad25db8f6dd88853eef36106840#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/ap-post-likes/record-like.mts","key":"6d733e93a6205e965e8d4ddaeaa92864#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/stories/cluster-retry.mts","key":"6dab267d59a7dca97618a781dd06ca12#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-notification-email.mts","key":"6dbe87668df040ee3258891206499847#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"6dea867d35225e015d096b173661431f#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}

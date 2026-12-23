@@ -8,7 +8,7 @@ import type { Job } from 'glide-mq'
 
 /** One production processor factory; family dispatch and page limits use the same service contract. */
 export function createTerminalActivityRetentionProcessor(
-  cleanupFamily: typeof cleanupActivityPubTerminalIdentities,
+  cleanupFollowIdentities: typeof cleanupActivityPubTerminalIdentities,
   cleanupFollowers = cleanupFollowerDistributionPage,
 ) {
   return async (
@@ -18,11 +18,13 @@ export function createTerminalActivityRetentionProcessor(
     const { family } = job.data
     const limits = getDataRetentionLimits()
     return processRetainedSweep(job, () =>
-      family === 'followerDistributions' ? cleanupFollowers(limits) : cleanupFamily(family, limits),
+      family === 'followerDistributions'
+        ? cleanupFollowers(limits)
+        : cleanupFollowIdentities(limits),
     )
   }
 }
 
 export function seedTerminalActivityRetention() {
-  return enqueueTerminalActivityRetention(['follow', 'like', 'followerDistributions'])
+  return enqueueTerminalActivityRetention(['follow', 'followerDistributions'])
 }

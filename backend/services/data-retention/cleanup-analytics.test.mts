@@ -172,7 +172,6 @@ describe('cleanupAnalyticsLocalFiles', () => {
         followerDistributions: { deleted: 0, hasMore: false, continuationPosition: null },
         inboxReplay: { deleted: 0, hasMore: false, continuationPosition: null },
         terminalFollowIdentities: { deleted: 0, hasMore: false },
-        terminalLikeIdentities: { deleted: 0, hasMore: false },
       },
       textEmbeddingCache: { deleted: 0, hasMore: false, continuation: null },
       terminalEmbeddingBatches: { deleted: 0, hasMore: false, continuation: null },
