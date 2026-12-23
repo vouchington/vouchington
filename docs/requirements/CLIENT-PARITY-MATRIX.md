@@ -59,7 +59,8 @@ Web sends the visible baseline for each edited field in `expected` alongside `co
 dependencies. Reload replaces the conflict snapshot and keeps drafts alongside the new baseline.
 HTTP 500 with `DYNAMIC_CONFIG_SAVED_NOT_APPLIED` means the setting and its history entry are saved,
 but the servers do not use the new value yet. Web warns the admin and reads the namespace again,
-which retries the update. The native apps still expect the earlier code, for a save without history.
+which retries the update. The native apps still expect the earlier code, for a save without history
+([vouchington-clients#1061](https://github.com/vouchington/vouchington-clients/issues/1061)).
 Swift and .NET send `expected` for the saved field. A refused draft stays until its conflict is
 resolved, and a save without history publishes only the saved feature flag until the reload
 succeeds. A conflict shows the saved field's current value and every related setting the server

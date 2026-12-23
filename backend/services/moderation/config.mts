@@ -1,3 +1,4 @@
+import type { QueryExecutor } from '@data-stores/psql'
 import { DynamicConfig } from '@data-stores/valkey'
 import { readSavedDynamicConfigFields } from '@data-stores/valkey-core/saved-dynamic-config'
 
@@ -22,9 +23,10 @@ export function getAiGeneratedConfidenceThreshold(): number {
 }
 
 export async function getFreshAiGeneratedConfidenceThreshold(
+  query?: QueryExecutor,
   config: Pick<typeof moderationConfig, 'key'> = moderationConfig,
 ): Promise<number> {
-  const saved = await readSavedDynamicConfigFields(config.key)
+  const saved = await readSavedDynamicConfigFields(config.key, query)
   return normalizeAiGeneratedConfidenceThreshold(saved.ai_generated_confidence_threshold)
 }
 

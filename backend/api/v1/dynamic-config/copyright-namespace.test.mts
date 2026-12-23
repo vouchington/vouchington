@@ -183,7 +183,6 @@ describe('copyright dynamic-config namespace', () => {
     const developer = await createTestUser({ extraRoles: ['developer'] })
     const request = createRequest()
     await request.authenticateAs(developer)
-    const auditRows = await countDynamicConfigAuditRows('copyright')
     await request
       .patch(path)
       .send({
@@ -191,7 +190,7 @@ describe('copyright dynamic-config namespace', () => {
         expected: { automaticWithholdingClaimantDailyCap: -1 },
       })
       .expect(400)
-    expect(await countDynamicConfigAuditRows('copyright')).toBe(auditRows)
+    expect(await countDynamicConfigAuditRows('copyright', developer.id)).toBe(0)
 
     try {
       const updated = await request

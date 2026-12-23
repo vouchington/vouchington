@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryExecutor } from '@data-stores/psql'
 import { savedDynamicConfigKey } from '@data-stores/valkey-core/saved-dynamic-config'
 import sql from 'sql-template-strings'
 
@@ -53,8 +53,9 @@ export async function getDynamicConfigAuditRowId(
 export async function seedSavedDynamicConfigFields(
   valkeyKey: string,
   fields: Record<string, unknown>,
+  query: QueryExecutor = write,
 ): Promise<void> {
-  await write(sql`/* seedSavedDynamicConfigFieldsForTest */
+  await query(sql`/* seedSavedDynamicConfigFieldsForTest */
     INSERT INTO dynamic_configuration_values (configuration_key, fields)
     VALUES (${savedDynamicConfigKey(valkeyKey)}, ${JSON.stringify(fields)}::jsonb)
     ON CONFLICT (configuration_key) DO UPDATE SET fields = EXCLUDED.fields`)

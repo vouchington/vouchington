@@ -42,6 +42,9 @@ export async function applyDynamicConfigUpdate(
   try {
     // An unchanged value is copied too, in case an earlier save did not reach Valkey.
     const names = new Set([...Object.keys(changes), ...Object.keys(update.changes)])
+    if (entry.namespace === 'copyright' && names.has('automaticProvisionalWithholding')) {
+      names.add('automaticProvisionalWithholdingSince')
+    }
     await publishSavedFields(
       entry,
       Object.fromEntries([...names].map(name => [name, update.next[name]!])),

@@ -4,7 +4,7 @@ import { createTestUser } from '@voucha/test-helpers'
 import { withIsolatedDynamicConfigForTest } from '@voucha/test-helpers/isolated-dynamic-config'
 import { seedSavedDynamicConfigFields } from '@voucha/test-helpers/sql-dynamic-config'
 import { DynamicConfig } from '@data-stores/valkey/dynamic-config'
-import { publishSavedFields } from './publish.mts'
+import { DynamicConfigNotApplied, publishSavedFields } from './publish.mts'
 import { dynamicConfigRegistry } from './registry.mts'
 import { updateDynamicConfigNamespace } from './service.mts'
 
@@ -27,6 +27,26 @@ describe('saving dynamic config', () => {
       const expected = { memberships: !memberships, fediverse: !fediverse }
       expect(await readSavedDynamicConfigFields(config.key)).toEqual(expected)
       expect(config.getFields()).toMatchObject(expected)
+    })
+  })
+
+  it('copies the start time again when a failed copyright switch is saved again', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const copyright = dynamicConfigRegistry.get('copyright')!
+    await withIsolatedDynamicConfigForTest(copyright, async config => {
+      const switchOn = () =>
+        updateDynamicConfigNamespace(admin, 'copyright', { automaticProvisionalWithholding: true })
+      const spy = vi.spyOn(config, 'setFields').mockRejectedValueOnce(new Error('Valkey is down'))
+      try {
+        await expect(switchOn()).rejects.toBeInstanceOf(DynamicConfigNotApplied)
+        expect(config.getFields().automaticProvisionalWithholding).toBe(false)
+        await switchOn()
+      } finally {
+        spy.mockRestore()
+      }
+      const saved = await readSavedDynamicConfigFields(config.key)
+      expect(saved.automaticProvisionalWithholdingSince).toMatch(/^\d{4}-/)
+      expect(config.getFields()).toMatchObject(saved)
     })
   })
 

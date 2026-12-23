@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { beginTransaction } from '@voucha/test-helpers'
 import {
   deleteSavedDynamicConfigFields,
   seedSavedDynamicConfigFields,
@@ -53,12 +54,20 @@ describe('getAiGeneratedConfidenceThreshold', () => {
     try {
       await config.waitForInitialization()
       await seedSavedDynamicConfigFields(config.key, { ai_generated_confidence_threshold: 0.973 })
-      await expect(getFreshAiGeneratedConfidenceThreshold(config)).resolves.toBe(0.973)
+      await expect(getFreshAiGeneratedConfidenceThreshold(undefined, config)).resolves.toBe(0.973)
       expect(config.getFields().ai_generated_confidence_threshold).toBe(0.95)
     } finally {
       await deleteSavedDynamicConfigFields(config.key)
       await config.close()
     }
+  })
+
+  it("reads through the caller's transaction instead of a second connection", async () => {
+    const key = `dynamic-config:${createDynamicConfigTestKey('moderation-transaction')}`
+    await using query = await beginTransaction()
+    await seedSavedDynamicConfigFields(key, { ai_generated_confidence_threshold: 0.973 }, query)
+    expect(await getFreshAiGeneratedConfidenceThreshold(query, { key })).toBe(0.973)
+    expect(await getFreshAiGeneratedConfidenceThreshold(undefined, { key })).toBe(0.95)
   })
 
   it('falls back to the default when override is above range', async () => {

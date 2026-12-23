@@ -78,7 +78,9 @@ export async function resolvePostClassifierConfiguration(
         policyRevision: POST_CLASSIFIER_LOCAL_POLICY_REVISION,
         topicSlug: localTopicSlug,
         topicId: await getCurrentPostClassifierLocalTopicId(localTopicSlug, options.query),
-        confidenceThreshold: Math.fround(await getFreshAiGeneratedConfidenceThreshold()),
+        confidenceThreshold: Math.fround(
+          await getFreshAiGeneratedConfidenceThreshold(options.query),
+        ),
       }
     : null
   let remote = null

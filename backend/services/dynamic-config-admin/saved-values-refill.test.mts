@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { QueryExecutor } from '@data-stores/psql'
 import { dynamicConfigValkeyClient } from '@data-stores/valkey/clients'
 import {
   closeScopedDynamicConfigContext,
@@ -9,6 +10,7 @@ import {
   seedSavedDynamicConfigFields,
 } from '@voucha/test-helpers/sql-dynamic-config'
 import { DynamicConfig } from '@data-stores/valkey/dynamic-config'
+import { createSavedFieldsLoader } from '@data-stores/valkey-core/saved-dynamic-config'
 
 type Options = ConstructorParameters<typeof DynamicConfig>[0]
 
@@ -44,5 +46,15 @@ describe('saved dynamic config values', () => {
       await dynamicConfigValkeyClient.unlink([first.key])
       await deleteSavedDynamicConfigFields(key)
     }
+  })
+  it('load once PostgreSQL answers when the first read fails', async () => {
+    const answers = [
+      () => Promise.reject(new Error('PostgreSQL is down')),
+      () => Promise.resolve({ rows: [{ configuration_key: 'retry', fields: { limit: 7 } }] }),
+    ]
+    const query = (() => answers.shift()!()) as unknown as QueryExecutor
+    const load = createSavedFieldsLoader({ key: 'retry', fieldTypes: { limit: 'number' } }, query)
+    await expect(load()).resolves.toEqual({ limit: 7 })
+    expect(answers).toHaveLength(0)
   })
 })

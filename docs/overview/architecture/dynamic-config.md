@@ -10,7 +10,8 @@ pub/sub.
 
 - **Saving:** one statement writes the values and their history entry, and only when the saved values
   are still the ones the change was checked against. The new values are then copied to Valkey.
-- **When Valkey loses fields:** each service fills them from PostgreSQL when it starts or refreshes.
+- **When Valkey loses fields:** each service fills them from PostgreSQL when it starts or refreshes. If
+  PostgreSQL is down at that moment, the service keeps trying until it answers.
 - **When the copy to Valkey fails:** the change is saved but not in effect, and the API says so.
   Opening the namespace in the admin page sends the saved values again.
 
