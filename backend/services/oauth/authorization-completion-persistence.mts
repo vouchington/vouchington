@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { hashToken } from '@modules/token-secrets'
 import createHttpError from 'http-errors'
 import type { OAuthAccount } from '@services/oauth-accounts'
@@ -47,7 +47,7 @@ export async function getAuthorizationForCompletion(
 
 export async function readAuthorizationForCompletion(
   flowId: string,
-  query: TransactionQuery,
+  query: QueryExecutor,
 ): Promise<CompletionRow> {
   const { rows } = await query(
     `/* readAuthorizationForCompletion */ SELECT *

@@ -6,7 +6,13 @@ import {
   createTestProviderReAuthIdentity,
 } from '@voucha/test-helpers/entities/oauth-reauth'
 import { getTestOAuthAccountRaw } from '@voucha/test-helpers/entities/oauth-account-raw'
-import { connectTestOAuthAccount, insertTestOAuthAccount } from '@voucha/test-helpers'
+import {
+  connectTestOAuthAccount,
+  insertTestOAuthAccount,
+  suspendTestUser,
+  unsuspendTestUser,
+} from '@voucha/test-helpers'
+import { observeProviderChallengeConsumption } from '@voucha/test-helpers/transaction-boundary'
 import { disconnectOAuthAccount } from '../../my/oauth-account.mts'
 import type { fetch as undiciFetch } from 'undici'
 import {
@@ -83,6 +89,41 @@ describe('provider assertion reauthentication', () => {
       await expect(getTestOAuthAccountRaw(provider, context.providerUserId)).resolves.toEqual(
         previous,
       )
+    })
+
+    it('lets a suspended member confirm, so they can delete their account', async () => {
+      const identity = await createTestProviderReAuthIdentity(provider)
+      await suspendTestUser(identity.userId)
+      let token: string
+      try {
+        const started = await beginSdkProviderReAuth(identity.userId, identity)
+        const context = await readProviderReAuthChallenge({ ...identity, flowId: started.flow_id })
+        const nonce =
+          provider === 'apple'
+            ? createHash('sha256').update(started.nonce).digest('hex')
+            : started.nonce
+        const credential = createTestProviderReAuthCredential(
+          provider,
+          context.providerUserId,
+          nonce,
+          clientId,
+          now,
+        )
+        token = await completeSdkProviderReAuth(identity.userId, {
+          ...identity,
+          flowId: started.flow_id,
+          credential,
+        })
+      } finally {
+        await unsuspendTestUser(identity.userId)
+      }
+      await expect(
+        consumeTestAccountChangeProof(
+          identity.userId,
+          { sid: identity.sessionId, did: identity.deviceId },
+          token,
+        ),
+      ).resolves.toBe(true)
     })
 
     it.each([undefined, null, 'invalid-expiry', 0, Math.floor(now / 1000)])(
@@ -171,6 +212,7 @@ describe('provider assertion reauthentication', () => {
       const replacementSubject = `replacement-${identity.flowId}`
       await insertTestOAuthAccount(provider, replacementSubject)
       await connectTestOAuthAccount(provider, identity.userId, replacementSubject)
+      const openTransactions = observeProviderChallengeConsumption()
 
       await expect(
         completeSdkProviderReAuth(identity.userId, {
@@ -179,9 +221,10 @@ describe('provider assertion reauthentication', () => {
           credential,
         }),
       ).rejects.toMatchObject({ status: 403 })
+      expect(openTransactions).toEqual([false])
       await expect(
         readProviderReAuthChallenge({ ...identity, flowId: started.flow_id }),
-      ).resolves.toEqual(context)
+      ).rejects.toMatchObject({ status: 401 })
     })
 
     it.each(['nonce', 'subject'] as const)(

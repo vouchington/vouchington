@@ -1,6 +1,6 @@
-import { lockLiveAccountSession } from '@services/mfa/active-account-session'
+import { assertReadableAccountSession } from '@services/mfa/active-account-session'
 import { createHash, randomBytes } from 'node:crypto'
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import { getAndDelete } from '@data-stores/valkey/idempotency-key'
 import {
@@ -28,9 +28,7 @@ type PreparedProviderReAuthChallenge = { nonce: string; challenge: ProviderReAut
 export async function createProviderReAuthChallenge(
   identity: ProviderReAuthIdentity,
 ): Promise<{ nonce: string; expiresAt: Date }> {
-  const { nonce, challenge } = await runWithTransaction(undefined, query =>
-    prepareProviderReAuthChallenge(identity, query),
-  )
+  const { nonce, challenge } = await prepareProviderReAuthChallenge(identity, write)
   const issuedAt = Date.now()
   await storeProviderReAuthChallenge(challenge)
   return { nonce, expiresAt: new Date(issuedAt + REAUTH_TTL_SECONDS * 1000) }
@@ -38,18 +36,20 @@ export async function createProviderReAuthChallenge(
 
 /**
  * Checks the live session and linked account. The nonce is freshly issued by this server,
- * independent of an SDK's cached identity token. Commit before storing the challenge.
+ * independent of an SDK's cached identity token. It takes no lock, because completion checks the
+ * session and the linked account again under one. Commit before storing the challenge.
  */
 export async function prepareProviderReAuthChallenge(
   identity: ProviderReAuthIdentity,
-  query: TransactionQuery,
+  query: QueryExecutor,
 ): Promise<PreparedProviderReAuthChallenge> {
-  await lockLiveAccountSession(
+  await assertReadableAccountSession(
     identity.userId,
     { sid: identity.sessionId, did: identity.deviceId },
     query,
+    false,
   )
-  const providerUserId = await lockLinkedProviderReAuthSubject(
+  const providerUserId = await readLinkedProviderReAuthSubject(
     identity.userId,
     identity.provider,
     query,
@@ -92,15 +92,15 @@ export async function consumeProviderReAuthChallenge(
   return assertChallenge(identity, value)
 }
 
-/** The user lock serializes disconnect/link changes; the provider row must still belong to them. */
-export async function lockLinkedProviderReAuthSubject(
+/** Granting a proof needs the user lock around this read: it serializes disconnect and link changes. */
+export async function readLinkedProviderReAuthSubject(
   currentUserId: string,
   provider: OAuthProvider,
-  query: TransactionQuery,
+  query: QueryExecutor,
 ): Promise<string> {
   const config = providerTableConfigs[provider]
   const { rows } = await query<{ provider_user_id: string }>(
-    `/* lockLinkedProviderReAuthSubject */ SELECT ${config.providerUserIdColumn} AS provider_user_id
+    `/* readLinkedProviderReAuthSubject */ SELECT ${config.providerUserIdColumn} AS provider_user_id
      FROM ${config.table} WHERE user_id = $1`,
     [currentUserId],
   )

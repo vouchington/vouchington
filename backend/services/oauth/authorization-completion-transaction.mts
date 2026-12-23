@@ -1,5 +1,5 @@
 import { revokeOtherAuthenticatedSessions } from '@services/jwt-session/user-session-revocation'
-import { assertBrokerProviderReAuthAccount } from './provider-reauth-broker.mts'
+import { assertLinkedReAuthAccount } from './provider-reauth-broker.mts'
 import {
   assertReadableAccountSession,
   lockLiveAccountSession,
@@ -107,7 +107,7 @@ export async function completeOAuthAuthorizationTransaction(
     if (!writer) throw createHttpError(409, 'OAuth authorization could not be completed')
     const account = await getAuthorizationAccount(authorization, query)
     if (authorization.purpose === 're_auth') {
-      await assertBrokerProviderReAuthAccount(authorization, account, query)
+      await assertLinkedReAuthAccount(authorization, account, query)
       await persistCompletionResult(
         authorization.id,
         { kind: 'connected', userId: writer.lockedActor!.userId },
