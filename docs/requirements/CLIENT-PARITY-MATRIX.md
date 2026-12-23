@@ -156,9 +156,10 @@ copy that says so is pending (`pending: true` for both,
 
 A rule can also `approve`. It settles only posts waiting for approval, which are now classified
 when submitted and edited. Recent actions gain `current_state: approved`, `automod_action: approve`
-and `rule_text`, and an approved action accepts only `label_only` feedback. Swift and .NET must
-accept the new values, offer Approve in the rule picker, and show that automod approved a post and
-under which rule (`pending: true`).
+and `rule_text`, and an approved action accepts only `label_only` feedback. Swift and .NET accept
+the new values but show them raw, and neither offers Approve in its rule picker. Both must offer
+it, and show that automod approved a post and under which rule (`pending: true`,
+[vouchington-clients#1060](https://github.com/vouchington/vouchington-clients/issues/1060)).
 
 ## Automod and RSS filters
 
