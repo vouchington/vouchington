@@ -4,6 +4,7 @@ import {
   getHouseholdMembershipsClient,
   getHouseholdsClient,
   removeHouseholdMembership,
+  setHouseholdFinancialAccess,
 } from '../households'
 
 type ClientApi = typeof import('@/lib/api/client/instance').clientApi
@@ -15,6 +16,7 @@ vi.mock(
       clientApi: {
         delete: vi.fn<ClientApi['delete']>(),
         get: vi.fn<ClientApi['get']>(),
+        put: vi.fn<ClientApi['put']>(),
       },
     }) as unknown as typeof import('@/lib/api/client/instance'),
 )
@@ -58,6 +60,15 @@ describe('household client helpers', () => {
     expect(mockedClientApi.delete).toHaveBeenCalledWith(
       '/api/v1/households/household%20%3F%23%25/memberships/membership%20%3F%23%25',
     )
+  })
+
+  it('grants and withdraws the current user’s financial access on one path', async () => {
+    await setHouseholdFinancialAccess('household ?', true)
+    await setHouseholdFinancialAccess('household ?', false)
+
+    const path = '/api/v1/households/household%20%3F/financial-access'
+    expect(mockedClientApi.put).toHaveBeenCalledWith(path, {})
+    expect(mockedClientApi.delete).toHaveBeenCalledWith(path)
   })
 
   it.each(['.', '..', String.raw`bad\segment`])(
