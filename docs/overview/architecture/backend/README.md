@@ -35,9 +35,10 @@ page says which layer owns what.
   turns their JavaScript into machine code at build time and cuts their startup time and memory.
   An AOT executable only runs code compiled into it, so code it runs must be imported, never
   loaded by path; the worker-cpu image smoke runs sharp and a native embedding batch under it. Bundling
-  changes Node semantics the sources rely on (shared `import.meta.dir`, build-machine `__dirname`, Bun's built-in `undici`, top-level-await ordering);
-  [the compile script](../../../../backend/scripts/build/compile-backend-binaries.mts) owns each
-  correction and its reason. Code that reads a new file at run time must be added to its staged
+  changes Node semantics the sources rely on: Bun answers a bare `undici` import with a built-in that
+  ignores dispatchers, which would drop timeouts and SSRF address pinning. Runtime code therefore
+  imports `undici/index.js`, and [the compile script](../../../../backend/scripts/build/compile-backend-binaries.mts)
+  fails when a bundled module does not. Code that reads a new file at run time must be added to its embedded
   files, which the image smoke tests exercise.
 
 Test project names for focused runs are in the [project name reference](../../../development/reference-project-name-reference.md).

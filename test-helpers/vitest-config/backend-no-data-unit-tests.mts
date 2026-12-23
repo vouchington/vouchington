@@ -19,7 +19,7 @@ export const backendNoDataUnitTestFiles = [
   'backend/services/urls-domains-robots/__tests__/fetch-unread-body.test.mts',
   'backend/services/urls-domains-robots/__tests__/fetch-pinned.test.mts',
   'backend/services/urls-domains-robots/__tests__/fetch-pinned-budget.test.mts',
-  'backend/scripts/build/compile-source-rewrites.test.mts',
+  'backend/scripts/build/compile-undici.test.mts',
   'backend/scripts/prepare-husky-worktree.test.mts',
   'backend/scripts/stripe-listen/env.test.mts',
   'backend/scripts/stripe-listen/listener.test.mts',

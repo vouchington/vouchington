@@ -4,7 +4,7 @@ import type {
   FediverseSearchResult,
 } from '../types.mts'
 import onError from '@modules/on-error'
-import { fetch } from 'undici'
+import { fetch } from 'undici/index.js'
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 import { FEDIVERSE_PEERTUBE_HOST, FEDIVERSE_PROVIDER_TIMEOUT_MS } from '@voucha/config'
 import { decodeFediverseCursor, encodeFediverseCursor } from '../cursor.mts'

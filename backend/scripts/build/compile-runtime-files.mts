@@ -2,8 +2,9 @@
 // libraries the image installs beside them.
 import { copyFileSync, globSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { REPO_ROOT } from './compile-source-rewrites.mts'
+import { dirname, join, resolve } from 'node:path'
+
+export const REPO_ROOT = resolve(import.meta.dirname, '../../..')
 
 // Files read at run time through `import.meta`-relative paths. The migration runners list the
 // fixed and config-driven folders by name, but run their `.mts` files from modules compiled into
@@ -14,18 +15,16 @@ const RUNTIME_FILE_GLOBS = [
   'backend/data-stores/psql/views/*.sql',
   'backend/data-stores/psql/config-driven/*.{sql,mts}',
   'node_modules/.pnpm/@libpg-query+parser@*/node_modules/@libpg-query/parser/wasm/libpg-query.wasm',
-  'node_modules/.pnpm/@glidemq+dashboard@*/node_modules/@glidemq/dashboard/dist/dashboard-ui.html',
 ]
 const RUNTIME_FILE_EXCLUDES = ['**/node_modules/**/backend/**', '**/*.test.mts', '**/*.d.mts']
 
-export function stageRuntimeFiles(stagingRoot: string): void {
-  const files = globSync(RUNTIME_FILE_GLOBS, { cwd: REPO_ROOT, exclude: RUNTIME_FILE_EXCLUDES })
-  if (files.length === 0) throw new Error('No runtime files matched; is the workspace installed?')
-  for (const file of files) {
-    const target = join(stagingRoot, file)
-    mkdirSync(dirname(target), { recursive: true })
-    copyFileSync(join(REPO_ROOT, file), target)
-  }
+/** Absolute paths of the files to embed; an executable keeps each one at its repository path. */
+export function runtimeFiles(): string[] {
+  return RUNTIME_FILE_GLOBS.flatMap(pattern => {
+    const files = globSync(pattern, { cwd: REPO_ROOT, exclude: RUNTIME_FILE_EXCLUDES })
+    if (files.length === 0) throw new Error(`No runtime files matched ${pattern}`)
+    return files.map(file => join(REPO_ROOT, file))
+  })
 }
 
 // The workers whose sharp is embedded. libvips must be the copy their sharp links against, not

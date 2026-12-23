@@ -2,7 +2,7 @@ import createHttpError from 'http-errors'
 import { X_CLIENT_ID, X_CLIENT_SECRET } from '@voucha/config'
 import { decryptSecret } from '@modules/token-secrets'
 import { getOAuthTokenPurpose } from '@services/oauth-accounts/upsert'
-import { fetch } from 'undici'
+import { fetch } from 'undici/index.js'
 import { throwIfRateLimitedResponse } from '@modules/queue-errors'
 import { getExternalRequestDispatcher } from '@modules/utils/http'
 import {
