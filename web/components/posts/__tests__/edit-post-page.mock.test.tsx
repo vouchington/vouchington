@@ -182,6 +182,27 @@ describe('EditPostPage — experience topic hydration', () => {
     expect(el.getAttribute('data-initial-topic')).toBe('null')
   })
 
+  it.each([
+    { awaiting: false, reads: 1 },
+    { awaiting: true, reads: 0 },
+  ])('reads a member’s profile $reads times when awaiting access is $awaiting', async testCase => {
+    mockGetMyFinancialProfile.mockClear()
+    mockGetTopic.mockResolvedValue(cardTopic)
+    mockGetPost.mockResolvedValue({
+      ...makeExperiencePost(),
+      experience_subject: {
+        individual_id: 'member-1',
+        name: null,
+        is_self: false,
+        awaiting_financial_access: testCase.awaiting,
+      },
+    })
+
+    render(await EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' }))
+
+    expect(mockGetMyFinancialProfile).toHaveBeenCalledTimes(testCase.reads)
+  })
+
   it('does not call getTopic when post has no topic_ids', async () => {
     mockGetPost.mockResolvedValue(makeExperiencePost({ structured_data: { result: 'approved' } }))
 

@@ -47,6 +47,8 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
       followUpPromise.then(anchor => {
         const subject = anchor?.experience_subject
         if (followUpId && (!anchor?.post.can_add_experience_follow_up || !subject)) notFound()
+        // The API refuses this read until the member allows access.
+        if (subject?.awaiting_financial_access) return { data: null, failed: false }
         return getMyFinancialProfile(
           subject && !subject.is_self ? { subjectIndividualId: subject.individual_id } : undefined,
         )
