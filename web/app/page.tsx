@@ -52,7 +52,7 @@ export default async function Home() {
 
   const trendingFeedsPromise = getRssFeeds({
     searchParams: { sort: 'trending', time_range: 'week', limit: 10 },
-  }).then(projectTrendingFeeds)
+  })
   const platformStatsPromise = getPlatformStats().then(projectPlatformStats)
   const trendingTopicsPromise = getTrendingTopics({
     searchParams: { limit: 6, time_range: 'week' },
@@ -63,7 +63,7 @@ export default async function Home() {
   const trendingReferralProgramsPromise = getTrendingReferralPrograms({
     searchParams: { limit: 5 },
   }).then(projectTopReferralPrograms)
-  const [t, uiLocale, feeds, stats, topics, communities, programs] = await Promise.all([
+  const [t, uiLocale, trendingFeeds, stats, topics, communities, programs] = await Promise.all([
     getTranslations(),
     getResolvedUiLocale(),
     trendingFeedsPromise.catch(() => null),
@@ -72,6 +72,7 @@ export default async function Home() {
     trendingCommunitiesPromise.catch(() => null),
     trendingReferralProgramsPromise.catch(() => null),
   ])
+  const feeds = projectTrendingFeeds(trendingFeeds, t)
 
   return (
     <PageWithAside

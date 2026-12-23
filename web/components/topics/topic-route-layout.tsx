@@ -84,7 +84,7 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
   } = await loadTopicResources(topic.id, topicType, currentUser, stream)
   const firstRssFeed = rssFeeds?.results[0] ?? null
   const ownRssFeed = ownRssFeedResult?.results[0] ?? firstRssFeed
-  const topicDisplayName = getTopicDisplayName(topic, {
+  const topicDisplayName = getTopicDisplayName(topic, t, {
     feedType: ownRssFeed?.topic?.id === topic.id ? ownRssFeed.feed_type : undefined,
   })
   const isFollowingRssFeed = firstRssFeed

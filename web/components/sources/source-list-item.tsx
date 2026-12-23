@@ -33,7 +33,7 @@ export function SourceListItem({
   refreshOnUnfollow,
 }: SourceListItemProps) {
   const t = useTranslations()
-  const title = getRssFeedDisplayTitle(feed)
+  const title = getRssFeedDisplayTitle(feed, t)
   return (
     <article
       data-pw='source-list-item'

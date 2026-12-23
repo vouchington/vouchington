@@ -1,6 +1,7 @@
 import { calculateWeightedAverage } from '@vouchington/utils/format'
 import { communityHref, topicHref } from '@/lib/links/entity-href'
 import { getTopicDisplayName, getTopicDisplayTitle } from '@/lib/topics/display-name'
+import type { Translator } from '@ts-shared/ui-messages'
 import type {
   CommunitiesSearchResponseBody,
   PlatformStatsResponse,
@@ -55,12 +56,13 @@ export type PlatformStatsViewModel = Pick<
 
 export function projectTrendingFeeds(
   data: Pick<RssFeedsListResponseBody, 'results'> | null,
+  t: Translator,
 ): TrendingFeedsViewModel | null {
   if (data === null) return null
   return data.results.map(feed => ({
     id: feed.id,
     title: feed.title,
-    displayName: getTopicDisplayName(feed.topic, { feedType: feed.feed_type }),
+    displayName: getTopicDisplayName(feed.topic, t, { feedType: feed.feed_type }),
     href: topicHref(feed.topic),
   }))
 }

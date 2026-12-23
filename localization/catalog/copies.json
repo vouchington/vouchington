@@ -7240,6 +7240,8 @@
 {"descriptor":null,"id":"copy.shared.rssFeedDeletion.blockedByAdminImports"},
 {"descriptor":null,"id":"copy.shared.signInMethodRemoval.administratorMfa"},
 {"descriptor":null,"id":"copy.shared.signInMethodRemoval.lastMethod"},
+{"descriptor":null,"id":"copy.shared.sourceKind.newsSource"},
+{"descriptor":null,"id":"copy.shared.sourceKind.youtubeChannel"},
 {"descriptor":{"cases":["minute","hour","day","week","month","year"],"kind":"select-plural","numberParameters":[],"selectParameter":"unit","valueParameter":"value"},"id":"copy.shared.timeAgo.relativeDuration"},
 {"descriptor":null,"id":"copy.shared.topic.unavailable"},
 {"descriptor":null,"id":"copy.shared.topicExperiences.empty"},
