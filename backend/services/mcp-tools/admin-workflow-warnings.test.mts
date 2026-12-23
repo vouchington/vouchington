@@ -53,6 +53,32 @@ describe('registered record_user_moderation warning option', () => {
     expect(await readAdminWorkflowTraining(admin.id)).toEqual([])
   })
 
+  it('lists a warning from a report for the administrator who reads it', async () => {
+    const { admin, target, reportId } = await fixture()
+    const call = (tool: string, args: Record<string, unknown>) =>
+      callMcpTool(
+        tool,
+        args,
+        { ...admin, membership_plan: null },
+        ['moderation:read', 'moderation:write'],
+        ADMIN_MCP_SERVER_CONFIG,
+      )
+    const issued = await call('record_user_moderation', {
+      option: 'warning',
+      arguments: { reason: 'Fixture warning', reportId },
+    })
+    expect(issued.isError).not.toBe(true)
+
+    const listed = await call('read_user_moderation', {
+      option: 'warnings',
+      arguments: { userId: target.id },
+    })
+    expect(listed.isError).not.toBe(true)
+    expect(listed.structuredContent).toMatchObject({
+      warnings: [{ report_id: reportId, case_id: expect.any(String) }],
+    })
+  })
+
   it('refuses a user ID sent with a report without a warning or any other effects', async () => {
     const { admin, reportId } = await fixture()
     const other = await createTestUser()

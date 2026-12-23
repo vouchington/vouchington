@@ -115,6 +115,7 @@ export async function listIssuedUserWarnings(
       w.issued_by_id,
       w.reason,
       w.public_message,
+      w.case_id,
       w.report_id,
       w.revoked_at,
       w.revoked_by_id,
