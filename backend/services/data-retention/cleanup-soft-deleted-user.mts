@@ -85,8 +85,11 @@ export async function cleanupSoftDeletedUser(
     }
     budget.remainingRows -= deleted
     await query.commit()
-    // The delete cascades to the account's profile links.
-    await invalidate.profile_links(targetId)
+    // The delete cascades to the account's profile links and clears it as curator of aside items.
+    await Promise.all([
+      invalidate.profile_links(targetId),
+      invalidate.curated_aside_items('topic', 'source', 'community'),
+    ])
     return { deleted, hasMore: false }
   }
   try {

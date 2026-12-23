@@ -10,6 +10,7 @@ import {
 import { EntityBloomCache } from './entity-bloom-cache.mts'
 import { SEARCH_CACHE_TTL_SECONDS } from './search-cache-ttl.mts'
 import { topicPageCaches } from './topic-page-caches.mts'
+import { referenceCaches } from './reference-caches.mts'
 
 const CANONICAL_REFERENCE_NULL_TTL_SECONDS = 5
 const hashCaseSensitiveKey = (key: string) => createHash('sha256').update(key.trim()).digest('hex')
@@ -98,6 +99,7 @@ export const caches = {
     ttlSeconds: CACHE_TTLS_SECONDS.topics_with_redirect,
   }),
   ...topicPageCaches,
+  ...referenceCaches,
   agent_moderation_elections: new ValkeyCache({
     prefix: 'agent_moderation_elections',
     ttlSeconds: CACHE_TTLS_SECONDS.agent_moderation_elections,

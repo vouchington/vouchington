@@ -163,14 +163,12 @@
   },
   "GET /api/v1/countries": {
     "cold": 1,
-    "warm": 1,
-    "reason": "Uncached reads via getCountries",
+    "warm": 0,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/curated-aside-items": {
-    "cold": 1,
-    "warm": 1,
-    "reason": "Uncached reads via listCuratedItems",
+    "cold": 2,
+    "warm": 0,
     "isolation": { "global": "Shared topic placements, no specific order or cardinality required" }
   },
   "GET /api/v1/currencies": {

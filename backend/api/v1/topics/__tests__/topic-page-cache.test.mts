@@ -92,7 +92,7 @@ const revise = (
   )
 
 describe('topic page hierarchy cache', () => {
-  it('serves every viewer the same first pages without a statement of their own', async () => {
+  it('serves every viewer the same first pages', async () => {
     const [admin, member] = await Promise.all([
       createTestUser({ administrator: true }),
       createTestUser(),

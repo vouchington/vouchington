@@ -21,6 +21,10 @@
   },
   "dependencies": {
     "@data-stores/psql": "workspace:^",
+    "@services/communities": "workspace:^",
+    "@services/entity-cache": "workspace:^",
+    "@services/entity-fetch": "workspace:^",
+    "@services/topics": "workspace:^",
     "@services/users": "workspace:^",
     "@voucha/types": "workspace:^",
     "http-errors": "^2.0.1",

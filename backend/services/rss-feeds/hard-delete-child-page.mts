@@ -131,6 +131,8 @@ export async function hardDeleteRssFeedChildPage(
           invalidate.community_list_item_counts(...communityIds),
         )
       }
+      if (phase === 'curated_asides')
+        registerPostCommitAction(query, () => invalidate.curated_aside_items('source'))
       const keys: PublicationCapturedKey[] = uniquePublicationKeys([
         ...rows.flatMap(row =>
           row.topic_id ? [{ kind: 'impact_topic' as const, uuidValue: row.topic_id }] : [],
