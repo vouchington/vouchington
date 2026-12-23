@@ -169,7 +169,7 @@ runs:
       env:
         # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.*)$
         TRIVY_VERSION: 0.71.2
-        DEADLINE_SECONDS: '45'
+        DEADLINE_SECONDS: '30'
       run: 'timeout -k 2s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/install-trivy.sh"'
 
     - name: Trivy install guard
@@ -181,14 +181,14 @@ runs:
       if: ${{ inputs.phase == 'scan' }}
       shell: bash
       env:
-        DEADLINE_SECONDS: '80'
+        DEADLINE_SECONDS: '65'
       run: timeout -k 2s "$DEADLINE_SECONDS" ./ci/prepare-trivy-db.sh
 
     - name: Scan OS packages in images with Trivy
       if: ${{ inputs.phase == 'scan' }}
       shell: bash
       env:
-        DEADLINE_SECONDS: '20'
+        DEADLINE_SECONDS: '35'
         IMAGE_TAG: ${{ env.SHA_TAG }}
         TRIVY_FINDINGS_EXIT_CODE: '10'
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
@@ -198,7 +198,7 @@ runs:
       if: ${{ inputs.phase == 'scan' }}
       shell: bash
       env:
-        DEADLINE_SECONDS: '20'
+        DEADLINE_SECONDS: '35'
         IMAGE_TAG: ${{ env.SHA_TAG }}
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
       run: 'timeout -k 2s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/trivy-sbom.sh"'
