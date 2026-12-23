@@ -28,7 +28,10 @@ The display prefix (e.g., `voucha_rss_a1b2`) is shown in the key management UI s
 1. Go to **Settings → API Keys** at `/my/api-keys`
 2. Click **Create API Key**
 3. Enter a label that describes what you're using the key for (e.g., "Feed Reader Integration", "Home Dashboard")
-4. Copy the full key immediately — it won't be shown again
+4. Confirm your identity when asked
+5. Copy the full key immediately — it won't be shown again
+
+Rotating a key asks you to confirm your identity too. We email you each time a key is created or rotated.
 
 The `rss:read` scope is assigned automatically. Additional scopes will be added as new API features ship.
 

@@ -1385,7 +1385,8 @@ Neither app has saved a position against a running API.
 same one-use proof as the account settings actions, and reject a call without it with
 `MFA_REAUTH_REQUIRED`. Revocation is unchanged. Web prompts, then finishes the create or rotation
 with the typed values. Swift and .NET must do the same; their adoption is pending
-(`pending: true`), and their existing create calls are rejected until they ship.
+(`pending: true`), and their existing create and rotate calls are rejected until
+they ship.
 
 ## Account deletion and app connection confirmation
 
