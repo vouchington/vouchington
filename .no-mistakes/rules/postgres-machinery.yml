@@ -4,6 +4,12 @@
   severity: error
   include: ['backend/**/*.{mts,ts}']
   exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
+  options:
+    transactionFactories:
+      - { module: '@data-stores/psql', export: beginTransaction }
+      - { module: '@data-stores/psql', export: beginBoundedTransaction }
+      - { module: '@data-stores/psql/setup', export: beginTransaction }
+      - { module: '@data-stores/psql/setup', export: beginBoundedTransaction }
 
 - name: inventory PostgreSQL locks across backend services
   rule: postgres-lock-inventory
