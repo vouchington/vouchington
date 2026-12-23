@@ -80,11 +80,12 @@ merges, linking and unlinking a rule set, and writes to a linked rule set or its
 commit. Topic visibility is not in the entry: each route resolves the topic first.
 
 Public referral link validation reads share two entries, both filled from the primary.
-`referral_link_validations` holds a rule set and its first 100 rules by rule set UUID; a rules page
-reaching past them, and a lookup by slug, read PostgreSQL. `referral_link_validation_list` holds the
-first 100 rule sets by slug; a search or a page after a cursor reads PostgreSQL. Rule set and rule
-writes evict them after commit. The config-driven seed writes rule sets, rules and program links without evicting, so
-these entries and `topic_attributes` pick them up by TTL.
+`referral_link_validations` holds a rule set and its leading rules by rule set UUID, and
+`referral_link_validation_list` holds the leading rule sets by slug; `CACHED_REFERRAL_VALIDATION_ROWS`
+in `backend/services/referral-program-link-validations/cached.mts` bounds both. A rules page reaching
+past that bound, a lookup by slug, a list search and a page after a cursor read PostgreSQL. Rule set
+and rule writes evict the two entries after commit. The config-driven seed writes rule sets, rules and
+program links without evicting, so these entries and `topic_attributes` pick them up by TTL.
 
 `copyright_jurisdiction_availability` holds which territories have an active policy approval.
 Recording and withdrawing an approval evict it after commit.

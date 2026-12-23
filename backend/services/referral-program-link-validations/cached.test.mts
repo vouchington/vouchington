@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import { createReferralProgramFixture } from '@voucha/test-helpers/entities/referral-programs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -20,7 +20,7 @@ import {
   listReferralLinkValidationsCached,
 } from './cached.mts'
 import { createAndLinkValidationToReferralProgram } from './create-and-link.mts'
-import { evictReferralRuleSet, listLinkedReferralProgramIds } from './evict.mts'
+import { listLinkedReferralProgramIds } from './evict.mts'
 import { createReferralLinkValidationRule } from './rules/create.mts'
 import { deleteReferralLinkValidationRule } from './rules/delete.mts'
 import { updateReferralLinkValidationRule } from './rules/update.mts'
@@ -28,6 +28,7 @@ import { upsertReferralLinkValidationRule } from './rules/upsert.mts'
 import {
   createReferralLinkValidation,
   deleteReferralLinkValidation,
+  getReferralLinkValidationBySlug,
   updateReferralLinkValidation,
 } from './validations.mts'
 
@@ -63,8 +64,18 @@ async function primedListSlugs() {
   return (await read()).results.map(validation => validation.slug)
 }
 
-/** Sorts ahead of every other suite's rule sets, so it is on the first page. */
-const firstSlug = () => `0000_${crypto.randomUUID().replaceAll('-', '_')}`
+/**
+ * Sorts ahead of every other suite's rule sets, so it is on the first page. The rule set that takes
+ * the slug is deleted when the test ends, so these do not pile up and push each other off that page.
+ */
+function firstSlug() {
+  const slug = `0000_${crypto.randomUUID().replaceAll('-', '_')}`
+  onTestFinished(async () => {
+    const created = await getReferralLinkValidationBySlug(slug, { readOnly: false })
+    if (created) await deleteReferralLinkValidation(await admin(), created.id)
+  })
+  return slug
+}
 
 function addExample(validationId: string, url: string) {
   return admin().then(user =>
@@ -134,6 +145,35 @@ describe('referral link validation caches', () => {
     expect(await primedInfo(referralProgramId)).toBeNull()
   })
 
+  it('follows a link made with an uppercase program id', async () => {
+    const [{ referralProgramId }, other] = [await seed(), await seed()]
+    await addExample(other.validationId, 'https://example.test/uppercase-link')
+    expect(await primedInfo(referralProgramId)).toBeNull()
+
+    await linkValidationToReferralProgram(
+      await admin(),
+      referralProgramId.toUpperCase(),
+      other.validationId,
+    )
+
+    expect(await primedInfo(referralProgramId)).not.toBeNull()
+  })
+
+  it('follows an unlink made with an uppercase program id', async () => {
+    const [{ referralProgramId }, other] = [await seed(), await seed()]
+    await addExample(other.validationId, 'https://example.test/uppercase-unlink')
+    await linkValidationToReferralProgram(await admin(), referralProgramId, other.validationId)
+    expect(await primedInfo(referralProgramId)).not.toBeNull()
+
+    await unlinkValidationFromReferralProgram(
+      await admin(),
+      referralProgramId.toUpperCase(),
+      other.validationId,
+    )
+
+    expect(await primedInfo(referralProgramId)).toBeNull()
+  })
+
   it('follows a new rule set in the first page', async () => {
     const slug = firstSlug()
     expect(await primedListSlugs()).not.toContain(slug)
@@ -191,7 +231,7 @@ describe('referral link validation caches', () => {
     expect(await primedInfo(referralProgramId)).toBeNull()
   })
 
-  it('reads every program that uses a rule set, a page at a time', async () => {
+  it('reads and evicts every program that uses a rule set, a page at a time', async () => {
     overrideDynamicConfigFieldsForTest(referralLinkValidationLimitsConfig, {
       ...REFERRAL_LINK_VALIDATION_LIMIT_DEFAULTS,
       rule_cursor_batch_size: 1,
@@ -206,6 +246,12 @@ describe('referral link validation caches', () => {
     expect((await listLinkedReferralProgramIds(first.validationId)).toSorted()).toEqual(
       [first.referralProgramId, second.referralProgramId].toSorted(),
     )
-    await expect(evictReferralRuleSet(first.validationId)).resolves.toBeUndefined()
+    expect(await primedInfo(first.referralProgramId)).toBeNull()
+    expect(await primedInfo(second.referralProgramId)).toBeNull()
+
+    await addExample(first.validationId, 'https://example.test/shared')
+
+    expect(await primedInfo(first.referralProgramId)).not.toBeNull()
+    expect(await primedInfo(second.referralProgramId)).not.toBeNull()
   })
 })

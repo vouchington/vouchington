@@ -1,9 +1,8 @@
 import { write } from '@data-stores/psql'
 import { caches } from '@services/entity-cache/caches'
 import { isUUID, validateUUID } from '@modules/utils'
-import { encodeCursor } from '@modules/pagination'
 import sql from 'sql-template-strings'
-import { listReferralLinkValidations } from './list.mts'
+import { listReferralLinkValidations, toValidationsPage } from './list.mts'
 import { getReferralLinkValidationRules, parseRulesPageOptions, toRulesPage } from './rules/get.mts'
 import type { ReferralLinkValidationRule } from './rules/types.mts'
 import { getReferralLinkValidationBySlug, type ReferralLinkValidation } from './validations.mts'
@@ -24,8 +23,8 @@ type RuleSetRow = ReferralLinkValidationRule & {
   set_updated_at: Date
 }
 
-// Every writer of the rule set and its rules evicts the entry after commit, and a miss reads the
-// primary so a lagging replica cannot refill it.
+// Runtime writers of the rule set and its rules evict the entry after commit; changes from the
+// config-driven seed appear by TTL. A miss reads the primary so a lagging replica cannot refill it.
 const readRuleSet = caches.referral_link_validations.cacheGetByAny(
   async (ruleSetId: string): Promise<RuleSetEntry | null> => {
     const { rows } = await write<RuleSetRow>(sql`/* getReferralLinkValidationEntry */
@@ -111,18 +110,8 @@ export async function listReferralLinkValidationsCached(
   if (after || search || !Number.isInteger(limit) || limit < 1 || limit > 100)
     return listReferralLinkValidations(options)
   const page = (await readFirstPage('all'))!
-  const results = page.results.slice(0, limit)
-  const hasNextPage = page.results.length > limit || page.has_more
-  return {
-    results,
-    page_info: {
-      has_next_page: hasNextPage,
-      end_cursor:
-        hasNextPage && results.length > 0
-          ? encodeCursor({ name: results.at(-1)!.slug, id: results.at(-1)!.id })
-          : null,
-      start_cursor:
-        results.length > 0 ? encodeCursor({ name: results[0]!.slug, id: results[0]!.id }) : null,
-    },
-  }
+  return toValidationsPage(
+    page.results.slice(0, limit),
+    page.results.length > limit || page.has_more,
+  )
 }

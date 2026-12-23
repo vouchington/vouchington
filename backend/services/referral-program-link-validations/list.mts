@@ -66,13 +66,14 @@ export async function listReferralLinkValidations(
 
   const { rows } = await read<ReferralLinkValidation>(query, queryOptions)
 
-  const hasNextPage = rows.length > limit
-  const results: typeof rows = []
-  const itemCount = Math.min(rows.length, limit)
-  for (let i = 0; i < itemCount; i++) {
-    results.push(rows[i]!)
-  }
+  return toValidationsPage(rows.slice(0, limit), rows.length > limit)
+}
 
+/** The page envelope of a slug-ordered page, shared with the cached first page. */
+export function toValidationsPage(
+  results: ReferralLinkValidation[],
+  hasNextPage: boolean,
+): { results: ReferralLinkValidation[]; page_info: PageInfo } {
   return {
     results,
     page_info: {
@@ -82,7 +83,7 @@ export async function listReferralLinkValidations(
           ? encodeCursor({ name: results.at(-1)!.slug, id: results.at(-1)!.id })
           : null,
       start_cursor:
-        results.length > 0 ? encodeCursor({ name: results[0].slug, id: results[0].id }) : null,
+        results.length > 0 ? encodeCursor({ name: results[0]!.slug, id: results[0]!.id }) : null,
     },
   }
 }

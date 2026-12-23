@@ -19,8 +19,9 @@ type TopicAttributesRow = {
   validation_info: { user_help_text: string; example_urls: string[] } | null
 }
 
-// One entry per topic, shared by every viewer. Every writer of these rows evicts it after commit,
-// and a miss reads the primary so a lagging replica cannot refill it.
+// One entry per topic, shared by every viewer. Runtime writers of these rows evict it after commit;
+// changes from the config-driven seed appear by TTL. A miss reads the primary so a lagging replica
+// cannot refill it.
 const getTopicAttributes = caches.topic_attributes.cacheGetByAny(async (topicId: string) => {
   const { rows } = await write<TopicAttributesRow>(sql`/* getTopicAttributes */
     SELECT
