@@ -44,8 +44,11 @@ test('only the member can give the household owner access to their financial pro
   const ownerView = page.getByTestId('household-member-financial-access-status')
   await expect(ownerView).toHaveText('Has not allowed access to their financial profile')
   await expect(page.getByTestId('household-financial-access-toggle')).toHaveCount(0)
-  await chooseSubject(page, member.username!)
-  await expect(page.getByTestId('experience-subject-no-financial-access')).toBeVisible()
+  await withMonitoredPage(async composerPage => {
+    await loginAsUser(composerPage, owner.id)
+    await chooseSubject(composerPage, member.username!)
+    await expect(composerPage.getByTestId('experience-subject-no-financial-access')).toBeVisible()
+  })
 
   await withMonitoredPage(async memberPage => {
     await loginAsUser(memberPage, member.id)
@@ -66,7 +69,7 @@ test('only the member can give the household owner access to their financial pro
     expect((await allowed).status()).toBe(204)
     await expect(toggle).toHaveText('Remove access')
 
-    await navigateTo(page, '/my/household')
+    await page.reload()
     await expect(ownerView).toHaveText('Allows you to see and change their financial profile')
 
     const removed = memberPage.waitForResponse(
