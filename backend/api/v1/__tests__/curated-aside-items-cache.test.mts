@@ -9,13 +9,12 @@ import {
   softDeleteUserAt,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { ensureValkeyCached } from '@voucha/test-helpers/valkey-cache-fill'
+import { expectValkeyEviction } from '@voucha/test-helpers/valkey-cache-eviction'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
 import { caches } from '@services/entity-cache/caches'
 import { updateCommunity } from '@services/communities/update'
 import { createCuratedItem } from '@services/curated-aside-items/create'
 import { deleteCuratedItem } from '@services/curated-aside-items/delete'
-import { getCuratedRowsCached } from '@services/curated-aside-items/list'
 import { reorderCuratedItems } from '@services/curated-aside-items/reorder'
 import type { CuratedAsideType } from '@services/curated-aside-items/types'
 import { getRetentionCutoffDate } from '@services/data-retention/cleanup-options'
@@ -42,11 +41,12 @@ async function seedFeed(createdById: string) {
   return insertTestRssFeed({ topicId, title: `Aside feed ${randomUUID().slice(0, 8)}` })
 }
 
-/** An eviction leaves a marker that refuses refills for a while; drop it, then cache the rows. */
-async function prime(type: CuratedAsideType) {
-  const cache = caches.curated_aside_items
-  await caches.users_private.getClient().del([`cache:${cache.prefix}:invalidation:{${type}}`])
-  await ensureValkeyCached(cache, type, () => getCuratedRowsCached(type))
+/**
+ * Every test file that writes a curated item or purges a user evicts these shared entries, so assert
+ * each write's own eviction rather than priming an entry and waiting for the fill.
+ */
+function evicting<T>(type: CuratedAsideType, write: () => PromiseLike<T>): Promise<T> {
+  return expectValkeyEviction(caches.curated_aside_items, type, write)
 }
 
 /** The route's items among `ids`, in the order it serves them. */
@@ -60,22 +60,20 @@ describe('curated aside items cache', () => {
     const admin = await createTestUser({ administrator: true })
     const [firstTopic, secondTopic] = await Promise.all([seedTopic(admin.id), seedTopic(admin.id)])
     const first = await createCuratedItem(admin, 'topic', firstTopic, 20000)
-    await prime('topic')
 
-    const second = await createCuratedItem(admin, 'topic', secondTopic, 20001)
+    const second = await evicting('topic', () =>
+      createCuratedItem(admin, 'topic', secondTopic, 20001),
+    )
     const ids = [first.id, second.id]
     expect((await served('topic', ...ids)).map(item => item.id)).toEqual(ids)
 
-    await prime('topic')
-    await reorderCuratedItems(admin, 'topic', [second.id, first.id])
+    await evicting('topic', () => reorderCuratedItems(admin, 'topic', [second.id, first.id]))
     expect((await served('topic', ...ids)).map(item => item.id)).toEqual([second.id, first.id])
 
-    await prime('topic')
-    await reorderCuratedItems(admin, 'topic', [first.id])
+    await evicting('topic', () => reorderCuratedItems(admin, 'topic', [first.id]))
     expect((await served('topic', first.id))[0]?.position).toBe(0)
 
-    await prime('topic')
-    await deleteCuratedItem(admin, first.id)
+    await evicting('topic', () => deleteCuratedItem(admin, first.id))
     expect((await served('topic', ...ids)).map(item => item.id)).toEqual([second.id])
   })
 
@@ -83,9 +81,8 @@ describe('curated aside items cache', () => {
     const admin = await createTestUser({ administrator: true })
     const [sourceId, destinationId] = await Promise.all([seedTopic(admin.id), seedTopic(admin.id)])
     const item = await createCuratedItem(admin, 'topic', sourceId, 20000)
-    await prime('topic')
 
-    await mergeTopicIdsForTest(admin, sourceId, destinationId)
+    await evicting('topic', () => mergeTopicIdsForTest(admin, sourceId, destinationId))
 
     const [moved] = await served('topic', item.id)
     expect(moved).toMatchObject({ entity_id: destinationId, entity_data: { id: destinationId } })
@@ -97,16 +94,13 @@ describe('curated aside items cache', () => {
     const soft = await createCuratedItem(admin, 'source', softId, 20000)
     const hard = await createCuratedItem(admin, 'source', hardId, 20001)
 
-    await prime('source')
-    await softDeleteRssFeedById(softId)
+    await evicting('source', () => softDeleteRssFeedById(softId))
     expect((await served('source', soft.id))[0]?.entity_data).toBeNull()
 
-    await prime('source')
-    await hardDeleteRssFeedById(hardId)
+    await evicting('source', () => hardDeleteRssFeedById(hardId))
     expect((await served('source', hard.id))[0]?.entity_data).toBeNull()
 
-    await prime('source')
-    await hardDeleteRssFeedChildPage(hardId, 'curated_asides')
+    await evicting('source', () => hardDeleteRssFeedChildPage(hardId, 'curated_asides'))
     expect(await served('source', hard.id)).toEqual([])
   })
 
@@ -116,15 +110,16 @@ describe('curated aside items cache', () => {
     const item = await createCuratedItem(curator, 'topic', await seedTopic(admin.id), 20000)
     const window = createTestRetentionWindow()
     await softDeleteUserAt(curator.id, window.firstEligibleDate)
-    await prime('topic')
 
-    await expect(
+    const purged = await evicting('topic', () =>
       cleanupSoftDeletedUser(
         curator.id,
         getRetentionCutoffDate(window.retentionDays, window.now),
         window.lowerBoundDate,
       ),
-    ).resolves.toMatchObject({ deleted: 1 })
+    )
+
+    expect(purged).toMatchObject({ deleted: 1 })
 
     expect((await served('topic', item.id))[0]?.created_by_id).toBeNull()
   })
@@ -134,10 +129,11 @@ describe('curated aside items cache', () => {
     const admin = await createTestUser({ administrator: true })
     const feedId = await seedFeed(admin.id)
     const item = await createCuratedItem(admin, 'source', feedId, 20000)
-    await prime('source')
     expect((await served('source', item.id))[0]?.entity_data).toMatchObject({ id: feedId })
 
-    await updateRssFeedById(feedId, { is_enabled: false })
+    await expectValkeyEviction(caches.rss_feeds, feedId, () =>
+      updateRssFeedById(feedId, { is_enabled: false }),
+    )
 
     expect((await served('source', item.id))[0]?.entity_data).toBeNull()
   })
@@ -146,10 +142,11 @@ describe('curated aside items cache', () => {
     const admin = await createTestUser({ administrator: true })
     const community = await insertTestCommunity({ createdById: admin.id })
     const item = await createCuratedItem(admin, 'community', community.id, 20000)
-    await prime('community')
     expect((await served('community', item.id))[0]?.entity_data).toMatchObject({ id: community.id })
 
-    await updateCommunity(admin, community.id, { visibility: 'private' })
+    await expectValkeyEviction(caches.communities, community.id, () =>
+      updateCommunity(admin, community.id, { visibility: 'private' }),
+    )
 
     expect((await served('community', item.id))[0]?.entity_data).toBeNull()
   })
