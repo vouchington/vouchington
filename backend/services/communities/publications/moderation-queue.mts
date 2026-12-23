@@ -31,7 +31,8 @@ type CommunityQueueEntryFields = {
 }
 
 export type CommunityModerationQueueEntry =
-  | (PendingModerationReport & CommunityQueueEntryFields & { queue_source: 'report' })
+  | (Omit<PendingModerationReport, 'case_id' | 'is_system_generated'> &
+      CommunityQueueEntryFields & { queue_source: 'report' })
   | (Omit<
       PendingModerationReport,
       'case_id' | 'reason' | 'reporter_user_id' | 'is_system_generated' | 'entity_type'

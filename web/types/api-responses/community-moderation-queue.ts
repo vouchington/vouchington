@@ -39,7 +39,6 @@ export interface CommunityModerationQueueEntry {
   note?: string | null
   post_moderation_context: Record<string, unknown> | null
   community_ban_evasion: CommunityBanEvasionContext | null
-  is_system_generated: boolean
 }
 
 export interface CommunityModerationQueueResponseBody {

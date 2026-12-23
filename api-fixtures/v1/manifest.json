@@ -11180,7 +11180,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "d87a7401aab927fc31295a715df64e3ee54a783009c8d661bd55d772b60f0fd3",
+      "hash": "aad1560524d3d33c9cc4373c07fe3624d797630a36caebb0f647e256f396d98b",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11558,12 +11558,6 @@
                             ]
                           }
                         },
-                        "case_id": {
-                          "required": false,
-                          "schema": {
-                            "type": "string"
-                          }
-                        },
                         "community_ban_evasion": {
                           "required": false,
                           "schema": {
@@ -11623,12 +11617,6 @@
                           "required": true,
                           "schema": {
                             "type": "string"
-                          }
-                        },
-                        "is_system_generated": {
-                          "required": false,
-                          "schema": {
-                            "type": "boolean"
                           }
                         },
                         "judgement": {
@@ -11906,12 +11894,6 @@
                                 ]
                               }
                             },
-                            "case_id": {
-                              "required": false,
-                              "schema": {
-                                "type": "string"
-                              }
-                            },
                             "community_ban_evasion": {
                               "required": false,
                               "schema": {
@@ -11971,12 +11953,6 @@
                               "required": true,
                               "schema": {
                                 "type": "string"
-                              }
-                            },
-                            "is_system_generated": {
-                              "required": false,
-                              "schema": {
-                                "type": "boolean"
                               }
                             },
                             "judgement": {
@@ -12298,12 +12274,6 @@
                                 ]
                               }
                             },
-                            "case_id": {
-                              "required": false,
-                              "schema": {
-                                "type": "string"
-                              }
-                            },
                             "community_ban_evasion": {
                               "required": false,
                               "schema": {
@@ -12363,12 +12333,6 @@
                               "required": true,
                               "schema": {
                                 "type": "string"
-                              }
-                            },
-                            "is_system_generated": {
-                              "required": false,
-                              "schema": {
-                                "type": "boolean"
                               }
                             },
                             "judgement": {
@@ -107689,7 +107653,7 @@
       "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
       "path": "/api/v1/communities/test-community/moderation-queue",
       "responseSchema": {
-        "hash": "31699181704d4daf7a24c6fb3d6adb788f2eef829c917d7b3d92c98310d9a89e",
+        "hash": "a66a5ff79445e9fa037f34d66e77ec8cf76ce8ad46f92a0e3d56dc9e63654580",
         "key": "web.communities.moderation-queue.default"
       },
       "route": {

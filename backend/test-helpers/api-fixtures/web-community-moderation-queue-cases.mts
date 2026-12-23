@@ -88,7 +88,6 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
       entries: [
         {
           id: 'queue-1',
-          case_id: 'case-1',
           entity_type: 'post',
           entity_id: communityPost.id,
           status: 'pending',
@@ -110,7 +109,6 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
           admin_action_path: null,
           community_ban_evasion: null,
           post_moderation_context: null,
-          is_system_generated: false,
           automod_hold: null,
           link_url: null,
           review_version: null,
