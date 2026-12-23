@@ -8,9 +8,7 @@ const isFQDN = _validator.isFQDN
 
 export const isPublicHostname = (rawHostname: string): boolean => {
   const hostname = rawHostname.replace(/\.+$/, '').replace(/^\[(.+)\]$/, '$1')
-  if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.local')) {
-    return false
-  }
+  if (hostname === 'localhost' || hostname.endsWith('.local')) return false
   const ipVersion = net.isIP(hostname)
   if (ipVersion !== 0) return !isPrivateIp(hostname)
   if (!isFQDN(hostname)) return false

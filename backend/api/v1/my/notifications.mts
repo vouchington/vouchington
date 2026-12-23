@@ -3,7 +3,7 @@ import app from '../../app.mts'
 import { enqueueDeleteNotification } from '@queues/notifications/enqueues'
 import type { Context } from '@jongleberry/api-server'
 import { createPaginationParser } from '@modules/pagination'
-import { isPublicHostname } from '@modules/utils/urls'
+import { isPublicHostname } from 'ssrf-guard'
 import {
   parseJsonBody,
   requireAuth,

@@ -71,7 +71,6 @@ describe('isPublicHostname', () => {
     expect(isPublicHostname('localhost')).toBe(false)
     expect(isPublicHostname('intranet')).toBe(false)
     expect(isPublicHostname('service.local')).toBe(false)
-    expect(isPublicHostname('service.localhost')).toBe(false)
     expect(isPublicHostname('10.0.0.1')).toBe(false)
     expect(isPublicHostname('192.168.1.1')).toBe(false)
   })

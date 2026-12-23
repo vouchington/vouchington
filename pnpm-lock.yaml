@@ -1306,6 +1306,9 @@ importers:
       p-map:
         specifier: ^7.1.2
         version: 7.1.2
+      ssrf-guard:
+        specifier: ^2.3.0
+        version: 2.3.0
       undici:
         specifier: ^8.14.1
         version: 8.14.1
