@@ -156,13 +156,13 @@ describe('banUserFromCommunity transaction atomicity', () => {
   })
 
   it('keeps the committed ban when resolving its open case fails', async () => {
-    const [admin, member] = await Promise.all([
+    const [admin, target] = await Promise.all([
       createTestUser({ administrator: true }),
       createTestUser(),
     ])
-    await insertTestCommunityMember({ communityId: community.id, userId: member.id })
-    // Only a case that is already open goes through maybeResolveCase.
-    const entity = { entityType: 'user', entityId: member.id } as const
+    // Only a case that is already open goes through maybeResolveCase. The target is not a member:
+    // a kick writes membership index pages that let an unrelated ban fail this one.
+    const entity = { entityType: 'user', entityId: target.id } as const
     const openCaseId = await openOrGetOpenCase(entity)
 
     const restore = rejectPostgresWriteForTest(
@@ -170,20 +170,19 @@ describe('banUserFromCommunity transaction atomicity', () => {
       new Error('injected case resolution failure'),
       values => values.some(value => value === admin.id),
     )
-    const firstBan = await banUserFromCommunity(admin, community.id, member.id, {
+    const firstBan = await banUserFromCommunity(admin, community.id, target.id, {
       reason: 'atomic case',
     }).finally(restore)
 
-    expect(firstBan).toMatchObject({ user_id: member.id, case_id: openCaseId })
-    expect(await getActiveCommunityBan(community.id, member.id)).not.toBeNull()
-    expect(await getCommunityMember(community.id, member.id)).toBeNull()
+    expect(firstBan).toMatchObject({ user_id: target.id, case_id: openCaseId })
+    expect(await getActiveCommunityBan(community.id, target.id)).not.toBeNull()
     // Nothing is pending, so the case stays open until later activity on the user resolves it.
     expect(await findOpenCaseForEntity(entity)).toMatchObject({ id: openCaseId })
 
-    const ban = await banUserFromCommunity(admin, community.id, member.id, {
+    const ban = await banUserFromCommunity(admin, community.id, target.id, {
       reason: 'atomic case',
     })
-    expect(ban).toMatchObject({ user_id: member.id, case_id: openCaseId })
+    expect(ban).toMatchObject({ user_id: target.id, case_id: openCaseId })
     expect(await findOpenCaseForEntity(entity)).toBeNull()
     const recorded = await getModeratorActionRowsForTest({
       actorId: admin.id,
@@ -193,7 +192,7 @@ describe('banUserFromCommunity transaction atomicity', () => {
       expect.arrayContaining([
         expect.objectContaining({
           action_type: 'ban',
-          target_user_id: member.id,
+          target_user_id: target.id,
           community_id: community.id,
         }),
       ]),
