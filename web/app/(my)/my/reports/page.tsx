@@ -1,4 +1,3 @@
-import type { Metadata } from 'next'
 import { ReportsClient } from '@/components/admin/reports-client'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -6,10 +5,12 @@ import { getMemberPendingModerationReports } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Reports')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.reports.page.myReports_cc6e3f45',
+)
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>

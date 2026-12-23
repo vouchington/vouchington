@@ -98,7 +98,7 @@ export default function JoinButton({
       window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
       refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to join community. Please try again.' })
+      onError(err, { fallback: t('extracted.actions.failedToJoinCommunityPleaseTry_d80949e8') })
     } finally {
       setLoading(false)
     }
@@ -112,7 +112,7 @@ export default function JoinButton({
       window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
       refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to leave community. Please try again.' })
+      onError(err, { fallback: t('extracted.actions.failedToLeaveCommunityPleaseTry_a4565db9') })
     } finally {
       setLoading(false)
     }

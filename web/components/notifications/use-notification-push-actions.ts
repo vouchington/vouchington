@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import onError from '@/lib/on-error'
@@ -29,6 +30,7 @@ const BOOTSTRAP_RETRY_DELAY_MS = 5000
 export function useNotificationPushActions(
   initialSubscriptions: WebPushSubscriptionsResponseBody | NotificationPushSubscription[],
 ) {
+  const t = useTranslations()
   const { webPushPublicKey } = useRuntimePublicConfig()
   const firstPage = useMemo<ListResponse<NotificationPushSubscription>>(
     () =>
@@ -111,11 +113,11 @@ export function useNotificationPushActions(
 
   async function handleEnablePush() {
     if (!webPushPublicKey) {
-      toast.error('Web push is not configured.')
+      toast.error(t('extracted.actions.webPushIsNotConfigured_35b5ed55'))
       return
     }
     if (!('serviceWorker' in navigator) || window.PushManager === undefined || !navigator.locks) {
-      toast.error('This browser does not support push notifications.')
+      toast.error(t('extracted.actions.thisBrowserDoesNotSupportPush_535a27d8'))
       return
     }
 
@@ -124,12 +126,12 @@ export function useNotificationPushActions(
       if (Notification.permission === 'default') {
         const permission = await Notification.requestPermission()
         if (permission !== 'granted') {
-          toast.error('Push permission was not granted.')
+          toast.error(t('extracted.actions.pushPermissionWasNotGranted_776e553a'))
           return
         }
       }
       if (Notification.permission !== 'granted') {
-        toast.error('Push permission is blocked in this browser.')
+        toast.error(t('extracted.actions.pushPermissionIsBlockedInThis_c7d1f1fe'))
         return
       }
 
@@ -143,7 +145,7 @@ export function useNotificationPushActions(
         return next
       })
     } catch (err) {
-      onError(err, { fallback: 'Failed to enable push notifications.' })
+      onError(err, { fallback: t('extracted.actions.failedToEnablePushNotifications_2bf39082') })
     } finally {
       setPushStatus('idle')
     }
@@ -166,7 +168,7 @@ export function useNotificationPushActions(
         setDeletedIds(prev => new Set(prev).add(disabledSubscriptionId))
       })
     } catch (err) {
-      onError(err, { fallback: 'Failed to disable push notifications.' })
+      onError(err, { fallback: t('extracted.actions.failedToDisablePushNotifications_866af212') })
     } finally {
       setPushStatus('idle')
     }

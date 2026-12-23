@@ -2,7 +2,7 @@ id: web-english
 language: Tsx
 severity: error
 files:
-  - '**/web/{app,components,lib}/**/*.{ts,tsx,mts,cts}'
+  - '**/web/{app,components,hooks,lib}/**/*.{ts,tsx,mts,cts}'
 message: Use a translated web catalog message for user-visible text.
 ignores:
   - '**/*.{test,spec,stories,story}.*'
@@ -27,6 +27,8 @@ ignores:
   - '**/web/components/evals/{embedding-calibration,embedding-curve,stale-pairs}.tsx'
   - '**/web/components/urls/trigger-url-crawl-button.tsx'
   - '**/web/components/topics/settings/**'
+  # These hooks serve only the restricted source and domain settings tabs.
+  - '**/web/components/topics/manage-source/use-manage-source-{actions,page}.ts'
 utils:
   # Only ternary tests and the left operand of && are conditions.
   condition:
@@ -67,7 +69,16 @@ utils:
           kind: call_expression
           has:
             field: function
-            regex: '^createNoIndexMetadata$'
+            regex: '^(createNoIndexMetadata|onSuccess|set[A-Za-z0-9_$]*Error|toast\.(success|error|info|warning|message))$'
+      - kind: pair
+        has: { field: key, regex: '^["'']?fallback["'']?$' }
+        inside:
+          kind: object
+          inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has: { field: function, regex: '^onError$' }
 rule:
   all:
     - any:
@@ -93,6 +104,17 @@ rule:
         any:
           - inside: { kind: pair, field: key }
           - matches: condition
+          # Only staff edit, approve or reject in the recommendation table.
+          # Keep member withdrawals and new messages in the same hook checked.
+          - regex: '^["''](Recommendation (updated|approved|rejected)|Failed to (update|approve|reject) recommendation)["'']$'
+            inside:
+              stopBy: end
+              kind: function_declaration
+              has: { field: name, regex: '^(persistChanges|handle(Quick)?(Approve|Reject))$' }
+              inside:
+                stopBy: end
+                kind: function_declaration
+                has: { field: name, regex: '^useTopicRecommendationActions$' }
           # Catalog aliases, paths, instrumentation IDs and keyboard/time symbols.
           - regex: '^["''`](common|copyright|evals|extracted|moderation|nav|notifications|settings|shared)\.'
           - regex: '^["''`](/|https?://|(global-)?error-page-)'
@@ -196,3 +218,60 @@ examples:
   - file: web/components/example.tsx
     code: "<p>{name === 'Guest'}</p>"
     isValid: true
+  - file: web/app/page.tsx
+    code: 'onSuccess(ok ? "Saved" : t("failed"))'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'onError(err, { fallback: "Try again" })'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.error(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.success(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.info(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.warning(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'toast.message(`Sent to ${email}`)'
+    isValid: false
+  - file: web/app/page.tsx
+    code: 'onSuccess(t("saved"))'
+    isValid: true
+  - file: web/app/page.tsx
+    code: 'toast.info(ok ? t("sent") : t("failed"))'
+    isValid: true
+  - file: web/app/page.tsx
+    code: 'onError(err, { fallback: t("retry") })'
+    isValid: true
+  - file: web/app/page.tsx
+    code: 'other({ fallback: "internal" })'
+    isValid: true
+  - file: web/app/admin/page.tsx
+    code: 'toast.error("Staff error")'
+    isValid: true
+  - file: web/hooks/use-check.ts
+    code: 'setError("Try again")'
+    isValid: false
+  - file: web/hooks/use-check.ts
+    code: 'setCheckoutError(failed ? "Payment failed" : null)'
+    isValid: false
+  - file: web/hooks/use-check.ts
+    code: 'setError(t("retry"))'
+    isValid: true
+  - file: web/hooks/use-check.ts
+    code: 'setCheckoutError(failed ? t("failed") : null)'
+    isValid: true
+  - file: web/components/topic-recommendations/topic-recommendations-table-actions.ts
+    code: 'function useTopicRecommendationActions() { function handleApprove() { onSuccess("Recommendation approved") } }'
+    isValid: true
+  - file: web/components/topic-recommendations/topic-recommendations-table-actions.ts
+    code: 'function useTopicRecommendationActions() { function handleWithdraw() { onSuccess("Recommendation withdrawn") } }'
+    isValid: false
+  - file: web/components/topic-recommendations/topic-recommendation-form-submit.ts
+    code: 'onSuccess("Recommendation updated")'
+    isValid: false

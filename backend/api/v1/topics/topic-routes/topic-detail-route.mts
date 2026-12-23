@@ -56,7 +56,6 @@ app
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
-    const html = topic.markdown ? await renderMarkdown(topic.markdown) : ''
     const limit = currentUser
       ? getPaginationLimits().default
       : clampAnonLimit(getPaginationLimits().default)
@@ -65,6 +64,8 @@ app
       { after: ctx.query.parents_after as string | undefined, limit },
       { after: ctx.query.children_after as string | undefined, limit },
     )
+    // Starts after the cursors are validated, so a rejected cursor leaves no floating render.
+    const html = topic.markdown ? renderMarkdown(topic.markdown) : ''
     const topicMetricsPromise = getTopicMetricsByAnyCached(topic.id).then(
       topicMetrics => topicMetrics ?? getTopicMetricsByAny(topic.id),
     )

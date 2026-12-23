@@ -1,18 +1,19 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getMyIdentityVerification } from '@/lib/api/server/my'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { IdentityVerificationContent } from './identity-verification-content'
 import { formatVerificationFee } from './verification-fee'
 
 import { confirmCheckout, type CheckoutPageProps } from '@/lib/api/server/checkout'
 import { CheckoutReturn } from '../checkout-return'
 
-export const metadata: Metadata = createNoIndexMetadata('Identity Verification')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.identityVerification.page.identityVerification_11c4c9be',
+)
 
 export default async function IdentityVerificationPage({ searchParams }: CheckoutPageProps) {
   const confirmation = await confirmCheckout('identity', searchParams)

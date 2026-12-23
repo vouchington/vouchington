@@ -8,7 +8,6 @@ import {
   getPrivateUserRowByAny,
   getPublicUserByAny,
 } from '@services/users/get'
-import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { getTopicByAnyWithRedirect } from '@services/topics/get'
 import { getTopicsByAnyWithRedirectBatch } from '@services/topics/get-with-redirect-batch'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
@@ -64,9 +63,7 @@ export function getUserPublicByIdOrSlugCached(idOrSlug: string) {
   assertUserIdOrSlug(idOrSlug)
   return getUserPublicByAnyCached(idOrSlug)
 }
-export const getUserPublicByAnyCachedBatch = caches.users_public.cacheGetByAnyBatch(identifiers =>
-  getPublicUsersByAnyBatch(identifiers, { readOnly: false }),
-)
+export { getUserPublicByAnyCachedBatch } from '@services/users/get-public-cached'
 
 export { getTopicByAnyCached, getTopicByAnyCachedBatch } from '@services/topics/get-cached'
 export const getTopicByAnyWithRedirectCached =
@@ -115,6 +112,21 @@ export const getRssFeedItemElectionByIdCachedBatch =
   caches.rss_feed_item_elections.cacheGetByAnyBatch(getRssFeedItemElectionsByIdBatch)
 
 const getCachedUrls = caches.urls.cacheGetByAnyBatch(getUrlsByIdBatch)
+
+/** URL identity is cached; the nested hostname comes from the hostname cache, which writes evict. */
+export async function getUrlsByIdCachedBatch(ids: string[]) {
+  const urls = await getCachedUrls(ids.map(id => id.toLowerCase()))
+  const hosts = await getUrlHostnameByAnyCachedBatch([
+    ...new Set(urls.flatMap(url => (url ? [url.hostname.id] : []))),
+  ])
+  const hostsById = new Map(hosts.flatMap(host => (host ? [[host.id, host] as const] : [])))
+  return urls.map(url => {
+    const host = url && hostsById.get(url.hostname.id)
+    if (!url || !host) return null
+    const { publicly_introduced_at: _introducedAt, ...hostname } = host
+    return { ...url, hostname: { ...url.hostname, ...hostname } }
+  })
+}
 
 /** Use the hostname cache for mutable policy, never the URL snapshot. */
 export async function getUrlSummariesByIdCachedBatch(ids: string[], canSeeModeration: boolean) {

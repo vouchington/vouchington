@@ -31,6 +31,7 @@ describe('getCacheGroups', () => {
       'user_metrics',
       'user_metrics_owner',
       'markdown_admin',
+      'profile_links',
     ])
   })
 
@@ -68,7 +69,14 @@ describe('cache clearing', () => {
 
     expect(invalidateManyMock).toHaveBeenCalledTimes(1)
     expect(invalidateManyMock).toHaveBeenCalledWith(
-      ['users_private', 'users_public', 'user_metrics', 'user_metrics_owner', 'markdown_admin'],
+      [
+        'users_private',
+        'users_public',
+        'user_metrics',
+        'user_metrics_owner',
+        'markdown_admin',
+        'profile_links',
+      ],
       cacheValkeyClient,
     )
   })

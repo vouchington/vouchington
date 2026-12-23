@@ -3,6 +3,8 @@ import { referralClickInboxSummary } from '@/test-helpers/components/notificatio
 import { reportUnreadCount } from './unread-event'
 import { createInboxStore } from './inbox-store'
 
+const loadFailureMessage = 'Failed to load notifications.'
+
 const { getSummary, report, onError } = vi.hoisted(() => ({
   getSummary: vi.fn<VitestLooseMock>(),
   report: vi.fn<(error: unknown) => void>(),
@@ -35,7 +37,7 @@ describe('inbox store', () => {
         close() {}
       },
     )
-    const store = createInboxStore('viewer')
+    const store = createInboxStore('viewer', loadFailureMessage)
     const cleared = { ...store.getInboxSnapshot().summary, unread_count_observed_at_us: 20 }
     getSummary.mockResolvedValue(cleared)
     onTestFinished(store.subscribeInboxStore(vi.fn<() => void>()))
@@ -76,8 +78,8 @@ describe('inbox store', () => {
         close() {}
       },
     )
-    const first = createInboxStore('viewer')
-    const second = createInboxStore('viewer')
+    const first = createInboxStore('viewer', loadFailureMessage)
+    const second = createInboxStore('viewer', loadFailureMessage)
     const initial = {
       ...first.getInboxSnapshot().summary,
       unread_count: 4,
@@ -113,7 +115,7 @@ describe('inbox store', () => {
   it('keeps a pending preview and the newer pushed count when its rows arrive', async () => {
     const serviceWorker = new EventTarget()
     vi.stubGlobal('navigator', { serviceWorker })
-    const store = createInboxStore('preview-viewer')
+    const store = createInboxStore('preview-viewer', loadFailureMessage)
     const preview = referralClickInboxSummary('new-row', {
       unread_count: 1,
       unread_count_capped: false,
@@ -147,14 +149,18 @@ describe('inbox store', () => {
   it('reports an unexpected background failure without a toast', async () => {
     const failure = new Error('unavailable')
     getSummary.mockRejectedValueOnce(failure)
-    await createInboxStore('viewer').refreshInboxStore(new AbortController().signal)
+    await createInboxStore('viewer', loadFailureMessage).refreshInboxStore(
+      new AbortController().signal,
+    )
     expect(report).toHaveBeenCalledExactlyOnceWith(failure)
     expect(onError).not.toHaveBeenCalled()
   })
 
   it.each(['AbortError', 'TimeoutError'])('ignores %s from a background request', async name => {
     getSummary.mockRejectedValueOnce(new DOMException('cancelled', name))
-    await createInboxStore('viewer').refreshInboxStore(new AbortController().signal)
+    await createInboxStore('viewer', loadFailureMessage).refreshInboxStore(
+      new AbortController().signal,
+    )
     expect(report).not.toHaveBeenCalled()
     expect(onError).not.toHaveBeenCalled()
   })

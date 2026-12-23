@@ -81,7 +81,12 @@ vi.mock(
   import('@/components/shared/empty-state'),
   () =>
     ({
-      EmptyState: ({ title }: { title: string }) => <div>{title}</div>,
+      EmptyState: ({ title, description }: { title: string; description: string }) => (
+        <div>
+          {title}
+          <p>{description}</p>
+        </div>
+      ),
     }) as unknown as typeof import('@/components/shared/empty-state'),
 )
 
@@ -141,6 +146,16 @@ describe('SourcesPage', () => {
       expect.objectContaining({ defaultPublisherType: 'blog' }),
     )
     expect(screen.getByTestId('sources-filter-form')).toBeInTheDocument()
+  })
+
+  it.each([
+    [{}, 'No RSS sources have been added yet.'],
+    [{ q: 'doctor' }, 'No sources match your filters. Try a different query.'],
+    [{ publisher_type: 'blog' }, 'No sources match your filters. Try a different query.'],
+  ])('explains an empty list for %j', async (params, message) => {
+    render(await SourcesPage({ searchParams: Promise.resolve(params) }))
+
+    expect(screen.getByText(message)).toBeInTheDocument()
   })
 
   it('calls getRssFeeds without topics or topic_match params', async () => {

@@ -68,13 +68,13 @@ export function CopyrightNoticeForm() {
         }
         onSuccess(
           result.is_duplicate
-            ? 'This notice was already received.'
-            : 'Notice received. We will notify you about the review.',
+            ? t('extracted.actions.thisNoticeWasAlreadyReceived_eec69af2')
+            : t('extracted.actions.noticeReceivedWeWillNotifyYou_6c7ff252'),
         )
         router.push('/copyright/notices')
       } catch (err) {
         onError(err, {
-          fallback: 'We could not submit this notice. Please try again.',
+          fallback: t('extracted.actions.weCouldNotSubmitThisNotice_a6f85140'),
           displayMessageByCode: {
             copyright_submission_in_progress: t('shared.copyrightSubmissionInProgress'),
             COPYRIGHT_TARGET_LIMIT_REACHED: t('shared.copyrightTargetLimit'),
@@ -112,27 +112,26 @@ export function CopyrightNoticeForm() {
       }}
     >
       <p className='text-sm text-muted-foreground'>
-        This US copyright process is not active until the designated agent is registered and
-        published.
+        {t('extracted.actions.thisUsCopyrightProcessIsNot_1d56d677')}
       </p>
       <CopyrightFilerDisclosure currentUser={currentUser} />
       <LabeledInput
         id='copyright-name'
-        label='Full legal name'
+        label={t('extracted.actions.fullLegalName_d25010e8')}
         value={values.name}
         onChange={set('name')}
         required
       />
       <LabeledInput
         id='copyright-contact'
-        label='Mailing address'
+        label={t('extracted.actions.mailingAddress_88a4628a')}
         value={values.contact}
         onChange={set('contact')}
         required
       />
       <LabeledInput
         id='copyright-email'
-        label='Email address'
+        label={t('extracted.communities.inviteManager.emailAddress_f2488fd4')}
         type='email'
         value={values.email}
         onChange={set('email')}
@@ -140,7 +139,7 @@ export function CopyrightNoticeForm() {
       />
       <LabeledTextarea
         id='copyright-work'
-        label='Copyrighted work'
+        label={t('extracted.actions.copyrightedWork_b7b0361f')}
         value={values.work}
         onChange={set('work')}
         required
@@ -173,7 +172,7 @@ export function CopyrightNoticeForm() {
       </DeclarationCheckbox>
       <LabeledInput
         id='copyright-signature'
-        label='Electronic signature'
+        label={t('extracted.actions.electronicSignature_b5a84eb0')}
         value={values.signature}
         onChange={set('signature')}
         required
@@ -185,7 +184,7 @@ export function CopyrightNoticeForm() {
         type='submit'
         disabled={pending || missing.length > 0}
       >
-        Submit notice
+        {t('extracted.actions.submitNotice_7b7840f4')}
       </Button>
       {missing.length > 0 && (
         <p

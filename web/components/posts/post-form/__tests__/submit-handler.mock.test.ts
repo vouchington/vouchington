@@ -231,7 +231,7 @@ describe('usePostFormSubmit', () => {
     })
 
     await waitFor(() => {
-      expect(toastMock.error).toHaveBeenCalledWith('An unexpected error occurred.')
+      expect(toastMock.error).toHaveBeenCalledWith('An unexpected error occurred')
     })
     expect(result.current.isSubmitting).toBe(false)
   })

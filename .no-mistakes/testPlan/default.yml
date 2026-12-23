@@ -214,6 +214,18 @@ vitest:
           - backend-openai
           - web-api
           - web-integration
+      # The planner reads the root tsconfig for integration-tests/, which is not a workspace package,
+      # so it misses imports through @/ (jongleberry/no-mistakes#8605). These are the folders that
+      # the web-api tests import from. Remove this once the planner follows those imports.
+      - name: web-api-imports
+        paths:
+          - web/lib/**
+          - web/test-helpers/**
+          - web/types/**
+          - '!**/*.test.*'
+          - '!**/__tests__/**'
+        targets:
+          - web-api
       - name: mcp-catalog
         paths:
           - docs/overview/architecture/mcp/**

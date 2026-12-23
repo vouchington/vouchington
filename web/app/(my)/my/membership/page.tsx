@@ -1,10 +1,9 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ApiError } from '@vouchington/api-client'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getMembership } from '@/lib/api/server'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { MembershipStatus } from '@/components/memberships/membership-status'
@@ -16,7 +15,9 @@ import { isEntitledMembership } from './is-entitled-membership'
 import { confirmCheckout, type CheckoutPageProps } from '@/lib/api/server/checkout'
 import { CheckoutReturn } from '../checkout-return'
 
-export const metadata: Metadata = createNoIndexMetadata('Membership')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.membership.page.membership_9feceb93',
+)
 
 export default async function MembershipPage({ searchParams }: CheckoutPageProps) {
   await requireCurrentUser()

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import Link from 'next/link'
 
 export function CopyrightEuGuestReceipt({
@@ -12,6 +13,7 @@ export function CopyrightEuGuestReceipt({
   email: string
   duplicate: boolean
 }) {
+  const t = useTranslations()
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     heading.current?.focus()
@@ -28,24 +30,27 @@ export function CopyrightEuGuestReceipt({
         tabIndex={-1}
         className='text-2xl font-semibold'
       >
-        {duplicate ? 'Notice already received' : 'Notice received'}
+        {duplicate
+          ? t('extracted.actions.noticeAlreadyReceived_13dfbf30')
+          : t('extracted.actions.noticeReceived_06fd1990')}
       </h2>
       <p>
-        Your case ID is <code className='rounded bg-muted px-1'>{noticeId}</code>. Keep it for your
-        records.
+        {t('extracted.actions.yourCaseIdIs_cb58288c')}{' '}
+        <code className='rounded bg-muted px-1'>{noticeId}</code>.{' '}
+        {t('extracted.actions.keepItForYourRecords_0398b829')}
       </p>
       {duplicate ? (
-        <p>We already had this notice, so we did not open a second case.</p>
+        <p>{t('extracted.actions.weAlreadyHadThisNoticeSo_06005309')}</p>
       ) : (
-        <p>We will email a receipt with this case ID to {email}.</p>
+        <p>{t('extracted.actions.weWillEmailAReceiptWith_947102b4', { email })}</p>
       )}
-      <p>A moderator will decide what happens next. We will send the decision to {email}.</p>
-      <p>If you want to complain about the decision, reply to the decision email.</p>
+      <p>{t('extracted.actions.aModeratorWillDecideWhatHappens_1397d851', { email })}</p>
+      <p>{t('extracted.actions.ifYouWantToComplainAbout_3c550d2c')}</p>
       <Link
         className='underline'
         href='/copyright'
       >
-        Back to the copyright policy
+        {t('extracted.actions.backToTheCopyrightPolicy_4813eb0c')}
       </Link>
     </section>
   )

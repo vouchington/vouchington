@@ -6,9 +6,11 @@ import { getMyLandingPageAnalytics } from '@/lib/api/server/landing-page-analyti
 import { getMyLandingPage, getMyLandingPages } from '@/lib/api/server'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import { LandingPageAnalyticsDashboard } from '@/components/my/landing-page-analytics-dashboard'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
-export const metadata = createNoIndexMetadata('Landing Page Analytics')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.admin.landingPageAnalyticsCard.landingPageAnalytics_3114eb92',
+)
 
 interface PageProps {
   params: Promise<{ slug: string }>

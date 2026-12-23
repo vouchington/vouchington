@@ -1,4 +1,5 @@
-import { write, type QueryOptions } from '@data-stores/psql'
+import { registerPostCommitAction, write, type QueryOptions } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 
@@ -55,6 +56,9 @@ export async function reorderProfileLinks(
   `,
     options,
   )
+  // A caller's transaction commits later; the eviction waits for it.
+  if (options.query) registerPostCommitAction(options.query, () => invalidate.profile_links(userId))
+  else await invalidate.profile_links(userId)
   const existingCount = rows[0]?.existing_count ?? 0
   assert(
     orderedIds.length === existingCount,

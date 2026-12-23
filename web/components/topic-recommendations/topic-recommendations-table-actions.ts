@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -20,6 +21,7 @@ import {
 import type { TopicRecommendationTablePost } from './topic-recommendation-table-post'
 
 export function useTopicRecommendationActions(orderedPostIds: string[]) {
+  const t = useTranslations()
   const router = useRouter()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedIdRef = useRef<string | null>(null)
@@ -129,10 +131,10 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
     try {
       await withdrawTopicRecommendation(post.id)
       setWithdrawnIds(current => new Set(current).add(post.id))
-      onSuccess('Recommendation withdrawn')
+      onSuccess(t('extracted.actions.recommendationWithdrawn_e9297938'))
       router.refresh()
     } catch (err) {
-      onError(err, { fallback: 'Failed to withdraw recommendation' })
+      onError(err, { fallback: t('extracted.actions.failedToWithdrawRecommendation_0a5230ae') })
     }
   }
 

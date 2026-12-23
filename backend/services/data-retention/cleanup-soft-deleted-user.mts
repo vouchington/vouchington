@@ -16,6 +16,7 @@ import {
 import sql from 'sql-template-strings'
 import { cleanupUserPreservedRows } from './cleanup-user-preserved-rows.mts'
 import onError from '@modules/on-error'
+import { invalidate } from '@services/entity-cache/invalidate'
 
 export async function cleanupSoftDeletedUser(
   targetId: string,
@@ -84,6 +85,8 @@ export async function cleanupSoftDeletedUser(
     }
     budget.remainingRows -= deleted
     await query.commit()
+    // The delete cascades to the account's profile links.
+    await invalidate.profile_links(targetId)
     return { deleted, hasMore: false }
   }
   try {

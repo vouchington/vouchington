@@ -22,7 +22,7 @@ interface InboxSnapshot {
   summary: NotificationsUnreadSummaryResponseBody
 }
 
-export function createInboxStore(userId: string) {
+export function createInboxStore(userId: string, loadFailureMessage: string) {
   let requestId = 0
   const eventName = unreadEventName(userId)
   let poll: ReturnType<typeof startUnreadPoll> | undefined
@@ -144,8 +144,7 @@ export function createInboxStore(userId: string) {
         )
           return
         reportClientError(err)
-      } else if (nextRequestId === requestId)
-        onError(err, { fallback: 'Failed to load notifications.' })
+      } else if (nextRequestId === requestId) onError(err, { fallback: loadFailureMessage })
     } finally {
       if (nextRequestId === requestId) setInboxSnapshot({ loading: false })
     }

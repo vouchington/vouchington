@@ -74,7 +74,9 @@ import DesignatedAgentPage from './designated-agent/page'
 import RepeatInfringerPolicyPage from './repeat-infringer-policy/page'
 import CopyrightNoticesLayout from './notices/layout'
 import CopyrightNoticesPage from './notices/page'
-import NewCopyrightNoticePage, { metadata as newNoticeMetadata } from './notices/new/page'
+import NewCopyrightNoticePage, {
+  generateMetadata as generateNewNoticeMetadata,
+} from './notices/new/page'
 import { metadata as newEuNoticeMetadata } from './eu-notices/new/page'
 import CopyrightNoticePage from './notices/[id]/page'
 import CopyrightAppealPage from './notices/[id]/appeal/page'
@@ -208,8 +210,8 @@ describe('copyright pages', () => {
     }
   })
 
-  it('titles the notice filing pages', () => {
-    expect(newNoticeMetadata).toMatchObject({ title: 'Copyright notice' })
+  it('titles the notice filing pages', async () => {
+    expect(await generateNewNoticeMetadata()).toMatchObject({ title: 'Copyright notice' })
     expect(newEuNoticeMetadata).toMatchObject({ title: 'EU copyright notice' })
     expect(newEuNoticeMetadata.robots).not.toMatchObject({ index: false })
   })

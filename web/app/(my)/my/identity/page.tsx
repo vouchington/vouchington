@@ -1,10 +1,11 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { Separator } from '@/components/ui/separator'
 
-export const metadata: Metadata = createNoIndexMetadata('Identity')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.identity.page.identity_999f23fc',
+)
 import {
   getAuthSessionsServer,
   getMyEmailAddresses,

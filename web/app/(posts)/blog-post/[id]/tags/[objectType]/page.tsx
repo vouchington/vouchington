@@ -1,7 +1,8 @@
 import { createPostTagsPage } from '@/lib/routes/post-edit-factories'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Manage Tags')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.posts.postDetailTabs.manageTags_7a3cc33f',
+)
 const { default: Page } = createPostTagsPage('blog_post', 'blog-post')
 export default Page

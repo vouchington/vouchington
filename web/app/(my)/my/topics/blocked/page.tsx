@@ -1,12 +1,14 @@
-import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { UserTopicRelationRoute } from '@/components/users/user-relation-route-pages'
 import { USER_RELATION_ACTIONS } from '@/components/users/user-relation-actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Blocked Topics')
+export const generateMetadata = translatedNoIndexMetadata(
+  bookmarkRouteConfigData['topics/blocked'].title,
+)
 
 export default async function MyTopicsBlockedPage() {
   const currentUser = await requireCurrentUser()

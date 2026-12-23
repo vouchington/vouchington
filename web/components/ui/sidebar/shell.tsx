@@ -10,7 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { SIDEBAR_WIDTH_MOBILE, useSidebar } from './context'
+import { SIDEBAR_WIDTH_MOBILE, useIsMobile, useSidebar } from './context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 function Sidebar({
@@ -28,7 +28,8 @@ function Sidebar({
   ref?: React.Ref<HTMLDivElement>
 }) {
   const t = useTranslations()
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { state, openMobile, setOpenMobile } = useSidebar()
+  const isMobile = useIsMobile()
 
   if (collapsible === 'none') {
     return (

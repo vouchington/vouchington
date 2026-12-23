@@ -1,11 +1,13 @@
-import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { UserRssFeedRelationRoute } from '@/components/users/user-relation-route-pages'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Muted News Sources')
+export const generateMetadata = translatedNoIndexMetadata(
+  bookmarkRouteConfigData['news-sources/muted'].title,
+)
 
 export default async function MyNewsSourcesMutedPage() {
   const currentUser = await requireCurrentUser()

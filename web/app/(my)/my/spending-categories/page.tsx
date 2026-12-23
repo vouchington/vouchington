@@ -1,13 +1,14 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { SpendingCategoriesManager } from '@/components/my/spending-categories-manager'
 import { getMySpendingCategories } from '@/lib/api/server'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 
-export const metadata: Metadata = createNoIndexMetadata('Spending Categories')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.spendingCategories.page.spendingCategories_3ed30dfb',
+)
 
 export default async function SpendingCategoriesPage() {
   const [t, data] = await Promise.all([getTranslations(), getMySpendingCategories({ limit: 25 })])

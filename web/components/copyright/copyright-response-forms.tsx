@@ -55,13 +55,13 @@ export function CopyrightCounterNoticeForm({
         turnstile.reset()
         onSuccess(
           result.is_duplicate
-            ? 'This counter-notice was already received.'
-            : 'Counter-notice received. A moderator will review its statutory requirements.',
+            ? t('extracted.actions.thisCounterNoticeWasAlreadyReceived_e4b3c6dc')
+            : t('extracted.actions.counterNoticeReceivedAModeratorWill_9c34e46d'),
         )
         router.push(`/copyright/notices/${noticeId}`)
       } catch (err) {
         onError(err, {
-          fallback: 'We could not submit this counter-notice. Please try again.',
+          fallback: t('extracted.actions.weCouldNotSubmitThisCounter_f96b49b1'),
           displayMessageByCode: {
             copyright_submission_in_progress: t('shared.copyrightSubmissionInProgress'),
           },
@@ -95,12 +95,14 @@ export function CopyrightCounterNoticeForm({
         </p>
         <LabeledInput
           id='copyright-counter-name'
-          label='Full legal name'
+          label={t('extracted.actions.fullLegalName_d25010e8')}
           value={values.name}
           onChange={set('name')}
         />
         <div className='space-y-1'>
-          <Label htmlFor='copyright-counter-address'>Mailing address</Label>
+          <Label htmlFor='copyright-counter-address'>
+            {t('extracted.actions.mailingAddress_88a4628a')}
+          </Label>
           <Textarea
             id='copyright-counter-address'
             value={values.address}
@@ -110,13 +112,13 @@ export function CopyrightCounterNoticeForm({
         </div>
         <LabeledInput
           id='copyright-counter-telephone'
-          label='Telephone'
+          label={t('extracted.actions.telephone_84ecd632')}
           value={values.telephone}
           onChange={set('telephone')}
         />
         <LabeledInput
           id='copyright-counter-signature'
-          label='Electronic signature'
+          label={t('extracted.actions.electronicSignature_b5a84eb0')}
           value={values.signature}
           onChange={set('signature')}
         />
@@ -169,7 +171,7 @@ export function CopyrightCounterNoticeForm({
             !declared
           }
         >
-          Submit counter-notice
+          {t('extracted.actions.submitCounterNotice_6db092fa')}
         </Button>
       </fieldset>
     </form>

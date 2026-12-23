@@ -282,8 +282,8 @@
   },
   "GET /api/v1/posts/:idOrSlug": {
     "cold": 8,
-    "warm": 3,
-    "reason": "Uncached reads via getUserMarkdown, listProfileLinks, getHackerNewsUrlIdsByPostIds",
+    "warm": 2,
+    "reason": "Uncached reads via getUserMarkdown, getHackerNewsUrlIdsByPostIds",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/ancestors": {
@@ -453,8 +453,8 @@
   },
   "GET /api/v1/users/:idOrSlug": {
     "cold": 9,
-    "warm": 2,
-    "reason": "Uncached reads via isUserSearchIndexable, listProfileLinks",
+    "warm": 1,
+    "reason": "Uncached reads via isUserSearchIndexable",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/communities/:listType": {
@@ -477,14 +477,14 @@
   },
   "GET /api/v1/users/:idOrSlug/rss-feeds/:listType": {
     "cold": 6,
-    "warm": 3,
-    "reason": "Uncached reads via getUserPrivacySettings, getRssFeedRelationRows, getRssFeedsByIdBatch",
+    "warm": 2,
+    "reason": "Uncached reads via getUserPrivacySettings, getRssFeedRelationRows",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {
     "cold": 6,
-    "warm": 3,
-    "reason": "Uncached reads via getUserPrivacySettings, getRelationObjectRows, getTopicsByAnyBatch",
+    "warm": 2,
+    "reason": "Uncached reads via getUserPrivacySettings, getRelationObjectRows",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/urls/:listType": {
@@ -493,8 +493,8 @@
   },
   "GET /api/v1/users/:idOrSlug/users/:listType": {
     "cold": 4,
-    "warm": 3,
-    "reason": "Uncached reads via getUserPrivacySettings, getRelationObjectRows, getPublicUsersByAnyBatch",
+    "warm": 2,
+    "reason": "Uncached reads via getUserPrivacySettings, getRelationObjectRows",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:username/landing-page": {

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createTranslator, type MessageKey } from '@ts-shared/ui-messages'
 import type { User } from '@/types/user'
-import LanguagePage, { metadata } from './page'
+import LanguagePage, { generateMetadata } from './page'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 
 // LanguagePage calls getTranslations(), which resolves the request's UI locale via
@@ -54,7 +54,7 @@ describe('LanguagePage', () => {
   it('renders language settings content', async () => {
     const { container } = render(await LanguagePage())
 
-    expect(metadata).toEqual({ title: 'Language' })
+    expect(await generateMetadata()).toEqual({ title: 'Language' })
     expect(container.querySelector('[data-pw="settings-page-header"]')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Language' })).toBeInTheDocument()
     expect(screen.getByText('Set your account country and interface language')).toBeInTheDocument()

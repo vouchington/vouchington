@@ -1,9 +1,8 @@
 import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
-import type { Metadata } from 'next'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTopicRecommendation } from '@/lib/api/server/topic-recommendations'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { TopicRecommendationForm } from '@/components/topic-recommendations/topic-recommendation-form'
 import { PageWithAside } from '@/components/page-with-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -11,7 +10,9 @@ import { topicRecommendationHref } from '@/lib/links/entity-href'
 import { isUUID } from '@ts-shared/utils/validation-core'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Edit Topic Recommendation')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.edit.page.editTopicRecommendation_8b5d2924',
+)
 
 export default async function EditTopicRecommendationPage({
   params,

@@ -2,14 +2,15 @@ import { Separator } from '@/components/ui/separator'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { DeleteAccountDialog } from './delete-account-dialog'
 import { DataRequestSection } from './data-request-section'
-import type { Metadata } from 'next'
 import { getUserDataRequestServer } from '@/lib/api/server/users'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import type { DataRequest } from '@/types/api-responses'
 
-export const metadata: Metadata = createNoIndexMetadata('Your Data')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.my.settingsRoutes.yourData_0fdcada4',
+)
 
 export const dynamic = 'force-dynamic'
 

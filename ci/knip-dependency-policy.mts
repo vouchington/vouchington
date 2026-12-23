@@ -39,6 +39,18 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
     ],
   ],
   [
+    'email-templates',
+    [
+      {
+        // `email dev` loads this package. It is not installed, because it pins its own Next.js;
+        // the command offers to install it.
+        dependency: '@react-email/ui',
+        evidenceFiles: ['email-templates/package.json'],
+        evidencePattern: /"preview": "email dev\b/,
+      },
+    ],
+  ],
+  [
     'lambdas/image-resize',
     [
       {

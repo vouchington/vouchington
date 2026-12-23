@@ -1,12 +1,14 @@
-import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { BookmarkPageHeader } from '@/components/my/bookmark-page-header'
 import { UserCommunityRelationRoute } from '@/components/users/user-relation-route-pages'
 import { USER_RELATION_ACTIONS } from '@/components/users/user-relation-actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('My Proxy-Followed Communities')
+export const generateMetadata = translatedNoIndexMetadata(
+  bookmarkRouteConfigData['communities/proxy-following'].title,
+)
 
 export default async function MyCommunitiesProxyFollowingPage() {
   const currentUser = await requireCurrentUser()

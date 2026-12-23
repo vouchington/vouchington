@@ -1,14 +1,15 @@
-import type { Metadata } from 'next'
 import { AlertTriangle, CheckCircle } from 'lucide-react'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { AppealDialog } from '@/components/appeals/appeal-dialog'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Account Status')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.accountStatus.page.accountStatus_dafb01ab',
+)
 
 export default async function AccountStatusPage() {
   const t = await getTranslations()

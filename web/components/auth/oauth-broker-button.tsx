@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import onError from '@/lib/on-error'
@@ -54,6 +55,7 @@ export function OAuthBrokerButton({
   disabled?: boolean
   requestReAuth?: () => Promise<string | null>
 }) {
+  const t = useTranslations()
   const activeProvider = useSyncExternalStore(
     subscribeToBrokerLease,
     getActiveBrokerProvider,
@@ -68,7 +70,7 @@ export function OAuthBrokerButton({
       await startOAuthBrokerAuthorization({ provider, purpose, returnTo, requestReAuth })
     } catch (err) {
       onError(err, {
-        fallback: `Unable to connect ${label}. Please try again.`,
+        fallback: t('extracted.actions.unableToConnectLabelPleaseTry_df7f8d1b', { label }),
         tags: { form: 'oauth-broker', provider, purpose },
       })
     } finally {

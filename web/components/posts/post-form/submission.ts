@@ -1,3 +1,4 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import { toast } from 'sonner'
 import {
   createCommunityPost,
@@ -68,25 +69,22 @@ export interface SubmitPostResult {
   communityPostReview?: PostMutationResponseBody['community_post_review']
 }
 
-export async function submitPost(
-  input: SubmitPostInput,
-  postImageLimitMessage?: string,
-): Promise<SubmitPostResult> {
+export async function submitPost(input: SubmitPostInput, t: Translator): Promise<SubmitPostResult> {
   const uploadedImages = input.images.map(img => ({
     image_id: img.image_id,
     order_index: img.order_index,
     caption: img.caption.trim(),
   }))
   const result = input.isEdit
-    ? await updateExistingPost(input, uploadedImages, postImageLimitMessage)
+    ? await updateExistingPost(input, uploadedImages, t('shared.postImageUpdateLimit'))
     : await createNewPost(input, uploadedImages)
 
   if (input.postType === 'experience' && input.saveToProfile) {
     const { structuredData, userFinancialProfile } = input
-    await updateProfileFromStructuredData(structuredData, userFinancialProfile, result.post.id)
+    await updateProfileFromStructuredData(structuredData, userFinancialProfile, result.post.id, t)
   }
   if (input.postType === 'experience' && !input.isEdit && input.addApprovedCard) {
-    await addApprovedExperienceToProfile(result.post.id)
+    await addApprovedExperienceToProfile(result.post.id, t)
   }
   return result
 }

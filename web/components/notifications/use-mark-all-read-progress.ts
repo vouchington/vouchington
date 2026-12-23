@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { reportUnreadCount } from './unread-event'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
@@ -13,6 +14,7 @@ export function useMarkAllReadProgress(
   userId: string,
   resetToFirstPage: (page: NotificationsResponseBody) => void,
 ) {
+  const t = useTranslations()
   const [readAllPending, setReadAllPending] = useState(false)
   const [refreshingReadState, setRefreshingReadState] = useState(false)
   const refreshInFlight = useRef(false)
@@ -30,7 +32,7 @@ export function useMarkAllReadProgress(
       resetToFirstPage(firstPage)
       setReadAllPending(summary.unread_count > 0)
     } catch (err) {
-      onError(err, { fallback: 'Failed to load notifications.' })
+      onError(err, { fallback: t('extracted.actions.failedToLoadNotifications_d80ec8ec') })
     } finally {
       refreshInFlight.current = false
       setRefreshingReadState(false)

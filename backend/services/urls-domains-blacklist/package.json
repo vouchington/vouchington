@@ -34,7 +34,7 @@
     "valkyries": "^0.17.0"
   },
   "devDependencies": {
-    "@valkey/valkey-glide": "^2.6.0",
+    "@valkey/valkey-glide": "^2.7.0",
     "@voucha/test-helpers": "workspace:^"
   }
 }

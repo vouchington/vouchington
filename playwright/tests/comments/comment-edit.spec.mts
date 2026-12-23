@@ -1,4 +1,5 @@
-import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
+import { navigateTo } from '../../helpers/hydration.mts'
+import { waitForCommentTree } from '../../helpers/comments.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
@@ -68,9 +69,7 @@ test.describe('Comment Edit', () => {
     const editButton = page.getByTestId('comment-edit-button').first()
     await expect(editButton).toBeVisible()
 
-    await editButton.scrollIntoViewIfNeeded()
-    await waitForBelowFoldHydration(page)
-
+    await waitForCommentTree(page.getByTestId('comment-tree'))
     await editButton.click()
 
     const editForm = page.getByTestId('comment-edit-form')

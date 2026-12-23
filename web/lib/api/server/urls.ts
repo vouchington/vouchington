@@ -1,6 +1,7 @@
 import { isUUID } from '@ts-shared/utils/validation-core'
 import { cache } from 'react'
 import { serverApi } from './instance'
+import { UNKNOWN_IDENTIFIER } from './unknown-identifier'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   UrlDetailResponseBody,
@@ -26,6 +27,7 @@ export const getUrl = cache(
   ): Promise<UrlDetailResponseBody | null> => {
     return returnNullForMissingEntity(
       serverApi.get<UrlDetailResponseBody>(`/api/v1/urls/${encodeURIComponent(id)}`, options),
+      UNKNOWN_IDENTIFIER,
     )
   },
 )

@@ -9,6 +9,7 @@ export const CACHE_GROUPS = [
       'user_metrics',
       'user_metrics_owner',
       'markdown_admin',
+      'profile_links',
     ],
   },
   {

@@ -28,7 +28,11 @@ function buildDiscussionMarkdown(relatedUrls: NewsCommunityDiscussionUrl[]): str
   return sourceLinks.length > 0 ? `Source article:\n\n${sourceLinks.join('\n')}` : ''
 }
 
-async function linkRelatedUrls(postId: string, relatedUrls: NewsCommunityDiscussionUrl[]) {
+async function linkRelatedUrls(
+  postId: string,
+  linkFailureMessage: string,
+  relatedUrls: NewsCommunityDiscussionUrl[],
+) {
   const seen = new Set<string>()
   const uniqueUrls: NewsCommunityDiscussionUrl[] = []
   for (const url of relatedUrls) {
@@ -42,7 +46,7 @@ async function linkRelatedUrls(postId: string, relatedUrls: NewsCommunityDiscuss
   )
   if (results.some(result => result.status === 'rejected')) {
     onError(null, {
-      fallback: 'Discussion created, but some article links failed to attach.',
+      fallback: linkFailureMessage,
       skipSentry: true,
     })
   }
@@ -52,6 +56,7 @@ export async function createLinkedCommunityDiscussion(
   community: NewsCommunityDiscussionTarget,
   relatedUrls: NewsCommunityDiscussionUrl[],
   options: {
+    linkFailureMessage: string
     isPrivateCommunity: boolean
     itemTitle?: string | null
     recaptchaToken?: string | null
@@ -68,7 +73,7 @@ export async function createLinkedCommunityDiscussion(
     cf_turnstile_response: options.turnstileToken ?? undefined,
     recaptcha_token: options.recaptchaToken ?? undefined,
   })
-  await linkRelatedUrls(response.post.id, relatedUrls)
+  await linkRelatedUrls(response.post.id, options.linkFailureMessage, relatedUrls)
   return { post: response.post, communityPostReview: response.community_post_review }
 }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import { createCopyrightEuRedress } from '@/lib/api/client/copyright-notices'
 import onError, { onSuccess } from '@/lib/on-error'
 
 export function CopyrightEuComplaintForm({ noticeId }: { noticeId: string }) {
+  const t = useTranslations()
   const router = useRouter()
   const turnstile = useTurnstileToken('copyright-eu-redress.create')
   const [explanation, setExplanation] = useState('')
@@ -28,13 +30,13 @@ export function CopyrightEuComplaintForm({ noticeId }: { noticeId: string }) {
         turnstile.reset()
         onSuccess(
           result.copyright_eu_redress_request.is_duplicate
-            ? 'This complaint was already received.'
-            : 'Complaint received. A moderator will review it.',
+            ? t('extracted.actions.thisComplaintWasAlreadyReceived_092fe1cc')
+            : t('extracted.actions.complaintReceivedAModeratorWillReview_28868692'),
         )
         router.push(`/copyright/notices/${noticeId}`)
       } catch (err) {
         onError(err, {
-          fallback: 'We could not submit this complaint. Please try again.',
+          fallback: t('extracted.actions.weCouldNotSubmitThisComplaint_0ccbc180'),
           tags: { form: 'copyright-eu-complaint' },
         })
         turnstile.reset()
@@ -50,10 +52,10 @@ export function CopyrightEuComplaintForm({ noticeId }: { noticeId: string }) {
         submit()
       }}
     >
-      <p>A moderator will review your complaint about this decision.</p>
+      <p>{t('extracted.actions.aModeratorWillReviewYourComplaint_8a323ee3')}</p>
       <div className='space-y-1'>
         <Label htmlFor='copyright-eu-complaint-explanation'>
-          Why should this decision be changed?
+          {t('extracted.actions.whyShouldThisDecisionBeChanged_9c492750')}
         </Label>
         <Textarea
           id='copyright-eu-complaint-explanation'
@@ -71,7 +73,7 @@ export function CopyrightEuComplaintForm({ noticeId }: { noticeId: string }) {
         size='touchSm'
         disabled={pending || submitted || !explanation.trim() || !turnstile.token}
       >
-        Submit complaint
+        {t('extracted.actions.submitComplaint_71cdc6db')}
       </Button>
     </form>
   )

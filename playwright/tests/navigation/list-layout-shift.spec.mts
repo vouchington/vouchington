@@ -23,3 +23,16 @@ for (const [title, path, marker] of [
     await expectStableLayout(page)
   })
 }
+
+// Below 768 px the app shell re-renders once it knows it is on a phone. That must not throw away the
+// server-rendered cards that are still waiting to hydrate.
+test('signed-in list layout shift on /news at phone width', async ({ page }) => {
+  await withCleanUser(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  await navigateTo(page, '/news')
+  await page.waitForLoadState('load')
+  await expect(page.getByTestId('news-item-card').first()).toBeVisible()
+  await expectStableLayout(page)
+})

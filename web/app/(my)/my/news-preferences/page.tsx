@@ -1,11 +1,12 @@
 export const dynamic = 'force-dynamic'
 
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { NewsPreferencesForm } from '@/components/my/news-preferences-form'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 
-export const metadata: Metadata = createNoIndexMetadata('News Preferences')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.newsPreferences.page.newsPreferences_fa644b2b',
+)
 import { getTopics } from '@/lib/api/server/topics'
 import { PUBLISHER_TYPE_SLUGS } from '@/lib/publisher-types'
 import { getTranslations } from '@/lib/i18n/get-translations'

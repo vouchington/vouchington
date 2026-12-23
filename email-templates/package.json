@@ -30,7 +30,6 @@
   },
   "devDependencies": {
     "@react-email/render": "^2.3.2",
-    "@react-email/ui": "^6.11.20",
     "@ts-shared/languages": "workspace:^",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

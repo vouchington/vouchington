@@ -1,3 +1,6 @@
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSimilarEntities } from './use-similar-entities'
@@ -128,20 +131,23 @@ describe('useSimilarEntities', () => {
     expect(result.current.data).toBeNull()
   })
 
-  it('calls onError and clears loading when fetcher rejects', async () => {
+  it('reports the translated error and clears loading when the fetcher rejects', async () => {
+    mergeMessages('es', esMessages)
     const error = new Error('network error')
     const fetcher = vi.fn<() => Promise<never>>().mockRejectedValue(error)
 
-    const { result } = renderHook(() => useSimilarEntities({ query: 'developer tools', fetcher }))
+    const { result } = renderHook(() => useSimilarEntities({ query: 'developer tools', fetcher }), {
+      wrapper: ({ children }) => <UiLocaleProvider uiLocale='es'>{children}</UiLocaleProvider>,
+    })
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(400)
     })
 
-    expect(onErrorMock).toHaveBeenCalledWith(
-      error,
-      expect.objectContaining({ fallback: expect.any(String) }),
-    )
+    expect(onErrorMock).toHaveBeenCalledWith(error, {
+      fallback: 'No se pudieron cargar los elementos similares',
+      skipSentry: true,
+    })
     expect(result.current.isLoading).toBe(false)
     expect(result.current.data).toBeNull()
   })

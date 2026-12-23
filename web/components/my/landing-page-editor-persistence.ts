@@ -1,3 +1,4 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import type { Dispatch, SetStateAction } from 'react'
 import {
   deleteMyLandingPage,
@@ -11,6 +12,7 @@ import { toLandingPageItemInput } from '@/components/my/landing-pages-manager/op
 import type { LandingPageItem, LandingPageWithItems } from '@/types/landing-pages'
 
 export async function persistLandingPageDetails({
+  t,
   page,
   title,
   subtitle,
@@ -18,6 +20,7 @@ export async function persistLandingPageDetails({
   setPage,
   router,
 }: {
+  t: Translator
   page: LandingPageWithItems
   title: string
   subtitle: string
@@ -33,23 +36,25 @@ export async function persistLandingPageDetails({
     })
     const previousSlug = page.slug
     setPage(prev => ({ ...prev, ...landing_page }))
-    onSuccess('Page details saved')
+    onSuccess(t('extracted.actions.pageDetailsSaved_73756f3c'))
     if (landing_page.slug !== previousSlug) {
       router.replace(myLandingPageHref(landing_page))
     }
   } catch (err) {
     /* c8 ignore next -- error path requires injecting a save page details failure */
-    onError(err, { fallback: 'Failed to save page details' })
+    onError(err, { fallback: t('extracted.actions.failedToSavePageDetails_7ee9ddf1') })
   }
 }
 
 export async function persistLandingPageItems({
+  t,
   pageId,
   draftItems,
   setPage,
   setDraftItems,
   setItemLimit,
 }: {
+  t: Translator
   pageId: string
   draftItems: LandingPageItem[]
   setPage: (page: LandingPageWithItems) => void
@@ -63,46 +68,50 @@ export async function persistLandingPageItems({
     setItemLimit(item_limit)
     setPage(landing_page)
     setDraftItems(landing_page.items)
-    onSuccess('Landing page content saved')
+    onSuccess(t('extracted.actions.landingPageContentSaved_6cc4e84c'))
   } catch (err) {
     /* c8 ignore next -- error path requires injecting a save landing page content failure */
-    onError(err, { fallback: 'Failed to save landing page content' })
+    onError(err, { fallback: t('extracted.actions.failedToSaveLandingPageContent_924131a2') })
   }
 }
 
 export async function persistDefaultLandingPage({
+  t,
   pageId,
   setPage,
 }: {
+  t: Translator
   pageId: string
   setPage: Dispatch<SetStateAction<LandingPageWithItems>>
 }) {
   try {
     const { landing_page } = await setDefaultMyLandingPage(pageId)
     setPage(prev => ({ ...prev, is_default: landing_page.is_default }))
-    onSuccess('Default landing page updated')
+    onSuccess(t('extracted.actions.defaultLandingPageUpdated_1ebb1db6'))
   } catch (err) {
     /* c8 ignore next -- error path requires injecting a set default landing page failure */
-    onError(err, { fallback: 'Failed to set default landing page' })
+    onError(err, { fallback: t('extracted.actions.failedToSetDefaultLandingPage_aa83d5da') })
   }
 }
 
 export async function deleteLandingPageEditorPage({
+  t,
   pageId,
   router,
   setLoading,
 }: {
+  t: Translator
   pageId: string
   router: { push: (href: string) => void }
   setLoading: (loading: boolean) => void
 }) {
   try {
     await deleteMyLandingPage(pageId)
-    onSuccess('Landing page deleted')
+    onSuccess(t('extracted.actions.landingPageDeleted_7c35be5b'))
     router.push('/my/landing-pages')
   } catch (err) {
     /* c8 ignore next 2 -- error path requires injecting a delete landing page failure */
-    onError(err, { fallback: 'Failed to delete landing page' })
+    onError(err, { fallback: t('extracted.actions.failedToDeleteLandingPage_efc77121') })
     setLoading(false)
   }
 }

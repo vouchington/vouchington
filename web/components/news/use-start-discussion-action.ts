@@ -46,7 +46,7 @@ export function useStartDiscussionAction(props: StartDiscussionActionProps | nul
         return
       }
       onError(err, {
-        fallback: 'Failed to create link post',
+        fallback: t('extracted.actions.failedToCreateLinkPost_ae3bf6b0'),
         displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err, 'post'),
         tags: { action: 'start-discussion' },
       })
