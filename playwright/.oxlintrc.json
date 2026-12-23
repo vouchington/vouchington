@@ -104,6 +104,19 @@
   },
   "overrides": [
     {
+      // Cache invalidation: tests and seeds call an explicit helper instead of reading the live member.
+      "files": ["**/*.mts"],
+      "excludeFiles": ["global-setup.mts"],
+      "rules": {
+        "no-mistakes/restricted-member-reads": [
+          "error",
+          {
+            "members": ["invalidate", "invalidateMany"]
+          }
+        ]
+      }
+    },
+    {
       // Wait for hydration before the next click. Keep the response when testing HTTP status.
       "files": ["**/*.{ts,mts}"],
       "excludeFiles": ["helpers/hydration.mts"],

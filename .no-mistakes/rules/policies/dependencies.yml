@@ -144,8 +144,6 @@
         reason: First-party transitive dependency of vouchington-tooling.
       - name: eslint-plugin-no-mistakes
         reason: First-party ESLint plugin published by the repo author.
-      - name: eslint-plugin-vouchington
-        reason: First-party Vouchington house-style ESLint plugin published by the repo author.
       - name: gh-pr-attach-screenshots
         reason: First-party GitHub PR helper published by the repo author.
       - name: lingua-rs

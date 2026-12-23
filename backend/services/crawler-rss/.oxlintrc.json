@@ -188,6 +188,27 @@
   },
   "overrides": [
     {
+      // Repeats the root override (nested configs lose it).
+      "files": [
+        "**/*.test.mts",
+        "**/*.spec.mts",
+        "**/__tests__/**/*.mts",
+        "**/test-helpers/**/*.mts",
+        "**/test-support.mts",
+        "**/test-support/**/*.mts",
+        "**/*.test-helpers.mts",
+        "**/*-test-support.mts"
+      ],
+      "rules": {
+        "no-mistakes/restricted-member-reads": [
+          "error",
+          {
+            "members": ["invalidate", "invalidateMany"]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.mts"],
       "excludeFiles": ["**/*.test.mts", "**/*.spec.mts"],
       "rules": {

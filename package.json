@@ -152,7 +152,6 @@
     "eslint-plugin-no-mistakes": "^0.116.0",
     "eslint-plugin-playwright": "^2.12.3",
     "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0",
-    "eslint-plugin-vouchington": "^0.2.0",
     "gh-pr-attach-screenshots": "^0.2.0",
     "glide-mq": "^0.20.0",
     "jscpd": "^5.4.3",
