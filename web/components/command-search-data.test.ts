@@ -8,6 +8,7 @@ import {
   type Translator,
 } from './command-search-data'
 import { DERIVED_PAGE_SHORTCUTS } from '@/lib/navigation/derive-page-shortcuts'
+import { LANDING_PATHS } from '@ts-shared/route-classification'
 
 describe('getMatchingShortcuts', () => {
   let t: Translator
@@ -29,6 +30,29 @@ describe('getMatchingShortcuts', () => {
     expect(getMatchingShortcuts(t, 'Credit card experiences', false)).toContainEqual(
       expect.objectContaining({ href: '/explore/credit-cards' }),
     )
+  })
+
+  it.each([
+    ['software eng', '/explore/software-engineering'],
+    ['AI tools', '/explore/ai'],
+    ['visa processing', '/explore/visa-processing-times'],
+    ['explore', '/explore'],
+  ])('finds the landing page for "%s"', (query, href) => {
+    expect(getMatchingShortcuts(t, query, false).map(shortcut => shortcut.href)).toContain(href)
+  })
+
+  it.each([
+    ['signed out', false, false],
+    ['signed in', false, true],
+    ['an administrator', true, true],
+  ])('finds every landing page by its exact title when %s', (_viewer, isAdmin, isAuthenticated) => {
+    const landings = DERIVED_PAGE_SHORTCUTS.filter(s => LANDING_PATHS.includes(s.href))
+    expect(landings).toHaveLength(LANDING_PATHS.length)
+    const missing = landings.filter(
+      ({ label, href }) =>
+        !getMatchingShortcuts(t, t(label), isAdmin, isAuthenticated).some(s => s.href === href),
+    )
+    expect(missing).toEqual([])
   })
 
   it('limits results to 5', () => {

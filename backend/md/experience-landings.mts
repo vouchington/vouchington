@@ -6,7 +6,19 @@ import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
-import { experienceLandingPath, findExperienceLandingSlug } from '@ts-shared/route-classification'
+import {
+  articleLandingPath,
+  EXPLORE_INDEX_PATH,
+  experienceLandingPath,
+  findExperienceLandingSlug,
+  type ExperienceLandingSlug,
+} from '@ts-shared/route-classification'
+import { EXPLORE_GROUPS } from '@ts-shared/route-classification/explore-index'
+import {
+  articleLandingCopy,
+  type ArticleLandingDefinition,
+} from '@ts-shared/route-classification/article-landing-copy'
+import { findArticleLanding } from '@ts-shared/route-classification/article-landing-registry'
 import {
   EXPERIENCE_EXPLAINER_PATH,
   experienceCreateHref,
@@ -16,62 +28,117 @@ import app from '@voucha/api/app'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 
-app.route('/md/explore/:vertical').get((ctx: Context) => {
-  const slug = findExperienceLandingSlug(ctx.params.vertical ?? '')
-  ctx.assert(slug, 404, 'Experience guide not found')
+type Translate = (key: string) => string
 
+function markdownLink({ href, label }: { href: string; label: string }): string {
+  return `[${label}](${new URL(href, siteOrigin).href})`
+}
+
+app.route('/md/explore').get((ctx: Context) => sendLanding(ctx, renderIndex))
+
+app.route('/md/explore/:vertical').get((ctx: Context) => {
+  const term = ctx.params.vertical ?? ''
+  const landing = findArticleLanding(term)
+  const slug = findExperienceLandingSlug(term)
+  ctx.assert(landing || slug, 404, 'Landing page not found')
+  sendLanding(ctx, t =>
+    landing ? renderArticleLanding(landing, t) : renderExperienceLanding(slug!, t),
+  )
+})
+
+interface LandingDocument {
+  title: string
+  description: string
+  path: string
+  body: string
+}
+
+function sendLanding(ctx: Context, render: (t: Translate) => LandingDocument) {
   const locale =
     bestAcceptLanguageMatch(headerValue(ctx.req.headers['accept-language'])) ?? DEFAULT_UI_LOCALE
   const batch = resolvePublicLocalizationBatch({
     consumer: 'web',
     locales: [locale],
-    selectors: ['shared.experienceLanding.*'],
+    selectors: ['shared.articleLanding.*', 'shared.experienceLanding.*'],
   })
-  const copy = experienceLandingCopy(slug, key => {
+  const t: Translate = key => {
     const message = batch.messages[key]
     if (typeof message !== 'string') throw new TypeError(`Expected plain catalog copy for ${key}`)
     return message
-  })
+  }
+  const page = render(t)
   const frontmatter = toFrontmatter({
-    title: copy.title,
-    description: copy.description,
-    url: new URL(experienceLandingPath(slug), siteOrigin).href,
+    title: page.title,
+    description: page.description,
+    url: new URL(page.path, siteOrigin).href,
     language: locale,
   })
-  const next = copy.guideLink ?? { href: '/experiences', label: copy.browse }
-  const template = findExperienceTemplateForGuide(copy.guideSlug)
-  const actions = [
-    next,
-    ...(template ? [{ href: experienceCreateHref(template), label: copy.share }] : []),
-  ]
-    .map(({ href, label }) => `[${label}](${new URL(href, siteOrigin).href})`)
-    .join('\n\n')
   const markdown = `${frontmatter}
 
-# ${copy.title}
+# ${page.title}
 
-${copy.description}
+${page.description}
 
-${copy.whatIsExperience}
-
-[${copy.explainerTitle}](${new URL(EXPERIENCE_EXPLAINER_PATH, siteOrigin).href})
-
-## ${copy.whatToShare}
-
-- ${copy.details}
-- ${copy.outcome}
-
-${copy.privacy}
-
-## ${copy.exampleHeading}
-
-${copy.example}
-
-${actions}
+${page.body}
 `
 
   ctx.set('Content-Language', locale)
   ctx.set('Vary', 'Accept-Language')
   setPublicCacheHeaders(ctx)
   ctx.response.buffer(Buffer.from(markdown, 'utf8'), 'text/markdown; charset=utf-8')
-})
+}
+
+function renderIndex(t: Translate): LandingDocument {
+  return {
+    title: t('shared.articleLanding.index.title'),
+    description: t('shared.articleLanding.index.description'),
+    path: EXPLORE_INDEX_PATH,
+    body: EXPLORE_GROUPS.map(({ heading, pages }) => {
+      const links = pages.map(
+        ({ href, title, description }) =>
+          `- ${markdownLink({ href, label: t(title) })}: ${t(description)}`,
+      )
+      return `## ${t(heading)}\n\n${links.join('\n')}`
+    }).join('\n\n'),
+  }
+}
+
+function renderArticleLanding(landing: ArticleLandingDefinition, t: Translate) {
+  const copy = articleLandingCopy(landing, t)
+  return {
+    title: copy.title,
+    description: copy.description,
+    path: articleLandingPath(landing.slug),
+    body: [
+      ...copy.sections.map(({ heading, body }) => `## ${heading}\n\n${body}`),
+      // A sign-up button does nothing for a reader without a browser session.
+      ...(copy.primary.audience === 'member' ? [markdownLink(copy.primary)] : []),
+      markdownLink(copy.secondary),
+      `## ${copy.relatedHeading}`,
+      copy.related.map(link => `- ${markdownLink(link)}`).join('\n'),
+    ].join('\n\n'),
+  }
+}
+
+function renderExperienceLanding(slug: ExperienceLandingSlug, t: Translate) {
+  const copy = experienceLandingCopy(slug, t)
+  const template = findExperienceTemplateForGuide(copy.guideSlug)
+  return {
+    title: copy.title,
+    description: copy.description,
+    path: experienceLandingPath(slug),
+    body: [
+      copy.whatIsExperience,
+      markdownLink({ href: EXPERIENCE_EXPLAINER_PATH, label: copy.explainerTitle }),
+      `## ${copy.whatToShare}`,
+      `- ${copy.details}\n- ${copy.outcome}`,
+      copy.privacy,
+      `## ${copy.exampleHeading}`,
+      copy.example,
+      markdownLink(copy.guideLink ?? { href: '/experiences', label: copy.browse }),
+      ...(template
+        ? [markdownLink({ href: experienceCreateHref(template), label: copy.share })]
+        : []),
+    ].join('\n\n'),
+  }
+}

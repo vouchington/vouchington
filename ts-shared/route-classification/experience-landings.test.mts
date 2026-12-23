@@ -1,32 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { experienceCreateHref, experienceLandingCopy } from './experience-landing-copy.mts'
 import { experienceLandingTitleKey } from './experience-landing-titles.mts'
-import {
-  EXPERIENCE_LANDING_PATHS,
-  findExperienceLandingSlug,
-  isExperienceLandingMarkdownPath,
-} from './experience-landings.mts'
+import { EXPERIENCE_LANDING_PATHS, findExperienceLandingSlug } from './experience-landings.mts'
+import { isLandingMarkdownPath } from './landing-paths.mts'
 
 describe('experience landing guides', () => {
   it('admits only the published Markdown paths', () => {
     expect(EXPERIENCE_LANDING_PATHS).toHaveLength(11)
-    expect(isExperienceLandingMarkdownPath('/md/explore/credit-card-data-points')).toBe(true)
-    expect(isExperienceLandingMarkdownPath('/md/experiences/credit-card-data-points')).toBe(false)
-    expect(isExperienceLandingMarkdownPath('/md/experiences/credit-cards')).toBe(false)
+    expect(isLandingMarkdownPath('/md/explore/credit-card-data-points')).toBe(true)
+    expect(isLandingMarkdownPath('/md/experiences/credit-card-data-points')).toBe(false)
+    expect(isLandingMarkdownPath('/md/experiences/credit-cards')).toBe(false)
     expect(EXPERIENCE_LANDING_PATHS).toContain('/explore/citizenship-visas')
     expect(findExperienceLandingSlug('credit-cards')).toBe('credit-cards')
     expect(findExperienceLandingSlug('create')).toBeUndefined()
-    expect(isExperienceLandingMarkdownPath('/md/explore/credit-cards')).toBe(true)
-    expect(isExperienceLandingMarkdownPath('/md/explore/create')).toBe(false)
-    expect(isExperienceLandingMarkdownPath('/md/explore/credit-cards/extra')).toBe(false)
-    expect(isExperienceLandingMarkdownPath('/explore/credit-cards')).toBe(false)
+    expect(isLandingMarkdownPath('/md/explore/credit-cards')).toBe(true)
+    expect(isLandingMarkdownPath('/md/explore/create')).toBe(false)
+    expect(isLandingMarkdownPath('/md/explore/credit-cards/extra')).toBe(false)
+    expect(isLandingMarkdownPath('/explore/credit-cards')).toBe(false)
   })
 
   it('recognizes encoded guide slugs without accepting malformed or unknown paths', () => {
-    expect(isExperienceLandingMarkdownPath('/md/explore/%63redit-cards')).toBe(true)
-    expect(isExperienceLandingMarkdownPath('/md/explore/%63reate')).toBe(false)
-    expect(isExperienceLandingMarkdownPath('/md/explore/credit-cards%2Fextra')).toBe(false)
-    expect(isExperienceLandingMarkdownPath('/md/explore/%ZZ')).toBe(false)
+    expect(isLandingMarkdownPath('/md/explore/%63redit-cards')).toBe(true)
+    expect(isLandingMarkdownPath('/md/explore/%63reate')).toBe(false)
+    expect(isLandingMarkdownPath('/md/explore/credit-cards%2Fextra')).toBe(false)
+    expect(isLandingMarkdownPath('/md/explore/%ZZ')).toBe(false)
   })
 
   it('points a search page at its guide and the posting form for its template', () => {

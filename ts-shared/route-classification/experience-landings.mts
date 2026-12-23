@@ -11,7 +11,7 @@ export const EXPERIENCE_GUIDE_SLUGS = [
 type ExperienceGuideSlug = (typeof EXPERIENCE_GUIDE_SLUGS)[number]
 
 // Each search landing page answers one search intent and links to the guide that covers it. They may
-// use community terminology such as "data points", so keep them out of guide navigation.
+// use community terminology such as "data points", so keep them out of the guide list on /experiences.
 export const EXPERIENCE_SEARCH_LANDING_GUIDES = {
   'credit-card-data-points': 'credit-cards',
   'credit-card-reconsideration': 'credit-cards',
@@ -23,7 +23,7 @@ type ExperienceSearchLandingSlug = keyof typeof EXPERIENCE_SEARCH_LANDING_GUIDES
 
 export type ExperienceLandingSlug = ExperienceGuideSlug | ExperienceSearchLandingSlug
 
-const EXPERIENCE_LANDING_SLUGS: readonly ExperienceLandingSlug[] = [
+export const EXPERIENCE_LANDING_SLUGS: readonly ExperienceLandingSlug[] = [
   ...EXPERIENCE_GUIDE_SLUGS,
   ...(Object.keys(EXPERIENCE_SEARCH_LANDING_GUIDES) as ExperienceSearchLandingSlug[]),
 ]
@@ -49,15 +49,3 @@ export function findExperienceLandingSlug(value: string): ExperienceLandingSlug 
 
 export const EXPERIENCE_LANDING_PATHS: readonly string[] =
   EXPERIENCE_LANDING_SLUGS.map(experienceLandingPath)
-
-export function isExperienceLandingMarkdownPath(pathname: string): boolean {
-  const prefix = '/md/explore/'
-  if (!pathname.startsWith(prefix)) return false
-  try {
-    return (
-      findExperienceLandingSlug(decodeURIComponent(pathname.slice(prefix.length))) !== undefined
-    )
-  } catch {
-    return false
-  }
-}

@@ -103,7 +103,7 @@ export function getMatchingShortcuts(
   const trimmed = q.trim().toLowerCase()
   if (!trimmed) return []
 
-  return DERIVED_PAGE_SHORTCUTS.filter(s => {
+  const matches = DERIVED_PAGE_SHORTCUTS.filter(s => {
     // Bucket gate
     if (s.bucket === 'admin' && !isAdmin) return false
     if (s.bucket === 'authenticated' && !isAuthenticated && !isAdmin) return false
@@ -112,6 +112,9 @@ export function getMatchingShortcuts(
     // Query match (label OR href)
     return t(s.label).toLowerCase().includes(trimmed) || s.href.toLowerCase().includes(trimmed)
   })
+  // An exact title comes first, so entries that only contain the query cannot push it past the limit.
+  const isExactTitle = (s: PageShortcut) => t(s.label).toLowerCase() === trimmed
+  return [...matches.filter(isExactTitle), ...matches.filter(s => !isExactTitle(s))]
     .slice(0, 5)
     .map(({ label, href, dataPw }) => ({ label, href, dataPw }))
 }
