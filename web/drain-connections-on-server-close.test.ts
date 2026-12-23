@@ -40,10 +40,13 @@ const request = 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n'
 describe('drainConnectionsOnServerClose', () => {
   afterEach(() => {
     Server.prototype.close = originalClose
+    vi.restoreAllMocks()
+    vi.useRealTimers()
     for (const server of servers.splice(0)) server.closeAllConnections()
   })
 
   it('completes a streamed response in flight, then closes its kept-alive connection', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     drainConnectionsOnServerClose({ sweepIntervalMs: 10 })
     const started = Promise.withResolvers<ServerResponse>()
     const server = await listen(res => {
@@ -59,6 +62,7 @@ describe('drainConnectionsOnServerClose', () => {
       if (++sweeps === 3) swept.resolve()
     })
 
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const closed = close(server)
     // An active response must survive the sweeps.
     await swept.promise
@@ -69,9 +73,13 @@ describe('drainConnectionsOnServerClose', () => {
     expect(client.received()).toContain('first')
     expect(client.received()).toContain('last')
     expect(client.received()).toContain('\r\n0\r\n\r\n')
+    // Run past the deadline: the closed server must have cancelled it.
+    vi.runAllTimers()
+    expect(warn).not.toHaveBeenCalled()
   })
 
-  it('cuts a response that never finishes at the deadline', async () => {
+  it('cuts a response that never finishes at the deadline and logs one warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     drainConnectionsOnServerClose({ sweepIntervalMs: 10, deadlineMs: 100 })
     const started = Promise.withResolvers<void>()
     const server = await listen(res => {
@@ -84,5 +92,8 @@ describe('drainConnectionsOnServerClose', () => {
     await close(server)
     await client.closed
     expect(client.received()).not.toContain('\r\n0\r\n\r\n')
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Server shutdown deadline reached: closing connections that are still open',
+    )
   })
 })
