@@ -41,9 +41,11 @@ const backendSentrySetupTestFiles = [
   'backend/services/recaptcha/assess.test.mts',
 ]
 
+// The statement budget suites. CI runs their project by itself on one backend-unit shard with its
+// own database, so their fixtures may hold rows that would disturb other tests' reads.
 // A parallel legal removal or user deletion rotates the shared anonymous cache
 // generation even for unrelated story IDs. Each file needs its own warm cache.
-const privateCacheTests = [
+export const backendBudgetTestFiles = [
   'backend/api/v1/platform-stats/platform-stats.test.mts',
   'backend/api/route-*-budget.test.mts',
 ]
@@ -128,7 +130,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         'backend/services/jwt-session/{create,flows}.test.mts',
         'backend/data-stores/psql/__tests__/schema-*.test.mts',
         'backend/data-stores/psql/__tests__/lifecycle-integrity.test.mts',
-        ...privateCacheTests,
+        ...backendBudgetTestFiles,
       ],
     },
   },
@@ -144,7 +146,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
       env: { ...backendDataStoreTestDefaults.env, PG_TEST_STATEMENT_TIMEOUT_MS: '2000' },
       isolate: true,
       runner: './test-helpers/vitest.runner.platform-stats-cache.mts',
-      include: privateCacheTests,
+      include: backendBudgetTestFiles,
       exclude: ['**/node_modules/**', '**/.git/**'],
       globalSetup: backendDataStoreTestDefaults.globalSetup,
       setupFiles: backendDataStoreTestDefaults.setupFiles,

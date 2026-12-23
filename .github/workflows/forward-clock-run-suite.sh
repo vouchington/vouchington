@@ -26,9 +26,12 @@ if [ "$JOB" != test-backend-modules ]; then
   docker exec voucha-forward-clock-postgres psql -U postgres --no-psqlrc --set=ON_ERROR_STOP=1 --command=ANALYZE
 fi
 
-read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB")"
+read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB" "$CI_SHARD")"
 shard_args=()
-if [ "$CI_SHARD" != 1/1 ]; then shard_args=(--shard "$CI_SHARD"); fi
+case "$CI_SHARD" in
+  1/1 | budget) ;;
+  *) shard_args=(--shard "$CI_SHARD") ;;
+esac
 
 export VITEST_CI_REPORTERS=run
 if [ "$JOB" = test-backend-unit ]; then

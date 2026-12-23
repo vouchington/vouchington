@@ -93,7 +93,11 @@ describe('backend uncredentialed Docker test workflow', () => {
 
   // Runs the real step script in an empty directory against a stub `pnpm` that records its argv.
   // The script's later steps (workers lookup, hit collection) fail there, which does not matter.
-  function vitestArgs(env: { CI_SHARD: string; CI_SHARD_FILES?: string }): string[] {
+  function vitestArgs(env: {
+    CI_SHARD: string
+    CI_SHARD_FILES?: string
+    CI_BUDGET_SHARD?: string
+  }): string[] {
     const directory = mkdtempSync(join(tmpdir(), 'run-backend-tests-'))
     const argsPath = join(directory, 'pnpm-args')
     const pnpmStubPath = join(directory, 'pnpm')
@@ -104,6 +108,8 @@ describe('backend uncredentialed Docker test workflow', () => {
       encoding: 'utf8',
       env: {
         ...process.env,
+        CI_SHARD_FILES: '',
+        CI_BUDGET_SHARD: '0',
         ...env,
         GITHUB_WORKSPACE: directory,
         VITEST_DIAGNOSTICS: '0',
@@ -128,6 +134,34 @@ describe('backend uncredentialed Docker test workflow', () => {
   it('falls back to --shard i/n when the file list is empty', () => {
     const args = vitestArgs({ CI_SHARD: '3/9', CI_SHARD_FILES: '' })
     expect(args.slice(-2)).toEqual(['--shard', '3/9'])
+  })
+
+  const projects = (args: string[]) => args.filter((_, i) => args[i - 1] === '--project')
+
+  it('runs only the whole statement budget project on the reserved shard', () => {
+    const args = vitestArgs({ CI_SHARD: '1/3', CI_BUDGET_SHARD: '1' })
+    expect(projects(args)).toEqual(['backend-platform-stats-cache'])
+    expect(args).not.toContain('--shard')
+    expect(args.at(-1)).toBe('backend-platform-stats-cache')
+  })
+
+  it.each(['0', '1'])(
+    'keeps the statement budget project off shards it is not reserved on (reserved: %s)',
+    reserved => {
+      const args = vitestArgs({ CI_SHARD: '2/3', CI_BUDGET_SHARD: reserved })
+      expect(projects(args)).not.toContain('backend-platform-stats-cache')
+      expect(projects(args)).toContain('backend-data-stores')
+    },
+  )
+
+  it('splits the fallback --shard between the shards that are not reserved', () => {
+    for (const [shard, expected] of [
+      ['2/3', '1/2'],
+      ['3/3', '2/2'],
+    ] as const) {
+      const args = vitestArgs({ CI_SHARD: shard, CI_BUDGET_SHARD: '1' })
+      expect(args.slice(-2)).toEqual(['--shard', expected])
+    }
   })
 
   it('keeps default backend shards free of external credentials', () => {

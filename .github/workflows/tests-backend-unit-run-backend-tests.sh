@@ -111,10 +111,17 @@ vitest_workers=$(node --input-type=module --eval '
   import { parseVitestMaxWorkers } from "./test-helpers/vitest-config/environment.mts"
   console.log(parseVitestMaxWorkers(process.env.VITEST_MAX_WORKERS))
 ')
-# CI_SHARD_FILES is this shard's timing-balanced test file list from ci/vitest/shard-files.mts; it is
-# empty when the recorded timings are missing or stale, and the shard then runs --shard=i/n.
+# CI_BUDGET_SHARD is 1 when the first shard is reserved for the statement budget project, which then
+# runs whole and nowhere else; the other shards split the other projects between them.
+# CI_SHARD_FILES is this shard's timing-balanced test file list from ci/vitest/shard-files.mts. It is
+# empty for the budget shard, and on the other shards when that script could not plan lists; they
+# then use --shard, renumbered to skip a reserved budget shard.
+shard_index="${CI_SHARD%/*}"
+shard_total="${CI_SHARD#*/}"
 if [ -n "${CI_SHARD_FILES:-}" ]; then
   read -r -a shard_args <<<"$CI_SHARD_FILES"
+elif [ "${CI_BUDGET_SHARD:-0}" = 1 ]; then
+  shard_args=(--shard "$((shard_index - 1))/$((shard_total - 1))")
 else
   shard_args=(--shard "$CI_SHARD")
 fi
@@ -122,7 +129,11 @@ vitest_status=0
 (
   unset VITEST_MAX_WORKERS
   export VITEST_BACKEND_MAX_WORKERS="$vitest_workers"
-  pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-platform-stats-cache --project backend-mocks --project backend-migration-initializers --project backend-real-glide-mq "${shard_args[@]}"
+  if [ "${CI_BUDGET_SHARD:-0}" = "$shard_index" ]; then
+    pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-platform-stats-cache
+  else
+    pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-mocks --project backend-migration-initializers --project backend-real-glide-mq "${shard_args[@]}"
+  fi
 ) 2>&1 | tee backend-unit-output.log | console_filter || vitest_status=$?
 # Fails the shard when the tests left state their rules forbid (ci/backend-leak-check.sql) and names
 # the files whose per-file snapshots saw it appear. Runs after a failed run too: the leaker is often

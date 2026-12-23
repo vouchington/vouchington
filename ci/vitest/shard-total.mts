@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs'
 import { decodeSelection } from '../test-plan/selection.mts'
 import { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
 import { shardedJobPolicies } from './project-ownership-registry.mts'
+import { splitBudgetFiles } from './budget-shard.mts'
 import { findContainedPath } from './shard-files.mts'
 
 const SHARDED_JOB_POLICIES = shardedJobPolicies()
@@ -37,6 +38,27 @@ export function resolveShardTotalFromSuiteCount(
   return shardTotalFor(suiteFileCount, filesPerShard)
 }
 
+/** The full backend-unit suite has budget and other files, so it needs a shard for each. */
+export function withBudgetShard(job: string, total: number): number {
+  return job === 'test-backend-unit' ? Math.max(total, 2) : total
+}
+
+/**
+ * The reserved budget shard takes no other files, so a selection with both kinds is sized from its
+ * other files and the reserved shard is added.
+ */
+function resolveSelectedShardTotal(
+  job: string,
+  selected: readonly string[],
+  filesPerShardOverride?: string,
+): number {
+  const { budget, ordinary } = splitBudgetFiles(job, selected)
+  const reserved = budget.length > 0 && ordinary.length > 0 ? 1 : 0
+  const sized = reserved === 1 ? ordinary : selected
+  const total = resolveShardTotalFromSuiteCount(job, sized.length, filesPerShardOverride)
+  return Math.min(GITHUB_MATRIX_MAX_JOBS, Math.min(sized.length, total) + reserved)
+}
+
 export async function resolveShardTotal(
   job: string,
   worktreeRoot = process.cwd(),
@@ -66,7 +88,7 @@ if (import.meta.main) {
   const override = process.env['FILES_PER_SHARD_OVERRIDE']
   const total =
     selected === undefined || findContainedPath(selected) !== undefined
-      ? await resolveShardTotal(job, undefined, override)
-      : Math.min(selected.length, resolveShardTotalFromSuiteCount(job, selected.length, override))
+      ? withBudgetShard(job, await resolveShardTotal(job, undefined, override))
+      : resolveSelectedShardTotal(job, selected, override)
   writeOutput('shard-total', String(total))
 }

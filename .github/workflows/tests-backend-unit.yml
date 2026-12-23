@@ -55,6 +55,7 @@ jobs:
       shard-total: ${{ steps.shards.outputs.total }}
       shard-files: ${{ steps.shard-files.outputs.shard-files }}
       full-suite: ${{ steps.shard-files.outputs.full-suite }}
+      budget-shard: ${{ steps.shard-files.outputs.budget-shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,7 +77,7 @@ jobs:
       # Timings live in the `backend-unit-timings` artifact of the newest Main tests run on main
       # that saved one: an artifact is not evicted when the repository's Actions cache fills up
       # (#7325). One bounded listing, no polling. A lookup or download failure leaves no file, so
-      # the shards fall back to --shard=i/n.
+      # the shards fall back to --shard.
       - name: Find newest backend-unit timings run
         id: timings-run
         timeout-minutes: 1
@@ -262,8 +263,11 @@ jobs:
           GIT_COMMIT: ${{ github.sha }}
           IMAGE_ORIGIN: http://127.0.0.1:3100
           CI_SHARD: ${{ matrix.shard }}/${{ needs.prep.outputs.shard-total }}
-          # This shard's test file list, or empty (fall back to --shard=i/n) without fresh timings.
+          # This shard's test file list. Empty for the budget shard, and without fresh timings (the
+          # other shards then use --shard, renumbered to skip a reserved budget shard).
           CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
+          # The shard that runs only the statement budget project, or 0 when no budget file runs.
+          CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: backend-unit
           VITEST_CI_REPORTERS: run
