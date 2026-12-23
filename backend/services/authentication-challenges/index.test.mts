@@ -32,6 +32,7 @@ describe('authentication challenges', () => {
   })
 
   it('finds nothing for a key PostgreSQL cannot store', async () => {
+    await expect(readAuthenticationChallenge(`${newKey()}\0`)).resolves.toBeNull()
     await expect(consumeAuthenticationChallenge(`${newKey()}\0`)).resolves.toBeNull()
   })
 

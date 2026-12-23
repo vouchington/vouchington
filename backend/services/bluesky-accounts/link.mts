@@ -95,17 +95,13 @@ export async function beginBlueskyAccountLink(
 
 export async function peekBlueskyAccountLinkAppState(
   params: URLSearchParams,
-  loadedAuthorization?: BlueskyLinkAuthorization,
 ): Promise<(BlueskyLinkAppState & { authorization: BlueskyLinkAuthorization }) | null> {
   const stateKey = params.get('state')
   if (!stateKey) return null
   const savedState = await new BlueskyStateStore().get(stateKey)
   if (!savedState) return null
   const authorizationId = decodeAuthorizationId(savedState.appState ?? null)
-  const authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(
-    authorizationId,
-    loadedAuthorization,
-  )
+  const authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(authorizationId)
   return {
     authorization,
     authorizationId,
@@ -121,10 +117,6 @@ export async function verifyBlueskyAccountLinkCallback(
   params: URLSearchParams,
   authorization: BlueskyLinkAuthorization,
 ): Promise<BlueskyVerifiedIdentity> {
-  const savedState = await peekBlueskyAccountLinkAppState(params, authorization)
-  if (savedState && savedState.authorizationId !== authorization.id) {
-    throw createHttpError(400, 'Invalid Bluesky OAuth state')
-  }
   const identity = await completeBlueskyCallback(getBlueskyOAuthClient, params)
   if (decodeAuthorizationId(identity.state) !== authorization.id) {
     throw createHttpError(400, 'Invalid Bluesky OAuth state')

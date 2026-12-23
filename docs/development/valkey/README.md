@@ -15,8 +15,9 @@
 
 Valkey is ephemeral, so new state goes there only when losing it costs at most a slower request, a
 repeated job, or a reset rate limit. State that a person would have to redo, or that decides whether
-they are allowed to do something, is a PostgreSQL row. Single-use sign-in and confirmation challenges use
-`@services/authentication-challenges`, which also lets the change they protect use them up in its own
+they are allowed to do something, is a PostgreSQL row. Single-use sign-in and confirmation state
+(challenges, two-factor sign-in attempts, Bluesky sign-ins) uses
+`@services/authentication-challenges`, which also lets the change it protects use it up in its own
 transaction, so no Valkey call runs while the account is locked.
 
 ## Worker queue

@@ -1,0 +1,36 @@
+id: backend-single-use-state-in-postgres
+language: Tsx
+severity: error
+message: Keep single-use state in PostgreSQL with `@services/authentication-challenges`, not in Valkey.
+note: >-
+  Valkey is ephemeral: a flush or a failover loses the entry, and the person has to start again.
+  Reading and deleting an entry in Valkey also cannot be part of the transaction that it protects.
+  See docs/development/valkey/README.md, "What belongs here". Device-bound session challenges stay
+  in Valkey until their write volume is measured.
+files:
+  - 'backend/**/*.mts'
+ignores:
+  - 'backend/services/jwt-session/dbsc-state.mts'
+  - 'backend/data-stores/valkey/idempotency-key.mts'
+rule:
+  kind: import_specifier
+  has:
+    field: name
+    regex: ^getAndDelete$
+examples:
+  - file: backend/services/example/challenge.mts
+    code: |
+      import { getAndDelete } from '@data-stores/valkey/idempotency-key'
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      import { getAndDelete as take } from '@data-stores/valkey'
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      import { consumeAuthenticationChallenge } from '@services/authentication-challenges'
+    isValid: true
+  - file: backend/services/jwt-session/dbsc-state.mts
+    code: |
+      import { getAndDelete } from '@data-stores/valkey/idempotency-key'
+    isValid: true

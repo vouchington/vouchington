@@ -4746,9 +4746,6 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
-      '@data-stores/valkey':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey
       '@modules/bluesky-oauth':
         specifier: workspace:^
         version: link:../../modules/bluesky-oauth
@@ -4761,6 +4758,9 @@ importers:
       '@queues/entity-listeners':
         specifier: workspace:^
         version: link:../../queues/entity-listeners
+      '@services/authentication-challenges':
+        specifier: workspace:^
+        version: link:../authentication-challenges
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache
@@ -4770,9 +4770,6 @@ importers:
       '@services/mfa':
         specifier: workspace:^
         version: link:../mfa
-      '@valkey/valkey-glide':
-        specifier: ^2.7.0
-        version: 2.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -8591,9 +8588,6 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
-      '@data-stores/valkey':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey
       '@data-stores/valkey-rate-limiter':
         specifier: workspace:^
         version: link:../../data-stores/valkey-rate-limiter
@@ -8612,6 +8606,9 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
+      '@services/authentication-challenges':
+        specifier: workspace:^
+        version: link:../authentication-challenges
       '@services/jwt-session':
         specifier: workspace:^
         version: link:../jwt-session
@@ -8627,9 +8624,6 @@ importers:
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../../ts-shared/utils
-      '@valkey/valkey-glide':
-        specifier: ^2.7.0
-        version: 2.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
