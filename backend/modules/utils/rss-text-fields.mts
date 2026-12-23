@@ -26,7 +26,7 @@ export function hasVisibleRssText(value: string): boolean {
 export function visibleRssText(value: string): string {
   let visible = ''
   for (const attrs of readFeedMarkup(value, 'img', text => {
-    visible += ` ${text}`
+    visible += text
   })) {
     visible += ` ${attrs.get('alt') ?? ''}`
   }

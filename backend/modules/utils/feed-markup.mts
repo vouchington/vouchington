@@ -11,6 +11,7 @@ export function* readFeedMarkup(
   let attributes: Map<string, string> | undefined
   let name = ''
   let value = ''
+  let textEnd = 0
   const tokenizer = new Tokenizer(
     { xmlMode: target === 'outline', decodeEntities: false },
     {
@@ -31,7 +32,9 @@ export function* readFeedMarkup(
       onopentagend: finishTag,
       onselfclosingtag: finishTag,
       ontext(start, end) {
+        if (start !== textEnd) onText?.(' ')
         onText?.(input.slice(start, end))
+        textEnd = end
       },
       onattribentity: ignoreToken,
       ontextentity: ignoreToken,

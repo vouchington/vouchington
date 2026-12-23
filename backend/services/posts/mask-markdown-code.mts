@@ -60,7 +60,8 @@ function afterPrefix(text: string, prefix: readonly number[]): string | null {
   let offset = 0
   for (const [index, width] of prefix.entries()) {
     if (width) {
-      if (offset + width > text.length || !text.startsWith(' '.repeat(width), offset)) return null
+      if (offset + width > text.length || !text.startsWith(' '.repeat(width), offset))
+        return text.slice(offset).trim() ? null : ''
       offset += width
     } else {
       const quote = /^ {0,3}>[ \t]*/.exec(text.slice(offset))
