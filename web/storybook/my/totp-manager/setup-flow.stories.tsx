@@ -33,7 +33,7 @@ function NameStepForm({ initialName }: { initialName: string }) {
             created_at: '2026-05-01T12:00:00.000Z',
           },
           secret: 'STORYBOOKSECRET',
-          uri: 'otpauth://totp/Voucha:story?secret=STORYBOOKSECRET&issuer=Vouchington',
+          uri: 'otpauth://totp/Vouchington:story?secret=STORYBOOKSECRET&issuer=Vouchington',
         })
       }}
       onVerifySetup={() => setStep('list')}
