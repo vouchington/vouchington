@@ -15,6 +15,7 @@ import type { Post } from '@/types/posts'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import { useAuth } from '@/lib/auth/context'
 import { Button } from '@/components/ui/button'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const MAX_DEPTH = 5
@@ -44,6 +45,10 @@ export function CommentNode({
   const [localPost, setLocalPost] = useState<Post>(node.post)
   const [localHtml, setLocalHtml] = useState<string | null>(node.html)
   const [isEditing, setIsEditing] = useState(false)
+  const editFocus = useRowFocus({
+    editingId: isEditing ? localPost.id : null,
+    confirmingId: null,
+  })
 
   const { children } = node
   const isCollapsed = collapsedIds.has(localPost.id)
@@ -107,35 +112,39 @@ export function CommentNode({
 
         {!isCollapsed && (
           <>
-            {isEditing ? (
-              <CommentNodeEditForm
-                post={localPost}
-                onSave={handleEditSave}
-                onCancel={() => setIsEditing(false)}
-              />
-            ) : (
-              <CommentNodeContent
-                html={localHtml}
-                isDeleted={isDeleted}
-                isUnmoderated={isUnmoderated}
-                post={localPost}
-              />
-            )}
+            <div ref={editFocus}>
+              <div data-focus-row={localPost.id}>
+                {isEditing ? (
+                  <CommentNodeEditForm
+                    post={localPost}
+                    onSave={handleEditSave}
+                    onCancel={() => setIsEditing(false)}
+                  />
+                ) : (
+                  <CommentNodeContent
+                    html={localHtml}
+                    isDeleted={isDeleted}
+                    isUnmoderated={isUnmoderated}
+                    post={localPost}
+                  />
+                )}
 
-            {!isPlaceholder && !isEditing && (
-              <CommentNodeActions
-                hideDownCount={hideDownCount}
-                isAdmin={isAdmin}
-                node={{ ...node, post: localPost }}
-                onQuote={onQuote}
-                onToggleReply={onToggleReply}
-                onStartEdit={() => setIsEditing(true)}
-                onDeleted={handleDeleted}
-                permalink={permalink}
-                replyToId={replyToId}
-                isThreadLocked={isThreadLocked}
-              />
-            )}
+                {!isPlaceholder && !isEditing && (
+                  <CommentNodeActions
+                    hideDownCount={hideDownCount}
+                    isAdmin={isAdmin}
+                    node={{ ...node, post: localPost }}
+                    onQuote={onQuote}
+                    onToggleReply={onToggleReply}
+                    onStartEdit={() => setIsEditing(true)}
+                    onDeleted={handleDeleted}
+                    permalink={permalink}
+                    replyToId={replyToId}
+                    isThreadLocked={isThreadLocked}
+                  />
+                )}
+              </div>
+            </div>
 
             {!isReplyLocked && replyToId === localPost.id && (
               <CommentNodeReplyForm

@@ -50,7 +50,7 @@ export function ValidationRuleRow({
   const t = useTranslations()
   if (isEditing)
     return (
-      <tr>
+      <tr data-focus-row={rule.id}>
         <td
           colSpan={6}
           className='px-4 py-4'
@@ -65,7 +65,7 @@ export function ValidationRuleRow({
       </tr>
     )
   return (
-    <tr>
+    <tr data-focus-row={rule.id}>
       <td className='whitespace-nowrap px-4 py-3 text-sm text-foreground'>{rule.hostname}</td>
       <td className='whitespace-nowrap px-4 py-3 text-sm text-muted-foreground'>{rule.pathname}</td>
       <td className='whitespace-nowrap px-4 py-3 text-sm'>
@@ -94,6 +94,7 @@ export function ValidationRuleRow({
             size='sm'
             variant='outline'
             onClick={onEdit}
+            data-focus-return
             // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
             data-pw={`rule-edit-${rule.id}`}
           >

@@ -68,4 +68,16 @@ describe('CommentNode for its author', () => {
     expect(deletePost).toHaveBeenCalledExactlyOnceWith('c1')
     expect(screen.queryByTestId('user-link')).not.toBeInTheDocument()
   })
+
+  it('keeps the keyboard focus on the comment through an edit', () => {
+    const edit = screen.getByRole('button', { name: 'Edit' })
+    edit.focus()
+    fireEvent.click(edit)
+    expect(screen.getByRole('textbox')).toHaveFocus()
+
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    cancel.focus()
+    fireEvent.click(cancel)
+    expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus()
+  })
 })

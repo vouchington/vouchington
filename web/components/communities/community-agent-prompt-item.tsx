@@ -16,6 +16,7 @@ import { useState, useTransition } from 'react'
 import { CommunityAgentPromptStatus } from './community-agent-prompt-status'
 import { CommunityAgentPromptTestPanel } from './community-agent-prompt-test-panel'
 import { CommunityAgentPromptItemActions } from './community-agent-prompt-item-actions'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
@@ -34,10 +35,20 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
   const [isTesting, setIsTesting] = useState(false)
   const [editText, setEditText] = useState(prompt.prompt)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const rowFocus = useRowFocus({
+    editingId: isEditing ? prompt.id : null,
+    confirmingId: confirmDelete ? prompt.id : null,
+  })
   const [isPending, startPending] = useTransition()
   const [isRefreshing, startRefreshing] = useTransition()
 
   const disabled = isPending || isRefreshing
+
+  // The prompt changed, so a test result or a delete confirmation for the old one no longer applies.
+  function closePanels() {
+    setIsTesting(false)
+    setConfirmDelete(false)
+  }
 
   function refresh() {
     startRefreshing(() => router.refresh())
@@ -55,6 +66,7 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
           ...(action !== prompt.automod_action ? { automod_action: action } : {}),
         })
         setIsEditing(false)
+        closePanels()
         onPromptUpdated?.(updated.community_agent_prompt)
         onSuccess(t('extracted.communities.communityAgentPromptItem.promptUpdated_8dc48c5d'))
         refresh()
@@ -101,6 +113,7 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
           })
           onSuccess(t('extracted.communities.communityAgentPromptItem.slotAllocated_417c6c1d'))
         }
+        closePanels()
         refresh()
       } catch (err) {
         onError(err, {
@@ -114,10 +127,14 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
 
   return (
     <div
+      ref={rowFocus}
       className='rounded-md border p-3 space-y-2'
       data-pw='community-agent-prompt-item'
     >
-      <div className='flex flex-wrap items-start justify-between gap-2'>
+      <div
+        className='flex flex-wrap items-start justify-between gap-2'
+        data-focus-row={prompt.id}
+      >
         <div className='min-w-0 space-y-1 text-sm'>
           {isEditing && prompt.can_edit_text ? (
             <Textarea

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import type { CommunityAgentPromptsResponseBody } from '@/types/api-responses'
 import {
   fetchCommunityAgentPrompts,
@@ -34,6 +35,13 @@ export function CommunityAgentPromptsPanel({
     [prompts, pageInfo],
   )
   const [edits, setEdits] = useState<Record<string, CommunityAgentPrompt | null>>({})
+  const [removedId, setRemovedId] = useState<string | null>(null)
+  // Each item handles its own edit form. Only the list knows which prompt follows a deleted one.
+  const listFocus = useRowFocus({
+    editingId: null,
+    confirmingId: null,
+    acting: removedId ? { rowId: removedId, selector: 'button:not(:disabled)' } : null,
+  })
   const { pages, hasNextPage, endCursor, loadingMore, fetchError, clearError, loadMore } =
     usePaginatedList(
       initialPage,
@@ -54,6 +62,7 @@ export function CommunityAgentPromptsPanel({
   const visiblePrompts = [...byId.values()]
   function updatePrompt(updated: CommunityAgentPrompt | null, promptId: string) {
     setEdits(previous => ({ ...previous, [promptId]: updated }))
+    if (!updated) setRemovedId(promptId)
     onPromptUpdated?.(updated, promptId)
   }
   return (
@@ -79,18 +88,24 @@ export function CommunityAgentPromptsPanel({
         }}
       />
       <div
+        ref={listFocus}
         className='space-y-2'
         data-pw='community-agent-prompt-list'
       >
         {visiblePrompts.length === 0 &&
         !pageHasContinuation({ has_next_page: hasNextPage, end_cursor: endCursor }) ? (
-          <p className='text-sm text-muted-foreground'>
+          <p
+            data-focus-fallback
+            tabIndex={-1}
+            className='text-sm text-muted-foreground'
+          >
             {t('extracted.communities.communityAgentPromptsPanel.noAgentPromptsYet_dd2a8c90')}
           </p>
         ) : (
           visiblePrompts.map(prompt => (
             <CommunityAgentPromptItem
-              key={`${prompt.id}-${prompt.updated_at}`}
+              // Not `updated_at` as well: a save would replace the item and lose the keyboard focus.
+              key={prompt.id}
               prompt={prompt}
               communitySlug={communitySlug}
               onPromptUpdated={updated => updatePrompt(updated, prompt.id)}

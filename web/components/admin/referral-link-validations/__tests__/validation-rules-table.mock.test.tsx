@@ -150,4 +150,29 @@ describe('ValidationRulesTable', () => {
       )
     })
   })
+
+  it('keeps the keyboard focus through an edit and a delete', async () => {
+    mockDelete.mockResolvedValue(undefined as never)
+    render(
+      <ValidationRulesTable
+        validationId='val-1'
+        initialRules={[rule, { ...rule, id: 'rule-2', hostname: 'amex.com' }]}
+      />,
+    )
+    const button = (id: string) => document.querySelector<HTMLElement>(`[data-pw="${id}"]`)!
+    function press(element: HTMLElement) {
+      element.focus()
+      fireEvent.click(element)
+    }
+
+    press(button('rule-edit-rule-2'))
+    expect(screen.getByRole('button', { name: 'Cancel Form' })).toHaveFocus()
+    press(screen.getByRole('button', { name: 'Cancel Form' }))
+    expect(button('rule-edit-rule-2')).toHaveFocus()
+
+    press(button('rule-delete-rule-1'))
+    press(button('validation-rules-table-delete'))
+    await waitFor(() => expect(button('rule-delete-rule-1')).toBeNull())
+    await waitFor(() => expect(button('rule-edit-rule-2')).toHaveFocus())
+  })
 })

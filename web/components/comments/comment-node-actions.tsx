@@ -124,6 +124,7 @@ export function CommentNodeActions({
           onClick={onStartEdit}
           className='inline-flex min-h-6 min-w-6 items-center p-0 text-xs text-muted-foreground hover:text-foreground'
           data-pw='comment-edit-button'
+          data-focus-return
         >
           <EditIcon
             data-icon='inline-start'

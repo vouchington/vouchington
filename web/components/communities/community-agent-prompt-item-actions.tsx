@@ -57,6 +57,7 @@ export function CommunityAgentPromptItemActions({
       ) : (
         <Button
           data-pw='community-agent-prompt-item-actions-edit'
+          data-focus-return
           size='touchSm'
           variant='outline'
           onClick={onStartEdit}
@@ -87,6 +88,7 @@ export function CommunityAgentPromptItemActions({
       {confirmDelete ? (
         <Button
           data-pw='community-agent-prompt-item-actions-confirm-delete'
+          data-focus-confirm
           size='touchSm'
           variant='destructive'
           onClick={onDelete}
