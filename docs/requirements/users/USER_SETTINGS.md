@@ -104,15 +104,15 @@ settings page does not satisfy the route.
 #### Member financial access
 
 Owning a household gives no access to a member's financial data. A member with their own account
-decides, per household, whether the owner may see and change their financial profile and add
+decides whether the owner may see and change their financial profile and add
 approved cards or rewards statuses from experiences. Only the member can allow it, or take it back,
 which applies at once. A new membership, including a re-added one, starts without access, and so
 did every membership that existed before this rule.
 
 - The member's row in a shared household says whether the owner has access and holds the control.
   The owner's member list shows the same state without a control. Other members see neither.
-- When a member shares several households with the same owner, allowing access in any one of them is
-  enough, for seeing and for changing alike.
+- Consent is to the owner. When a member shares several households with the same owner, allowing or
+  removing access in one of them counts for all, and every one shows the same state.
 - A refused owner gets the same answer whether or not a profile exists.
 - A suspended member can still remove access.
 - People without an account of their own have no control here; their profiles are not reachable

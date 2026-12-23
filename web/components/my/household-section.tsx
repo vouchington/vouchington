@@ -12,6 +12,9 @@ interface Props {
   onCancelRemove: () => void
   onConfirmRemove: (section: HouseholdSection, membership: HouseholdMembership) => void
   onRequestRemove: (requestKey: string) => void
+  /** The member's own latest choice for this owner; it replaces the loaded state. */
+  financialAccess?: boolean
+  onFinancialAccessChange: (granted: boolean) => void
   onRetry: () => void
   pagination: Omit<ComponentProps<typeof InfiniteScroll>, 'children' | 'itemCount' | 'emptyState'>
   retrying: boolean
@@ -27,6 +30,8 @@ function memberName(membership: HouseholdMembership, t: Translator) {
 
 export function HouseholdSectionView({
   confirmingKey,
+  financialAccess,
+  onFinancialAccessChange,
   onCancelRemove,
   onConfirmRemove,
   onRequestRemove,
@@ -122,10 +127,10 @@ export function HouseholdSectionView({
                     )}
                     {membership.financial_access_granted !== null && (
                       <HouseholdFinancialAccess
-                        key={String(membership.financial_access_granted)}
                         householdId={section.household.id}
                         isOwner={section.isOwner}
-                        granted={membership.financial_access_granted}
+                        granted={financialAccess ?? membership.financial_access_granted}
+                        onChange={onFinancialAccessChange}
                       />
                     )}
                   </div>

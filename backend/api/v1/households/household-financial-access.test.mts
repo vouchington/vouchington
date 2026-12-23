@@ -108,11 +108,48 @@ describe('household member financial access', () => {
     await fixture.read(200)
     await fixture.save(200)
     await fixture.record(200)
+  })
 
-    await memberRequest.delete(newerAccessPath).expect(204)
+  it('shows and withdraws consent in every household shared with that owner', async () => {
+    const fixture = await setupReportAboutMember()
+    const { member, ownerRequest, memberRequest, householdId } = fixture
+    const { id: newerHouseholdId } = await insertTestHousehold(fixture.owner.id)
+    await insertTestHouseholdMembership({
+      householdId: newerHouseholdId,
+      individualId: member.individual_id!,
+    })
+    const otherOwner = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const { id: otherHouseholdId } = await insertTestHousehold(otherOwner.id)
+    await insertTestHouseholdMembership({
+      householdId: otherHouseholdId,
+      individualId: member.individual_id!,
+    })
+    const shown = async (request: typeof memberRequest, id: string) => {
+      const { body } = await request.get(`/api/v1/households/${id}/memberships`).expect(200)
+      return accessByUser(body.results)[member.id]
+    }
+    const setAccess = (method: 'put' | 'delete', id: string) =>
+      memberRequest[method](`/api/v1/households/${id}/financial-access`).expect(204)
+
+    await setAccess('put', newerHouseholdId)
+    await setAccess('put', otherHouseholdId)
+    for (const id of [householdId, newerHouseholdId]) {
+      expect([await shown(memberRequest, id), await shown(ownerRequest, id)]).toEqual([true, true])
+    }
+
+    await setAccess('put', householdId)
+    await setAccess('delete', newerHouseholdId)
+    for (const id of [householdId, newerHouseholdId]) {
+      expect([await shown(memberRequest, id), await shown(ownerRequest, id)]).toEqual([
+        false,
+        false,
+      ])
+    }
     await fixture.read(404)
     await fixture.save(404)
     await fixture.record(404)
+    // Another owner's consent is separate.
+    expect(await shown(memberRequest, otherHouseholdId)).toBe(true)
   })
 
   it('lets nobody but the member grant', async () => {

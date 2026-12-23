@@ -30,8 +30,7 @@ export async function sharedMembershipPreviews(
   query.append(sql`
     FROM household_members viewer
     CROSS JOIN LATERAL (
-      SELECT m.id, m.household_id, m.relationship, m.updated_at, m.individual_id,
-        m.financial_access_granted_at
+      SELECT m.id, m.household_id, m.relationship, m.updated_at, m.individual_id
       FROM household_members m
       WHERE m.household_id = viewer.household_id
       ORDER BY m.updated_at DESC, m.id DESC

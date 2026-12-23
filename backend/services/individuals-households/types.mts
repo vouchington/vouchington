@@ -16,7 +16,8 @@ export interface HouseholdMembershipRow {
   relationship: string | null
   updated_at: string
   /**
-   * Whether this member lets the household owner see and change their financial profile. Null when
+   * Whether this member lets the household owner see and change their financial profile, by
+   * consent in any household they share with that owner. Null when
    * the viewer is neither the owner nor this member, or when there is nothing to allow: the member
    * is the owner or has no account of their own.
    */

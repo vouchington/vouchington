@@ -152,8 +152,16 @@ describe('household experience subjects', () => {
       memberRequest.get(postPath).expect(200),
       createRequest().get(postPath).expect(200),
     ])
-    expect(authorView.body.experience_subject).toEqual({ ...subject, is_self: false })
-    expect(adminView.body.experience_subject).toEqual({ ...subject, is_self: false })
+    expect(authorView.body.experience_subject).toEqual({
+      ...subject,
+      is_self: false,
+      awaiting_financial_access: false,
+    })
+    expect(adminView.body.experience_subject).toEqual({
+      ...subject,
+      is_self: false,
+      awaiting_financial_access: false,
+    })
     expect(memberView.body).not.toHaveProperty('experience_subject')
     expect(publicView.body).not.toHaveProperty('experience_subject')
   })

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock(import('@/lib/api/client'), () => ({
@@ -6,6 +6,9 @@ vi.mock(import('@/lib/api/client'), () => ({
   getHouseholdsClient: vi.fn<VitestLooseMock>(),
   getHouseholdMembershipsClient: vi.fn<VitestLooseMock>(),
   removeHouseholdMembership: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(import('@/lib/api/client/households'), () => ({
+  setHouseholdFinancialAccess: vi.fn<VitestLooseMock>().mockResolvedValue(undefined),
 }))
 
 import { HouseholdManager } from '../household-manager'
@@ -82,5 +85,26 @@ describe('HouseholdManager rendering', () => {
     expect(screen.getByText('@alice')).toBeVisible()
     expect(screen.getByText('Household member')).toBeVisible()
     expect(container).not.toHaveTextContent(uuid)
+  })
+  it('shows a change of consent in every household of the same owner only', async () => {
+    const shared = (id: string, ownerId: string) =>
+      makeSection({
+        household: { id, owner_user_id: ownerId, updated_at: '2026-07-01' },
+        isOwner: false,
+        memberships: [makeMembership({ id: `member-${id}`, financial_access_granted: true })],
+      })
+    renderManager([
+      shared('shared-1', 'user-2'),
+      shared('shared-2', 'user-2'),
+      shared('shared-3', 'user-3'),
+    ])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove access' })[0]!)
+    await waitFor(() =>
+      expect(allByPw('household-financial-access-toggle').map(item => item.textContent)).toEqual([
+        'Allow access',
+        'Allow access',
+        'Remove access',
+      ]),
+    )
   })
 })

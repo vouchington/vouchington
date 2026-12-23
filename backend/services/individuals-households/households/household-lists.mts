@@ -134,7 +134,7 @@ export async function getHouseholdMemberships(
     FROM access_check
     LEFT JOIN LATERAL (
       SELECT member.id, member.household_id, member.individual_id, member.relationship,
-        member.updated_at, member.financial_access_granted_at
+        member.updated_at
       FROM household_members member
       WHERE member.household_id = ${householdId}`)
   if (after) {

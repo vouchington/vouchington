@@ -31,4 +31,21 @@ describe('PostForm experience about a member who has not shared their financial 
     expect(screen.queryByRole('checkbox', { name: 'Add this card to their profile' })).toBeNull()
     expect(mockGetMyFinancialProfileClient).not.toHaveBeenCalled()
   })
+  it('says so for a fixed subject, without the list of subjects', () => {
+    render(
+      <PostForm
+        postType='experience'
+        initialExperienceTopic={cardTopic}
+        currentUserId='author-1'
+        experienceProfileSubject={{
+          individual_id: 'member-1',
+          name: 'Casey',
+          is_self: false,
+          awaiting_financial_access: true,
+        }}
+      />,
+    )
+    expect(screen.getByText(/has not allowed access to their financial profile/)).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: 'Experience subject' })).toBeNull()
+  })
 })

@@ -47,7 +47,7 @@ function experienceSubjectStatement(userId: string, experiencePostId: string) {
         experience.subject_individual_id = author.individual_id OR EXISTS (`
     .append(
       grantedFinancialMembershipSql({
-        ownerUserId: userId,
+        ownerUserId: sql`${userId}`,
         subjectIndividualId: sql`experience.subject_individual_id`,
       }),
     )

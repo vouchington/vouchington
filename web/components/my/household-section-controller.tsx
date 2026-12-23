@@ -10,6 +10,8 @@ import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
+  financialAccess?: boolean
+  onFinancialAccessChange: (granted: boolean) => void
   initialSection: HouseholdSection
   sharedCount: number
   sharedIndex: number
@@ -17,7 +19,13 @@ interface Props {
 
 const MEMBERSHIP_PAGE_LIMIT = 25
 
-export function HouseholdSectionController({ initialSection, sharedCount, sharedIndex }: Props) {
+export function HouseholdSectionController({
+  financialAccess,
+  onFinancialAccessChange,
+  initialSection,
+  sharedCount,
+  sharedIndex,
+}: Props) {
   const t = useTranslations()
   const [refreshedInitialPage, setRefreshedInitialPage] =
     useState<ListResponse<HouseholdMembership> | null>(null)
@@ -140,6 +148,8 @@ export function HouseholdSectionController({ initialSection, sharedCount, shared
         clearError: pagination.clearError,
         resetKey: pagination.resetKey,
       }}
+      financialAccess={financialAccess}
+      onFinancialAccessChange={onFinancialAccessChange}
       section={section}
       sharedCount={sharedCount}
       sharedIndex={sharedIndex}

@@ -11,11 +11,12 @@ interface Props {
   /** True on the owner's view of a member; false on the member's view of their own row. */
   isOwner: boolean
   granted: boolean
+  /** Consent is to the owner, so the page shows it in every household shared with them. */
+  onChange: (granted: boolean) => void
 }
 
-export function HouseholdFinancialAccess({ householdId, isOwner, granted: initialGranted }: Props) {
+export function HouseholdFinancialAccess({ householdId, isOwner, granted, onChange }: Props) {
   const t = useTranslations()
-  const [granted, setGranted] = useState(initialGranted)
   const [pending, setPending] = useState(false)
 
   if (isOwner) {
@@ -35,7 +36,7 @@ export function HouseholdFinancialAccess({ householdId, isOwner, granted: initia
     setPending(true)
     try {
       await setHouseholdFinancialAccess(householdId, next)
-      setGranted(next)
+      onChange(next)
       onSuccess(
         next
           ? t('settings.householdFinancialAccess.allowedToast')

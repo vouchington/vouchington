@@ -227,6 +227,7 @@ describe('keyboard focus on app, key and household lists', () => {
   it('follows removing household members down to the empty list', () => {
     render(
       <HouseholdSectionController
+        onFinancialAccessChange={() => undefined}
         initialSection={makeSection({
           memberships: [makeMembership({ id: 'one' }), makeMembership({ id: 'two' })],
         })}

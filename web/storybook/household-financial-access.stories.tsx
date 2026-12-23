@@ -4,7 +4,7 @@ import { HouseholdFinancialAccess } from '@/components/my/household-financial-ac
 const meta = {
   title: 'My/Household Financial Access',
   component: HouseholdFinancialAccess,
-  args: { householdId: 'household-1', isOwner: false, granted: false },
+  args: { householdId: 'household-1', isOwner: false, granted: false, onChange: () => undefined },
 } satisfies Meta<typeof HouseholdFinancialAccess>
 
 export default meta

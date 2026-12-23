@@ -15,7 +15,19 @@ vi.mock(import('@/lib/on-error'), () => ({
   onSuccess: mocks.onSuccess,
 }))
 
+import { useState, type ComponentProps } from 'react'
 import { HouseholdFinancialAccess } from '../household-financial-access'
+
+function Harness(props: Omit<ComponentProps<typeof HouseholdFinancialAccess>, 'onChange'>) {
+  const [granted, setGranted] = useState(props.granted)
+  return (
+    <HouseholdFinancialAccess
+      {...props}
+      granted={granted}
+      onChange={setGranted}
+    />
+  )
+}
 
 describe('HouseholdFinancialAccess', () => {
   beforeEach(() => {
@@ -29,7 +41,7 @@ describe('HouseholdFinancialAccess', () => {
     [true, 'Allows you to see and change their financial profile'],
   ])('tells the owner the state without offering a control (%s)', (granted, message) => {
     render(
-      <HouseholdFinancialAccess
+      <Harness
         householdId='household-1'
         isOwner
         granted={granted}
@@ -41,7 +53,7 @@ describe('HouseholdFinancialAccess', () => {
 
   it('lets the member allow and then remove access', async () => {
     render(
-      <HouseholdFinancialAccess
+      <Harness
         householdId='household-1'
         isOwner={false}
         granted={false}
@@ -59,7 +71,7 @@ describe('HouseholdFinancialAccess', () => {
   it('keeps the current state when the change fails', async () => {
     mocks.setAccess.mockRejectedValueOnce(new Error('offline'))
     render(
-      <HouseholdFinancialAccess
+      <Harness
         householdId='household-1'
         isOwner={false}
         granted

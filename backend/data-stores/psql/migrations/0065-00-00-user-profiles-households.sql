@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS household_members (
 
   relationship TEXT CHECK (relationship IS NULL OR char_length(relationship) <= 64), -- e.g. husband, wife, child, etc.
 
-  -- set and cleared only by the member; null means the household owner has no access
+  -- set and cleared only by the member; a value on any membership in the owner's households gives access
   financial_access_granted_at TIMESTAMPTZ,
 
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,

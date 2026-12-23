@@ -166,6 +166,7 @@ export const OwnedSectionConfirmation: Story = {
       pagination={{ hasNextPage: false, endCursor: null, onLoadMore: fn(async () => false) }}
       onCancelRemove={fn()}
       onConfirmRemove={fn()}
+      onFinancialAccessChange={fn()}
       onRequestRemove={fn()}
       onRetry={fn()}
       retrying={false}

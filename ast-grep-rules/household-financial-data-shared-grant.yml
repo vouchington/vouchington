@@ -16,8 +16,10 @@ rule:
       regex: '(?i)\bowner_user_id\b'
     - kind: property_identifier
       regex: '^owner_user_id$'
+    - kind: shorthand_property_identifier_pattern
+      regex: '^owner_user_id$'
     - kind: identifier
-      regex: '^(currentUserCanUpdateHousehold|readHouseholdMemberManageAccess)$'
+      regex: '^(owner_user_id|currentUserCanUpdateHousehold|readHouseholdMemberManageAccess)$'
   inside:
     stopBy: end
     kind: program
@@ -26,6 +28,12 @@ rule:
       kind: template_string
       regex: '(?i)\bindividual_(?:financial_profiles|cards|rewards_program_statuses|rewards_program_point_valuations)\b'
 examples:
+  - file: backend/services/user-financial-profiles/get.mts
+    code: |
+      const { owner_user_id } = household
+      const allowed = owner_user_id === currentUser.id
+      const profile = sql`SELECT 1 FROM individual_financial_profiles`
+    isValid: false
   - file: backend/services/user-financial-profiles/get.mts
     code: |
       const profile = sql`SELECT 1 FROM individual_financial_profiles`

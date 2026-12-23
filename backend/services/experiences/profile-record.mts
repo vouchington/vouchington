@@ -42,7 +42,7 @@ function approvedTopicStatement(userId: string, postId: string) {
       AND (
         subject.id = ${userId} OR EXISTS (`.append(
     grantedFinancialMembershipSql({
-      ownerUserId: userId,
+      ownerUserId: sql`${userId}`,
       subjectIndividualId: sql`subject.individual_id`,
     }),
   ).append(sql` FOR SHARE OF granting_member NOWAIT))

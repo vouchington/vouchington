@@ -11,7 +11,6 @@ const {
   mockGetCurrentUser,
   mockGetPost,
   mockGetMyFinancialProfile,
-  mockGetMyExperienceSubjects,
   mockGetCommunity,
   mockGetTopic,
   mockNotFound,
@@ -22,7 +21,6 @@ const {
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetPost: vi.fn<VitestLooseMock>(),
   mockGetMyFinancialProfile: vi.fn<VitestLooseMock>(),
-  mockGetMyExperienceSubjects: vi.fn<VitestLooseMock>().mockResolvedValue({ results: [] }),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetTopic: vi.fn<VitestLooseMock>(),
   mockNotFound: vi.fn<VitestLooseMock>(() => {
@@ -51,7 +49,6 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetC
 vi.mock(import('@/lib/api/server'), () => ({
   getPost: mockGetPost,
   getMyFinancialProfile: mockGetMyFinancialProfile,
-  getMyExperienceSubjects: mockGetMyExperienceSubjects,
   getCommunity: mockGetCommunity,
   getTopic: mockGetTopic,
 }))
@@ -183,22 +180,6 @@ describe('EditPostPage — experience topic hydration', () => {
 
     const el = screen.getByTestId('post-form')
     expect(el.getAttribute('data-initial-topic')).toBe('null')
-  })
-
-  it.each([
-    { isSelf: true, requests: 0 },
-    { isSelf: false, requests: 1 },
-  ])('requests household subjects $requests times when is_self is $isSelf', async options => {
-    mockGetMyExperienceSubjects.mockClear()
-    mockGetTopic.mockResolvedValue(cardTopic)
-    mockGetPost.mockResolvedValue({
-      ...makeExperiencePost(),
-      experience_subject: { individual_id: 'individual-1', name: null, is_self: options.isSelf },
-    })
-
-    render(await EditPostPage({ id: 'post-1', postType: 'experience', title: 'Edit' }))
-
-    expect(mockGetMyExperienceSubjects).toHaveBeenCalledTimes(options.requests)
   })
 
   it('does not call getTopic when post has no topic_ids', async () => {

@@ -22,7 +22,7 @@ export async function listExperienceSubjects(currentUser: PrivateUser): Promise<
       COALESCE(subject.username, MIN(NULLIF(TRIM(member.relationship), ''))) AS name,
       subject.id IS NOT NULL AND subject.deleted_at IS NULL AND NOT EXISTS (`.append(
     grantedFinancialMembershipSql({
-      ownerUserId: currentUser.id,
+      ownerUserId: sql`${currentUser.id}`,
       subjectIndividualId: sql`member.individual_id`,
     }),
   ).append(sql`) AS awaiting_financial_access
@@ -75,11 +75,18 @@ export async function getPrivateExperienceSubject(
     return undefined
   const {
     rows: [subject],
-  } = await write<SubjectLabel & { is_self: boolean }>(
+  } = await write<SubjectOption & { is_self: boolean }>(
     sql`/* getPrivateExperienceSubject */
       SELECT experience.subject_individual_id AS individual_id,
         COALESCE(subject.username, NULLIF(TRIM(member.relationship), '')) AS name,
-        experience.subject_household_member_id IS NULL AS is_self
+        experience.subject_household_member_id IS NULL AS is_self,
+        experience.subject_household_member_id IS NOT NULL
+          AND subject.id IS NOT NULL AND subject.deleted_at IS NULL AND NOT EXISTS (`.append(
+      grantedFinancialMembershipSql({
+        ownerUserId: sql`post.created_by_id`,
+        subjectIndividualId: sql`experience.subject_individual_id`,
+      }),
+    ).append(sql`) AS awaiting_financial_access
       FROM experiences experience
       JOIN posts post ON post.id = experience.post_id
       LEFT JOIN users subject ON subject.individual_id = experience.subject_individual_id
@@ -87,7 +94,7 @@ export async function getPrivateExperienceSubject(
       WHERE experience.post_id = ${post.id}
         AND experience.subject_individual_id IS NOT NULL
         AND (post.created_by_id = ${currentUser.id} OR ${currentUser.roles.includes('administrator')})
-      LIMIT 1`,
+      LIMIT 1`),
   )
   return subject ?? null
 }

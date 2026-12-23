@@ -80,7 +80,7 @@ export async function getUserFinancialProfile(
       )
       .append(
         grantedFinancialMembershipSql({
-          ownerUserId: userId,
+          ownerUserId: sql`${userId}`,
           subjectIndividualId: sql`${subjectIndividualId}`,
         }),
       )

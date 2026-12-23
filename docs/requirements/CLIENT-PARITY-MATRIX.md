@@ -1213,8 +1213,9 @@ rewards-program status. After publishing, web uses
 
 The owner reads or changes a member's financial profile only after that member allows it.
 `PUT` and `DELETE /api/v1/households/:id/financial-access` grant and withdraw the caller's own
-consent. Household memberships carry `financial_access_granted` (null when it does not apply to the
-viewer), and experience subjects carry `awaiting_financial_access`; while it is true, web neither
+consent to that owner; withdrawing clears it in every household they share, so a client updates the
+other rows too. Household memberships carry `financial_access_granted` (null when it does not apply to the
+viewer). Experience subjects, and a post's `experience_subject`, carry `awaiting_financial_access`; while it is true, web neither
 prefills nor offers to save that member's profile. Swift and .NET controls, states, and the
 `settings.householdFinancialAccess.*` copy are pending native claims, tracked in
 [vouchington-clients#1036](https://github.com/vouchington/vouchington-clients/issues/1036).
