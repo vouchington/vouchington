@@ -3454,11 +3454,14 @@
           "status": "partial",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityAutomodWorkspaceView.swift",
+            "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityRuleActionPicker.swift",
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityDetailActionPanel.swift"
           ],
           "behaviorTests": [
             "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodWorkspaceTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodRenderedControlsTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/CommunityRuleActionViewTests.swift",
+            "swift-clients/core/Tests/VouchaCoreTests/CommunityRuleActionTests.swift",
             "swift-clients/core/Tests/VouchaCoreTests/ApiFixtureCoverage.CommunityAutomod.swift"
           ]
         },
@@ -3466,18 +3469,22 @@
           "status": "partial",
           "uiEvidence": [
             "dotnet-clients/src/Voucha.Client.App/Pages/CommunityAutomodFlagsView.cs",
+            "dotnet-clients/src/Voucha.Client.App/Pages/CommunityRuleActionView.cs",
             "dotnet-clients/src/Voucha.Client.App/Pages/CommunitySectionPage.AutomodFlags.cs"
           ],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityAutomodFlagLifecycleTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityAutomodFlagsViewTests.cs",
+            "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityRuleActionViewTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRuleActionTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRuleActionPickTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityModerationPageAutomodNavigationTests.cs"
           ]
         }
       },
       "gap": {
-        "summary": "Swift and .NET still review the removed automod flags. Hold, its reason in the approval queue, and choosing an action for each rule are pending on both clients.",
-        "trackingIssue": "https://github.com/vouchington/vouchington/issues/9402"
+        "summary": "Swift and .NET still review the removed automod flags. Hold and its reason in the approval queue are pending on both clients. Both choose an action for each rule, but .NET has no simulation results screen to show it.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1001"
       }
     },
     {

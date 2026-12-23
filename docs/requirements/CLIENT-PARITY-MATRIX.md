@@ -98,16 +98,22 @@ and a podcast that is still loading can start under a video.
 
 ## Community rule actions
 
-Swift and .NET claims are pending (`pending: true`) for `can_edit_text` and rule-level `automod_action` on
-create, edit, list, history, dry run, simulation and recent actions, including
-MCP moderation reads. Recent actions show the applied action. Analytics counts flags by source. Web uses the rule editor. The community setting and endpoint are gone.
+Each rule has its own `automod_action`, and `can_edit_text` says whether the viewer may change its
+text. The community setting and endpoint are gone. Recent actions show the applied action, and
+analytics counts flags by source. Web uses the rule editor.
+Swift and .NET show each rule's action, set it on create and edit, and leave the text out of an edit
+when `can_edit_text` is false
+([vouchington-clients#987](https://github.com/vouchington/vouchington-clients/pull/987)). Both show
+the action on recent actions. Swift also shows it in simulation results; .NET has no simulation
+results screen.
 
 The `review_queue` action is now `hold`: the post returns to the approval queue and is hidden until a
 moderator decides. The `automod_flag` queue source, the flag dismissal endpoint and the
 `dismiss_automod_flag` MCP option are removed. Swift and .NET claims are pending (`pending: true`)
 for the Hold copy, `automod_hold` on pending posts and moderation queue entries, the `held` recent
 action state (which accepts only `label_only` feedback) and the `hold` moderator action type, and
-both clients still have to remove their flag review views.
+both clients still have to remove their flag review views
+([vouchington-clients#1001](https://github.com/vouchington/vouchington-clients/issues/1001)).
 
 ## Automod and RSS filters
 
