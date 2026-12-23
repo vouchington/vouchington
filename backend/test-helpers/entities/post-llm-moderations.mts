@@ -1,3 +1,4 @@
+import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 /**
  * Agent moderations entity helpers
  */
@@ -27,6 +28,7 @@ export async function insertTestAgentModeration(
     agentId: string
     results?: Record<string, unknown> & { flagged: boolean }
     flagged?: boolean
+    ruleQuestion?: CommunityRuleQuestion
     inputSha256?: Buffer
     occurredAt?: Date
     occurredAtSequence?: number
@@ -51,7 +53,7 @@ export async function insertTestAgentModeration(
       : null)
   const { rows } = await (query ?? write)<{ id: string }>(
     sql`/* insertTestAgentModeration */
-    INSERT INTO agent_moderations (id, post_id, input_sha256, prompt_id, agent_id, results, is_flagged, deleted_at)
+    INSERT INTO agent_moderations (id, post_id, input_sha256, prompt_id, agent_id, results, is_flagged, rule_question, deleted_at)
     VALUES (
       COALESCE(${id}::uuid, uuidv7()),
       ${options.postId},
@@ -60,6 +62,7 @@ export async function insertTestAgentModeration(
       ${options.agentId},
       ${JSON.stringify(results)}::jsonb,
       ${flagged},
+      ${options.ruleQuestion ?? null},
       ${deletedAt}
     )
     RETURNING id

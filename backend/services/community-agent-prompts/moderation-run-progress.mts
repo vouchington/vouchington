@@ -1,5 +1,4 @@
 import { write, type OwnedTransaction, type QueryExecutor } from '@data-stores/psql'
-import { communityRuleMatchSha256 } from '@services/communities/publications/rule-match-sha256'
 import {
   COMMUNITY_MODERATION_CLASSIFIER_SLUG,
   type CommunityRuleQuestion,
@@ -43,7 +42,10 @@ export async function advanceCommunityModerationRequest(
     newDecision: boolean
   },
 ): Promise<string | null> {
-  const statement = sql`
+  const { rows } = await query<{
+    id: string
+    has_new_community_prompt_decision: boolean
+  }>(sql`
     /* advanceCommunityModerationRequest */
     WITH advanced AS (
       UPDATE classifier_run_requests request
@@ -62,26 +64,23 @@ export async function advanceCommunityModerationRequest(
       RETURNING id, community_prompt_traversal, has_new_community_prompt_decision
     ), recorded AS (
       INSERT INTO classifier_run_request_matches
-        (request_id, community_agent_prompt_id, traversal, rule_text_sha256)
+        (request_id, community_agent_prompt_id, traversal, rule_text_sha256, rule_question)
       SELECT advanced.id, rule.id, advanced.community_prompt_traversal,
-        `.append(communityRuleMatchSha256('flagged.text', "flagged.question = 'fits'")).append(sql`
+        sha256(convert_to(flagged.text, 'UTF8')), flagged.question
       FROM advanced
       CROSS JOIN unnest(
         ${input.flaggedPrompts.map(prompt => prompt.id)}::uuid[],
         ${input.flaggedPrompts.map(prompt => prompt.text)}::text[],
-        ${input.flaggedPrompts.map(prompt => prompt.question)}::text[]
+        ${input.flaggedPrompts.map(prompt => prompt.question)}::community_rule_questions[]
       ) AS flagged(id, text, question)
       JOIN community_agent_prompts rule ON rule.id = flagged.id
       ORDER BY advanced.id, rule.id
       ON CONFLICT (request_id, community_agent_prompt_id)
-        DO UPDATE SET traversal = EXCLUDED.traversal, rule_text_sha256 = EXCLUDED.rule_text_sha256
+        DO UPDATE SET traversal = EXCLUDED.traversal, rule_text_sha256 = EXCLUDED.rule_text_sha256,
+          rule_question = EXCLUDED.rule_question
     )
     SELECT id, has_new_community_prompt_decision FROM advanced LIMIT 1
   `)
-  const { rows } = await query<{
-    id: string
-    has_new_community_prompt_decision: boolean
-  }>(statement)
   // Only a completed traversal with new work can act, even if the final page was replayed.
   return input.nextCursor === null && rows[0]?.has_new_community_prompt_decision ? rows[0].id : null
 }

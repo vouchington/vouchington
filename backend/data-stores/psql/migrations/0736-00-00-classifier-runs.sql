@@ -199,6 +199,7 @@ CREATE TABLE IF NOT EXISTS classifier_run_request_matches (
   community_agent_prompt_id UUID NOT NULL REFERENCES community_agent_prompts (id) ON DELETE CASCADE,
   traversal BIGINT NOT NULL,
   rule_text_sha256 BYTEA NOT NULL CHECK (OCTET_LENGTH(rule_text_sha256) = 32),
+  rule_question community_rule_questions NOT NULL,
   CONSTRAINT pk_classifier_run_request_matches PRIMARY KEY (request_id, community_agent_prompt_id)
 );
 CREATE INDEX IF NOT EXISTS idx_classifier_run_request_matches__prompt
@@ -210,6 +211,8 @@ COMMENT ON COLUMN classifier_run_request_matches.community_agent_prompt_id IS 'R
 COMMENT ON COLUMN classifier_run_request_matches.traversal IS 'Request traversal that last flagged this rule.';
 COMMENT ON COLUMN classifier_run_request_matches.rule_text_sha256 IS
   'SHA-256 of the rule text that flagged the post. A match acts only while the rule keeps that text.';
+COMMENT ON COLUMN classifier_run_request_matches.rule_question IS
+  'Question the rule was asked. A match acts only while the rule''s action asks that question.';
 COMMENT ON COLUMN classifier_run_requests.input_review_version IS
   'Post review version (content digest and link) when this community moderation request was armed. A waiting post is approved or removed only while it keeps this version.';
 

@@ -2,10 +2,10 @@ import { registerPostCommitAction, write, type TransactionQuery } from '@data-st
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { recordModeratorAction } from '@services/moderator-actions'
 import sql from 'sql-template-strings'
+import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import { recordWithdrawalEffects } from './agent-moderate.mts'
 import { automodFlagAssignments } from './automod-flag-assignments.mts'
 import { reviewVersionSql } from './get.mts'
-import { communityRuleMatchSha256 } from './rule-match-sha256.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
 import { recordPublicationReviewChange } from './review-change.mts'
 
@@ -29,8 +29,9 @@ export async function approvePostForAutomodRule(
     contentSha256: Buffer
     reviewVersion: string
     ruleId: string
-    /** The stored match's digest; see `communityRuleMatchSha256`. */
-    ruleMatchSha256: Buffer
+    ruleTextSha256: Buffer
+    /** The question the match answered. Only a post that fits its rule is approved. */
+    ruleQuestion: CommunityRuleQuestion
     moderationSystemUserId: string
   },
 ): Promise<boolean> {
@@ -68,11 +69,8 @@ export async function approvePostForAutomodRule(
           WHERE rule.id = ${ruleId} AND rule.community_id = ${communityId}
             AND rule.automod_action = 'approve'
             AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
-            AND `,
-      )
-      .append(communityRuleMatchSha256('prompt.prompt', "rule.automod_action = 'approve'"))
-      .append(
-        sql` = ${input.ruleMatchSha256}
+            AND sha256(convert_to(prompt.prompt, 'UTF8')) = ${input.ruleTextSha256}
+            AND ${input.ruleQuestion}::community_rule_questions = 'fits'
         )
         AND EXISTS (
           SELECT 1 FROM communities community

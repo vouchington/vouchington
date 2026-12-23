@@ -810,6 +810,12 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
+-- The yes/no question a community rule is asked: does the content break it, or fit its description.
+DO $$ BEGIN
+  CREATE TYPE community_rule_questions AS ENUM ('breaks', 'fits');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 CREATE TABLE IF NOT EXISTS agent_moderations (
   post_id UUID NOT NULL REFERENCES posts ON DELETE CASCADE,
   prompt_id UUID NOT NULL REFERENCES agent_prompts ON DELETE CASCADE,
@@ -833,6 +839,8 @@ CREATE TABLE IF NOT EXISTS agent_moderations (
   -- results
   results JSONB NOT NULL,
   is_flagged BOOLEAN NOT NULL,
+  -- NULL unless the prompt is a community rule; a CHECK cannot read community_agent_prompts.
+  rule_question community_rule_questions,
 
   votes_snapshot_xmax XID8,
   votes_snapshot_xip_count INTEGER,
@@ -941,6 +949,8 @@ COMMENT ON COLUMN agent_moderations.moderation_transparency_community_id IS 'Imm
 -- .agents/skills/postgres-node-performance-tuning/SKILL.md#extended-statistics-create-statistics.
 ANALYZE posts (root_post_id, parent_post_id, deleted_at);
 COMMENT ON COLUMN agent_moderations.is_flagged IS 'Whether the moderation flagged this content as problematic.';
+COMMENT ON COLUMN agent_moderations.rule_question IS
+  'Question the community rule was asked. A flag means the post breaks the rule, or fits it. NULL for a result of a prompt that is no community rule.';
 COMMENT ON COLUMN agent_moderations.retention_due_at IS 'Source-age deadline for a result awaiting reconciliation or deletion; NULL for settled blockers.';
 COMMENT ON COLUMN agent_moderations.retention_blocked_reason IS 'Reason a result is blocked or the pending retention check it needs.';
 

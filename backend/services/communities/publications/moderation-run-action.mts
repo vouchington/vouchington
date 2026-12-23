@@ -1,12 +1,12 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { CommunityAutomodAction } from '@voucha/types'
 import sql from 'sql-template-strings'
+import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import { holdPostForAutomodFlag, unpublishPostForAutomodFlag } from './agent-moderate.mts'
 import {
   approvePostForAutomodRule,
   removeWaitingPostForAutomodRule,
 } from './automod-waiting-decisions.mts'
-import { communityRuleMatchSha256 } from './rule-match-sha256.mts'
 
 /** The action applied to the post, or null if none was. */
 export type AppliedCommunityAutomodAction = Exclude<CommunityAutomodAction, 'record_only'> | null
@@ -53,7 +53,8 @@ export async function applyCommunityModerationAction(
   const approved = await approvePostForAutomodRule(query, {
     ...target,
     reviewVersion: winner.input_review_version,
-    ruleMatchSha256: winner.rule_text_sha256,
+    ruleTextSha256: winner.rule_text_sha256,
+    ruleQuestion: winner.rule_question,
   })
   return approved ? 'approve' : null
 }
@@ -62,6 +63,7 @@ type WinningRule = {
   id: string
   automod_action: CommunityAutomodAction
   rule_text_sha256: Buffer
+  rule_question: CommunityRuleQuestion
   is_current_match: boolean
   input_review_version: string | null
 }
@@ -76,15 +78,16 @@ async function readCommunityAutomodAction(
   communityId: string,
   requestId: string,
 ): Promise<WinningRule | null> {
-  const statement = sql`
+  const { rows } = await query<WinningRule>(sql`
     /* readCommunityAutomodAction */
-    SELECT rule.id, rule.automod_action, matched.rule_text_sha256, request.input_review_version,
+    SELECT rule.id, rule.automod_action, matched.rule_text_sha256, matched.rule_question,
+      request.input_review_version,
       rule.automod_action IN ('hold', 'unpublish') AS is_withdrawal,
       EXISTS (
         SELECT 1 FROM agent_prompts prompt
         WHERE prompt.id = rule.id AND prompt.deleted_at IS NULL
-          AND `.append(communityRuleMatchSha256('prompt.prompt', "rule.automod_action = 'approve'"))
-    .append(sql` = matched.rule_text_sha256
+          AND sha256(convert_to(prompt.prompt, 'UTF8')) = matched.rule_text_sha256
+          AND (matched.rule_question = 'fits') = (rule.automod_action = 'approve')
       ) AS is_current_match
     FROM classifier_run_requests request
     JOIN classifier_run_request_matches matched ON matched.request_id = request.id
@@ -96,6 +99,5 @@ async function readCommunityAutomodAction(
     ORDER BY is_withdrawal DESC, is_current_match DESC, rule.automod_action DESC, rule.id ASC
     LIMIT 1
   `)
-  const { rows } = await query<WinningRule>(statement)
   return rows[0] ?? null
 }

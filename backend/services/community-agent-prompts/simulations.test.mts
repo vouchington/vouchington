@@ -216,7 +216,8 @@ describe('community agent prompt simulations', () => {
       promptId: prompt.id,
       agentId: prompt.agent_id,
       flagged: true,
-      results: { flagged: true, question: 'fits' },
+      results: { flagged: true },
+      ruleQuestion: 'fits',
     })
 
     const estimate = await getCommunityAgentPromptFalsePositiveEstimate(community.id, prompt.id)

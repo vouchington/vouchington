@@ -101,8 +101,8 @@ async function recordAgentModerations(
   const rows = input.results.map(result => ({
     prompt_id: result.promptId,
     flagged: result.flagged,
+    rule_question: result.question,
     results: {
-      question: result.question,
       flagged: result.flagged,
       confidence_score: result.probability,
       confidence_threshold: result.upper,
@@ -113,19 +113,20 @@ async function recordAgentModerations(
     WITH moderated AS (
       SELECT ${input.postId}::uuid AS post_id, ${input.inputSha256}::bytea AS input_sha256
     )
-    INSERT INTO agent_moderations (post_id, input_sha256, prompt_id, agent_id, results, is_flagged)
+    INSERT INTO agent_moderations (post_id, input_sha256, prompt_id, agent_id, results, is_flagged, rule_question)
     SELECT moderated.post_id, moderated.input_sha256, projected.prompt_id, prompt.agent_id,
-      projected.results, projected.flagged
+      projected.results, projected.flagged, projected.rule_question
     FROM moderated
     CROSS JOIN jsonb_to_recordset(${JSON.stringify(rows)}::jsonb)
-      AS projected(prompt_id uuid, flagged boolean, results jsonb)
+      AS projected(prompt_id uuid, flagged boolean, results jsonb, rule_question community_rule_questions)
     JOIN agent_prompts prompt ON prompt.id = projected.prompt_id
     ORDER BY moderated.post_id ASC NULLS LAST, moderated.input_sha256 ASC NULLS LAST,
       projected.prompt_id ASC NULLS LAST
     ON CONFLICT (post_id, input_sha256, prompt_id) DO UPDATE
-      SET results = EXCLUDED.results, is_flagged = EXCLUDED.is_flagged
+      SET results = EXCLUDED.results, is_flagged = EXCLUDED.is_flagged,
+        rule_question = EXCLUDED.rule_question
       WHERE (agent_moderations.is_flagged IS FALSE AND EXCLUDED.is_flagged)
-        OR agent_moderations.results->>'question' IS DISTINCT FROM EXCLUDED.results->>'question'
+        OR agent_moderations.rule_question IS DISTINCT FROM EXCLUDED.rule_question
     `,
     { query },
   )
