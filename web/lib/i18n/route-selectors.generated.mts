@@ -14,7 +14,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/admin/modlog", selectorId: "web.route.5d65abfcb49b98a0.347dbc748ae277ad", hasMembership: true },
   { pattern: "/admin/oauth-clients", selectorId: "web.route.b500dae3153f6d8c.dd16820ec95cef12", hasMembership: true },
   { pattern: "/admin/postgresql", selectorId: "web.route.68196528bb41f8e4.34bb5f994602a112", hasMembership: true },
-  { pattern: "/admin/queues", selectorId: "web.route.810a90778cfe5da6.41506e349c21918a", hasMembership: true },
+  { pattern: "/admin/queues", selectorId: "web.route.810a90778cfe5da6.9e920755c1603d5f", hasMembership: true },
   { pattern: "/admin/topic-claims", selectorId: "web.route.139d536f5af97a41.1be5b9620fcdde0a", hasMembership: true },
   { pattern: "/admin/valkey", selectorId: "web.route.669a33444624b5a4.1c05b488213fe11f", hasMembership: true },
   { pattern: "/appeals", selectorId: "web.route.badce6ec57f5faca.df5cb6b3f1f2a93c", hasMembership: true },
