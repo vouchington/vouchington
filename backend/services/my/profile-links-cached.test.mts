@@ -92,6 +92,7 @@ describe('getProfileLinksCached', () => {
 
     await withCommittedPostgresTransactionForTest(async query => {
       await reorderProfileLinks(user.id, [second, first], { query })
+      expect(await captureScopedTestQueries(() => getProfileLinksCached(user.id))).toEqual([])
       expect(await names(user.id)).toEqual(['first', 'second'])
     })
 

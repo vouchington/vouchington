@@ -1,5 +1,6 @@
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { listProfileLinks } from '../profile-links-list.mts'
 import type { ProfileLink } from '../profile-links-types.mts'
 import { buildReviewMap } from './shared.mts'
 import type { LandingPageCandidateReview } from './types.mts'
@@ -9,27 +10,10 @@ export async function getLandingPageProfileLinksByIds(
   ids: string[],
 ): Promise<Map<string, ProfileLink>> {
   if (ids.length === 0) return new Map()
-  const { rows } = await read(sql`/* getProfileLinksByIds */
-    SELECT pl.id, pl.user_id, pl.link_type, pl.sort_order, pl.url_id, u.url, pl.handle, pl.name, pl.image_id, pl.created_at, pl.updated_at,
-      CASE WHEN public_delivery.placement_id IS NULL THEN NULL ELSE jsonb_build_object(
-        'placement_id', placement.id, 'placement_revision', placement.revision, 'image_id', surface.image_id
-      ) END AS image_placement
-    FROM user_profile_links pl
-    LEFT JOIN urls u ON u.id = pl.url_id
-    LEFT JOIN image_surface_placements surface
-      ON surface.user_profile_link_id = pl.id
-      AND surface.image_id = pl.image_id
-      AND surface.surface_kind = 'user-profile-link-image'
-    LEFT JOIN media_placements placement
-      ON placement.id = surface.placement_id AND placement.retired_at IS NULL
-    LEFT JOIN view_publicly_projected_image_placements public_delivery
-      ON public_delivery.placement_id = placement.id
-      AND public_delivery.placement_revision = placement.revision
-      AND public_delivery.image_id = surface.image_id
-    WHERE pl.user_id = ${userId}
-      AND pl.id = ANY(${ids}::uuid[])
-  `)
-  return new Map((rows as ProfileLink[]).map(link => [link.id, link]))
+  // A user's links are capped, so read them all and keep the image rule in one place.
+  const wanted = new Set(ids)
+  const links = await listProfileLinks(userId)
+  return new Map(links.flatMap(link => (wanted.has(link.id) ? [[link.id, link]] : [])))
 }
 export async function getLandingPageReviewsByIds(
   userId: string,
