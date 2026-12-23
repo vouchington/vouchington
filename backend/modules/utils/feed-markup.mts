@@ -1,10 +1,12 @@
 import { Tokenizer } from 'htmlparser2'
+import { replaceHtmlTags } from './replace-html-tags.mts'
 
-function ignoreToken(): undefined {
-  return undefined
-}
+const ignoreToken = () => undefined
 
-// Tokenize without building a tree. Callers decode entities after selecting fields.
+/**
+ * Tokenizes without building a tree. Text and attribute values are the raw source: entities are not
+ * decoded. Text in a tag or comment that never ends goes to `onText` with any complete tags removed.
+ */
 export function* readFeedMarkup(
   input: string,
   target: 'outline' | 'img',
@@ -14,6 +16,7 @@ export function* readFeedMarkup(
   let name = ''
   let value = ''
   let textEnd = 0
+  let consumedEnd = 0
   const tokenizer = new Tokenizer(
     { xmlMode: target === 'outline', decodeEntities: false },
     {
@@ -34,21 +37,35 @@ export function* readFeedMarkup(
       onopentagend: finishTag,
       onselfclosingtag: finishTag,
       ontext(start, end) {
-        if (start !== textEnd) onText?.(' ')
-        onText?.(input.slice(start, end))
+        emitText(start, input.slice(start, end))
         textEnd = end
+        consumedEnd = end
       },
       onattribentity: ignoreToken,
       ontextentity: ignoreToken,
-      onclosetag: ignoreToken,
-      oncomment: ignoreToken,
-      onprocessinginstruction: ignoreToken,
-      ondeclaration: ignoreToken,
-      oncdata: ignoreToken,
+      onclosetag(_start, end) {
+        // Reported at the end of the name, before the `>` that may never come.
+        const close = input.indexOf('>', end)
+        if (close !== -1) consumedEnd = close + 1
+      },
+      oncomment: consumeToken,
+      onprocessinginstruction: consumeToken,
+      ondeclaration: consumeToken,
+      oncdata: consumeToken,
       onend: ignoreToken,
+      // Otherwise everything after a tag such as `<iframe />` or `<title>` is read as plain text.
+      isInForeignContext: () => true,
     },
   )
-  function finishTag(): void {
+  function emitText(start: number, text: string): void {
+    if (start !== textEnd) onText?.(' ')
+    onText?.(text)
+  }
+  function consumeToken(_start: number, end: number): void {
+    consumedEnd = end
+  }
+  function finishTag(end: number): void {
+    consumedEnd = end
     if (attributes) tokenizer.pause()
   }
   tokenizer.write(input)
@@ -57,5 +74,7 @@ export function* readFeedMarkup(
     attributes = undefined
     tokenizer.resume()
   }
-  tokenizer.end()
+  // Not `tokenizer.end()`: it drops an unfinished tag or reports it as something else.
+  const unfinished = input.indexOf('<', consumedEnd)
+  if (unfinished !== -1) emitText(unfinished, replaceHtmlTags(input.slice(unfinished), ' '))
 }

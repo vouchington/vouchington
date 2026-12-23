@@ -268,21 +268,12 @@ describe('media-classify', () => {
     expect(extractFirstImageSrc(html)).toBe('https://first.com/a.jpg')
   })
 
-  it('extractFirstImageSrc: returns null when no img tag is present', () => {
-    expect(extractFirstImageSrc('<p>No images here.</p>')).toBeNull()
-  })
-
-  it('extractFirstImageSrc: returns null for empty string', () => {
-    expect(extractFirstImageSrc('')).toBeNull()
-  })
-
-  it('extractFirstImageSrc: returns null for relative src', () => {
-    const html = '<img src="/relative/path.jpg">'
-    expect(extractFirstImageSrc(html)).toBeNull()
-  })
-
-  it('extractFirstImageSrc: returns null for protocol-relative src', () => {
-    const html = '<img src="//example.com/img.jpg">'
+  it.each([
+    '',
+    '<p>No images here.</p>',
+    '<img src="/relative/path.jpg">',
+    '<img src="//example.com/img.jpg">',
+  ])('extractFirstImageSrc: returns null without an absolute image address in "%s"', html => {
     expect(extractFirstImageSrc(html)).toBeNull()
   })
 
@@ -296,5 +287,12 @@ describe('media-classify', () => {
     expect(extractFirstImageSrc(`<IMG alt="A > B" SRC = 'https://example.org/photo' />`)).toBe(
       'https://example.org/photo',
     )
+  })
+
+  it.each([
+    '<iframe src="https://example.org/v"/><img src="https://example.org/a.jpg">',
+    '<iframe><p>x</p></iframe><img src="https://example.org/a.jpg">',
+  ])('finds the image after an iframe in %s', html => {
+    expect(extractFirstImageSrc(html)).toBe('https://example.org/a.jpg')
   })
 })

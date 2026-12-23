@@ -19,7 +19,7 @@ export function maskMarkdownCode(input: string): string {
           const indent = content.slice(0, content.length - closing.length)
           let end = fence.marker.length
           while (closing[end] === fence.marker[0]) end++
-          if (/^ {0,3}$/.test(indent) && /^[ \t]*\n?$/.test(closing.slice(end))) fence = undefined
+          if (/^ {0,3}$/.test(indent) && /^[ \t\r]*\n?$/.test(closing.slice(end))) fence = undefined
         }
         continue
       }
@@ -67,50 +67,54 @@ function afterPrefix(text: string, prefix: readonly number[]): string | null {
       const quote = /^ {0,3}>[ \t]*/.exec(text.slice(offset))
       if (!quote) return null
       offset += quote[0].length
-      if (prefix[index + 1]) {
-        const spaces = quote[0].length - quote[0].trimEnd().length
-        offset -= Math.min(spaces, prefix[index + 1]!)
-      }
+      // The quote also took the indentation of the lists directly inside it, so give that back.
+      const spaces = quote[0].length - quote[0].trimEnd().length
+      const nextQuote = prefix.indexOf(0, index + 1)
+      const lists = prefix.slice(index + 1, nextQuote === -1 ? undefined : nextQuote)
+      offset -= Math.min(
+        spaces,
+        lists.reduce((sum, listWidth) => sum + listWidth, 0),
+      )
     }
   }
   return text.slice(offset)
 }
+
 function indentedCodeBlockRanges(input: string): Array<readonly [number, number]> {
   const ranges: Array<readonly [number, number]> = []
-  const lines = [...input.matchAll(/^[^\n]*(?:\n|$)/gm)].filter(line => line[0] !== '')
   let inCodeBlock = false
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex]!
+  let previous: string | undefined
+  // Width of the list marker that a following indented line may belong to.
+  let listWidth: number | undefined
+  for (const line of input.matchAll(/^[^\n]*(?:\n|$)/gm)) {
+    if (line[0] === '') continue
     const content = line[0].replace(/\n$/, '')
-    if (inCodeBlock && !content.trim()) continue
-    if (!/^(?: {4}| {0,3}\t)/.test(content)) {
-      inCodeBlock = false
-      continue
+    const isBlank = !content.trim()
+    if (!(inCodeBlock && isBlank)) {
+      inCodeBlock =
+        /^(?: {4}| {0,3}\t)/.test(content) &&
+        (inCodeBlock || canStartIndentedCodeBlock(content, previous, listWidth))
+      if (inCodeBlock) ranges.push([line.index!, line.index! + content.length])
     }
-    if (!inCodeBlock && !canStartIndentedCodeBlock(lines, lineIndex)) continue
-    inCodeBlock = true
-    ranges.push([line.index!, line.index! + content.length])
+    previous = content
+    if (isBlank) continue
+    const marker = /^( {0,3})(?:[-+*]|\d{1,9}[.)])( +)/.exec(content)
+    if (marker) listWidth = marker[0].length
+    else if (!content.startsWith(' ')) listWidth = undefined
   }
   return ranges
 }
 
-function canStartIndentedCodeBlock(lines: RegExpMatchArray[], lineIndex: number): boolean {
-  if (lineIndex === 0) return true
-  const previous = lines[lineIndex - 1]![0].replace(/\n$/, '')
-  if (!previous.trim()) return canBeIndentedCodeAfterList(lines, lineIndex)
+function canStartIndentedCodeBlock(
+  content: string,
+  previous: string | undefined,
+  listWidth: number | undefined,
+): boolean {
+  if (previous === undefined) return true
+  if (!previous.trim()) {
+    return listWidth === undefined || /^ */.exec(content)![0].length >= listWidth + 4
+  }
   return /^(?: {0,3}#{1,6}(?:[ \t]|$)| {0,3}(?:`{3,}|~{3,})| {0,3}(?:[-*_][ \t]*){3,})/.test(
     previous,
   )
-}
-
-function canBeIndentedCodeAfterList(lines: RegExpMatchArray[], lineIndex: number): boolean {
-  const indentation = /^ */.exec(lines[lineIndex]![0])![0].length
-  for (let index = lineIndex - 1; index >= 0; index--) {
-    const previous = lines[index]![0].replace(/\n$/, '')
-    if (!previous.trim()) continue
-    const marker = /^( {0,3})(?:[-+*]|\d{1,9}[.)])( +)/.exec(previous)
-    if (marker) return indentation >= marker[0].length + 4
-    if (!/^ /.test(previous)) return true
-  }
-  return true
 }
