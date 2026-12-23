@@ -1265,8 +1265,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/mcp-server':
-        specifier: ^0.2.1
-        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        specifier: ^0.2.2
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/oauth-server':
         specifier: ^0.12.0
         version: 0.12.0
@@ -2156,8 +2156,8 @@ importers:
         specifier: workspace:^
         version: link:../types
       '@vouchington/mcp-server':
-        specifier: ^0.2.1
-        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        specifier: ^0.2.2
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -4034,8 +4034,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0(@anthropic-ai/sdk@1.21.0(zod@4.6.7))(openai@7.75.0(@aws-sdk/credential-provider-node@3.973.0)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.1(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/mcp-server':
-        specifier: ^0.2.1
-        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        specifier: ^0.2.2
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.8.0
         version: 0.8.0
@@ -8401,8 +8401,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/mcp-server':
-        specifier: ^0.2.1
-        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        specifier: ^0.2.2
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9874,8 +9874,8 @@ importers:
         specifier: workspace:^
         version: link:../users
       '@vouchington/mcp-server':
-        specifier: ^0.2.1
-        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        specifier: ^0.2.2
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
 
   backend/services/openai-background-responses:
     dependencies:
@@ -13420,8 +13420,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/mcp-server':
-        specifier: ^0.2.1
-        version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
+        specifier: ^0.2.2
+        version: 0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.8.0
         version: 0.8.0
@@ -17718,10 +17718,6 @@ packages:
     resolution: {integrity: sha512-A9A/VXMcdVVkVfWoh1YGyGk4waJF2EoNCwXj6TQOPgBTmBIDaE/R+G2NGXBMWRsNjfYfx2WvA8ZX3gooBRrlkw==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-prompt@0.4.4':
-    resolution: {integrity: sha512-1HuLum8dXRyXswiDrp/l4AG8niTbyN+QIPD6iqg9TL6K2GjHhCcZCqv7HadBBYvl5ZgDg9xXLizszA0imdceCQ==}
-    engines: {node: '>= 18'}
-
   '@jongleberry/vurst-prompt@0.5.1':
     resolution: {integrity: sha512-5a75vEUSW0wO/dLT7PZ+yDlLZWpczHjAV52zrUKjqfuoli/QFzDwehp4oGBXTQlJTFsJAXeT4VuOT7hfnFTydw==}
     engines: {node: '>= 18'}
@@ -21458,8 +21454,8 @@ packages:
       react:
         optional: true
 
-  '@vouchington/mcp-server@0.2.1':
-    resolution: {integrity: sha512-Xii++mhW1QFTXkDkkLn1ff7tP3U9LQEqvg7PQadp7iV5Bi2ZBt4JcAoX/ZHbp9myjT3YKfQ+XZwqOFLkR/UUiQ==}
+  '@vouchington/mcp-server@0.2.2':
+    resolution: {integrity: sha512-aJU+l2ydVSN3qZTL63UccJQI3METEMQ6br6stnyYthmqRGyVIb/7YXOogATb/apf0E3q25nFO7gNh6CDHqAXEA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.32.0
@@ -26580,10 +26576,6 @@ snapshots:
       '@jongleberry/vurst-markdown-linux-arm64-gnu': 0.5.1
       '@jongleberry/vurst-markdown-linux-x64-gnu': 0.5.1
 
-  '@jongleberry/vurst-prompt@0.4.4':
-    dependencies:
-      '@jongleberry/vurst-html': 0.4.4
-
   '@jongleberry/vurst-prompt@0.5.1':
     dependencies:
       '@jongleberry/vurst-html': 0.5.1
@@ -29921,9 +29913,9 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@vouchington/mcp-server@0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))':
+  '@vouchington/mcp-server@0.2.2(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))':
     dependencies:
-      '@jongleberry/vurst-prompt': 0.4.4
+      '@jongleberry/vurst-prompt': 0.5.1
       '@modelcontextprotocol/sdk': 1.32.2(supports-color@10.2.2)(zod@4.6.7)
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)

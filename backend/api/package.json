@@ -238,7 +238,7 @@
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/localization": "^0.3.1",
-    "@vouchington/mcp-server": "^0.2.1",
+    "@vouchington/mcp-server": "^0.2.2",
     "@vouchington/oauth-server": "^0.12.0",
     "@vouchington/pagination": "^0.0.5",
     "@vouchington/rate-limit": "^0.5.0",
