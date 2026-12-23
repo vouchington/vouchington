@@ -10,9 +10,6 @@ inputs:
   install-filters:
     description: One pnpm selector per line. Include email templates for the build below.
     default: '{./backend/**}...'
-  restore-aws-emulator:
-    description: Set to false in a job whose tests never start the AWS Emulator.
-    default: 'true'
   warm-emulator:
     description: Populate this architecture's emulator cache on a main miss from one shard.
     default: 'false'
@@ -59,7 +56,6 @@ runs:
         VERSION: ${{ steps.lingua-rs.outputs.version }}
       run: rm -f -- node_modules/.pnpm/lingua-rs@"${VERSION:?}"/node_modules/lingua-rs/lingua_rs.*.node
     - uses: ./.github/actions/restore-aws-emulator
-      if: ${{ inputs.restore-aws-emulator == 'true' }}
       id: aws
     - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
       with:

@@ -67,8 +67,7 @@ describe('setup-backend optional restores', () => {
   it.each(shortCallers)(
     'leaves $caller time to install after every restore stalls',
     ({ step, skipsLingua }) => {
-      const stalls =
-        (skipsLingua ? 0 : lingua) + (step.with?.['restore-aws-emulator'] === 'false' ? 0 : aws)
+      const stalls = (skipsLingua ? 0 : lingua) + aws
       const deadline = Number(
         step.with?.['deadline-seconds'] ?? action.inputs['deadline-seconds'].default,
       )

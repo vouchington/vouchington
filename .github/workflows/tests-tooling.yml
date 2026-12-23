@@ -73,8 +73,7 @@ jobs:
         timeout-minutes: 2
         with:
           install-filters: ''
-          deadline-seconds: '90'
-          restore-aws-emulator: 'false'
+          deadline-seconds: '75'
       - name: Install Gitleaks and Lychee for tooling tests
         uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
@@ -178,7 +177,6 @@ jobs:
             web...
             @voucha/ci...
             @voucha/static-code-analysis...
-          restore-aws-emulator: 'false'
       - name: Run i18n route bounds
         env:
           VITEST_CI_REPORTERS: run
