@@ -39,6 +39,7 @@ import { ModQueuePosts } from '../mod-queue-posts'
 const onClaimToggle = vi.fn<(postId: string) => void>()
 const onEscalateToggle = vi.fn<(postId: string, escalated: boolean) => void>()
 const BASE_PROPS = {
+  isStaff: false,
   activeAction: null,
   activeKey: null,
   communitySlug: 'test-community',

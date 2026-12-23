@@ -3098,6 +3098,7 @@
 {"descriptor":null,"id":"copy.extracted.moderation.reportJudgementCounts.current"},
 {"descriptor":null,"id":"copy.extracted.moderation.sensitiveMedia.clickToReveal_dca25e98"},
 {"descriptor":null,"id":"copy.extracted.moderation.sensitiveMedia.sensitiveContent_5c5836f6"},
+{"descriptor":null,"id":"copy.extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca"},
 {"descriptor":null,"id":"copy.extracted.moderation.userModContextSummary.contentcountContentCommunitycountCommunity_93476367"},
 {"descriptor":null,"id":"copy.extracted.moderation.userModContextSummary.reason_c344c2f3"},
 {"descriptor":null,"id":"copy.extracted.moderation.userModNotesCell.viewModeratorNotes_c7c79aa4"},

@@ -8033,6 +8033,7 @@
 {"alias":"extracted.moderation.reportJudgementCounts.current","consumer":"web","copyId":"copy.extracted.moderation.reportJudgementCounts.current"},
 {"alias":"extracted.moderation.sensitiveMedia.clickToReveal_dca25e98","consumer":"web","copyId":"copy.extracted.moderation.sensitiveMedia.clickToReveal_dca25e98"},
 {"alias":"extracted.moderation.sensitiveMedia.sensitiveContent_5c5836f6","consumer":"web","copyId":"copy.extracted.moderation.sensitiveMedia.sensitiveContent_5c5836f6"},
+{"alias":"extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca","consumer":"web","copyId":"copy.extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca"},
 {"alias":"extracted.moderation.userModContextSummary.contentcountContentCommunitycountCommunity_93476367","consumer":"web","copyId":"copy.extracted.moderation.userModContextSummary.contentcountContentCommunitycountCommunity_93476367"},
 {"alias":"extracted.moderation.userModContextSummary.reason_c344c2f3","consumer":"web","copyId":"copy.extracted.moderation.userModContextSummary.reason_c344c2f3"},
 {"alias":"extracted.moderation.userModContextSummary.suspended_e392a389","consumer":"web","copyId":"copy.extracted.admin.userAdminPanel.suspended_c47a8e12"},

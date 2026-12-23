@@ -20,6 +20,7 @@ export function ModQueuePostCard({
   activeKey,
   bulkDisabled,
   currentUserId,
+  isStaff,
   loading,
   onActiveChange,
   onApprove,
@@ -37,6 +38,7 @@ export function ModQueuePostCard({
   activeKey: string | null
   bulkDisabled: boolean
   currentUserId: string | null
+  isStaff: boolean
   loading: string | null
   onActiveChange: (key: string) => void
   onApprove: (post: PendingPost) => void
@@ -166,6 +168,7 @@ export function ModQueuePostCard({
         activeAction={activeAction}
         bulkDisabled={bulkDisabled}
         currentUserId={currentUserId}
+        isStaff={isStaff}
         loading={loading}
         onApprove={onApprove}
         onCancelReject={onCancelReject}

@@ -18,6 +18,7 @@ interface ModQueuePostsProps {
   bulkDisabled?: boolean
   communitySlug: string
   currentUserId?: string | null
+  isStaff: boolean
   loading: string | null
   onActiveChange: (key: string) => void
   onApprove: (post: CommunityPostsResponseBody['posts'][string]) => void
@@ -39,6 +40,7 @@ export function ModQueuePosts({
   bulkDisabled = false,
   communitySlug,
   currentUserId = null,
+  isStaff,
   loading,
   onActiveChange,
   onApprove,
@@ -73,6 +75,7 @@ export function ModQueuePosts({
             activeKey={activeKey}
             bulkDisabled={bulkDisabled}
             currentUserId={currentUserId}
+            isStaff={isStaff}
             loading={loading}
             onActiveChange={onActiveChange}
             onApprove={onApprove}

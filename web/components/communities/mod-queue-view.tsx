@@ -8,6 +8,7 @@ import { ExposureCooldownGate } from '@/components/moderation/exposure-cooldown-
 import { useExposureCooldown } from '@/components/moderation/use-exposure-cooldown'
 import { KeyboardShortcutsDialog } from '@/components/keyboard-shortcuts-dialog'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { STAFF_PRIVATE_NOTE_MAX_LENGTH } from '@/lib/api/client/communities'
 import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/moderation-queue-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ModQueueTabs } from './mod-queue-tabs'
@@ -106,6 +107,7 @@ export function ModQueueView({
           }}
           onConfirm={onBulkConfirm}
           onRemoveReasonChange={setBulkReason}
+          privateNoteMaxLength={queue.isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : undefined}
           removeReason={bulkReason}
           selectedCount={selectedKeys.size}
           showRemoveReason

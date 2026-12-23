@@ -3,7 +3,6 @@
 import type { Dispatch, TransitionStartFunction } from 'react'
 import { ApiError } from '@vouchington/api-client'
 import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
-import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -41,8 +40,6 @@ export function useModQueueItemActions({
     refreshPendingPosts,
     startTransition,
   })
-  const staffReasonCode = isStaff ? STAFF_REJECTED_REASON_CODE : undefined
-
   // 409 means someone else decided the post first: drop it from the queue.
   async function reloadAfterConflict(err: unknown) {
     if (err instanceof ApiError && err.status === 409) await refreshPendingPosts()
@@ -51,7 +48,7 @@ export function useModQueueItemActions({
   async function handleRejectSubmit(postId: string) {
     dispatch({ type: 'start', id: postId })
     try {
-      await rejectPost(communitySlug, postId, rejectionReason, staffReasonCode)
+      await rejectPost(communitySlug, postId, { isStaff, text: rejectionReason })
       dispatch({ type: 'post-resolved', postId })
       dispatch({ type: 'reject-cancelled' })
       clearSelected(`post:${postId}`)
@@ -75,7 +72,7 @@ export function useModQueueItemActions({
   async function handleRejectImmediate(postId: string) {
     dispatch({ type: 'start', id: postId })
     try {
-      await rejectPost(communitySlug, postId, '', staffReasonCode)
+      await rejectPost(communitySlug, postId, { isStaff, text: '' })
       dispatch({ type: 'post-resolved', postId })
       dispatch({ type: 'reject-cancelled' })
       clearSelected(`post:${postId}`)
@@ -132,7 +129,7 @@ export function useModQueueItemActions({
         // Deleting the comment closes its pending reports.
         await deletePost(report.entity_id)
       } else if (report.target_pending_community_review === true) {
-        await rejectPost(communitySlug, report.entity_id, '', staffReasonCode)
+        await rejectPost(communitySlug, report.entity_id, { isStaff, text: '' })
         contentRemoved = true
         dispatch({ type: 'post-resolved', postId: report.entity_id })
         await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
