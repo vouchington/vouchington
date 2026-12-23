@@ -159,6 +159,14 @@ jobs:
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts playwright-helpers --junit playwright-helpers-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
         timeout-minutes: 2
+      - name: Run github-actions tests under bun test
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        shell: bash
+        env:
+          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/github-actions' || '' }}
+        run: |
+          bun --no-env-file test-helpers/bun-test/run.mts github-actions --junit github-actions-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
+        timeout-minutes: 2
       - name: Upload tooling bun test JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -173,6 +181,7 @@ jobs:
             static-analysis-tools-bun-test-report.junit.xml
             docker-deploy-bun-test-report.junit.xml
             playwright-helpers-bun-test-report.junit.xml
+            github-actions-bun-test-report.junit.xml
           retention-days: 7
           if-no-files-found: warn
       - name: Preserve full tooling LCOV
