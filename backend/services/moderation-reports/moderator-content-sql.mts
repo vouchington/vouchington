@@ -26,7 +26,8 @@ export function moderatorMembershipSql(
  * True when the reported post or comment was written by a moderator (owner or moderator) of the community it belongs to.
  * Requires the joins from `reportTargetJoinsSql()` (target_post, root_post). User, hostname and
  * RSS targets are never flagged. The community queue hides these reports from that moderator and the
- * staff queue marks them, both from this one rule.
+ * staff queue marks them, both from this one rule. A caller that shows the result must also apply
+ * the anonymous author rule, as listClusteredModerationReports does.
  */
 export function reportAboutCommunityModeratorSql(): SQLStatement {
   return sql`(r.post_id IS NOT NULL AND EXISTS (
