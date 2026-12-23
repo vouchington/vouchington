@@ -1,7 +1,7 @@
 import type { QueryOptions } from '@data-stores/psql/types'
-import { read, write } from '@data-stores/psql'
+import { registerPostCommitAction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { PublicUser } from '@services/users/types'
+import { invalidate } from '@services/entity-cache/invalidate'
 
 type RevisionType = 'create' | 'update' | 'delete'
 
@@ -35,11 +35,6 @@ type TopicRevision = {
   revised_by_id: string | null
   changes: { revised_by_roles: string[]; changes: TopicRevisionChanges }
   created_at: Date
-}
-
-export type TopicContentUpdate = {
-  updated_at: Date
-  updated_by: PublicUser
 }
 
 export async function createTopicRevision(
@@ -98,26 +93,11 @@ export async function createTopicRevision(
     options,
   )
   if (!row) throw new Error('Topic revision requires an existing topic')
+  // The statement above may have moved the topic's content attribution.
+  const evict = () => invalidate.topic_content_updates(topicId)
+  if (options?.query) registerPostCommitAction(options.query, evict)
+  else await evict()
   return row
-}
-
-export async function getLatestTopicContentUpdate(
-  topicId: string,
-  options?: QueryOptions,
-): Promise<TopicContentUpdate | null> {
-  const { rows } = await read(
-    sql`/* getLatestTopicContentUpdate */
-    SELECT
-      topics.content_updated_at AS updated_at,
-      TO_JSONB(eu.*) AS updated_by
-    FROM topics
-    JOIN view_embedded_users eu ON eu.id = topics.content_updated_by_id
-    WHERE topics.id = ${topicId}
-      AND topics.deleted_at IS NULL
-      AND topics.merged_into_topic_id IS NULL`,
-    options,
-  )
-  return (rows[0] as TopicContentUpdate | undefined) ?? null
 }
 
 export function computeTopicChanges(

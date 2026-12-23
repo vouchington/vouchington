@@ -9,6 +9,7 @@ import {
 } from './entity-relation-election-key.mts'
 import { EntityBloomCache } from './entity-bloom-cache.mts'
 import { SEARCH_CACHE_TTL_SECONDS } from './search-cache-ttl.mts'
+import { topicPageCaches } from './topic-page-caches.mts'
 
 const CANONICAL_REFERENCE_NULL_TTL_SECONDS = 5
 const hashCaseSensitiveKey = (key: string) => createHash('sha256').update(key.trim()).digest('hex')
@@ -96,14 +97,7 @@ export const caches = {
     prefix: `topics_with_redirect:${TOPIC_PLACEMENT_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.topics_with_redirect,
   }),
-  topic_metrics: new ValkeyCache({
-    prefix: 'topic_metrics',
-    ttlSeconds: CACHE_TTLS_SECONDS.topic_metrics,
-  }),
-  topic_elections: new ValkeyCache({
-    prefix: 'topic_elections',
-    ttlSeconds: CACHE_TTLS_SECONDS.topic_elections,
-  }),
+  ...topicPageCaches,
   agent_moderation_elections: new ValkeyCache({
     prefix: 'agent_moderation_elections',
     ttlSeconds: CACHE_TTLS_SECONDS.agent_moderation_elections,

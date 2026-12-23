@@ -14,7 +14,14 @@ export const CACHE_GROUPS = [
   },
   {
     name: 'topics',
-    prefixes: ['topics', 'topics_with_redirect', 'topic_metrics', 'topic_elections'],
+    prefixes: [
+      'topics',
+      'topics_with_redirect',
+      'topic_metrics',
+      'topic_elections',
+      'topic_hierarchy',
+      'topic_content_updates',
+    ],
   },
   {
     name: 'posts',

@@ -372,9 +372,9 @@
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug": {
-    "cold": 11,
-    "warm": 7,
-    "reason": "Uncached reads via getTopicParentIdPage, countTopicParents, getTopicChildIdPage, countTopicChildren, buildEntityRelationSelectQuery, getLatestTopicContentUpdate, isTopicExperiencesIndexable",
+    "cold": 8,
+    "warm": 2,
+    "reason": "Uncached reads via buildEntityRelationSelectQuery, isTopicExperiencesIndexable",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/card": {

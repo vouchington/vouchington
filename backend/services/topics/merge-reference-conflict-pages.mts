@@ -6,6 +6,7 @@ import {
   type TopicMergeBookmarkTableName,
 } from './merge-bookmark-writes.mts'
 import { evictOwnerMetricsAfterWrite } from '@services/entity-relations/owner-metrics-eviction'
+import { evictTopicHierarchyAfterWrite } from '@services/entity-relations/topic-hierarchy-eviction'
 
 export async function processTopicMergeClaimReferencePage(
   query: TransactionQuery,
@@ -77,6 +78,13 @@ export async function processTopicMergeBookmarkReferencePage(
   )
   const row = rows[0]
   if (!row) return 0
+  // Every branch below changes which topics these edges connect, on both sides of the move.
+  await evictTopicHierarchyAfterWrite(query, table, [
+    row.subject_id,
+    row.object_id,
+    row.next_subject,
+    row.next_object,
+  ])
   // Only source-incident rows are selected. A parent edge pointing at the merge
   // destination would become a self-relation; leave any existing destination
   // self-relation alone.

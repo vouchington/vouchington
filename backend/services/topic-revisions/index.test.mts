@@ -9,7 +9,8 @@ import { addUserRole } from '@services/users/roles-permissions'
 import type { PrivateUser } from '@services/users/types'
 import { registerTopicRevisionChangeDetection } from '../../test-helpers/revision-change-detection-tests.mts'
 import { getTopicContentAttributionForTest } from '../../test-helpers/entities/topic-revisions.mts'
-import { createTopicRevision, computeTopicChanges, getLatestTopicContentUpdate } from './index.mts'
+import { createTopicRevision, computeTopicChanges } from './index.mts'
+import { getLatestTopicContentUpdate } from './content-update.mts'
 
 describe('index', () => {
   let user: PrivateUser

@@ -9,6 +9,7 @@ import {
 import { recordPostPublicationChange } from '@services/post-publication'
 import { getRssFeedAutoUpdaterUserId } from '@services/users/system-users'
 import { invalidate } from '@services/entity-cache/invalidate'
+import { evictTopicHierarchyNeighbors } from '@services/topics/hierarchy-cached'
 
 /**
  * Soft-deletes the source topic and disables the feed for a permanently-redirected feed.
@@ -68,7 +69,11 @@ async function hideSource(rssFeedId: string, query: TransactionQuery): Promise<v
   )
   for (const topic of deletedTopics)
     registerPostCommitAction(query, async () => {
-      await enqueueOnTopicDeletedBestEffort(topic.id)
+      // A hidden topic leaves every cached parent and child list that named it.
+      await Promise.all([
+        evictTopicHierarchyNeighbors(topic.id),
+        enqueueOnTopicDeletedBestEffort(topic.id),
+      ])
     })
   registerPostCommitAction(query, () => invalidate.rss_feeds(rssFeedId))
 }

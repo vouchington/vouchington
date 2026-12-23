@@ -16,7 +16,7 @@ import {
 import { getEntityRelations } from '@services/entity-relations/query'
 import { isTopicExperiencesIndexable } from '@services/experiences/topic-indexability'
 import renderMarkdown from '@services/markdown'
-import { getLatestTopicContentUpdate } from '@services/topic-revisions'
+import { getLatestTopicContentUpdate } from '@services/topic-revisions/content-update'
 import {
   getReferralProgramAttributes,
   getTopicByAny,

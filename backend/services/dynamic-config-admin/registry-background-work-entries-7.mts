@@ -73,6 +73,8 @@ export const backgroundWorkRegistryEntries7 = {
     descriptions: {
       alias_post_invalidation_batch_size:
         'Alias post invalidation batch size for topics processing.',
+      hierarchy_neighbor_eviction_page_size:
+        'Neighbor topics read per page when hiding or reviving a topic evicts cached hierarchies.',
       parent_merge_cycle_max_depth:
         'Maximum ancestry depth inspected before a topic merge fails closed.',
       semantic_topic_candidate_limit:
