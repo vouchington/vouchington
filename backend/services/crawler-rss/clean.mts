@@ -20,16 +20,17 @@ import {
   getRssFeedItemIngestionLimit,
 } from '@services/rss-feed-items/processing-limits'
 import {
+  dropOversizedContent,
+  readContentFields,
+  type RssFeedItemContentFields,
+} from './content-fields.mts'
+import {
   itemCategories,
-  itemContentEncoded,
   itemGuid,
-  itemJsonContentHtml,
-  itemJsonContentText,
   itemLink,
   feedTextValue,
 } from '@services/rss-feed-items/clean-helpers'
 import {
-  extractMediaDescription,
   extractMediaStarRating,
   extractMediaStatistics,
 } from '@services/rss-feed-items/media-community'
@@ -63,6 +64,7 @@ export function buildBoundedRssFeedItemsFromFeed(
   const resolvedFeedUrl = feedUrl?.trim() ?? ''
   const maxItems = options.maxItems ?? getRssFeedItemIngestionLimit('fetch_max_items')
   const categoryCap = getRssFeedItemIngestionLimit('item_max_categories')
+  const contentByteCap = getRssFeedItemIngestionLimit('item_content_max_bytes')
   const itemCap = Number.isFinite(maxItems) ? maxItems : items.length
   const result: RssFeedItemToUpsert[] = []
   let validItemsBeforeCap = 0
@@ -86,7 +88,14 @@ export function buildBoundedRssFeedItemsFromFeed(
     if (result.length >= itemCap) continue
 
     const categoryAnalysis = analyzeRssFeedItemCategories(itemCategories(item), categoryCap)
-    const builtItem = buildFeedItem(item, link, guid, categoryAnalysis.categories, resolvedFeedUrl)
+    const builtItem = buildFeedItem(
+      item,
+      dropOversizedContent(readContentFields(item), contentByteCap),
+      link,
+      guid,
+      categoryAnalysis.categories,
+      resolvedFeedUrl,
+    )
     if (categoryAnalysis.truncatedCount > 0) {
       categoryTruncatedItemCount += 1
       categoryTruncatedCount += categoryAnalysis.truncatedCount
@@ -111,24 +120,19 @@ export function buildBoundedRssFeedItemsFromFeed(
 
 function buildFeedItem(
   item: Record<string, unknown>,
+  contentFields: RssFeedItemContentFields,
   link: string,
   guid: string,
   categories: string[],
   feedUrl?: string,
 ): RssFeedItemToUpsert {
-  const contentEncoded = itemContentEncoded(item)
-  const content = feedTextValue(item.content) ?? contentEncoded ?? itemJsonContentHtml(item)
-  const description =
-    (typeof item.description === 'string' ? item.description : undefined) ??
-    itemJsonContentText(item)
-  const mediaDescription = extractMediaDescription(item)
   const mediaStarRating = extractMediaStarRating(item)
   const mediaStatistics = extractMediaStatistics(item)
 
   const mediaType = classifyItemMediaType(item)
   const enclosure = extractEnclosure(item)
   const ytVideoId = extractVideoId(item)
-  const thumbnailUrl = extractThumbnail(item) ?? extractFirstImageSrc(content ?? '')
+  const thumbnailUrl = extractThumbnail(item) ?? extractFirstImageSrc(contentFields.content ?? '')
   const chaptersReference = extractPodcastChaptersReference(item, feedUrl)
   const durationSeconds = extractDuration(item)
   let videoId: string | undefined
@@ -157,16 +161,7 @@ function buildFeedItem(
     pubDate: sanitizeRssFeedItemDateString(item.pubDate),
     isoDate: itemIsoDate(item),
     title: feedTextValue(item.title),
-    content,
-    'content:encoded': contentEncoded,
-    description,
-    summary: feedTextValue(item.summary),
-    contentSnippet: typeof item.contentSnippet === 'string' ? item.contentSnippet : undefined,
-    'content:encodedSnippet':
-      typeof item['content:encodedSnippet'] === 'string'
-        ? item['content:encodedSnippet']
-        : undefined,
-    ...(mediaDescription && { 'media:description': mediaDescription }),
+    ...contentFields,
     ...(mediaStarRating && { 'media:starRating': mediaStarRating }),
     ...(mediaStatistics && { 'media:statistics': mediaStatistics }),
     // Crawler parsing is complete metadata: an empty list explicitly retracts prior categories.

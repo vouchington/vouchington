@@ -25,6 +25,9 @@ read from the view SQL and the `rss-feed-crawl-config` DynamicConfig key.
 - **Missing chapter metadata waits for a changed feed.** Existing items missing podcast chapters
   stay that way while the feed is unchanged. Unchanged responses do not re-upsert items; chapter
   metadata is refreshed when the feed changes.
+- **Oversized item content is not saved.** A body field over the limit in
+  `rss-feed-item-ingestion-config` is dropped, and the item keeps its other text, such as its
+  description. The field is never cut short, because half an HTML document is not valid HTML.
 
 ## Related
 
