@@ -18,6 +18,7 @@ const seedEntryPoints = [
 const seedFilePatterns = [
   '.github/workflows/explain-analyze.yml',
   '.github/workflows/explain-analyze-*.sh',
+  '.github/workflows/explain-analyze-*.sql',
   '.github/workflows/explain-analyze-seed-inputs.mts',
   '.github/workflows/prepare-postgres.yml',
   '.github/actions/setup-backend',

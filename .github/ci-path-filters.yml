@@ -366,7 +366,7 @@ explain-analyze:
   - '.github/workflows/backend-web.yml'
   - '.github/workflows/ci-detect-changes.yml'
   - '.github/workflows/ci-detect-changes/**'
-  - '.github/workflows/explain-analyze*.{yml,sh}'
+  - '.github/workflows/explain-analyze*.{yml,sh,sql}'
   - '.github/workflows/explain-analyze-seed-inputs.mts'
   - '.github/workflows/explain-shard-selection{,-run}.mts'
   - 'ci/backend-unit-pg-waits.sql'

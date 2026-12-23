@@ -21,6 +21,14 @@ describe('EXPLAIN seed cache inputs', () => {
     expect(inputs).toContain('articles/about.md')
   })
 
+  it('includes the SQL the archive step runs on the seeded server', async () => {
+    const inputs = await listExplainSeedInputs([
+      'backend/scripts/explain-analyze/seed-data/parallel-fixture-load.mts',
+    ])
+
+    expect(inputs).toContain('.github/workflows/explain-analyze-deferred-indexes.sql')
+  })
+
   it('rejects a graph with an unresolved import', async ({ onTestFinished }) => {
     const mockCruise = vi.mocked(cruise, { partial: true, deep: true })
     onTestFinished(() => {
