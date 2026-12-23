@@ -1,0 +1,23 @@
+import type { ReactNode } from 'react'
+
+/**
+ * A list's filters with its view toggle beside them. The server HTML can be painted before the toggle
+ * arrives, so the row itself, which is parsed first, holds the toggle's column: the filters are the
+ * same width with or without it. The toggle fills that column, so this is the only place its width is
+ * set. Without a toggle there is no column.
+ */
+export function FilterBar({
+  children,
+  viewToggle,
+}: {
+  children: ReactNode
+  viewToggle: ReactNode
+}) {
+  if (!viewToggle) return <div className='flex flex-wrap items-center gap-2'>{children}</div>
+  return (
+    <div className='grid grid-cols-[minmax(0,1fr)_4rem] items-start gap-2 sm:items-center'>
+      <div className='flex flex-wrap items-center gap-2'>{children}</div>
+      <div className='[&>button]:w-full'>{viewToggle}</div>
+    </div>
+  )
+}
