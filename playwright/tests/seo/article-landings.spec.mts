@@ -1,68 +1,96 @@
-import type { Page } from '@playwright/test'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 
-async function expectLandingHeading(page: Page, name: string): Promise<void> {
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
-}
-
 test.describe('Article landing pages', () => {
-  test('audience pages open for signed-out visitors', async ({ page }) => {
-    await navigateTo(page, '/explore/community-creators')
-    await expect(page).toHaveURL('/explore/community-creators')
-    await expectLandingHeading(page, 'Voucha for community creators')
-    await navigateTo(page, '/explore/curators')
-    await expect(page).toHaveURL('/explore/curators')
-    await expectLandingHeading(page, 'Voucha for curators')
-    await navigateTo(page, '/explore/families')
-    await expect(page).toHaveURL('/explore/families')
-    await expectLandingHeading(page, 'Voucha for families')
-    await navigateTo(page, '/explore/lifelong-learners')
-    await expect(page).toHaveURL('/explore/lifelong-learners')
-    await expectLandingHeading(page, 'Voucha for lifelong learners')
-    await navigateTo(page, '/explore/podcast-listeners')
-    await expect(page).toHaveURL('/explore/podcast-listeners')
-    await expectLandingHeading(page, 'Voucha for podcast listeners')
-    await navigateTo(page, '/explore/developers')
-    await expect(page).toHaveURL('/explore/developers')
-    await expectLandingHeading(page, 'Voucha for developers')
-    await navigateTo(page, '/explore/hacker-news-readers')
-    await expect(page).toHaveURL('/explore/hacker-news-readers')
-    await expectLandingHeading(page, 'Voucha for Hacker News readers')
-  })
-
-  test('product pages open for signed-out visitors', async ({ page }) => {
-    await navigateTo(page, '/explore/why-voucha')
-    await expect(page).toHaveURL('/explore/why-voucha')
-    await expectLandingHeading(page, 'Why Voucha')
-    await navigateTo(page, '/explore/voucha-vs-reddit')
-    await expect(page).toHaveURL('/explore/voucha-vs-reddit')
-    await expectLandingHeading(page, 'Voucha vs Reddit')
-    await navigateTo(page, '/explore/referral-landing-page')
-    await expect(page).toHaveURL('/explore/referral-landing-page')
-    await expectLandingHeading(page, 'Your referral landing page')
-  })
-
-  test('credit card pages open for signed-out visitors', async ({ page }) => {
-    await navigateTo(page, '/explore/credit-card-churning')
-    await expect(page).toHaveURL('/explore/credit-card-churning')
-    await expectLandingHeading(page, 'What is credit card churning?')
-    await navigateTo(page, '/explore/chase-5-24-rule')
-    await expect(page).toHaveURL('/explore/chase-5-24-rule')
-    await expectLandingHeading(page, 'The Chase 5/24 rule')
-    await navigateTo(page, '/explore/first-rewards-credit-card')
-    await expect(page).toHaveURL('/explore/first-rewards-credit-card')
-    await expectLandingHeading(page, 'How to choose your first rewards credit card')
-    await navigateTo(page, '/explore/credit-card-annual-fee')
-    await expect(page).toHaveURL('/explore/credit-card-annual-fee')
-    await expectLandingHeading(page, 'Is a credit card annual fee worth it?')
-  })
-
-  test('opens a landing page from the articles list', async ({ page }) => {
+  test('leads from the articles list through the community and media pages', async ({ page }) => {
     await navigateTo(page, '/articles')
-    await page.getByRole('link', { name: 'Why Voucha' }).click()
 
+    await page.getByRole('link', { name: 'Voucha for community creators', exact: true }).click()
+    await expect(page).toHaveURL('/explore/community-creators')
+    await expect(
+      page.getByRole('heading', { name: 'Voucha for community creators', level: 1 }),
+    ).toBeVisible()
+
+    await page.getByRole('link', { name: 'Voucha for curators', exact: true }).click()
+    await expect(page).toHaveURL('/explore/curators')
+    await expect(page.getByRole('heading', { name: 'Voucha for curators', level: 1 })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Voucha for lifelong learners', exact: true }).click()
+    await expect(page).toHaveURL('/explore/lifelong-learners')
+    await expect(
+      page.getByRole('heading', { name: 'Voucha for lifelong learners', level: 1 }),
+    ).toBeVisible()
+
+    await page.getByRole('link', { name: 'Voucha for podcast listeners', exact: true }).click()
+    await expect(page).toHaveURL('/explore/podcast-listeners')
+    await expect(
+      page.getByRole('heading', { name: 'Voucha for podcast listeners', level: 1 }),
+    ).toBeVisible()
+  })
+
+  test('leads from the articles list through the product pages', async ({ page }) => {
+    await navigateTo(page, '/articles')
+
+    await page.getByRole('link', { name: 'Voucha for developers', exact: true }).click()
+    await expect(page).toHaveURL('/explore/developers')
+    await expect(
+      page.getByRole('heading', { name: 'Voucha for developers', level: 1 }),
+    ).toBeVisible()
+
+    await page.getByRole('link', { name: 'Voucha for Hacker News readers', exact: true }).click()
+    await expect(page).toHaveURL('/explore/hacker-news-readers')
+    await expect(
+      page.getByRole('heading', { name: 'Voucha for Hacker News readers', level: 1 }),
+    ).toBeVisible()
+
+    await page.getByRole('link', { name: 'Voucha vs Reddit', exact: true }).click()
+    await expect(page).toHaveURL('/explore/voucha-vs-reddit')
+    await expect(page.getByRole('heading', { name: 'Voucha vs Reddit', level: 1 })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Why Voucha', exact: true }).click()
     await expect(page).toHaveURL('/explore/why-voucha')
-    await expectLandingHeading(page, 'Why Voucha')
+    await expect(page.getByRole('heading', { name: 'Why Voucha', level: 1 })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Your referral landing page', exact: true }).click()
+    await expect(page).toHaveURL('/explore/referral-landing-page')
+    await expect(
+      page.getByRole('heading', { name: 'Your referral landing page', level: 1 }),
+    ).toBeVisible()
+  })
+
+  test('leads from the articles list through the family and credit card pages', async ({
+    page,
+  }) => {
+    await navigateTo(page, '/articles')
+
+    await page.getByRole('link', { name: 'Voucha for families', exact: true }).click()
+    await expect(page).toHaveURL('/explore/families')
+    await expect(page.getByRole('heading', { name: 'Voucha for families', level: 1 })).toBeVisible()
+
+    await page
+      .getByRole('link', { name: 'How to choose your first rewards credit card', exact: true })
+      .click()
+    await expect(page).toHaveURL('/explore/first-rewards-credit-card')
+    await expect(
+      page.getByRole('heading', { name: 'How to choose your first rewards credit card', level: 1 }),
+    ).toBeVisible()
+
+    await page.getByRole('link', { name: 'The Chase 5/24 rule', exact: true }).click()
+    await expect(page).toHaveURL('/explore/chase-5-24-rule')
+    await expect(page.getByRole('heading', { name: 'The Chase 5/24 rule', level: 1 })).toBeVisible()
+
+    await page.getByRole('link', { name: 'What is credit card churning?', exact: true }).click()
+    await expect(page).toHaveURL('/explore/credit-card-churning')
+    await expect(
+      page.getByRole('heading', { name: 'What is credit card churning?', level: 1 }),
+    ).toBeVisible()
+
+    await page
+      .getByRole('link', { name: 'Is a credit card annual fee worth it?', exact: true })
+      .click()
+    await expect(page).toHaveURL('/explore/credit-card-annual-fee')
+    await expect(
+      page.getByRole('heading', { name: 'Is a credit card annual fee worth it?', level: 1 }),
+    ).toBeVisible()
   })
 })
