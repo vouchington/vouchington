@@ -57,7 +57,8 @@ export function appendEligiblePostsSelect(
 ): void {
   const discoveryEligibility = buildViewerPostDiscoveryEligibilityFilter('posts', 'root_post', {
     currentUserId: currentUser.id,
-    isAdministrator: currentUser.roles.includes('administrator'),
+    // Staff access skips community approval, so the Communities feed reads as an ordinary member.
+    isAdministrator: communityScope !== 'joined' && currentUser.roles.includes('administrator'),
   })
   query.append(sql`
       SELECT

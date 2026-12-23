@@ -11,6 +11,7 @@ import {
   insertTestCommunityPostReview,
   insertTestPendingCommunityPostReview,
   removeTestCommunityMember,
+  setPostVotesScoreUp,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import type { PostFeedOptions } from '../../types.mts'
@@ -75,6 +76,24 @@ describe('getPostFeedIds (joined communities)', () => {
 
     expect(await listEntityIds(viewer)).toEqual([approved.id])
   })
+
+  it.each([{ sort: 'new' }, { sort: 'hot' }] as const)(
+    'leaves out unapproved posts for an administrator by $sort',
+    async options => {
+      const administrator: PrivateUser = {
+        ...(await createTestUser()),
+        roles: ['administrator'],
+      }
+      const community = await createCommunity(owner)
+      await insertTestCommunityMember({ communityId: community.id, userId: administrator.id })
+      const approved = await createCommunityPost(owner, community.id)
+      const pending = await createTestPost({ user: owner, community_id: community.id })
+      await insertTestPendingCommunityPostReview({ communityId: community.id, postId: pending.id })
+      for (const post of [approved, pending]) await setPostVotesScoreUp(post.id, 5)
+
+      expect(await listEntityIds(administrator, options)).toEqual([approved.id])
+    },
+  )
 
   it('stops listing a community after the viewer leaves it', async () => {
     const viewer = await createTestUser()
