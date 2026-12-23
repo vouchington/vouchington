@@ -98,7 +98,11 @@ utils:
             - inside: { kind: arguments, inside: { kind: new_expression } }
             - inside:
                 kind: arguments
-                inside: { kind: call_expression, has: { field: function, regex: '^(super|console\.\w+)$' } }
+                inside:
+                  {
+                    kind: call_expression,
+                    has: { field: function, regex: '^(super|console\.\w+)$' },
+                  }
 rule:
   all:
     - any:

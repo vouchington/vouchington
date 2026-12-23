@@ -21,6 +21,22 @@ vi.mock(
       EditPostPage: ({ title }: { title: string }) => <h1>{title}</h1>,
     }) as unknown as typeof import('@/components/posts/edit-post-page'),
 )
+// The pages load these parts, but only their titles are tested here.
+vi.mock(import('@/components/tags/manage-post-tags'), () => ({ ManagePostTags: () => <div /> }))
+vi.mock(import('@/components/communities/community-list-items-list'), () => ({
+  CommunityListItemsList: () => <div />,
+}))
+vi.mock(import('@/components/communities/add-community-list-item-form'), () => ({
+  AddCommunityListItemForm: () => <div />,
+}))
+vi.mock(
+  import('@/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/modmail-thread-client'),
+  () => ({ ModmailThreadClient: () => <div /> }),
+)
+vi.mock(import('@/components/auth/session-renewal'), () => ({ SessionRenewal: () => <div /> }))
+vi.mock(import('@/components/my/referral-clicks-page'), () => ({
+  ReferralClicksPage: () => <div />,
+}))
 
 describe('page titles in Spanish', () => {
   beforeEach(() => {
