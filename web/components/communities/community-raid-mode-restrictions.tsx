@@ -36,7 +36,7 @@ export function CommunityRaidModeRestrictions({ pages, liftingId, isBusy, onLift
         >
           <CommunityRaidModeActiveList
             restrictions={pages.restrictions}
-            status={pages.status}
+            status={status}
             liftingId={liftingId}
             isBusy={isBusy}
             onLift={onLift}
@@ -45,9 +45,7 @@ export function CommunityRaidModeRestrictions({ pages, liftingId, isBusy, onLift
             <Button
               variant='outline'
               loading={pages.isLoading}
-              onClick={async () =>
-                pages.load(pages.status, pages.visibleData.page_info.end_cursor!)
-              }
+              onClick={async () => pages.load(status, pages.visibleData.page_info.end_cursor!)}
             >
               {t('moderation.restrictions.loadMore')}
             </Button>
