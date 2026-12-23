@@ -151,7 +151,7 @@ Per-rule `advise` and `report` overrides go in
 
 The root Vitest config installs a `configureVitest` plugin that rejects an effective selected-project test or hook budget that is disabled, non-finite, or above the suite cap before application global setup imports. It does not cover per-test overrides or later runtime changes; source-carrier analysis (`no-mistakes/vitest-timeout-cap`) owns those, and unresolved findings stay open rather than gaining new ignores.
 
-`ci/check-effective-vitest-timeouts.mts` runs in static CI. It boots the root config once to assert that every project resolves to a 5,000 ms test and hook budget, carries the cap plugin exactly once, is not in browser mode, and that the required test files are collected. It then boots the root config a second time with `testTimeout: 5001` and asserts the cap rejects it, which fails if the root `maxTimeoutMs` is raised. The plugin's own behavior on fixture profiles is covered by `vouchington-tooling`'s tests.
+`ci/check-effective-vitest-timeouts.mts` runs in static CI. It boots the root config once to assert that every project resolves to a 5,000 ms test and hook budget, carries the cap plugin exactly once, is not in browser mode, and that the required test files are collected. It then boots the root config a second time with `testTimeout: 5001` and asserts the cap rejects it, which fails if the root `maxTimeoutMs` is raised. The plugin's own behavior on fixture profiles is covered by `@vouchington/vitest`'s tests.
 
 ## Web route localization map
 
