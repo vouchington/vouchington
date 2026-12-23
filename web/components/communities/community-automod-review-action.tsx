@@ -86,8 +86,8 @@ export function CommunityAutomodReviewAction({
           ) : null}
           {action.rule_text ? (
             <p className='truncate text-sm text-muted-foreground'>
-              {t('extracted.communities.communityAutomodReviewAction.ruleText_51d8a6c3', {
-                text: action.rule_text,
+              {t('extracted.communities.modQueuePosts.automodRule_2a7d4b18', {
+                rule: action.rule_text,
               })}
             </p>
           ) : null}

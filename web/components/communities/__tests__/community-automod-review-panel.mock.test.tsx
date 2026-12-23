@@ -54,6 +54,7 @@ function automodAction(overrides: Partial<CommunityAutomodAction> = {}): Communi
     automod_action: null,
     current_state: 'rejected',
     feedback_label: null,
+    rule_text: null,
     ...overrides,
     post_href: overrides.post_href ?? '/discussion/post-1',
   }
@@ -76,7 +77,7 @@ describe('CommunityAutomodReviewPanel', () => {
 
     expect(document.querySelector('section[aria-label="Automod review"]')).not.toBeNull()
     expect(document.body.textContent).toContain('Review this post')
-    expect(document.body.textContent).toContain('1 of 2 recent automod removals and holds')
+    expect(document.body.textContent).toContain('1 of 2 recent automod removals, holds and approvals')
   })
 
   it('records false-positive feedback when a moderator reinstates a post', async () => {
@@ -149,6 +150,39 @@ describe('CommunityAutomodReviewPanel', () => {
           action: 'keep_removed',
           reason_code: 'correct',
         }),
+      )
+    })
+  })
+
+  it.each([
+    ['automod-wrong-approval-button', 'false_positive'],
+    ['automod-correct-approval-button', 'true_positive'],
+  ] as const)('labels an approved post with %s', async (testId, outcome) => {
+    mocks.recordCommunityAutomodFeedback.mockResolvedValueOnce({ applied_action: false })
+    render(
+      <CommunityAutomodReviewPanel
+        actions={[
+          automodAction({
+            automod_action: 'approve',
+            current_state: 'approved',
+            rule_text: 'No spam',
+          }),
+        ]}
+        communitySlug='credit-cards'
+        stats={{ total_count: 1, false_positive_count: 0, false_positive_rate: 0 }}
+      />,
+    )
+
+    expect(document.body.textContent).toContain('Approved by automod')
+    expect(document.body.textContent).toContain('Rule: No spam')
+    expect(screen.queryByRole('button', { name: /reinstate|keep removed/i })).toBeNull()
+    fireEvent.click(document.querySelector(`[data-pw="${testId}"]`)!)
+
+    await waitFor(() => {
+      expect(mocks.recordCommunityAutomodFeedback).toHaveBeenCalledWith(
+        'credit-cards',
+        'agent_moderation:11111111-1111-7111-8111-111111111111',
+        { outcome, action: 'label_only', reason_code: null, note: null },
       )
     })
   })

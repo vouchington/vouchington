@@ -1,3 +1,4 @@
+import { wrapExternalText } from '@vouchington/mcp-server/untrusted'
 import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { getModerationAnalytics } from '@services/moderation-analytics'
 import type { ModerationAnalyticsRange } from '@services/moderation-analytics/types'
@@ -48,7 +49,15 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
       maxConfidence: parseMaxConfidence(args.max_confidence),
     })
     return {
-      automod_actions: result.actions,
+      // A rule's text is written by a community member, so it is marked as outside text.
+      automod_actions: await Promise.all(
+        result.actions.map(async action => ({
+          ...action,
+          rule_text:
+            action.rule_text &&
+            (await wrapExternalText(action.rule_text, 'community_rule', 'rule_text')),
+        })),
+      ),
       stats: result.stats,
       page_info: { has_next_page: result.hasNextPage, end_cursor: result.endCursor },
     }

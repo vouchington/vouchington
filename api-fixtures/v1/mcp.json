@@ -17959,7 +17959,7 @@
                           "automod_action": {
                             "anyOf": [
                               {
-                                "enum": ["record_only", "hold", "unpublish"],
+                                "enum": ["record_only", "approve", "hold", "unpublish"],
                                 "type": "string"
                               },
                               {
@@ -17980,7 +17980,7 @@
                             "type": "string"
                           },
                           "current_state": {
-                            "enum": ["held", "in_review", "rejected", "unpublished"],
+                            "enum": ["approved", "held", "in_review", "rejected", "unpublished"],
                             "type": "string"
                           },
                           "declared_language": {
@@ -18041,6 +18041,9 @@
                           "post_type": {
                             "type": "string"
                           },
+                          "rule_text": {
+                            "$ref": "#/$defs/S2"
+                          },
                           "source_key": {
                             "type": "string"
                           },
@@ -18077,6 +18080,7 @@
                           "post_href",
                           "post_id",
                           "post_type",
+                          "rule_text",
                           "source_key",
                           "source_type",
                           "title"

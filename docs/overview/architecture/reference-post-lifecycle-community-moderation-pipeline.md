@@ -10,7 +10,7 @@ Community moderation runs independently from the global clearance gate.
 flowchart TD
   request[requestCommunityModerationRun in the publication transaction] --> row[classifier_run_requests row per content digest]
   row --> dispatcher[classifier-run-dispatcher after commit]
-  dispatcher --> eligible{Still approved, unrejected and published with text?}
+  dispatcher --> eligible{Published or waiting for approval, unrejected, with text?}
   eligible -- No --> stop[Skip]
   eligible -- Yes --> covered{Slot gate off or active community slot?}
   covered -- No --> stop
@@ -23,6 +23,7 @@ flowchart TD
   flagged -- No --> done[Done]
   flagged -- Yes --> action{Strongest matched rule action across all pages}
   action -- record_only --> done
+  action -- approve --> approve[Approve a waiting post as automod; nothing for a published one]
   action -- hold --> review[Return to the approval queue unless platform_override_at is set]
   action -- unpublish --> unpublish[Unpublish as automod unless platform_override_at is set]
 ```
@@ -56,6 +57,40 @@ request.
 Only an edit does this. Post-created recovery and approval never apply stored matches, so changing a
 rule's action leaves existing posts as they are until their content is edited.
 
+### Posts waiting for approval
+
+A post submitted to a community that requires approval is classified when it is submitted and when
+its content is edited, so that rules can settle it without a moderator. The winner is chosen after
+every rule has been checked.
+
+| Winning rule | Published post                | Waiting post                                   |
+| ------------ | ----------------------------- | ---------------------------------------------- |
+| Record only  | Stays published               | Stays waiting                                  |
+| Approve      | No effect                     | Published through the moderator approval steps |
+| Hold         | Returns to the approval queue | Stays waiting                                  |
+| Remove       | Unpublished                   | Leaves the queue; history keeps it             |
+| No match     | Stays published               | Stays waiting                                  |
+
+An approval is recorded as automod with the rule, in review history, the moderator log and Recent
+actions, where moderators label it. It requests no further classification.
+
+The write applies only while the post is still waiting, in the exact version that was checked (a
+link post's link included), and the winning rule still approves in the same wording. It never
+approves a post that a person decided on or escalated, that automod held, or that a platform
+override, rejected clearance, ban, suspension or community restriction covers. A failed, partial or
+missing result approves nothing. As with a moderator's approval, pending platform clearance does not
+block the decision; readers see the post only once clearance approves it too.
+
+The model reads the post's text, not its link. An edit that changes only the link asks nothing new,
+and the post waits for a moderator.
+
+A match made against a rule's earlier wording never acts. When an edit returns a post to checked
+text and a rule was added or reworded since, the text is classified again.
+
+A removed waiting post was never public. Its author finds it under My Removed Posts; a reinstate from
+Automod review or an accepted appeal returns it to the queue, and platform staff restore publishes
+it.
+
 ### Classifier slots
 
 `moderator-evals.enabled` defaults to on, so live community classification requires an active
@@ -82,13 +117,13 @@ stable everywhere, the moderator evals owner removes the flag and the ungated di
 
 ### When community moderation runs
 
-| Trigger                                               | Condition                                       |
-| ----------------------------------------------------- | ----------------------------------------------- |
-| Post created in, or added to, a community (`add.mts`) | Approved on add, unless an administrator posted |
-| Community review approved by moderator                | Always                                          |
-| Platform override approves a publication              | Always                                          |
-| Post content updated (entity listener)                | Only for an approved, published review row      |
-| Post-created recovery                                 | A post whose creation work did not finish       |
+| Trigger                                               | Condition                                           |
+| ----------------------------------------------------- | --------------------------------------------------- |
+| Post created in, or added to, a community (`add.mts`) | Approved or waiting, unless an administrator posted |
+| Community review approved by moderator                | Always                                              |
+| Platform override approves a publication              | Always                                              |
+| Post content updated (entity listener)                | A published or waiting review row                   |
+| Post-created recovery                                 | A post whose creation work did not finish           |
 
 The publication triggers write the request in the same transaction as the publication change. The
 listener (unless stored matches apply, above) and recovery write it in a transaction of their own, which is safe to repeat because the

@@ -3481,7 +3481,7 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET choose an action for each rule, including hold, and show which waiting posts automod holds. .NET cannot run a rule simulation, and neither app lists the posts a simulation would flag. In Swift, approving or rejecting a waiting post needs its typed ID (https://github.com/vouchington/vouchington-clients/issues/1015). Sending the reviewed post version with an approval, showing a waiting link post's destination, and saying when a reinstate applied nothing, are pending on both clients.",
+        "summary": "Swift and .NET choose an action for each rule, including hold, and show which waiting posts automod holds. .NET cannot run a rule simulation, and neither app lists the posts a simulation would flag. In Swift, approving or rejecting a waiting post needs its typed ID (https://github.com/vouchington/vouchington-clients/issues/1015). Sending the reviewed post version with an approval, showing a waiting link post's destination, saying when a reinstate applied nothing, the approve rule action and showing posts automod approved, are pending on both clients.",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1005"
       }
     },

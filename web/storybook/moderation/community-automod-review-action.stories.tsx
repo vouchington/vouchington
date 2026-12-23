@@ -33,6 +33,7 @@ const sampleAction: CommunityAutomodAction = {
   automod_action: null,
   current_state: 'rejected',
   feedback_label: null,
+  rule_text: null,
 }
 
 function CommunityAutomodReviewActionStandalone() {

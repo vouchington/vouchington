@@ -147,16 +147,23 @@ export async function reserveCommunityModerationFixtureRun(
   return reserved.run
 }
 
+/** The request a submission, approval or edit writes, in its own committed transaction. */
+export async function requestTestCommunityModerationRun(
+  postId: string,
+  intent?: Parameters<typeof requestCommunityModerationRun>[2],
+): Promise<boolean> {
+  await using query = await beginTransaction()
+  const requested = await requestCommunityModerationRun(query, postId, intent)
+  await query.commit()
+  return requested
+}
+
 /** The request a submission or edit of a waiting post writes, then the reservation. */
 export async function reserveWaitingCommunityModerationRun(
   fixture: Pick<CommunityModerationFixture, 'postId' | 'subject'>,
 ) {
-  {
-    await using query = await beginTransaction()
-    if (!(await requestCommunityModerationRun(query, fixture.postId))) {
-      throw new Error('the waiting post was not requested')
-    }
-    await query.commit()
+  if (!(await requestTestCommunityModerationRun(fixture.postId))) {
+    throw new Error('the waiting post was not requested')
   }
   const reserved = await reserveClassifierRun(
     createCommunityModerationRunAdapter(),

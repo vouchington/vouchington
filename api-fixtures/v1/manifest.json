@@ -9052,7 +9052,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/agent-prompts": {
       "bodyKind": "content",
-      "hash": "5125ff3cc808f097207635e9be8ca2d04fce14b1abce1f8b0279e1179e3bc204",
+      "hash": "608a7959f8114c13293aa0e2e5d95bcdf79871fafde2eb610eac1401cf9fbbde",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -9208,6 +9208,10 @@
               {
                 "type": "literal",
                 "value": "record_only"
+              },
+              {
+                "type": "literal",
+                "value": "approve"
               },
               {
                 "type": "literal",
@@ -9902,7 +9906,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/automod/recent-actions": {
       "bodyKind": "content",
-      "hash": "ed6ba835e62b7e82dc76937de1ecbe153a5e1c80678cfe1e9c97354955fecc2f",
+      "hash": "38ecafc6d93c4fe5b9fb045e1d8b40b3e6d1bd05ca6242f0101c659949a9a1cb",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -9915,6 +9919,10 @@
               {
                 "type": "literal",
                 "value": "record_only"
+              },
+              {
+                "type": "literal",
+                "value": "approve"
               },
               {
                 "type": "literal",
@@ -10018,6 +10026,10 @@
                 "schema": {
                   "type": "union",
                   "variants": [
+                    {
+                      "type": "literal",
+                      "value": "approved"
+                    },
                     {
                       "type": "literal",
                       "value": "held"
@@ -10156,6 +10168,20 @@
                 "required": true,
                 "schema": {
                   "type": "string"
+                }
+              },
+              "rule_text": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "source_key": {
@@ -89430,7 +89456,7 @@
     },
     "POST:/api/v1/communities/:communitySlug/automod/simulate": {
       "bodyKind": "content",
-      "hash": "6b00a07e4f80775a50b4ad233fd5bb094a312b5c6c52b38fe977a5dec789760e",
+      "hash": "04ec02203b979dabdb67af9ee5a2d5ee1fb430d8d4d23b953a3b4ac754611dc2",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -89475,6 +89501,10 @@
               {
                 "type": "literal",
                 "value": "record_only"
+              },
+              {
+                "type": "literal",
+                "value": "approve"
               },
               {
                 "type": "literal",
@@ -107747,7 +107777,7 @@
         "window": "24h"
       },
       "responseSchema": {
-        "hash": "10d604641dab89bc2f1aaa9eb3a6407521c2da131a1e04a428f68e5192893f3f",
+        "hash": "dd35970854160291dc777f386796e4656025abfb12e71d5d6602fd675049dcbb",
         "key": "web.communities.automod-recent-actions.default"
       },
       "route": {

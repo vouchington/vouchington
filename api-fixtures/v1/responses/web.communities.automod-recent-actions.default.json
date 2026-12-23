@@ -23,6 +23,7 @@
       "post_href": "/discussion/fixture-post",
       "post_id": "post-1",
       "post_type": "discussion",
+      "rule_text": null,
       "source_key": "agent_moderation:post-1",
       "source_type": "agent_moderation",
       "title": "Fixture post"

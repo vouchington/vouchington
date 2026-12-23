@@ -1,14 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import { spendCapConfig } from '@services/ai-usage'
-import {
-  approvePublication,
-  rejectPublication,
-} from '@services/communities/publications/moderate'
-import { requestCommunityModerationRun } from '@services/communities/publications/moderation-run'
+import { approvePublication, rejectPublication } from '@services/communities/publications/moderate'
 import { updateCommunityAgentPrompt } from '@services/community-agent-prompts/update'
-import { searchRecentAutomodActions } from '@services/moderation-training'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import {
   getCommunityPostReviewAutomodState,
@@ -26,6 +20,7 @@ import {
 import {
   COMMUNITY_MODERATION_CLASSIFIER_SLUG as SLUG,
   createCommunityModerationFixture,
+  requestTestCommunityModerationRun,
   reserveWaitingCommunityModerationRun,
   reviseCommunityModerationFixturePost,
   setTestCommunityAutomodAction,
@@ -33,7 +28,11 @@ import {
   type CommunityModerationFixture,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
-import { readTestCommunityPostReviewHistory } from '@voucha/test-helpers/entities/community-automod-effects'
+import {
+  readTestCommunityPostReviewHistory,
+  readTestRecentAutomodActions,
+  submitTestAutomodReinstate,
+} from '@voucha/test-helpers/entities/community-automod-effects'
 import { setTestPostUrlId } from '@voucha/test-helpers/entities/link-posts'
 import { getModeratorActionRowsForTest } from '@voucha/test-helpers/sql-moderation'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -93,13 +92,6 @@ async function classify(fixture: CommunityModerationFixture, flagged: Set<string
   await processRun(await reserveWaitingCommunityModerationRun(fixture))
 }
 
-async function request(postId: string, intent?: 'approval' | 'edit') {
-  await using query = await beginTransaction()
-  const requested = await requestCommunityModerationRun(query, postId, intent)
-  await query.commit()
-  return requested
-}
-
 const approvalsBy = async (fixture: CommunityModerationFixture) =>
   (await readTestCommunityPostReviewHistory(fixture.postId)).filter(row => row.action === 'approve')
 
@@ -139,10 +131,13 @@ describe('classifying a post that waits for approval (real PG, mocked provider)'
     await processClassifierRunDispatcher(classifierRunDispatcherJobFor(fixture.postId, SLUG))
     expect((await handler.reserve(fixture.subject)).kind).not.toBe('reserved')
     expect(provider).toHaveBeenCalledOnce()
-    const { actions } = await searchRecentAutomodActions(fixture.community.id)
+    const actions = await readTestRecentAutomodActions(fixture.community.id)
     expect(actions).toMatchObject([
       { automod_action: 'approve', current_state: 'approved', rule_text: 'No spam' },
     ])
+    await expect(
+      submitTestAutomodReinstate(fixture.community.id, fixture.creator.id, actions[0]!.source_key),
+    ).rejects.toMatchObject({ status: 422 })
   })
 
   it.each(['record_only', 'hold'] as const)(
@@ -181,6 +176,10 @@ describe('classifying a post that waits for approval (real PG, mocked provider)'
       automod_community_agent_prompt_id: second!.id,
     })
     expect(await approvalsBy(fixture)).toEqual([])
+    // Removed, it is no longer waiting: a moderator cannot reject it out of history.
+    await expect(
+      rejectPublication(fixture.creator, fixture.community.id, fixture.postId, 'Off topic'),
+    ).rejects.toMatchObject({ status: 409 })
   })
 
   it('does not approve when a hold rule also matches', async () => {
@@ -298,7 +297,7 @@ describe('classifying a post that waits for approval (real PG, mocked provider)'
   it('requests nothing once platform clearance rejected the post', async () => {
     const { fixture } = await waitingFixture('approve', { clearanceStatus: 'rejected' })
 
-    await expect(request(fixture.postId)).resolves.toBe(false)
+    await expect(requestTestCommunityModerationRun(fixture.postId)).resolves.toBe(false)
   })
 
   it('records an approval while clearance is pending, which publishes nothing by itself', async () => {
@@ -329,7 +328,9 @@ describe('classifying a post that waits for approval (real PG, mocked provider)'
     const reviewVersion = await getTestPostReviewVersion(fixture.postId)
     answerAfter(
       () =>
-        approvePublication(fixture.creator, fixture.community.id, fixture.postId, { reviewVersion }),
+        approvePublication(fixture.creator, fixture.community.id, fixture.postId, {
+          reviewVersion,
+        }),
       ids,
     )
 
@@ -360,7 +361,7 @@ describe('classifying a post that waits for approval (real PG, mocked provider)'
     await classify(fixture, ids)
     await setTestCommunityAutomodAction(fixture.community.id, 'approve')
 
-    await request(fixture.postId, 'edit')
+    await requestTestCommunityModerationRun(fixture.postId, 'edit')
 
     expect(await stateOf(fixture)).toMatchObject(untouched)
   })
@@ -374,7 +375,7 @@ describe('classifying a post that waits for approval (real PG, mocked provider)'
       prompt: 'No advertising of any kind',
     })
 
-    await expect(request(fixture.postId, 'edit')).resolves.toBe(true)
+    await expect(requestTestCommunityModerationRun(fixture.postId, 'edit')).resolves.toBe(true)
 
     expect(await stateOf(fixture)).toMatchObject(untouched)
     const next = await handler.reserve(fixture.subject)
@@ -392,13 +393,13 @@ describe('classifying a post that waits for approval (real PG, mocked provider)'
       prompt: 'No posts under community rules',
     })
 
-    await request(fixture.postId, 'edit')
+    await requestTestCommunityModerationRun(fixture.postId, 'edit')
     const next = await handler.reserve(fixture.subject)
     if (next.kind !== 'reserved') throw new Error('the reworded rule was not asked again')
     answerWith({ flagged: ids })
     await processRun(next.run)
 
-    const { actions } = await searchRecentAutomodActions(fixture.community.id)
+    const actions = await readTestRecentAutomodActions(fixture.community.id)
     expect(actions).toMatchObject([
       {
         automod_action: 'unpublish',

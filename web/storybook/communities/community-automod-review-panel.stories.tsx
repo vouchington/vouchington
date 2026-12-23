@@ -48,6 +48,7 @@ const action: CommunityAutomodAction = {
   automod_action: null,
   current_state: 'rejected',
   feedback_label: null,
+  rule_text: null,
 }
 
 const stats = { total_count: 12, false_positive_count: 2, false_positive_rate: 2 / 12 }
