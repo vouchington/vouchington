@@ -32,6 +32,7 @@ describe('getCacheGroups', () => {
       'user_metrics_owner',
       'markdown_admin',
       'profile_links',
+      'user_lists',
     ])
   })
 
@@ -77,6 +78,7 @@ describe('cache clearing', () => {
         'user_metrics_owner',
         'markdown_admin',
         'profile_links',
+        'user_lists',
       ],
       cacheValkeyClient,
     )

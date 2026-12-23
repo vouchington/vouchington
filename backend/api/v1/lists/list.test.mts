@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createRandomString } from '@voucha/test-helpers'
+import { insertTestList } from '@voucha/test-helpers/entities/lists'
+import { primeValkeyCache } from '@voucha/test-helpers/prime-valkey-cache'
+import { caches } from '@services/entity-cache/caches'
 import type { PrivateUser } from '@services/users/types'
 
 describe('GET /api/v1/lists/:id', () => {
@@ -205,5 +208,55 @@ describe('DELETE /api/v1/lists/:id', () => {
     const id = r.body.list.id
     await request.delete(`/api/v1/lists/${id}`).expect(204)
     await request.delete(`/api/v1/lists/${id}`).expect(404)
+  })
+})
+
+describe('GET /api/v1/lists/:id from the shared entry', () => {
+  async function seed(visibility: 'public' | 'private') {
+    const owner = await createTestUser()
+    const list = await insertTestList({ ownerUserId: owner.id, name: 'Shared', visibility })
+    const asOwner = createRequest()
+    await asOwner.authenticateAs(owner)
+    const asStranger = createRequest()
+    await asStranger.authenticateAs(await createTestUser())
+    const path = `/api/v1/lists/${list.id}`
+    const prime = async () => {
+      const read = () => asOwner.get(path).expect(200)
+      await primeValkeyCache(caches.user_lists, list.id, read)
+    }
+    return { path, prime, asOwner, asStranger }
+  }
+
+  it('checks visibility on every request of a cached private list', async () => {
+    const { path, prime, asStranger } = await seed('private')
+    await prime()
+
+    await createRequest().get(path).expect(404)
+    await asStranger.get(path).expect(404)
+  })
+
+  it('hides a cached public list once it is made private', async () => {
+    const { path, prime, asOwner, asStranger } = await seed('public')
+    await prime()
+    await createRequest().get(path).expect(200)
+
+    await asOwner
+      .patch(path)
+      .set('Content-Type', 'application/json')
+      .send({ visibility: 'private' })
+      .expect(200)
+
+    await createRequest().get(path).expect(404)
+    await asStranger.get(path).expect(404)
+  })
+
+  it('hides a cached public list once it is deleted', async () => {
+    const { path, prime, asOwner } = await seed('public')
+    await prime()
+
+    await asOwner.delete(path).expect(204)
+
+    await createRequest().get(path).expect(404)
+    await asOwner.get(path).expect(404)
   })
 })

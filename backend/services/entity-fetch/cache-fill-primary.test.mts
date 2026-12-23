@@ -5,6 +5,7 @@ import {
   createTestUrlWithHostname,
   createTestUser,
 } from '@voucha/test-helpers'
+import { insertTestList } from '@voucha/test-helpers/entities/lists'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { testCacheReads } from '@data-stores/valkey/cache'
 import { getCopyrightJurisdictionAvailabilityCached } from '@services/copyright-notices/jurisdiction-policy'
@@ -14,6 +15,12 @@ import {
   listReferralLinkValidationsCached,
 } from '@services/referral-program-link-validations/cached'
 import { getReferralProgramValidationInfoCached } from '@services/topics/attributes-cached'
+  })
+
+  it.each([
+import { getListProvenanceFacts } from '@services/content-provenance'
+import { getPublicFediverseInstanceAttributesCachedBatch } from '@services/fediverse-instances/public-attributes'
+import { getListCached } from '@services/lists/cached'
 import { getHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
 import {
   getTopicMetricsByAnyCached,
@@ -92,5 +99,30 @@ describe('shared cache fills read the primary', () => {
     ],
   ])('%s: a miss', async (_entry, marker, fill) => {
     expect(await fillPools(marker, fill)).toEqual(['write'])
+  })
+
+  it.each([
+    ['a single miss', (ids: string[]) => getPublicFediverseInstanceAttributesCachedBatch(ids)],
+    [
+      'a batch miss',
+      (ids: string[]) =>
+        getPublicFediverseInstanceAttributesCachedBatch([...ids, crypto.randomUUID()]),
+    ],
+  ])('fediverse_instances: %s', async (_filler, fill) => {
+    const topic = await createTestTopic()
+
+    expect(
+      await fillPools('getFediverseInstanceAttributesByIdBatch', () => fill([topic.id])),
+    ).toEqual(['write'])
+  })
+
+  it.each([
+    ['user_lists', 'fetchListById', (id: string) => getListCached(id)],
+    ['list_provenance', 'getListProvenanceFacts', (id: string) => getListProvenanceFacts([id])],
+  ])('%s: a miss', async (_entry, marker, fill) => {
+    const user = await createTestUser()
+    const list = await insertTestList({ ownerUserId: user.id, name: 'Filled list' })
+
+    expect(await fillPools(marker, () => fill(list.id))).toEqual(['write'])
   })
 })

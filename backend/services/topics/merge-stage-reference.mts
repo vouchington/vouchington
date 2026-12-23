@@ -47,6 +47,7 @@ export async function processTopicMergeReferenceStagePage(
       await createTopicMergeDestinationSubtype(query, position, source, destination)
     else await deleteTopicMergeSourceSubtype(query, position, source)
     registerPostCommitAction(query, () => invalidate.topic_attributes(source, destination))
+    registerPostCommitAction(query, () => invalidate.fediverse_instances(source, destination))
     return nextTable()
   }
   if (operation.stage === 'derived') {

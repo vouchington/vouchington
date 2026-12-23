@@ -5,6 +5,8 @@ import {
   type QueryExecutor,
   type QueryOptions,
 } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
+import { evictUserListsStrict } from '@services/entity-cache/detail-read-invalidators'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -61,7 +63,7 @@ export async function getListForWrite(listId: string): Promise<List | null> {
   return fetchListById(write, listId)
 }
 
-async function fetchListById(query: QueryExecutor, listId: string): Promise<List | null> {
+export async function fetchListById(query: QueryExecutor, listId: string): Promise<List | null> {
   const { rows } = await query(
     `/* fetchListById */
     SELECT id, owner_user_id, name, description, visibility, created_at, updated_at, removed_at
@@ -81,6 +83,7 @@ export async function updateList(
   listId: string,
   data: { name?: string; description?: string | null; visibility?: ListVisibility },
 ): Promise<List> {
+  await evictUserListsStrict(listId)
   await using query = await beginTransaction()
   // lock-reason: prevents: changing list visibility or owned data during erasure; writer: account deletion.
   await query(`/* updateList.lockActiveUser */ SELECT fn_lock_active_user_for_mutation($1)`, [
@@ -107,13 +110,14 @@ export async function updateList(
       data.visibility ?? null,
     ],
   )
-  await query.commit()
   assert(rows.length > 0, 404, 'List not found')
-  const list = rowToList(rows[0]!)
-  return list
+  await query.commit()
+  await invalidate.user_lists(listId)
+  return rowToList(rows[0]!)
 }
 
 export async function softDeleteList(currentUserId: string, listId: string): Promise<void> {
+  await evictUserListsStrict(listId)
   const { rows } = await write(
     `/* softDeleteList */
     UPDATE user_lists
@@ -126,6 +130,7 @@ export async function softDeleteList(currentUserId: string, listId: string): Pro
     [listId, currentUserId],
   )
   assert(rows.length > 0, 404, 'List not found')
+  await invalidate.user_lists(listId)
 }
 
 export async function searchUserLists(

@@ -54,6 +54,7 @@
     "@modules/aws": "workspace:^",
     "@services/ap-post-likes": "workspace:^",
     "@services/growth-metrics": "workspace:^",
+    "@services/lists": "workspace:^",
     "@services/notifications": "workspace:^",
     "@services/ses-bounce-events": "workspace:^",
     "@voucha/test-helpers": "workspace:^"

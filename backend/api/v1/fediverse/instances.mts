@@ -16,8 +16,7 @@ import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
 import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import {
   createInstanceFromHostname,
-  getFediverseInstanceAttributesByIdBatch,
-  type FediverseInstanceAttributes,
+  getPublicFediverseInstanceAttributesCachedBatch,
 } from '@services/fediverse-instances'
 import { currentUserCanModifyFediverseInstanceIntegrationStatus } from '@services/fediverse-instances/authorization'
 import { indexById } from '@modules/utils'
@@ -39,23 +38,6 @@ import {
   type FediverseInstancesQuery,
 } from './instances-query-helpers.mts'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
-type PublicFediverseInstanceAttributes = Omit<
-  FediverseInstanceAttributes,
-  'nodeinfo_raw' | 'integration_status'
->
-function toPublicFediverseInstanceAttributes(
-  attributes: FediverseInstanceAttributes | null,
-): PublicFediverseInstanceAttributes | null {
-  if (!attributes) return null
-  return {
-    software: attributes.software,
-    protocol: attributes.protocol,
-    nodeinfo_software_version: attributes.nodeinfo_software_version,
-    total_users: attributes.total_users,
-    monthly_active_users: attributes.monthly_active_users,
-    is_open_for_registrations: attributes.is_open_for_registrations,
-  }
-}
 
 type CreateFediverseInstanceRequest = { hostname: string }
 
@@ -127,13 +109,11 @@ app
     const electionsPromise = hostnameIdsPromise.then(hostname =>
       getCachedElectionGroups({ topic: topicIds, hostname }),
     )
-    const fediverseInstancesPromise = getFediverseInstanceAttributesByIdBatch(topicIds).then(rows =>
+    const fediverseInstancesPromise = getPublicFediverseInstanceAttributesCachedBatch(
+      topicIds,
+    ).then(rows =>
       Object.fromEntries(
-        topicIds
-          .map(
-            (id, index) => [id, toPublicFediverseInstanceAttributes(rows[index] ?? null)] as const,
-          )
-          .filter((entry): entry is [string, NonNullable<(typeof entry)[1]>] => entry[1] != null),
+        topicIds.flatMap((id, index) => (rows[index] ? [[id, rows[index]] as const] : [])),
       ),
     )
     const output = {

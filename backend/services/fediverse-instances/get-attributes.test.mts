@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import {
-  getFediverseInstanceAttributes,
-  getFediverseInstanceAttributesByIdBatch,
-} from './get-attributes.mts'
+import { getFediverseInstanceAttributes } from './get-attributes.mts'
+import { getPublicFediverseInstanceAttributesCachedBatch } from './public-attributes.mts'
 import {
   createTestUserDirect,
   insertTestTopic,
@@ -52,16 +50,16 @@ describe('getFediverseInstanceAttributes', () => {
   })
 })
 
-describe('getFediverseInstanceAttributesByIdBatch', () => {
+describe('getPublicFediverseInstanceAttributesCachedBatch', () => {
   it('returns empty array for empty input', async () => {
-    expect(await getFediverseInstanceAttributesByIdBatch([])).toEqual([])
+    expect(await getPublicFediverseInstanceAttributesCachedBatch([])).toEqual([])
   })
 
   it('fetches multiple extension rows by topic ID, preserving input order', async () => {
     const topicIdA = await createInstanceTopic({ software: 'mastodon' })
     const topicIdB = await createInstanceTopic({ software: 'peertube' })
 
-    const results = await getFediverseInstanceAttributesByIdBatch([topicIdB, topicIdA])
+    const results = await getPublicFediverseInstanceAttributesCachedBatch([topicIdB, topicIdA])
 
     expect(results).toHaveLength(2)
     expect(results[0]?.software).toBe('peertube')
@@ -78,7 +76,7 @@ describe('getFediverseInstanceAttributesByIdBatch', () => {
     })
     const topicId = await createInstanceTopic({ software: 'lemmy' })
 
-    const results = await getFediverseInstanceAttributesByIdBatch([bareTopicId, topicId])
+    const results = await getPublicFediverseInstanceAttributesCachedBatch([bareTopicId, topicId])
 
     expect(results).toHaveLength(2)
     expect(results[0]).toBeNull()
@@ -86,7 +84,7 @@ describe('getFediverseInstanceAttributesByIdBatch', () => {
   })
 
   it('throws for invalid topic IDs', async () => {
-    await expect(getFediverseInstanceAttributesByIdBatch(['not-a-uuid'])).rejects.toThrow(
+    await expect(getPublicFediverseInstanceAttributesCachedBatch(['not-a-uuid'])).rejects.toThrow(
       'Invalid topic ID',
     )
   })

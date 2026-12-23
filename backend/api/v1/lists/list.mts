@@ -9,7 +9,7 @@ import {
   validateUUIDParam,
 } from '../../response-helpers.mts'
 import {
-  getListForWrite,
+  getListCached,
   getManageableList,
   updateOwnedList,
   softDeleteList,
@@ -31,14 +31,13 @@ app
     const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/lists/:id')
     validateRequestContract(ctx, 'GET:/api/v1/lists/:id', { path: ctx.params })
     const listId = validateUUIDParam(ctx, 'id')
-    const list = await getListForWrite(listId)
+    const list = await getListCached(listId)
     const currentUserId = currentUser?.id ?? null
     ctx.assert(list && currentUserCanViewList(currentUserId, list), 404, 'List not found')
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
-    // The list came from the primary, so its provenance does too: a replica may not have it yet.
-    const [labelled] = await attachListProvenance([list], currentUser, { readOnly: false })
+    const [labelled] = await attachListProvenance([list], currentUser)
 
     ctx.setType('json')
     await ctx.pipeline(streamJsonObject({ list: labelled }))

@@ -1,5 +1,7 @@
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
-import type { TransactionQuery } from '@data-stores/psql'
+import { registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
+import { evictUserListsStrict } from '@services/entity-cache/detail-read-invalidators'
+import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
 
 /** Drain one child table page before removing its list parent, including soft-removed rows. */
@@ -29,6 +31,11 @@ export async function cleanupUserListRows(
     WHERE list.id = ${list.id} AND list.owner_user_id = ${userId}
       AND NOT EXISTS (SELECT 1 FROM user_list_posts WHERE user_list_id = list.id)
       AND NOT EXISTS (SELECT 1 FROM user_list_rss_feed_items WHERE user_list_id = list.id)`)
+  if (deleted.rowCount) {
+    // A list that account deletion did not soft-delete first may still be cached and shown.
+    await evictUserListsStrict(list.id)
+    registerPostCommitAction(query, () => invalidate.user_lists(list.id))
+  }
   return deleted.rowCount ?? 0
 }
 

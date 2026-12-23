@@ -6252,6 +6252,9 @@ importers:
       '@services/growth-metrics':
         specifier: workspace:^
         version: link:../growth-metrics
+      '@services/lists':
+        specifier: workspace:^
+        version: link:../lists
       '@services/notifications':
         specifier: workspace:^
         version: link:../notifications
@@ -7121,6 +7124,9 @@ importers:
       '@queues/bloom-filters':
         specifier: workspace:^
         version: link:../../queues/bloom-filters
+      '@services/content-provenance':
+        specifier: workspace:^
+        version: link:../content-provenance
       '@services/copyright-notices':
         specifier: workspace:^
         version: link:../copyright-notices
@@ -7130,6 +7136,12 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
+      '@services/fediverse-instances':
+        specifier: workspace:^
+        version: link:../fediverse-instances
+      '@services/lists':
+        specifier: workspace:^
+        version: link:../lists
       '@services/referral-program-link-validations':
         specifier: workspace:^
         version: link:../referral-program-link-validations
@@ -8299,6 +8311,9 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
