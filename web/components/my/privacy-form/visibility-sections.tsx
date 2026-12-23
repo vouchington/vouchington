@@ -48,42 +48,42 @@ export function ActivityVisibilitySection({
             nobody: 'follows-visibility-option-nobody',
           },
         }}
-        label='Who can see your followed users'
+        label={t('settings.privacy.seeFollowedUsers')}
         value={settings.follows_visibility}
         onChange={v => onChange('follows_visibility', v)}
         disabled={pending.has('follows_visibility')}
       />
       <AudienceSelect
         id='topic_follows_visibility'
-        label='Who can see your followed topics'
+        label={t('settings.privacy.seeFollowedTopics')}
         value={settings.topic_follows_visibility}
         onChange={v => onChange('topic_follows_visibility', v)}
         disabled={pending.has('topic_follows_visibility')}
       />
       <AudienceSelect
         id='rss_feed_follows_visibility'
-        label='Who can see your followed feeds'
+        label={t('settings.privacy.seeFollowedFeeds')}
         value={settings.rss_feed_follows_visibility}
         onChange={v => onChange('rss_feed_follows_visibility', v)}
         disabled={pending.has('rss_feed_follows_visibility')}
       />
       <AudienceSelect
         id='community_memberships_visibility'
-        label='Who can see your community memberships'
+        label={t('settings.privacy.seeCommunities')}
         value={settings.community_memberships_visibility}
         onChange={v => onChange('community_memberships_visibility', v)}
         disabled={pending.has('community_memberships_visibility')}
       />
       <AudienceSelect
         id='followers_visibility'
-        label='Who can see your followers'
+        label={t('settings.privacy.seeFollowers')}
         value={settings.followers_visibility}
         onChange={v => onChange('followers_visibility', v)}
         disabled={pending.has('followers_visibility')}
       />
       <AudienceSelect
         id='likes_visibility'
-        label='Who can see your trust choices'
+        label={t('settings.privacy.seeTrust')}
         value={settings.likes_visibility}
         onChange={v => onChange('likes_visibility', v)}
         disabled={pending.has('likes_visibility')}
@@ -111,7 +111,7 @@ export function MessagingSection({ pending, settings, onChange }: VisibilitySect
             nobody: 'direct-messages-audience-option-nobody',
           },
         }}
-        label='Who can send you direct messages'
+        label={t('settings.privacy.sendMessages')}
         value={settings.direct_messages_audience}
         onChange={v => onChange('direct_messages_audience', v)}
         disabled={pending.has('direct_messages_audience')}
@@ -132,21 +132,21 @@ export function ProfileVisibilitySection({ pending, settings, onChange }: Visibi
       </h2>
       <AudienceSelect
         id='cards_visibility'
-        label='Who can see your cards'
+        label={t('settings.privacy.seeCards')}
         value={settings.cards_visibility}
         onChange={v => onChange('cards_visibility', v)}
         disabled={pending.has('cards_visibility')}
       />
       <AudienceSelect
         id='rewards_program_statuses_visibility'
-        label='Who can see your reward statuses'
+        label={t('settings.privacy.seeRewardStatuses')}
         value={settings.rewards_program_statuses_visibility}
         onChange={v => onChange('rewards_program_statuses_visibility', v)}
         disabled={pending.has('rewards_program_statuses_visibility')}
       />
       <AudienceSelect
         id='spending_categories_visibility'
-        label='Who can see your spending'
+        label={t('settings.privacy.seeSpending')}
         value={settings.spending_categories_visibility}
         onChange={v => onChange('spending_categories_visibility', v)}
         disabled={pending.has('spending_categories_visibility')}

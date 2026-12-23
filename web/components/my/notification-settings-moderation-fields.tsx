@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import type {
   NotificationSettingsField,
   NotificationSettingsState,
@@ -81,9 +82,10 @@ function CadenceField({
   value: NotificationSettingsState['moderation_email_cadence']
   onChange: (value: NotificationSettingsState['moderation_email_cadence']) => void
 }) {
+  const t = useTranslations()
   return (
     <div className='space-y-2'>
-      <Label htmlFor='moderation_email_cadence'>Cadence</Label>
+      <Label htmlFor='moderation_email_cadence'>{t('settings.notificationSettings.cadence')}</Label>
       <Select
         value={value}
         onValueChange={next => onChange(next as typeof value)}
@@ -93,12 +95,14 @@ function CadenceField({
           id='moderation_email_cadence'
           data-pw='moderation-email-cadence-select'
         >
-          <SelectValue placeholder='Cadence' />
+          <SelectValue placeholder={t('settings.notificationSettings.cadence')} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value='daily'>Daily</SelectItem>
-          <SelectItem value='selected_days'>Selected days</SelectItem>
-          <SelectItem value='weekly'>Weekly</SelectItem>
+          <SelectItem value='daily'>{t('settings.notificationSettings.daily')}</SelectItem>
+          <SelectItem value='selected_days'>
+            {t('settings.notificationSettings.selectedDays')}
+          </SelectItem>
+          <SelectItem value='weekly'>{t('settings.notificationSettings.weekly')}</SelectItem>
         </SelectContent>
       </Select>
     </div>
@@ -120,9 +124,12 @@ function TimeField({
   markNotificationSettingDirty: (field: NotificationSettingsField) => void
   onBlur: (value: string) => void
 }) {
+  const t = useTranslations()
   return (
     <div className='space-y-2'>
-      <Label htmlFor='moderation_email_time_of_day'>Time</Label>
+      <Label htmlFor='moderation_email_time_of_day'>
+        {t('settings.notificationSettings.time')}
+      </Label>
       <Input
         id='moderation_email_time_of_day'
         type='time'
@@ -153,9 +160,12 @@ function TimezoneField({
   value: string
   onChange: (value: string) => void
 }) {
+  const t = useTranslations()
   return (
     <div className='space-y-2'>
-      <Label htmlFor='moderation_email_timezone'>Timezone</Label>
+      <Label htmlFor='moderation_email_timezone'>
+        {t('settings.notificationSettings.timezone')}
+      </Label>
       <Select
         value={value}
         onValueChange={onChange}
@@ -165,7 +175,7 @@ function TimezoneField({
           id='moderation_email_timezone'
           data-pw='moderation-email-timezone-select'
         >
-          <SelectValue placeholder='Timezone' />
+          <SelectValue placeholder={t('settings.notificationSettings.timezone')} />
         </SelectTrigger>
         <SelectContent>
           {timezoneOptions.map(timeZone => (

@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { Switch } from '@/components/ui/switch'
 
 export function DigestFrequencyField({
@@ -22,6 +23,7 @@ export function DigestFrequencyField({
   disabled: boolean
   onChange: (value: 'none' | 'daily' | 'weekly') => void
 }) {
+  const t = useTranslations()
   return (
     <div className='space-y-2'>
       <Label htmlFor={id}>{label}</Label>
@@ -37,9 +39,9 @@ export function DigestFrequencyField({
           <SelectValue placeholder={label} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value='none'>Off</SelectItem>
-          <SelectItem value='daily'>Daily</SelectItem>
-          <SelectItem value='weekly'>Weekly</SelectItem>
+          <SelectItem value='none'>{t('settings.notificationSettings.off')}</SelectItem>
+          <SelectItem value='daily'>{t('settings.notificationSettings.daily')}</SelectItem>
+          <SelectItem value='weekly'>{t('settings.notificationSettings.weekly')}</SelectItem>
         </SelectContent>
       </Select>
     </div>
@@ -55,6 +57,7 @@ export function EngagementEmailsSwitchRow({
   disabled: boolean
   onCheckedChange: (enabled: boolean) => void
 }) {
+  const t = useTranslations()
   return (
     <div className='flex items-start gap-4'>
       <Switch
@@ -65,9 +68,11 @@ export function EngagementEmailsSwitchRow({
         data-pw='engagement-emails-toggle'
       />
       <div className='space-y-1'>
-        <Label htmlFor='is_engagement_emails_enabled'>Engagement emails</Label>
+        <Label htmlFor='is_engagement_emails_enabled'>
+          {t('settings.notificationSettings.engagement')}
+        </Label>
         <p className='text-sm text-muted-foreground'>
-          Topic, referral link, and news source recommendations.
+          {t('settings.notificationSettings.engagementHint')}
         </p>
       </div>
     </div>
@@ -83,6 +88,7 @@ export function ModerationEmailsSwitchRow({
   disabled: boolean
   onCheckedChange: (enabled: boolean) => void
 }) {
+  const t = useTranslations()
   return (
     <div className='flex items-start gap-4'>
       <Switch
@@ -93,9 +99,11 @@ export function ModerationEmailsSwitchRow({
         data-pw='moderation-emails-toggle'
       />
       <div className='space-y-1'>
-        <Label htmlFor='is_moderation_emails_enabled'>Community moderation summary</Label>
+        <Label htmlFor='is_moderation_emails_enabled'>
+          {t('settings.notificationSettings.moderation')}
+        </Label>
         <p className='text-sm text-muted-foreground'>
-          A table of moderation queue counts for communities you moderate.
+          {t('settings.notificationSettings.moderationHint')}
         </p>
       </div>
     </div>

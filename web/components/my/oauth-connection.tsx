@@ -109,7 +109,9 @@ export function OAuthConnection({
             loading={loading}
             disabled={loading}
           >
-            {loading ? 'Disconnecting...' : 'Disconnect'}
+            {loading
+              ? t('settings.connections.disconnecting')
+              : t('settings.connections.disconnect')}
           </Button>
         </div>
       ) : providerConfigured ? (
