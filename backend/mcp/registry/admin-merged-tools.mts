@@ -53,9 +53,6 @@ const groups = [
     ['flag', 'get_report_integrity_flag'],
     ['penalties', 'list_report_abuse_penalties'],
   ),
-  group('review_integrity_flag', ['report', 'review_report_integrity_flag']),
-  group('apply_integrity_penalty', ['report_abuse', 'apply_report_abuse_penalty']),
-  group('lift_integrity_penalty', ['report_abuse', 'lift_report_abuse_penalty']),
   group(
     'configure_agent_moderation_vote',
     ['set', 'set_agent_moderation_vote'],

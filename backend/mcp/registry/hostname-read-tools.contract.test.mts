@@ -1,5 +1,4 @@
 import {
-  optionArgs,
   callStructuredMcpTool,
   type McpContractCaller,
 } from '@voucha/test-helpers/mcp-tool-contract'
@@ -45,12 +44,7 @@ describe('read_hostnames.search — real DB', () => {
   const search = (args: Body = {}, caller = member) => {
     const named = 'hostname' in args || 'query' in args
     const withDefault = named ? args : { query: random, ...args }
-    return callStructuredMcpTool(
-      caller,
-      'read_hostnames',
-      optionArgs('search', withDefault),
-      SCOPES,
-    ) as Promise<Page>
+    return callStructuredMcpTool(caller, 'read_hostnames', withDefault, SCOPES) as Promise<Page>
   }
   beforeAll(async () => {
     ;[member, admin] = (

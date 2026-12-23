@@ -14,6 +14,10 @@
 - A new list of related rows is bounded and paged, the way `read_topic(details)` pages children
   (`@services/topics/hierarchy`); `read_my_lists(items)` resolves a page's posts with
   `resolveReadableThreads`, not per item.
+- Merge tools only when there are at least two options. A tool with one operation takes its arguments
+  directly.
+- After changing a tool's name, schema, description or result, run the
+  [MCP QA steps](../../.agents/skills/vouchington-qa/references/mcp.md) with a real client.
 - CRUD manage-my tools use `createManageEntityTool(config)`.
 - When MCP tools or their REST twins change inputs/outputs, update checked-in contracts, tool
   schemas, fixtures, and the MCP catalog together, and test handler results and rejections against

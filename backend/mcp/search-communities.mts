@@ -1,5 +1,5 @@
 import { searchParamsMaxValues } from '@services/search-params/config'
-import type { MergedToolSource } from './create-merged-tool.mts'
+import type { Tool } from '@services/openai-agents/tool-types'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { resolvedTopicFilters } from '@services/entity-references/resolve-topic'
 import { validateTopicSearchTerms, resolveCommunityHashtagQuery } from '@services/search-params'
@@ -43,8 +43,10 @@ type ToolResult =
 
 const { default: defaultLimit, max } = COMMUNITY_PAGE_LIMIT
 
-const tool: MergedToolSource<ToolArgs, ToolResult> = {
+const tool: Tool<ToolArgs, ToolResult> = {
   schema: {
+    name: 'discover_communities',
+    type: 'function',
     description:
       'Search public communities by name, description or #hashtag. Results match a signed-out reader’s view. Discovery and trending can rank communities with active classifiers higher.',
     parameters: {
@@ -72,10 +74,11 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       },
       required: [],
     },
+    strict: null,
   },
   meta: {
     audience: 'user',
-    title: 'Search Communities',
+    title: 'Discover Communities',
     requiredScopes: ['communities:read'],
     annotations: { readOnlyHint: true },
     api: [{ method: 'GET', path: '/api/v1/communities' }],

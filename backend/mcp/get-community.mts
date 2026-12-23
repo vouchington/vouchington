@@ -20,7 +20,7 @@ type ToolResult = ({ success: true } & McpCommunityEntry) | typeof COMMUNITY_NOT
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
     description:
-      'Get a public community by UUID or slug, including its rules, owner and public counts. Private, deleted and unknown communities all return Community not found, even for members or owners. Use read_community (options posts, pinned_posts, members) for its contents.',
+      'Get a public community by UUID or slug, including its rules, owner and public counts. Private, deleted and unknown communities all return Community not found, even for members or owners. Use read_community (options pinned_posts, members, list_items) and read_posts (option search with community_id) for its contents.',
     parameters: {
       type: 'object',
       properties: {

@@ -1,5 +1,5 @@
 import { searchParamsMaxValues } from '@services/search-params/config'
-import type { MergedToolSource } from './create-merged-tool.mts'
+import type { Tool } from '@services/openai-agents/tool-types'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { resolvedTopicFilters } from '@services/entity-references/resolve-topic'
 import { getPaginationLimits } from '@services/pagination'
@@ -38,8 +38,10 @@ type ToolResult = McpHostnamesPage | InvalidCursorResult
 
 const { default: defaultLimit, max } = HOSTNAME_PAGE_LIMIT
 
-const tool: MergedToolSource<ToolArgs, ToolResult> = {
+const tool: Tool<ToolArgs, ToolResult> = {
   schema: {
+    name: 'read_hostnames',
+    type: 'function',
     description:
       'Search known hostnames as a signed-out reader sees them; administratively blocked ones never appear. query and hostname match part of a hostname. Results include topic_id and trust votes. Filter by topic id, slug, or exact name. Sort by hostname (default) or confidence in trust votes (highest first).',
     parameters: {
@@ -70,10 +72,11 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       },
       required: [],
     },
+    strict: null,
   },
   meta: {
     audience: 'user',
-    title: 'Search Hostnames',
+    title: 'Read Hostnames',
     requiredScopes: ['hostnames:read'],
     annotations: { readOnlyHint: true },
     api: [{ method: 'GET', path: '/api/v1/hostnames' }],

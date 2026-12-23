@@ -1,5 +1,6 @@
 import type { Tool, ToolMeta, ToolAnnotations } from '@services/openai-agents/tool-types'
 import type { ToolOutputSchema } from '@vouchington/mcp-server/types'
+import { publishInputSchema, type ToolInputJsonSchema } from './publish-input-schema.mts'
 import { getToolRequiredScopes } from './select.mts'
 import {
   validateOptionOutputPointers,
@@ -19,7 +20,7 @@ export type McpToolShape = {
   name: string
   title?: string
   description?: string
-  inputSchema: { type: 'object'; [keyword: string]: unknown }
+  inputSchema: ToolInputJsonSchema
   outputSchema?: ToolOutputSchema
   annotations?: McpToolAnnotations
   _meta?: {
@@ -38,7 +39,7 @@ export function toolToMcpTool(
   audience: NonNullable<ToolMeta['audience']> = 'user',
 ): McpToolShape {
   const mcpScopes = getToolRequiredScopes(tool, audience)
-  const inputSchema = {
+  const strictInputSchema = {
     ...factorToolSchema(
       closeDeclaredInputObjects(tool.schema.parameters ?? { type: 'object', properties: {} }),
     ),
@@ -52,12 +53,17 @@ export function toolToMcpTool(
       ? tool.meta?.optionOutputPointers
       : undefined
   if (optionOutputPointers)
-    validateOptionOutputPointers(tool.schema.name, inputSchema, outputSchema, optionOutputPointers)
+    validateOptionOutputPointers(
+      tool.schema.name,
+      strictInputSchema,
+      outputSchema,
+      optionOutputPointers,
+    )
   return {
     name: tool.schema.name,
     ...(tool.meta ? { title: tool.meta.title } : {}),
     description: tool.schema.description ?? undefined,
-    inputSchema,
+    inputSchema: publishInputSchema(tool.schema.name, strictInputSchema),
     ...(outputSchema ? { outputSchema } : {}),
     ...(tool.meta ? { annotations: toMcpToolAnnotations(tool.meta.annotations) } : {}),
     ...(mcpScopes || optionOutputPointers

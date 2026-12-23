@@ -26,13 +26,14 @@ const INTEGRITY_PENALIZE = ['account-enforcement:read', 'account-enforcement:pen
 async function invoke(
   caller: McpContractCaller,
   name: string,
-  option: string,
+  option: string | null,
   args: Record<string, unknown>,
   scopes: readonly ApiScope[],
 ): Promise<Record<string, unknown>> {
   const input = optionArgs(option, args)
   const result = await callStructuredMcpTool(caller, name, input, scopes)
-  const schema = getRegisteredToolByName(name)!.meta!.selectOutputSchema!(input)!
+  const meta = getRegisteredToolByName(name)!.meta!
+  const schema = option === null ? meta.outputSchema! : meta.selectOutputSchema!(input)!
   expect(findSchemaViolation(schema, result)).toBeNull()
   return result
 }
@@ -113,11 +114,12 @@ describe('admin MCP hostname output contracts', () => {
     const hostnameId = await insertTestUrlHostname({ hostname })
     const reportReviewId = await insertTestReportIntegrityFlag({ hostnameId })
 
-    for (const [option, id] of [['report', reportReviewId]] as const) {
+    {
+      const id = reportReviewId
       const result = await invoke(
         caller,
         'review_integrity_flag',
-        option,
+        null,
         { id, resolution: 'dismissed' },
         INTEGRITY_WRITE,
       )
@@ -130,11 +132,12 @@ describe('admin MCP hostname output contracts', () => {
     }
 
     const reportPenaltyId = await insertTestReportIntegrityFlag({ hostnameId })
-    for (const [option, id] of [['report_abuse', reportPenaltyId]] as const) {
+    {
+      const id = reportPenaltyId
       const result = await invoke(
         caller,
         'apply_integrity_penalty',
-        option,
+        null,
         { id },
         INTEGRITY_PENALIZE,
       )
@@ -157,13 +160,13 @@ describe('admin MCP hostname output contracts', () => {
     await expectMcpToolFunctionThrows(
       caller,
       'review_integrity_flag',
-      optionArgs('report', { id: randomUUID(), resolution: 'dismissed' }),
+      { id: randomUUID(), resolution: 'dismissed' },
       { status: 404 },
     )
     await expectMcpToolFunctionThrows(
       caller,
       'apply_integrity_penalty',
-      optionArgs('report_abuse', { id: randomUUID() }),
+      { id: randomUUID() },
       { status: 404 },
     )
   })

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { financialMcpResultCases } from '@voucha/test-helpers/native-mcp-result-cases'
 import { copyrightMcpResultCases } from '@voucha/test-helpers/native-mcp-copyright-result-cases'
 import { optionMcpResultCases } from '@voucha/test-helpers/native-mcp-option-result-cases'
+import { findSchemaViolation } from '@vouchington/mcp-server/schema'
 import { ALL_TOOLS } from '@voucha/mcp/registry/index'
 import type { Tool } from '@services/openai-agents/tool-types'
 import getMyFinancialProfileTool from '../mcp/get-my-financial-profile.mts'
@@ -13,11 +14,12 @@ import { runCatalogGeneration } from './mcp-catalog-generation.mts'
 import { buildMcpResultFixtures } from './mcp-result-fixtures.mts'
 
 describe('MCP result catalog generation', () => {
-  const catalog = buildMcpCatalog([getMyFinancialProfileTool as unknown as Tool])
+  const financialTools = [getMyFinancialProfileTool as unknown as Tool]
+  const catalog = buildMcpCatalog(financialTools)
 
   it('validates every member option fixture against its selected contract', () => {
     const complete = buildMcpCatalog(ALL_TOOLS)
-    expect(buildMcpResultFixtures(complete, optionMcpResultCases).cases).toEqual(
+    expect(buildMcpResultFixtures(complete, ALL_TOOLS, optionMcpResultCases).cases).toEqual(
       optionMcpResultCases,
     )
     const bio = optionMcpResultCases.find(fixture => fixture.id.endsWith('read-my-profile.bio'))!
@@ -25,24 +27,28 @@ describe('MCP result catalog generation', () => {
       fixture.id.endsWith('read-my-profile.links'),
     )!
     expect(() =>
-      buildMcpResultFixtures(complete, [{ ...bio, structuredContent: links.structuredContent }]),
+      buildMcpResultFixtures(complete, ALL_TOOLS, [
+        { ...bio, structuredContent: links.structuredContent },
+      ]),
     ).toThrow('structuredContent')
     const datedFeed = structuredClone(
       optionMcpResultCases.find(fixture => fixture.id.endsWith('read-feed.posts'))!,
     )
     const results = datedFeed.structuredContent['results'] as Record<string, unknown>[]
     results[0]!['shared_at'] = 'not-a-date'
-    expect(() => buildMcpResultFixtures(complete, [datedFeed])).toThrow('structuredContent')
+    expect(() => buildMcpResultFixtures(complete, ALL_TOOLS, [datedFeed])).toThrow(
+      'structuredContent',
+    )
   })
 
   it('validates legal-audience fixtures and rejects a result outside their schema', () => {
     const complete = buildMcpCatalog(ALL_TOOLS)
-    expect(buildMcpResultFixtures(complete, copyrightMcpResultCases).cases).toEqual(
+    expect(buildMcpResultFixtures(complete, ALL_TOOLS, copyrightMcpResultCases).cases).toEqual(
       copyrightMcpResultCases,
     )
     const [search] = copyrightMcpResultCases
     expect(() =>
-      buildMcpResultFixtures(complete, [
+      buildMcpResultFixtures(complete, ALL_TOOLS, [
         { ...search!, structuredContent: { copyright_notices: 1 } },
       ]),
     ).toThrow('structuredContent')
@@ -74,22 +80,42 @@ describe('MCP result catalog generation', () => {
           settings['username'] = 'must-not-be-exposed'
           break
       }
-      expect(() => buildMcpResultFixtures(complete, [general])).toThrow('structuredContent')
+      expect(() => buildMcpResultFixtures(complete, ALL_TOOLS, [general])).toThrow(
+        'structuredContent',
+      )
     },
   )
 
   it('rejects a case for a tool absent from the exported catalog', () => {
     expect(() =>
-      buildMcpResultFixtures(catalog, [{ ...financialMcpResultCases[0]!, tool: 'missing_tool' }]),
+      buildMcpResultFixtures(catalog, financialTools, [
+        { ...financialMcpResultCases[0]!, tool: 'missing_tool' },
+      ]),
     ).toThrow('no cataloged output schema')
   })
 
   it('rejects arguments that violate the real financial tool input schema', () => {
     expect(() =>
-      buildMcpResultFixtures(catalog, [
+      buildMcpResultFixtures(catalog, financialTools, [
         { ...financialMcpResultCases[0]!, arguments: { unexpected: true } },
       ]),
     ).toThrow('arguments:')
+  })
+
+  it("rejects one option paired with another option's arguments", () => {
+    const complete = buildMcpCatalog(ALL_TOOLS)
+    const bio = optionMcpResultCases.find(fixture => fixture.id.endsWith('read-my-profile.bio'))!
+    // The published schema accepts any option's arguments; only the strict one refuses this.
+    const mixed = {
+      ...bio,
+      tool: 'read_community',
+      arguments: { option: 'details', arguments: { community_id: 'travel', item_type: 'topic' } },
+    }
+    const published = complete.servers
+      .flatMap(server => server.tools)
+      .find(({ tool }) => tool.name === mixed.tool)!.tool.inputSchema
+    expect(findSchemaViolation(published, mixed.arguments)).toBeNull()
+    expect(() => buildMcpResultFixtures(complete, ALL_TOOLS, [mixed])).toThrow('arguments:')
   })
 
   it('rejects a result outside the real tool schema before writing any catalog artifact', async () => {

@@ -125,11 +125,10 @@ describe('trending, referral, search and reference-data read tools over MCP HTTP
     const user = await createTestUser()
     const token = await issueCredential(kind, user, READ)
 
-    const communities = await readTool(
-      token,
-      'discover_communities',
-      optionArgs('search', { sort: 'trending', limit: 1 }),
-    )
+    const communities = await readTool(token, 'discover_communities', {
+      sort: 'trending',
+      limit: 1,
+    })
     const programs = await readTool(
       token,
       'discover_topics',

@@ -155,11 +155,7 @@ describe('discover_communities.search and read_community.details — real DB', (
 
   describe('discover_communities.search', () => {
     const search = (caller: McpContractCaller, args: Body = {}) =>
-      call(
-        caller,
-        'discover_communities',
-        optionArgs('search', { q: random, ...args }),
-      ) as Promise<{
+      call(caller, 'discover_communities', { q: random, ...args }) as Promise<{
         success: true
         results: Entry[]
         page_info: Page

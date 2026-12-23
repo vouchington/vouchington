@@ -116,10 +116,7 @@ describe('MCP entity tools carry the public provenance label — real DB', () =>
   })
 
   it('discover_communities.search labels each community it returns', async () => {
-    const page = await call(
-      'discover_communities',
-      optionArgs('search', { q: `Provenance ${token}` }),
-    )
+    const page = await call('discover_communities', { q: `Provenance ${token}` })
     const results = (page.results as Array<{ community: Body }>).map(entry => entry.community)
 
     expect(seenInPage(results, communities)).toEqual(EXPECTED)
