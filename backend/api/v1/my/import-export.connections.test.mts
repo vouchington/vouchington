@@ -134,7 +134,7 @@ async function downloadWithTrackedCheckouts(
         recordHeld(checkouts.held())
         return Reflect.apply(write, res, args)
       }) as typeof write)
-      listener(req, res)
+      return listener(req, res)
     })
     const address = await listenOnLoopbackEphemeralPort(server)
     try {
