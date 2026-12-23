@@ -1,20 +1,105 @@
 id: backend-no-raw-public-cache-control
 language: Tsx
 severity: error
-message: Use setPublicCacheHeaders or setAnonymousPublicCacheHeaders to preserve auth-sensitive Vary headers.
+message: >-
+  A response header write could make the response public without the auth-sensitive Vary headers.
+  Use setPublicCacheHeaders, setAnonymousPublicCacheHeaders or setPrivateNoStoreCacheHeaders, or
+  write a literal private or no-store value.
 files:
   - 'backend/**/*.mts'
   - 'backend/**/*.ts'
   - 'backend/**/*.cts'
 ignores:
   - 'backend/api/cache-headers.mts'
+  # Tests and helpers drive mock responses, not ones a cache can see.
+  - 'backend/**/__tests__/**'
+  - 'backend/**/*.test.mts'
+  - 'backend/test-helpers/**'
+utils:
+  literal-text:
+    any:
+      - kind: string
+      - kind: template_string
+        not:
+          has:
+            kind: template_substitution
+  private-or-no-store-literal:
+    all:
+      - matches: literal-text
+      - regex: '(?i)^["''`](?:[^"''`]*,)?\s*(?:private|no-store)\s*(?:,[^"''`]*)?["''`]$'
+      - not:
+          regex: '(?i)\bpublic\b'
+  cache-control-name:
+    all:
+      - matches: literal-text
+      - regex: '(?i)^["''`]cache-control["''`]$'
 rule:
-  pattern: $CTX.set($HEADER, $VALUE)
-constraints:
-  HEADER:
-    regex: '(?i)^["''`]cache-control["''`]$'
-  VALUE:
-    regex: '(?i)^["''`]\s*public\b'
+  any:
+    # A literal Cache-Control name, on ctx.set or Node's res.setHeader.
+    - all:
+        - any:
+            - pattern: $TARGET.set($NAME, $VALUE)
+            - pattern: $TARGET.setHeader($NAME, $VALUE)
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              matches: cache-control-name
+        - has:
+            field: arguments
+            has:
+              nthChild: 2
+              not:
+                matches: private-or-no-store-literal
+    # An indirect header name could be Cache-Control. Only ctx and context count for .set,
+    # so Map, Headers and URLSearchParams writes are left alone.
+    - all:
+        - any:
+            - all:
+                - pattern: $TARGET.set($NAME, $VALUE)
+                - has:
+                    field: function
+                    has:
+                      field: object
+                      regex: '^(ctx|context)$'
+            - pattern: $TARGET.setHeader($NAME, $VALUE)
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              not:
+                matches: literal-text
+        - has:
+            field: arguments
+            has:
+              nthChild: 2
+              not:
+                matches: private-or-no-store-literal
+    # An inline headers object passed to Node's res.writeHead.
+    - kind: pair
+      all:
+        - has:
+            field: key
+            matches: cache-control-name
+        - has:
+            field: value
+            not:
+              matches: private-or-no-store-literal
+        - inside:
+            stopBy: end
+            kind: call_expression
+            has:
+              field: function
+              regex: '\.writeHead$'
+    # The framework's own writer, which skips the Vary headers.
+    - all:
+        - pattern: $TARGET.cacheControl($$$ARGS)
+        - not:
+            has:
+              field: arguments
+              has:
+                nthChild: 1
+                regex: '^["''`]private["''`]$'
 examples:
   - code: |
       ctx.set('Cache-Control', 'public')
@@ -25,14 +110,110 @@ examples:
     isValid: false
     file: backend/md/topics.mts
   - code: |
-      ctx.set('Cache-Control', `public, max-age=${ttl}`)
+      ctx.set('CACHE-CONTROL', `public, max-age=${ttl}`)
     isValid: false
     file: backend/rss/news.mts
+  - code: |
+      ctx.set('Cache-Control', cachePolicy)
+    isValid: false
+    file: backend/rss/news.mts
+  - code: |
+      ctx.set('Cache-Control', currentUser ? 'private, no-store' : 'public')
+    isValid: false
+    file: backend/rss/news.mts
+  - code: |
+      ctx.set('Cache-Control', `private, max-age=${ttl}`)
+    isValid: false
+    file: backend/rss/news.mts
+  - code: |
+      ctx.set('Cache-Control', 'no-cache')
+    isValid: false
+    file: backend/api/sse-helpers.mts
+  - code: |
+      ctx.set('Cache-Control', 'max-age=600')
+    isValid: false
+    file: backend/api/v1/topics/publisher-types.mts
+  - code: |
+      ctx.set('Cache-Control', 'public, no-store')
+    isValid: false
+    file: backend/api/v1/topics/publisher-types.mts
+  - code: |
+      ctx.set(headerName, 'public')
+    isValid: false
+    file: backend/api/v1/topics/publisher-types.mts
+  - code: |
+      for (const [name, value] of Object.entries(headers)) ctx.set(name, value)
+    isValid: false
+    file: backend/api/oauth/protocol-helpers.mts
+  - code: |
+      ctx.set(`${prefix}-Control`, value)
+    isValid: false
+    file: backend/api/oauth/protocol-helpers.mts
+  - code: |
+      ctx.res.setHeader('Cache-Control', cachePolicy)
+    isValid: false
+    file: backend/api/v1/topics/publisher-types.mts
+  - code: |
+      res.setHeader(name, value)
+    isValid: false
+    file: backend/entrypoints/api/serve.mts
+  - code: |
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public' })
+    isValid: false
+    file: backend/entrypoints/api/serve.mts
+  - code: |
+      res.writeHead(200, { 'cache-control': policy, ...baseline })
+    isValid: false
+    file: backend/api/app-origin-guard.mts
+  - code: |
+      ctx.cacheControl('public', 60)
+    isValid: false
+    file: backend/api/v1/topics/publisher-types.mts
+  - code: |
+      ctx.cacheControl(cacheType)
+    isValid: false
+    file: backend/api/v1/topics/publisher-types.mts
   - code: |
       ctx.set('Cache-Control', 'private, no-store')
     isValid: true
     file: backend/rss/posts.mts
   - code: |
+      ctx.set('Cache-Control', 'no-store')
+    isValid: true
+    file: backend/api/oauth/native-session-tokens.mts
+  - code: |
+      ctx.set('Cache-Control', 'max-age=0,private,no-cache,no-store,must-revalidate')
+    isValid: true
+    file: backend/entrypoints/api/infra/index.mts
+  - code: |
+      ctx.set(headerName, 'private, no-store')
+    isValid: true
+    file: backend/api/v1/topics/publisher-types.mts
+  - code: |
+      ctx.set('Retry-After', String(seconds))
+    isValid: true
+    file: backend/api/app.mts
+  - code: |
+      headers.set(name, value)
+    isValid: true
+    file: backend/services/embeddings-batch/google-http.mts
+  - code: |
+      res.writeHead(403, { 'content-type': 'text/plain', ...baseline })
+    isValid: true
+    file: backend/api/app-origin-guard.mts
+  - code: |
+      expect(response.headers).toEqual({ 'cache-control': expected })
+    isValid: true
+    file: backend/api/__tests__/headers.test.mts
+  - code: |
+      ctx.cacheControl('private')
+    isValid: true
+    file: backend/api/v1/topics/publisher-types.mts
+  - code: |
       ctx.set('Cache-Control', 'public')
     isValid: true
     file: backend/api/cache-headers.mts
+  - code: |
+      res.setHeader(header, value)
+    isValid: true
+    file: backend/api/__tests__/response-helpers.test.mts
