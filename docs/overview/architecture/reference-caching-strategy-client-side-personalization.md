@@ -7,11 +7,13 @@
 All user preferences are stored in `localStorage` -- no cookies, no server-side reads, no database persistence. This ensures cached pages are identical for all anonymous users.
 
 The Cloudflare Worker owns HTTP cache lifetimes. Origins signal cacheability with plain `public`
-for cacheable anonymous responses and `private, no-store` for authenticated responses; they do not
-choose a freshness duration. The Worker applies its audience and route policy before returning a
-cacheable response to the client. Direct origin requests, including local development paths that
-bypass the Worker, receive the origin signal without an explicit freshness lifetime. A direct
-client must revalidate or apply its own HTTP caching policy rather than assume the edge lifetime.
+when the content is the same for every type of user, signed in or not, and with `private, no-store`
+for authenticated responses whose content depends on the viewer; they do not choose a freshness
+duration. The same test decides whether a Valkey cache key can be shared across users. The Worker
+applies its audience and route policy before returning a cacheable response to the client. Direct
+origin requests, including local development paths that bypass the Worker, receive the origin signal
+without an explicit freshness lifetime. A direct client must revalidate or apply its own HTTP
+caching policy rather than assume the edge lifetime.
 
 ## Cache Invalidation
 

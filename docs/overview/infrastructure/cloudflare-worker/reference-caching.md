@@ -2,16 +2,18 @@
 
 [Back to Cloudflare Worker](README.md#caching)
 
-Cacheable anonymous backend responses send plain `Cache-Control: public`; authenticated responses
-send `private, no-store`. Origins signal eligibility only. The Worker owns the audience and route
-TTL policy and applies freshness and stale-response directives to cached responses. Cacheable
-audiences are dispatched to `CachedOrigin`, a separate `WorkerEntrypoint` behind Cloudflare's
-Workers Cache; on a platform HIT, `CachedOrigin` never runs. Direct-origin requests receive no
-origin-specified freshness lifetime. See [the caching strategy](../../architecture/caching-strategy.md)
-for the tier boundaries and [anonymous HTML caching](../../architecture/anon-html-edge-caching-csp.md)
-for the CSP nonce design.
-Routine publication changes do not issue server-to-CDN freshness purges. Explicit copyright and
-account deletion retain legal Cache-Tag purging after the anonymous origin namespace has advanced.
+Backend responses whose content is the same for every type of user send plain `Cache-Control:
+public`; authenticated responses whose content depends on the viewer send `private, no-store`. The
+Worker bypasses its shared cache for authenticated requests either way, except on fully cached
+static routes. Origins signal eligibility only. The Worker owns the audience and route TTL policy
+and applies freshness and stale-response directives to cached responses. Cacheable audiences are
+dispatched to `CachedOrigin`, a separate `WorkerEntrypoint` behind Cloudflare's Workers Cache; on a
+platform HIT, `CachedOrigin` never runs. Direct-origin requests receive no origin-specified
+freshness lifetime. See [the caching strategy](../../architecture/caching-strategy.md) for the tier
+boundaries and [anonymous HTML caching](../../architecture/anon-html-edge-caching-csp.md) for the
+CSP nonce design. Routine publication changes do not issue server-to-CDN freshness purges. Explicit
+copyright and account deletion retain legal Cache-Tag purging after the anonymous origin namespace
+has advanced.
 
 Cache tags are reserved for legal removal obligations, not freshness; ordinary changes wait for the
 Worker-owned TTL (bio-language changes included).
