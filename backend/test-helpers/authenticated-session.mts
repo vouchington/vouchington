@@ -1,4 +1,5 @@
 import { v7 } from 'uuid'
+import { isMfaRequiredRole } from '../modules/utils/mfa-required-roles.mts'
 import {
   createDeviceAndSessionTokens,
   getEnrichedSessionClaims,
@@ -26,9 +27,9 @@ export async function createAuthenticatedTestSession(user: PrivateUser) {
   return createDeviceAndSessionTokens({ did, uid: user.id, ...claims })
 }
 
-export async function hasCurrentAdministratorRole(userId: string): Promise<boolean> {
+export async function hasCurrentMfaRequiredRole(userId: string): Promise<boolean> {
   const user = await getPrivateUserByAny(userId, { readOnly: false })
-  return user?.roles.includes('administrator') ?? false
+  return user?.roles.some(isMfaRequiredRole) ?? false
 }
 
 /** Complete a real TOTP factor challenge before minting an MFA-assured test session. */

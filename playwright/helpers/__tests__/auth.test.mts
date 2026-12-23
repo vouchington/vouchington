@@ -57,6 +57,7 @@ describe('loginAsUser helpers', () => {
       createDeviceAndSessionTokens: mockCreateDeviceAndSessionTokens as never,
       mintUUIDv7: () => TEST_DID,
       cookieOrigin: () => 'https://example.test',
+      hasCurrentMfaRequiredRole: async () => false,
     })
 
     expect(mockCreateDeviceAndSessionTokens).toHaveBeenCalledWith({
@@ -85,6 +86,24 @@ describe('loginAsUser helpers', () => {
     ])
     expect(page.reload).not.toHaveBeenCalled()
     expect(page.waitForURL).not.toHaveBeenCalled()
+  })
+
+  it('loginAsUser verifies a second factor for a staff account', async () => {
+    mockCreateVerifiedMfaTestSession.mockResolvedValue(
+      createMockTokenResult('device-token', 'session-token'),
+    )
+
+    await loginAsUser(createMockPage() as never, TEST_UID, {
+      createDeviceAndSessionTokens: mockCreateDeviceAndSessionTokens as never,
+      createVerifiedMfaTestSession: mockCreateVerifiedMfaTestSession as never,
+      cookieOrigin: () => 'https://example.test',
+      hasCurrentMfaRequiredRole: async () => true,
+    })
+
+    expect(mockCreateVerifiedMfaTestSession).toHaveBeenCalledWith(TEST_UID, {
+      user_agent: 'Synthetic browser',
+    })
+    expect(mockCreateDeviceAndSessionTokens).not.toHaveBeenCalled()
   })
 
   it('requires verified factor cookies for the seeded administrator in both helpers', async () => {

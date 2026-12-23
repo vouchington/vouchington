@@ -16,6 +16,7 @@ import {
   insertTestPost,
   insertTestTotpAuthenticator,
   safeUsername,
+  addTestUserRole,
 } from '@voucha/test-helpers'
 import { removeTestUserRole } from '@voucha/test-helpers/entities/user-role-removal'
 import {
@@ -34,8 +35,8 @@ describe('createCriticalModerationAlertNotification', () => {
       ),
     )
     await Promise.all([
-      addUserRole(firstStaff!.id, 'moderator'),
-      addUserRole(secondStaff!.id, 'moderator'),
+      addTestUserRole(firstStaff!.id, 'moderator'),
+      addTestUserRole(secondStaff!.id, 'moderator'),
     ])
     const postId = await insertTestPost({
       createdById: postOwner!.id,
@@ -96,8 +97,11 @@ describe('createCriticalModerationAlertNotification', () => {
       createTestUserDirect({ username: safeUsername('cman-reporter') }),
     ])
     await insertTestTotpAuthenticator(admin!.id, 'critical-alert-admin')
-    await Promise.all([addUserRole(admin!.id, 'administrator'), addUserRole(mod!.id, 'moderator')])
-    await addUserRole(admin!.id, 'moderator')
+    await Promise.all([
+      addUserRole(admin!.id, 'administrator'),
+      addTestUserRole(mod!.id, 'moderator'),
+    ])
+    await addTestUserRole(admin!.id, 'moderator')
 
     const postId = await insertTestPost({
       createdById: postOwner!.id,
@@ -148,12 +152,12 @@ describe('createCriticalModerationAlertNotification', () => {
     await Promise.all(
       [middleId, lastId].map(id => createTestUserWithId(id, safeUsername('cman-page'))),
     )
-    await Promise.all([addUserRole(firstId, 'moderator'), addUserRole(lastId, 'moderator')])
+    await Promise.all([addTestUserRole(firstId, 'moderator'), addTestUserRole(lastId, 'moderator')])
 
     const firstPage = await listCriticalAlertRecipientPage(uuidBefore(firstId), 1)
     expect(firstPage).toEqual({ recipientIds: [firstId], nextAfterUserId: firstId })
 
-    await addUserRole(middleId, 'moderator')
+    await addTestUserRole(middleId, 'moderator')
     const secondPage = await listCriticalAlertRecipientPage(firstPage.nextAfterUserId, 1)
     expect(secondPage).toEqual({ recipientIds: [middleId], nextAfterUserId: middleId })
     const thirdPage = await listCriticalAlertRecipientPage(secondPage.nextAfterUserId, 1)
@@ -237,9 +241,12 @@ describe('createCriticalModerationAlertNotification', () => {
     await createTestUserWithId(survivorId, safeUsername('cman-delete-race-survivor'))
     const laterId = uuidAfter(survivorId)
     await createTestUserWithId(laterId, safeUsername('cman-later'))
-    await addUserRole(laterId, 'moderator')
+    await addTestUserRole(laterId, 'moderator')
     await insertTestTotpAuthenticator(adminId, 'critical-alert-delete-race')
-    await Promise.all([addUserRole(adminId, 'administrator'), addUserRole(survivorId, 'moderator')])
+    await Promise.all([
+      addUserRole(adminId, 'administrator'),
+      addTestUserRole(survivorId, 'moderator'),
+    ])
 
     const postOwner = await createTestUserDirect({
       username: safeUsername('cman-delete-race-owner'),

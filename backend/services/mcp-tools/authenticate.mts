@@ -6,6 +6,7 @@ import {
 import { isModerationStaff } from '@services/users'
 import { getLoadedMembershipPlan } from '@services/users/loaded-membership-plan'
 import { hasEveryScope, type ApiScope } from '@modules/scopes'
+import { withoutMfaRequiredRoles } from '@modules/utils/mfa-required-roles'
 import type { McpServerConfig } from './config.mts'
 import { getMcpAdmissionUser, type McpAdmissionUser } from './admission-user.mts'
 
@@ -41,6 +42,9 @@ type McpBearerAuthentication =
 // only checked against this route's resource. A route that does not accept API keys (the admin
 // route) never looks a non-OAuth credential up, so a leaked or stale key is indistinguishable from
 // any other unrecognized token.
+//
+// Site staff authority needs a second factor. Only the staff audiences (OAuth only) prove one, so
+// every other credential acts without it.
 export async function authenticateMcpBearer(
   authorization: string | undefined,
   config: McpServerConfig,
@@ -56,7 +60,7 @@ export async function authenticateMcpBearer(
     storedOwner &&
     (config.audience === 'admin' || config.audience === 'legal'
       ? storedOwner
-      : { ...storedOwner, roles: storedOwner.roles.filter(role => role !== 'administrator') })
+      : { ...storedOwner, roles: withoutMfaRequiredRoles(storedOwner.roles) })
   if (!owner) return { status: 'invalid' }
   // Suspension is decided here for OAuth and API keys, on every request. Access-token validation
   // and refresh rotation do not look at it. A new authorization still rejects a suspended user.

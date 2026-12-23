@@ -75,9 +75,9 @@ describe('signed-in request cache', () => {
 
   it('returns newly granted roles on the next request', async () => {
     const { request, user } = await warmIdentity()
-    await addUserRole(user.id, 'moderator')
+    await addUserRole(user.id, 'developer')
     const response = await request.get(path).expect(200)
-    expect(response.body.identity.roles).toContain('moderator')
+    expect(response.body.identity.roles).toContain('developer')
   })
 
   it('enforces suspension and lifting on the next mutation', async () => {

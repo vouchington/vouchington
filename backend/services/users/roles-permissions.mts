@@ -7,6 +7,7 @@ import { enqueueRecalculateUserVoteWeightBestEffort } from '@queues/vote-aggrega
 import { markJwtStale } from '@data-stores/valkey/jwt-stale'
 import onError from '@modules/on-error'
 import { getUserMfaStatus } from '@services/mfa/status'
+import { isMfaRequiredRole } from '@modules/utils/mfa-required-roles'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 
 export const addUserRole = async (userId: string, role: string) => {
@@ -20,8 +21,9 @@ export const addUserRole = async (userId: string, role: string) => {
 }
 
 async function grantUserRole(userId: string, role: string) {
-  // Only the administrator grant reads MFA state that factor removal can invalidate.
-  await using query = await beginTransaction({ serializable: role === 'administrator' })
+  // Only staff grants read MFA state that factor removal can invalidate.
+  const needsMfa = isMfaRequiredRole(role)
+  await using query = await beginTransaction({ serializable: needsMfa })
   const { rows } = await query<{
     deleted_at: Date | null
     platform_account_kind: 'official' | 'system' | null
@@ -31,9 +33,9 @@ async function grantUserRole(userId: string, role: string) {
   const user = rows[0]
   assert(user?.deleted_at === null, 404, 'User not found')
   assert(user.platform_account_kind !== 'system', 403, 'System accounts cannot hold roles')
-  if (role === 'administrator') {
+  if (needsMfa) {
     const status = await getUserMfaStatus(userId, { query })
-    assert(status.hasMfa, 403, 'Administrator role requires MFA')
+    assert(status.hasMfa, 403, 'This role requires two-factor sign-in')
   }
   const { rowCount } = await query(sql`/* addUserRole */
     WITH user_role AS (

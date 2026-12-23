@@ -4,7 +4,7 @@ import { validateApiResponseContract } from '@voucha/test-helpers/api-response-c
 import { validateFixtureContracts } from '@voucha/test-helpers/api-fixtures/fixture-contract-validation'
 import { backendResponseContracts } from '@voucha/test-helpers/api-fixtures/response-contracts'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser } from '@voucha/test-helpers'
+import { createTestUser, addTestUserRole } from '@voucha/test-helpers'
 import {
   appliedThreshold,
   createThresholdManagementCase,
@@ -15,7 +15,6 @@ import {
   seedMoment,
 } from '@voucha/test-helpers/data-stores/psql/classifier-comparison-seeding'
 import { setClassifierCandidateThreshold } from '@services/classifiers/change-classifier-candidate-threshold'
-import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
 
@@ -52,7 +51,7 @@ describe('admin classifier read routes', () => {
       createThresholdManagementCase(),
     ])
     const user = await createTestUser()
-    await addUserRole(user.id, 'moderator')
+    await addTestUserRole(user.id, 'moderator')
     moderator = (await getPrivateUserByAny(user.id))!
   })
 
@@ -216,7 +215,7 @@ describe('GET /api/v1/admin/classifiers/:classifierId/human-vote-comparison', ()
 
   beforeAll(async () => {
     const user = await createTestUser()
-    await addUserRole(user.id, 'moderator')
+    await addTestUserRole(user.id, 'moderator')
     moderator = (await getPrivateUserByAny(user.id))!
     kase = await createThresholdManagementCase()
     await seedGlobalDecision(kase.fixture, { probability: 0.9, at: seedMoment(0) })

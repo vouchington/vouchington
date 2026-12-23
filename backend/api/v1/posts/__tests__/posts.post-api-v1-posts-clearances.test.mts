@@ -5,8 +5,8 @@ import {
   createTestUser,
   insertTestModerationReport,
   listTestModeratorActionsForReport,
+  addTestUserRole,
 } from '@voucha/test-helpers'
-import { addUserRole } from '@services/users/roles-permissions'
 
 import type { PrivateUser } from '@services/users/types'
 
@@ -19,7 +19,7 @@ describe('POST /api/v1/posts/:idOrSlug/clearances', () => {
   beforeAll(async () => {
     admin = await createTestUser({ administrator: true })
     siteModerator = await createTestUser()
-    await addUserRole(siteModerator.id, 'moderator')
+    await addTestUserRole(siteModerator.id, 'moderator')
     nonAdmin = await createTestUser()
     postId = await insertTestPost({
       title: 'Clearance test post',

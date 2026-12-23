@@ -155,7 +155,7 @@ reconnecting permits only newly observed friendships to appear.
 5. Sign back in, then click **Sign out all devices**
 6. The page routes to `/login`
 
-### Account settings and administrator assurance
+### Account settings and staff assurance
 
 - [ ] Changing an email address or primary, enrolling or removing a passkey or authenticator, and
       connecting or disconnecting a provider prompts for fresh authentication.
@@ -173,11 +173,15 @@ reconnecting permits only newly observed friendships to appear.
       provider attachment or mutate settings using an earlier proof.
 - [ ] A failed mutation preserves its unused proof and leaves the prior primary and other devices
       unchanged; a committed change reports to the primary captured inside that same operation.
-- [ ] An administrator can enroll through account settings, then signs in with MFA before gaining
-      administrator access. Enrollment alone leaves existing sessions without staff authority.
-- [ ] Staff OAuth consent fails without current-session MFA proof. A user-resource credential does
-      not gain administrator authority when its owner is later granted that role.
-- [ ] An administrator cannot remove the final verified factor.
+- [ ] An administrator or site moderator can enroll through account settings, then signs in with MFA
+      before gaining that role's access. Enrollment alone leaves existing sessions without staff
+      authority. Community moderator roles are not affected.
+- [ ] Until then, every page shows what to do and links to `/my/identity`. Normal member access
+      still works, and the account keeps its role.
+- [ ] Staff OAuth consent fails without current-session MFA proof. API keys, and OAuth tokens for
+      non-staff resources, carry no administrator or site moderator authority.
+- [ ] An administrator or site moderator cannot remove the final verified factor, and neither role
+      can be granted to an account without one.
 
 ## Related
 

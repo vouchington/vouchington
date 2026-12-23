@@ -39,7 +39,7 @@ describe('stable codes for rejected account-setting changes', () => {
       .send({ re_auth_token: proof })
       .expect(403)
 
-    expect(response.body.code).toBe('ADMINISTRATOR_MFA_REQUIRED')
+    expect(response.body.code).toBe('STAFF_MFA_REQUIRED')
   })
 
   it('codes a replayed confirmation proof as MFA_REAUTH_REQUIRED', async () => {

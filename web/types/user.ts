@@ -87,6 +87,8 @@ export interface User {
   moderation_email_time_of_day?: string | null
   moderation_email_timezone?: string | null
   processing_restricted_at?: string | null
+  /** The session holds a site role it cannot use until it has a verified second factor. */
+  staff_mfa_required?: boolean
   should_receive_third_party_marketing?: boolean | null
   suspended_at?: string | null
   suspended_reason?: string | null

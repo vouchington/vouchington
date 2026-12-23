@@ -1,0 +1,53 @@
+id: backend-no-ad-hoc-staff-role-filter
+language: Tsx
+severity: error
+message: >-
+  Withhold staff roles with withoutMfaRequiredRoles from @modules/utils/mfa-required-roles.
+  A filter that names one role leaves the other staff role usable without a second factor.
+files:
+  - backend/**/*.mts
+  - backend/**/*.ts
+ignores:
+  - '**/*.test.mts'
+  - '**/*.test.ts'
+  - '**/__tests__/**'
+  - backend/modules/utils/mfa-required-roles.mts
+rule:
+  any:
+    - pattern: $ROLE !== 'administrator'
+    - pattern: $ROLE !== 'moderator'
+  inside:
+    stopBy: end
+    kind: arrow_function
+    inside:
+      kind: arguments
+      inside:
+        kind: call_expression
+        has:
+          field: function
+          regex: \.filter$
+examples:
+  - code: |
+      const roles = owner.roles.filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/services/mcp-tools/authenticate.mts'
+  - code: |
+      const kept = roles.filter(role => role !== 'administrator' || verified)
+    isValid: false
+    file: 'backend/services/jwt-session/assurance.mts'
+  - code: |
+      const kept = roles.filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = withoutMfaRequiredRoles(owner.roles)
+    isValid: true
+    file: 'backend/services/mcp-tools/authenticate.mts'
+  - code: |
+      const staff = roles.filter(role => role === 'moderator')
+    isValid: true
+    file: 'backend/services/users/authorization.mts'
+  - code: |
+      const kept = roles.filter(role => role !== 'administrator')
+    isValid: true
+    file: 'backend/modules/utils/mfa-required-roles.mts'

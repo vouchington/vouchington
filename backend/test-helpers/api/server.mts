@@ -8,7 +8,7 @@ import type { PrivateUser } from '../../services/users/types.mts'
 import {
   createAuthenticatedTestSession,
   createVerifiedMfaTestSession,
-  hasCurrentAdministratorRole,
+  hasCurrentMfaRequiredRole,
 } from '../authenticated-session.mts'
 import type { FeatureFlags } from '../../services/feature-flags/index.mts'
 import { listenOnLoopbackEphemeralPort, type LoopbackHost } from '../ephemeral-listener.mts'
@@ -97,7 +97,7 @@ export const createRequest = (
   }
 
   agent.authenticateAs = async function (user: PrivateUser) {
-    if (await hasCurrentAdministratorRole(user.id)) return this.authenticateAsMfa(user)
+    if (await hasCurrentMfaRequiredRole(user.id)) return this.authenticateAsMfa(user)
     return this.authenticateAsRaw(user)
   }
 

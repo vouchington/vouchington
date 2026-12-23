@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, suspendTestUser } from '@voucha/test-helpers'
+import { createTestUser, suspendTestUser, addTestUserRole } from '@voucha/test-helpers'
 import {
   readCopyrightNoticeTargetId,
   readCopyrightStaffQueueCursorBefore,
 } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
-import { addUserRole } from '@services/users/roles-permissions'
 import { createCopyrightFormIntake } from '@services/copyright-notices'
 import {
   counterNoticeBody,
@@ -182,7 +181,7 @@ describe('copyright notice routes', () => {
   })
   it('authorizes a moderator and validates each copyright-review request before loading its record', async () => {
     const moderator = await createTestUser()
-    await addUserRole(moderator.id, 'moderator')
+    await addTestUserRole(moderator.id, 'moderator')
     const request = createRequest()
     await request.authenticateAs(moderator)
     const missingId = crypto.randomUUID()

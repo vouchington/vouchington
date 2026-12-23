@@ -6,8 +6,8 @@ import {
   insertTestModerationReport,
   insertTestCommunity,
   insertTestCommunityMember,
+  addTestUserRole,
 } from '@voucha/test-helpers'
-import { addUserRole } from '@services/users/roles-permissions'
 import { insertReportJudgement } from '@services/moderation-reports/judgements'
 import type { PrivateUser } from '@services/users/types'
 import crypto from 'node:crypto'
@@ -28,7 +28,7 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue', () => {
     ])
 
     moderatorUser = await createTestUser()
-    await addUserRole(moderatorUser.id, 'moderator')
+    await addTestUserRole(moderatorUser.id, 'moderator')
     // Refresh private user with updated roles
     const { getPrivateUserByAny } = await import('@services/users/get')
     moderatorUser = (await getPrivateUserByAny(moderatorUser.id))!

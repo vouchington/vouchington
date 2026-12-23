@@ -134,7 +134,7 @@ describe('index.creation', () => {
     const did = v7()
     const user = await createTestUserDirect()
     const uid = user.id
-    const roles = ['moderator']
+    const roles = ['developer']
     const result = await createDeviceAndSessionTokens({
       did,
       uid,

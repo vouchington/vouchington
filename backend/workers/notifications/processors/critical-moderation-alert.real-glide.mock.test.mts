@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Job } from 'glide-mq'
-import { addUserRole } from '@services/users/roles-permissions'
 import { background } from '@queues/background/queues'
 import { NOTIFICATIONS_CRITICAL_MODERATION_ALERT_JOB } from '@queues/background/enqueues/critical-moderation-alert-job'
 import { enqueueContinueCriticalModerationAlertNotification } from '@queues/notifications/enqueues'
@@ -16,6 +15,7 @@ import {
   insertTestModerationReport,
   insertTestPost,
   safeUsername,
+  addTestUserRole,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { startRealGlideBackgroundLifecycle } from '@voucha/test-helpers/real-glide-background-lifecycle'
@@ -39,7 +39,9 @@ describe('critical moderation alert worker paging', () => {
         createTestUserWithId(id, safeUsername('critical-alert-worker')),
       ),
     )
-    await Promise.all([secondRecipientId, thirdRecipientId].map(id => addUserRole(id, 'moderator')))
+    await Promise.all(
+      [secondRecipientId, thirdRecipientId].map(id => addTestUserRole(id, 'moderator')),
+    )
     const postId = await insertTestPost({
       createdById: reporter.id,
       title: `critical alert ${randomUUID()}`,

@@ -107,6 +107,8 @@ export type PrivateUser = BasicUser & {
   email_address?: string | null
   phone_number?: string | null
   processing_restricted_at?: Date | null
+  /** The session holds a site role it cannot use until it has a verified second factor. */
+  staff_mfa_required?: boolean
   should_receive_third_party_marketing?: boolean | null
   suspended_at?: Date | null
   suspended_reason?: string | null

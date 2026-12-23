@@ -12,6 +12,7 @@ export const TEST_USER_USERNAME = 'tests'
 type LoginAsUserDependencies = {
   createDeviceAndSessionTokens: typeof createDeviceAndSessionTokens
   createVerifiedMfaTestSession: typeof import('../../backend/test-helpers/authenticated-session.mts').createVerifiedMfaTestSession
+  hasCurrentMfaRequiredRole: typeof import('../../backend/test-helpers/authenticated-session.mts').hasCurrentMfaRequiredRole
   mintUUIDv7: typeof mintUUIDv7
   cookieOrigin: typeof cookieOrigin
 }
@@ -54,6 +55,20 @@ export async function loginAsMfaUser(
 // post-login navigation (no /feed/news) — callers issue
 // their own navigateTo(), so an intermediate feed render would be wasted work.
 export async function loginAsUser(
+  page: Page,
+  userId: string,
+  dependencies?: Partial<LoginAsUserDependencies>,
+): Promise<void> {
+  // A staff role is withheld from a session without a second factor.
+  const holdsStaffRole =
+    dependencies?.hasCurrentMfaRequiredRole ??
+    (await import('../../backend/test-helpers/authenticated-session.mts')).hasCurrentMfaRequiredRole
+  if (await holdsStaffRole(userId)) return loginAsMfaUser(page, userId, dependencies)
+  await loginWithoutSecondFactor(page, userId, dependencies)
+}
+
+/** A session with no verified factor, which carries no administrator or site moderator role. */
+export async function loginWithoutSecondFactor(
   page: Page,
   userId: string,
   dependencies?: Partial<LoginAsUserDependencies>,
