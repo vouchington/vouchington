@@ -1,5 +1,5 @@
 /**
- * Voucha's pagination adapter preserves the public parser configuration and
+ * Vouchington's pagination adapter preserves the public parser configuration and
  * product filters while delegating generic cursor and limit parsing upstream.
  */
 

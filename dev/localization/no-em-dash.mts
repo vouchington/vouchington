@@ -19,7 +19,7 @@ function hasEmDash(value: unknown): boolean {
   return false
 }
 
-/** Throws when a catalog string in any locale, including each plural form, contains an em-dash (Voucha brand voice). */
+/** Throws when a catalog string in any locale, including each plural form, contains an em-dash (Vouchington brand voice). */
 export function assertNoEmDash(rows: readonly CatalogRow[]): void {
   const offenders = rows.filter(row => hasEmDash(row.value))
   if (offenders.length === 0) return

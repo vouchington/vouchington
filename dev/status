@@ -29,7 +29,7 @@ is_port_listening() {
     fi
 }
 
-echo -e "${BLUE}=== Voucha Worktree Status ===${NC}\n"
+echo -e "${BLUE}=== Vouchington Worktree Status ===${NC}\n"
 
 # Find all live worktrees via git
 WORKTREE_PATHS=()

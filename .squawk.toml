@@ -10,7 +10,7 @@ excluded_rules = [
   "require-timeout-settings", # The pinned migration session applies configurable lock_timeout and statement_timeout values to every migration.
   # Fixed migrations and their ledger rows are wrapped atomically by migration-session.mts.
   "prefer-robust-stmts",
-  # Voucha intentionally uses bounded INT/SMALLINT columns for small counters,
+  # Vouchington intentionally uses bounded INT/SMALLINT columns for small counters,
   # ordinals, and lookup identities.
   "prefer-bigint-over-smallint",
   "prefer-bigint-over-int",

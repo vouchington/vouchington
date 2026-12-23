@@ -9,11 +9,11 @@ server-to-server delivery via actor documents, inboxes/outboxes, and HTTP signat
 **AT Protocol**, a different mechanism entirely — a single ActivityPub actor cannot follow or like on
 Bluesky. Outbound work therefore splits into two mechanisms:
 
-- **ActivityPub** (Mastodon/Lemmy/PeerTube) — server-to-server delivery via a resurrected Voucha AP
-  actor (Phase C). Federates Voucha **users** as AP actors first; source/topic actors are secondary.
-- **AT Protocol** (Bluesky) — per-user OAuth account-linking; Voucha acts as a client and reconciles
+- **ActivityPub** (Mastodon/Lemmy/PeerTube) — server-to-server delivery via a resurrected Vouchington AP
+  actor (Phase C). Federates Vouchington **users** as AP actors first; source/topic actors are secondary.
+- **AT Protocol** (Bluesky) — per-user OAuth account-linking; Vouchington acts as a client and reconciles
   user follows via `app.bsky.graph.follow` (Phase D). A Bluesky like requires the target record's AT
-  URI and CID. Voucha never publishes its posts to Bluesky, so it has no valid strong reference for
+  URI and CID. Vouchington never publishes its posts to Bluesky, so it has no valid strong reference for
   generic like propagation.
 
 ## Persistence boundary
@@ -26,5 +26,5 @@ references, and Bluesky linked-account tokens keyed by DID rather than handle, s
 mutable. Inbound likes live in an isolated ledger, deliberately never `post_votes`, so a remote
 actor can never move local ranking.
 
-Content ingestion — turning remote posts or videos into local Voucha entities — stays out of scope
+Content ingestion — turning remote posts or videos into local Vouchington entities — stays out of scope
 ("search now, ingest trusted later").

@@ -81,7 +81,7 @@ If you live in Minnesota and you're choosing between two EVs — one rated at 31
 
 This kind of insight is only possible with data from real owners in real conditions. No professional review — conducted over one week in one location — can capture it.
 
-## Comparing EV Experiences on Voucha
+## Comparing EV Experiences on Vouchington
 
 When you read or share an EV experience, look for details that put the mileage in context:
 

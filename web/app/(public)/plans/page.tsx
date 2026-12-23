@@ -15,12 +15,14 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { groupStripeMembershipProducts, toUiMembership } from '@/lib/memberships/catalog'
 
-export const metadata: Metadata = createPageMetadata({
-  title: 'Plans',
-  description:
-    'Choose the right Voucha plan. Free to join and explore. Paid plans unlock immediate publishing, more contribution capacity, and advanced community and research tools.',
-  path: '/plans',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: 'Plans',
+    description: t('shared.pages.descriptions.plans'),
+    path: '/plans',
+  })
+}
 
 export default async function PlansPage() {
   const viewer = getCurrentUser()

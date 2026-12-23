@@ -24,7 +24,7 @@ Older media worked differently. A radio host played a song you would never have 
 
 A recommendation from a person comes with a reason. "Watch this one for the second half." "Skip the intro." You can weigh that. You can also stop listening to that person when their picks stop working.
 
-That is the idea behind your circle of trust on Voucha. You choose whose posts you see. You follow people, join [communities](https://voucha.ai/communities), and follow [topics](https://voucha.ai/topics). What you get comes from people and sources you trust, not from a model's guess about you.
+That is the idea behind your circle of trust on Vouchington. You choose whose posts you see. You follow people, join [communities](https://voucha.ai/communities), and follow [topics](https://voucha.ai/topics). What you get comes from people and sources you trust, not from a model's guess about you.
 
 ## Friends are not taste-mates
 
@@ -32,7 +32,7 @@ One commenter made a point that is easy to miss. The people you call friends are
 
 So the useful unit is not "people I know." It is "people who are good at one thing."
 
-Communities handle that today. Each one is built around a subject, and its owners and moderators can keep [community-curated lists](https://voucha.ai/communities?has_list_items=true) of topics, sources, posts, domains and URLs. Join the community that fits Bach and skip the one that fits politics, even if the same person posts in both. For the basics, read [Voucha Communities](./communities-explained.md).
+Communities handle that today. Each one is built around a subject, and its owners and moderators can keep [community-curated lists](https://voucha.ai/communities?has_list_items=true) of topics, sources, posts, domains and URLs. Join the community that fits Bach and skip the one that fits politics, even if the same person posts in both. For the basics, read [Vouchington Communities](./communities-explained.md).
 
 A curator can open a door you would not have found by searching. Someone whose hardware experiences you value might point you to a small repair publication; a community devoted to music history might introduce a recording outside your usual listening. In each case, the person or community gives you a starting point, and you decide whether the source deserves a place in your own reading list.
 
@@ -49,4 +49,4 @@ The difference is who holds the controls. You do.
 3. Add the RSS feeds of YouTube channels and podcasts you already trust. See [RSS Is Back](./rss-feeds-comeback.md).
 4. Mute anything that wastes your time.
 
-For how trust is counted, see [How Trust Works on Voucha](./trust-signals-explained.md). For how a mention differs from a real recommendation, see [Mentioned Is Not Recommended](./mentioned-vs-recommended.md).
+For how trust is counted, see [How Trust Works on Vouchington](./trust-signals-explained.md). For how a mention differs from a real recommendation, see [Mentioned Is Not Recommended](./mentioned-vs-recommended.md).

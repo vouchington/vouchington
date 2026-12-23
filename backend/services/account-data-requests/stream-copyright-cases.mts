@@ -36,7 +36,7 @@ export function streamCopyrightCases(userId: string) {
         WHERE counted.copyright_notice_id = notice.id) AS target_count,
       claimant.id AS claimant_user_id,
       CASE WHEN claimant.id IS NOT NULL THEN
-        COALESCE(claimant.display_account->>'name', claimant.username, 'Voucha member')
+        COALESCE(claimant.display_account->>'name', claimant.username, 'Vouchington member')
       END AS claimant_display_name,
       (SELECT COALESCE(json_agg(json_build_object(
           'id', target.id,

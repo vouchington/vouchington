@@ -14,6 +14,6 @@ Manage Topic Follows: https://voucha.ai/my/topics/following
 
 Unsubscribe: https://voucha.ai/my/notification-settings
 
-- The Voucha Team
+- The Vouchington Team
 
 123 Placeholder St, Suite 100, San Francisco, CA 94105

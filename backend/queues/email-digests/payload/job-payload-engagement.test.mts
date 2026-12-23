@@ -73,7 +73,7 @@ describe('engagement email payloads', () => {
           communities: [
             {
               communityId: '01900000-0000-7000-8000-000000000001',
-              name: 'Voucha',
+              name: 'Vouchington',
               url: 'https://example.test/c',
               topDiscussionTitle: null,
               netMemberChange: null,
@@ -194,7 +194,7 @@ describe('engagement email payloads', () => {
           communities: [
             {
               communityId: '01900000-0000-7000-8000-000000000001',
-              name: 'Voucha',
+              name: 'Vouchington',
               url: 'https://example.test/c',
               topDiscussionTitle: 1,
               netMemberChange: null,
@@ -216,7 +216,7 @@ describe('engagement email payloads', () => {
           communities: [
             {
               communityId: '01900000-0000-7000-8000-000000000001',
-              name: 'Voucha',
+              name: 'Vouchington',
               url: 'https://example.test/c',
               topDiscussionTitle: 'Hello',
               netMemberChange: null,

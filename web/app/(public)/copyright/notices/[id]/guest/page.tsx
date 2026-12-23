@@ -15,14 +15,11 @@ export default async function CopyrightGuestFilingPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const { id } = await params
+  const [t, { id }] = await Promise.all([getTranslations(), params])
   return (
     <div className='max-w-2xl space-y-4'>
       <AdminPageHeader title='Copyright case filing' />
-      <p className='text-muted-foreground'>
-        Use the access token from Voucha for this case. A correction does not change the original
-        receipt time.
-      </p>
+      <p className='text-muted-foreground'>{t('shared.pages.copyright.guestIntro')}</p>
       <CopyrightGuestFilingForm noticeId={id} />
     </div>
   )

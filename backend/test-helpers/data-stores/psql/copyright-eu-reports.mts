@@ -31,7 +31,7 @@ export async function readEuTransparencyReportMethod(reportId: string): Promise<
 
 export type RecordedFact = 'notice' | 'restriction' | 'redress_request' | 'redress_decision'
 
-/** The millisecond Voucha recorded a fact, from its UUIDv7 id; `id` is the notice id for a
+/** The millisecond Vouchington recorded a fact, from its UUIDv7 id; `id` is the notice id for a
  * restriction and the request id otherwise. */
 export async function readEuFactRecordedAt(kind: RecordedFact, id: string): Promise<Date> {
   const { rows } = await read<{ at: Date }>(sql`/* readEuFactRecordedAt */

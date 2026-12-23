@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://voucha.test/api-fixtures/v1/lifecycle-scenarios.schema.json",
-  "title": "Voucha cross-client lifecycle scenarios",
+  "title": "Vouchington cross-client lifecycle scenarios",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "version", "scenarios", "claims"],

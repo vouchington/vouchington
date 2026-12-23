@@ -10,7 +10,7 @@ post_type: article
 **Company:** Voucha, Inc.
 **Contact:** team@voucha.ai
 
-This Cookie Policy explains what cookies and similar technologies Voucha uses, why we use them, and how you can control them. It supplements our [Privacy Policy](./privacy-policy.md).
+This Cookie Policy explains what cookies and similar technologies Vouchington uses, why we use them, and how you can control them. It supplements our [Privacy Policy](./privacy-policy.md).
 
 ---
 
@@ -24,7 +24,7 @@ Cookies are small text files stored on your device by your browser when you visi
 
 ### Essential Cookies
 
-These cookies are required for the platform to function. You cannot opt out of essential cookies while using Voucha.
+These cookies are required for the platform to function. You cannot opt out of essential cookies while using Vouchington.
 
 | Name             | Type          | Purpose                                                      | Duration                   | Party       |
 | ---------------- | ------------- | ------------------------------------------------------------ | -------------------------- | ----------- |
@@ -38,10 +38,10 @@ Both `st` and `dt` are set with `HttpOnly`, `Secure`, and `SameSite=Lax` flags. 
 
 Analytics and browser Sentry error monitoring load only when you choose **"Accept All"** in the cookie consent banner and your browser sends no Global Privacy Control signal. They are not loaded for users who choose **"Essential Only."**
 
-| Name                              | Type                        | Purpose                                                                                                                                                                                                                                                                                                                                                       | Duration                  | Party                                              |
-| --------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------- |
-| GTM tags (via `g.voucha.ai`)      | HTTP cookie / local storage | Server-side Google Tag Manager — usage analytics, page view tracking, and conversion measurement                                                                                                                                                                                                                                                              | Per GTM tag configuration | Third-party (Voucha-operated server-side endpoint) |
-| Sentry error monitoring (browser) | Script / session storage    | Error monitoring (no session replay): error traces; click, navigation, console and request breadcrumbs; page URL, referrer and user agent; language and time zone; release-health session and performance traces (100% sampled). URL query strings are scrubbed. Events use our `/monitoring` endpoint; `sentry_previous_trace` is stored in session storage. | Browser session           | Third-party (Sentry)                               |
+| Name                              | Type                        | Purpose                                                                                                                                                                                                                                                                                                                                                       | Duration                  | Party                                                   |
+| --------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------- |
+| GTM tags (via `g.voucha.ai`)      | HTTP cookie / local storage | Server-side Google Tag Manager — usage analytics, page view tracking, and conversion measurement                                                                                                                                                                                                                                                              | Per GTM tag configuration | Third-party (Vouchington-operated server-side endpoint) |
+| Sentry error monitoring (browser) | Script / session storage    | Error monitoring (no session replay): error traces; click, navigation, console and request breadcrumbs; page URL, referrer and user agent; language and time zone; release-health session and performance traces (100% sampled). URL query strings are scrubbed. Events use our `/monitoring` endpoint; `sentry_previous_trace` is stored in session storage. | Browser session           | Third-party (Sentry)                                    |
 
 ### Functional Cookies
 
@@ -76,7 +76,7 @@ In addition to cookies, we use browser local storage to store preferences that a
 
 ### Cookie Consent Banner
 
-When you first visit Voucha, a banner appears at the bottom of the page. You can choose:
+When you first visit Vouchington, a banner appears at the bottom of the page. You can choose:
 
 - **Essential Only** — only essential cookies are set; analytics and browser error monitoring are not loaded
 - **Accept All** — essential and analytics cookies are set
@@ -94,7 +94,7 @@ You can also control cookies through your browser settings. Most browsers allow 
 - Delete cookies on exit
 - Block cookies from specific sites
 
-Note that blocking essential cookies will prevent you from logging in to Voucha.
+Note that blocking essential cookies will prevent you from logging in to Vouchington.
 
 ---
 

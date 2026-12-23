@@ -33,7 +33,7 @@ export async function verifyTotpSetup(
     assert(row.verified_at == null, 422, 'Authenticator already verified')
 
     const totp = new OTPAuth.TOTP({
-      issuer: 'Voucha',
+      issuer: 'Vouchington',
       label: row.name,
       algorithm: 'SHA1',
       digits: 6,

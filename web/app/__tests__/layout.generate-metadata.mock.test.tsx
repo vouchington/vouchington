@@ -34,7 +34,7 @@ vi.mock(import('@/components/my/email-verification-recovery-dialog'), () => ({
 vi.mock(import('@/components/navbar'), () => ({ Navbar: () => <nav /> }))
 vi.mock(import('@sentry/nextjs'), () => ({ getTraceData: getTraceDataMock }))
 vi.mock(import('@/lib/seo/metadata'), () => ({
-  createRootMetadata: vi.fn<() => Record<string, string>>(() => ({ title: 'Voucha' })),
+  createRootMetadata: vi.fn<() => Record<string, string>>(() => ({ title: 'Vouchington' })),
 }))
 vi.mock(
   import('geist/font/mono'),

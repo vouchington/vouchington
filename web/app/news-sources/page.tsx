@@ -1,25 +1,31 @@
 export const dynamic = 'force-dynamic'
 
+import type { Metadata } from 'next'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { createPageMetadata } from '@/lib/seo/metadata'
 import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 
-export const metadata = createPageMetadata({
-  title: 'News Sources',
-  description: 'Discover news sources and RSS feeds on Voucha.',
-  path: '/news-sources',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: 'News Sources',
+    description: t('shared.pages.descriptions.newsSources'),
+    path: '/news-sources',
+  })
+}
 
 export default async function NewsSourcesPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await getTranslations()
   return BrowseFeedPage({
     searchParams,
     feedType: 'article',
     path: '/news-sources',
     title: 'News Sources',
-    collectionDescription: 'Discover news sources and RSS feeds on Voucha.',
+    collectionDescription: t('shared.pages.descriptions.newsSources'),
     listName: 'News Sources',
     routeKey: 'news-sources',
     sourceKind: 'news',

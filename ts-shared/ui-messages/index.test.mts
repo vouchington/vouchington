@@ -6,7 +6,7 @@ import { enMessages } from '../test-helpers/locale-catalogs.mts'
 describe('createTranslator', () => {
   const t = createTranslator('en', enMessages)
 
-  it('retains Voucha number formatting for catalog number parameters', () => {
+  it('retains Vouchington number formatting for catalog number parameters', () => {
     expect(t('shared.countLabel.format', { count: 1_000, unit: 'member' })).toBe('1,000 members')
     expect(
       t('shared.countLabel.formatted', {

@@ -32,17 +32,17 @@ Even when the counts are right, they measure fame. Famous things get mentioned m
 
 ## What a vote does differently
 
-On Voucha, a vote is a deliberate act. Someone looks at a [post](https://voucha.ai/posts) and votes up or down. A link inside a comment is not a vote. A downvote is a downvote.
+On Vouchington, a vote is a deliberate act. Someone looks at a [post](https://voucha.ai/posts) and votes up or down. A link inside a comment is not a vote. A downvote is a downvote.
 
 Votes are also weighted by voter. A voter's weight reflects things like account age, how many sign-in methods they have verified, and whether they verified their identity. A brand new account counts for little. A long-standing, verified account counts for more. The same rules apply to everyone.
 
-Official Voucha accounts and automated accounts cannot cast these votes at all. See [How Trust Works on Voucha](./trust-signals-explained.md).
+Official Vouchington accounts and automated accounts cannot cast these votes at all. See [How Trust Works on Vouchington](./trust-signals-explained.md).
 
 ## Provenance still matters
 
 A good list shows who said what. HackerBooks linked each book to the comments that mention it, and readers liked that. It lets you judge the source yourself.
 
-Voucha works the same way. You can see who posted something, follow them, mute them, or read what else they have posted. Your circle of trust shapes what you see first.
+Vouchington works the same way. You can see who posted something, follow them, mute them, or read what else they have posted. Your circle of trust shapes what you see first.
 
 ## What to ask of any list
 
@@ -54,4 +54,4 @@ When a site says how many people recommend something, ask three things.
 
 If a list cannot answer all three, treat the count as trivia.
 
-Related reading: [Personalized Feeds Narrow You](./personalized-vs-curated.md) and [Why You Can Trust Reviews on Voucha](./reviews-you-can-trust.md).
+Related reading: [Personalized Feeds Narrow You](./personalized-vs-curated.md) and [Why You Can Trust Reviews on Vouchington](./reviews-you-can-trust.md).

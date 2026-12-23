@@ -56,7 +56,7 @@ export const copyrightRegistryEntry = defineDynamicConfigNamespace({
     },
     staydownMatching: {
       description:
-        'Hash media a moderator confirmed as infringing and send later uploads of the same or a near-identical image to staff review. Never blocks, hides or delays an upload. Off until the owner decides Voucha is an online content-sharing service provider; read the copyright runbook before enabling.',
+        'Hash media a moderator confirmed as infringing and send later uploads of the same or a near-identical image to staff review. Never blocks, hides or delays an upload. Off until the owner decides Vouchington is an online content-sharing service provider; read the copyright runbook before enabling.',
     },
     trustedFlaggerPriority: {
       description:

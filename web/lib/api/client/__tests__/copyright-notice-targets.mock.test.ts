@@ -20,7 +20,7 @@ const t = createTranslator('en', await loadJsonMessages('en'))
 describe('resolveCopyrightNoticeTargets', () => {
   afterEach(() => vi.clearAllMocks())
 
-  it('resolves a canonical Voucha post URL into hosted image choices', async () => {
+  it('resolves a canonical Vouchington post URL into hosted image choices', async () => {
     mockGet.mockResolvedValueOnce({ post: { id: 'post-1' } }).mockResolvedValueOnce({
       images: [{ image_id: 'image-1', order_index: 0, caption: 'Photo' }],
     })
@@ -40,7 +40,7 @@ describe('resolveCopyrightNoticeTargets', () => {
     expect(mockGet).toHaveBeenCalledWith('/api/v1/posts/hosted-material/images')
   })
 
-  it('resolves a canonical Voucha story URL into hosted image choices', async () => {
+  it('resolves a canonical Vouchington story URL into hosted image choices', async () => {
     mockGet.mockResolvedValueOnce({ post: { id: 'story-1' } }).mockResolvedValueOnce({
       images: [{ image_id: 'image-1', order_index: 0, caption: 'Photo' }],
     })
@@ -62,30 +62,30 @@ describe('resolveCopyrightNoticeTargets', () => {
 
   it('rejects incomplete, foreign, and empty hosted-use URLs', async () => {
     await expect(resolveCopyrightNoticeTargets('not a url', t)).rejects.toThrow(
-      'Enter the full URL of the Voucha page containing the image.',
+      'Enter the full URL of the Vouchington page containing the image.',
     )
     await expect(
       resolveCopyrightNoticeTargets('https://example.test/discussion/hosted-material', t),
-    ).rejects.toThrow('Enter a canonical Voucha page URL without a query or fragment.')
+    ).rejects.toThrow('Enter a canonical Vouchington page URL without a query or fragment.')
     await expect(
       resolveCopyrightNoticeTargets('https://voucha.ai/discussion/hosted-material?ref=1', t),
-    ).rejects.toThrow('Enter a canonical Voucha page URL without a query or fragment.')
+    ).rejects.toThrow('Enter a canonical Vouchington page URL without a query or fragment.')
     await expect(resolveCopyrightNoticeTargets('https://voucha.ai/groups/slug', t)).rejects.toThrow(
-      'Enter the URL of a supported Voucha page.',
+      'Enter the URL of a supported Vouchington page.',
     )
     await expect(
       resolveCopyrightNoticeTargets('https://voucha.ai/toString/hosted-material', t),
-    ).rejects.toThrow('Enter the URL of a supported Voucha page.')
+    ).rejects.toThrow('Enter the URL of a supported Vouchington page.')
     await expect(
       resolveCopyrightNoticeTargets('https://voucha.ai/discussion/foo%5Cbar', t),
-    ).rejects.toThrow('Enter the URL of a supported Voucha page.')
+    ).rejects.toThrow('Enter the URL of a supported Vouchington page.')
     mockGet.mockResolvedValueOnce({ post: { id: 'post-1' } }).mockResolvedValueOnce({ images: [] })
     await expect(
       resolveCopyrightNoticeTargets('https://voucha.ai/article/empty-post', t),
     ).rejects.toThrow('This hosted use does not have any available images.')
   })
 
-  it('tells a page with no images apart from a link that is not a Voucha page', async () => {
+  it('tells a page with no images apart from a link that is not a Vouchington page', async () => {
     mockGet.mockResolvedValueOnce({ post: { id: 'post-1' } }).mockResolvedValueOnce({ images: [] })
     await expect(
       resolveCopyrightNoticeTargets('https://voucha.ai/discussion/no-images', t),

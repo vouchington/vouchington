@@ -29,7 +29,7 @@ export function isAllowedLocalNoiseConsoleError(messageText: string, locationUrl
 
 export function isPageSpecificTitle(title: string): boolean {
   const trimmed = title.trim()
-  return trimmed.length > 0 && trimmed.toLowerCase() !== 'voucha'
+  return trimmed.length > 0 && trimmed.toLowerCase() !== 'vouchington'
 }
 
 interface RouteSweepBuffers {

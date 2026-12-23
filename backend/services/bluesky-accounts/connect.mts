@@ -16,11 +16,11 @@ export interface BlueskyLinkedAccount {
   disconnect_requested_at: Date | null
 }
 
-// Links a Bluesky DID to a Voucha user. The row must already exist — created by the OAuth
+// Links a Bluesky DID to a Vouchington user. The row must already exist — created by the OAuth
 // callback's SessionStore.set() (session-store.mts) before this ever runs — so this only ever
 // attaches user_id/handle to it, mirroring @services/oauth-accounts's connectOAuthAccountToUser
 // 409-if-linked-elsewhere shape, plus the reverse-direction guard above (one Bluesky account per
-// Voucha user).
+// Vouchington user).
 export async function connectBlueskyAccountToUser(
   userId: string,
   did: string,

@@ -16,7 +16,7 @@ function configuredMediaHosts(
   ])
 }
 
-/** Uses Voucha's canonical hosts plus the supplied product configuration. */
+/** Uses Vouchington's canonical hosts plus the supplied product configuration. */
 export function isFirstPartyMediaUrl(
   url: URL,
   options: { imageOrigin?: string; aliases?: readonly string[]; env?: NodeJS.ProcessEnv } = {},

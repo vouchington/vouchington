@@ -26,7 +26,7 @@ describe('DSA copyright half-open recorded-time windows', () => {
 
   useCopyrightIntakeEnvironment()
 
-  it('counts a notice and its restriction by when Voucha recorded them, not by arrival', async () => {
+  it('counts a notice and its restriction by when Vouchington recorded them, not by arrival', async () => {
     const noticeId = await createTestTimedDsaReportAction({
       receivedAt: ARRIVED_AT,
       imposedAt: after(ARRIVED_AT, 2_000),
@@ -49,7 +49,7 @@ describe('DSA copyright half-open recorded-time windows', () => {
     expect(restriction.actions_on_law_count).toBe(1)
   })
 
-  it('counts a complaint and its decision by when Voucha recorded them', async () => {
+  it('counts a complaint and its decision by when Vouchington recorded them', async () => {
     const [requester, staff] = await Promise.all([
       createTestUser(),
       createTestUser({ extraRoles: ['moderator'] }),

@@ -1115,7 +1115,7 @@ INSERT INTO membership_products (plan, billing_interval) VALUES
   ('plus', 'monthly'), ('plus', 'yearly'), ('pro', 'monthly'), ('pro', 'yearly') ON CONFLICT DO NOTHING;
 
 COMMENT ON TABLE membership_products IS 'Canonical membership offerings, independent of any billing provider.';
-COMMENT ON COLUMN membership_products.plan IS 'Voucha membership plan level.';
+COMMENT ON COLUMN membership_products.plan IS 'Vouchington membership plan level.';
 COMMENT ON COLUMN membership_products.billing_interval IS 'Cadence represented by this canonical product.';
 COMMENT ON COLUMN membership_products.retired_at IS 'When this product stopped being available for new sources.';
 
@@ -1137,7 +1137,7 @@ COMMENT ON COLUMN membership_provider_lineages.provider_account_id IS 'Optional 
 
 COMMENT ON TABLE membership_lineage_bindings IS 'Lineage-to-user binding history. Data retention deletes released bindings in bounded pages after final account purge, seven completed UTC calendar years following release, and retirement of all dependent rows.';
 COMMENT ON COLUMN membership_lineage_bindings.membership_provider_lineage_id IS 'Provider lineage claimed by this binding.';
-COMMENT ON COLUMN membership_lineage_bindings.user_id IS 'Bound Voucha user; cleared only after final account purge.';
+COMMENT ON COLUMN membership_lineage_bindings.user_id IS 'Bound Vouchington user; cleared only after final account purge.';
 COMMENT ON COLUMN membership_lineage_bindings.source_kind IS 'Direct owner or family-recipient binding class for the lineage.';
 COMMENT ON COLUMN membership_lineage_bindings.bound_at IS 'When the lineage became bound to this user.';
 COMMENT ON COLUMN membership_lineage_bindings.released_at IS 'When final account deletion released this binding.';
@@ -1184,7 +1184,7 @@ COMMENT ON COLUMN membership_provider_observations.paused_at IS 'When the provid
 COMMENT ON COLUMN membership_provider_observations.should_auto_renew IS 'Whether the provider reported automatic renewal enabled.';
 
 COMMENT ON TABLE membership_purchase_intents IS 'Owner-scoped, replayable provider purchase launches selected from a provider product mapping.';
-COMMENT ON COLUMN membership_purchase_intents.user_id IS 'Voucha account that requested the purchase launch; cleared after final account deletion.';
+COMMENT ON COLUMN membership_purchase_intents.user_id IS 'Vouchington account that requested the purchase launch; cleared after final account deletion.';
 COMMENT ON COLUMN membership_purchase_intents.idempotency_key IS 'Client-supplied UUID replay identity, unique per owner.';
 COMMENT ON COLUMN membership_purchase_intents.request_fingerprint IS 'SHA-256 digest of the canonical launch request for exact replay validation.';
 COMMENT ON COLUMN membership_purchase_intents.membership_provider_product_id IS 'Provider mapping selected for the launch.';
@@ -1199,7 +1199,7 @@ COMMENT ON COLUMN membership_purchase_intents.expired_at IS 'When Stripe reporte
 COMMENT ON COLUMN membership_purchase_intents.failure_code IS 'Stable provider launch failure code.';
 
 COMMENT ON TABLE membership_verifications IS 'Owner-scoped asynchronous provider-evidence verification requests and their durable recovery state.';
-COMMENT ON COLUMN membership_verifications.user_id IS 'Voucha account that submitted the provider evidence; cleared after final account deletion.';
+COMMENT ON COLUMN membership_verifications.user_id IS 'Vouchington account that submitted the provider evidence; cleared after final account deletion.';
 COMMENT ON COLUMN membership_verifications.idempotency_key IS 'Client-supplied UUID replay identity, unique per owner.';
 COMMENT ON COLUMN membership_verifications.request_fingerprint IS 'SHA-256 digest of the canonical verification request for exact replay validation.';
 COMMENT ON COLUMN membership_verifications.membership_purchase_intent_id IS 'Optional owner-matched launch that originated this verification.';

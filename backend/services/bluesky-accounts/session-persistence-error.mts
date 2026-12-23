@@ -19,7 +19,7 @@ export async function throwBlueskySessionPersistenceError(
         SELECT 1 FROM user_suspensions
         WHERE user_id = ${userId} AND lifted_at IS NULL
       ) AS suspended`)
-  if (!rows[0]?.exists) throw createHttpError(404, 'Voucha user not found')
+  if (!rows[0]?.exists) throw createHttpError(404, 'Vouchington user not found')
   if (rows[0].suspended) {
     throw createCodedError(403, 'Your account has been suspended', ACCOUNT_SUSPENDED)
   }

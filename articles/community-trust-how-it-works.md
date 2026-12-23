@@ -1,14 +1,14 @@
 ---
-title: 'Trust Is the Infrastructure: How Community Trust Works on Voucha'
+title: 'Trust Is the Infrastructure: How Community Trust Works on Vouchington'
 slug: community-trust-how-it-works
 post_type: article
 topics:
   - voucha
 ---
 
-# Trust Is the Infrastructure: How Community Trust Works on Voucha
+# Trust Is the Infrastructure: How Community Trust Works on Vouchington
 
-On Voucha, trust shapes what you see, how posts rank and whose referral links surface first.
+On Vouchington, trust shapes what you see, how posts rank and whose referral links surface first.
 
 The more you participate, the better the platform works for you — and understanding why makes that participation more deliberate.
 
@@ -16,7 +16,7 @@ The more you participate, the better the platform works for you — and understa
 
 Most platforms apply trust signals narrowly. Reddit has karma. Amazon has verified purchases. Yelp has elite reviewers. Each tracks a single dimension.
 
-Voucha applies trust across every surface:
+Vouchington applies trust across every surface:
 
 - **Posts** receive upvotes and downvotes
 - **Reviews** receive votes weighted by the voter's own trust score
@@ -29,7 +29,7 @@ This breadth is deliberate. When trust exists everywhere, gaming any single surf
 
 ## The Social Graph
 
-The social graph is what makes Voucha's trust system personal rather than generic.
+The social graph is what makes Vouchington's trust system personal rather than generic.
 
 When you follow someone, you're making a trust declaration. That declaration shapes your experience across the platform:
 
@@ -39,11 +39,11 @@ When you follow someone, you're making a trust declaration. That declaration sha
 
 Two people looking at the same credit card page might see different referral links ranked first. They see the same topic summary, regardless of whom they follow.
 
-The practical effect: the platform gets better as your network grows. Following people whose judgment you trust is one of the highest-leverage actions you can take on Voucha.
+The practical effect: the platform gets better as your network grows. Following people whose judgment you trust is one of the highest-leverage actions you can take on Vouchington.
 
 ## How Trust Compounds
 
-Trust on Voucha builds across interactions, verticals, and time. Here's how each dimension works.
+Trust on Vouchington builds across interactions, verticals, and time. Here's how each dimension works.
 
 ### Contribution History
 
@@ -63,31 +63,31 @@ Trust signals decay over time. Topic summaries handle recency separately. They d
 
 The decay algorithm uses a 30-day half-life on vote scores — a contribution's influence is halved every 30 days. Active content and active contributors maintain their influence; stale content naturally fades.
 
-## How Voucha Compares to Other Trust Systems
+## How Vouchington Compares to Other Trust Systems
 
 ### Reddit Karma
 
 Reddit karma is a single global number that aggregates upvotes across all subreddits and content types. A user with 100,000 karma from posting memes has the same display as a user with 100,000 karma from writing detailed product analyses. As a trust signal for actual decisions, it's not very useful.
 
-Voucha's trust is contextual (per-vertical), compositional (builds across interaction types), and functional (directly affects content ranking and data weighting). It's not a vanity metric — it's what the platform runs on.
+Vouchington's trust is contextual (per-vertical), compositional (builds across interaction types), and functional (directly affects content ranking and data weighting). It's not a vanity metric — it's what the platform runs on.
 
 ### Hacker News Karma
 
-HN's system is closer to useful — karma from upvoted submissions and comments, with downvoting gated behind a karma threshold. But it's still a single number serving a single community. Voucha extends the same basic idea across multiple verticals with vertical-specific trust accumulation.
+HN's system is closer to useful — karma from upvoted submissions and comments, with downvoting gated behind a karma threshold. But it's still a single number serving a single community. Vouchington extends the same basic idea across multiple verticals with vertical-specific trust accumulation.
 
 ### Amazon Verified Purchase
 
 Amazon's "verified purchase" badge is binary — either you bought through Amazon or you didn't. It tells you nothing about the reviewer's history, judgment quality, or relationship to you. A verified purchase from a first-time reviewer and one from someone who's written 500 reviews look identical.
 
-Voucha's contributor tiers (unverified, verified, trusted) are graduated and based on contribution history, not just purchase verification. And the social graph layer means you can prioritize reviews from people you personally trust over reviews from strangers, regardless of badge level.
+Vouchington's contributor tiers (unverified, verified, trusted) are graduated and based on contribution history, not just purchase verification. And the social graph layer means you can prioritize reviews from people you personally trust over reviews from strangers, regardless of badge level.
 
 ## Defense Against Manipulation
 
 Every trust system faces attack. The question is how resilient it is and how expensive attacks become.
 
-### Why Astroturfing Is Hard on Voucha
+### Why Astroturfing Is Hard on Vouchington
 
-Astroturfing — fake accounts to artificially promote or demote products — is a persistent problem on review platforms. Voucha makes it structurally difficult for several reasons:
+Astroturfing — fake accounts to artificially promote or demote products — is a persistent problem on review platforms. Vouchington makes it structurally difficult for several reasons:
 
 **Contribution gating.** New free accounts have a 7-day waiting period before posting and writing reviews. They can vote once verified, but early votes carry minimal weight until the account ages in. Paid accounts get immediate posting and review access, but payment is itself a trust signal (and creates a paper trail).
 

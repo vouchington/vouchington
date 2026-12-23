@@ -34,7 +34,7 @@ first caller's completion credential.
 2. Click **Continue with Facebook**, **Continue with X**, **Continue with GitHub**, or **Continue with LinkedIn**
 3. Confirm a blank popup opens synchronously, then navigates to the provider
 4. Approve the provider authorization
-5. Confirm the popup completes on the Voucha callback page, closes, and the opener redirects to `/`
+5. Confirm the popup completes on the Vouchington callback page, closes, and the opener redirects to `/`
 6. Confirm no provider code, access token, PKCE verifier, or completion credential is exposed to
    opener JavaScript
 7. Confirm the username/avatar appears in the navbar

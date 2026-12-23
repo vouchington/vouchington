@@ -1,16 +1,16 @@
 ---
-title: 'How Trust Works on Voucha: Domains, Feeds, Users, and Content'
+title: 'How Trust Works on Vouchington: Domains, Feeds, Users, and Content'
 slug: trust-signals-explained
 post_type: article
 topics:
   - voucha
 ---
 
-# How Trust Works on Voucha: Domains, Feeds, Users, and Content
+# How Trust Works on Vouchington: Domains, Feeds, Users, and Content
 
 Most platforms give you one trust signal: a checkmark, a star rating, a thumbs up. That single signal has to answer a complex question — should I trust this? — and it can't. A five-star Amazon review tells you nothing about whether the reviewer knows what they're talking about, whether the site hosting the review has a financial stake in it, or whether the source is reliable in this particular area.
 
-Voucha measures trust at four separate layers, each answering a different question. Here's what each one means for what you actually see.
+Vouchington measures trust at four separate layers, each answering a different question. Here's what each one means for what you actually see.
 
 ## Layer 1: Domain Trust
 

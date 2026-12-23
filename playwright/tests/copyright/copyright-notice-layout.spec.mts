@@ -55,7 +55,7 @@ async function assertNoticeFormAlignsWithReports(
   }
   await expect(page.getByRole('main')).toHaveCount(1)
   await expect(page).toHaveTitle(/Copyright notice/)
-  expect(await page.title()).not.toBe('Voucha')
+  expect(await page.title()).not.toBe('Vouchington')
 
   const form = page.getByTestId('copyright-notice-form')
   await expect(form).toBeVisible()

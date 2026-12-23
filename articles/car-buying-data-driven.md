@@ -30,7 +30,7 @@ Most car reviews happen in two windows: the first week of ownership (excitement 
 
 ## What Structured Owner Data Could Look Like
 
-Imagine a car topic page on Voucha with 500 structured experiences from real owners. The experience fields for automotive might include:
+Imagine a car topic page on Vouchington with 500 structured experiences from real owners. The experience fields for automotive might include:
 
 | Field                   | Type              | What It Reveals              |
 | ----------------------- | ----------------- | ---------------------------- |
@@ -72,7 +72,7 @@ The most valuable moment for car data is before you buy. Knowing that 15% of own
 
 Treat a percentage like that as an example. Check how many owners reported a problem and how the sample was collected before applying it to the car you’re considering.
 
-## Reading Owner Reports on Voucha
+## Reading Owner Reports on Vouchington
 
 On a model’s topic page, open Experiences and read the individual reports. The summary counts free-form posts separately. It doesn’t calculate component failure rates or regional satisfaction scores.
 

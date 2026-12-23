@@ -21,7 +21,7 @@ test.describe('Blog Posts Page', () => {
 
     await navigateTo(page, '/blog')
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Voucha Blog')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Vouchington Blog')
     const searchInput = page.getByLabel('Search list')
     await expect(searchInput).toBeVisible()
     await searchInput.fill(title)

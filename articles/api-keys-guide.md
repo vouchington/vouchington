@@ -1,18 +1,18 @@
 ---
-title: 'Voucha API Keys: Programmatic Access to Community Data'
+title: 'Vouchington API Keys: Programmatic Access to Community Data'
 slug: api-keys-guide
 post_type: article
 topics:
   - voucha
 ---
 
-# Voucha API Keys: Programmatic Access to Community Data
+# Vouchington API Keys: Programmatic Access to Community Data
 
-API keys give you programmatic access to Voucha data without logging in through a browser session. The initial scope is RSS feed access, with additional API features planned as the platform expands.
+API keys give you programmatic access to Vouchington data without logging in through a browser session. The initial scope is RSS feed access, with additional API features planned as the platform expands.
 
 ## Key Format
 
-Voucha API keys use the format `voucha_<type>_<32 hex random>_<16 hex checksum>`.
+Vouchington API keys use the format `voucha_<type>_<32 hex random>_<16 hex checksum>`.
 
 Example: `voucha_rss_a1b2c3d4e5f6789012345678abcdef01_a3f29c7e4d8b1f05`
 
@@ -81,7 +81,7 @@ A few things to keep in mind:
 
 With access to structured, trust-weighted community data via RSS, the natural integrations are:
 
-- **Feed readers** — subscribe to Voucha topic feeds in your preferred reader alongside other sources
+- **Feed readers** — subscribe to Vouchington topic feeds in your preferred reader alongside other sources
 - **Home dashboards** — surface community-verified product intelligence next to price trackers and news feeds
 - **Automated alerts** — poll for new reviews or experiences on topics you're monitoring and trigger notifications
 - **Research pipelines** — pull structured community data into analysis workflows

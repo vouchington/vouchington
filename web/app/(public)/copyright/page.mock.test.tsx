@@ -112,9 +112,9 @@ describe('copyright pages', () => {
     expect(
       screen.getByRole('heading', { name: 'Counter-notice and restoration' }),
     ).toBeInTheDocument()
-    render(<DesignatedAgentPage />)
+    render(await DesignatedAgentPage())
     expect(screen.getByRole('heading', { name: 'Designated agent status' })).toBeInTheDocument()
-    render(<RepeatInfringerPolicyPage />)
+    render(await RepeatInfringerPolicyPage())
     expect(screen.getByRole('heading', { name: 'Repeat-infringer policy' })).toBeInTheDocument()
     render(<CopyrightNoticesLayout>layout child</CopyrightNoticesLayout>)
     expect(screen.getByText('layout child')).toBeInTheDocument()
@@ -122,10 +122,9 @@ describe('copyright pages', () => {
 
   it('links the copyright articles from the policy and counter-notice pages', async () => {
     const { unmount } = render(await CopyrightPage())
-    expect(screen.getByRole('link', { name: 'Copyright and the DMCA on Voucha' })).toHaveAttribute(
-      'href',
-      '/article/copyright-and-dmca',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Copyright and the DMCA on Vouchington' }),
+    ).toHaveAttribute('href', '/article/copyright-and-dmca')
     expect(screen.getByRole('link', { name: 'How copyright complaints work' })).toHaveAttribute(
       'href',
       '/article/copyright-complaints',

@@ -16,7 +16,7 @@ export function createArticleSyncFixtures() {
   const articles = new Map([
     [
       'about.md',
-      `---\ntitle: About Voucha\nslug: ${aboutSlug}\npost_type: article\n---\n# About Voucha\n\nAbout body.`,
+      `---\ntitle: About Vouchington\nslug: ${aboutSlug}\npost_type: article\n---\n# About Vouchington\n\nAbout body.`,
     ],
     [
       'keyboard-shortcuts.md',

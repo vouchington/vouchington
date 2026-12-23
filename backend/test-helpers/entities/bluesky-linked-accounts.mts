@@ -107,6 +107,17 @@ export async function setTestBlueskyLinkCompletionExpiresAt(
     WHERE account_link_authorization_id = ${flowId}`)
 }
 
+/** Stores an owner that disagrees with the authorization, which no constraint prevents. */
+export async function setTestBlueskyLinkCompletionUserId(
+  flowId: string,
+  userId: string,
+): Promise<void> {
+  await write(sql`/* setTestBlueskyLinkCompletionUserId */
+    UPDATE bluesky_link_completions
+    SET user_id = ${userId}
+    WHERE account_link_authorization_id = ${flowId}`)
+}
+
 export async function testBlueskyLinkCompletionExists(flowId: string): Promise<boolean> {
   const { rows } = await read(sql`/* testBlueskyLinkCompletionExists */
     SELECT 1 FROM bluesky_link_completions WHERE account_link_authorization_id = ${flowId}`)

@@ -29,7 +29,7 @@ test.describe('Toggle button alignment on wide desktop', { tag: '@smoke' }, () =
     expect(Math.abs(navBox!.x - contentBox!.x)).toBeLessThanOrEqual(TOLERANCE_PX)
   })
 
-  test('Voucha logo aligns with content column left edge when sidebar is open', async ({
+  test('Vouchington logo aligns with content column left edge when sidebar is open', async ({
     page,
   }) => {
     await page.setViewportSize(WIDE_VIEWPORT)
@@ -42,7 +42,7 @@ test.describe('Toggle button alignment on wide desktop', { tag: '@smoke' }, () =
     )
     expect(sidebarWidth).toBeGreaterThan(200)
 
-    // The Voucha logo link is the leftmost visible item in the navbar when sidebar is open
+    // The Vouchington logo link is the leftmost visible item in the navbar when sidebar is open
     // (SidebarTrigger is sr-only via `md:group-data-[state=expanded]/sidebar-wrapper:sr-only`)
     const logo = page.getByTestId('navbar-logo')
     const logoBox = await logo.boundingBox()

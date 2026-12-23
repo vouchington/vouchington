@@ -27,7 +27,7 @@ export const Expanded: Story = {
     <SidebarProvider>
       <Sidebar collapsible='icon'>
         <SidebarHeader>
-          <p className='px-2 text-sm font-medium'>Voucha</p>
+          <p className='px-2 text-sm font-medium'>Vouchington</p>
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>

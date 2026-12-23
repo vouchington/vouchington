@@ -50,7 +50,7 @@ export function Navbar({
 }) {
   // SidebarTrigger visibility is CSS-driven via the sidebar wrapper's data-state attribute so
   // there is no SSR/hydration flip. At >=md viewports with data-state="expanded", the trigger slot
-  // animates to zero width so the Voucha logo slides into place instead of jumping.
+  // animates to zero width so the Vouchington logo slides into place instead of jumping.
   // has-[:focus-visible] restores the slot width when keyboard users tab to the trigger. At <md
   // viewports the trigger remains visible for the Sheet pattern.
   const t = useTranslations()
@@ -110,7 +110,7 @@ export function Navbar({
             className='inline-flex min-h-11 shrink-0 items-center'
             aria-label={t('extracted.components.navbar.vouchaHome_ba04a93b')}
           >
-            <VouchaLogo className='h-6' />
+            <VouchaLogo className='h-4.5 w-auto lg:h-6' />
           </Link>
           <IntentSwitcher variant='navbar' />
           {/* The row is right-aligned, so search moves as each later item is parsed. A streamed chunk

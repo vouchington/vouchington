@@ -1,4 +1,4 @@
-# Voucha Design System
+# Vouchington Design System
 
 Interactive design-system, component, autocomplete, shell, and entity permutations live in
 Storybook; open `/storybook/` on the local web app. Only trusted `main` builds are hosted, behind
@@ -7,7 +7,7 @@ preview would run contributor-controlled JavaScript after a reviewer enters the 
 
 ## Brand Identity
 
-**Voucha** = trust through transparency. Real people vouching for things they know — reviews, experiences, and recommendations grounded in lived experience. The UI should feel credible, legible, and purposeful.
+**Vouchington** = trust through transparency. Real people vouching for things they know — reviews, experiences, and recommendations grounded in lived experience. The UI should feel credible, legible, and purposeful.
 
 **Design principles:**
 

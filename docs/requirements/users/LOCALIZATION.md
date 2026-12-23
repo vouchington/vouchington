@@ -1,6 +1,6 @@
 # Localization
 
-Voucha is one canonical site with multilingual content. UI localization, user country, detected
+Vouchington is one canonical site with multilingual content. UI localization, user country, detected
 content language, and translated content are separate concepts. The catalog format, route
 selectors, and generators are read from `localization/` and `static-code-analysis/i18n-extract`;
 see [Translation Catalog and Locale Checks](../../development/tests.md#translation-catalog-and-locale-checks).
@@ -22,10 +22,10 @@ see [Translation Catalog and Locale Checks](../../development/tests.md#translati
 
 ## Transactional Email Locale
 
-- Voucha-authored templates accept an optional locale and fall back to English when it is absent
+- Vouchington-authored templates accept an optional locale and fall back to English when it is absent
   or invalid. Authenticated enqueue paths pass the saved user locale when they have the user.
 - Email copy comes from the local catalog, never over HTTP.
-- Never machine-translate user-authored support message bodies. Only Voucha-owned wrapper copy,
+- Never machine-translate user-authored support message bodies. Only Vouchington-owned wrapper copy,
   default subjects, signoffs, buttons, and footers vary by locale.
 
 ## Account Country

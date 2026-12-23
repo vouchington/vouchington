@@ -11,7 +11,7 @@ const scrubSentryEvent = (event: Parameters<typeof scrubEvent>[0]) =>
 const scrubSpanAttributes = (data: Record<string, unknown>) =>
   scrubSpans(data, SENTRY_SCRUB_OPTIONS)
 
-describe('Voucha credential scrubbing policy', () => {
+describe('Vouchington credential scrubbing policy', () => {
   it('filters product credentials in request metadata and span headers', () => {
     const headers = {
       'x-cf-worker-secret': 'worker',

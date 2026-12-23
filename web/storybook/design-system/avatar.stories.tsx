@@ -29,14 +29,14 @@ export const WithImage: Story = {
       <Avatar>
         <AvatarImage
           src={avatarDataUrl}
-          alt='Voucha contributor'
+          alt='Vouchington contributor'
         />
         <AvatarFallback>VC</AvatarFallback>
       </Avatar>
       <Avatar>
         <AvatarImage
           src={secondAvatarDataUrl}
-          alt='Voucha contributor 2'
+          alt='Vouchington contributor 2'
         />
         <AvatarFallback>V2</AvatarFallback>
       </Avatar>

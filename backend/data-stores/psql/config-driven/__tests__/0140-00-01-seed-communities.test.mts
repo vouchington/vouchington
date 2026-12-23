@@ -6,8 +6,8 @@ describe('0140-00-01-seed-communities', () => {
     const sql = generateSeedCommunitiesSQL()
     expect(sql).toContain("'voucha-quality-filters'")
     expect(sql).toContain("'voucha-platform'")
-    expect(sql).toContain('Voucha Quality Filters')
-    expect(sql).toContain('Voucha Platform')
+    expect(sql).toContain('Vouchington Quality Filters')
+    expect(sql).toContain('Vouchington Platform')
   })
 
   it('uses system user as owner', () => {

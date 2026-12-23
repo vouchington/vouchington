@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in Voucha. This file is a thin front door — the real
+Thanks for your interest in Vouchington. This file is a thin front door — the real
 rules live in the docs it links to; see those for details rather than looking
 for them duplicated here.
 

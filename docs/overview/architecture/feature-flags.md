@@ -8,7 +8,7 @@ rendering can follow later, by up to `SHARED_READ_TTL_MS`, as described under
 
 - **Cookie overrides**: backend and web wrappers share the `@ts-shared/feature-flags` compatibility
   facade for the base64-encoded `ff` cookie. Dependency-free codec, Boolean filtering, encoded-size,
-  and safe cookie-part mechanics come from `@vouchington/utils/feature-flags`; Voucha retains the
+  and safe cookie-part mechanics come from `@vouchington/utils/feature-flags`; Vouchington retains the
   cookie name, runtime codecs/configuration, and known-flag authorization. Only boolean override
   values are accepted, and only known flags can override backend results. Web effective reads apply
   the same rule to the loaded global catalog: a cookie can change only flags present in that

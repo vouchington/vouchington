@@ -7,10 +7,10 @@ import { omitReactEmailPreviewPadding } from './test-helpers/omit-react-email-pr
 
 describe('renderLoginTokenEmail', () => {
   it.each([
-    ['en', 'Your Voucha One-Time Password Login'],
-    ['es', 'Tu inicio de sesión con contraseña de un solo uso de Voucha'],
-    ['fr', 'Votre connexion Voucha par mot de passe à usage unique'],
-    ['pt', 'Seu login da Voucha com senha de uso único'],
+    ['en', 'Your Vouchington One-Time Password Login'],
+    ['es', 'Tu inicio de sesión con contraseña de un solo uso de Vouchington'],
+    ['fr', 'Votre connexion Vouchington par mot de passe à usage unique'],
+    ['pt', 'Seu login da Vouchington com senha de uso único'],
   ] as const)('owns the %s subject in the catalog', (locale, subject) => {
     expect(emailCopy(locale, 'login-token')('subject')).toBe(subject)
   })
@@ -22,7 +22,7 @@ describe('renderLoginTokenEmail', () => {
   it('renders the expected subject and snapshots', async () => {
     const result = await renderLoginTokenEmail(LoginTokenEmail.PreviewProps!)
 
-    expect(result.subject).toBe('Your Voucha One-Time Password Login')
+    expect(result.subject).toBe('Your Vouchington One-Time Password Login')
     await expect(omitReactEmailPreviewPadding(result.html)).toMatchFileSnapshot(
       fileURLToPath(new URL('__snapshots__/login-token.html', import.meta.url)),
     )
@@ -64,11 +64,11 @@ describe('renderLoginTokenEmail', () => {
       uiLocale: 'es',
     })
 
-    expect(result.subject).toBe('Tu inicio de sesión con contraseña de un solo uso de Voucha')
+    expect(result.subject).toBe('Tu inicio de sesión con contraseña de un solo uso de Vouchington')
     expect(result.html).toContain('O usa esta contraseña de un solo uso:')
     expect(result.html).toContain('15 minutos')
     expect(result.text).toContain('Este código expirará en 15 minutos.')
-    expect(result.text).toContain('El equipo de Voucha')
+    expect(result.text).toContain('El equipo de Vouchington')
   })
 
   it('keeps a caller-supplied expiration label', async () => {

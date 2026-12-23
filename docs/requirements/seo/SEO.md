@@ -50,7 +50,7 @@ those. The landing-page API reports this as `is_search_indexable`.
 
 These tactics are sometimes suggested for "AI SEO" but are **explicitly listed as misconceptions** in [Google's AI optimization guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide):
 
-- **No special `/llms.txt` optimization for Google AI Overviews** — Google says `/llms.txt` does not improve visibility in AI Overviews. Voucha does serve `/llms.txt` per the [llmstxt.org](https://llmstxt.org) spec as a discovery mechanism for `/md/*` routes and the user MCP server, but this is not a Google AI ranking signal.
+- **No special `/llms.txt` optimization for Google AI Overviews** — Google says `/llms.txt` does not improve visibility in AI Overviews. Vouchington does serve `/llms.txt` per the [llmstxt.org](https://llmstxt.org) spec as a discovery mechanism for `/md/*` routes and the user MCP server, but this is not a Google AI ranking signal.
 - **No "chunked" content for AI consumers** — violates the spirit of people-first content.
 - **No per-query-variation pages** — classified as scaled content abuse.
 - **No FAQPage/HowTo schemas invented for AI** — only add these where the page genuinely is an FAQ or how-to.

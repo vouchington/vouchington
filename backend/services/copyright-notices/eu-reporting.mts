@@ -30,7 +30,7 @@ const REPORT_METHOD = {
   notice_export_jurisdictions: [...DSA_COPYRIGHT_NOTICE_JURISDICTIONS],
   complaint_export_jurisdiction: JURISDICTION,
   interval: 'start_inclusive_end_exclusive',
-  counted_at: 'when Voucha recorded the fact, from its UUIDv7 id',
+  counted_at: 'when Vouchington recorded the fact, from its UUIDv7 id',
   sources: {
     receipt_count: 'copyright_territorial_notice_receipts.id',
     statement_of_reasons_count: 'copyright_territorial_decisions.id',
@@ -90,7 +90,7 @@ export async function compileEuCopyrightTransparencyReport(
   const existing = await readStoredEuReport(periodStartedAt, periodEndedAt)
   if (existing) return existing
   await using transaction = await beginTransaction()
-  // Every figure uses one snapshot. Facts count by when Voucha recorded them, so late rows
+  // Every figure uses one snapshot. Facts count by when Vouchington recorded them, so late rows
   // land in a later period and a closed period never changes.
   await transaction(sql`/* consistentEuCopyrightTransparencySnapshot */
     SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`)

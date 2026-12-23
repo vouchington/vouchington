@@ -4,9 +4,9 @@ import { createNoIndexMetadata, createPageMetadata, createRootMetadata } from '.
 const GENERIC_OG_PARAMS = {
   type: 'generic',
   eyebrow: 'Community Intelligence',
-  title: 'Voucha',
+  title: 'Vouchington',
   description:
-    'Voucha is a social trust network. News, reviews, and recommendations from the people and sources you trust.',
+    'Vouchington is a social trust network. News, reviews, and recommendations from the people and sources you trust.',
   domainLabel: 'voucha.ai',
 }
 

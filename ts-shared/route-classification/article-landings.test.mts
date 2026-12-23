@@ -9,6 +9,8 @@ import {
   articleLandingPath,
   EXPLORE_INDEX_PATH,
 } from './article-landings.mts'
+import { experienceLandingCopy } from './experience-landing-copy.mts'
+import { EXPERIENCE_LANDING_SLUGS } from './experience-landings.mts'
 import { EXPLORE_GROUPS } from './explore-index.mts'
 import { isLandingMarkdownPath, LANDING_PATHS } from './landing-paths.mts'
 
@@ -39,6 +41,29 @@ describe('article landing pages', () => {
     expect([EXPLORE_INDEX_PATH, ...listed].toSorted()).toEqual([...LANDING_PATHS].toSorted())
     expect(isLandingMarkdownPath('/md/explore')).toBe(true)
     expect(isLandingMarkdownPath('/md/explorer')).toBe(false)
+  })
+
+  it.each(ARTICLE_LANDING_SLUGS)('describes %s in the explore index as its page does', slug => {
+    const entry = EXPLORE_GROUPS.flatMap(({ pages }) => [...pages]).find(
+      ({ href }) => href === articleLandingPath(slug),
+    )
+    const landing = findArticleLanding(slug)
+
+    expect(entry).toEqual({
+      href: articleLandingPath(slug),
+      title: landing?.title,
+      description: landing?.description,
+    })
+  })
+
+  it.each(EXPERIENCE_LANDING_SLUGS)('describes %s in the explore index as its page does', slug => {
+    const { title, description } = experienceLandingCopy(slug, key => key)
+
+    expect(EXPLORE_GROUPS.flatMap(({ pages }) => [...pages])).toContainEqual({
+      href: `/explore/${slug}`,
+      title,
+      description,
+    })
   })
 
   it('translates every label and keeps link targets', () => {

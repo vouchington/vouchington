@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you suspect a security vulnerability in Voucha,
+If you suspect a security vulnerability in Vouchington,
 [report it privately on GitHub](https://github.com/vouchington/vouchington/security/advisories/new).
 Sign in if prompted. You can also open the form from the repository's
 [Security tab](https://github.com/vouchington/vouchington/security) by clicking
@@ -18,7 +18,7 @@ investigate and work toward a fix.
 
 ## Supported Versions
 
-Voucha is an application, not a versioned library — there are no supported
+Vouchington is an application, not a versioned library — there are no supported
 release branches or version table to consult. Security fixes land on `main`
 and are deployed from there; there is no older version to patch separately.
 

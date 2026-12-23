@@ -24,21 +24,21 @@ describe('experience guide Markdown', () => {
   })
 
   it.each([
-    ['en', 'Credit card data points', 'On Voucha, we call them experiences.'],
+    ['en', 'Credit card data points', 'On Vouchington, we call them experiences.'],
     [
       'es',
       'Datos sobre solicitudes de tarjetas de crédito',
-      'En Voucha los llamamos experiencias.',
+      'En Vouchington los llamamos experiencias.',
     ],
     [
       'fr',
       'Données sur les demandes de carte de crédit',
-      'Sur Voucha, nous les appelons des expériences.',
+      'Sur Vouchington, nous les appelons des expériences.',
     ],
     [
       'pt',
       'Dados sobre pedidos de cartão de crédito',
-      'Na Voucha, nós os chamamos de experiências.',
+      'Na Vouchington, nós os chamamos de experiências.',
     ],
   ] as const)('publishes the credit card search page in %s', async (locale, title, explanation) => {
     const response = await createRequest()

@@ -1,25 +1,31 @@
 export const dynamic = 'force-dynamic'
 
+import type { Metadata } from 'next'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { createPageMetadata } from '@/lib/seo/metadata'
 import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 
-export const metadata = createPageMetadata({
-  title: 'Channels',
-  description: 'Discover video channels on Voucha.',
-  path: '/channels',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: 'Channels',
+    description: t('shared.pages.descriptions.channels'),
+    path: '/channels',
+  })
+}
 
 export default async function ChannelsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await getTranslations()
   return BrowseFeedPage({
     searchParams,
     feedType: 'video',
     path: '/channels',
     title: 'Channels',
-    collectionDescription: 'Discover video channels on Voucha.',
+    collectionDescription: t('shared.pages.descriptions.channels'),
     listName: 'Channels',
     routeKey: 'channels',
     sourceKind: 'video',

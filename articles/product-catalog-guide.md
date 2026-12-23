@@ -1,14 +1,14 @@
 ---
-title: 'How Product Comparisons Work on Voucha'
+title: 'How Product Comparisons Work on Vouchington'
 slug: product-catalog-guide
 post_type: article
 topics:
   - voucha
 ---
 
-# How Product Comparisons Work on Voucha
+# How Product Comparisons Work on Vouchington
 
-When you research a card, a program or a piece of hardware, you want two things. What do people who own it say, and where do you buy or sign up? Voucha keeps both next to each other.
+When you research a card, a program or a piece of hardware, you want two things. What do people who own it say, and where do you buy or sign up? Vouchington keeps both next to each other.
 
 ## Topics
 
@@ -25,16 +25,16 @@ Two kinds of posts do most of the work.
 
 Open **Experiences** on a topic page to see counts from recent public reports. On a card page, an approval can be for a new card or a credit limit increase. The summary excludes pending outcomes and counts free-form reports separately. Read the individual reports to see what each person requested.
 
-See [What is an experience?](./experiences-explained.md) and [Why You Can Trust Reviews on Voucha](./reviews-you-can-trust.md).
+See [What is an experience?](./experiences-explained.md) and [Why You Can Trust Reviews on Vouchington](./reviews-you-can-trust.md).
 
 ## Trust weighting
 
-Each report in the topic summary counts once. Votes have different weights depending on who cast them. Account age, verified sign-in methods and identity verification all feed in. A day-old account carries little weight. See [How Trust Works on Voucha](./trust-signals-explained.md).
+Each report in the topic summary counts once. Votes have different weights depending on who cast them. Account age, verified sign-in methods and identity verification all feed in. A day-old account carries little weight. See [How Trust Works on Vouchington](./trust-signals-explained.md).
 
 ## Where to sign up
 
-Referral programs are topics, and members attach links to them. You see links ordered by your relationship to each owner: links from people in your network come first, and Voucha's own link, labeled as official, appears after them. Links do not change how a program or card ranks. [How Voucha Makes Money](./how-voucha-makes-money.md) explains the details, and [Credit Card Referral Links Explained](./credit-card-referral-links-explained.md) covers cards.
+Referral programs are topics, and members attach links to them. You see links ordered by your relationship to each owner: links from people in your network come first, and Vouchington's own link, labeled as official, appears after them. Links do not change how a program or card ranks. [How Vouchington Makes Money](./how-vouchington-makes-money.md) explains the details, and [Credit Card Referral Links Explained](./credit-card-referral-links-explained.md) covers cards.
 
 ## What this page does not cover
 
-Voucha does not track prices, stock levels or product variants by retailer. Check the retailer for those, then come back for what owners report.
+Vouchington does not track prices, stock levels or product variants by retailer. Check the retailer for those, then come back for what owners report.

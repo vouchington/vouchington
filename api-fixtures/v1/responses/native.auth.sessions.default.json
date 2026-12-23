@@ -29,7 +29,7 @@
       "mcp_connections": [
         {
           "attestation_status": "attested",
-          "client_name": "Voucha iOS",
+          "client_name": "Vouchington iOS",
           "grant_id": "00000000-0000-7000-8000-000000000711",
           "last_minted_at": "2026-07-06T11:45:00.000Z"
         }

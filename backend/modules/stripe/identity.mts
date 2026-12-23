@@ -119,7 +119,7 @@ export const stripeIdentityProvider: IdentityVerificationProvider = {
 
     const document = session.last_verification_report?.document
     const outputs = session.verified_outputs
-    // Voucha accepts the verified-output identity fields as fallback evidence and retains
+    // Vouchington accepts the verified-output identity fields as fallback evidence and retains
     // its current nonterminal-result policy. The package owns document result parsing.
     const result = parseVerificationSession({
       status: session.status,

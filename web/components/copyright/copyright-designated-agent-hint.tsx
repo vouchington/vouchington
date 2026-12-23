@@ -5,7 +5,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 const AGENT_PAGE = '/copyright/designated-agent'
 
 /**
- * Whether Voucha has published a designated agent. None is published yet, so the notice form is the
+ * Whether Vouchington has published a designated agent. None is published yet, so the notice form is the
  * only route claimants are pointed to and nobody is sent to email. Set this when the registration
  * and contact details are published on the designated-agent page.
  */

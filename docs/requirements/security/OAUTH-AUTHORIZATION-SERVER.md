@@ -1,13 +1,13 @@
 # OAuth Authorization Server
 
-Voucha is an OAuth 2.1 authorization server for user-approved API and MCP access. This is distinct
-from the social OAuth clients used to sign users into Voucha.
+Vouchington is an OAuth 2.1 authorization server for user-approved API and MCP access. This is distinct
+from the social OAuth clients used to sign users into Vouchington.
 
 ## Supported flow
 
 Third-party clients register through `POST /register` or identify themselves with an HTTPS Client
 ID Metadata Document URL, start authorization at `GET /authorize`, collect consent in the signed-in
-Voucha session, and exchange the resulting code at `POST /token`.
+Vouchington session, and exchange the resulting code at `POST /token`.
 Authorization code exchange always requires S256 PKCE. Successful exchanges return opaque access
 and rotating refresh tokens. `POST /revoke` revokes either token class without revealing whether a
 presented token existed.
@@ -56,7 +56,7 @@ authorize a new request but does not enlarge an existing token grant.
 ## Client types
 
 Public clients authenticate with their `client_id` and mandatory PKCE. Confidential clients also
-authenticate with HTTP Basic and a generated client secret. Voucha implements RFC 7591 registration,
+authenticate with HTTP Basic and a generated client secret. Vouchington implements RFC 7591 registration,
 not RFC 7592 registration management, so it mints no unused management credential. Signed-in owners and administrators manage clients and grants through the
 first-party routes below instead.
 
@@ -87,7 +87,7 @@ S256 PKCE, and user consent. MCP still accepts bearer tokens only, never session
 
 Third-party native clients use the authorization-code flow for delegated MCP access, with the same
 scope checks, rate limits, quota, and audit as other MCP clients. Their client IDs and registered
-redirect URIs identify them independently of a signed-in native session. Voucha's published native
+redirect URIs identify them independently of a signed-in native session. Vouchington's published native
 client IDs and redirect URIs live in code, so these first-party metadata clients resolve without a
 self-fetch. Port-less IP loopback registrations accept any port; the token endpoint still requires
 the exact redirect URI used in the authorization request.

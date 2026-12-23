@@ -14,9 +14,9 @@ current cap.
 ## Identity
 
 - `username` - allow the user to select a username. Cannot select a used username.
-- `user_display_name_sources` - allows the user to use a display name from one of their connected accounts, e.g. their facebook name, twitter handle, or their Voucha username
+- `user_display_name_sources` - allows the user to use a display name from one of their connected accounts, e.g. their facebook name, twitter handle, or their Vouchington username
 - `profile_image_id` - allow the user to add or remove their profile avatar
-- `user_profile_image_source` - allows the user to select the source of their avatar image, e.g. their facebook profile image, twitter profile image, or their Voucha profile image.
+- `user_profile_image_source` - allows the user to select the source of their avatar image, e.g. their facebook profile image, twitter profile image, or their Vouchington profile image.
 
 Facebook, X, GitHub, and LinkedIn use the same server-begun broker contract on web, Swift, and .NET when the
 corresponding advertised client-mode capability is enabled. Web completes with a path-scoped
@@ -95,7 +95,7 @@ settings page does not satisfy the route.
   with the relationship chosen by the inviter. An invitation notification opens this page.
 - Pending invitations identify the invitee or inviter by username. Received invitations also
   identify the household owner by username when the inviter differs from the owner. A missing
-  username displays as `A Voucha member`; household identifiers never appear in invitation rows.
+  username displays as `A Vouchington member`; household identifiers never appear in invitation rows.
   Invitation loads and retries remain independent of household and membership loads. Failed
   actions preserve the row.
 - Relationship editing, ownership transfer, household deletion, and member self-removal remain

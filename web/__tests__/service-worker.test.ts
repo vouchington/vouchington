@@ -145,13 +145,14 @@ describe('service-worker push handler', () => {
     })
   })
 
-  it('defaults title to Voucha when missing', async () => {
+  it('defaults title to Vouchington when missing', async () => {
     const self = loadSW()
     const binding = await bindPush(self)
     const event = makePushEvent({ body: 'hi', ...binding })
     self.fire('push', event)
     await Promise.all(event._promises)
-    expect(self.registration.showNotification).toHaveBeenCalledWith('Voucha', expect.anything())
+    const { showNotification } = self.registration
+    expect(showNotification).toHaveBeenCalledWith('Vouchington', expect.anything())
   })
 
   it('defaults body to empty string and url to / when missing', async () => {
@@ -160,7 +161,7 @@ describe('service-worker push handler', () => {
     const event = makePushEvent(binding)
     self.fire('push', event)
     await Promise.all(event._promises)
-    expect(self.registration.showNotification).toHaveBeenCalledWith('Voucha', {
+    expect(self.registration.showNotification).toHaveBeenCalledWith('Vouchington', {
       body: '',
       data: expect.objectContaining({ url: '/' }),
     })

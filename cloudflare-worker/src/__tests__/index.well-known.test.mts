@@ -61,7 +61,7 @@ describe('worker fetch handler — well-known discovery documents', () => {
 
     expect(response.headers.get('content-type')).toBe('application/json; charset=utf-8')
     expect(await response.json()).toMatchObject({
-      name: 'Voucha',
+      name: 'Vouchington',
       llms: 'https://voucha.ai/llms.txt',
       skills: 'https://voucha.ai/.well-known/agent-skills.json',
       mcp: {

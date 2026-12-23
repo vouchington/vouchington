@@ -181,7 +181,7 @@ WHERE result_user_id IS NOT NULL;
 
 COMMENT ON TABLE oauth_authorizations IS 'Durable server-begun OAuth state machine shared by web and native Facebook, X, GitHub, LinkedIn, Microsoft, and Google authentication and account connection.';
 COMMENT ON COLUMN oauth_authorizations.provider IS 'Provider selected at begin time; callback and completion derive it only from this durable record.';
-COMMENT ON COLUMN oauth_authorizations.purpose IS 'authenticate creates or resumes a Voucha session; connect links an account; re_auth verifies an already-linked provider without linking or creating a session.';
+COMMENT ON COLUMN oauth_authorizations.purpose IS 'authenticate creates or resumes a Vouchington session; connect links an account; re_auth verifies an already-linked provider without linking or creating a session.';
 COMMENT ON COLUMN oauth_authorizations.callback_mode IS 'web uses an HttpOnly completion cookie; native uses a bearer token plus the app-held proof verifier.';
 COMMENT ON COLUMN oauth_authorizations.status IS 'Lifecycle derived from callback, handoff, consumption, rejection and expiry timestamps; current exchange activity is projected from immutable attempts.';
 COMMENT ON COLUMN oauth_authorizations.initiating_user_id IS 'Required owner for connect and re_auth flows; NULL for authenticate flows.';
@@ -204,7 +204,7 @@ COMMENT ON COLUMN oauth_authorizations.linkedin_account_id IS 'Internal LinkedIn
 COMMENT ON COLUMN oauth_authorizations.microsoft_account_id IS 'Internal Microsoft account row produced by a successful exchange; parent deletion cascades the authorization.';
 COMMENT ON COLUMN oauth_authorizations.google_account_id IS 'Internal Google account row produced by a successful exchange; parent deletion cascades the authorization.';
 COMMENT ON COLUMN oauth_authorizations.result_kind IS 'Durable completion outcome: authenticated, MFA required, or connected.';
-COMMENT ON COLUMN oauth_authorizations.result_user_id IS 'Voucha user receiving the completion result; parent deletion cascades the authorization.';
+COMMENT ON COLUMN oauth_authorizations.result_user_id IS 'Vouchington user receiving the completion result; parent deletion cascades the authorization.';
 COMMENT ON COLUMN oauth_authorizations.result_device_id IS 'Authenticated result device UUIDv7 allocated while the completion row is locked and reused by every issuance or replay.';
 COMMENT ON COLUMN oauth_authorizations.result_session_id IS 'Authenticated result session UUIDv7 allocated while the completion row is locked and reused by every issuance or replay.';
 COMMENT ON COLUMN oauth_authorizations.login_attempt_id IS 'UUIDv7 MFA attempt identifier returned only for an mfa_required result.';

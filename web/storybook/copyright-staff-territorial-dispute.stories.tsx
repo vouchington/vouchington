@@ -82,6 +82,6 @@ export const RecordOutcome: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('Example Dispute Body')).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Record outcome' })).toBeEnabled()
-    await expect(canvas.getByText(/does not bind Voucha/)).toBeVisible()
+    await expect(canvas.getByText(/does not bind Vouchington/)).toBeVisible()
   },
 }

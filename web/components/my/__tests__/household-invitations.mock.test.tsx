@@ -91,7 +91,7 @@ describe('household invitation actions', () => {
         initialPage={makeHouseholdInvitationPage([first, second])}
       />,
     )
-    expect(screen.getAllByRole('listitem')[0]!.textContent).toContain('A Voucha member')
+    expect(screen.getAllByRole('listitem')[0]!.textContent).toContain('A Vouchington member')
     expect(screen.getByRole('link', { name: '@alex' })).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/)
   })

@@ -46,7 +46,7 @@ export function CopyrightStaffTerritorialDispute({
     >
       <h3 className='font-semibold'>Out-of-court dispute settlement</h3>
       <p className='text-sm text-muted-foreground'>
-        The body’s decision does not bind Voucha. Record any action separately.
+        The body’s decision does not bind Vouchington. Record any action separately.
       </p>
       <CopyrightStaffTerritorialDisputeList
         initialPage={initialPage}

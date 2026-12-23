@@ -459,7 +459,7 @@ WHERE access_token_expires_at IS NOT NULL;
 
 COMMENT ON TABLE github_accounts IS 'Linked GitHub accounts for OAuth authentication and friend-finding. Stores encrypted OAuth token ciphertext.';
 COMMENT ON COLUMN github_accounts.id IS 'Internal UUIDv7 identity of the GitHub account.';
-COMMENT ON COLUMN github_accounts.user_id IS 'The Voucha user linked to this GitHub account.';
+COMMENT ON COLUMN github_accounts.user_id IS 'The Vouchington user linked to this GitHub account.';
 COMMENT ON COLUMN github_accounts.unlinked_at IS 'Time this account last became unlinked, or was first saved before a user linked it; NULL while linked. Orphan cleanup uses this clock.';
 COMMENT ON COLUMN github_accounts.friend_edges_invalidated_at IS 'Durable friend-visibility boundary advanced at unlink; relink does not revive earlier observations.';
 COMMENT ON COLUMN github_accounts.friend_edges_cleanup_completed_at IS 'Last invalidation boundary fully drained by bounded friend-edge cleanup.';

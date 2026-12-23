@@ -6,15 +6,15 @@ type SeededCommunity = {
 
 const COMMUNITIES: SeededCommunity[] = [
   {
-    name: 'Voucha Quality Filters',
+    name: 'Vouchington Quality Filters',
     slug: 'voucha-quality-filters',
     markdown:
       'For virtually muting all topics that we have agents for (Self Promotion, Political, AI Generated, etc.)',
   },
   {
-    name: 'Voucha Platform',
+    name: 'Vouchington Platform',
     slug: 'voucha-platform',
-    markdown: 'For discussing the Voucha Platform as well as questions, support, etc.',
+    markdown: 'For discussing the Vouchington Platform as well as questions, support, etc.',
   },
 ]
 

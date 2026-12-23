@@ -303,7 +303,7 @@ Admission limits protect complete reads without silently truncating an account's
 post categories, or financial records. REST and MCP return the same structured rejection codes.
 Clients explain which input needs removing or reducing, using translated copy rather than the
 server's diagnostic message. External Stripe refund receipts remain complete; only refunds
-issued through Voucha consume its local issuance allowance.
+issued through Vouchington consume its local issuance allowance.
 
 Swift and .NET adoption for account, post, and refund admission errors is
 tracked in [vouchington-clients#683](https://github.com/vouchington/vouchington-clients/issues/683).

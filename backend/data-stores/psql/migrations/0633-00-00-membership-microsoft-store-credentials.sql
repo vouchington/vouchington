@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS membership_microsoft_store_recovery_cursors (
 );
 CREATE OR REPLACE TRIGGER trigger_membership_microsoft_store_recovery_cursors_updated_at BEFORE UPDATE ON membership_microsoft_store_recovery_cursors FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 COMMENT ON TABLE membership_microsoft_store_credentials IS 'Encrypted account-scoped Microsoft Store ID keys, usable to reconcile every Microsoft recurrence for the same user, environment, and application.';
-COMMENT ON COLUMN membership_microsoft_store_credentials.user_id IS 'Voucha account owning the Store ID credentials.';
+COMMENT ON COLUMN membership_microsoft_store_credentials.user_id IS 'Vouchington account owning the Store ID credentials.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.membership_provider_context_id IS 'Microsoft Store provider, environment, and publisher application identity used for Store queries.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.publisher_user_id IS 'Account-bound publisher user identifier in the Store ID ticket.';
 COMMENT ON COLUMN membership_microsoft_store_credentials.collections_key_lookup_sha256 IS 'Digest used to recognize an unchanged Collections ID key without retaining plaintext.';

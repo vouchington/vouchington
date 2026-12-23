@@ -12,7 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
     path: '/copyright/repeat-infringer-policy',
   })
 }
-export default function RepeatInfringerPolicyPage() {
+export default async function RepeatInfringerPolicyPage() {
+  const t = await getTranslations()
   return (
     <div className='max-w-3xl space-y-4'>
       <AdminPageHeader title='Repeat-infringer policy' />
@@ -20,10 +21,7 @@ export default function RepeatInfringerPolicyPage() {
         This policy is not in effect. Copyright intake stays off until the program is activated. The
         policy below applies once the program is active.
       </p>
-      <p>
-        Voucha may terminate, in appropriate circumstances, the account of a member who repeatedly
-        infringes copyright.
-      </p>
+      <p>{t('shared.pages.copyright.mayTerminate')}</p>
       <h2 className='text-xl font-semibold'>Counting incidents</h2>
       <ul className='list-disc space-y-1 pl-5'>
         <li>

@@ -39,7 +39,7 @@ function fillForm() {
   fireEvent.change(screen.getByLabelText('Why this use infringes your rights'), {
     target: { value: 'The image reproduces my photograph.' },
   })
-  fireEvent.change(screen.getByLabelText('Exact URL of the material on Voucha'), {
+  fireEvent.change(screen.getByLabelText('Exact URL of the material on Vouchington'), {
     target: { value: 'https://voucha.ai/discussion/example' },
   })
   fireEvent.click(screen.getByLabelText(/I believe in good faith/))

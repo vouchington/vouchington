@@ -194,7 +194,7 @@ COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_email_in
 COMMENT ON COLUMN copyright_notice_delivery_work_items.body_ciphertext IS 'Immutable encrypted receipt or reply body sent for an email intake, so every retry sends the same legal text; NULL for case deliveries.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_submission_id IS 'Optional immutable submission that caused the delivery.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_correspondence_message_id IS 'Optional private correspondence body delivered by this obligation.';
-COMMENT ON COLUMN copyright_notice_delivery_work_items.recipient_user_id IS 'Voucha user receiving the notice when the recipient has an account.';
+COMMENT ON COLUMN copyright_notice_delivery_work_items.recipient_user_id IS 'Vouchington user receiving the notice when the recipient has an account.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.recipient_user_erased_at IS 'Time account erasure removed a poster recipient reference while retaining the legal delivery record.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.recipient_role IS 'Legal role of the recipient: claimant, affected poster or setter, informed community owner, or external email correspondent.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.delivery_kind IS 'Legal event communicated by this delivery. staff_information_request emails the notice claimant a staff request for more information and always references its immutable correspondence message.';

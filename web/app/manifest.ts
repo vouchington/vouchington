@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Voucha',
-    short_name: 'Voucha',
+    name: 'Vouchington',
+    short_name: 'Vouchington',
     description: 'Community-sourced reviews and recommendations from real people.',
     start_url: '/',
     display: 'standalone',

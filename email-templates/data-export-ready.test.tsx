@@ -57,6 +57,6 @@ describe('renderDataExportReadyEmail', () => {
     expect(result.html).toContain('Télécharger vos données')
     expect(result.html).toContain('jours')
     expect(result.text).toContain('7 jours')
-    expect(result.text).toContain("L'équipe Voucha")
+    expect(result.text).toContain("L'équipe Vouchington")
   })
 })

@@ -178,6 +178,6 @@ The right ecosystem depends on your specific spending patterns, travel habits, a
 - **Application experiences** from people with a credit history similar to yours
 - **Retention offers** other cardholders received when their fees came due
 
-On Voucha, a reviewer can link to their own [experiences](./experiences-explained.md). If someone recommends keeping both the Sapphire Reserve and Amex Gold, check whether a one-time retention offer tipped the balance. Would you still keep both cards at the full annual fees?
+On Vouchington, a reviewer can link to their own [experiences](./experiences-explained.md). If someone recommends keeping both the Sapphire Reserve and Amex Gold, check whether a one-time retention offer tipped the balance. Would you still keep both cards at the full annual fees?
 
 The choice isn't permanent. Most people end up in both ecosystems eventually. The question is where to start and how to sequence the journey.

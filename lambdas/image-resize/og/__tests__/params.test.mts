@@ -7,14 +7,14 @@ describe('validateOgParams', () => {
     it('accepts a valid generic payload', () => {
       const result = validateOgParams({
         type: 'generic',
-        eyebrow: 'Voucha',
+        eyebrow: 'Vouchington',
         title: 'A great title',
         description: 'A helpful description',
         domainLabel: 'voucha.ai',
       })
       expect(result).toEqual({
         type: 'generic',
-        eyebrow: 'Voucha',
+        eyebrow: 'Vouchington',
         title: 'A great title',
         description: 'A helpful description',
         domainLabel: 'voucha.ai',
@@ -24,7 +24,7 @@ describe('validateOgParams', () => {
     it('tolerates and drops the web-only rendererVersion cache-buster field', () => {
       const result = validateOgParams({
         type: 'generic',
-        eyebrow: 'Voucha',
+        eyebrow: 'Vouchington',
         title: 'A great title',
         description: 'A helpful description',
         domainLabel: 'voucha.ai',
@@ -32,7 +32,7 @@ describe('validateOgParams', () => {
       })
       expect(result).toEqual({
         type: 'generic',
-        eyebrow: 'Voucha',
+        eyebrow: 'Vouchington',
         title: 'A great title',
         description: 'A helpful description',
         domainLabel: 'voucha.ai',
@@ -42,10 +42,10 @@ describe('validateOgParams', () => {
 
     it('throws when a required field is missing', () => {
       expect(() =>
-        validateOgParams({ type: 'generic', eyebrow: 'Voucha', title: 'x', description: 'y' }),
+        validateOgParams({ type: 'generic', eyebrow: 'Vouchington', title: 'x', description: 'y' }),
       ).toThrow(RequestParseError)
       expect(() =>
-        validateOgParams({ type: 'generic', eyebrow: 'Voucha', title: 'x', description: 'y' }),
+        validateOgParams({ type: 'generic', eyebrow: 'Vouchington', title: 'x', description: 'y' }),
       ).toThrow('domainLabel')
     })
 

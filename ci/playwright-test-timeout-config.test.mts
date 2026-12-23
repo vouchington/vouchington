@@ -29,7 +29,7 @@ describe('Playwright test deadline cap', () => {
     }
   })
 
-  it('wires Voucha timeout guard into createVouchaPlaywrightConfig', () => {
+  it('wires Vouchington timeout guard into createVouchaPlaywrightConfig', () => {
     expect(() =>
       createVouchaPlaywrightConfig({
         ...baseOptions,

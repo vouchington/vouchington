@@ -1,6 +1,6 @@
 # CI dependency images
 
-Merge-group jobs start on separate hosted runners and each needs its own image pull. Their concurrent requests exhausted the public `mirror.gcr.io` Artifact Registry quota and ejected unrelated changes. The earlier move away from anonymous Docker Hub pulls addressed a different quota, but a shared public mirror was still an unowned dependency. CI therefore copies its declared upstream images to separate Voucha GHCR dependency packages and consumes exact reviewed digests. The source registry remains the authoritative source of image bytes; GHCR is the controlled distribution point.
+Merge-group jobs start on separate hosted runners and each needs its own image pull. Their concurrent requests exhausted the public `mirror.gcr.io` Artifact Registry quota and ejected unrelated changes. The earlier move away from anonymous Docker Hub pulls addressed a different quota, but a shared public mirror was still an unowned dependency. CI therefore copies its declared upstream images to separate Vouchington GHCR dependency packages and consumes exact reviewed digests. The source registry remains the authoritative source of image bytes; GHCR is the controlled distribution point.
 
 Dependabot owns the first `FROM` in each Dockerfile; [GitHub documents its multi-stage limitation](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/configure-private-registries#docker), so secondary stages need separate updaters.
 

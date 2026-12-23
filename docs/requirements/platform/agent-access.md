@@ -1,6 +1,6 @@
 # Agent Access
 
-How Voucha steers AI agents to its API and MCP server instead of the website.
+How Vouchington steers AI agents to its API and MCP server instead of the website.
 
 ## Principle
 
@@ -8,7 +8,7 @@ How Voucha steers AI agents to its API and MCP server instead of the website.
   instead.
 - **Browser automation is the worst path.** It costs more for everyone, because it renders full
   pages, runs scripts and loads bot mitigation. It also hides the fact that an agent acted, so
-  neither Voucha nor other users can tell.
+  neither Vouchington nor other users can tell.
 - **So make the API and MCP the easiest path, and show users when it was used.**
   - Discovery documents name the MCP server and how to authenticate to it.
   - Content created through the API or MCP carries

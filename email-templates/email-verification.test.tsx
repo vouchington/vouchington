@@ -37,6 +37,6 @@ describe('renderEmailVerificationEmail', () => {
 
     expect(result.subject).toBe('Verifique seu endereço de email')
     expect(result.html).toContain('Digite o código de verificação abaixo')
-    expect(result.text).toContain('A equipe Voucha')
+    expect(result.text).toContain('A equipe Vouchington')
   })
 })

@@ -1,7 +1,7 @@
 # App Attest
 
 Apple **App Attest** (`DCAppAttestService`) lets a genuine native Apple app build prove device
-authenticity to the backend without a user-facing challenge. Voucha uses it for three purposes:
+authenticity to the backend without a user-facing challenge. Vouchington uses it for three purposes:
 
 - **Bypass Cloudflare Turnstile** on the eight actions gated by CAPTCHA (see
   [captcha.md § Action × provider matrix](captcha.md#action--provider-matrix)) — a hardware-backed

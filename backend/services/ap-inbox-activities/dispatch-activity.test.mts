@@ -218,7 +218,7 @@ describe('dispatchInboundActivity', () => {
     ).resolves.toBeUndefined()
   })
 
-  // Phase C6 follow-up from the C2 review: a remote actor has no Voucha session, so it must never
+  // Phase C6 follow-up from the C2 review: a remote actor has no Vouchington session, so it must never
   // be able to record a durable AP like tally against a post it could not otherwise view.
   it('does not record a Like against a private post (anonymous-viewer privacy gate)', async () => {
     const remoteActor = await createRemoteActorFixture()

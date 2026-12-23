@@ -69,10 +69,10 @@ async function seed() {
 // Only metadata is exempt. Headings and navigation must still be Spanish.
 const englishTitles = {
   '/': 'The Social Trust Network', // Landing metadata hardcodes the English tagline.
-  '/news': 'News | Voucha', // News metadata predates the localized browse header.
-  '/plans': 'Plans | Voucha', // Pricing metadata uses a literal plan directory title.
-  '/communities': 'Communities | Voucha', // Directory metadata uses the English section name.
-  '/topic': ' Posts | Voucha', // Topic metadata appends the English tab name.
+  '/news': 'News | Vouchington', // News metadata predates the localized browse header.
+  '/plans': 'Plans | Vouchington', // Pricing metadata uses a literal plan directory title.
+  '/communities': 'Communities | Vouchington', // Directory metadata uses the English section name.
+  '/topic': ' Posts | Vouchington', // Topic metadata appends the English tab name.
 } as const
 
 let data: Awaited<ReturnType<typeof seed>>
@@ -123,7 +123,7 @@ async function assertSection(page: Page, path: keyof typeof headings) {
   const name = es(headings[path])
   const title = {
     ...englishTitles,
-    '/login': `${name} | Voucha`,
+    '/login': `${name} | Vouchington`,
     '/my/privacy': name,
     '/messages': name,
   }[path]
@@ -157,13 +157,13 @@ test('/my/notification-settings', async ({ page }) => {
 
 test('/posts', async ({ page }) => {
   const title = es('extracted.lib.routeConfigs.allPosts_0fae3f21')
-  await assertPage(page, '/posts', `${title} | Voucha`, async () => {
+  await assertPage(page, '/posts', `${title} | Vouchington`, async () => {
     await expect(page.getByTestId('breadcrumb-nav')).toContainText(title)
   })
 })
 
 test('discussion and comment', async ({ page }) => {
-  await assertPage(page, `/discussion/${data.slug}`, `${data.title} | Voucha`, async () => {
+  await assertPage(page, `/discussion/${data.slug}`, `${data.title} | Vouchington`, async () => {
     await expect(page.getByTestId('breadcrumb-nav')).toContainText(
       es('extracted.intents.productPosts.discussions_60157cfc'),
     )
@@ -202,12 +202,17 @@ test('community search', async ({ page }) => {
 })
 
 test('community', async ({ page }) => {
-  await assertPage(page, `/communities/${data.slug}`, `${data.community} | Voucha`, async () => {
-    const header = page.getByTestId('community-header')
-    await expect(header.getByTestId('community-provenance-badge')).toContainText(data.appName)
-    await expect(page.getByTestId('community-header-name')).toHaveText(data.community)
-    await expect(page.getByTestId('breadcrumb-nav')).toContainText(es(headings['/communities']))
-  })
+  await assertPage(
+    page,
+    `/communities/${data.slug}`,
+    `${data.community} | Vouchington`,
+    async () => {
+      const header = page.getByTestId('community-header')
+      await expect(header.getByTestId('community-provenance-badge')).toContainText(data.appName)
+      await expect(page.getByTestId('community-header-name')).toHaveText(data.community)
+      await expect(page.getByTestId('breadcrumb-nav')).toContainText(es(headings['/communities']))
+    },
+  )
 })
 
 async function assertProfileNavigation(page: Page) {
@@ -215,7 +220,7 @@ async function assertProfileNavigation(page: Page) {
 }
 
 test('profile', async ({ page }) => {
-  await assertPage(page, `/user/${data.username}`, `${data.username} | Voucha`, async () => {
+  await assertPage(page, `/user/${data.username}`, `${data.username} | Vouchington`, async () => {
     await assertProfileNavigation(page)
     await expect(page.getByRole('table').filter({ hasText: 'Biography' })).toBeVisible()
   })
@@ -223,7 +228,7 @@ test('profile', async ({ page }) => {
 
 test('profile posts', async ({ page }) => {
   const title = es('shared.user.pageTitle.posts', { name: data.username })
-  await assertPage(page, `/user/${data.username}/posts`, `${title} | Voucha`, async () => {
+  await assertPage(page, `/user/${data.username}/posts`, `${title} | Vouchington`, async () => {
     await assertProfileNavigation(page)
     await expect(page.getByTestId('post-card-type-badge-discussion')).toHaveText(
       es('shared.postType.discussion'),

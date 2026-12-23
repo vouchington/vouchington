@@ -1,6 +1,6 @@
 export const INTERNAL_CACHE_VARY_HEADER = 'x-voucha-cache-vary'
 
-// Request dimensions emitted by Voucha origins that may be tunneled through Workers Cache.
+// Request dimensions emitted by Vouchington origins that may be tunneled through Workers Cache.
 export const VOUCHA_SAFE_SHARED_CACHE_VARY_TOKENS = [
   'Cookie',
   'Authorization',

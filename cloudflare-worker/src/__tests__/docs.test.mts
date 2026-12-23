@@ -106,7 +106,7 @@ describe('serveDocs', () => {
       )
       expect(response.status).toBe(401)
       expect(response.headers.get('www-authenticate')).toBe(
-        'Basic realm="Voucha Internal References", charset="UTF-8"',
+        'Basic realm="Vouchington Internal References", charset="UTF-8"',
       )
     }
     expect(getCallCount()).toBe(0)

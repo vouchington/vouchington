@@ -98,7 +98,7 @@ test.describe('Staff 404 titles and 404 console cleanliness', () => {
       const statusTitle = page.getByTestId('status-page-title')
       await expect(statusTitle).toBeVisible()
       await expect(statusTitle).toContainText('Page not found')
-      await expect(page).toHaveTitle('Voucha')
+      await expect(page).toHaveTitle('Vouchington')
     }
 
     expect(consoleIssues).toStrictEqual([])
@@ -117,7 +117,7 @@ test.describe('Staff 404 titles and 404 console cleanliness', () => {
     const statusTitle = page.getByTestId('status-page-title')
     await expect(statusTitle).toBeVisible()
     await expect(statusTitle).toContainText('Page not found')
-    await expect(page).toHaveTitle('Voucha')
+    await expect(page).toHaveTitle('Vouchington')
     expect(consoleIssues).toStrictEqual([])
   })
 
@@ -131,7 +131,7 @@ test.describe('Staff 404 titles and 404 console cleanliness', () => {
     const statusTitle = page.getByTestId('status-page-title')
     await expect(statusTitle).toBeVisible()
     await expect(statusTitle).toContainText('Page not found')
-    await expect(page).toHaveTitle('Voucha')
+    await expect(page).toHaveTitle('Vouchington')
     expect(consoleIssues).toStrictEqual([])
   })
 })

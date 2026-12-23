@@ -12,7 +12,7 @@ describe('rewriteRelativeArticleLinks', () => {
           '[Query](./cookie-policy.md?ref=x)',
           '[Titled](./privacy-policy.md "Privacy")',
           '[Bracketed](<./terms-of-service.md>)',
-          '![Image](./how-to-use-voucha.md)',
+          '![Image](./how-to-use-vouchington.md)',
         ].join('\n'),
       ),
     ).toBe(
@@ -22,7 +22,7 @@ describe('rewriteRelativeArticleLinks', () => {
         '[Query](/article/cookie-policy?ref=x)',
         '[Titled](/article/privacy-policy "Privacy")',
         '[Bracketed](</article/terms-of-service>)',
-        '![Image](/article/how-to-use-voucha)',
+        '![Image](/article/how-to-use-vouchington)',
       ].join('\n'),
     )
   })

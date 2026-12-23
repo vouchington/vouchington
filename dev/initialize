@@ -1222,7 +1222,7 @@ write_initialized_migration_snapshot() {
 print_unsupported_database_target_error() {
     local variable_name=$1
 
-    echo -e "${RED}Error: $variable_name cannot select the Voucha worktree database.${NC}" >&2
+    echo -e "${RED}Error: $variable_name cannot select the Vouchington worktree database.${NC}" >&2
     echo "Set DATABASE_URL explicitly so ./dev/initialize and the application use the same target." >&2
 }
 
@@ -1682,7 +1682,7 @@ main() {
 
     worktree_resource_validate_dir_shape "${WORKTREE_DIR:-}" || exit 1
 
-    echo -e "${BLUE}=== Voucha Worktree Initializer (mode: $MODE) ===${NC}\n"
+    echo -e "${BLUE}=== Vouchington Worktree Initializer (mode: $MODE) ===${NC}\n"
 
     # ── Phase A: prerequisites for both modes ──────────────────────────────────
 

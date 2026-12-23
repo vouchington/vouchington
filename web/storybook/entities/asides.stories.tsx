@@ -52,8 +52,8 @@ export const AllAsides: Story = {
         />
         <PopularCommunitiesAsideContent
           communities={[
-            { id: '1', slug: 'voucha-platform', name: 'Voucha Platform' },
-            { id: '2', slug: 'voucha-quality-filters', name: 'Voucha Quality Filters' },
+            { id: '1', slug: 'voucha-platform', name: 'Vouchington Platform' },
+            { id: '2', slug: 'voucha-quality-filters', name: 'Vouchington Quality Filters' },
           ]}
         />
         <AsideAccordion title='Accordion aside'>

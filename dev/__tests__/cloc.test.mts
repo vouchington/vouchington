@@ -64,7 +64,7 @@ const CLASSIFIER_FIXTURES: ReadonlyArray<{
   { path: 'package.json', category: 'tooling', service: 'tooling' },
 ]
 
-describe('Voucha cloc layout', () => {
+describe('Vouchington cloc layout', () => {
   it.each(CLASSIFIER_FIXTURES)(
     '$path stays in the configured $service / $category axis',
     ({ path, category, service }) => {
@@ -72,7 +72,7 @@ describe('Voucha cloc layout', () => {
     },
   )
 
-  it('counts only Voucha roots and excludes fixture, snapshot and Worker output trees', () => {
+  it('counts only Vouchington roots and excludes fixture, snapshot and Worker output trees', () => {
     const paths = [
       'backend/services/posts/index.mts',
       'web/app/page.tsx',

@@ -1,6 +1,6 @@
 # AI platform
 
-Voucha's fixed classifiers share one durable execution lifecycle. They separate the content being
+Vouchington's fixed classifiers share one durable execution lifecycle. They separate the content being
 classified from the candidates being judged, record decisions before applying effects, and reuse
 the same receipt when unchanged work is delivered again. Focused recommendation and summary agents
 remain separate from this classifier lifecycle.

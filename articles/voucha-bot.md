@@ -1,14 +1,14 @@
 ---
-title: 'Voucha Bot'
+title: 'Vouchington Bot'
 slug: voucha-bot
 post_type: article
 topics:
   - voucha
 ---
 
-# Voucha Bot
+# Vouchington Bot
 
-If you run a website, here's what you should know about how Voucha crawls content — and how to opt out if you want to.
+If you run a website, here's what you should know about how Vouchington crawls content — and how to opt out if you want to.
 
 ## When We Crawl a Page
 
@@ -30,7 +30,7 @@ We don't crawl the open web speculatively.
 
 ## How to Block Us
 
-You can block Voucha bot entirely by adding the following to your `robots.txt`:
+You can block Vouchington bot entirely by adding the following to your `robots.txt`:
 
 ```
 User-agent: voucha-bot

@@ -35,7 +35,7 @@ export async function getBlueskyClientMetadata(): Promise<OAuthClientMetadataInp
   const keyset = await getBlueskyKeyset()
   return {
     client_id: getBlueskyClientId(),
-    client_name: 'Voucha',
+    client_name: 'Vouchington',
     client_uri: getSiteUrl('/'),
     redirect_uris: [getBlueskyRedirectUri()],
     scope: BLUESKY_OAUTH_SCOPE,

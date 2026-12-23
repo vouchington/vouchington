@@ -36,7 +36,7 @@ function buildAuthor(
   authorName: string | null | undefined,
   authorUrl: string | undefined,
 ): Record<string, unknown> {
-  // Anonymous and unidentified posts omit author so the page is not credited to Voucha.
+  // Anonymous and unidentified posts omit author so the page is not credited to Vouchington.
   if (!authorName) return {}
   const absoluteAuthorUrl = authorUrl ? buildAbsoluteUrl(authorUrl) : undefined
   return {

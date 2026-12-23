@@ -21,5 +21,5 @@ export const SEEDED_TOPICS: ReadonlyArray<SeededTopic> = [
   { name: 'Trade', slug: 'trade', options: { aliases: ['to trade', 'trading'] } },
   { name: 'For Hire', slug: 'for-hire' },
   { name: 'Hiring', slug: 'hiring' },
-  { name: 'Voucha', slug: 'voucha' },
+  { name: 'Vouchington', slug: 'voucha' },
 ]

@@ -58,7 +58,7 @@ export async function listAcceptedCopyrightNotices(
     SELECT notice.id, notice.jurisdiction, notice.received_at, notice.accepted_at,
       notice.provisional_withholding_at, targets.target_count,
       claimant.id AS claimant_user_id,
-      COALESCE(claimant.display_account->>'name', claimant.username, 'Voucha member')
+      COALESCE(claimant.display_account->>'name', claimant.username, 'Vouchington member')
         AS public_claimant_display_name,
       to_char(
         notice.accepted_at AT TIME ZONE 'UTC',
@@ -96,7 +96,7 @@ export async function getCopyrightPublicNoticeDetail(
     SELECT notice.id, notice.jurisdiction, notice.received_at, notice.accepted_at,
       notice.provisional_withholding_at, count(target.id)::integer AS target_count,
       claimant.id AS claimant_user_id,
-      COALESCE(claimant.display_account->>'name', claimant.username, 'Voucha member')
+      COALESCE(claimant.display_account->>'name', claimant.username, 'Vouchington member')
         AS public_claimant_display_name
     FROM copyright_notices notice
     JOIN copyright_notice_targets target ON target.copyright_notice_id = notice.id
@@ -178,7 +178,7 @@ function toCopyrightPublicNotice(row: CopyrightPublicNoticeRow): CopyrightPublic
     claimant: row.claimant_user_id
       ? {
           user_id: row.claimant_user_id,
-          display_name: row.public_claimant_display_name ?? 'Voucha member',
+          display_name: row.public_claimant_display_name ?? 'Vouchington member',
         }
       : null,
   }

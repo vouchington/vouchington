@@ -6,7 +6,7 @@ export function buildAgentAccessLlmsSection(siteOrigin: string): string {
   const urls = buildAdvertisedAgentInterfaceUrls(siteOrigin)
   return `## Agent Access (MCP)
 
-AI agents acting for a Voucha user should use the MCP server below, or the public markdown and RSS endpoints above, instead of automating the website. Browser automation is slower, costs more for everyone, and hides from other people that an agent acted.
+AI agents acting for a Vouchington user should use the MCP server below, or the public markdown and RSS endpoints above, instead of automating the website. Browser automation is slower, costs more for everyone, and hides from other people that an agent acted.
 
 - Endpoint: ${urls.userMcp}
 - Transport: MCP Streamable HTTP, stateless, JSON responses; send each JSON-RPC request with \`POST\`, \`Content-Type: application/json\`, and \`Accept: application/json, text/event-stream\`
@@ -36,7 +36,7 @@ export function buildMcpAgentSkill(siteOrigin: string) {
   return {
     name: 'use-voucha-mcp',
     description:
-      'Act for a Voucha user through the MCP server instead of browser automation. Authenticate with OAuth, discovered from the 401 WWW-Authenticate challenge, or with a user MCP API key, then call tools/list to discover the available tools.',
+      'Act for a Vouchington user through the MCP server instead of browser automation. Authenticate with OAuth, discovered from the 401 WWW-Authenticate challenge, or with a user MCP API key, then call tools/list to discover the available tools.',
     inputs: ['OAuth access token or user MCP API key'],
     resources: [`${siteOrigin}/llms.txt`, urls.userMcp],
   } as const

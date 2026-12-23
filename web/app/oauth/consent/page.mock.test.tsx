@@ -115,7 +115,7 @@ describe('OAuthConsentPage', () => {
     })
     render(ui)
 
-    expect(screen.getByText('Example app wants access to Voucha')).toBeInTheDocument()
+    expect(screen.getByText('Example app wants access to Vouchington')).toBeInTheDocument()
     expect(screen.getByText('app.example')).toBeInTheDocument()
     expect(screen.getByText('Unverified app')).toBeInTheDocument()
     expect(screen.getByText('https://api.voucha.ai/api/v1/mcp')).toBeInTheDocument()
@@ -185,7 +185,7 @@ describe('OAuthConsentPage', () => {
       }),
     )
 
-    expect(screen.getByText('Reviewed app wants access to Voucha')).toBeInTheDocument()
+    expect(screen.getByText('Reviewed app wants access to Vouchington')).toBeInTheDocument()
     expect(screen.getByText('client.example')).toBeInTheDocument()
     expect(screen.queryByText('Unverified app')).not.toBeInTheDocument()
   })

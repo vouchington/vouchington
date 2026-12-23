@@ -8,7 +8,7 @@ post_type: article
 
 Credit card referral programs let existing cardholders share a personalized link with friends and family. When someone applies through that link and gets approved, both parties typically receive a bonus. It's one of the few areas in personal finance where everyone genuinely wins — assuming you understand how the system works.
 
-This guide covers the mechanics of referral programs, what each party earns, how to choose whose link to use, and how Voucha handles referrals differently from the usual sea of random strangers posting links.
+This guide covers the mechanics of referral programs, what each party earns, how to choose whose link to use, and how Vouchington handles referrals differently from the usual sea of random strangers posting links.
 
 ## How Referral Programs Work
 
@@ -61,9 +61,9 @@ The problem isn't referral links themselves. It's the lack of signal in a sea of
 
 Neither is ideal. Random selection doesn't reward the people who contribute the most to the community. And not everyone has a friend who holds the specific card they want.
 
-## How Voucha Handles Referral Links
+## How Vouchington Handles Referral Links
 
-Voucha prioritizes referral links based on your social connections and the contributor's standing in the community — not chronological order or random rotation.
+Vouchington prioritizes referral links based on your social connections and the contributor's standing in the community — not chronological order or random rotation.
 
 Here's how it works:
 
@@ -73,7 +73,7 @@ Here's how it works:
 
 **Third priority: trust signals.** Account age, verification status, and community reputation all factor into link ranking. New accounts posting nothing but referral links are naturally deprioritized.
 
-The result: when you use a referral link from Voucha, you're supporting someone who has genuinely contributed to what the community knows — not a random stranger or an affiliate marketer.
+The result: when you use a referral link from Vouchington, you're supporting someone who has genuinely contributed to what the community knows — not a random stranger or an affiliate marketer.
 
 **Amex card-specific links.** An eligible Amex all-cards parent link stays owned by the member who created it. Plus and Pro members can expand that parent into card-specific child links. Child links stay visible only while the owner has a current paid membership. Owners do not edit child links directly.
 

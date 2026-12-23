@@ -1,6 +1,6 @@
 # Finite Enum Ripple Checklist
 
-Voucha-specific surfaces to update when removing or renaming a finite enum value such as a
+Vouchington-specific surfaces to update when removing or renaming a finite enum value such as a
 `topic_type`, `post_type`, route slug, or discriminator. The generic ripple scan (types, SQL, fixtures,
 seeds, docs, purge scan) is in the `typescript-authoring` and `test-authoring` skills.
 

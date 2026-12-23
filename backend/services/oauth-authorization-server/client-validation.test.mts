@@ -64,16 +64,16 @@ describe('OAuth client and authorization validation', () => {
   })
 
   it.each([
-    'Voucha',
+    'Vouchington',
     ' VOUCHA ',
     'Ｖｏｕｃｈａ',
-    'Voucha for iOS',
+    'Vouchington for iOS',
     'voucha  for macOS',
-    'Voucha for Windows',
+    'Vouchington for Windows',
     'Vоucha',
-    'Voucha for Android',
-    'Voucha (iOS)',
-    'Voucha Support',
+    'Vouchington for Android',
+    'Vouchington (iOS)',
+    'Vouchington Support',
     'v-o-u-c-h-a helper',
   ])('reserves the first-party client name %s', async clientName => {
     await expect(
@@ -94,7 +94,7 @@ describe('OAuth client and authorization validation', () => {
     })
     await expect(
       updateOwnedOAuthApp(owner.id, issued.oauth_app.id, {
-        client_name: 'Voucha for iOS',
+        client_name: 'Vouchington for iOS',
       }),
     ).rejects.toMatchObject({ code: 'invalid_client_metadata' })
   })

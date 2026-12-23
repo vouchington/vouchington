@@ -1,6 +1,6 @@
 ---
 name: vouchington-local-dev
-description: Initialize, run, inspect, and recover the Voucha local stack (Docker, Next.js, Cloudflare Worker, workers, db) as herdr tabs. Use when starting the site locally, a local service is down or stale, or before local browser QA.
+description: Initialize, run, inspect, and recover the Vouchington local stack (Docker, Next.js, Cloudflare Worker, workers, db) as herdr tabs. Use when starting the site locally, a local service is down or stale, or before local browser QA.
 user-invocable: true
 ---
 

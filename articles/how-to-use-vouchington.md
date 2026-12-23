@@ -1,18 +1,18 @@
 ---
-title: 'Getting Started with Voucha: Your First 5 Minutes'
-slug: how-to-use-voucha
+title: 'Getting Started with Vouchington: Your First 5 Minutes'
+slug: how-to-use-vouchington
 post_type: article
 topics:
   - voucha
 ---
 
-# Getting Started with Voucha: Your First 5 Minutes
+# Getting Started with Vouchington: Your First 5 Minutes
 
-Voucha is designed to be useful from the moment you sign up. This guide walks you through the basics — from creating your account to submitting your first experience — so you can start getting value right away.
+Vouchington is designed to be useful from the moment you sign up. This guide walks you through the basics — from creating your account to submitting your first experience — so you can start getting value right away.
 
 ## Step 1: Create Your Account
 
-Head to Voucha and sign up with email or OAuth (Google, GitHub). Choose a username — this becomes your @username handle and the URL for your landing page. Pick something recognizable if you plan to share your page publicly.
+Head to Vouchington and sign up with email or OAuth (Google, GitHub). Choose a username — this becomes your @username handle and the URL for your landing page. Pick something recognizable if you plan to share your page publicly.
 
 ## Step 2: Pick Your Interests
 
@@ -29,7 +29,7 @@ Follow as many or as few as you like. You can always adjust later from your prof
 
 ## Step 3: Follow People You Trust
 
-Voucha uses a social graph to prioritize content from people you follow. This is one of the most useful parts of the platform — your feed, your search results, and even the referral links you see are shaped by the people you've chosen to trust.
+Vouchington uses a social graph to prioritize content from people you follow. This is one of the most useful parts of the platform — your feed, your search results, and even the referral links you see are shaped by the people you've chosen to trust.
 
 Follow people whose judgment you respect: friends, community members whose data is consistently helpful, reviewers whose perspective matches your own. The more you follow, the more personalized your experience becomes.
 
@@ -45,7 +45,7 @@ The feed is not algorithmic in the engagement-farming sense. It's chronological 
 
 ## Step 5: Read a Review
 
-Reviews on Voucha are structurally different from what you'll find elsewhere. Each one includes:
+Reviews on Vouchington are structurally different from what you'll find elsewhere. Each one includes:
 
 - **Sub-ratings** — Not just an overall score, but dimensional ratings (rewards value, build quality, ease of use) that let you compare products on the things you actually care about
 - **Duration of use** — How long the reviewer has actually used the product, so you can weigh a two-year owner's perspective differently from a two-week impression
@@ -70,7 +70,7 @@ Open Experiences on a topic page. The summary groups reports by outcome, so appr
 
 ## Step 8: Create Your Landing Page
 
-Your landing page is your personal hub on Voucha — a shareable @username URL where you can curate your referral links, showcase your reviews, and build your reputation.
+Your landing page is your personal hub on Vouchington — a shareable @username URL where you can curate your referral links, showcase your reviews, and build your reputation.
 
 Setting one up takes about 60 seconds:
 
@@ -95,6 +95,6 @@ Once you've got the basics down, here are ways to go deeper.
 
 **Join the discussion.** Comment on posts, engage with other users' reviews, and participate in topic-level conversations. The social graph means your engagement builds connections that improve your feed over time.
 
-**Explore other categories.** Even if you came to Voucha for credit cards, check out the hardware or AI tools sections. The same trust infrastructure works across every category, and you might find useful data in areas you hadn't thought about.
+**Explore other categories.** Even if you came to Vouchington for credit cards, check out the hardware or AI tools sections. The same trust infrastructure works across every category, and you might find useful data in areas you hadn't thought about.
 
-Voucha gets more valuable the more you use it — and the more you contribute. Welcome aboard.
+Vouchington gets more valuable the more you use it — and the more you contribute. Welcome aboard.

@@ -64,7 +64,7 @@ describe('processMembershipJob', () => {
     expect(sendEmail).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         to: user.email_address,
-        subject: 'Your Voucha Pro renewal price is changing',
+        subject: 'Your Vouchington Pro renewal price is changing',
       }),
     )
     await retireTestMembershipProviderProduct(renewalProductId)

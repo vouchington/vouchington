@@ -10,7 +10,7 @@ post_type: article
 **Company:** Voucha, Inc.
 **Contact:** team@voucha.ai
 
-This Privacy Policy explains how Voucha, Inc. ("Voucha," "we," "our," or "us") collects, uses, and protects your information when you use the Voucha platform.
+This Privacy Policy explains how Voucha, Inc. ("Vouchington," "we," "our," or "us") collects, uses, and protects your information when you use the Vouchington platform.
 
 ---
 
@@ -67,7 +67,7 @@ We retain a record of content you have recently viewed for up to 30 days to supp
 
 ### Providing the Service
 
-We use your information to operate Voucha, including:
+We use your information to operate Vouchington, including:
 
 - Authenticating your identity and maintaining your session
 - Displaying your contributions and profile
@@ -77,13 +77,13 @@ We use your information to operate Voucha, including:
 
 ### Content Moderation
 
-Voucha uses automated tools, including OpenAI's API, to help moderate submitted content for policy violations. Automated screening can reject a flagged post and remove a flagged image before a person reviews it. AI agents and human moderators review content after that screening. See [How Moderation Works](./how-moderation-works.md) for the layers of review. Copyright notices follow a separate process, described below. **We use OpenAI solely for moderation purposes. We do not sell your data to AI companies, and your content is not used to train AI models.**
+Vouchington uses automated tools, including OpenAI's API, to help moderate submitted content for policy violations. Automated screening can reject a flagged post and remove a flagged image before a person reviews it. AI agents and human moderators review content after that screening. See [How Moderation Works](./how-moderation-works.md) for the layers of review. Copyright notices follow a separate process, described below. **We use OpenAI solely for moderation purposes. We do not sell your data to AI companies, and your content is not used to train AI models.**
 
-When you run an evaluation with your own API key, Voucha sends the evaluation instructions and selected public content or custom text to the AI provider you choose under your account with that provider. Your provider’s data handling and billing terms apply.
+When you run an evaluation with your own API key, Vouchington sends the evaluation instructions and selected public content or custom text to the AI provider you choose under your account with that provider. Your provider’s data handling and billing terms apply.
 
 ### Copyright Process
 
-If Voucha activates its US copyright process, we process the information in copyright notices,
+If Vouchington activates its US copyright process, we process the information in copyright notices,
 appeals, counter-notices, email correspondence, and supporting evidence to assess and administer a
 copyright case. This can include names, contact details, signatures, hosted-use URLs, descriptions
 of copyrighted work, the original email, attachments, and correspondence metadata.
@@ -119,7 +119,7 @@ If the GDPR applies to you, we rely on these legal bases for copyright processin
 - **Legitimate interests (Article 6(1)(f)):** US DMCA notices and counter-notices, protecting rights
   holders, enforcing our Terms of Service, and keeping records for legal process or possible claims.
 
-See [Copyright and the DMCA on Voucha](./copyright-and-dmca.md) and
+See [Copyright and the DMCA on Vouchington](./copyright-and-dmca.md) and
 [How Copyright Complaints Work](./copyright-complaints.md) for more detail on the copyright process.
 
 ### Analytics
@@ -175,7 +175,7 @@ These are stored locally on your device and are not transmitted to our servers e
 
 ## 4. Third-Party Services
 
-Voucha integrates with third-party services that may process your data:
+Vouchington integrates with third-party services that may process your data:
 
 | Service                                                                       | Purpose                                                                                                                                                                                                                                                                                | Data Shared                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -263,7 +263,7 @@ You can opt out of analytics and non-essential cookie processing using the cooki
 
 ### GDPR and CCPA
 
-If you are in the European Economic Area, you have rights under GDPR including the right to access, rectification, erasure, restriction of processing, data portability, and the right to object. You also have the right to lodge a complaint with a supervisory authority, such as the data protection authority where you live or work, or where you believe a violation occurred. If you are in California, you have rights under CCPA including the right to know, delete, and opt-out of sale of personal information. **Voucha does not sell personal information.**
+If you are in the European Economic Area, you have rights under GDPR including the right to access, rectification, erasure, restriction of processing, data portability, and the right to object. You also have the right to lodge a complaint with a supervisory authority, such as the data protection authority where you live or work, or where you believe a violation occurred. If you are in California, you have rights under CCPA including the right to know, delete, and opt-out of sale of personal information. **Vouchington does not sell personal information.**
 
 To exercise any of these rights, contact us at team@voucha.ai or use the self-service tools in your account settings.
 
@@ -271,7 +271,7 @@ To exercise any of these rights, contact us at team@voucha.ai or use the self-se
 
 ## 7. Children's Privacy
 
-Voucha is not directed at children under 13. We do not knowingly collect personal information from children under 13. If we become aware that we have collected information from a child under 13, we will delete that account and associated data promptly.
+Vouchington is not directed at children under 13. We do not knowingly collect personal information from children under 13. If we become aware that we have collected information from a child under 13, we will delete that account and associated data promptly.
 
 If you believe a child under 13 has created an account, please contact us at team@voucha.ai.
 
@@ -292,7 +292,7 @@ No system is completely secure. If you suspect a security issue, please report i
 
 ## 9. International Data Transfers
 
-Voucha is operated from the United States. If you are located outside the United States, your information may be transferred to and processed in the United States and other countries where our service providers operate. We take steps to ensure that such transfers comply with applicable data protection laws.
+Vouchington is operated from the United States. If you are located outside the United States, your information may be transferred to and processed in the United States and other countries where our service providers operate. We take steps to ensure that such transfers comply with applicable data protection laws.
 
 ---
 

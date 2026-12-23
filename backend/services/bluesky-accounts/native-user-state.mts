@@ -26,7 +26,7 @@ export async function getActiveNativeLinkUserState(
 export function assertActiveNativeLinkUserState(
   state: NativeLinkUserState,
 ): asserts state is 'active' {
-  if (state === 'missing') throw createHttpError(404, 'Voucha user not found')
+  if (state === 'missing') throw createHttpError(404, 'Vouchington user not found')
   if (state === 'suspended') {
     throw createCodedError(403, 'Your account has been suspended', ACCOUNT_SUSPENDED)
   }

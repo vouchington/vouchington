@@ -9,7 +9,7 @@ Unit: one package.
 Search tracked files (never `node_modules`) for:
 
 - Comments, docs, and config citing an upstream limitation or version: workaround notes, "until a package ships" caveats, ambient `declare module` shims, `packageExtensions`, `ignoredOptionalDependencies`, release-age exemptions, and `--experimental-*` or `--disable-warning` flags.
-- Test shims extending a package's testing mode, and tests pinning a fixed upstream bug rather than Voucha behavior.
+- Test shims extending a package's testing mode, and tests pinning a fixed upstream bug rather than Vouchington behavior.
 - Local helpers copying a public export of a direct dependency (including a former private helper now published or code extracted from this repo awaiting adoption).
 - Generic checks implemented by more than one first-party tool: prefer the `no-mistakes` rule once at parity, else report the missing capability.
 - Open `dependencies` issues whose `first-party-workaround-key` removal criteria may now be met.
@@ -26,4 +26,4 @@ Reject intentional policy resembling a workaround (such as a type that narrows `
 
 ## Selection and change
 
-Prefer correctness or security defects, then the largest verified deletion, then the oldest evidence. Delete the workaround and adapt callers rather than relaxing assertions; delete tests that only pinned upstream behavior once the owning boundary still covers Voucha behavior; update docs, skills, and `AGENTS.md` lines describing it. Validate per [Tests](../../development/tests.md); for dependency or config changes also run typecheck, Knip, `pnpm run syncpack:lint`, and `pnpm run no-mistakes`. Do not bump versions merely to produce a PR.
+Prefer correctness or security defects, then the largest verified deletion, then the oldest evidence. Delete the workaround and adapt callers rather than relaxing assertions; delete tests that only pinned upstream behavior once the owning boundary still covers Vouchington behavior; update docs, skills, and `AGENTS.md` lines describing it. Validate per [Tests](../../development/tests.md); for dependency or config changes also run typecheck, Knip, `pnpm run syncpack:lint`, and `pnpm run no-mistakes`. Do not bump versions merely to produce a PR.

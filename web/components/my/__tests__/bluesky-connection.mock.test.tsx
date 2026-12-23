@@ -217,7 +217,7 @@ describe('BlueskyConnection', () => {
 
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith(
-        'That Bluesky account is already linked to a different Voucha account.',
+        'That Bluesky account is already linked to a different Vouchington account.',
       )
     })
   })
@@ -228,7 +228,7 @@ describe('BlueskyConnection', () => {
 
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith(
-        'Your Voucha account is suspended. Your Bluesky account was not connected.',
+        'Your Vouchington account is suspended. Your Bluesky account was not connected.',
       )
     })
   })

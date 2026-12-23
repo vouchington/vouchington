@@ -74,7 +74,7 @@ should_scan_orphaned_dbs() {
     dev_db_target_local_or_allowed cleanup
 }
 
-echo -e "${BLUE}=== Voucha Worktree Cleanup ===${NC}\n"
+echo -e "${BLUE}=== Vouchington Worktree Cleanup ===${NC}\n"
 
 # --- Finished worktrees ---
 # `vouchington worktree reclaim` removes worktrees whose PR is merged or closed at their HEAD (dry

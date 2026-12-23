@@ -1,5 +1,5 @@
 ---
-title: 'Community Moderation Tools on Voucha'
+title: 'Community Moderation Tools on Vouchington'
 slug: community-moderation-tools
 post_type: article
 topics:
@@ -8,9 +8,9 @@ topics:
   - moderation
 ---
 
-# Community Moderation Tools on Voucha
+# Community Moderation Tools on Vouchington
 
-Running a community well means being able to handle problems at the right level — without turning every disagreement into a platform-wide enforcement case. Voucha gives community owners and moderators a practical set of tools to keep their space useful and on-topic.
+Running a community well means being able to handle problems at the right level — without turning every disagreement into a platform-wide enforcement case. Vouchington gives community owners and moderators a practical set of tools to keep their space useful and on-topic.
 
 ## Triage Queue
 

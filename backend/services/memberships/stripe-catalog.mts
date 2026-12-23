@@ -6,6 +6,8 @@ import { DEFAULT_STRIPE_CATALOG_CONTEXT, type StripeCatalogContext } from './get
 import { publishStripeCatalogMapping } from './stripe-catalog-mappings.mts'
 import { getOrCreateProviderContextId } from './provider-context.mts'
 import { getMembershipWorkLimits } from './work-limits.mts'
+// Product names must equal the names stored in Stripe, or reconciliation fails and retires the plans.
+// Rename them only together with the products in every Stripe account.
 const CATALOG = [
   {
     plan: 'plus',

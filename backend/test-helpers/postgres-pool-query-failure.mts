@@ -17,7 +17,7 @@ async function settlePoolConnectOverrides(): Promise<void> {
   await read('/* settlePoolConnectOverrides */ SELECT 1')
 }
 
-/** Let the unchanged pg.Pool.query core execute its original SQL on an actual aborted Voucha client. */
+/** Let the unchanged pg.Pool.query core execute its original SQL on an actual aborted Vouchington client. */
 export async function withPostgresPoolQueryFailureForTest<Result>(
   queryMarker: string,
   operation: () => Promise<Result>,

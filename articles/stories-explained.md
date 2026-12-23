@@ -1,16 +1,16 @@
 ---
-title: 'Follow the Story, Not the Headline: How Voucha Stories Work'
+title: 'Follow the Story, Not the Headline: How Vouchington Stories Work'
 slug: stories-explained
 post_type: article
 topics:
   - voucha
 ---
 
-# Follow the Story, Not the Headline: How Voucha Stories Work
+# Follow the Story, Not the Headline: How Vouchington Stories Work
 
 When a major product launches, twelve outlets publish coverage within a few hours. Your feed fills with variations of the same headline. You end up reading three articles saying the same thing before you find the one that actually adds something new.
 
-Voucha Stories fixes this. Instead of one entry per publication, you get one entry per event — and you can expand to see every source that covered it.
+Vouchington Stories fixes this. Instead of one entry per publication, you get one entry per event — and you can expand to see every source that covered it.
 
 ## What a Story Is
 

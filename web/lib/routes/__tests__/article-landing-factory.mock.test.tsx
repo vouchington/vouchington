@@ -37,9 +37,7 @@ describe('article landing page', () => {
     expect(metadata.alternates?.canonical).toBe('/explore/vouchington')
     render(await Page())
     expect(screen.getByRole('heading', { level: 1, name: 'Why Vouchington' })).toBeVisible()
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'Nobody can buy a ranking' }),
-    ).toBeVisible()
+    expect(screen.getByRole('heading', { level: 2, name: 'Rankings and paid plans' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Referral links' })).toHaveAttribute(
       'href',
       '/explore/referral-links',

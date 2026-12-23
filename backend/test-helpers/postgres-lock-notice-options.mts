@@ -1,6 +1,6 @@
 import type { LockNoticeOptions } from '@vouchington/postgres/testing'
 
-/** Voucha's disposable-database hint for every native lock-wait notice observation. */
+/** Vouchington's disposable-database hint for every native lock-wait notice observation. */
 export const testLockNoticeOptions: LockNoticeOptions = {
   applicationNamePrefix: 'copyright-lock',
   setupHint:

@@ -30,7 +30,7 @@ describe('processSendAccountSecurityEmail', () => {
     await processSendAccountSecurityEmail({ emailAddress: 'tests+security@voucha.ai' }, {})
 
     expect(ses.sendEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ subject: 'Your Voucha sign-in settings changed' }),
+      expect.objectContaining({ subject: 'Your Vouchington sign-in settings changed' }),
     )
   })
 })

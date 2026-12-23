@@ -272,7 +272,7 @@
       - object: column:security_retention_cleanup_cursors.cursor_id
         reason: Deletion-stable last scanned UUIDv7 keyset position; the swept source row may be gone.
       - object: column:copyright_dsa_statement_submissions.transparency_database_uuid
-        reason: Commission statement UUID returned by the external DSA protocol; no Voucha row owns it.
+        reason: Commission statement UUID returned by the external DSA protocol; no Vouchington row owns it.
       - object: column:agent_moderation_votes.device_id
         reason: Client-issued device token; no devices table exists.
       - object: column:relation__user__category__topic__votes.device_id
@@ -344,9 +344,9 @@
       - object: column:relation__user__follow__user.outbound_activitypub_distributed_activity_id
         reason: Identity of the current outbound Follow or UndoFollow generation; no activities table exists.
       - object: column:user_deletion_external_works.work_key
-        reason: Provider idempotency key while work is pending; it names no Voucha entity.
+        reason: Provider idempotency key while work is pending; it names no Vouchington entity.
       - object: column:mcp_call_audit_events.correlation_id
-        reason: Server-minted id shared by the audit rows of one MCP request; it names no Voucha entity.
+        reason: Server-minted id shared by the audit rows of one MCP request; it names no Vouchington entity.
       - object: column:rss_feed_item_category_snapshot_reconciliations.change_id
         reason:
           Opaque notification enqueue identity with no owning entity row; stable across exact snapshot replay

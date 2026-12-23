@@ -23,8 +23,8 @@ describe('catalog-copy', () => {
       vi.resetModules()
       const { emailCopy } = await import('./catalog-copy.mts')
       const t = emailCopy('en', 'welcome')
-      expect(t('preview')).toContain('Welcome to Voucha')
-      expect(t('heading', { userName: 'Jordan' })).toBe('Welcome to Voucha, Jordan!')
+      expect(t('preview')).toContain('Welcome to Vouchington')
+      expect(t('heading', { userName: 'Jordan' })).toBe('Welcome to Vouchington, Jordan!')
       expect(emailCopy('es', 'welcome')('button')).toBe('Comenzar a explorar')
     })
 
@@ -53,8 +53,8 @@ describe('catalog-copy', () => {
               consumers: ['email'],
               descriptor: null,
               translations: {
-                'en-US': 'Welcome to Voucha, {userName}!',
-                es: '¡Bienvenido a Voucha, {userName}!',
+                'en-US': 'Welcome to Vouchington, {userName}!',
+                es: '¡Bienvenido a Vouchington, {userName}!',
               },
             },
             {
@@ -71,10 +71,10 @@ describe('catalog-copy', () => {
               consumers: ['email'],
               descriptor: null,
               translations: {
-                'en-US': '© {year} Voucha. All rights reserved.',
-                es: '© {year} Voucha. Todos los derechos reservados.',
-                fr: '© {year} Voucha. Tous droits réservés.',
-                pt: '© {year} Voucha. Todos os direitos reservados.',
+                'en-US': '© {year} Vouchington. All rights reserved.',
+                es: '© {year} Vouchington. Todos los derechos reservados.',
+                fr: '© {year} Vouchington. Tous droits réservés.',
+                pt: '© {year} Vouchington. Todos os direitos reservados.',
               },
             },
             {
@@ -82,10 +82,10 @@ describe('catalog-copy', () => {
               consumers: ['email'],
               descriptor: null,
               translations: {
-                'en-US': 'Your Voucha One-Time Password Login',
-                es: 'Tu inicio de sesión con contraseña de un solo uso de Voucha',
-                fr: 'Votre connexion Voucha par mot de passe à usage unique',
-                pt: 'Seu login da Voucha com senha de uso único',
+                'en-US': 'Your Vouchington One-Time Password Login',
+                es: 'Tu inicio de sesión con contraseña de un solo uso de Vouchington',
+                fr: 'Votre connexion Vouchington par mot de passe à usage unique',
+                pt: 'Seu login da Vouchington com senha de uso único',
               },
             },
           ],
@@ -100,24 +100,28 @@ describe('catalog-copy', () => {
           button: string
           locales: Record<string, { footer: string; subject: string }>
         }
-        expect(result.heading).toBe('Welcome to Voucha, Jordan!')
+        expect(result.heading).toBe('Welcome to Vouchington, Jordan!')
         expect(result.button).toBe('Comenzar a explorar')
         for (const [locale, footer, subject] of [
-          ['en', '© 2026 Voucha. All rights reserved.', 'Your Voucha One-Time Password Login'],
+          [
+            'en',
+            '© 2026 Vouchington. All rights reserved.',
+            'Your Vouchington One-Time Password Login',
+          ],
           [
             'es',
-            '© 2026 Voucha. Todos los derechos reservados.',
-            'Tu inicio de sesión con contraseña de un solo uso de Voucha',
+            '© 2026 Vouchington. Todos los derechos reservados.',
+            'Tu inicio de sesión con contraseña de un solo uso de Vouchington',
           ],
           [
             'fr',
-            '© 2026 Voucha. Tous droits réservés.',
-            'Votre connexion Voucha par mot de passe à usage unique',
+            '© 2026 Vouchington. Tous droits réservés.',
+            'Votre connexion Vouchington par mot de passe à usage unique',
           ],
           [
             'pt',
-            '© 2026 Voucha. Todos os direitos reservados.',
-            'Seu login da Voucha com senha de uso único',
+            '© 2026 Vouchington. Todos os direitos reservados.',
+            'Seu login da Vouchington com senha de uso único',
           ],
         ] as const) {
           expect(result.locales[locale]!.footer).toBe(footer)
@@ -155,7 +159,7 @@ describe('catalog-copy', () => {
           env: { ...process.env, NODE_ENV: 'test', LOCALIZATION_SQLITE_PATH: '' },
         })
         expect(JSON.parse(stdout)).toEqual(
-          expect.objectContaining({ preview: expect.stringContaining('Welcome to Voucha') }),
+          expect.objectContaining({ preview: expect.stringContaining('Welcome to Vouchington') }),
         )
       } finally {
         rmSync(empty, { recursive: true, force: true })
@@ -171,9 +175,9 @@ describe('catalog-copy', () => {
         env: { ...process.env, NODE_ENV: 'test', LOCALIZATION_SQLITE_PATH: '' },
       })
       const result = JSON.parse(stdout) as { subject: string; html: string; text: string }
-      expect(result.subject).toContain('Voucha')
-      expect(result.text).toContain('¡Bienvenido a Voucha!')
-      expect(result.html).toContain('¡Bienvenido a Voucha!')
+      expect(result.subject).toContain('Vouchington')
+      expect(result.text).toContain('¡Bienvenido a Vouchington!')
+      expect(result.html).toContain('¡Bienvenido a Vouchington!')
       expect(result.html).toContain('lang="es"')
     } finally {
       rmSync(empty, { recursive: true, force: true })

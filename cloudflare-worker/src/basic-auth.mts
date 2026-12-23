@@ -7,7 +7,7 @@ import type { Env } from './types.mts'
 export { STAGING_AUTHORIZATION_HEADER }
 
 export const INTERNAL_REFERENCE_BASIC_AUTH_CHALLENGE =
-  'Basic realm="Voucha Internal References", charset="UTF-8"'
+  'Basic realm="Vouchington Internal References", charset="UTF-8"'
 // A gate captures one deployment credential value. Reuse it across requests so a malformed
 // rotation list warns once per isolate, including during the pre-auth rate-limit decision.
 const gatesByCredentials = new Map<string | undefined, BasicAuthGate>()
@@ -17,7 +17,7 @@ function basicAuthGate(credentials: string | undefined): BasicAuthGate {
   if (!gate) {
     gate = createBasicAuthGate({
       credentials,
-      realm: 'Voucha Staging',
+      realm: 'Vouchington Staging',
       secondaryAuthorizationHeader: STAGING_AUTHORIZATION_HEADER,
       isExempt: isBasicAuthExemptRequest,
     })

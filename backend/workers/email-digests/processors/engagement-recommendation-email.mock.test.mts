@@ -18,7 +18,7 @@ vi.mock<typeof import('@modules/aws/ses')>(import('@modules/aws/ses'), async imp
 const notificationEmailFooter = {
   settingsUrl: 'https://voucha.ai/my/notification-settings',
   unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
-  physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
+  physicalAddress: 'Vouchington, 123 Test St, Test City, CA 94000',
 }
 
 describe('engagement email delivery guarantees', () => {

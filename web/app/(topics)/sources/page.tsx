@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { SourceListRows } from '@/components/sources/source-list-skeleton'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -18,11 +19,14 @@ import { PageHeader } from '@/components/shared/page-header'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata = createPageMetadata({
-  title: 'Sources',
-  description: 'Browse RSS feeds, linked topics, and domains on Voucha.',
-  path: '/sources',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: 'Sources',
+    description: t('shared.pages.descriptions.sources'),
+    path: '/sources',
+  })
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -70,7 +74,7 @@ export default async function SourcesPage({ searchParams }: PageProps) {
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
             title: 'Sources',
-            description: 'Browse RSS feeds, linked topics, and domains on Voucha.',
+            description: t('shared.pages.descriptions.sources'),
             path: '/sources',
           })}
         />

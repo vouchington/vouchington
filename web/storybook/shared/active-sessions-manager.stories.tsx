@@ -28,7 +28,7 @@ const sessions: AuthSession[] = [
     id: '019f38fe-0000-7000-8000-000000000002',
     device_id: '019f38fe-0000-7000-8000-000000000102',
     device_name: 'iPhone',
-    user_agent: 'Voucha iOS',
+    user_agent: 'Vouchington iOS',
     ip_address: '198.51.100.24',
     created_at: '2026-07-03T09:30:00Z',
     last_seen_at: '2026-07-05T16:45:00Z',
@@ -37,7 +37,7 @@ const sessions: AuthSession[] = [
     mcp_connections: [
       {
         grant_id: '019f38fe-0000-7000-8000-000000000201',
-        client_name: 'Voucha iOS',
+        client_name: 'Vouchington iOS',
         attestation_status: 'attested',
         last_minted_at: '2026-07-05T16:45:00Z',
       },

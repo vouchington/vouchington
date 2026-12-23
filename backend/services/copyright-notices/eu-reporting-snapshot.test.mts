@@ -40,7 +40,7 @@ describe('closed EU report snapshot', () => {
     expect(stored?.method_snapshot).toMatchObject({
       scope: 'all_notices',
       eu_counts_jurisdiction: 'eu_dsa',
-      counted_at: 'when Voucha recorded the fact, from its UUIDv7 id',
+      counted_at: 'when Vouchington recorded the fact, from its UUIDv7 id',
       notice_export_jurisdictions: ['us_dmca', 'eu_dsa', 'uk'],
     })
     expect(stored?.figures_snapshot).toMatchObject({ receipt_count: 0, notices_received_count: 0 })
@@ -61,7 +61,7 @@ describe('closed EU report snapshot', () => {
     ).rejects.toMatchObject({ status: 422 })
   })
 
-  it('counts a late fact when Voucha recorded it and never changes a stored report', async () => {
+  it('counts a late fact when Vouchington recorded it and never changes a stored report', async () => {
     const staff = await createTestUser({ extraRoles: ['moderator'] })
     const { start, end } = closedPeriod()
     const report = await compileEuCopyrightTransparencyReport(staff, start, end)

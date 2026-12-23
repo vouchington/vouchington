@@ -1,14 +1,14 @@
 ---
-title: 'Voucha Communities: How They Work'
+title: 'Vouchington Communities: How They Work'
 slug: communities-explained
 post_type: article
 topics:
   - voucha
 ---
 
-# Voucha Communities: How They Work
+# Vouchington Communities: How They Work
 
-Communities on Voucha are user-created spaces organized around specific topics — a credit card niche, a hardware category, a shared interest. They're built on top of Voucha's trust system, so everything that happens inside a community is connected to the rest of the platform.
+Communities on Vouchington are user-created spaces organized around specific topics — a credit card niche, a hardware category, a shared interest. They're built on top of Vouchington's trust system, so everything that happens inside a community is connected to the rest of the platform.
 
 Here's what communities are, how to find them, and what to expect as a member.
 
@@ -16,11 +16,11 @@ Here's what communities are, how to find them, and what to expect as a member.
 
 Most discussion platforms treat communities as isolated containers. A post in a subreddit stays in that subreddit. Activity inside a Discord stays inside that Discord.
 
-On Voucha, communities are connected. Posts can surface in the broader public feed. Contributors build a trust track record that applies platform-wide. Experiences submitted inside a community feed into the same aggregate database that everyone on Voucha queries.
+On Vouchington, communities are connected. Posts can surface in the broader public feed. Contributors build a trust track record that applies platform-wide. Experiences submitted inside a community feed into the same aggregate database that everyone on Vouchington queries.
 
 Your activity inside a community doesn't stay siloed — it compounds.
 
-The quality bar is also self-enforcing. The same trust-weighted voting that applies everywhere on Voucha applies inside communities. Low-quality posts from low-trust accounts carry less weight. High-trust contributors surface higher.
+The quality bar is also self-enforcing. The same trust-weighted voting that applies everywhere on Vouchington applies inside communities. Low-quality posts from low-trust accounts carry less weight. High-trust contributors surface higher.
 
 ## Finding Communities
 

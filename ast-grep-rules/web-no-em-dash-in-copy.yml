@@ -2,7 +2,7 @@ id: web-no-em-dash-in-copy
 language: Tsx
 severity: error
 message: >-
-  Voucha copy uses no em-dashes. Use a period, colon or comma, or split the sentence. See
+  Vouchington copy uses no em-dashes. Use a period, colon or comma, or split the sentence. See
   .agents/skills/voucha-brand/SKILL.md. A lone "—" used as an empty-value placeholder is allowed.
 files:
   - web/**/*.ts

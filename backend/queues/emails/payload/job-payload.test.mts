@@ -76,7 +76,7 @@ describe('parseEmailJob', () => {
     expect(
       parseEmailJob('processSendCommunityInviteEmail', {
         input: address,
-        variables: { communityName: 'Voucha', inviterName: 'Ada', code: 'code' },
+        variables: { communityName: 'Vouchington', inviterName: 'Ada', code: 'code' },
       }).kind,
     ).toBe('template')
     expect(
@@ -117,7 +117,7 @@ describe('parseEmailJob', () => {
       parseEmailJob('processSendCommunityApplicationDecisionEmail', {
         input: address,
         variables: {
-          communityName: 'Voucha',
+          communityName: 'Vouchington',
           communityUrl: 'https://example.test/c',
           status: 'approved',
           rejectionReason: 'later',
@@ -128,7 +128,7 @@ describe('parseEmailJob', () => {
       parseEmailJob('processSendCommunityApplicationDecisionEmail', {
         input: address,
         variables: {
-          communityName: 'Voucha',
+          communityName: 'Vouchington',
           communityUrl: 'https://example.test/c',
           status: 'wait',
         },
@@ -138,7 +138,7 @@ describe('parseEmailJob', () => {
       parseEmailJob('processSendCommunityRoleChangeEmail', {
         input: address,
         variables: {
-          communityName: 'Voucha',
+          communityName: 'Vouchington',
           communityUrl: 'https://example.test/c',
           newRole: 'moderator',
           direction: 'promoted',
@@ -149,7 +149,7 @@ describe('parseEmailJob', () => {
       parseEmailJob('processSendCommunityRoleChangeEmail', {
         input: address,
         variables: {
-          communityName: 'Voucha',
+          communityName: 'Vouchington',
           communityUrl: 'https://example.test/c',
           newRole: 'guest',
           direction: 'promoted',
@@ -160,7 +160,7 @@ describe('parseEmailJob', () => {
       parseEmailJob('processSendCommunityOwnershipTransferEmail', {
         input: address,
         variables: {
-          communityName: 'Voucha',
+          communityName: 'Vouchington',
           communityUrl: 'https://example.test/c',
           recipientRole: 'previous_owner',
         },
@@ -170,7 +170,7 @@ describe('parseEmailJob', () => {
       parseEmailJob('processSendCommunityOwnershipTransferEmail', {
         input: address,
         variables: {
-          communityName: 'Voucha',
+          communityName: 'Vouchington',
           communityUrl: 'https://example.test/c',
           recipientRole: 'member',
         },

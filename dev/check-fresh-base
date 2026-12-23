@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # SessionStart hook (Claude Code + Codex): wraps `vouchington fresh-base`, which owns the
-# fetch and the ahead/behind/dirty classification, and adds Voucha's planning guidance.
+# fetch and the ahead/behind/dirty classification, and adds Vouchington's planning guidance.
 # stdout is injected as context. Silent when the clean worktree matches origin/main, during
 # compaction, or outside a git repository.
 #

@@ -4,6 +4,7 @@ import { createTestNativeBlueskyCompletionFixture } from '@voucha/test-helpers/b
 import { attachTestBlueskyAuthorizationWithLiveCompletion } from '@voucha/test-helpers/entities/bluesky-lifecycle-locks'
 import {
   getTestBlueskyLinkedAccountRow,
+  setTestBlueskyLinkCompletionUserId,
   testBlueskyLinkCompletionExists,
 } from '@voucha/test-helpers/entities/bluesky-linked-accounts'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
@@ -46,6 +47,17 @@ describe('native Bluesky completion admission', () => {
     await attachTestBlueskyAuthorizationWithLiveCompletion(completion.flowId)
 
     await expect(finalizeCompletion(user.id, completion)).rejects.toMatchObject({ status: 401 })
+    expect(await testBlueskyLinkCompletionExists(completion.flowId)).toBe(true)
+    expect((await getTestBlueskyLinkedAccountRow(completion.did))?.user_id).toBeNull()
+  })
+
+  it('refuses to link an account when the completion belongs to another user', async () => {
+    const user = await createTestUser()
+    const otherUser = await createTestUser()
+    const completion = await createTestNativeBlueskyCompletionFixture(user.id)
+    await setTestBlueskyLinkCompletionUserId(completion.flowId, otherUser.id)
+
+    await expect(finalizeCompletion(user.id, completion)).rejects.toMatchObject({ status: 403 })
     expect(await testBlueskyLinkCompletionExists(completion.flowId)).toBe(true)
     expect((await getTestBlueskyLinkedAccountRow(completion.did))?.user_id).toBeNull()
   })

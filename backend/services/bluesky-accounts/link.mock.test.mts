@@ -204,7 +204,7 @@ describe('completeBlueskyAccountLink', () => {
 
     await expect(
       completeBlueskyAccountLink(new URLSearchParams({ code: 'abc' }), attacker.id, flowId),
-    ).rejects.toThrow(/different Voucha session/)
+    ).rejects.toThrow(/different Vouchington session/)
 
     expect(await getBlueskyLinkedAccountForUser(originator.id)).toBeNull()
     expect(await getBlueskyLinkedAccountForUser(attacker.id)).toBeNull()

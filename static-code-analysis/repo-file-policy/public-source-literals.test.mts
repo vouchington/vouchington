@@ -12,7 +12,7 @@ function run(content: string): Promise<{ errors: string[] }> {
   } as unknown as SharedContext)
 }
 
-describe('Voucha public source literal policy', () => {
+describe('Vouchington public source literal policy', () => {
   it('flags deep links into the private infrastructure repository only', async () => {
     const flagged = await run(
       ['https://github.com/vouchington/vouchington-infra', 'blob/main/x'].join('/'),

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { getPartitionStatus } from './partitions.mts'
 
 describe('getPartitionStatus', () => {
-  it('returns partitioned tables with Voucha drop-refusal policy wired', async () => {
+  it('returns partitioned tables with Vouchington drop-refusal policy wired', async () => {
     const referenceDate = new Date()
     const splitRefusal = expect.stringMatching(
       /^(inside-retention|check-pending|no-declared-retention)$/,

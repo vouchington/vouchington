@@ -43,7 +43,7 @@ test.describe('Per-page aside content — logged in', () => {
     await expect(aside.getByTestId('connect-social-aside-content-heading')).toBeVisible()
   })
 
-  test('/my/profile (settings) has About Voucha accordion', async ({ page }) => {
+  test('/my/profile (settings) has About Vouchington accordion', async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/my/profile')
 

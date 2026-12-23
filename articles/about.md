@@ -1,14 +1,14 @@
 ---
-title: 'About Voucha'
+title: 'About Vouchington'
 slug: about
 post_type: article
 topics:
   - voucha
 ---
 
-# About Voucha
+# About Vouchington
 
-Voucha is a social trust network. The idea is simple: the people you trust should shape what you see, read, and buy — not anonymous strangers, paid rankings, or an AI guessing from the whole gamed internet. The name says it — people **vouch** for things, with their reputation attached.
+Vouchington is a social trust network. The idea is simple: the people you trust should shape what you see, read, and buy — not anonymous strangers, advertisers, or an AI guessing from the whole gamed internet. The name says it — people **vouch** for things, with their reputation attached.
 
 ## Why We Built It
 
@@ -16,7 +16,7 @@ The internet broke trust. Review sites get paid by the products they rank. Amazo
 
 When every "best of" list might be an ad, and every five-star rating might be fake, how do you know what's real?
 
-## How Voucha Works
+## How Vouchington Works
 
 You build a circle of people and sources you trust, and everything flows through it.
 
@@ -32,7 +32,7 @@ You build a circle of people and sources you trust, and everything flows through
 
 ## The One Mechanism Underneath: Trust
 
-The more your judgment lines up with the community over time, the more your vouch counts. People you follow count more to you than strangers. There's no karma for memes. There's no pay-to-rank.
+The more your judgment lines up with the community over time, the more your vouch counts. People you follow count more to you than strangers. There's no karma for memes. Companies and advertisers can't pay to rank higher. A paid plan does add to a member's vote weight, and [how we make money](./how-vouchington-makes-money.md) explains where else it has an effect.
 
 Trust is contextual: if you consistently submit accurate experiences about credit cards, your credit card reviews carry more weight. It builds by category, by behavior, by track record.
 
@@ -40,7 +40,7 @@ Trust is contextual: if you consistently submit accurate experiences about credi
 
 Review sites serve advertisers, not you. Reddit has honest takes but you can't aggregate them. Amazon's review system is gamed. Forums are fragmented.
 
-Voucha gives you structured data you can actually compare, social trust that makes sources accountable, and a social graph that surfaces your friends' recommendations first.
+Vouchington gives you structured data you can actually compare, social trust that makes sources accountable, and a social graph that surfaces your friends' recommendations first.
 
 Built for credit cards today. Hardware, AI tools, cars, and more on the same foundation.
 
@@ -52,6 +52,6 @@ Real recommendations, from real people, weighted by trust.
 
 ## The Company
 
-Voucha is built by Voucha, Inc. The team is focused on one mission: making recommendations trustworthy at scale.
+Vouchington is built by Voucha, Inc. The team is focused on one mission: making recommendations trustworthy at scale.
 
 Questions? Reach us at team@voucha.ai.

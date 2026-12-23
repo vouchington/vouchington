@@ -13,7 +13,7 @@ const NODEINFO_SOFTWARE_NAME = 'voucha'
 const NODEINFO_SOFTWARE_VERSION = '1.0.0'
 
 // Discovery + NodeInfo are fetched anonymously by remote fediverse servers (and by this app's own
-// Phase B classifier when reading *other* instances) — no Voucha session applies, so both routes
+// Phase B classifier when reading *other* instances) — no Vouchington session applies, so both routes
 // intentionally skip response-helpers.mts's session-auth preamble.
 app.route('/.well-known/nodeinfo').get((ctx: Context) => {
   setAnonymousPublicCacheHeaders(ctx, null)

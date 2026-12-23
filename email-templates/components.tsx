@@ -21,7 +21,7 @@ const headerSection = {
 export function VouchaHeader() {
   return (
     <Section style={headerSection}>
-      <Text style={headerWordmark}>Voucha</Text>
+      <Text style={headerWordmark}>Vouchington</Text>
     </Section>
   )
 }

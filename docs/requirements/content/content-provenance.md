@@ -4,7 +4,7 @@ Which channel created each piece of user content, and which OAuth client acted w
 
 ## Why
 
-- Voucha can't block AI agents. It steers them to the API and MCP
+- Vouchington can't block AI agents. It steers them to the API and MCP
   ([agent access](../platform/agent-access.md)) and shows users when content arrived through those
   paths.
 - Provenance is **declared** by the credential that made the write. The `ai-generated` moderator

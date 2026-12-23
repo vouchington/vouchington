@@ -11,7 +11,7 @@ describe('VouchaLogo', () => {
   it('has aria-label for accessibility', () => {
     const { container } = render(<VouchaLogo />)
     const svg = container.querySelector('svg')
-    expect(svg?.getAttribute('aria-label')).toBe('Voucha')
+    expect(svg?.getAttribute('aria-label')).toBe('Vouchington')
   })
 
   it('has role img', () => {

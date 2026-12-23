@@ -119,7 +119,7 @@ export function CopyrightNoticeTargetPicker({
       </legend>
       <p className='text-sm text-muted-foreground'>
         {postImagesOnly
-          ? 'Paste a Voucha post URL and select each image named in the notice.'
+          ? t('shared.pages.copyright.pastePostUrl')
           : t('extracted.actions.pasteTheUrlOfAVoucha_66da7edf')}
       </p>
       <div className='flex gap-2'>

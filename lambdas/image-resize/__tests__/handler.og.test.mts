@@ -93,7 +93,7 @@ describe('handler.og', () => {
   it('renders a generic card as a 1200x630 PNG without touching S3 or the transform pipeline', async () => {
     const event = createMockOgEvent({
       type: 'generic',
-      eyebrow: 'Voucha',
+      eyebrow: 'Vouchington',
       title: 'A great deal',
       description: 'Save big today',
       domainLabel: 'voucha.ai',
@@ -246,7 +246,7 @@ describe('handler.og', () => {
     vi.stubEnv('ENVIRONMENT', 'staging')
     const event = createMockOgEvent({
       type: 'generic',
-      eyebrow: 'Voucha',
+      eyebrow: 'Vouchington',
       title: 'A great deal',
       description: 'Save big today',
       domainLabel: 'voucha.ai',

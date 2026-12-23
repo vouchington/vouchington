@@ -1,6 +1,6 @@
 import createHttpError from 'http-errors'
 
-export const RP_NAME = 'Voucha'
+export const RP_NAME = 'Vouchington'
 
 /** The RP ID is the hostname of the request's trusted expected origin: no scheme, no port. */
 export function getRpId(expectedOrigin: string): string {

@@ -1,6 +1,6 @@
 # Architecture
 
-System design, pipelines, and application-layer patterns for Voucha.
+System design, pipelines, and application-layer patterns for Vouchington.
 
 ## Documents
 
@@ -78,7 +78,7 @@ When architecture decisions change, update the relevant doc here and cross-link 
 - [Caching Strategy reference](reference-caching-strategy-client-side-personalization.md)
 - [Crawling Architecture reference](reference-crawling-components.md)
 - [Crawling Architecture reference](reference-crawling-error-handling.md)
-- [Why Voucha keeps Feedsmith](rss-parser-evaluation.md)
+- [Why Vouchington keeps Feedsmith](rss-parser-evaluation.md)
 - [Crawling Architecture reference](reference-crawling-referral-link-crawling.md)
 - [Fediverse Federation reference](reference-fediverse-federation-protocol-reality.md)
 - [Native Client Strategy reference](reference-native-clients-spending-category-management.md)

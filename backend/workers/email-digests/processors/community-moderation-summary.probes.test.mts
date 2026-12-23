@@ -78,7 +78,7 @@ describe('moderator digest replacement-chain delivery', () => {
       dispatchTimeZone,
       settingsUrl: 'https://example.test/settings',
       unsubscribeUrl: 'https://example.test/unsubscribe',
-      physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
+      physicalAddress: 'Vouchington, 123 Test St, Test City, CA 94000',
       remainingCommunityCount: 0,
       countCap: collected.countCap,
       communities: collected.communities,
@@ -156,7 +156,7 @@ describe('moderator summary final selection', () => {
         dispatchTimeZone,
         settingsUrl: 'https://example.test/settings',
         unsubscribeUrl: 'https://example.test/unsubscribe',
-        physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
+        physicalAddress: 'Vouchington, 123 Test St, Test City, CA 94000',
         remainingCommunityCount: 0,
       },
     )

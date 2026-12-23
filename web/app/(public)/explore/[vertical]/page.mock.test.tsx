@@ -54,7 +54,7 @@ describe('experience landing page', () => {
     const props = { params: Promise.resolve({ vertical: 'credit-card-data-points' }) }
     const metadata = await generateMetadata(props)
     expect(metadata.title).toContain('Credit card data points')
-    expect(metadata.description).toContain('On Voucha, we call them experiences.')
+    expect(metadata.description).toContain('On Vouchington, we call them experiences.')
     expect(metadata.alternates?.canonical).toBe('/explore/credit-card-data-points')
     render(await ExperienceLandingPage(props))
     expect(screen.getByRole('heading', { level: 1, name: 'Credit card data points' })).toBeVisible()

@@ -8,7 +8,7 @@ topics:
 
 # Keyboard Shortcuts
 
-Voucha supports keyboard shortcuts for fast navigation without reaching for the mouse. All modifier shortcuts use ⌘ on Mac and Ctrl on Windows and Linux.
+Vouchington supports keyboard shortcuts for fast navigation without reaching for the mouse. All modifier shortcuts use ⌘ on Mac and Ctrl on Windows and Linux.
 
 ## Navigation
 

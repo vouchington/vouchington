@@ -17,20 +17,25 @@ describe('OAuth dynamic client registration route', () => {
     overrideDynamicConfigFieldsForTest(routeRateLimitConfig, originalRouteRateLimitConfig)
   })
 
-  it.each(['Vоucha', 'Voucha for Android', 'Voucha (iOS)', 'Voucha Support', 'v-o-u-c-h-a'])(
-    'rejects first-party lookalike name %s',
-    async client_name => {
-      const response = await createRequest()
-        .post('/register')
-        .send({
-          client_name,
-          redirect_uris: [randomRedirectUri()],
-          scope: SCOPE,
-        })
-        .expect(400)
-      expect(response.body.error).toBe('invalid_client_metadata')
-    },
-  )
+  it.each([
+    'Vоucha',
+    'Vouchington for Android',
+    'Vouchington (iOS)',
+    'Vouchington Support',
+    'v-o-u-c-h-a',
+    'Vоuchington',
+    'v-o-u-c-h-i-n-g-t-o-n',
+  ])('rejects first-party lookalike name %s', async client_name => {
+    const response = await createRequest()
+      .post('/register')
+      .send({
+        client_name,
+        redirect_uris: [randomRedirectUri()],
+        scope: SCOPE,
+      })
+      .expect(400)
+    expect(response.body.error).toBe('invalid_client_metadata')
+  })
 
   it.each([
     'mcp.admin:read',

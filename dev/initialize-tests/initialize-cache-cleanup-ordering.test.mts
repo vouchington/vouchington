@@ -243,7 +243,7 @@ exit 0
     const result = await runFixtureInitializeWeb({ path: bin, root })
 
     expect(result.code).toBe(1)
-    expect(result.stderr).toContain('PGHOST cannot select the Voucha worktree database')
+    expect(result.stderr).toContain('PGHOST cannot select the Vouchington worktree database')
     expect(result.stdout).not.toContain('Clearing stale dev caches')
     await expectCacheSentinelsToExist(sentinels, true)
     expect(await fileExists(dockerMutationMarker)).toBe(false)

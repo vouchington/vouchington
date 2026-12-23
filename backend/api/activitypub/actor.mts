@@ -14,7 +14,7 @@ import {
   getSharedInboxUri,
 } from '@modules/activitypub-uris'
 
-// Actor documents are fetched anonymously by remote fediverse servers — no Voucha session
+// Actor documents are fetched anonymously by remote fediverse servers — no Vouchington session
 // applies, so this route intentionally skips response-helpers.mts's session-auth preamble.
 // Actor identity is UUID-only (`/ap/users/:userId`); `username` never appears here — see
 // webfinger.mts, the one place it is allowed to appear, as the `acct:` alias.

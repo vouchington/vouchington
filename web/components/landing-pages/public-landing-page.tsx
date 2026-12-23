@@ -65,7 +65,7 @@ export function PublicLandingPageView({ data, canonicalPath, t }: Props) {
             className='text-xs text-muted-foreground transition-colors hover:text-foreground'
           >
             {t('extracted.landingPages.publicLandingPage.createYourFreePageOn_087517fb')}{' '}
-            <span className='font-semibold'>Voucha</span>
+            <span className='font-semibold'>Vouchington</span>
           </Link>
         </div>
       </div>

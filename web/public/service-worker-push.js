@@ -95,7 +95,7 @@ async function showBoundPushNotification(data) {
     !matchesBinding(data, state.binding)
   )
     return
-  const title = typeof data.title === 'string' ? data.title : 'Voucha'
+  const title = typeof data.title === 'string' ? data.title : 'Vouchington'
   const body = typeof data.body === 'string' ? data.body : ''
   const url = self.getPushUrl(data)
   await self.registration.showNotification(title, {

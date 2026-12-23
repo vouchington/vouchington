@@ -56,8 +56,8 @@ describe('resolveMcpCatalogPath', () => {
 describe('catalogMarkdown', () => {
   it('describes each server and every tool gate, with fences longer than any backtick run', () => {
     expect(catalogMarkdown(SAMPLE_CATALOG).split('\n\n')).toEqual([
-      '# Voucha MCP Servers',
-      'Every tool each Voucha Model Context Protocol server can list, generated from the tool registry. A caller sees the subset its plan, roles and granted scopes allow. The machine-readable catalog is [mcp.json](mcp.json).',
+      '# Vouchington MCP Servers',
+      'Every tool each Vouchington Model Context Protocol server can list, generated from the tool registry. A caller sees the subset its plan, roles and granted scopes allow. The machine-readable catalog is [mcp.json](mcp.json).',
       '## `voucha-user-mcp`',
       'Endpoint: `POST /api/v1/mcp` · Audience: `user` · Tools: 1',
       '### `get_topic`',
@@ -100,7 +100,7 @@ describe('renderMcpDocs', () => {
     await renderMcpDocs({ outputDir, catalogPath })
 
     const html = readFileSync(join(outputDir, 'index.html'), 'utf8')
-    expect(html).toContain('<title>Voucha MCP Servers</title>')
+    expect(html).toContain('<title>Vouchington MCP Servers</title>')
     expect(html).toContain('<h3><code>get_topic</code></h3>')
     expect(html).toContain('href="mcp.json"')
     expect(readFileSync(join(outputDir, 'mcp.json'), 'utf8')).toBe(SAMPLE_CATALOG_RAW)

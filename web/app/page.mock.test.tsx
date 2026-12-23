@@ -137,7 +137,7 @@ describe('Home', () => {
 
   it('requests the five communities in discovery order', async () => {
     await renderHome()
-    expect(screen.getByText('Communities to explore on Voucha')).toBeInTheDocument()
+    expect(screen.getByText('Communities to explore on Vouchington')).toBeInTheDocument()
     expect(getTrendingCommunities).toHaveBeenCalledWith({
       searchParams: { limit: 5, sort: 'discovery' },
     })

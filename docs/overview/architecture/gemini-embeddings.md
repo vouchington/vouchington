@@ -1,6 +1,6 @@
 # Gemini Embeddings
 
-Voucha uses Vertex AI Gemini Embedding 2 for search queries and stored document vectors. Query
+Vouchington uses Vertex AI Gemini Embedding 2 for search queries and stored document vectors. Query
 embeddings need an immediate response, while document embeddings can be generated asynchronously.
 Online work serves queries; entity changes first reuse an existing document vector, then enter the
 batch pipeline when no vector is available. Background reconciliation discovers work missed by

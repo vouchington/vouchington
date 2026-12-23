@@ -71,6 +71,6 @@ export async function expireBookmarkBloomFiltersMissingTtl(
 
 function decodeKey(key: GlideString): string {
   // The upstream helper scans with Decoder.Bytes, so keep the Bloom-specific predicate decoder
-  // local even though Voucha's own bloom client normally uses the default string decoder.
+  // local even though Vouchington's own bloom client normally uses the default string decoder.
   return typeof key === 'string' ? key : Buffer.from(key).toString('utf8')
 }

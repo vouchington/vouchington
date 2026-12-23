@@ -125,7 +125,7 @@ export async function isCopyrightEvidenceRetentionDeletionEnabled(): Promise<boo
 /**
  * Whether media a moderator confirmed as infringing is hashed into the staydown registry, and
  * whether new uploads are matched against it. Off by default: DSM Article 17(4)(b)-(c) staydown
- * binds only an online content-sharing service provider, which the owner must decide Voucha is.
+ * binds only an online content-sharing service provider, which the owner must decide Vouchington is.
  */
 export async function isCopyrightStaydownMatchingEnabled(): Promise<boolean> {
   await copyrightConfig.waitForInitialization()

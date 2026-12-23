@@ -111,7 +111,7 @@ async function deliverSignedActivity(
 // WebFinger-resolved actor URI, the actor document's advertised inbox) is read from the previous
 // step's real HTTP response, never hardcoded to the route shape a unit test would assume.
 describe('ActivityPub inbound round trip (Phase C6)', () => {
-  it('a remote actor discovers a Voucha user via NodeInfo -> WebFinger -> actor document, then follows and likes through the signature-verified inbox', async () => {
+  it('a remote actor discovers a Vouchington user via NodeInfo -> WebFinger -> actor document, then follows and likes through the signature-verified inbox', async () => {
     const hostname = `e2e-remote-${randomSuffix()}.example`
     await approveFediverseInstance(hostname)
     const targetUser = await createFederatedUser()

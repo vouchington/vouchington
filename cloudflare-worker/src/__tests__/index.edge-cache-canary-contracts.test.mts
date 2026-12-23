@@ -45,7 +45,7 @@ describe('staging edge canary failure contracts', () => {
     )
 
     expect(response.status).toBe(401)
-    expect(response.headers.get('www-authenticate')).toContain('Voucha Staging')
+    expect(response.headers.get('www-authenticate')).toContain('Vouchington Staging')
   })
 
   it('maps controlled purge rejection through the existing secured 502 contract', async () => {

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { SourceListRows } from '@/components/sources/source-list-skeleton'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -17,11 +18,14 @@ import { PageHeader } from '@/components/shared/page-header'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata = createPageMetadata({
-  title: 'Web Search',
-  description: 'Search indexed pages and URLs on Voucha.',
-  path: '/web-search',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: 'Web Search',
+    description: t('shared.pages.descriptions.webSearch'),
+    path: '/web-search',
+  })
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +62,7 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
             title: 'Web Search',
-            description: 'Search indexed pages and URLs on Voucha.',
+            description: t('shared.pages.descriptions.webSearch'),
             path: '/web-search',
           })}
         />

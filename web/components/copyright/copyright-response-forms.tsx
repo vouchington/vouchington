@@ -144,8 +144,7 @@ export function CopyrightCounterNoticeForm({
             setDeclarations(current => ({ ...current, jurisdiction: checked === true }))
           }
         >
-          I consent to the jurisdiction of the Federal District Court for my address, or if my
-          address is outside the United States, any district where Voucha may be found.
+          {t('shared.pages.copyright.jurisdiction')}
         </DeclarationCheckbox>
         <DeclarationCheckbox
           id='copyright-counter-service'

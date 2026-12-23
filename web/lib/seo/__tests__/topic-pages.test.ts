@@ -68,7 +68,7 @@ describe('createTopicSectionMetadata', () => {
       alternates: { canonical: null },
       metadataBase: new URL('https://voucha.ai'),
       description:
-        'Voucha is a social trust network. News, reviews, and recommendations from the people and sources you trust.',
+        'Vouchington is a social trust network. News, reviews, and recommendations from the people and sources you trust.',
       robots: {
         index: false,
         follow: false,
