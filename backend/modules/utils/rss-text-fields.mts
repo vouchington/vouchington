@@ -1,22 +1,27 @@
 import { readFeedMarkup } from './feed-markup.mts'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
-import { sanitizeRssContent } from '@jongleberry/vurst-prompt'
 
-export function firstVisibleRssTextField(fields: unknown[]): string {
-  for (const field of fields) {
-    if (typeof field === 'string' && hasVisibleRssText(field)) return field
-  }
-  return ''
+/**
+ * An item's body as text for search, language detection and models: no link or image URLs, and no
+ * escapes. An escape would hide text such as `\[INST\]` from the prompt-injection filters.
+ */
+export function rssItemText(data: Record<string, unknown>): string {
+  if (typeof data.markdown === 'string' && data.markdown) return markdownText(data.markdown)
+  return typeof data.description === 'string' ? data.description : ''
 }
 
-/** Return the first raw field with text left after classifier sanitization. */
-export async function firstSanitizableRssTextField(fields: readonly unknown[]): Promise<string> {
-  for (const field of fields) {
-    if (typeof field !== 'string' || !field) continue
-    // oxlint-disable-next-line no-await-in-loop -- later fields need no sanitization once one qualifies
-    if ((await sanitizeRssContent(field)).trim()) return field
-  }
-  return ''
+// Escapes are matched first, so that no link starts at an escaped bracket. This also keeps the time
+// linear: a feed can write any number of brackets.
+const ESCAPE_OR_LINK_REGEX =
+  /\\[^]|!?\[((?:\\[^]|[^\\[\]])*)\]\((?:<[^<>\n]*>|(?:[^()\s]|\([^()\s]*\))*)\)/g
+
+function markdownText(markdown: string): string {
+  // Twice, for links around images.
+  return withoutLinkUrls(withoutLinkUrls(markdown)).replace(/\\([!-/:-@[-`{-~])/g, '$1')
+}
+
+function withoutLinkUrls(markdown: string): string {
+  return markdown.replace(ESCAPE_OR_LINK_REGEX, (match, label?: string) => label ?? match)
 }
 
 export function hasVisibleRssText(value: string): boolean {

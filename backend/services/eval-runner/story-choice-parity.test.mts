@@ -161,7 +161,7 @@ describe('story choice eval parity', () => {
     const neighborData = {
       link: `https://example.com/${guid}`,
       guid,
-      'content:encoded': '<p>Encoded neighbor body</p>',
+      markdown: 'Neighbor body',
     }
     const neighborSha = createRssFeedItemEmbeddingContent(neighborData).content_sha256
     const neighborId = await insertTestRssFeedItem({

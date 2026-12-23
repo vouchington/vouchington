@@ -4,7 +4,7 @@ import {
   vimeoProvider,
   youtubeProvider,
 } from '@vouchington/embeds/providers'
-import type { RssFeedItemToUpsert } from '@services/rss-feed-items/types'
+import type { CrawledRssFeedItem } from '@services/rss-feed-items/types'
 import type { ParsedFeed } from './types.mts'
 import {
   classifyItemMediaType,
@@ -19,11 +19,7 @@ import {
   analyzeRssFeedItemCategories,
   getRssFeedItemIngestionLimit,
 } from '@services/rss-feed-items/processing-limits'
-import {
-  dropOversizedContent,
-  readContentFields,
-  type RssFeedItemContentFields,
-} from './content-fields.mts'
+import { readContentFields, type RssFeedItemContentFields } from './content-fields.mts'
 import {
   itemCategories,
   itemGuid,
@@ -51,7 +47,7 @@ export type RssFeedItemBuildStats = {
 }
 
 export type BoundedRssFeedItems = {
-  items: RssFeedItemToUpsert[]
+  items: CrawledRssFeedItem[]
   stats: RssFeedItemBuildStats
 }
 
@@ -64,9 +60,12 @@ export function buildBoundedRssFeedItemsFromFeed(
   const resolvedFeedUrl = feedUrl?.trim() ?? ''
   const maxItems = options.maxItems ?? getRssFeedItemIngestionLimit('fetch_max_items')
   const categoryCap = getRssFeedItemIngestionLimit('item_max_categories')
-  const contentByteCap = getRssFeedItemIngestionLimit('item_content_max_bytes')
+  const contentLimits = {
+    maxBytes: getRssFeedItemIngestionLimit('item_content_max_bytes'),
+    maxDescriptionCharacters: getRssFeedItemIngestionLimit('item_description_max_characters'),
+  }
   const itemCap = Number.isFinite(maxItems) ? maxItems : items.length
-  const result: RssFeedItemToUpsert[] = []
+  const result: CrawledRssFeedItem[] = []
   let validItemsBeforeCap = 0
   let categoryTruncatedItemCount = 0
   let categoryTruncatedCount = 0
@@ -90,7 +89,7 @@ export function buildBoundedRssFeedItemsFromFeed(
     const categoryAnalysis = analyzeRssFeedItemCategories(itemCategories(item), categoryCap)
     const builtItem = buildFeedItem(
       item,
-      dropOversizedContent(readContentFields(item), contentByteCap),
+      readContentFields(item, contentLimits),
       link,
       guid,
       categoryAnalysis.categories,
@@ -125,14 +124,14 @@ function buildFeedItem(
   guid: string,
   categories: string[],
   feedUrl?: string,
-): RssFeedItemToUpsert {
+): CrawledRssFeedItem {
   const mediaStarRating = extractMediaStarRating(item)
   const mediaStatistics = extractMediaStatistics(item)
 
   const mediaType = classifyItemMediaType(item)
   const enclosure = extractEnclosure(item)
   const ytVideoId = extractVideoId(item)
-  const thumbnailUrl = extractThumbnail(item) ?? extractFirstImageSrc(contentFields.content ?? '')
+  const thumbnailUrl = extractThumbnail(item) ?? extractFirstImageSrc(contentFields.body_html ?? '')
   const chaptersReference = extractPodcastChaptersReference(item, feedUrl)
   const durationSeconds = extractDuration(item)
   let videoId: string | undefined

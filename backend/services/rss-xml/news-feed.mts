@@ -2,11 +2,8 @@ import { searchRssFeedItemsCached } from '@services/entity-fetch/search-caches'
 import { getRssFeedItemByIdCachedBatch, getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import { searchPrimaryEnabledRssFeedIdsByTopicIdsCached } from '@services/rss-feeds/search-by-topic-ids'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
-import { sanitizeRssHtml } from '@jongleberry/vurst-html'
-import onError from '@modules/on-error'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
-import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
-import { hasVisibleRssText } from '@modules/utils/rss-text-fields'
+import { escapeHtml } from '@ts-shared/utils/html'
 import { validateTopicSearchTerms } from '@services/search-params'
 
 export interface NewsFeedOptions {
@@ -14,35 +11,6 @@ export interface NewsFeedOptions {
   sourceTopicSlugs?: string[]
   categoryTopicSlugs?: string[]
   limit?: number
-}
-
-async function buildItemDescription(item: ViewRssFeedItem): Promise<string> {
-  const data = item.data
-  const fields = [
-    data['content:encodedSnippet'],
-    data.contentSnippet,
-    data.summary,
-    data.description,
-    data['media:description'],
-  ]
-  const descriptions = await Promise.all(
-    fields.map(async field => {
-      if (!field || !hasVisibleRssText(field)) return ''
-      const sanitized = await sanitizeNewsFeedDescription(field)
-      return hasVisibleRssText(sanitized) ? sanitized : ''
-    }),
-  )
-  return descriptions.find(Boolean) || ''
-}
-
-async function sanitizeNewsFeedDescription(raw: string): Promise<string> {
-  try {
-    const result = await sanitizeRssHtml(Buffer.from(raw, 'utf8'))
-    return result.html.toString('utf8')
-  } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
-    return ''
-  }
 }
 
 function buildChannelTitle(topicNames: string[]): string {
@@ -126,16 +94,15 @@ export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
   const itemIds = results.map(r => r.id)
   const items = await getRssFeedItemByIdCachedBatch(itemIds)
 
-  // Map to RSS items — sanitize descriptions concurrently
   const validItems = items.filter(
     (item): item is NonNullable<typeof item> => !!item && !!(item.data.link || item.url?.url),
   )
-  const descriptions = await Promise.all(validItems.map(item => buildItemDescription(item)))
 
-  const rssItems: RssItem[] = validItems.map((item, i) => ({
+  const rssItems: RssItem[] = validItems.map(item => ({
     title: item.data.title || 'Untitled',
     link: item.data.link || item.url?.url || '',
-    description: descriptions[i] ?? '',
+    // Feed readers treat a description as HTML.
+    description: escapeHtml(item.data.description ?? ''),
     pubDate: item.published_at,
     guid: item.data.link || item.url?.url || '',
     categories: item.categories?.map(c => c.category_text) ?? [],

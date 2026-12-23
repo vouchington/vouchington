@@ -192,16 +192,13 @@ describe('eval cases', () => {
     expect((await getEvalCaseForRun(evalSetId, id, 'platform')).source_visibility).toBe('private')
   })
 
-  it('captures visible RSS media text after blank and markup-only fields', async () => {
+  it('captures an RSS article without its links', async () => {
     const { admin, evalSetId, rssFeedItemId } = await createSuite()
     await setEvalRssSource(rssFeedItemId, {
       title: 'Feed title',
-      'content:encodedSnippet': '',
-      contentSnippet: 'Ignore this summary',
       media_type: 'video',
-      'content:encoded': '<p>&nbsp;</p>',
-      description: '<br>',
-      'media:description': 'Video description',
+      markdown: 'Video [description](https://example.com/video)',
+      description: 'Unused description',
     })
     const id = await addEvalCase(admin, {
       evalSetId,

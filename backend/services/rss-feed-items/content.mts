@@ -1,27 +1,11 @@
 import type { RssFeedItemToUpsert } from './types.mts'
-import { visibleRssText } from '@modules/utils'
+import { rssItemText, visibleRssText } from '@modules/utils'
 import { createEmbeddingDocumentHash } from '@voucha/types/embedding-content'
 
 export const createRssFeedItemEmbeddingContent = (data: RssFeedItemToUpsert) => {
-  const rawTitle = data.title || ''
-  const contentFields = [
-    data['content:encodedSnippet'],
-    data['content:encoded'],
-    data.contentSnippet,
-    data.content,
-    data.description,
-    data.summary,
-    data['media:description'],
-  ]
-  const rawCategories = data.categories?.join(', ') || ''
-  const title = visibleRssText(rawTitle)
-  const content = contentFields
-    .flatMap(field => {
-      const text = visibleRssText(field || '')
-      return text ? [text] : []
-    })
-    .join('\n')
-  const categories = visibleRssText(rawCategories)
+  const title = visibleRssText(data.title || '')
+  const content = rssItemText(data)
+  const categories = visibleRssText(data.categories?.join(', ') || '')
   const body = [content, categories].filter(Boolean).join('\n')
   const fullContent = `${title}\n${content}\n${categories}`
   return {

@@ -29,7 +29,6 @@
     "@modules/model-providers": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/structured-decisions": "workspace:^",
-    "@modules/utils": "workspace:^",
     "@queues/background": "workspace:^",
     "@services/ai-usage": "workspace:^",
     "@services/autotagger": "workspace:^",

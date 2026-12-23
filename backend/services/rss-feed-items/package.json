@@ -68,7 +68,6 @@
     "@queues/background": "workspace:^",
     "@services/read-states": "workspace:^",
     "@types/http-errors": "^2.0.5",
-    "@voucha/test-helpers": "workspace:^",
-    "@vouchington/server-utils": "^0.2.0"
+    "@voucha/test-helpers": "workspace:^"
   }
 }

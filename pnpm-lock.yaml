@@ -632,9 +632,6 @@ importers:
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../../modules/structured-decisions
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
       '@services/classifier-runs':
         specifier: workspace:^
         version: link:../../services/classifier-runs
@@ -2667,9 +2664,6 @@ importers:
       '@jongleberry/api-server':
         specifier: ^3.1.1
         version: 3.1.1
-      '@jongleberry/vurst-prompt':
-        specifier: ^0.6.0
-        version: 0.6.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../on-error
@@ -5761,6 +5755,9 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../../modules/utils
       '@services/analytics':
         specifier: workspace:^
         version: link:../analytics
@@ -7345,9 +7342,6 @@ importers:
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../../modules/structured-decisions
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
@@ -8274,6 +8268,9 @@ importers:
       '@jongleberry/vurst-markdown':
         specifier: ^0.6.0
         version: 0.6.0
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -8296,6 +8293,9 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
     devDependencies:
+      '@jongleberry/vurst-html':
+        specifier: ^0.6.0
+        version: 0.6.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -8703,6 +8703,9 @@ importers:
       '@data-stores/valkey-core':
         specifier: workspace:^
         version: link:../../data-stores/valkey-core
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../../modules/utils
       '@services/agents':
         specifier: workspace:^
         version: link:../agents
@@ -11334,9 +11337,6 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
-      '@vouchington/server-utils':
-        specifier: ^0.2.0
-        version: 0.2.0
 
   backend/services/rss-feeds:
     dependencies:
@@ -11509,9 +11509,6 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache
@@ -11527,9 +11524,6 @@ importers:
       '@services/posts':
         specifier: workspace:^
         version: link:../posts
-      '@services/rss-feed-items':
-        specifier: workspace:^
-        version: link:../rss-feed-items
       '@services/rss-feeds':
         specifier: workspace:^
         version: link:../rss-feeds
@@ -11833,6 +11827,9 @@ importers:
       '@services/hostname-blocking':
         specifier: workspace:^
         version: link:../hostname-blocking
+      '@services/markdown':
+        specifier: workspace:^
+        version: link:../markdown
       '@services/moderator-actions':
         specifier: workspace:^
         version: link:../moderator-actions

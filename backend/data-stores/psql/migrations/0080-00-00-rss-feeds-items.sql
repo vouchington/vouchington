@@ -327,7 +327,9 @@ CREATE TABLE IF NOT EXISTS rss_feed_items (
   has_hacker_news_references BOOLEAN NOT NULL DEFAULT FALSE,
   -- Check after the publication-maximum trigger writes the URL, avoiding an FK lock upgrade.
   url_id UUID NOT NULL REFERENCES urls ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
-  data JSONB NOT NULL, -- dump of the data
+  data JSONB NOT NULL, -- the parsed item, with its body as Markdown
+  source_sha256 BYTEA,
+  CHECK (source_sha256 IS NULL OR OCTET_LENGTH(source_sha256) = 32),
 
   -- gemini embedding 2
   gemini_embedding_2_content_sha256 BYTEA NOT NULL,
@@ -441,14 +443,9 @@ RETURNS TRIGGER AS $$
 BEGIN
   NEW.search_vector :=
     setweight(to_tsvector('voucha_english', COALESCE(NEW.data->>'title', '')), 'A') ||
+    -- Without link and image URLs, which nobody searches for.
     setweight(to_tsvector('voucha_english',
-      COALESCE(NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(NEW.data->>'content:encodedSnippet', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''), '') || ' ' ||
-      COALESCE(NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(NEW.data->>'content:encoded', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''), '') || ' ' ||
-      COALESCE(NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(NEW.data->>'contentSnippet', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''), '') || ' ' ||
-      COALESCE(NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(NEW.data->>'content', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''), '') || ' ' ||
-      COALESCE(NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(NEW.data->>'description', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''), '') || ' ' ||
-      COALESCE(NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(NEW.data->>'summary', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''), '') || ' ' ||
-      COALESCE(NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(NEW.data->>'media:description', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''), '')
+      COALESCE(NULLIF(REGEXP_REPLACE(NEW.data->>'markdown', '\]\([^()[:space:]]*\)', '] ', 'g'), ''), NEW.data->>'description', '')
     ), 'D');
   RETURN NEW;
 END;
@@ -611,7 +608,8 @@ COMMENT ON COLUMN rss_feed_item_guids.guid IS 'The GUID/ID as defined by the RSS
 COMMENT ON COLUMN rss_feed_item_guids.url_hostname_id IS 'The hostname of the RSS feed URL. Combined with guid for dedup: GUIDs are unique per domain, not globally.';
 COMMENT ON TABLE rss_feed_items IS 'Partitioned RSS feed item content keyed by rss_feed_item_guids.id.';
 COMMENT ON COLUMN rss_feed_items.url_id IS 'The canonical URL for this feed item.';
-COMMENT ON COLUMN rss_feed_items.data IS 'Raw JSONB dump of the parsed feed item data.';
+COMMENT ON COLUMN rss_feed_items.data IS 'The parsed feed item: its body as Markdown and its description as plain text.';
+COMMENT ON COLUMN rss_feed_items.source_sha256 IS 'Hash of the crawled text that data was converted from. A crawl skips an item whose hash still matches.';
 COMMENT ON COLUMN rss_feed_items.media_type IS 'Content type: article, audio, or video.';
 COMMENT ON COLUMN rss_feed_items.enclosure_url IS 'URL of the media enclosure (podcast audio, video file).';
 COMMENT ON COLUMN rss_feed_items.enclosure_media_type_id IS 'MIME type of the enclosure (e.g. audio/mpeg).';

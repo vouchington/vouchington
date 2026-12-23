@@ -4,11 +4,10 @@ import { createRssFeedItemEmbeddingContent } from '@services/rss-feed-items/cont
 import { createTopicEmbeddingContent } from '@services/topics/content'
 import { createCrawlChunkEmbeddingContent } from '@services/crawl-chunks/content'
 
-const rss = (title: string, content: string, description?: string) =>
+const rss = (title: string, markdown: string) =>
   createRssFeedItemEmbeddingContent({
     title,
-    content,
-    description,
+    markdown,
     link: 'https://example.com/item',
     guid: 'synthetic-guid',
   })
@@ -40,7 +39,7 @@ describe('shared full document cache identity', () => {
   it('shares one hash across entity types for the same normalized full document prompt', () => {
     const body = 'common\nbody'
     const post = createPostTextEmbeddingContent({ title: 'none', markdown: body })
-    const feed = rss('none', 'common', 'body')
+    const feed = rss('none', body)
     const topic = createTopicEmbeddingContent({
       name: 'none',
       aliases: ['common'],

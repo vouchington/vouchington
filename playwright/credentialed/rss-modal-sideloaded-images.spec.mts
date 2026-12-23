@@ -57,10 +57,8 @@ test.describe('sideloaded images in RSS item modal', () => {
         link: articleUrl,
         guid: `sideload-test-${suffix}`,
         isoDate: '2025-01-15T00:00:00.000Z',
-        contentSnippet: 'Test article with a sideloaded image.',
-        description:
-          '<p>Test body.</p>' +
-          `<img src="${PLAYWRIGHT_PODCAST_COVER_URL}" alt="test sideloaded image" />`,
+        description: 'Test article with a sideloaded image.',
+        markdown: `Test body.\n\n![test sideloaded image](${PLAYWRIGHT_PODCAST_COVER_URL})`,
       },
       contentSha256: Buffer.from('01'.padStart(64, '0'), 'hex'),
     })

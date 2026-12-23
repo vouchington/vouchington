@@ -33,7 +33,7 @@ describe('language detection processors', () => {
       guid: `language-processor-${random}`,
       itemData: {
         title: 'English language detection sample article',
-        contentSnippet:
+        description:
           'This feed item is written entirely in English. It describes a simple news article with clear sentences, common vocabulary, and enough surrounding context for reliable language detection.',
       },
       contentSha256: Buffer.alloc(32, 0),

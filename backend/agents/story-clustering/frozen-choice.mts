@@ -43,7 +43,7 @@ async function sanitizedArticleContent(
   const parts: (ClassifierExternalContentPart | null)[] = [
     article.feedTitle ? { content: article.feedTitle, isTitle: true } : null,
     article.title ? { content: article.title, isTitle: true } : null,
-    article.body ? { content: article.body, isRssHtml: true } : null,
+    article.body ? { content: article.body } : null,
   ]
   return sanitizeClassifierExternalContentParts(
     parts.filter((part): part is ClassifierExternalContentPart => part !== null),

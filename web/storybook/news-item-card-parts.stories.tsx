@@ -36,8 +36,7 @@ export const Media: Story = {
         mediaType: 'article',
       }}
       previewTitle={item.data.title ?? null}
-      excerpt={item.data.contentSnippet ?? null}
-      fallbackExcerpt={null}
+      excerpt={item.data.description ?? null}
       videoPlatform={null}
       renderedThumbnailUrl={null}
       modalHref={`/news?rss_item=${item.id}`}

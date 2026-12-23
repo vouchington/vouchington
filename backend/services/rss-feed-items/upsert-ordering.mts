@@ -1,7 +1,7 @@
-import type { RssFeedItemWithHash } from './upsert-prepare.mts'
+import type { PreparedRssFeedItem } from './upsert-prepare.mts'
 
 export function orderUpsertedRowsByInput<T extends { guid: string }>(
-  items: readonly RssFeedItemWithHash[],
+  items: readonly PreparedRssFeedItem[],
   rows: T[],
 ): T[] {
   const orderByGuid = new Map<string, number>()

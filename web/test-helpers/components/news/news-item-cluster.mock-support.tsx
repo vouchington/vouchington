@@ -104,7 +104,7 @@ export const makeItem = (id: string, title: string): RssFeedItem =>
       link: `https://example.com/${id}`,
       guid: `guid-${id}`,
       title,
-      contentSnippet: `Excerpt for ${title}.`,
+      description: `Excerpt for ${title}.`,
     },
     url: { id: `url-${id}`, url: `https://example.com/${id}` },
     rss_feed: {

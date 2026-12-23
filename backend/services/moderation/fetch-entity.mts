@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { rssItemText } from '@modules/utils/rss-text-fields'
 import sql from 'sql-template-strings'
 import type { ModerationReportEntityType } from '@ts-shared/utils/moderation-reports'
 
@@ -71,27 +72,18 @@ export async function fetchEntityContent(
 
   if (entityType === 'rss_feed_item') {
     const { rows } = await read(sql`/* fetchEntityContent:rss_feed_item */
-      SELECT
-        data->>'title' AS title,
-        COALESCE(
-          NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(data->>'content:encodedSnippet', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-          NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(data->>'content:encoded', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-          NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(data->>'contentSnippet', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-          NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(data->>'content', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-          NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(data->>'summary', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-          NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(data->>'description', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), ''),
-          NULLIF(BTRIM(REGEXP_REPLACE(REGEXP_REPLACE(data->>'media:description', '<[^>]*>', ' ', 'g'), '&nbsp;|&#160;|&#xA0;', ' ', 'gi')), '')
-        ) AS content
+      SELECT data->>'title' AS title, data
       FROM rss_feed_items
       WHERE id = ${entityId}
         AND deleted_at IS NULL
       LIMIT 1
     `)
-    const row = rows[0] as { title: string | null; content: string | null } | undefined
+    const row = rows[0] as { title: string | null; data: Record<string, unknown> } | undefined
     if (!row) return null
+    const content = rssItemText(row.data)
     const parts: string[] = []
     if (row.title) parts.push(`Title: ${row.title}`)
-    if (row.content) parts.push(`Content: ${row.content.slice(0, 2000)}`)
+    if (content) parts.push(`Content: ${content.slice(0, 2000)}`)
     return {
       text: parts.join('\n\n') || '(no content)',
       communityRules: null,

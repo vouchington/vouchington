@@ -92,7 +92,6 @@ describe('frozen classifier input parity', () => {
   it('matches the production autotagger state and questions for an RSS item', async () => {
     const { admin, evalSetId } = await createParitySet(TAGGING_CLASSIFIER_SLUG)
     const feed = await createTestRssFeed({ title: 'Travel news' })
-    const description = '<p>Compare <strong>travel</strong> rewards.</p>'
     const itemId = await insertTestRssFeedItem({
       rssFeedId: feed.id,
       urlId: await createTestUrlWithHostname(),
@@ -101,10 +100,8 @@ describe('frozen classifier input parity', () => {
       itemData: {
         title: 'Travel rewards comparison',
         media_type: 'video',
-        'content:encoded': '<script>Article script</script>',
-        content: '<p>&nbsp;</p>',
-        description,
-        summary: 'Unused summary.',
+        markdown: 'Compare [travel](https://example.com/travel) rewards.',
+        description: 'Unused description.',
       },
     })
     const caseId = await addEvalCase(admin, {
@@ -117,7 +114,7 @@ describe('frozen classifier input parity', () => {
     const frozen = await getEvalCaseForRun(evalSetId, caseId, 'platform')
     expect(frozen.input_snapshot).toEqual({
       title: 'Travel rewards comparison',
-      body: description,
+      body: 'Compare travel rewards.',
       rss_media_type: 'video',
     })
     const item = (await getRssFeedItemById(itemId, { readOnly: false }))!

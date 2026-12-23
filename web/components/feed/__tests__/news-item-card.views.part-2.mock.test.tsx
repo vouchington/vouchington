@@ -29,7 +29,7 @@ const mockItem: RssFeedItem = makeRssFeedItem({
     link: 'https://example.com/article1',
     guid: 'test-guid-1',
     title: 'Test Article Title',
-    contentSnippet: 'This is a test article excerpt.',
+    description: 'This is a test article excerpt.',
   },
   url: { id: 'url-1', url: 'https://example.com/article1' },
   rss_feed: {
@@ -133,8 +133,8 @@ describe('NewsItemCard compact view', () => {
       ...mockItem,
       data: {
         ...mockItem.data,
-        contentSnippet: 'Short excerpt.',
-        'content:encodedSnippet': 'Full long content here.',
+        description: 'Short excerpt.',
+        markdown: 'Full long content here.',
       },
     }
     render(

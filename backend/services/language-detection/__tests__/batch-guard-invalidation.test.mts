@@ -93,7 +93,7 @@ const guardCases: GuardCase[] = [
         addUrl(null, `https://rss-guard-m-${suffix}.example.com/item`),
         addUrl(null, `https://rss-guard-g-${suffix}.example.com/item`),
       ])
-      const matchingData = { title: 'Matching RSS', contentSnippet: ENGLISH }
+      const matchingData = { title: 'Matching RSS', description: ENGLISH }
       const [matchingId, guardedOutId] = await Promise.all([
         insertTestRssFeedItem({
           rssFeedId: feedId,
@@ -106,7 +106,7 @@ const guardCases: GuardCase[] = [
           rssFeedId: feedId,
           urlId: guardedUrl!.id,
           guid: `guid-guard-g-${suffix}`,
-          itemData: { title: 'Edited RSS', contentSnippet: GERMAN },
+          itemData: { title: 'Edited RSS', description: GERMAN },
           contentSha256: Buffer.alloc(32, 0),
         }),
       ])
@@ -121,7 +121,7 @@ const guardCases: GuardCase[] = [
               ...PENDING,
               id: guardedOutId,
               text: `Edited RSS\n\n${ENGLISH}`,
-              data: { title: 'Edited RSS', contentSnippet: ENGLISH },
+              data: { title: 'Edited RSS', description: ENGLISH },
             },
           ],
         },

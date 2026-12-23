@@ -8,7 +8,6 @@ import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { FeedStyle } from '@/lib/preferences/shared'
 import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 import type { PublicUser } from '@/types/user'
-import { stripHtmlTags } from '@/lib/utils/strip-html-tags'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import { selectEmbedAudio, selectEmbedPreview } from '@/lib/embeds/embed-preview'
@@ -63,12 +62,7 @@ export function NewsItemCard({
 
   const preview = selectEmbedPreview(embed, {
     title: item.data.title,
-    description: firstNonBlankExcerpt(
-      item.data.contentSnippet,
-      item.data.description,
-      item.data['media:description'],
-      item.data.summary,
-    ),
+    description: item.data.description,
     thumbnailUrl,
     sourceUrl: item.url.url,
   })
@@ -78,13 +72,6 @@ export function NewsItemCard({
   const videoPlatform = preview.platform ?? embed?.video_platform ?? item.data.video_platform
   const audio = selectEmbedAudio(embed, item.data)
 
-  /* Existing RSS data remains the fallback when the crawl has no embed. */
-  const fallbackExcerpt = firstNonBlankExcerpt(
-    item.data.contentSnippet,
-    item.data.description,
-    item.data['media:description'],
-    item.data.summary,
-  )
   const contentLanguage = getEffectiveContentLanguage({
     detectedLanguage: item.lingua_rs_detected_language,
   })
@@ -116,7 +103,6 @@ export function NewsItemCard({
         audio={audio}
         previewTitle={preview.title}
         excerpt={excerpt}
-        fallbackExcerpt={fallbackExcerpt}
         videoPlatform={videoPlatform}
         renderedThumbnailUrl={renderedThumbnailUrl}
         modalHref={modalHref}
@@ -140,8 +126,4 @@ export function NewsItemCard({
       {inner}
     </Root>
   )
-}
-
-function firstNonBlankExcerpt(...fields: Array<string | undefined>): string | null {
-  return fields.map(field => stripHtmlTags(field || '')).find(Boolean) || null
 }

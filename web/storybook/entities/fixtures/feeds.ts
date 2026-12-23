@@ -57,8 +57,10 @@ export const newsItems = [0, 1, 2, 3].map(index => {
           'New lounge review video',
           'Mixed media roundup',
         ][index] ?? 'Fixture news',
-      contentSnippet:
-        'News fixture with publisher metadata, categories, related posts, and action footer.',
+      description:
+        feed.feed_type === 'video'
+          ? 'YouTube video description with chapters, source links, and production notes.'
+          : 'News fixture with publisher metadata, categories, related posts, and action footer.',
       categories: ['cards', 'travel'],
       media_type:
         feed.feed_type === 'podcast' ? 'audio' : feed.feed_type === 'video' ? 'video' : 'article',
@@ -68,10 +70,6 @@ export const newsItems = [0, 1, 2, 3].map(index => {
       player_url:
         feed.feed_type === 'video'
           ? 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
-          : undefined,
-      'media:description':
-        feed.feed_type === 'video'
-          ? 'YouTube video description with chapters, source links, and production notes.'
           : undefined,
       'media:starRating':
         feed.feed_type === 'video' ? { average: 5, count: 659, min: 1, max: 5 } : undefined,

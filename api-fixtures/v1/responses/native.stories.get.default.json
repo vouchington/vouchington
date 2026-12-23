@@ -131,10 +131,10 @@
         }
       ],
       "data": {
-        "content": "<p>Related reporting</p>",
-        "contentSnippet": "A short snippet",
+        "description": "A short snippet",
         "guid": "01950000-0000-7000-8000-000000000009",
         "link": "https://example.com/story/01950000-0000-7000-8000-000000000009",
+        "markdown": "Related reporting",
         "title": "First related report"
       },
       "guid": "01950000-0000-7000-8000-000000000009",

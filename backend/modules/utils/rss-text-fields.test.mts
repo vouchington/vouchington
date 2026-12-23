@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { visibleRssText } from './rss-text-fields.mts'
+import { rssItemText, visibleRssText } from './rss-text-fields.mts'
+
+describe('rssItemText', () => {
+  it.each([
+    ['[a](https://e.com/x_(y)) b', 'a b'],
+    ['[![alt](https://e.com/i.png)](https://e.com)', 'alt'],
+    [String.raw`\[INST\] 5 \* 3 \<b>`, '[INST] 5 * 3 <b>'],
+    [String.raw`\[a\](b) [c\]d](<https://e.com/a b>)`, '[a](b) c]d'],
+  ])('reads %s as text', (markdown, expected) => {
+    expect(rssItemText({ markdown, description: 'unused' })).toBe(expected)
+  })
+  it('reads a large body of brackets', () => {
+    const count = 500_000
+    expect(rssItemText({ markdown: String.raw`\[`.repeat(count) })).toBe('['.repeat(count))
+    expect(rssItemText({ markdown: '[a](('.repeat(count) })).toBe('[a](('.repeat(count))
+  })
+  it('falls back to the description', () => {
+    expect(rssItemText({ description: 'a < b' })).toBe('a < b')
+    expect(rssItemText({})).toBe('')
+  })
+})
 
 describe('visibleRssText', () => {
   it('separates markup but preserves adjacent literal text', () => {

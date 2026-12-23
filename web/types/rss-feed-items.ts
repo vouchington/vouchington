@@ -17,13 +17,9 @@ interface RssFeedItemData {
   pubDate?: string
   isoDate?: string
   title?: string
-  content?: string
-  summary?: string
+  markdown?: string
+  /** Plain text. */
   description?: string
-  contentSnippet?: string
-  'content:encodedSnippet'?: string
-  'content:encoded'?: string
-  'media:description'?: string
   'media:starRating'?: {
     average?: number
     count?: number
@@ -145,8 +141,7 @@ export type RssFeedItemsFeedResponseBody = PaginatedResponse<RssFeedItemSearchRe
   rss_feed_items: Record<string, RssFeedItem>
   // Election summaries are sidecars, not fields on rss_feed_items.
   rss_feed_item_elections: Record<string, RssFeedItemElection>
-  // Sanitized HTML for each item's best content field, keyed by item ID.
-  // Items with no content or empty sanitized output are omitted.
+  // Safe HTML of each item's body, keyed by item ID. Items without a body are omitted.
   rss_feed_item_content_html?: Record<string, string>
   // Proxied thumbnail URLs keyed by item ID. Values are absolute image-host /sideload/ URLs.
   // Items with no thumbnail are omitted.

@@ -29,20 +29,17 @@ export type ViewRssFeedItem = {
 
 export type { RssFeedItemsResult }
 
-// Normalized from feedsmith parseFeed() (RSS, Atom, JSON Feed)
+/** The stored item, normalized from feedsmith parseFeed() (RSS, Atom, JSON Feed). */
 export type RssFeedItemToUpsert = {
   link: string
   guid: string
   pubDate?: string
   isoDate?: string
   title?: string
-  content?: string
-  summary?: string
+  /** The article body. Text that only looks like Markdown is escaped. */
+  markdown?: string
+  /** A short plain-text summary for cards and previews. */
   description?: string
-  contentSnippet?: string
-  'content:encodedSnippet'?: string
-  'content:encoded'?: string
-  'media:description'?: string
   'media:starRating'?: {
     average?: number
     count?: number
@@ -67,3 +64,6 @@ export type RssFeedItemToUpsert = {
   player_url?: string
   [key: string]: unknown
 }
+
+/** An item as the crawler read it. Saving a new or changed item converts `body_html` to `markdown`. */
+export type CrawledRssFeedItem = RssFeedItemToUpsert & { body_html?: string }

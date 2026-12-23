@@ -1,10 +1,10 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import type { RssFeedItemWithHash } from './upsert-prepare.mts'
+import type { PreparedRssFeedItem } from './upsert-prepare.mts'
 
 export async function upsertRssFeedItemIdentities(
   txQuery: TransactionQuery,
   urlHostnameId: string,
-  itemsToUpsert: RssFeedItemWithHash[],
+  itemsToUpsert: PreparedRssFeedItem[],
 ): Promise<Array<{ id: string; guid: string }>> {
   const guids: string[] = []
   for (const item of itemsToUpsert) guids.push(item.feedItem.guid)

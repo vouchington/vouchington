@@ -46,7 +46,7 @@ export const swiftPodcastEpisodeBody = {
       data: {
         chapters_type: 'application/json+chapters',
         chapters_url: swiftPodcastEpisodeChaptersUrl,
-        contentSnippet: 'A short podcast snippet',
+        description: 'A short podcast snippet',
         enclosure_length: 50000000,
         enclosure_type: 'audio/mpeg',
         enclosure_url: 'https://example.com/podcast-ep-1.mp3',

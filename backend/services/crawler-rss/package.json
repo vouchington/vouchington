@@ -24,6 +24,7 @@
   "scripts": {},
   "dependencies": {
     "@modules/on-error": "workspace:^",
+    "@modules/utils": "workspace:^",
     "@services/analytics": "workspace:^",
     "@services/crawler-utils": "workspace:^",
     "@services/rss-feed-items": "workspace:^",

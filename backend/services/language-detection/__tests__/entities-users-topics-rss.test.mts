@@ -128,8 +128,7 @@ describe('entity language detection — users, topics, rss-feed-items', () => {
         guid: `guid-entity-${random}`,
         itemData: {
           title: 'Item',
-          contentSnippet: '<p>&nbsp;</p>',
-          'media:description': GERMAN,
+          markdown: GERMAN,
         },
         contentSha256: Buffer.alloc(32, 0),
       })
@@ -155,7 +154,7 @@ describe('entity language detection — users, topics, rss-feed-items', () => {
         rssFeedId: feedId,
         urlId: urlObj!.id,
         guid: `guid-idem-${random}`,
-        itemData: { title: 'Idem Item', contentSnippet: GERMAN },
+        itemData: { title: 'Idem Item', description: GERMAN },
         contentSha256: Buffer.alloc(32, 0),
       })
 
