@@ -1,6 +1,7 @@
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { disputeAnnotationsConfig } from '@services/review-disputes/annotation-limits'
 import { deliverReviewDisputeForTest } from '@voucha/test-helpers/dispute-delivery'
+import { makeRelationParticipantPrivateForTest } from '@voucha/test-helpers/relation-read-context'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -52,7 +53,7 @@ async function makeAnnotatedPostFixture(staffId: string) {
     'Context note here.',
     'staff_or_user',
   )
-  return { postId, dispute: resolved }
+  return { postId, dispute: resolved, reviewer }
 }
 
 describe('GET /api/v1/posts/:postId/dispute-annotation', () => {
@@ -77,6 +78,20 @@ describe('GET /api/v1/posts/:postId/dispute-annotation', () => {
     expect(response.headers['cache-control']).toBe('public')
     expect(response.headers.vary).toContain('Cookie')
     expect(response.headers.vary).toContain('Authorization')
+  })
+
+  it('answers a private post for its author only, and never caches that publicly', async () => {
+    const staff = await createTestUser({ administrator: true })
+    const { postId, reviewer } = await makeAnnotatedPostFixture(staff.id)
+    await makeRelationParticipantPrivateForTest(postId)
+    const url = `/api/v1/posts/${postId}/dispute-annotation`
+
+    expect((await createRequest().get(url).expect(200)).body.annotation).toBeNull()
+    const authorRequest = createRequest()
+    await authorRequest.authenticateAs(reviewer)
+    const response = await authorRequest.get(url).expect(200)
+    expect(response.body.annotation).toMatchObject({ post_id: postId })
+    expect(response.headers['cache-control']).toBe('private, no-store')
   })
 
   it('returns 422 for non-UUID postId', async () => {

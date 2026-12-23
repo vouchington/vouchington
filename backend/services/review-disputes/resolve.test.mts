@@ -110,7 +110,7 @@ describe('resolve review disputes', () => {
     expect(resolved.status).toBe('resolved')
     expect(resolved.resolution_action).toBe('annotate')
 
-    const annotation = await getActiveAnnotationForPost(postId)
+    const annotation = await getActiveAnnotationForPost(null, postId)
     expect(annotation).not.toBeNull()
     expect(annotation!.review_dispute_id).toBe(dispute.id)
   })
