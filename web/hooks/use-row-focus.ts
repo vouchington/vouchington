@@ -28,7 +28,8 @@ interface RowState {
  * previous one. `data-focus-fallback` marks the element to use when no row is left, and
  * `data-focus-confirm` the button that confirms a removal. `data-focus-return` marks the button of a
  * row to return to, for rows whose first button does something at once, such as moving the row. On the
- * row itself, with a `tabIndex` of -1, it moves the focus to the row, for rows where every button does.
+ * row itself, with a `tabIndex` of -1, the focus always goes to the row and never to one of its
+ * buttons, for rows where every button does something at once.
  */
 export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   editingId,
@@ -80,11 +81,10 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
 }
 
 function findTarget(row: HTMLElement, selector: string) {
-  const own = row.matches(RETURN) ? row : null
+  if (row.matches(RETURN)) return row
   return (
-    (selector === BUTTON && (own ?? row.querySelector<HTMLElement>(RETURN))) ||
+    (selector === BUTTON && row.querySelector<HTMLElement>(RETURN)) ||
     row.querySelector<HTMLElement>(selector) ||
-    own ||
     row.querySelector<HTMLElement>(BUTTON)
   )
 }

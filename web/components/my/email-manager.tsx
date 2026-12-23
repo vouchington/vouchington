@@ -98,36 +98,36 @@ export function EmailManager({ initialData }: Props) {
     await submitVerify(token)
   }
 
+  const busy = loading || actingOn !== null
   const listProps = {
     emails,
-    loading: loading || actingOn !== null,
+    loading: busy,
     onRemove: handleRemove,
     onSetPrimary: handleSetPrimary,
   }
 
   return (
-    <div
-      ref={listFocus}
-      className='space-y-4'
-    >
+    <div className='space-y-4'>
       <MfaReauthDialog {...authentication.dialogProps} />
       <h2 className='text-lg font-semibold'>
         {t('extracted.my.emailManager.emailAddresses_33f2b751')}
       </h2>
 
-      <InfiniteScroll
-        hasNextPage={pagination.hasNextPage}
-        endCursor={pagination.endCursor}
-        onLoadMore={handleLoadMore}
-        loadingMore={pagination.loadingMore}
-        fetchError={pagination.fetchError}
-        clearError={pagination.clearError}
-        resetKey={pagination.resetKey}
-        itemCount={emails.length}
-        emptyState={<EmailList {...listProps} />}
-      >
-        <EmailList {...listProps} />
-      </InfiniteScroll>
+      <div ref={listFocus}>
+        <InfiniteScroll
+          hasNextPage={pagination.hasNextPage}
+          endCursor={pagination.endCursor}
+          onLoadMore={handleLoadMore}
+          loadingMore={pagination.loadingMore}
+          fetchError={pagination.fetchError}
+          clearError={pagination.clearError}
+          resetKey={pagination.resetKey}
+          itemCount={emails.length}
+          emptyState={<EmailList {...listProps} />}
+        >
+          <EmailList {...listProps} />
+        </InfiniteScroll>
+      </div>
 
       <div ref={formFocus}>
         <div data-focus-row={step}>
@@ -143,7 +143,7 @@ export function EmailManager({ initialData }: Props) {
 
           {step === 'add' && (
             <AddEmailForm
-              loading={loading}
+              loading={busy}
               newEmail={newEmail}
               onCancel={() => {
                 setStep('list')
@@ -156,7 +156,7 @@ export function EmailManager({ initialData }: Props) {
 
           {step === 'verify' && (
             <VerifyEmailForm
-              loading={loading}
+              loading={busy}
               pendingEmail={pendingEmail}
               submitting={submitting}
               token={token}

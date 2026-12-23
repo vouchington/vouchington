@@ -123,6 +123,18 @@ describe('keyboard focus on household invitations', () => {
     expect(document.body).toHaveFocus()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Decline' })).toHaveFocus())
   })
+
+  it('returns to the invitation, not its Accept button, when a clicked Decline fails', async () => {
+    vi.mocked(declineHouseholdInvitation).mockRejectedValue(new Error('offline'))
+    render(
+      <HouseholdInvitations
+        kind='received'
+        initialPage={makeHouseholdInvitationPage([makeHouseholdInvitation()])}
+      />,
+    )
+    press('Decline')
+    await waitFor(() => expect(screen.getByRole('listitem')).toHaveFocus())
+  })
 })
 
 describe('keyboard focus on email addresses', () => {
@@ -148,7 +160,7 @@ describe('keyboard focus on email addresses', () => {
     await waitFor(() => expect(screen.getByLabelText('Verification code')).toHaveFocus())
   })
 
-  it('moves to the next address after one is removed, and then to the add button', async () => {
+  it('moves to the next address after one is removed, or else to the one before it', async () => {
     render(
       <EmailManager
         initialData={emailList(
@@ -165,9 +177,23 @@ describe('keyboard focus on email addresses', () => {
     const finishSecond = holdRequest(vi.mocked(deleteMyEmailAddress))
     press('Remove')
     await finishSecond()
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Add email address' })).toHaveFocus(),
+    await waitFor(() => expect(rowOf('tests+focus-a@voucha.ai')).toHaveFocus())
+  })
+
+  it('returns to the address and disables the open form while a removal fails', async () => {
+    const { promise, reject } = deferred<unknown>()
+    vi.mocked(deleteMyEmailAddress).mockReturnValueOnce(promise as never)
+    render(
+      <EmailManager
+        initialData={emailList('tests+focus-a@voucha.ai', 'tests+focus-b@voucha.ai')}
+      />,
     )
+    press('Add email address')
+    press('Remove')
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Sending/ })).toBeDisabled())
+    screen.getByRole('button', { name: 'Remove' }).blur()
+    reject(new Error('offline'))
+    await waitFor(() => expect(rowOf('tests+focus-b@voucha.ai')).toHaveFocus())
   })
 
   it('stays on an address that became the primary one', async () => {
