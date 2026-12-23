@@ -75,7 +75,7 @@ export function CommunityModerationPanels({
           className='underline'
           href={`/communities/${community.slug}/settings/moderation/evals`}
         >
-          Classifier evaluations
+          {t('evals.heading')}
         </Link>
       )}
       <section

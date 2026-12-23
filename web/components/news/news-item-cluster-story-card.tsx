@@ -18,6 +18,7 @@ import {
 } from './news-item-cluster-related-items'
 import { useStartStoryDiscussionAction } from './use-start-story-discussion-action'
 import { useAuth } from '@/lib/auth/context'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface NewsItemStoryCardProps {
   story?: Story
@@ -66,6 +67,7 @@ export function NewsItemStoryCard({
   thumbnailUrls,
   embeds,
 }: NewsItemStoryCardProps) {
+  const t = useTranslations()
   const { isAuthenticated: isLoggedIn } = useAuth()
   const canCreateStoryPost = isLoggedIn && !storyPostHref && storyItems.length > 0 && !!story?.id
   const storyDiscussionAction = useStartStoryDiscussionAction(
@@ -110,7 +112,9 @@ export function NewsItemStoryCard({
               }}
             >
               <DiscussIcon data-icon='inline-start' />
-              {storyDiscussionAction.isCreating ? 'Creating...' : 'Discuss the full story'}
+              {storyDiscussionAction.isCreating
+                ? t('extracted.communities.createCommunityForm.creating_def70944')
+                : t('shared.storyCard.discuss')}
             </Button>
           )}
         </CardHeader>

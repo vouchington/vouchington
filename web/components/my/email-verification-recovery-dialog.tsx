@@ -85,10 +85,8 @@ export function EmailVerificationRecoveryDialog({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Verify your email</DialogTitle>
-            <DialogDescription>
-              Add and verify an email address, then try your action again.
-            </DialogDescription>
+            <DialogTitle>{t('shared.emailNeeded.title')}</DialogTitle>
+            <DialogDescription>{t('shared.emailNeeded.body')}</DialogDescription>
           </DialogHeader>
           {step === 'add' ? (
             <AddEmailForm

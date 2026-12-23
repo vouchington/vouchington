@@ -25,11 +25,11 @@ export function CommunityAgentPromptTestResults({
     >
       <dl className='grid gap-x-6 gap-y-2 sm:grid-cols-4'>
         <Metric
-          label='Sample'
+          label={t('shared.automodPrompt.sample')}
           value={formatNumber(simulation.simulation.sample_count, uiLocale)}
         />
         <Metric
-          label='Flags'
+          label={t('extracted.flags.integrityPenalties.flags_81a36f40')}
           value={formatNumber(simulation.simulation.would_flag_count, uiLocale)}
         />
         <Metric
@@ -37,10 +37,10 @@ export function CommunityAgentPromptTestResults({
           value={communityAutomodActionLabel(simulation.simulation.automod_action, t)}
         />
         <Metric
-          label='Historical FP'
+          label={t('shared.automodPrompt.historicalFalsePositives')}
           value={
             simulation.simulation.false_positive_estimate?.rate == null
-              ? 'n/a'
+              ? t('extracted.moderationAnalytics.moderationAnalyticsDashboard.nA_a683c5c5')
               : formatPercent(simulation.simulation.false_positive_estimate.rate)
           }
         />
@@ -70,7 +70,7 @@ export function CommunityAgentPromptTestResults({
                     lingua_rs_detected_language: result.lingua_rs_detected_language,
                   }}
                 />
-                <Badge variant='outline'>Flag</Badge>
+                <Badge variant='outline'>{t('shared.automodPrompt.flag')}</Badge>
               </div>
               <PostContentText
                 as='p'

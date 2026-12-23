@@ -82,7 +82,7 @@ export default async function DomainDetailPage({ params }: PageProps) {
         ]
       })()
     : [
-        { name: 'Domains', path: '/domains' },
+        { name: t('extracted.commandSearch.resultGroupsExtra.domains_ced67718'), path: '/domains' },
         { name: hostname.hostname, path: domainHref(hostname) },
       ]
 

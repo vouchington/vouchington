@@ -103,22 +103,22 @@ export function CommunityOnboardingChecklist({
           <ChecklistItem
             done={hasRules}
             href={createCommunityPathname(communitySlug, '/settings')}
-            label='Set up community rules'
-            description='Set the tone. Let members know what makes your community worth joining.'
+            label={t('shared.communityStart.rules')}
+            description={t('shared.communityStart.rulesHint')}
             dataPw='onboarding-item-rules'
           />
           <ChecklistItem
             done={automodConfigured}
             href={createCommunityPathname(communitySlug, '/settings/moderation')}
-            label='Configure automod'
-            description='Let the queue work for you. Automod handles the routine stuff.'
+            label={t('shared.communityStart.automod')}
+            description={t('shared.communityStart.automodHint')}
             dataPw='onboarding-item-automod'
           />
           <ChecklistItem
             done={orientationAcked}
             onAck={handleOrientationAck}
-            label='Review queue orientation'
-            description='Take a quick look at the moderation queue so nothing catches you off guard.'
+            label={t('shared.communityStart.queue')}
+            description={t('shared.communityStart.queueHint')}
             dataPw='onboarding-item-orientation'
           />
         </ul>

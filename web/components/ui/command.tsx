@@ -5,6 +5,7 @@ import type { DialogProps } from '@radix-ui/react-dialog'
 import { Command as CommandPrimitive } from 'cmdk'
 import { Search } from 'lucide-react'
 
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { cn } from '@/lib/utils'
 import { CommandListContext, useHighlightedItemId } from '@/components/ui/command-list-state'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -33,22 +34,25 @@ function Command({
   )
 }
 
-const CommandDialog = ({ children, ...props }: DialogProps) => (
-  <Dialog {...props}>
-    <DialogContent className='overflow-hidden p-0'>
-      <DialogTitle className='sr-only'>Search</DialogTitle>
-      <DialogDescription className='sr-only'>
-        Search across topics, posts, news, and domains
-      </DialogDescription>
-      <Command
-        shouldFilter={false}
-        className='[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[data-cmdk-input-wrapper]_svg]:h-5 [&_[data-cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5'
-      >
-        {children}
-      </Command>
-    </DialogContent>
-  </Dialog>
-)
+function CommandDialog({ children, ...props }: DialogProps) {
+  const t = useTranslations()
+  return (
+    <Dialog {...props}>
+      <DialogContent className='overflow-hidden p-0'>
+        <DialogTitle className='sr-only'>
+          {t('extracted.intents.productSearch.search_49c266ba')}
+        </DialogTitle>
+        <DialogDescription className='sr-only'>{t('shared.commandDialog.scope')}</DialogDescription>
+        <Command
+          shouldFilter={false}
+          className='[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[data-cmdk-input-wrapper]_svg]:h-5 [&_[data-cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5'
+        >
+          {children}
+        </Command>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 function CommandList({
   className,

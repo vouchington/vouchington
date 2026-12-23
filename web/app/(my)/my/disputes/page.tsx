@@ -24,7 +24,9 @@ export default async function MyDisputesPage() {
       <Breadcrumbs
         items={buildBreadcrumbsForPath('/my/disputes', {
           isAuthenticated: !!currentUser,
-          tail: [{ name: 'My Disputes', path: '/my/disputes' }],
+          tail: [
+            { name: t('extracted.disputes.disputeForm.myDisputes_5f61fead'), path: '/my/disputes' },
+          ],
         })}
       />
       <div className='mt-4 space-y-4'>

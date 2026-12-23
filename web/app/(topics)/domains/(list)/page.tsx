@@ -80,7 +80,9 @@ export default async function DomainsPage({ searchParams }: PageProps) {
   const breadcrumbItems = buildBreadcrumbsForPath('/domains', {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: 'Domains', path: '/domains' }],
+    tail: [
+      { name: t('extracted.commandSearch.resultGroupsExtra.domains_ced67718'), path: '/domains' },
+    ],
   })
 
   return (

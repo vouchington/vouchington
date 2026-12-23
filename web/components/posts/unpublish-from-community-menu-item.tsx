@@ -84,7 +84,9 @@ function UnpublishFromCommunityDialog({
             }}
             data-pw='post-unpublish-from-community-confirm'
           >
-            {isUnpublishing ? 'Unpublishing...' : 'Unpublish'}
+            {isUnpublishing
+              ? t('shared.membership.unpublishing')
+              : t('extracted.communities.communityAutomodActionForm.unpublish_2db04a54')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

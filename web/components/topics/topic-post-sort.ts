@@ -1,12 +1,27 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import type { User } from '@/types/user'
 
-export const TOPIC_POST_SORT_OPTIONS = [
-  { label: 'Following', value: 'following_new', description: 'Prioritize followed people' },
-  { label: 'Hot', value: 'hot', description: 'Sort by trending score' },
-  { label: 'New', value: 'new', description: 'Sort by most recent' },
-]
+export function topicPostSortOptions(t: Translator) {
+  return [
+    {
+      label: t('extracted.lib.feedRouteConfigData.following_344b4271'),
+      value: 'following_new',
+      description: t('shared.postSort.followedFirst'),
+    },
+    {
+      label: t('extracted.feed.feedPostListPage.hot_0ec53894'),
+      value: 'hot',
+      description: t('extracted.feed.feedPostListPage.sortByTrendingScore_f85080e3'),
+    },
+    {
+      label: t('extracted.comments.commentTree.new_18fdd549'),
+      value: 'new',
+      description: t('extracted.feed.feedPostListPage.sortByMostRecent_20464d27'),
+    },
+  ]
+}
 
-const TOPIC_POST_SORT_VALUES = new Set(TOPIC_POST_SORT_OPTIONS.map(option => option.value))
+const TOPIC_POST_SORT_VALUES = new Set(['following_new', 'hot', 'new'])
 const STANDARD_POST_SORT_VALUES = new Set(['hot', 'new', 'relevance'])
 
 export function getTopicPostSort(rawSort: unknown, currentUser: User | null | undefined): string {

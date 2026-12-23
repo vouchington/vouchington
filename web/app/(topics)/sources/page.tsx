@@ -65,7 +65,7 @@ export default async function SourcesPage({ searchParams }: PageProps) {
   const breadcrumbItems = buildBreadcrumbsForPath('/sources', {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: 'Sources', path: '/sources' }],
+    tail: [{ name: t('extracted.communities.communityNav.sources_caf85b08'), path: '/sources' }],
   })
 
   return (

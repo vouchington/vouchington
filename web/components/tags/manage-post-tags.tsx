@@ -40,7 +40,7 @@ export function ManagePostTags({
     isAuthenticated: true,
     tail: [
       { name: getPostTitle(post, t), path: postPath },
-      { name: 'Tags', path: `${postPath}/manage-tags/${objectType}` },
+      { name: t('shared.crumb.tags'), path: `${postPath}/manage-tags/${objectType}` },
     ],
     ...(postCommunity
       ? { intentCrumbOverride: { name: postCommunity.name, path: communityHref(postCommunity) } }

@@ -157,7 +157,11 @@ export function CommunityBansPanel({ community, initialData }: Props) {
                     className='text-muted-foreground'
                     suppressHydrationWarning
                   >
-                    {ban.expires_at ? `Expires: ${ban.expires_at.split('T')[0]}` : 'Permanent'}
+                    {ban.expires_at
+                      ? t('extracted.memberships.membershipStatus.expiresDate_5c6d7e8f', {
+                          date: ban.expires_at.split('T')[0]!,
+                        })
+                      : t('extracted.communities.communityBanDialog.permanent_455a9549')}
                   </p>
                   {ban.lifted_at && (
                     <p

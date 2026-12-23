@@ -93,7 +93,7 @@ export function ExposureCooldownModal({
             disabled={!canDismiss}
             data-pw='cooldown-dismiss'
           >
-            {canDismiss ? 'I understand, continue' : 'Please wait…'}
+            {canDismiss ? t('shared.cooldown.continue') : t('shared.cooldown.wait')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -58,10 +58,15 @@ export default async function CrawlDetailPage({
     isAuthenticated: true,
     tail: [
       ...(urlData.url.hostname
-        ? [{ name: 'Domains', path: domainHref(urlData.url.hostname) }]
+        ? [
+            {
+              name: t('extracted.commandSearch.resultGroupsExtra.domains_ced67718'),
+              path: domainHref(urlData.url.hostname),
+            },
+          ]
         : []),
-      { name: 'URL', path: urlPath },
-      { name: 'Crawl', path: urlCrawlHref(urlData.url, crawlId) },
+      { name: t('extracted.landingPagesManager.itemPickerAddType.url_e7a241de'), path: urlPath },
+      { name: t('shared.crumb.crawl'), path: urlCrawlHref(urlData.url, crawlId) },
     ],
   })
 
@@ -99,7 +104,9 @@ export default async function CrawlDetailPage({
                 {t('extracted.crawlid.page.completedAt_3e10363f')}
               </dt>
               <dd className='mt-1 text-sm text-foreground'>
-                {crawl.completed_at ? formatUtcDateTime(crawl.completed_at, uiLocale) : 'N/A'}
+                {crawl.completed_at
+                  ? formatUtcDateTime(crawl.completed_at, uiLocale)
+                  : t('extracted.admin.adminReportRow.text_bda05058')}
               </dd>
             </div>
             {crawl.title && (

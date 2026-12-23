@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { readOptionalSection } from '@/components/shared/read-optional-section'
 
 interface RenderAuthGatedStreamingOptions<T> {
@@ -15,16 +16,13 @@ interface RenderAuthGatedStreamingOptions<T> {
   optional?: boolean
 }
 
-const DEFAULT_ERROR_FALLBACK = <div className='text-sm text-destructive'>Error loading tags</div>
-const DEFAULT_LOADING_FALLBACK = <div className='text-sm text-muted-foreground'>Loading...</div>
-
 export async function renderAuthGatedStreaming<T>({
   isAuthenticated,
   dataPromise,
   renderLoggedOut,
   renderStreaming,
-  errorFallback = DEFAULT_ERROR_FALLBACK,
-  loadingFallback = DEFAULT_LOADING_FALLBACK,
+  errorFallback,
+  loadingFallback,
   suspense = 'local',
   optional = false,
 }: RenderAuthGatedStreamingOptions<T>): Promise<ReactNode> {
@@ -34,12 +32,31 @@ export async function renderAuthGatedStreaming<T>({
     return data === null ? null : renderLoggedOut(data)
   }
 
+  const t = await getTranslations()
   return (
-    <ErrorBoundary fallback={errorFallback}>
+    <ErrorBoundary
+      fallback={
+        errorFallback === undefined ? (
+          <div className='text-sm text-destructive'>{t('shared.section.loadFailed')}</div>
+        ) : (
+          errorFallback
+        )
+      }
+    >
       {suspense === 'parent' ? (
         renderStreaming
       ) : (
-        <Suspense fallback={loadingFallback}>{renderStreaming}</Suspense>
+        <Suspense
+          fallback={
+            loadingFallback ?? (
+              <div className='text-sm text-muted-foreground'>
+                {t('extracted.feed.manageCategoriesMenuItem.loading_47d2a515')}
+              </div>
+            )
+          }
+        >
+          {renderStreaming}
+        </Suspense>
       )}
     </ErrorBoundary>
   )

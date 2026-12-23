@@ -49,7 +49,9 @@ export function CommunitySettingsForm({
           disabled={form.isBusy}
           data-pw='community-settings-save-button'
         >
-          {form.isBusy ? 'Saving...' : 'Save Settings'}
+          {form.isBusy
+            ? t('extracted.comments.commentNodeEditForm.saving_dc85af8f')
+            : t('shared.membership.saveSettings')}
         </Button>
       </form>
 

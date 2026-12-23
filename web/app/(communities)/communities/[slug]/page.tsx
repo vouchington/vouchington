@@ -44,15 +44,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   })
 }
 
-const PENDING_APPLICATION_MESSAGE = (
-  <p
-    className='text-sm text-muted-foreground'
-    data-pw='community-feed-application-pending'
-  >
-    Your application is pending review. You&apos;ll be able to view posts once approved.
-  </p>
-)
-
 type ActionProps = Omit<ComponentProps<typeof CommunityContributeActions>, 'contributionWait'>
 
 async function ContributionActions({
@@ -101,7 +92,16 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
     viewer,
     getTranslations(),
   ])
-  if (!reads) return PENDING_APPLICATION_MESSAGE
+  if (!reads) {
+    return (
+      <p
+        className='text-sm text-muted-foreground'
+        data-pw='community-feed-application-pending'
+      >
+        {t('shared.membership.applicationPending')}
+      </p>
+    )
+  }
   const { community, postsRequest, contributionRequest } = reads
   const actions = {
     communitySlug: community.slug,
