@@ -35,7 +35,7 @@ export async function activateCommunityRestrictions(
   assert(currentUserCanModerateCommunity(currentUser, community, membership), 403, 'Forbidden')
 
   await using query = await beginTransaction()
-  const lockedCommunity = await lockCommunityRestrictionWrites(query, communityId, currentUser.id)
+  const lockedCommunity = await lockCommunityRestrictionWrites(query, communityId, currentUser)
   assert(!lockedCommunity.archived_at, 403, 'Community is archived')
   const restrictions = await activateCommunityRestrictionTypes(
     query,

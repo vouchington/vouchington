@@ -49,7 +49,7 @@ describe('moderation appeal delivery requirement', () => {
   it('rejects accept before delivery', async () => {
     const appeal = await createWarningAppeal()
     await expect(
-      resolveModerationAppealAccept(staff.id, appeal.id, 'staff_or_user'),
+      resolveModerationAppealAccept(staff, appeal.id, 'staff_or_user'),
     ).rejects.toMatchObject({
       status: 422,
     })

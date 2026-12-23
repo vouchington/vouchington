@@ -13,9 +13,12 @@ import { resolveModerationAppealAccept, resolveModerationAppealReduce } from './
 import { dismissModerationAppeal } from './dismiss-appeal.mts'
 import { updateModerationAppealDraft as updateDraft } from './update-appeal-draft.mts'
 
+const acceptAsStaff = (actorId: string, id: string, evidence: 'staff_or_user') =>
+  resolveModerationAppealAccept({ id: actorId, roles: [] }, id, evidence)
+
 describe('moderation-appeals staff history', () => {
   const resolutions = [
-    { name: 'accept', run: resolveModerationAppealAccept, action: 'resolve_appeal' },
+    { name: 'accept', run: acceptAsStaff, action: 'resolve_appeal' },
     { name: 'reduce', run: resolveModerationAppealReduce, action: 'resolve_appeal' },
     { name: 'dismiss', run: dismissModerationAppeal, action: 'dismiss_appeal' },
   ] as const

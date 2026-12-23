@@ -82,6 +82,7 @@ WHERE u.username = '${escapedUsername}' AND u.platform_account_kind = 'official'
   )
 ON CONFLICT (user_id, email_address) DO UPDATE SET is_primary = TRUE;`)
 
+  // ast-grep-ignore: backend-no-stored-role-read -- seeds roles for system accounts
   parts.push(`
 INSERT INTO user_roles (user_id, role_type_id)
 SELECT u.id, urt.id FROM users u, user_role_types urt

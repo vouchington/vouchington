@@ -253,6 +253,7 @@
 {"file":"backend/services/communities/update.mts","key":"3c9935f3978fe67f1dd25ea4e849b3f5#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/community-agent-prompts/create.mts","key":"3c9dc48471c5be8c7590ae1cdd080cc9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-agent-moderation-page.mts","key":"3c9fc7e343eaf62eca3714f45d18542e#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/recommended-rss-feeds/get-recommendations.mts","key":"3ca558e12778f9203346ff448ffe4106#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"3e281526946e7a540e09a53a7c044609#1","file":"backend/services/topics/merge-operation-page.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/action-delivery-finalization.mts","key":"3e8dcd0d882f98a9cecc8a8a8da3c96c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feed-items/categories.mts","key":"3f8397761b6f5d7df1e74222583251fc#1","reason":"executor SQL could not be resolved","count":1}
@@ -445,7 +446,6 @@
 {"file":"backend/services/copyright-notices/read-models-territorial.mts","key":"6b84812732b9791232155944146694df#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"6b92e9325bc62f05b084e8a4d2933722#1","file":"backend/services/topics/merge-topic-votes-page.mts","category":"for-update"}
 {"key":"6bcc8d982e31b69a4a1a9f32e058583e#1","file":"backend/services/data-retention/terminate-retained-membership-grants.mts","category":"for-update"}
-{"file":"backend/services/communities/restrictions/lift.mts","key":"6be0e73be640aa61057a2267ca4224ec#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/information-requests.mts","key":"6c08ad4fa41e08f14f4312797c9c1419#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/human-review.mts","key":"6c60dfc6ca0e63f969b5a583dea70170#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/territorial-redress.mts","key":"6ccc3856c4d57ee2bae3d7af86f08708#1","reason":"executor SQL could not be resolved","count":1}
@@ -579,7 +579,6 @@
 {"file":"backend/services/media-delivery-safety/delivery-repair-markers.mts","key":"8c54bc0b63dbce6b9254e782f10c5866#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/retention-case-purge-page.mts","key":"8c67f79dc4729c9b43c7f19cf59b21b6#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"8c749a72f1d558f4b3c425738908b538#1","file":"backend/services/data-retention/cleanup-deleted-conversations.mts","category":"skip-locked"}
-{"file":"backend/services/communities/restrictions/activate.mts","key":"8c9ba0e8c5487cf1f092f5478f123550#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-moderation-records.mts","key":"8cd57d380c169692823ee2699d6a8c26#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/operational-retention.mts","key":"8d12ed5616f030a38d1ce2c1dd7f627d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/apple/process-verification.mts","key":"8d78f99e52dd85ca02fd5e22a6aafa08#1","reason":"executor SQL could not be resolved","count":1}
@@ -744,7 +743,7 @@
 {"key":"a9def9dfe999a1de91b953e1465ab5be#1","file":"backend/services/posts/delegated-write-locks.mts","category":"for-no-key-update"}
 {"file":"backend/services/copyright-notices/repeat-infringer-outcomes.mts","key":"aa2a446bae75dfb3e194c3c6fd3f4e4e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth-accounts/login-admission.mts","key":"aa55904724de1487d0f7c3dc26ce17ef#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/recommended-rss-feeds/get-recommendations.mts","key":"aa954dfbd39a0f6ea1c80f18b21f29c0#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/communities/restrictions/activate.mts","key":"aa77549001692da2d94e2e1d7b80a452#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/microsoft/process-verification.mts","key":"aaa5b454b00d4ef9aa037b7901af0a62#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feed-items/unmapped-categories.mts","key":"aab938267b4e709707768ee5d23961c6#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"aabecd89bd33ec69ab7b300ef1c609af#1","file":"backend/services/memberships/apple/process-verification-context.mts","category":"for-update"}
@@ -981,6 +980,7 @@
 {"key":"daf5d672340899e9223b993f117758cc#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-no-key-update"}
 {"file":"backend/services/conversations-messages/client-generated-chat.mts","key":"dafa966c253abf5325d459ae45e786ac#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/user-referral-program-links/update.mts","key":"db155afe2a20e31376f3d8bb4e22a7cd#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/communities/restrictions/lift.mts","key":"db495f409fa87e9dd12054d10a5a6ff6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/provider-observation-projection.mts","key":"db767236d7c9887ad7a140b9e65413d8#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/repeat-infringer-incidents.mts","key":"db97802bc07d5faea84b5c319adb0e1f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/shared/vote-upsert-rows.mts","key":"dba323c3f4d7ee20db01b3bf8c83d7c2#1","reason":"executor SQL could not be resolved","count":1}

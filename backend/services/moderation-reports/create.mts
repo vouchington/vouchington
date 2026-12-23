@@ -15,9 +15,11 @@ import { decorateModerationEnqueueError } from './enqueue-observability.mts'
 import { enqueueReportIntegrityCheck } from './integrity.mts'
 import type { CreateModerationReportInput } from './parse.mts'
 import { getRssFeedItemById } from '@services/rss-feed-items/get'
-import { isAdminUser, loadRequestPrivateUser } from '@services/users'
+import { isAdminUser } from '@services/users'
+import type { BasicUser } from '@services/users/types'
 import {
   currentUserCanReportVisiblePost,
+  loadReporter,
   type ReportablePostAccessInput,
 } from './reportable-post-access.mts'
 import { insertModerationReport, type CreateModerationReportResult } from './create-insert.mts'
@@ -41,7 +43,7 @@ type ReportablePostTargetRow = ReportablePostAccessInput & {
  * Only the caller's transaction query crosses this service boundary; unsupported option keys fail.
  */
 export async function createModerationReport(
-  currentUserId: string,
+  currentUser: BasicUser,
   provenance: ContentProvenance,
   input: CreateModerationReportInput,
   options?: { query: TransactionQuery },
@@ -51,7 +53,8 @@ export async function createModerationReport(
   if (input.reason === 'proof') {
     assert(input.entityType === 'post', 422, 'proof reason is only valid for posts')
   }
-  await assertReportableEntity(currentUserId, input)
+  const currentUserId = currentUser.id
+  await assertReportableEntity(currentUser, input)
 
   const run = async (query: TransactionQuery) => {
     const result = await insertModerationReport(currentUserId, provenance, input, query)
@@ -81,9 +84,10 @@ export async function createModerationReport(
 }
 
 async function assertReportableEntity(
-  currentUserId: string,
+  currentUser: BasicUser,
   input: CreateModerationReportInput,
 ): Promise<void> {
+  const currentUserId = currentUser.id
   if (input.entityType === 'rss_feed_item') {
     const item = await getRssFeedItemById(input.entityId)
     assert(item, 404, 'Reportable entity not found')
@@ -91,13 +95,12 @@ async function assertReportableEntity(
   }
 
   if (input.entityType === 'post' || input.entityType === 'comment') {
-    await assertReportablePost(currentUserId, input)
+    await assertReportablePost(currentUser, input)
     return
   }
 
   const canSeePrivateHostname =
-    input.entityType === 'url_hostname' &&
-    isAdminUser(await loadRequestPrivateUser(currentUserId, { readOnly: false }))
+    input.entityType === 'url_hostname' && isAdminUser(await loadReporter(currentUser))
 
   const { rows } = await read(sql`/* assertReportableEntity */
     SELECT
@@ -120,9 +123,10 @@ async function assertReportableEntity(
 }
 
 async function assertReportablePost(
-  currentUserId: string,
+  currentUser: BasicUser,
   input: CreateModerationReportInput,
 ): Promise<void> {
+  const currentUserId = currentUser.id
   const query = sql`/* assertReportablePost */
     SELECT
       target_post.id,
@@ -148,16 +152,12 @@ async function assertReportablePost(
   assert(post, 404, 'Reportable entity not found')
   assert(post.target_created_by_id !== currentUserId, 422, 'Cannot report yourself')
 
-  const currentUser = await loadRequestPrivateUser(currentUserId, { readOnly: false })
-  assert(currentUser, 404, 'Reportable entity not found')
-  assert(
-    await currentUserCanReportVisiblePost(currentUser, post),
-    404,
-    'Reportable entity not found',
-  )
+  const reporter = await loadReporter(currentUser)
+  assert(reporter, 404, 'Reportable entity not found')
+  assert(await currentUserCanReportVisiblePost(reporter, post), 404, 'Reportable entity not found')
   if (input.reason === 'proof') {
     assert(
-      canFlagPostForProof(currentUser),
+      canFlagPostForProof(reporter),
       403,
       'Asking for proof requires a verified account and a paid membership',
     )

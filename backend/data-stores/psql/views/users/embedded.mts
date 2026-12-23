@@ -1,6 +1,7 @@
 import sql from 'sql-template-strings'
 
 export function buildEmbeddedUsersViewSql() {
+  // ast-grep-ignore: backend-no-stored-role-read -- loads a public staff or investor flag about the listed account
   return sql`
 -- Lightweight embedded view for nesting in posts/topics JSON.
 -- Uses CASE + scalar subqueries for display_account instead of 7 LEFT JOINs,

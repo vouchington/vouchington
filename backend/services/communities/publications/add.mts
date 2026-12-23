@@ -7,14 +7,21 @@ import type { CommunityPostReview } from '../types.mts'
 import { assertCommunityPostTopicsNotMuted, type CategoryVoteState } from './muted-topics.mts'
 import { recordPostPublicationChange } from '@services/post-publication'
 import { requestCommunityModerationRun } from './moderation-run.mts'
+import { isAdminUser } from '@services/users/authorization'
+import type { BasicUser } from '@services/users/types'
+
+/** The submitter as the request authorized them: `roles` are the session's, not the stored ones. */
+type Submitter = Pick<BasicUser, 'id' | 'roles'>
 
 async function createCommunityPostReviewWithOptions(
-  currentUserId: string,
+  currentUser: Submitter,
   postId: string,
   communityId: string,
   options: QueryOptions,
   categoryVoteState: CategoryVoteState,
 ): Promise<CommunityPostReview> {
+  const currentUserId = currentUser.id
+  const isAdministrator = isAdminUser(currentUser)
   // The post and the community with the caller's standing arrive in one read; the checks below
   // keep their order: post first, then community, then membership and visibility.
   const { rows: loadRows } = await read(
@@ -37,14 +44,7 @@ async function createCommunityPostReviewWithOptions(
       ) AS raid_mode_post_approval_required,
       c.archived_at,
       c.visibility,
-      cm.user_id AS member_user_id,
-      EXISTS (
-        SELECT 1
-        FROM user_roles ur
-        JOIN user_role_types urt ON urt.id = ur.role_type_id
-        WHERE ur.user_id = ${currentUserId}
-          AND urt.slug = 'administrator'
-      ) AS current_user_is_admin
+      cm.user_id AS member_user_id
     FROM (SELECT 1) AS anchor
     LEFT JOIN posts p ON p.id = ${postId}
     LEFT JOIN communities c ON c.id = ${communityId}
@@ -70,7 +70,7 @@ async function createCommunityPostReviewWithOptions(
   assert(loaded.community_id_found, 404, 'Community not found')
   assert(!loaded.archived_at, 403, `Community is archived: ${communityId}`)
   assert(
-    loaded.member_user_id || loaded.current_user_is_admin,
+    loaded.member_user_id || isAdministrator,
     403,
     `You are not a member of community: ${communityId}`,
   )
@@ -122,14 +122,14 @@ async function createCommunityPostReviewWithOptions(
     footprint: { priorCommunityId: communityId },
   })
   // An administrator's post skips community moderation, as it skips the other creation checks.
-  if (approvedAt && !loaded.current_user_is_admin) {
+  if (approvedAt && !isAdministrator) {
     await requestCommunityModerationRun(options.query as TransactionQuery, postId)
   }
   return rows[0] as CommunityPostReview
 }
 
 export async function createCommunityPostReview(
-  currentUserId: string,
+  currentUser: Submitter,
   postId: string,
   communityId: string,
   options?: QueryOptions,
@@ -141,7 +141,7 @@ export async function createCommunityPostReview(
     // Called within an external transaction: the community moderation request is written in it
     // and its dispatcher is enqueued once the owning transaction commits.
     return createCommunityPostReviewWithOptions(
-      currentUserId,
+      currentUser,
       postId,
       communityId,
       options,
@@ -151,7 +151,7 @@ export async function createCommunityPostReview(
 
   await using query = await beginTransaction()
   const review = await createCommunityPostReviewWithOptions(
-    currentUserId,
+    currentUser,
     postId,
     communityId,
     { query },

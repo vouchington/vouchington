@@ -6,6 +6,7 @@ export function privateUserProjection(includeDeadline: boolean) {
   const deadline = includeDeadline
     ? sql`, FLOOR(EXTRACT(EPOCH FROM paid_membership.entitlement_ends_at) * 1000)::double precision AS entitlement_ends_at_ms`
     : sql``
+  // ast-grep-ignore: backend-no-stored-role-read -- loads the stored roles that a session is then filtered from
   return sql`
   SELECT
     'user' AS __entity_type,

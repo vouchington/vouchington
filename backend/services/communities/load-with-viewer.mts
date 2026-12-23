@@ -108,7 +108,7 @@ export async function queryCachedCommunitiesWithViewer(
   )
 }
 
-/** Community and viewer membership on the community row lock, after membership is already locked. */
+/** Community and viewer membership read on the transaction. Takes no row lock. */
 export async function lockCommunityWithViewer(
   query: TransactionQuery,
   communityId: string,

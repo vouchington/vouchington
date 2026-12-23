@@ -1,4 +1,5 @@
 import { write } from '@data-stores/psql'
+import { withoutMfaRequiredRoles } from '@modules/utils/mfa-required-roles'
 import { getUserRateLimitContext } from '@services/user-rate-limits/context'
 import { computeTrustTier, getAccountAgeMs } from '@services/user-rate-limits/trust-tier'
 import { getPrivateUserByAny } from '@services/users/get'
@@ -56,7 +57,11 @@ export async function checkAutomaticWithholdingEligibility(
   if (getAccountAgeMs(user) < thresholds.minAccountAgeDays * DAY_MS) {
     return { reason: 'account_too_new' }
   }
-  const tier = computeTrustTier(user, await getUserRateLimitContext(user.id))
+  // No session backs this later check, so a staff role does not raise the claimant's tier.
+  const tier = computeTrustTier(
+    { ...user, roles: withoutMfaRequiredRoles(user.roles) },
+    await getUserRateLimitContext(user.id),
+  )
   if (tier < thresholds.minTrustTier) return { reason: 'trust_below_minimum' }
   return { reason: null, claimantId: claimant.claimant_id, thresholds }
 }

@@ -31,7 +31,7 @@ export const resolveModerationAppealTool = createAdminTool<{
   },
   run: async (user, { id, action }) => ({
     appeal: await (action === 'accept'
-      ? resolveModerationAppealAccept(user.id, id, 'agent')
+      ? resolveModerationAppealAccept(user, id, 'agent')
       : action === 'reduce'
         ? resolveModerationAppealReduce(user.id, id, 'agent')
         : dismissModerationAppeal(user.id, id, 'agent')),

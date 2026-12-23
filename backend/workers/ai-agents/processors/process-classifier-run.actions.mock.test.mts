@@ -147,7 +147,7 @@ describe('community automod after a moderator approval (real PG, mocked provider
     })
     const added = { ...fixture, postId, subject: { postId, rssFeedItemId: null } }
     await reviseCommunityModerationFixturePost(added, 'Published without a moderator decision.')
-    await createCommunityPostReview(fixture.creator.id, postId, fixture.community.id)
+    await createCommunityPostReview(fixture.creator, postId, fixture.community.id)
     flagAll(fixture)
 
     await classify(added)

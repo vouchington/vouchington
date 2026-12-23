@@ -63,6 +63,7 @@ export async function writeTopicMergeAliasRevisions(
   mergerId: string,
 ): Promise<void> {
   await query(
+    // ast-grep-ignore: backend-no-stored-role-read -- records the merger's roles in revision history
     `/* writeTopicMergeAliasRevisions */ WITH actor AS (
       SELECT COALESCE(JSONB_AGG(role.slug), '[]'::jsonb) AS roles
       FROM user_roles assigned JOIN user_role_types role ON role.id = assigned.role_type_id

@@ -46,7 +46,7 @@ async function runPostReviewLoad(communityId: string): Promise<void> {
     'community-post-review-load',
     async () => {
       await using transaction = await beginTransaction()
-      const reviewWrite = createCommunityPostReview(seedUser.id, seedPostId, communityId, {
+      const reviewWrite = createCommunityPostReview(seedUser, seedPostId, communityId, {
         query: transaction,
       })
       // oxlint-disable-next-line promise/prefer-catch -- Success deliberately throws; only the review write's rejection may satisfy this assertion.

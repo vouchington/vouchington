@@ -27,10 +27,11 @@ import { recordPostPublicationChange } from '@services/post-publication'
 export { dismissModerationAppeal } from './dismiss-appeal.mts'
 
 export async function resolveModerationAppealAccept(
-  staffUserId: string,
+  currentUser: { id: string; roles: readonly string[] },
   appealId: string,
   trainingEvidence: ModerationTrainingEvidence,
 ): Promise<ModerationAppealResponse> {
+  const staffUserId = currentUser.id
   const now = new Date()
   let afterCommit: (() => Promise<void>) | undefined
   const response = await runWithTransaction(undefined, async (query: TransactionQuery) => {
@@ -52,14 +53,11 @@ export async function resolveModerationAppealAccept(
     } else if (row.community_ban_id) {
       await liftCommunityBanById(staffUserId, row.community_ban_id, { query })
     } else if (row.user_suspension_id) {
-      const { rows: adminRows } = await query(sql`/* resolveModerationAppealAccept:checkAdmin */
-        SELECT ur.user_id
-        FROM user_roles ur
-        JOIN user_role_types urt ON urt.id = ur.role_type_id
-        WHERE ur.user_id = ${staffUserId} AND urt.slug = 'administrator'
-        LIMIT 1
-      `)
-      assert(adminRows.length > 0, 403, 'Only administrators may accept suspension appeals')
+      assert(
+        currentUser.roles.includes('administrator'),
+        403,
+        'Only administrators may accept suspension appeals',
+      )
       await liftUserSuspensionById(staffUserId, row.user_suspension_id, { query })
     } else if (row.post_id) {
       if (row.post_removal_kind === 'community') {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  beginTransaction,
   createTestUser,
   createTestMembership,
   getTestPrivateUserById,
@@ -63,11 +64,21 @@ describe('community restriction writers after committed settings writes', () => 
       },
     )
   })
+  it('refuses a stored administrator whose session does not carry the role', async () => {
+    const [{ community }, admin] = await Promise.all([
+      fixture(),
+      createTestUser({ administrator: true }),
+    ])
+    await using query = await beginTransaction()
+    await expect(
+      lockCommunityRestrictionWrites(query, community.id, { ...admin, roles: [] }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
   it('propagates actual transaction faults without misclassifying the moderator', async () => {
     const { currentUser, community } = await fixture()
     await expect(
       withAbortedPostgresTransactionForTest(({ query }) =>
-        lockCommunityRestrictionWrites(query, community.id, currentUser.id),
+        lockCommunityRestrictionWrites(query, community.id, currentUser),
       ),
     ).rejects.toMatchObject({ code: '25P02' })
   })

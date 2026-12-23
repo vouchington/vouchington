@@ -1,0 +1,41 @@
+id: backend-no-stored-role-read
+language: Tsx
+severity: error
+message: >-
+  A stored role says nothing about the session's second factor. Decide from the request's
+  currentUser.roles; after re-reading an actor, apply withAuthenticatedRoles from
+  @services/users. For a read that cannot grant a requester authority, put
+  `// ast-grep-ignore: backend-no-stored-role-read -- <why>` on the line before the statement.
+files:
+  - backend/**/*.mts
+  - backend/**/*.ts
+ignores:
+  - '**/*.test.mts'
+  - '**/*.test.ts'
+  - '**/__tests__/**'
+  # Test fixtures write and assert stored roles. No request or session exists there.
+  - backend/test-helpers/**
+  # Operator commands and EXPLAIN scenarios, run with direct database access and never by a request.
+  - backend/scripts/**
+rule:
+  any:
+    - kind: template_string
+    - kind: string
+  regex: '\buser_role(s|_types)\b'
+examples:
+  - code: |
+      const { rows } = await read(sql`SELECT 1 FROM user_roles WHERE user_id = ${currentUserId}`)
+    isValid: false
+    file: 'backend/services/communities/publications/add.mts'
+  - code: |
+      const query = '/* check */ SELECT id FROM user_role_types WHERE slug = $1'
+    isValid: false
+    file: 'backend/services/moderation-appeals/resolve.mts'
+  - code: |
+      const allowed = currentUser.roles.includes('administrator')
+    isValid: true
+    file: 'backend/services/moderation-appeals/resolve.mts'
+  - code: |
+      const query = sql`SELECT 1 FROM user_roles`
+    isValid: false
+    file: 'backend/services/users/roles-permissions.mts'

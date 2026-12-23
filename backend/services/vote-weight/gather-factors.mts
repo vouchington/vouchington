@@ -12,6 +12,7 @@ export async function gatherVoteWeightFactors(
   opts?: { readFromWriter?: boolean },
 ): Promise<GatheredFactors | null> {
   const execute = (query: QueryExecutor) =>
+    // ast-grep-ignore: backend-no-stored-role-read -- computes an account-level vote weight; no session takes part
     query(sql`/* gatherVoteWeightFactors */
     WITH oauth_stats AS (
       SELECT

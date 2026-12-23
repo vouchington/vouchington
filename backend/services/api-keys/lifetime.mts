@@ -8,6 +8,7 @@ export async function getActiveApiKeyOwnerRole(
   query: TransactionQuery,
   userId: string,
 ): Promise<boolean> {
+  // ast-grep-ignore: backend-no-stored-role-read -- only shortens the lifetime of an administrator's API key
   const { rows } = await query(sql`/* getActiveApiKeyOwnerRole */
     SELECT EXISTS (
       SELECT 1 FROM user_roles
@@ -35,6 +36,7 @@ export function resolveApiKeyLifetimeDays(
 
 // Shared by authentication reads and asynchronous usage updates, including role promotion.
 export function apiKeyIsValidSql() {
+  // ast-grep-ignore: backend-no-stored-role-read -- only expires an administrator's API key sooner
   return sql`
     api_keys.revoked_at IS NULL
     AND (api_keys.expires_at IS NULL OR api_keys.expires_at > NOW())

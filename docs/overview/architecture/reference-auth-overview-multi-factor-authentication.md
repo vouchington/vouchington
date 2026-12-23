@@ -11,11 +11,16 @@ establishes that assurance after user verification. Refresh, credential replay a
 binding changes preserve the original verification instant; enrollment or device attestation does
 not establish new MFA assurance.
 
-Administrator authorization requires this session assurance. Role grants require an enrolled
-factor, and administrators cannot remove their final verified factor. An administrator who has
-not completed MFA can use ordinary account settings to enroll and then sign in again. Staff OAuth
-consent records the issuing session's assurance on its grant. Staff bearer use requires that proof
-and a currently enrolled factor; other credential audiences do not carry administrator authority.
+Site administrator and site moderator authorization require this session assurance. Granting
+either role requires an enrolled factor, and neither role can remove its final verified factor.
+Someone holding either role who has not completed MFA keeps ordinary account access, enrolls if
+needed, and signs in again. Staff OAuth consent records the issuing session's assurance on its
+grant. Staff bearer use requires that proof and a currently enrolled factor; other credential
+audiences carry neither role. Community moderators, who hold a community membership role, are not
+affected.
+
+A request's site staff authority comes from the roles of its authorized session, not the stored
+ones. A service that re-reads the account limits the result with `withAuthenticatedRoles`.
 
 ## Fresh authentication for account changes
 

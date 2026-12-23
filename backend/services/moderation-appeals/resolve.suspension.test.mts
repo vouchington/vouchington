@@ -41,7 +41,7 @@ describe('resolveModerationAppealAccept — suspension', () => {
 
     await deliverModerationAppealForTest(admin.id, appeal.id)
     refreshTopHashtags.mockClear()
-    await resolveModerationAppealAccept(admin.id, appeal.id, 'staff_or_user')
+    await resolveModerationAppealAccept(admin, appeal.id, 'staff_or_user')
 
     const suspension = await getTestUserSuspension(suspensionId)
     expect(suspension?.lifted_at).not.toBeNull()
@@ -56,6 +56,22 @@ describe('resolveModerationAppealAccept — suspension', () => {
     })
   })
 
+  it('rejects a stored administrator whose session does not carry the role', async () => {
+    const suspensionUser = await createTestUser()
+    const suspensionId = await suspendTestUserGetId(suspensionUser.id, 'Test suspension')
+    const input = parseCreateModerationAppealInput({
+      target_type: 'suspension',
+      appeal_reason: 'I was suspended in error.',
+    })
+    const { appeal } = await createModerationAppeal(suspensionUser, WEB_PROVENANCE, input)
+    await deliverModerationAppealForTest(admin.id, appeal.id)
+
+    await expect(
+      resolveModerationAppealAccept({ ...admin, roles: [] }, appeal.id, 'staff_or_user'),
+    ).rejects.toMatchObject({ status: 403 })
+    await expect(getTestUserSuspension(suspensionId)).resolves.toMatchObject({ lifted_at: null })
+  })
+
   it('rejects suspension appeal acceptance from a non-admin staff member', async () => {
     const suspensionUser = await createTestUser()
     await suspendTestUserGetId(suspensionUser.id, 'Test suspension')
@@ -67,7 +83,7 @@ describe('resolveModerationAppealAccept — suspension', () => {
 
     await deliverModerationAppealForTest(moderator.id, appeal.id)
     await expect(
-      resolveModerationAppealAccept(moderator.id, appeal.id, 'staff_or_user'),
+      resolveModerationAppealAccept(moderator, appeal.id, 'staff_or_user'),
     ).rejects.toMatchObject({
       status: 403,
     })

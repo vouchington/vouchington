@@ -13,6 +13,7 @@ export type EvalActor = Pick<PrivateUser, 'id' | 'roles'>
 /** The actor for a queued job: its requester's stored roles, because no session exists there. */
 export async function loadEvalJobActor(userId: string, query: QueryExecutor = write) {
   const { rows } = await query<{ roles: string[] }>(
+    // ast-grep-ignore: backend-no-stored-role-read -- rechecks a queued job; admitting a global set already required the session's role
     `/* loadEvalJobActor */
      SELECT COALESCE(array_agg(rt.slug), '{}') AS roles FROM user_roles ur
      JOIN user_role_types rt ON rt.id = ur.role_type_id WHERE ur.user_id = $1`,

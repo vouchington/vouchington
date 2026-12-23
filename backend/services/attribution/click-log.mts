@@ -23,6 +23,7 @@ export async function getReferralClickLog(
     afterId = cursor.id
   }
 
+  // ast-grep-ignore: backend-no-stored-role-read -- describes another account in a report
   const query = sql`/* getReferralClickLog */
     SELECT
       sra.id,

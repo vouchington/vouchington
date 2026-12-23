@@ -24,7 +24,7 @@ describe('createModerationReport report reasons', () => {
       })
       const reasonReporter = await createTestUser()
       const { report } = await createModerationReport(
-        reasonReporter.id,
+        reasonReporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -67,7 +67,7 @@ describe('createModerationReport report reasons', () => {
       }
       if (paid) await createTestMembership({ user_id: reporter.id, plan: 'plus' })
 
-      const report = createModerationReport(reporter.id, WEB_PROVENANCE, {
+      const report = createModerationReport(reporter, WEB_PROVENANCE, {
         entityType: 'post',
         entityId: postId,
         reason: 'proof',

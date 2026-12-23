@@ -3,7 +3,9 @@ import { expect, test } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginWithoutSecondFactor } from '../../helpers/auth.mts'
 import { softDeleteUser } from '../../../backend/test-helpers/index.mts'
 
-test('a moderator without a second factor is told how to set one up', async ({ page }) => {
+test('a moderator without a second factor is told how to get their staff tools', async ({
+  page,
+}) => {
   await using cleanup = new AsyncDisposableStack()
   const moderator = await createSiteModeratorUser()
   cleanup.defer(() => softDeleteUser(moderator.id))

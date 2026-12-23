@@ -32,7 +32,7 @@ export async function loginAsAdmin(
   await loginAsMfaUser(page, TEST_USER_ID, dependencies)
 }
 
-/** Complete a TOTP challenge for a specific enrolled administrator. */
+/** Complete a TOTP challenge for a specific enrolled administrator or site moderator. */
 export async function loginAsMfaUser(
   page: Page,
   userId: string,

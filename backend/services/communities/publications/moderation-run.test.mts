@@ -215,7 +215,7 @@ describe('community moderation requests are written with the publication change'
     it('requests the run for a post published straight into the community', async () => {
       const postId = await insertPost(community.id, member.id)
 
-      await createCommunityPostReview(member.id, postId, community.id)
+      await createCommunityPostReview(member, postId, community.id)
 
       expect(await requestsOf(postId)).toHaveLength(1)
       expect(await communityDispatchers(postId)).toHaveLength(1)
@@ -224,7 +224,7 @@ describe('community moderation requests are written with the publication change'
     it('requests nothing for a post that waits for moderator approval', async () => {
       const postId = await insertPost(approvalCommunity.id, member.id)
 
-      await createCommunityPostReview(member.id, postId, approvalCommunity.id)
+      await createCommunityPostReview(member, postId, approvalCommunity.id)
 
       expect(await requestsOf(postId)).toEqual([])
       expect(await communityDispatchers(postId)).toEqual([])
@@ -233,17 +233,31 @@ describe('community moderation requests are written with the publication change'
     it('requests nothing for an administrator, who bypasses community moderation', async () => {
       const postId = await insertPost(community.id, administrator.id)
 
-      await createCommunityPostReview(administrator.id, postId, community.id)
+      await createCommunityPostReview(administrator, postId, community.id)
 
       expect(await requestsOf(postId)).toEqual([])
       expect(await communityDispatchers(postId)).toEqual([])
+    })
+
+    it('holds an administrator to the member rules when the session does not carry the role', async () => {
+      const unverified = { id: administrator.id, roles: [] }
+      const postId = await insertPost(community.id, administrator.id)
+      const elsewhere = await insertTestCommunity({ createdById: owner.id })
+      const elsewherePostId = await insertPost(elsewhere.id, administrator.id)
+
+      await createCommunityPostReview(unverified, postId, community.id)
+
+      expect(await requestsOf(postId)).toHaveLength(1)
+      await expect(
+        createCommunityPostReview(unverified, elsewherePostId, elsewhere.id),
+      ).rejects.toMatchObject({ status: 403 })
     })
 
     it('requests the run in the transaction of the caller and queues it after that commits', async () => {
       const postId = await insertPost(community.id, member.id)
       await using query = await beginTransaction()
 
-      await createCommunityPostReview(member.id, postId, community.id, { query })
+      await createCommunityPostReview(member, postId, community.id, { query })
       expect(await requestsOf(postId)).toEqual([])
       await query.commit()
 

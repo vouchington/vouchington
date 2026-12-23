@@ -186,8 +186,8 @@ reconnecting permits only newly observed friendships to appear.
 - [ ] An administrator or site moderator can enroll through account settings, then signs in with MFA
       before gaining that role's access. Enrollment alone leaves existing sessions without staff
       authority. Community moderator roles are not affected.
-- [ ] Until then, every page shows what to do and links to `/my/identity`. Normal member access
-      still works, and the account keeps its role.
+- [ ] Until then, app-shell pages, not standalone profile pages, show what to do and link to
+      `/my/identity`. Normal member access still works, and the account keeps its role.
 - [ ] Staff OAuth consent fails without current-session MFA proof. API keys, and OAuth tokens for
       non-staff resources, carry no administrator or site moderator authority.
 - [ ] An administrator or site moderator cannot remove the final verified factor, and neither role

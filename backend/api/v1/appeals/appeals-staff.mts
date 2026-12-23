@@ -87,7 +87,7 @@ app.route('/api/v1/appeals/:id/resolution').post(async (ctx: Context) => {
   const { action } = body
   let appeal
   if (action === 'accept') {
-    appeal = await resolveModerationAppealAccept(currentUser.id, id, 'staff_or_user')
+    appeal = await resolveModerationAppealAccept(currentUser, id, 'staff_or_user')
   } else if (action === 'reduce') {
     appeal = await resolveModerationAppealReduce(currentUser.id, id, 'staff_or_user')
   } else {

@@ -1,5 +1,6 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
 import type { BasicUser } from '@services/users/types'
+import { isAdminUser } from '@services/users/authorization'
 import { getRecommendedRssFeeds } from '@services/recommended-rss-feeds/get-recommendations'
 import type {
   RecommendationSource,
@@ -63,6 +64,7 @@ export const getRecommendedRssFeedsTool: MergedToolSource<
         source: args.source ?? 'all',
         limit: clampToolLimit(args.limit, 20, MAX_LIMIT),
         after: args.after,
+        viewerIsAdministrator: isAdminUser(currentUser),
       }),
     )
     if (!page) return INVALID_CURSOR_RESULT

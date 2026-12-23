@@ -63,6 +63,7 @@ export async function listCriticalAlertRecipientPage(
     throw new RangeError('Invalid alert page size')
   // Share the cursor and lookahead as scalar inputs to avoid a cursor-specific estimate
   // favoring a bitmap scan and sort. DISTINCT ON streams the merged role pages.
+  // ast-grep-ignore: backend-no-stored-role-read -- chooses alert recipients; no session takes part
   const { rows } = await query<{ user_id: string }>(sql`/* listCriticalAlertRecipientPage */
     WITH page AS MATERIALIZED (
       SELECT COALESCE(${afterUserId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid) AS after_id,
@@ -123,6 +124,7 @@ export async function writeCriticalAlertCandidatePage(
   if (recipientIds.length > getNotificationRecipientDispatchPageHardMax())
     throw new RangeError('Too many alert recipients in one page')
   if (recipientIds.length === 0) return []
+  // ast-grep-ignore: backend-no-stored-role-read -- chooses alert recipients; no session takes part
   const { rows } = await query<{ user_id: string; id: string }>(sql`
         /* insertCriticalAlertNotifications */
         INSERT INTO notifications (user_id, entity_type, moderation_report_id, kind, delivery_type, target_path)

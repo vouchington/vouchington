@@ -16,6 +16,8 @@ rule:
   any:
     - pattern: $ROLE !== 'administrator'
     - pattern: $ROLE !== 'moderator'
+    - pattern: "'administrator' !== $ROLE"
+    - pattern: "'moderator' !== $ROLE"
   inside:
     stopBy: end
     kind: arrow_function
@@ -23,9 +25,27 @@ rule:
       kind: arguments
       inside:
         kind: call_expression
+        # Only a filter over a role list. The nodes give the structure; the regexes see names only.
         has:
           field: function
-          regex: \.filter$
+          kind: member_expression
+          all:
+            - has:
+                field: property
+                regex: '^filter$'
+            - has:
+                field: object
+                any:
+                  - matches: role-list-name
+                  - has:
+                      stopBy: end
+                      matches: role-list-name
+utils:
+  role-list-name:
+    any:
+      - kind: identifier
+      - kind: property_identifier
+    regex: '[Rr]oles$|[Rr]oleSlugs$|ROLES$|ROLE_SLUGS$'
 examples:
   - code: |
       const roles = owner.roles.filter(role => role !== 'administrator')
@@ -36,7 +56,68 @@ examples:
     isValid: false
     file: 'backend/services/jwt-session/assurance.mts'
   - code: |
-      const kept = roles.filter(role => role !== 'moderator')
+      const kept = userRoles?.filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = user.roles.filter(role => 'moderator' !== role)
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = roles.filter(role => 'administrator' !== role)
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = owner.roles
+        .filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = (user.roles ?? []).filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = user.roles!.filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = [...roles].filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = [...roles, ...extra].filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = getStaffRoles(user).filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = (user.roles as Role[]).filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = (user.roles ?? EMPTY_ROLES).filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = user.roles.slice().filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = roleSlugs.filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = STAFF_ROLES.filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = STAFF_ROLE_SLUGS.filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = userRoleSlugs.filter(role => role !== 'administrator')
     isValid: false
     file: 'backend/api/mcp-helpers.mts'
   - code: |
@@ -47,6 +128,14 @@ examples:
       const staff = roles.filter(role => role === 'moderator')
     isValid: true
     file: 'backend/services/users/authorization.mts'
+  - code: |
+      const others = members.filter(member => member.role !== 'moderator')
+    isValid: true
+    file: 'backend/services/communities/members/batch.mts'
+  - code: |
+      const rest = agents.filter(agent => agent.agentType !== 'moderator')
+    isValid: true
+    file: 'backend/services/communities/members/batch.mts'
   - code: |
       const kept = roles.filter(role => role !== 'administrator')
     isValid: true

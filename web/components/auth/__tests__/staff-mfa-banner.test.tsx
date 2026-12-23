@@ -11,10 +11,8 @@ describe('StaffMfaBanner', () => {
   it('says what to do and links to the sign-in settings', () => {
     render(<StaffMfaBanner required />)
 
-    expect(
-      screen.getByText('Set up two-factor sign-in to use your staff tools'),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Set up two-factor sign-in' })).toHaveAttribute(
+    expect(screen.getByText('Sign in with two-factor to use your staff tools')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open sign-in settings' })).toHaveAttribute(
       'href',
       '/my/identity',
     )

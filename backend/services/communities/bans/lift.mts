@@ -63,7 +63,9 @@ async function liftSelectedCommunityBans(
         WHERE community_id = ${communityId}
           AND lifted_at IS NULL
           AND COALESCE(expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-      `.append(candidateScope).append(sql`
+      `.append(candidateScope)
+      // ast-grep-ignore: backend-no-stored-role-read -- protects bans that administrators issued from being lifted
+      .append(sql`
         ORDER BY COALESCE(expires_at, 'infinity'::timestamptz), id
         LIMIT ${liftAll ? cap + 1 : 1}
       ),

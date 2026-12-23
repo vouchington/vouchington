@@ -1,7 +1,7 @@
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { isModerationStaff } from '@services/users'
-import type { PrivateUser } from '@services/users/types'
+import { isModerationStaff, loadRequestPrivateUser, withAuthenticatedRoles } from '@services/users'
+import type { BasicUser, PrivateUser } from '@services/users/types'
 
 export type ReportablePostAccessInput = {
   id: string
@@ -10,6 +10,12 @@ export type ReportablePostAccessInput = {
   privacy: 'public' | 'private'
   clearance_status: string
   community_id?: string | null
+}
+
+/** The stored account, limited to the roles the request was authorized with. */
+export async function loadReporter(currentUser: BasicUser): Promise<PrivateUser | null> {
+  const reporter = await loadRequestPrivateUser(currentUser.id, { readOnly: false })
+  return reporter && withAuthenticatedRoles(reporter, currentUser)
 }
 
 export async function currentUserCanReportVisiblePost(

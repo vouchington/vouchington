@@ -31,8 +31,8 @@ describe('createModerationReport user dedup', () => {
       reason: 'spam',
       note: 'first global report',
     })
-    const created = await createModerationReport(reporter.id, WEB_PROVENANCE, input)
-    const duplicate = await createModerationReport(reporter.id, WEB_PROVENANCE, {
+    const created = await createModerationReport(reporter, WEB_PROVENANCE, input)
+    const duplicate = await createModerationReport(reporter, WEB_PROVENANCE, {
       ...input,
       note: 'updated global report',
     })
