@@ -1,10 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestUser,
-  insertTestModerationReport,
-  insertTestPost,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestModerationReport, insertTestPost } from '@voucha/test-helpers'
 import { listIssuedUserWarnings } from '@services/user-warnings'
 import type { PrivateUser } from '@services/users/types'
 

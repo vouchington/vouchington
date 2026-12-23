@@ -67,12 +67,11 @@ describe('community modlog: what a warning entry names', () => {
 
   /** The two warn entries, found by reason: the report ID is not there for everyone. */
   function warnEntries(actions: Record<string, Action>) {
-    return warned.map(
-      ({ reason }) =>
-        Object.values(actions).find(
-          // The agent tool wraps free text as untrusted, so the reason is matched within it.
-          action => action.action_type === 'warn' && action.reason?.includes(reason),
-        )!,
+    return warned.map(({ reason }) =>
+      Object.values(actions).find(
+        // The agent tool wraps free text as untrusted, so the reason is matched within it.
+        action => action.action_type === 'warn' && action.reason?.includes(reason),
+      )!,
     )
   }
 
