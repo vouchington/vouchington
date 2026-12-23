@@ -101,24 +101,40 @@ describe('community automod after a moderator approval (real PG, mocked provider
     await processRun(reserved.run)
   }
 
-  it('keeps a post a moderator approved published, until an edit is held', async () => {
-    const fixture = await waitingFixture('hold')
+  /** No run is left to reserve: a person's decision on the content needs no classification. */
+  const expectNothingToClassify = async ({ subject }: CommunityModerationFixture) =>
+    expect((await handler.reserve(subject)).kind).not.toBe('reserved')
 
-    await approve(fixture)
-    await classify(fixture)
+  it.each(['hold', 'unpublish'] as const)(
+    'asks nothing about text a moderator approved, and applies %s to the next edit',
+    async action => {
+      const fixture = await waitingFixture(action)
 
-    expect(provider).toHaveBeenCalledOnce()
-    expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
-    expect((await getCommunityPostReviewAutomodState(fixture.postId))?.automod_action).toBeNull()
-    expect(await countTestWithdrawalModeratorActions(fixture.postId, 'hold')).toBe(0)
+      await approve(fixture)
+      await expectNothingToClassify(fixture)
+      await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(false)
 
-    await reviseCommunityModerationFixturePost(fixture, 'Edited after the moderator approved it.')
-    await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(true)
-    await classify(fixture)
+      expect(provider).not.toHaveBeenCalled()
+      expect(await statusOf(fixture)).toMatchObject({
+        approved_at: expect.any(Date),
+        unpublished_at: null,
+      })
 
-    expect(await statusOf(fixture)).toMatchObject({ approved_at: null })
-    expect(await countTestWithdrawalModeratorActions(fixture.postId, 'hold')).toBe(1)
-  })
+      await reviseCommunityModerationFixturePost(fixture, 'Edited after the moderator approved it.')
+      await expect(requestCommunityModerationRunForPost(fixture.postId, 'edit')).resolves.toBe(true)
+      await classify(fixture)
+
+      expect(await statusOf(fixture)).toMatchObject(
+        action === 'hold' ? { approved_at: null } : { unpublished_at: expect.any(Date) },
+      )
+      expect(
+        await countTestWithdrawalModeratorActions(
+          fixture.postId,
+          action === 'hold' ? 'hold' : 'remove',
+        ),
+      ).toBe(1)
+    },
+  )
 
   it('keeps an edit a moderator approved after a hold published', async () => {
     const fixture = await createCommunityModerationFixture({ automodAction: 'hold' })
@@ -127,20 +143,11 @@ describe('community automod after a moderator approval (real PG, mocked provider
     await reviseCommunityModerationFixturePost(fixture, 'Edited while waiting for approval.')
 
     await approve(fixture)
-    await classify(fixture)
+    await expectNothingToClassify(fixture)
 
-    expect(provider).toHaveBeenCalledTimes(2)
+    expect(provider).toHaveBeenCalledOnce()
     expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
     expect(await countTestWithdrawalModeratorActions(fixture.postId, 'hold')).toBe(1)
-  })
-
-  it('still removes a post a moderator approved', async () => {
-    const fixture = await waitingFixture('unpublish')
-
-    await approve(fixture)
-    await classify(fixture)
-
-    expect(await statusOf(fixture)).toMatchObject({ unpublished_at: expect.any(Date) })
   })
 
   it('holds a post that was approved automatically', async () => {
@@ -178,18 +185,18 @@ describe('community automod after a moderator approval (real PG, mocked provider
     expect(await statusOf(fixture)).toMatchObject({ unpublished_at: null })
   })
 
-  it('records the text platform staff approved, and keeps it published', async () => {
+  it('records the text platform staff approved, and asks nothing about it', async () => {
     const fixture = await waitingFixture('hold')
     const staff = await createTestUser({ extraRoles: ['moderator'] })
 
     await approve({ ...fixture, creator: staff })
-    await classify(fixture)
+    await expectNothingToClassify(fixture)
 
     expect(await getPostReviewedContentSha256Hex(fixture.postId)).toBe(
       await getPostContentSha256Hex(fixture.postId),
     )
+    expect(provider).not.toHaveBeenCalled()
     expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
-    expect(await countTestWithdrawalModeratorActions(fixture.postId, 'hold')).toBe(0)
   })
 
   it('does not let automod feedback reverse a removal a person made', async () => {
@@ -221,7 +228,7 @@ describe('community automod after a moderator approval (real PG, mocked provider
       await reviseCommunityModerationFixturePost(fixture, `Edit ${text}`)
       if (text === 'C') await requestCommunityModerationRunForPost(fixture.postId)
       else await approve(fixture)
-      await classify(fixture)
+      if (text === 'C') await classify(fixture)
     }
     expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
     return fixture

@@ -32,28 +32,16 @@ const POST_HAS_MODERATION_TEXT = `(
     )`
 
 /**
- * SQL over `review` and `post`: this is not held text that a moderator then approved. That
- * decision stands, so the text is neither classified nor paid for again. Being held is not a
- * decision: held text that is published without one is checked like any other.
- */
-const NOT_HELD_TEXT_A_MODERATOR_APPROVED = `(
-      review.automod_action IS DISTINCT FROM 'hold'
-      OR review.automod_flagged_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
-      OR review.reviewed_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
-    )`
-
-/**
  * SQL over `review` and `post`: the post is published in its community, or is waiting for an
- * approval the classifier may still settle. A waiting post is left alone once platform clearance
- * rejected it, a platform override covers it, or a person approved or reinstated this text.
+ * approval the classifier may still settle. Text a person approved, restored or reinstated is
+ * decided: it is neither classified nor paid for again until it changes. A waiting post is also
+ * left alone once platform clearance rejected it or a platform override covers it.
  */
 const CLASSIFIABLE_REVIEW = `(
-      (review.approved_at IS NOT NULL AND ${NOT_HELD_TEXT_A_MODERATOR_APPROVED})
-      OR (
-        review.approved_at IS NULL
-        AND review.platform_override_at IS NULL
-        AND post.rejected_at IS NULL
-        AND review.reviewed_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
+      review.reviewed_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
+      AND (
+        review.approved_at IS NOT NULL
+        OR (review.platform_override_at IS NULL AND post.rejected_at IS NULL)
       )
     )`
 
@@ -61,7 +49,7 @@ const CLASSIFIABLE_REVIEW = `(
  * Selects a post that is published or waiting for approval in its community and reads the
  * moderation-content digest the community moderation run keys its receipt on, and the review
  * version. Null otherwise, so an unpublished, rejected, deleted, textless or community-less post,
- * or held text a moderator then approved, is never classified or acted on.
+ * or text a person approved, is never classified or acted on.
  */
 export async function readCommunityModerationInput(
   query: TransactionQuery,
@@ -129,7 +117,7 @@ export function communityModerationRequestEligibility(): SQLStatement {
 export async function requestCommunityModerationRun(
   query: TransactionQuery,
   postId: string,
-  intent: 'approval' | 'automatic-recovery' | 'edit' = 'approval',
+  intent: 'automatic-recovery' | 'edit' = 'automatic-recovery',
 ): Promise<boolean> {
   const subject = { postId, rssFeedItemId: null }
   const current = await readCommunityModerationInput(query, subject)
@@ -141,7 +129,7 @@ export async function requestCommunityModerationRun(
     subject,
     inputSha256: current.inputSha256,
     classifierSlugs: [COMMUNITY_MODERATION_CLASSIFIER_SLUG],
-    rearmOnSameContent: intent === 'approval' || stored === 'rules-changed',
+    rearmOnSameContent: stored === 'rules-changed',
     inputReviewVersion: current.reviewVersion,
   })
   registerPostCommitAction(query, async () => {

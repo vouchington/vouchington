@@ -80,7 +80,7 @@ export async function advanceCommunityModerationRequest(
   return input.nextCursor === null && rows[0]?.has_new_community_prompt_decision ? rows[0].id : null
 }
 
-/** Reusing an exact completed page must restore traversal state after reapproval. */
+/** Reusing an exact completed page must restore traversal state after a rearm. */
 export async function replayCompletedCommunityModerationPage(
   query: OwnedTransaction,
   input: {

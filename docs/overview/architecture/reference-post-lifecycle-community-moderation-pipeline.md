@@ -10,7 +10,7 @@ Community moderation runs independently from the global clearance gate.
 flowchart TD
   request[requestCommunityModerationRun in the publication transaction] --> row[classifier_run_requests row per content digest]
   row --> dispatcher[classifier-run-dispatcher after commit]
-  dispatcher --> eligible{Published or waiting for approval, unrejected, with text?}
+  dispatcher --> eligible{Published or waiting, unrejected, with text no person approved?}
   eligible -- No --> stop[Skip]
   eligible -- Yes --> covered{Slot gate off or active community slot?}
   covered -- No --> stop
@@ -41,10 +41,12 @@ author gets the removal notice, finds it under My Removed Posts and can appeal i
 publishes it again and records the reinstated text as approved, as reinstating from automod feedback
 does. Rejecting a post that was never public gives no notice and no appeal.
 
-A moderator's approval records the digest of the approved text, and a hold rule leaves that text
-published. The approval's classification still runs, so a removal rule can remove the post. Approving
-held text is the exception: that text is not classified again. Automatic approval at publish records
-no digest, and an edit changes the digest, so both can be held.
+A community moderator's approval, a platform staff approval or restore, an accepted appeal and an
+automod feedback reinstate record the digest of the text they publish. While a post keeps that
+digest it is not classified, and no rule holds or removes it: a person's decision on the content
+stands. None of them requests a classification. An edit changes the digest, so the new text is
+classified as usual. Automatic approval at publish records no digest, so that text is classified
+and can be held or removed.
 
 Only the latest approval is recorded. An edit can therefore return a published post to text that
 matched a hold or removal rule and that no moderator approved, for example held text A, approved edit

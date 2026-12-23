@@ -96,9 +96,9 @@ hold, hold over approve, then record only (the default). Posts waiting for appro
 too: approve publishes one, unpublish removes it from the approval queue, and hold leaves it
 waiting. Approve has no effect on a published post. A match made against a rule's earlier wording
 never acts. Hold returns a published post to the approval queue, so it is
-hidden until a moderator approves or rejects it. A hold applies only to the content that was checked
-and never to content a community moderator approved, so the moderator's decision on it stands. Being
-held is not a decision. A replay with no new decision has no effect. An edit can return a published
+hidden until a moderator approves or rejects it. A hold or removal applies only to the content that
+was checked. Content a person approved, restored or reinstated is not classified and no rule holds or
+removes it until it changes, so that decision stands. Being held is not a decision. A replay with no new decision has no effect. An edit can return a published
 post to text whose classification already matched a hold or removal rule and that no moderator
 approved. The content-changed listener then applies the rule's current action from the stored
 matches, in one transaction and without a run; stored matches never approve. Action edits never trigger another classification and

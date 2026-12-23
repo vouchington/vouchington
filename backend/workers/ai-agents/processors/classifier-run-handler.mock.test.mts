@@ -11,6 +11,8 @@ import {
   insertTestUrlDirect,
   suspendTestUser,
 } from '@voucha/test-helpers'
+import { reserveClassifierRun } from '@services/classifier-runs'
+import { createCommunityModerationRunAdapter } from '@services/community-agent-prompts'
 import { classifierRunJobFor } from '@voucha/test-helpers/classifier-run-worker'
 import {
   COMMUNITY_MODERATION_CLASSIFIER_SLUG as SLUG,
@@ -80,6 +82,16 @@ const untouched = { review: { approved_at: null, unpublished_at: null } }
 async function classify(fixture: CommunityModerationFixture, flagged: Set<string>) {
   answerWith({ flagged })
   await processRun(await reserveWaitingCommunityModerationRun(fixture))
+}
+
+async function runPending(fixture: CommunityModerationFixture, flagged: Set<string>) {
+  const pending = await reserveClassifierRun(
+    createCommunityModerationRunAdapter(),
+    fixture.subject,
+  )
+  if (pending.kind !== 'reserved') return
+  provider.mockImplementation(async (_url, init) => answerCommunityQuestions(init, { flagged }))
+  await processRun(pending.run)
 }
 
 const approvalsBy = async (fixture: CommunityModerationFixture) =>
@@ -230,23 +242,27 @@ describe('what never lets automod decide a waiting post (real PG, mocked provide
     expect(await approvalsBy(fixture)).toEqual([])
   })
 
-  it('never removes a post a moderator approved during the check', async () => {
-    const { fixture, ids } = await waitingFixture('unpublish')
-    const run = await reserveWaitingCommunityModerationRun(fixture)
-    const reviewVersion = await getTestPostReviewVersion(fixture.postId)
-    answerAfter(
-      () =>
+  it.each(['before', 'during'] as const)(
+    'never removes a post a moderator approved %s the check',
+    async when => {
+      const { fixture, ids } = await waitingFixture('unpublish')
+      await expect(requestTestCommunityModerationRun(fixture.postId)).resolves.toBe(true)
+      const reviewVersion = await getTestPostReviewVersion(fixture.postId)
+      const approve = () =>
         approvePublication(fixture.creator, fixture.community.id, fixture.postId, {
           reviewVersion,
-        }),
-      ids,
-    )
+        })
+      if (when === 'before') await approve()
+      else answerAfter(approve, ids)
 
-    await processRun(run)
+      // Everything still pending runs to completion, as the sweep would run it.
+      await runPending(fixture, ids)
+      await runPending(fixture, ids)
 
-    expect((await stateOf(fixture)).review).toMatchObject({
-      approved_at: expect.any(Date),
-      unpublished_at: null,
-    })
-  })
+      expect((await stateOf(fixture)).review).toMatchObject({
+        approved_at: expect.any(Date),
+        unpublished_at: null,
+      })
+    },
+  )
 })

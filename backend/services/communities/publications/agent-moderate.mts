@@ -52,7 +52,8 @@ export async function unpublishPostAsAgent(
  * The community moderation classifier's unpublish, run inside the caller's transaction (the
  * classifier run's completion transaction), which owns the commit and every post-commit effect.
  * It also records the flag on the review row, for the digest the classifier ran on, so the
- * unpublish stays attributable to automod. A post under platform override is never touched.
+ * unpublish stays attributable to automod. It applies only to the content that was checked and
+ * never to text a person approved or reinstated. A post under platform override is never touched.
  */
 export async function unpublishPostForAutomodFlag(
   query: TransactionQuery,
@@ -87,10 +88,13 @@ async function unpublishInTransaction(
         AND rejected_at IS NULL
         AND unpublished_at IS NULL
         AND platform_override_at IS NULL
-        AND (${input.contentSha256 ?? null}::bytea IS NULL OR EXISTS (
-          SELECT 1 FROM posts post
-          WHERE post.id = ${postId} AND post.deleted_at IS NULL
-            AND post.llm_moderation_content_sha256 = ${input.contentSha256 ?? null}
+        AND (${input.contentSha256 ?? null}::bytea IS NULL OR (
+          reviewed_content_sha256 IS DISTINCT FROM ${input.contentSha256 ?? null}
+          AND EXISTS (
+            SELECT 1 FROM posts post
+            WHERE post.id = ${postId} AND post.deleted_at IS NULL
+              AND post.llm_moderation_content_sha256 = ${input.contentSha256 ?? null}
+          )
         ))
       `,
       ),

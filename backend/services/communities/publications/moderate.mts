@@ -14,7 +14,6 @@ import { recordCommunityPublicationChange } from './publication-change.mts'
 import { assertPublicationModeratorAccess, getPublicationReview } from './access.mts'
 import { assertNotBanned } from '../bans/get.mts'
 import { overridePublication } from './platform-override.mts'
-import { requestCommunityModerationRun } from './moderation-run.mts'
 import { recordPublicationReviewChange } from './review-change.mts'
 import { createApprovalConflictError, parseReviewVersion } from './approval-content.mts'
 import { reviewVersionSql } from './get.mts'
@@ -84,7 +83,6 @@ export async function approvePublication(
     }),
     recordCommunityPublicationChange(query, communityId, postId),
   ])
-  await requestCommunityModerationRun(query, postId)
   await query.commit()
 
   await recordPublicationApprovedFeedback({

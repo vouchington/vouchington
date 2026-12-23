@@ -246,6 +246,24 @@ describe('unpublishPostForAutomodFlag', () => {
     expect(await countTestWithdrawalModeratorActions(post.postId)).toBe(0)
   })
 
+  it('never unpublishes text a person approved, until the content changes', async () => {
+    const post = await publishedPost()
+    await updateTestCommunityPostReviewState({
+      communityId: post.communityId,
+      postId: post.postId,
+      reviewedContentSha256: post.contentSha256,
+    })
+
+    await expect(unpublish(post)).resolves.not.toMatchObject({ result: 'removed' })
+    expect((await getCommunityPostReviewAutomodState(post.postId))?.automod_action).toBeNull()
+
+    const contentSha256 = randomBytes(32)
+    await setPostLLMModerationContentSha256(post.postId, contentSha256)
+    await expect(unpublish({ ...post, contentSha256 })).resolves.toMatchObject({
+      result: 'removed',
+    })
+  })
+
   it('never unpublishes a post under platform override, and records no flag', async () => {
     const post = await publishedPost()
     await setTestCommunityPostReviewPlatformOverride(post.postId, post.author.id)

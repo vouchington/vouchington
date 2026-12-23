@@ -145,10 +145,12 @@ describe('community moderation requests are written with the publication change'
     })
 
     it('queues the dispatcher only after the owning transaction commits', async () => {
-      const postId = await insertPendingPost()
-      await approvePublication(owner, approvalCommunity.id, postId, {
-        reviewVersion: await getTestPostReviewVersion(postId),
-      })
+      const postId = await insertPublishedPost()
+      await using query = await beginTransaction()
+      await requestCommunityModerationRun(query, postId)
+
+      expect(await communityDispatchers(postId)).toEqual([])
+      await query.commit()
 
       expect(await requestsOf(postId)).toMatchObject([{ run_identity_id: null, stale_at: null }])
       expect(await communityDispatchers(postId)).toHaveLength(1)
@@ -156,45 +158,25 @@ describe('community moderation requests are written with the publication change'
   })
 
   describe('approvePublication', () => {
-    it('requests the run in the approving transaction for a moderator approval', async () => {
-      const postId = await insertPendingPost()
-      expect(await requestsOf(postId)).toEqual([])
+    it.each(['community', 'platform'] as const)(
+      'requests nothing for a %s moderator approval: a person decided the content',
+      async moderator => {
+        const postId = await insertPendingPost()
 
-      await approvePublication(owner, approvalCommunity.id, postId, {
-        reviewVersion: await getTestPostReviewVersion(postId),
-      })
+        await approvePublication(
+          moderator === 'community' ? owner : siteModerator,
+          approvalCommunity.id,
+          postId,
+          { reviewVersion: await getTestPostReviewVersion(postId) },
+        )
+        await using query = await beginTransaction()
+        await expect(requestCommunityModerationRun(query, postId)).resolves.toBe(false)
+        await query.commit()
 
-      expect(await requestsOf(postId)).toHaveLength(1)
-      expect(await communityDispatchers(postId)).toHaveLength(1)
-    })
-
-    it('requests the run once however often the approval is replayed', async () => {
-      const postId = await insertPendingPost()
-      await approvePublication(owner, approvalCommunity.id, postId, {
-        reviewVersion: await getTestPostReviewVersion(postId),
-      })
-
-      await expect(
-        approvePublication(owner, approvalCommunity.id, postId, {
-          reviewVersion: await getTestPostReviewVersion(postId),
-        }),
-      ).rejects.toMatchObject({
-        status: 409,
-      })
-
-      expect(await requestsOf(postId)).toHaveLength(1)
-    })
-
-    it('requests the run for a platform moderator approval, which is a platform override', async () => {
-      const postId = await insertPendingPost()
-
-      await approvePublication(siteModerator, approvalCommunity.id, postId, {
-        reviewVersion: await getTestPostReviewVersion(postId),
-      })
-
-      expect(await requestsOf(postId)).toHaveLength(1)
-      expect(await communityDispatchers(postId)).toHaveLength(1)
-    })
+        expect(await requestsOf(postId)).toEqual([])
+        expect(await communityDispatchers(postId)).toEqual([])
+      },
+    )
 
     it('requests nothing when the post is rejected', async () => {
       const postId = await insertPendingPost()
@@ -207,7 +189,7 @@ describe('community moderation requests are written with the publication change'
   })
 
   describe('overridePublication', () => {
-    it('requests the run when staff approve or restore, and not when they reject', async () => {
+    it('requests nothing when staff approve or reject', async () => {
       const approved = await insertPendingPost()
       const rejected = await insertPendingPost()
 
@@ -221,7 +203,7 @@ describe('community moderation requests are written with the publication change'
         reasonCode: 'staff_rejected',
       })
 
-      expect(await requestsOf(approved)).toHaveLength(1)
+      expect(await requestsOf(approved)).toEqual([])
       expect(await requestsOf(rejected)).toEqual([])
     })
   })

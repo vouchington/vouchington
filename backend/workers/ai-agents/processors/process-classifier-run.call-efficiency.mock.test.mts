@@ -1,7 +1,19 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
 import { spendCapConfig } from '@services/ai-usage'
 import { approvePublication, rejectPublication } from '@services/communities/publications/moderate'
+import { communityAgentPromptsConfig } from '@services/community-agent-prompts/config'
+import { getActiveCommunityAgentPromptPage } from '@services/community-agent-prompts/get-active-prompts'
 import { updateCommunityAgentPrompt } from '@services/community-agent-prompts/update'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import {
@@ -26,7 +38,10 @@ import {
   reserveWaitingCommunityModerationRun,
   submitTestAutomodReinstate,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-waiting'
-import { readTestCommunityPostReviewHistory } from '@voucha/test-helpers/entities/community-automod-effects'
+import {
+  readTestCommunityPostReviewHistory,
+  retireTestPostClassifierRuns,
+} from '@voucha/test-helpers/entities/community-automod-effects'
 import { getModeratorActionRowsForTest } from '@voucha/test-helpers/sql-moderation'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { toClassifierRunJobData } from './classifier-run-handler.mts'
@@ -243,4 +258,30 @@ describe('automod decisions on a waiting post (real PG, mocked provider)', () =>
       },
     ])
   })
+
+  it.each(['approve', 'unpublish'] as const)(
+    'does not %s when a later page of the check has retired results',
+    async action => {
+      await communityAgentPromptsConfig.waitForInitialization()
+      onTestFinished(
+        overrideDynamicConfigFieldsForTest(communityAgentPromptsConfig, {
+          moderation_page_size: 1,
+        }),
+      )
+      const { fixture } = await waitingFixture(action)
+      const [first] = (await getActiveCommunityAgentPromptPage(fixture.community.id, null, 1)).items
+      await classify(fixture, new Set())
+      await classify(fixture, new Set())
+      await retireTestPostClassifierRuns(fixture.postId)
+      // Only the first page's rule changes, so only it is asked again; the second replays.
+      await updateCommunityAgentPrompt(fixture.creator, first!, { prompt: 'No adverts at all' })
+      await requestTestCommunityModerationRun(fixture.postId, 'edit')
+
+      await classify(fixture, new Set([first!.id]))
+      await expect(handler.reserve(fixture.subject)).resolves.toEqual({ kind: 'no-work' })
+
+      expect(await stateOf(fixture)).toMatchObject(untouched)
+      expect(provider).toHaveBeenCalledTimes(3)
+    },
+  )
 })
