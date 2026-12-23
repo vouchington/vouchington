@@ -15,8 +15,8 @@ jobs:
       contents: read
 
     steps:
-      # No checkout retry in this job: no-mistakes tsconfig-gate-coverage stops counting the tsc steps
-      # below once a preceding step has continue-on-error.
+      # No checkout retry in this job: no-mistakes tsconfig-gate-coverage stops counting the type-check
+      # steps below once a preceding step has continue-on-error.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 3
         with:
@@ -33,6 +33,14 @@ jobs:
             @voucha/otel-register
             @email-templates/core...
             @ts-shared/*...
+      - name: Install Bun
+        # bun check type-checks every project below. Bun installs outside pnpm; .mise.toml holds the
+        # same pin for local runs.
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          bun-version: 1.5.0
+          no-cache: true
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
@@ -40,23 +48,23 @@ jobs:
         timeout-minutes: 1
       - name: Typecheck scripts
         shell: bash
-        run: pnpm exec tsc --noEmit --project tsconfig.json
+        run: bun check -p tsconfig.json
         timeout-minutes: 2
       - name: Typecheck ts-shared
         shell: bash
-        run: pnpm exec tsc --noEmit --project ts-shared/tsconfig.json
+        run: bun check -p ts-shared/tsconfig.json
         timeout-minutes: 2
       - name: Typecheck playwright
         shell: bash
-        run: pnpm exec tsc --noEmit --project playwright/tsconfig.json
+        run: bun check -p playwright/tsconfig.json
         timeout-minutes: 2
       - name: Typecheck test-helpers
         shell: bash
-        run: pnpm exec tsc --noEmit --project test-helpers/tsconfig.json
+        run: bun check -p test-helpers/tsconfig.json
         timeout-minutes: 2
       - name: Typecheck backend and email templates
         shell: bash
-        run: pnpm exec tsc --noEmit --incremental --project backend/tsconfig.json && pnpm exec tsc --noEmit --project email-templates/tsconfig.json
+        run: bun check -p backend/tsconfig.json && bun check -p email-templates/tsconfig.json
         timeout-minutes: 3
       - name: ast-grep
         run: pnpm run ast-grep
@@ -72,7 +80,7 @@ jobs:
       contents: read
 
     steps:
-      # No checkout retry in this job: no-mistakes tsconfig-gate-coverage stops counting the tsc steps
+      # No checkout retry in this job: no-mistakes tsconfig-gate-coverage stops counting the type-check steps
       # below once a preceding step has continue-on-error.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 3
@@ -87,6 +95,14 @@ jobs:
             @lambdas/*...
             @voucha/cloudflare-worker...
             {./backend/**}...
+      - name: Install Bun
+        # bun check type-checks every project below. Bun installs outside pnpm; .mise.toml holds the
+        # same pin for local runs.
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          bun-version: 1.5.0
+          no-cache: true
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
@@ -95,23 +111,23 @@ jobs:
       # integration-tests imports both web and backend sources, so this job installs both.
       - name: Typecheck integration-tests
         shell: bash
-        run: pnpm exec tsc --noEmit --project integration-tests/tsconfig.json
+        run: bun check -p integration-tests/tsconfig.json
         timeout-minutes: 3
       - name: Typecheck web
         working-directory: web
         shell: bash
-        run: pnpm exec next typegen && pnpm exec tsc --noEmit --incremental
+        run: pnpm exec next typegen && bun check -p tsconfig.json
         timeout-minutes: 3
         env:
           NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA'
           ALLOW_TURNSTILE_TEST_KEY: 'true'
       - name: Typecheck lambdas
         shell: bash
-        run: pnpm exec tsc --noEmit --project lambdas/tsconfig.json
+        run: bun check -p lambdas/tsconfig.json
         timeout-minutes: 3
       - name: Typecheck Cloudflare Worker
         shell: bash
-        run: pnpm exec tsc --noEmit --project cloudflare-worker/tsconfig.json
+        run: bun check -p cloudflare-worker/tsconfig.json
         timeout-minutes: 2
       - name: Verify no dependency changes needed
         timeout-minutes: 1

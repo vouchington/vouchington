@@ -56,8 +56,8 @@ export function checkWorkflowCheckoutPolicy(
     if (!path.startsWith('.github/workflows/') || unretried.has(path)) continue
     for (const [id, job] of jobs) {
       const steps = job.steps ?? []
-      // The tsconfig gate ignores tsc steps following a continue-on-error step.
-      if (steps.some(step => step.run?.includes('tsc --noEmit'))) continue
+      // The tsconfig gate ignores type-check steps following a continue-on-error step.
+      if (steps.some(step => /tsc --noEmit|bun check/.test(step.run ?? ''))) continue
       for (const [index, step] of steps.entries()) {
         if (!isCheckout(step) || step.if) continue
         const retry = steps[index + 1]

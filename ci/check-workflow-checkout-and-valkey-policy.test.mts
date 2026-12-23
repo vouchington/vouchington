@@ -107,6 +107,17 @@ describe('checkout workflow policy', () => {
     expect(await checkoutViolations(initialCheckout + retryCheckout)).toEqual([])
   })
 
+  it.each(['pnpm exec tsc --noEmit --project tsconfig.json', 'bun check -p tsconfig.json'])(
+    'accepts an unretried checkout in a job that type-checks with %s',
+    async command => {
+      expect(
+        await checkoutViolations(
+          `${initialCheckout}      - run: ${command}\n        timeout-minutes: 2\n`,
+        ),
+      ).toEqual([])
+    },
+  )
+
   it('rejects a checkout with its retry removed', async () => {
     expect(await checkoutViolations(initialCheckout)).toEqual([
       `${checkoutPath}#tests must retry checkout step 1 once on failure`,

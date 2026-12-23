@@ -116,5 +116,5 @@ Coverlet configuration for native clients lives in the
 
 Exact versions in docs are allowed only when they are historical facts that will not be restamped:
 compatibility holds, incident records, and minimum SHAs. Dual executable pins
-that both run (lychee and gitleaks in `.mise.toml` and workflow YAML) stay exact in those files and
+that both run (lychee, gitleaks and Bun in `.mise.toml` and workflow YAML) stay exact in those files and
 are kept in lockstep by no-mistakes `version-pin-consistency`.
