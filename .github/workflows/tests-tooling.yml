@@ -143,6 +143,14 @@ jobs:
         run: |
           bun --no-env-file test-helpers/bun-test/run.mts static-analysis-tools --junit static-analysis-tools-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
         timeout-minutes: 2
+      - name: Run docker-deploy tests under bun test
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        shell: bash
+        env:
+          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/docker-deploy' || '' }}
+        run: |
+          bun --no-env-file test-helpers/bun-test/run.mts docker-deploy --junit docker-deploy-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
+        timeout-minutes: 2
       - name: Upload tooling bun test JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -155,6 +163,7 @@ jobs:
             git-hooks-bun-test-report.junit.xml
             i18n-extract-codemod-bun-test-report.junit.xml
             static-analysis-tools-bun-test-report.junit.xml
+            docker-deploy-bun-test-report.junit.xml
           retention-days: 7
           if-no-files-found: warn
       - name: Preserve full tooling LCOV
