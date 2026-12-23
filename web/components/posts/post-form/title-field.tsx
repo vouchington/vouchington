@@ -1,6 +1,6 @@
 'use client'
 
-import { postTitleLength, POST_TITLE_MAX_LENGTH } from '@ts-shared/utils/validation-core'
+import { codePointLength, POST_TITLE_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -40,7 +40,7 @@ export function TitleField({
           id='post-title-count'
           className='text-xs text-muted-foreground'
         >
-          {postTitleLength(title)} / {POST_TITLE_MAX_LENGTH}
+          {codePointLength(title)} / {POST_TITLE_MAX_LENGTH}
         </span>
       </div>
     </>

@@ -7288,6 +7288,7 @@
 {"id":"copy.shared.automodReview.prompt","value":"Prompt: {name}"},
 {"id":"copy.shared.automodReview.tooStrict","value":"Too strict"},
 {"id":"copy.shared.automodReview.wrongPolicy","value":"Wrong policy"},
+{"id":"copy.shared.characterLimit","value":"Use {max} characters or fewer."},
 {"id":"copy.shared.chat.mcpModelContextStopped","value":"The on-device model has too little room to continue with the full tool result."},
 {"id":"copy.shared.chat.mcpModelProcessingStopped","value":"Model processing stopped after the tool result was received."},
 {"id":"copy.shared.chat.mcpPossibleSideEffect","value":"A connected tool may have completed this request. Check the result before sending it again."},

@@ -1,5 +1,9 @@
 import assert from 'http-assert'
-import { LIST_DESCRIPTION_MAX_LENGTH, LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
+import {
+  codePointLength,
+  LIST_DESCRIPTION_MAX_LENGTH,
+  LIST_NAME_MAX_LENGTH,
+} from '@ts-shared/utils/validation-core'
 import { currentUserCanManageList } from './authorization.mts'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { createList, getListForWrite, updateList } from './lists.mts'
@@ -40,7 +44,7 @@ export async function getManageableList(
 export function assertValidListName(name: string): void {
   assert(name.length > 0, 422, 'name must be a non-empty string')
   assert(
-    Array.from(name).length <= LIST_NAME_MAX_LENGTH,
+    codePointLength(name) <= LIST_NAME_MAX_LENGTH,
     422,
     `name must be ${LIST_NAME_MAX_LENGTH} characters or less`,
   )
@@ -48,7 +52,7 @@ export function assertValidListName(name: string): void {
 
 function assertValidListDescription(description: string | null | undefined): void {
   assert(
-    Array.from(description ?? '').length <= LIST_DESCRIPTION_MAX_LENGTH,
+    codePointLength(description ?? '') <= LIST_DESCRIPTION_MAX_LENGTH,
     422,
     `description must be ${LIST_DESCRIPTION_MAX_LENGTH} characters or less`,
   )

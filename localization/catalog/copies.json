@@ -7288,6 +7288,7 @@
 {"descriptor":null,"id":"copy.shared.automodReview.prompt"},
 {"descriptor":null,"id":"copy.shared.automodReview.tooStrict"},
 {"descriptor":null,"id":"copy.shared.automodReview.wrongPolicy"},
+{"descriptor":null,"id":"copy.shared.characterLimit"},
 {"descriptor":null,"id":"copy.shared.chat.mcpModelContextStopped"},
 {"descriptor":null,"id":"copy.shared.chat.mcpModelProcessingStopped"},
 {"descriptor":null,"id":"copy.shared.chat.mcpPossibleSideEffect"},

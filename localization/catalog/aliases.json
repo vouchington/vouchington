@@ -10551,6 +10551,7 @@
 {"alias":"shared.automodReview.wrongPolicy","consumer":"web","copyId":"copy.shared.automodReview.wrongPolicy"},
 {"alias":"shared.botChallenge.completeToContinue","consumer":"web","copyId":"copy.botChallenge.completeToContinue"},
 {"alias":"shared.botChallenge.securityVerification","consumer":"web","copyId":"copy.botChallenge.securityVerification"},
+{"alias":"shared.characterLimit","consumer":"web","copyId":"copy.shared.characterLimit"},
 {"alias":"shared.communityArchive.archive","consumer":"web","copyId":"copy.shared.communityArchive.archive"},
 {"alias":"shared.communityArchive.archiveHelp","consumer":"web","copyId":"copy.shared.communityArchive.archiveHelp"},
 {"alias":"shared.communityArchive.archiving","consumer":"web","copyId":"copy.shared.communityArchive.archiving"},
