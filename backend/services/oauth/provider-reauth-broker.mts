@@ -34,6 +34,7 @@ export async function completeBrokerProviderReAuthProof(
   })
 
   await using query = await beginTransaction()
+  // ast-grep-ignore: no-three-sequential-awaits -- the account lock must precede both reads, and the loaded account feeds the linked-account check
   await lockLiveAccountSession(
     currentUserId,
     { sid: options.sessionId, did: options.deviceId },
