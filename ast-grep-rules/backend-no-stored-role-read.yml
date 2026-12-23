@@ -26,7 +26,7 @@ ignores:
   # Filtered or paired with a factor check before the role is used.
   - backend/services/mcp-tools/admission-user.mts
   - backend/services/oauth-authorization-server/resource-authorization.mts
-  # Reduced to the role that admission used before a queued job acts.
+  # A queued eval job rechecks the account. Admission of a global set already required the session's role.
   - backend/services/evals/authorization.mts
   # Describes another account, or records history; the subject is not the requester.
   - backend/services/attribution/click-log.mts

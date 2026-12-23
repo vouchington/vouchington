@@ -8,6 +8,7 @@ import { withPostgresQueryFailureForTest } from '@voucha/test-helpers/postgres-q
 import { deliverModerationAppealForTest } from '@voucha/test-helpers/services/moderation-appeals/resolution.fixtures'
 import {
   createTestMembership,
+  getTestPrivateUserById,
   createTestUser,
   insertTestPost,
   insertTestVerifiedIdentity,
@@ -52,7 +53,7 @@ async function createProofFlag(postId: string) {
     verifiedBadgeVisible: false,
   })
   await createTestMembership({ user_id: reporter.id, plan: 'plus' })
-  const { report } = await createModerationReport(reporter.id, WEB_PROVENANCE, {
+  const { report } = await createModerationReport(reporter, WEB_PROVENANCE, {
     entityType: 'post',
     entityId: postId,
     reason: 'proof',
@@ -85,12 +86,16 @@ describe('post proof', () => {
       .expect(({ body }) => {
         expect(body).toMatchObject({ proofRequestedUntil: deadline, hasProof: false })
       })
-    const critical = await createModerationReport(report.reporter_user_id, WEB_PROVENANCE, {
-      entityType: 'post',
-      entityId: postId,
-      reason: 'illegal_content',
-      note: 'An independent concern requiring immediate review',
-    })
+    const critical = await createModerationReport(
+      (await getTestPrivateUserById(report.reporter_user_id))!,
+      WEB_PROVENANCE,
+      {
+        entityType: 'post',
+        entityId: postId,
+        reason: 'illegal_content',
+        note: 'An independent concern requiring immediate review',
+      },
+    )
     expect(critical.report).toMatchObject({ reason: 'illegal_content' })
     expect(critical.report.id).not.toBe(report.id)
     await authorRequest

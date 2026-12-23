@@ -20,10 +20,10 @@ describe('hostname report privacy', () => {
       note: null,
     })
 
-    await expect(createModerationReport(viewer.id, WEB_PROVENANCE, input)).rejects.toThrow(
+    await expect(createModerationReport(viewer, WEB_PROVENANCE, input)).rejects.toThrow(
       /Reportable entity not found/,
     )
-    const { report } = await createModerationReport(administrator.id, WEB_PROVENANCE, input)
+    const { report } = await createModerationReport(administrator, WEB_PROVENANCE, input)
     expect(report.entity_id).toBe(privateId)
   })
 })

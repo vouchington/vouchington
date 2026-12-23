@@ -26,8 +26,7 @@ describe('concurrent first moderation reports', () => {
     const reporters = [firstReporter, secondReporter] as const
     const [first, second] = await runTwoTransactionsAfterEmptyReadForTest(
       '/* findOpenCaseForEntity */',
-      (query, index) =>
-        createModerationReport(reporters[index].id, WEB_PROVENANCE, input, { query }),
+      (query, index) => createModerationReport(reporters[index], WEB_PROVENANCE, input, { query }),
     )
 
     expect(first.isDuplicate).toBe(false)

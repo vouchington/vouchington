@@ -1,4 +1,4 @@
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import * as deletion from '@services/evals/deletion'
 import { randomUUID } from 'node:crypto'
 import {
@@ -175,9 +175,9 @@ describe('eval background work', () => {
       .mockRejectedValue(new Error('unexpected second charge'))
     await processEvalJob(evalJobId, { pilot, checkCap: async () => null })
     expect(pilot).not.toHaveBeenCalled()
-    const { results } = await listEvalRuns(await loadTestEvalActor(actor), evalSetId)
+    const { results } = await listEvalRuns(await loadEvalJobActor(actor), evalSetId)
     expect(results).toMatchObject([{ status: 'failed' }])
-    const attempts = await listEvalAttempts(await loadTestEvalActor(actor), {
+    const attempts = await listEvalAttempts(await loadEvalJobActor(actor), {
       evalSetId,
       caseId,
       promptVersionId,

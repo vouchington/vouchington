@@ -1,6 +1,6 @@
 import { StructuredDecisionError } from '@vouchington/ai/structured-decisions'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { background } from '@queues/background/queues'
@@ -25,12 +25,12 @@ describe('synchronous Decisions arms', () => {
   it('refuses Flash as a classifier instead of substituting a Decisions model', async () => {
     const { id, request } = await setup(true, 'flash')
     await expect(
-      requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 }),
+      requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 }),
     ).rejects.toMatchObject({ status: 400 })
   })
   it('reports only the decision code and status from a rejected request', async () => {
     const { id, request, caseId, history } = await setup(true, 'openai')
-    const job = await requestEvalRun(await loadTestEvalActor(id), {
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
       ...request,
       pilotCaseId: caseId,
     })
@@ -53,7 +53,7 @@ describe('synchronous Decisions arms', () => {
   })
   it('refuses a pilot with no frozen predicates before persisting the request', async () => {
     const { id, request } = await setup(false, 'openai')
-    const pilotCaseId = await addEvalCase(await loadTestEvalActor(id), {
+    const pilotCaseId = await addEvalCase(await loadEvalJobActor(id), {
       evalSetId: request.evalSetId,
       source: { kind: 'custom', title: 'title', body: 'body' },
       required: true,
@@ -61,7 +61,7 @@ describe('synchronous Decisions arms', () => {
       expectedLabels: ['private'],
     })
     await expect(
-      requestEvalRun(await loadTestEvalActor(id), { ...request, pilotCaseId }),
+      requestEvalRun(await loadEvalJobActor(id), { ...request, pilotCaseId }),
     ).rejects.toMatchObject({
       status: 400,
     })
@@ -70,7 +70,7 @@ describe('synchronous Decisions arms', () => {
   it('uses one Decisions request for a pilot and never submits a JSON batch', async () => {
     const { id, caseId, request, history, postId } = await setup(false, 'openai')
     const before = await productionEffects(postId)
-    const job = await requestEvalRun(await loadTestEvalActor(id), {
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
       ...request,
       pilotCaseId: caseId,
     })
@@ -95,7 +95,7 @@ describe('synchronous Decisions arms', () => {
     'runs all %i attempts when a required medium case keeps passing',
     async attempts => {
       const { id, request, history } = await setup(false, 'openai', true)
-      const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts })
+      const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts })
       const decide = decisions()
       const checkCap = async () => null
       await processEvalJob(job, { decide, checkCap })
@@ -109,7 +109,7 @@ describe('synchronous Decisions arms', () => {
 
   it('continues a split verdict without a batch receipt and rechecks spend for each call', async () => {
     const { id, request, history } = await setup(false, 'openai')
-    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     const decide = decisions().mockResolvedValueOnce({
       result: { ...response('openai'), output: { scores: [{ key: 'a', probability: 0.1 }] } },
     })
@@ -123,7 +123,7 @@ describe('synchronous Decisions arms', () => {
 
   it('uses a smaller configured Decisions page and resumes without repeating a call', async () => {
     const { id, request, history } = await setup(false, 'openai')
-    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     const decide = decisions()
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, { decisions_page_size: 1 })
     try {
@@ -140,7 +140,7 @@ describe('synchronous Decisions arms', () => {
 
   it('stops synchronous calls as soon as the verdict is decided in round two', async () => {
     const { id, request, history } = await setup(false, 'openai')
-    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 5 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 5 })
     const decide = decisions()
     const checkCap = async () => null
     await processEvalJob(job, { decide, checkCap })
@@ -152,7 +152,7 @@ describe('synchronous Decisions arms', () => {
   it('resumes a page without repeating finished Decisions requests', async () => {
     const { id, request, history } = await setup(false, 'openai')
     for (const title of ['A', 'B', 'C', 'D']) {
-      await addEvalCase(await loadTestEvalActor(id), {
+      await addEvalCase(await loadEvalJobActor(id), {
         evalSetId: request.evalSetId,
         source: { kind: 'custom', title, body: 'text' },
         required: false,
@@ -161,7 +161,7 @@ describe('synchronous Decisions arms', () => {
         candidates: [{ key: 'a', title, body: 'Question?' }],
       })
     }
-    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     const decide = decisions()
     const checkCap = async () => null
     await processEvalJob(job, { decide, checkCap })
@@ -178,7 +178,7 @@ describe('synchronous Decisions arms', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const { id, request, history, classifierId } = await setup(false, 'gemini')
     const second = await createEvalPrompt(classifierId, 'openai')
-    const job = await requestEvalRun(await loadTestEvalActor(id), {
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
       ...request,
       promptVersionIds: [...request.promptVersionIds, second],
       attempts: 3,
@@ -200,7 +200,7 @@ describe('synchronous Decisions arms', () => {
 
   it('never resends an ambiguous synchronous attempt and stops when spend is refused', async () => {
     const { id, request, history } = await setup(false, 'openai')
-    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     const claim = (await claimEvalJob(job))!
     claim.progress.phase = 'submitting'
     await checkpointEvalJob(claim, 0)

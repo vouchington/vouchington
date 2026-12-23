@@ -1,4 +1,4 @@
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import {
   deletePostBeforeEvalCapture,
   readStoredEvalCase,
@@ -21,7 +21,7 @@ describe('frozen eval case reads', () => {
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({ source_deleted_at: null })
     await expect(
       requestEvalRun(
-        await loadTestEvalActor(id),
+        await loadEvalJobActor(id),
         { ...request, pilotCaseId: caseId },
         async () => {},
       ),
@@ -38,7 +38,7 @@ describe('frozen eval case reads', () => {
         caseId,
         postId,
       } = await setup(true)
-      const second = await addEvalCase(await loadTestEvalActor(id), {
+      const second = await addEvalCase(await loadEvalJobActor(id), {
         evalSetId,
         source: { kind: 'custom', title: 'Second', body: 'Frozen' },
         priority: 'medium',

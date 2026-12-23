@@ -19,9 +19,8 @@ grant. Staff bearer use requires that proof and a currently enrolled factor; oth
 audiences carry neither role. Community moderators, who hold a community membership role, are not
 affected.
 
-A decision about site staff authority uses the roles of the authorized session, never the stored
-ones. A queued job has no session, so it uses a role only when admission recorded that it did and
-the account still holds it.
+A request's site staff authority comes from the roles of its authorized session, not the stored
+ones. A service that re-reads the account limits the result with `withAuthenticatedRoles`.
 
 ## Fresh authentication for account changes
 

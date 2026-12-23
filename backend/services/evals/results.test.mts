@@ -1,4 +1,4 @@
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { afterPostgresTransactionQueryForTest } from '../../test-helpers/injected-postgres-transactions.mts'
@@ -172,15 +172,15 @@ describe('eval retirement snapshots', () => {
         await removeEvalSet(evalSetId)
       })
       run.arms[0]!.is_production_equivalent = true
-      const runId = await recordEvalRun(await loadTestEvalActor(id), run, [attempt])
-      await recordEvalRun(await loadTestEvalActor(id), run, [attempt])
+      const runId = await recordEvalRun(await loadEvalJobActor(id), run, [attempt])
+      await recordEvalRun(await loadEvalJobActor(id), run, [attempt])
       onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { runs_per_set: 1 }))
       const read =
         marker === 'listEvalRuns'
           ? async () =>
-              evalRunThresholds(await loadTestEvalActor(id), evalSetId, runId, promptVersionId)
+              evalRunThresholds(await loadEvalJobActor(id), evalSetId, runId, promptVersionId)
           : async () =>
-              loadRunThresholdChart(await loadTestEvalActor(id), {
+              loadRunThresholdChart(await loadEvalJobActor(id), {
                 evalSetId,
                 runId,
                 promptVersionId,

@@ -19,7 +19,7 @@ describe('createModerationReport judgement refresh', () => {
     const secondReporter = await createTestUser()
     const first = await awaitReportJudgementSideEffect(() =>
       createModerationReport(
-        firstReporter.id,
+        firstReporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -33,7 +33,7 @@ describe('createModerationReport judgement refresh', () => {
 
     await awaitReportJudgementSideEffect(() =>
       createModerationReport(
-        secondReporter.id,
+        secondReporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -52,7 +52,7 @@ describe('createModerationReport judgement refresh', () => {
     const reporter = await createTestUser()
     const first = await awaitReportJudgementSideEffect(() =>
       createModerationReport(
-        reporter.id,
+        reporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -66,7 +66,7 @@ describe('createModerationReport judgement refresh', () => {
 
     await awaitReportJudgementSideEffect(() =>
       createModerationReport(
-        reporter.id,
+        reporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -85,7 +85,7 @@ describe('createModerationReport judgement refresh', () => {
     const reporter = await createTestUser()
     const first = await awaitReportJudgementSideEffect(() =>
       createModerationReport(
-        reporter.id,
+        reporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -99,7 +99,7 @@ describe('createModerationReport judgement refresh', () => {
 
     await awaitReportJudgementSideEffect(() =>
       createModerationReport(
-        reporter.id,
+        reporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -118,7 +118,7 @@ describe('createModerationReport judgement refresh', () => {
     const reporter = await createTestUser()
     const first = await awaitReportJudgementSideEffect(() =>
       createModerationReport(
-        reporter.id,
+        reporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -132,7 +132,7 @@ describe('createModerationReport judgement refresh', () => {
 
     await awaitReportJudgementSideEffect(() =>
       createModerationReport(
-        reporter.id,
+        reporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',

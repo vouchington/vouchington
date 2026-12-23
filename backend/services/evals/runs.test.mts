@@ -1,4 +1,4 @@
-import { loadTestEvalActor as actorOf } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor as actorOf } from '@services/evals/authorization'
 import { loadRunThresholdChart } from './threshold-charts.mts'
 import { evalRunThresholds, resolveApplicableEvalRunThreshold, evalRunDetail } from './results.mts'
 import { expireEvalCases } from './deletion.mts'
@@ -44,7 +44,6 @@ describe('eval run history', () => {
       planned: 3,
       pilot: false,
       keyId: run.byo_key_id,
-      administratorAdmitted: true,
       armIndex: 0,
       round: 1,
       attempts: [],
@@ -194,7 +193,6 @@ describe('eval run history', () => {
       planned: 3,
       pilot: false,
       keyId: null,
-      administratorAdmitted: true,
       armIndex: 0,
       round: 1,
       attempts: [],

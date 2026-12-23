@@ -1,5 +1,5 @@
 import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions/openrouter'
-import { loadTestEvalActor as actorOf } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor as actorOf } from '@services/evals/authorization'
 import { storeCredential } from './personal.mts'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { createEvalSet } from '@services/evals/sets'

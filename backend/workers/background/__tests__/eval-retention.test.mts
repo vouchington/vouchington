@@ -1,4 +1,4 @@
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import type { EvalRetentionData } from '@queues/background/enqueues/evals-jobs'
 import { addEvalCase, listEvalRuns, recordEvalRun } from '@services/evals'
@@ -18,7 +18,7 @@ import { createExactRetentionWindow } from '../../../test-helpers/retention-wind
 import { processEvalRetentionSweep } from '../processors/eval-retention.mts'
 
 async function publishTwoRuns(actorId: string, evalSetId: string, promptVersionId: string) {
-  const caseId = await addEvalCase(await loadTestEvalActor(actorId), {
+  const caseId = await addEvalCase(await loadEvalJobActor(actorId), {
     evalSetId,
     source: { kind: 'custom', title: 'Retention', body: 'Example' },
     expectedLabels: ['yes'],
@@ -44,8 +44,8 @@ async function publishTwoRuns(actorId: string, evalSetId: string, promptVersionI
       },
     ],
   }
-  const older = await recordEvalRun(await loadTestEvalActor(actorId), run, [])
-  const newest = await recordEvalRun(await loadTestEvalActor(actorId), run, [])
+  const older = await recordEvalRun(await loadEvalJobActor(actorId), run, [])
+  const newest = await recordEvalRun(await loadEvalJobActor(actorId), run, [])
   return { id: evalSetId, older, newest }
 }
 

@@ -116,6 +116,13 @@ describe('automatic withholding gates', () => {
     expect((await fileAndScreen({ claimant: established })).outcome).toEqual(withheld)
   })
 
+  it('does not raise the trust tier for a stored staff role', async () => {
+    await switchOn({ automaticWithholdingMinTrustTier: 2 })
+    const claimant = await createTestUserWithAge(2 * DAY_MS, { administrator: true })
+
+    expect((await fileAndScreen({ claimant })).outcome).toEqual(refusedFor('trust_below_minimum'))
+  })
+
   it('refuses a claimant who is suspended', async () => {
     await switchOn()
     const [claimant, admin] = await Promise.all([

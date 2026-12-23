@@ -18,7 +18,7 @@ describe('createModerationReport database options', () => {
 
     {
       await using query = await beginTransaction()
-      const { report } = await createModerationReport(reporter.id, WEB_PROVENANCE, input, { query })
+      const { report } = await createModerationReport(reporter, WEB_PROVENANCE, input, { query })
       expect(report.reporter_user_id).toBe(reporter.id)
     }
 
@@ -42,7 +42,7 @@ describe('createModerationReport database options', () => {
       { query, readOnly: true },
     ]) {
       await expect(
-        createModerationReport(reporter.id, WEB_PROVENANCE, input, options),
+        createModerationReport(reporter, WEB_PROVENANCE, input, options),
       ).rejects.toThrow('Only query is supported for moderation report creation')
     }
     await query.commit()

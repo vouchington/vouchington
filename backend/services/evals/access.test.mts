@@ -1,4 +1,4 @@
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
@@ -134,10 +134,10 @@ describe('eval access and deletion', () => {
         added: false,
         requested: false,
       })
-      expect((await listEvalCases(await loadTestEvalActor(id), evalSetId)).results).toMatchObject([
+      expect((await listEvalCases(await loadEvalJobActor(id), evalSetId)).results).toMatchObject([
         { id: caseId },
       ])
-      expect((await listEvalRuns(await loadTestEvalActor(id), evalSetId)).results).toEqual([])
+      expect((await listEvalRuns(await loadEvalJobActor(id), evalSetId)).results).toEqual([])
       expect(await retainedEvalAttempts(caseId)).toBe(0)
     },
   )
@@ -155,7 +155,7 @@ describe('eval access and deletion', () => {
       parentId: sourceId,
     })
     const candidates = [{ key: 'yes', title: 'Evidence', body: 'Surviving text' }]
-    const caseId = await addEvalCase(await loadTestEvalActor(id), {
+    const caseId = await addEvalCase(await loadEvalJobActor(id), {
       evalSetId,
       source: { kind: 'post', id: comment },
       expectedLabels: ['yes'],
@@ -168,20 +168,20 @@ describe('eval access and deletion', () => {
       grader_detail: { evidence: 'Surviving text' },
     }
     const runId = await recordEvalRun(
-      await loadTestEvalActor(id),
+      await loadEvalJobActor(id),
       { ...run, byo_key_id: null, planned_cases: [{ ...run.planned_cases[0]!, id: caseId }] },
       [{ ...attempt, eval_case_id: caseId, ...text }],
     )
     await deletePost(admin, (await getPostByAny(sourceId))!)
     const copy = { input_snapshot: { body: 'Surviving text' }, candidate_snapshot: candidates }
-    expect((await listEvalCases(await loadTestEvalActor(id), evalSetId)).results).toMatchObject([
+    expect((await listEvalCases(await loadEvalJobActor(id), evalSetId)).results).toMatchObject([
       { id: caseId, source_deleted_at: null, ...copy },
       { input_snapshot: { body: '[source deleted]' } },
     ])
     expect(await getEvalCaseForRun(evalSetId, caseId, 'platform')).toMatchObject(copy)
     expect(
       (
-        await listEvalAttempts(await loadTestEvalActor(id), {
+        await listEvalAttempts(await loadEvalJobActor(id), {
           evalSetId,
           caseId,
           promptVersionId,

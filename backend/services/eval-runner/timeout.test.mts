@@ -1,4 +1,4 @@
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { once } from 'node:events'
 import { ModelProviderError } from '@vouchington/ai/providers'
@@ -30,7 +30,7 @@ describe('eval pilot deadline', () => {
     onTestFinished(() => {
       vi.unstubAllEnvs()
     })
-    const job = await requestEvalRun(await loadTestEvalActor(id), {
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
       ...request,
       pilotCaseId: caseId,
     })
@@ -45,7 +45,7 @@ describe('eval pilot deadline', () => {
   })
   it('aborts a stalled request and publishes a timeout within the original claim', async () => {
     const { id, request, caseId, history } = await setup(true)
-    const job = await requestEvalRun(await loadTestEvalActor(id), {
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
       ...request,
       pilotCaseId: caseId,
     })
@@ -79,7 +79,7 @@ describe('eval receipt reconciliation', () => {
     'defers a pending poll for a batch (%s) without overwriting stored progress',
     async state => {
       const { id, request } = await setup()
-      const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
+      const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
       await processEvalJob(job, { checkCap: async () => null, submit: async () => 'paid' })
       const target = state === 'refused' ? await ageEvalJob(job) : job
       // The first refused poll must checkpoint the refusal before later polls can defer.
@@ -103,7 +103,7 @@ describe('eval receipt reconciliation', () => {
 
   it('counts the paid batch even when its only case was pruned before settlement', async () => {
     const { id, request, caseId } = await setup()
-    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 5 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 5 })
     const submit = vi.fn<() => Promise<string>>(async () => 'paid')
     await processEvalJob(job, { checkCap: async () => null, submit })
     await removeEvalCaseFixture(caseId)
@@ -118,14 +118,14 @@ describe('eval receipt reconciliation', () => {
     expect(submit).toHaveBeenCalledOnce()
     const {
       results: [run],
-    } = await listEvalRuns(await loadTestEvalActor(id), request.evalSetId)
+    } = await listEvalRuns(await loadEvalJobActor(id), request.evalSetId)
     expect(run?.status).toBe('cancelled')
     expect(Number(run?.agent_cost_microunits)).toBeGreaterThan(0)
   })
 
   it('keeps an expired paid receipt through cleanup until its cost can be published', async () => {
     const { id, request, history } = await setup()
-    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 5 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 5 })
     const submit = vi.fn<() => Promise<string>>(async () => 'paid')
     await processEvalJob(job, { checkCap: async () => null, submit })
     const expired = await ageEvalJob(job)
@@ -163,7 +163,7 @@ describe('eval receipt reconciliation', () => {
 
   it('publishes unavailable history after the receipt deadline even with credentials missing and gates off', async () => {
     const { id, request, history } = await setup(true)
-    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 5 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 5 })
     await processEvalJob(job, { checkCap: async () => null, submit: async () => 'pending' })
     const expired = await ageEvalJob(job)
     const error = new ModelProviderError('client-unavailable', 'missing key', {
@@ -201,7 +201,7 @@ describe('eval receipt reconciliation', () => {
     'closes an unavailable receipt after retry (expired=%s)',
     async expired => {
       const { id, request, history } = await setup(true)
-      const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 5 })
+      const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 5 })
       const submit = vi.fn<() => Promise<string>>(async () => 'missing')
       await processEvalJob(job, { checkCap: async () => null, submit })
       const active = expired ? await ageEvalJob(job) : job

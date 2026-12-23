@@ -27,8 +27,9 @@ rule:
         kind: call_expression
         has:
           field: function
-          # Only a filter over a role array: `roles`, `owner.roles`, `userRoles`, `user?.roles`.
-          regex: '[Rr]oles\??\.filter$'
+          # Only a filter over a role array: a name ending in `roles`, possibly called, defaulted,
+          # asserted, spread or split across lines.
+          regex: '[Rr]oles(\([^()]*\))?(\s*(\?\?|\|\|)\s*\[\]|,\s*\.\.\.[\w.]+|[\s!)\]])*\??\.\s*filter$'
 examples:
   - code: |
       const roles = owner.roles.filter(role => role !== 'administrator')
@@ -48,6 +49,31 @@ examples:
     file: 'backend/api/mcp-helpers.mts'
   - code: |
       const kept = roles.filter(role => 'administrator' !== role)
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = owner.roles
+        .filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = (user.roles ?? []).filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = user.roles!.filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = [...roles].filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = [...roles, ...extra].filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = getStaffRoles(user).filter(role => role !== 'administrator')
     isValid: false
     file: 'backend/api/mcp-helpers.mts'
   - code: |

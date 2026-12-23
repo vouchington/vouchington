@@ -102,7 +102,7 @@ const tool: Tool<Args, Result> = {
       intent: { input },
       execute: async query => {
         const { report, isDuplicate } = await createModerationReport(
-          user.id,
+          user,
           getRequestContentProvenance(),
           input,
           { query },

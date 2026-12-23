@@ -5,7 +5,7 @@ import {
   retainedEvalAttempts,
   removeEvalSet,
 } from '../../test-helpers/data-stores/psql/eval-runs.mts'
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from './authorization.mts'
 import { evalConfig } from './config.mts'
 import { listEvalRuns } from './history.mts'
 import { evalRunDetail } from './results.mts'
@@ -15,7 +15,7 @@ import { listEvalAttempts, recordEvalRun } from './runs.mts'
 describe('eval run retention', () => {
   it('converges after a cap reduction on an idle set and hides a run before draining it', async () => {
     const { id, evalSetId, caseId, promptVersionId, run, attempt } = await comparison()
-    const actor = await loadTestEvalActor(id)
+    const actor = await loadEvalJobActor(id)
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { runs_per_set: 3 }))
     onTestFinished(async () => {
       await removeEvalSet(evalSetId)

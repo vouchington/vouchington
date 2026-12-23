@@ -92,7 +92,7 @@ describe('listModerationReports with pending status', () => {
       // Use a distinct reporter per post to avoid duplicate-pending conflict
       const distinctReporter = await createTestUser()
       await createModerationReport(
-        distinctReporter.id,
+        distinctReporter,
         WEB_PROVENANCE,
         parseCreateModerationReportInput({
           entityType: 'post',
@@ -122,7 +122,7 @@ describe('listModerationReports with pending status', () => {
     })
     const cursorReporter = await createTestUser()
     const { report } = await createModerationReport(
-      cursorReporter.id,
+      cursorReporter,
       WEB_PROVENANCE,
       parseCreateModerationReportInput({
         entityType: 'post',

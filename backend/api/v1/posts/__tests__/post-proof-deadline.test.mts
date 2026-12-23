@@ -37,7 +37,7 @@ describe('proof deadlines', () => {
       markdown: 'Proof',
       slug: `proof-deadline-${nonce}`,
     })
-    const { report } = await createModerationReport(reporter.id, WEB_PROVENANCE, {
+    const { report } = await createModerationReport(reporter, WEB_PROVENANCE, {
       entityType: 'post',
       entityId: postId,
       reason: 'proof',

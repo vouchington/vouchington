@@ -1,4 +1,4 @@
-import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { listEvalSets } from '@services/evals/management'
 import { claimEvalJob } from '@services/evals/job-store'
 import { geminiConfig } from '@services/ai-usage/gemini-config'
@@ -35,7 +35,7 @@ describe('community eval quota', () => {
     await insertTestCommunityMember({ userId: id, communityId, role: 'owner' })
     const fixture = await createClassifierCommunityPromptFixture()
     await fixture.activateCommunityPromptConfiguration()
-    const evalSetId = await createEvalSet(await loadTestEvalActor(id), {
+    const evalSetId = await createEvalSet(await loadEvalJobActor(id), {
       communityId,
       classifierId: fixture.communityPromptClassifierId,
       graderKind: 'classifier',
@@ -53,7 +53,7 @@ describe('community eval quota', () => {
       candidates: [{ key: 'a', title: 'Topic', body: 'Text' }],
     }
     const add = async (pilotPromptVersionId?: string) =>
-      addEvalCase(await loadTestEvalActor(id), { ...input, pilotPromptVersionId }, enqueue)
+      addEvalCase(await loadEvalJobActor(id), { ...input, pilotPromptVersionId }, enqueue)
     const request = {
       evalSetId,
       promptVersionIds: [await createEvalPrompt(fixture.communityPromptClassifierId, provider)],
@@ -65,7 +65,7 @@ describe('community eval quota', () => {
   it('lists and pins a non-active version for the automatic moderator pilot', async () => {
     const { id, claim, communityId, request, add, enqueue } = await setup()
     expect(await claim()).toBe('ok')
-    const sets = await listEvalSets(await loadTestEvalActor(id), communityId)
+    const sets = await listEvalSets(await loadEvalJobActor(id), communityId)
     const suite = sets.results.find(row => row.id === request.evalSetId)!
     const draft = request.promptVersionIds[0]!
     expect(suite.prompt_id).not.toBe(draft)
@@ -80,9 +80,7 @@ describe('community eval quota', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: false }))
     await expect(add()).rejects.toMatchObject({ status: 404 })
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
-    expect((await listEvalCases(await loadTestEvalActor(id), request.evalSetId)).results).toEqual(
-      [],
-    )
+    expect((await listEvalCases(await loadEvalJobActor(id), request.evalSetId)).results).toEqual([])
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -97,7 +95,7 @@ describe('community eval quota', () => {
     await processEvalJob(enqueue.mock.calls[0]![0], { checkCap: async () => null, decide })
     expect(decide).toHaveBeenCalledTimes(1)
     await expect(
-      requestEvalRun(await loadTestEvalActor(id), { ...request, pilotCaseId }, enqueue),
+      requestEvalRun(await loadEvalJobActor(id), { ...request, pilotCaseId }, enqueue),
     ).rejects.toMatchObject({
       status: 429,
       code: 'EVAL_QUOTA_EXHAUSTED',
@@ -111,7 +109,7 @@ describe('community eval quota', () => {
     const pilotCaseId = await add()
     const other = await add()
     const availability = async () =>
-      (await listEvalCases(await loadTestEvalActor(id), request.evalSetId)).results.map(c => [
+      (await listEvalCases(await loadEvalJobActor(id), request.evalSetId)).results.map(c => [
         c.id,
         c.pilot_available,
       ])
@@ -128,10 +126,10 @@ describe('community eval quota', () => {
       [pilotCaseId, true],
     ])
     await expect(
-      requestEvalRun(await loadTestEvalActor(id), { ...request, pilotCaseId }, enqueue),
+      requestEvalRun(await loadEvalJobActor(id), { ...request, pilotCaseId }, enqueue),
     ).resolves.toEqual(expect.any(String))
     await expect(
-      requestEvalRun(await loadTestEvalActor(id), { ...request, pilotCaseId: other }, enqueue),
+      requestEvalRun(await loadEvalJobActor(id), { ...request, pilotCaseId: other }, enqueue),
     ).rejects.toMatchObject({ code: 'EVAL_QUOTA_EXHAUSTED' })
   })
 
@@ -141,7 +139,7 @@ describe('community eval quota', () => {
     await add()
     await add()
     const run = async (actor = id) =>
-      requestEvalRun(await loadTestEvalActor(actor), { ...request, attempts: 3 }, enqueue)
+      requestEvalRun(await loadEvalJobActor(actor), { ...request, attempts: 3 }, enqueue)
     const exhausted = {
       status: 429,
       code: 'EVAL_QUOTA_EXHAUSTED',
@@ -156,7 +154,7 @@ describe('community eval quota', () => {
     const decide = vi.fn<typeof runEvalDecision>(async () => ({ result: response('openai') }))
     await processEvalJob(retry, { checkCap, decide })
     expect(decide).toHaveBeenCalledTimes(6)
-    const history = await listEvalRuns(await loadTestEvalActor(id), request.evalSetId)
+    const history = await listEvalRuns(await loadEvalJobActor(id), request.evalSetId)
     expect(history.results.map(r => r.status)).toEqual(['completed', 'failed'])
     expect(history.results[0]!.is_complete_suite).toBe(true)
     await expect(run()).rejects.toMatchObject(exhausted)
@@ -170,7 +168,7 @@ describe('community eval quota', () => {
     expect(await claim()).toBe('ok')
     await add()
     const run = async () =>
-      requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 }, enqueue)
+      requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 }, enqueue)
     const job = await run()
     expect(enqueue).toHaveBeenLastCalledWith(job)
     const checkCap = vi.fn<typeof assertDailySpendCapNotBreached>(async () => null)
@@ -178,7 +176,7 @@ describe('community eval quota', () => {
     await processEvalJob(job, { checkCap, decide })
     expect(checkCap).toHaveBeenCalled()
     expect(decide).toHaveBeenCalledTimes(3)
-    const { results } = await listEvalRuns(await loadTestEvalActor(id), request.evalSetId)
+    const { results } = await listEvalRuns(await loadEvalJobActor(id), request.evalSetId)
     expect(results).toMatchObject([{ status: 'completed', is_complete_suite: true }])
     expect(results[0]!.arms[0]!.provider_batch_ids).toHaveLength(0)
     await expect(run()).rejects.toMatchObject({ status: 429, code: 'EVAL_QUOTA_EXHAUSTED' })
@@ -196,7 +194,7 @@ describe('community eval quota', () => {
       }),
     )
     const job = await requestEvalRun(
-      await loadTestEvalActor(id),
+      await loadEvalJobActor(id),
       { ...request, attempts: 3 },
       enqueue,
     )
@@ -208,7 +206,7 @@ describe('community eval quota', () => {
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(
       Array(3).fill('https://generativelanguage.googleapis.com/v1beta/decisions'),
     )
-    const { results } = await listEvalRuns(await loadTestEvalActor(id), request.evalSetId)
+    const { results } = await listEvalRuns(await loadEvalJobActor(id), request.evalSetId)
     expect(results).toMatchObject([{ status: 'completed', is_complete_suite: true }])
     expect(results[0]!.arms[0]!.provider_batch_ids).toHaveLength(0)
     expect(await findAiUsageRecordForCommunity(communityId, 'eval')).toMatchObject({

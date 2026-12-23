@@ -30,7 +30,7 @@ function addAgentCost(sum: number, item: { cost_microunits: number }) {
 export async function publish(job: EvalJob, attempts = job.progress.attempts) {
   const { arms, keyId, planned } = job.progress
   await recordEvalRun(
-    await loadEvalJobActor(job),
+    await loadEvalJobActor(job.requested_by_id),
     {
       eval_set_id: job.eval_set_id,
       arms,
