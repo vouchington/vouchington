@@ -6,9 +6,12 @@ PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-toolin
 SERVER_CONTAINER="voucha-api-server-$$"
 POSTGRES_CONTAINER="voucha-api-postgres-$$"
 
+source "$GITHUB_ACTION_PATH/smoke-termination-logs.sh"
+
 cleanup() {
-  docker stop "$SERVER_CONTAINER" 2>/dev/null || true
-  docker rm "$SERVER_CONTAINER" 2>/dev/null || true
+  print_logs_if_terminated "$SERVER_CONTAINER" "$POSTGRES_CONTAINER"
+  # NODE_ENV=test registers no signal handlers, so `docker stop` only waits out its grace period.
+  docker rm -f "$SERVER_CONTAINER" 2>/dev/null || true
   docker rm -f "$POSTGRES_CONTAINER" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -120,8 +123,9 @@ echo "✓ schema-reset.mts (twice) and migrate.mts ran on the compiled image and
 
 # A command that names no entrypoint (the Node shape of an --eval override) must fail
 # instead of serving. The timeout turns a regression that serves into a failed check.
+# --foreground keeps it in this process group, so the step's SIGTERM reaches it too.
 STATUS=0
-UNKNOWN_OUTPUT=$(timeout 30 docker run --rm --network host \
+UNKNOWN_OUTPUT=$(timeout --foreground 30 docker run --rm --network host \
   -e NODE_ENV=test -e ENVIRONMENT=test -e VALKEY_URL \
   "$IMAGE" --experimental-strip-types --input-type=module --eval 'x' 2>&1) || STATUS=$?
 if [ "$STATUS" = 0 ] || [ "$STATUS" = 124 ] || ! grep -qF 'Unknown executable command' <<<"$UNKNOWN_OUTPUT"; then

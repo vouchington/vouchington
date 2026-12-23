@@ -129,32 +129,38 @@ runs:
     - name: Install published tooling scripts
       if: ${{ inputs.phase == 'smoke' }}
       shell: bash
-      run: timeout -k 5s 75s ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
+      env:
+        DEADLINE_SECONDS: '20'
+      run: timeout -k 5s "$DEADLINE_SECONDS" ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
     - name: Run API smoke test
       if: ${{ inputs.phase == 'smoke' }}
       id: api_smoke
       shell: bash
       env:
+        DEADLINE_SECONDS: '75'
         IMAGE_TAG: ${{ env.SHA_TAG }}
-      run: '"$GITHUB_ACTION_PATH/api-smoke.sh"'
+      run: 'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/api-smoke.sh"'
 
     - name: Run worker-cpu smoke test
       if: ${{ inputs.phase == 'smoke' && !cancelled() }}
       shell: bash
       env:
+        DEADLINE_SECONDS: '35'
         IMAGE_TAG: ${{ env.SHA_TAG }}
-      run: '"$GITHUB_ACTION_PATH/worker-cpu-smoke.sh"'
+      run: 'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/worker-cpu-smoke.sh"'
 
     - name: Run worker-io smoke test
       if: ${{ inputs.phase == 'smoke' && !cancelled() && steps.images.outputs.worker_io_automation_enabled == 'true' }}
       shell: bash
       env:
+        DEADLINE_SECONDS: '35'
         IMAGE_TAG: ${{ env.SHA_TAG }}
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
-      run: '"$GITHUB_ACTION_PATH/worker-io-smoke.sh"'
+      run: 'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/worker-io-smoke.sh"'
 
-    # Within 240s, allow 45s for the installer, 80s for DB preparation and
-    # 6 x 15s for scans and SBOMs, leaving 25s for overhead and reporting.
+    # The smoke and scan phases each run under the caller's 3-minute step. Every bounded step
+    # declares DEADLINE_SECONDS, and backend-image-phase-deadlines.test.mts keeps each phase's sum
+    # inside that step with room for overhead and reporting.
     - name: Install Trivy
       if: ${{ inputs.phase == 'scan' }}
       id: install-trivy
@@ -163,7 +169,8 @@ runs:
       env:
         # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.*)$
         TRIVY_VERSION: 0.71.2
-      run: 'timeout 45s "$GITHUB_ACTION_PATH/install-trivy.sh"'
+        DEADLINE_SECONDS: '30'
+      run: 'timeout -k 2s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/install-trivy.sh"'
 
     - name: Trivy install guard
       if: ${{ inputs.phase == 'scan' && !cancelled() && steps.install-trivy.outcome != 'skipped' }}
@@ -173,24 +180,28 @@ runs:
     - name: Prepare Trivy database
       if: ${{ inputs.phase == 'scan' }}
       shell: bash
-      run: timeout 80s ./ci/prepare-trivy-db.sh
+      env:
+        DEADLINE_SECONDS: '65'
+      run: timeout -k 2s "$DEADLINE_SECONDS" ./ci/prepare-trivy-db.sh
 
     - name: Scan OS packages in images with Trivy
       if: ${{ inputs.phase == 'scan' }}
       shell: bash
       env:
+        DEADLINE_SECONDS: '35'
         IMAGE_TAG: ${{ env.SHA_TAG }}
         TRIVY_FINDINGS_EXIT_CODE: '10'
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
-      run: '"$GITHUB_ACTION_PATH/trivy-scan.sh"'
+      run: 'timeout -k 2s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/trivy-scan.sh"'
 
     - name: Generate Trivy SBOMs
       if: ${{ inputs.phase == 'scan' }}
       shell: bash
       env:
+        DEADLINE_SECONDS: '35'
         IMAGE_TAG: ${{ env.SHA_TAG }}
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
-      run: '"$GITHUB_ACTION_PATH/trivy-sbom.sh"'
+      run: 'timeout -k 2s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/trivy-sbom.sh"'
 
     - name: Upload Trivy artifacts
       if: ${{ inputs.phase == 'scan' && !cancelled() }}

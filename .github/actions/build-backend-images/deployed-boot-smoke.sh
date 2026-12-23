@@ -14,7 +14,10 @@ shift 2
 NAME="voucha-deployed-boot-$$"
 ACTION_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+source "$ACTION_DIR/smoke-termination-logs.sh"
+
 cleanup() {
+  print_logs_if_terminated "$NAME"
   docker rm -f "$NAME" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT

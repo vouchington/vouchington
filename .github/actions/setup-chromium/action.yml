@@ -18,7 +18,8 @@ runs:
       id: browser
       continue-on-error: true
       env:
-        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+        # 15 s per cache segment: a stalled restore must leave the step time to download instead.
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '0.25'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright

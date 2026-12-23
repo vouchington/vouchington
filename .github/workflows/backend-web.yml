@@ -381,6 +381,7 @@ jobs:
           install-filters: |-
             {./backend/**}...
             @voucha/ci...
+          deadline-seconds: '260'
       - name: Select EXPLAIN shards
         id: plan
         timeout-minutes: 3

@@ -242,7 +242,7 @@ jobs:
           install-filters: |-
             {./backend/**}...
             @voucha/ci...
-          deadline-seconds: '150'
+          deadline-seconds: '140'
           warm-emulator: ${{ matrix.shard == 1 }}
       - uses: ./.github/actions/cache-fake-gcs-server
         timeout-minutes: 2

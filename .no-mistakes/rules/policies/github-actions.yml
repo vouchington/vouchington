@@ -794,3 +794,40 @@
       - command: [git, push]
         valueFlags: [-c, -C, --git-dir, --work-tree]
         requireArgs: [[-c, core.hooksPath=/dev/null]]
+
+# build-web-targets-contract-policy.mts budgets each step from its `timeout` prefixes. This rule
+# keeps the commands those prefixes bound from running outside one: `timeout ... tar` is a
+# `timeout` command, so a match here is a command with no prefix.
+- name: build-web-targets transfers and archives run under timeout
+  rule: github-actions-run-command-policy
+  scope: repository
+  options:
+    include: [.github/actions/build-web-targets/action.yml]
+    commands:
+      - command: [tar]
+        forbidArgPatterns: [{ pattern: '.' }]
+        message: Run tar under timeout.
+      - command: [gh, api]
+        forbidArgPatterns: [{ pattern: '.' }]
+        message: Run gh api under timeout.
+      - command: [bash]
+        forbidArgPatterns: [{ pattern: 'download-artifact\.sh$' }]
+        message: Run the artifact download under timeout.
+      - command: [node]
+        forbidArgPatterns: [{ pattern: 'latest-timings-run\.mts$' }]
+        message: Run the compiler cache lookup under timeout.
+
+- name: Lambda tests never skip the AWS emulator restore
+  rule: structured-config-policy
+  scope: repository
+  options:
+    policies:
+      - files: [.github/workflows/tests-lambdas.yml]
+        requiredKeys: [jobs.lambdas-tests.steps]
+        valueAssertions:
+          - key: jobs.lambdas-tests.steps.[]
+            kind: object-shape
+            match: any
+            forbiddenKeys: [if]
+            requiredValues:
+              uses: ./.github/actions/restore-aws-emulator
