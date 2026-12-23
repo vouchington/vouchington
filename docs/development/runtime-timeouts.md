@@ -29,6 +29,16 @@ it stays disabled outside local development, so it is not a Spot connection.
 `server.timeout` (legacy socket inactivity) stays disabled on the API server: a positive value
 would cut sparse-write SSE streams mid-flight.
 
+## Idle connections behind the load balancer
+
+A server behind the load balancer must keep an idle connection open longer than the load balancer
+does. Otherwise it can close a connection while a request is on its way, which returns a 502.
+
+A long idle timeout is safe only for a server whose shutdown closes connections itself. A server
+that only waits for them to close holds shutdown for the whole idle timeout after a request that was
+in flight. Next's standalone server is one, so it must not get a long idle timeout until it closes
+those connections itself.
+
 ## Crash-recovery windows are not runtime caps
 
 `glide-mq` `lockDuration` bounds how long a job may go without a heartbeat before another worker
