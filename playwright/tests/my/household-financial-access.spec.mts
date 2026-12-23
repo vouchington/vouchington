@@ -56,7 +56,7 @@ test('only the member can give the household owner access to their financial pro
     const status = memberPage.getByTestId('household-financial-access-status')
     const toggle = memberPage.getByTestId('household-financial-access-toggle')
     await expect(status).toHaveText(
-      'The household owner cannot see or change your financial profile.',
+      /^The household owner cannot see or change your financial profile\./,
     )
 
     const allowed = memberPage.waitForResponse(

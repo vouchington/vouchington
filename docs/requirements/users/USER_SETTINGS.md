@@ -106,8 +106,8 @@ settings page does not satisfy the route.
 Owning a household gives no access to a member's financial data. A member with their own account
 decides whether the owner may see and change their financial profile and add
 approved cards or rewards statuses from experiences. Only the member can allow it, or take it back,
-which applies at once. A new membership, including a re-added one, starts without access, and so
-did every membership that existed before this rule.
+which applies at once. Adding or re-adding a membership grants nothing by itself; access already
+allowed in another household of the same owner still counts.
 
 - The member's row in a shared household says whether the owner has access and holds the control.
   The owner's member list shows the same state without a control. Other members see neither.

@@ -144,7 +144,11 @@ export const FinancialAccess: Story = {
       { ...shared, memberships: [{ ...shared.memberships[0]!, financial_access_granted: false }] },
       {
         ...shared,
-        household: { ...shared.household, id: 'household-shared-allowed' },
+        household: {
+          ...shared.household,
+          id: 'household-shared-allowed',
+          owner_user_id: 'user-4',
+        },
         memberships: [{ ...shared.memberships[0]!, financial_access_granted: true }],
       },
     ),

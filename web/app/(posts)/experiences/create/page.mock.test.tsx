@@ -204,44 +204,54 @@ describe('CreateExperiencePage', () => {
     )
   })
 
-  it('prefills the locked household subject for a follow-up', async () => {
-    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
-    mockGetMyContributionStatus.mockResolvedValueOnce({
-      contribution_status: { allowed: true },
-      admission: { allowed: true },
-    })
-    const subject = {
-      individual_id: 'member-1',
-      name: 'Casey',
-      is_self: false,
-      awaiting_financial_access: true,
-    }
-    const profile = { credit_score_range: '740-799' }
-    mockGetPost.mockResolvedValueOnce({
-      post: { id: 'anchor-1', can_add_experience_follow_up: true, is_anonymous: true },
-      experience_subject: subject,
-    })
-    mockGetMyFinancialProfile.mockResolvedValueOnce({ financial_profile: profile })
+  it.each([
+    { awaiting: false, profile: { credit_score_range: '740-799' }, reads: 1 },
+    { awaiting: true, profile: null, reads: 0 },
+  ])(
+    'reads a follow-up subject’s profile $reads times when awaiting access is $awaiting',
+    async testCase => {
+      mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+      mockGetMyContributionStatus.mockResolvedValueOnce({
+        contribution_status: { allowed: true },
+        admission: { allowed: true },
+      })
+      const subject = {
+        individual_id: 'member-1',
+        name: 'Casey',
+        is_self: false,
+        awaiting_financial_access: testCase.awaiting,
+      }
+      mockGetPost.mockResolvedValueOnce({
+        post: { id: 'anchor-1', can_add_experience_follow_up: true, is_anonymous: true },
+        experience_subject: subject,
+      })
+      mockGetMyFinancialProfile
+        .mockReset()
+        .mockResolvedValue({ financial_profile: { credit_score_range: '740-799' } })
 
-    mockGetMyExperienceSubjects.mockClear()
+      mockGetMyExperienceSubjects.mockClear()
 
-    render(
-      await CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'anchor-1' }) }),
-    )
+      render(
+        await CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'anchor-1' }) }),
+      )
 
-    expect(mockGetMyFinancialProfile).toHaveBeenCalledWith({ subjectIndividualId: 'member-1' })
-    // The subject itself says whether they let the author into their financial profile.
-    expect(mockGetMyExperienceSubjects).not.toHaveBeenCalled()
-    expect(mockPostForm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        experienceProfileSubject: subject,
-        experienceSubjectOptions: undefined,
-        experienceFollowUp: { id: 'anchor-1', isAnonymous: true },
-        userFinancialProfile: profile,
-      }),
-      undefined,
-    )
-  })
+      expect(mockGetMyFinancialProfile.mock.calls).toEqual(
+        Array.from({ length: testCase.reads }, () => [{ subjectIndividualId: 'member-1' }]),
+      )
+      // The subject itself says whether they let the author into their financial profile.
+      expect(mockGetMyExperienceSubjects).not.toHaveBeenCalled()
+      expect(mockPostForm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          experienceProfileSubject: subject,
+          experienceSubjectOptions: undefined,
+          experienceFollowUp: { id: 'anchor-1', isAnonymous: true },
+          userFinancialProfile: testCase.profile,
+          initialFinancialProfileLoadFailed: false,
+        }),
+        undefined,
+      )
+    },
+  )
 
   it('does not open a follow-up for a cleared subject', async () => {
     mockGetCurrentUser.mockResolvedValue(createPostPageUser)

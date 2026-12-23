@@ -32,7 +32,9 @@ export async function EditPostPage({ id, postType, title }: Props) {
   const canManageExperienceProfile = postType === 'experience' && user.id === post.created_by_id
   const experienceProfileSubject = postData.experience_subject ?? null
   const financialProfileData =
-    canManageExperienceProfile && experienceProfileSubject
+    canManageExperienceProfile &&
+    experienceProfileSubject &&
+    !experienceProfileSubject.awaiting_financial_access
       ? await getMyFinancialProfile({
           subjectIndividualId: experienceProfileSubject.individual_id,
         })
