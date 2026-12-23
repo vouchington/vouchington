@@ -8,6 +8,5 @@
 import { runIpv6EgressTask } from './verify-ipv6-egress-task.mts'
 
 // The Valkey client does not unref its socket, so without an explicit exit this
-// one-off task would hang past its own evidence output (matches @data-stores/psql/migrate.mts's
-// runAllMigrations, the other ECS one-off entrypoint that touches these same stores).
+// one-off task would hang past its own evidence output.
 process.exit(await runIpv6EgressTask())

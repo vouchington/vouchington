@@ -95,8 +95,8 @@ app.route('/ap/inbox').post(async (ctx: Context) => {
     acknowledgeActivityPubDelivery(ctx)
     return
   }
-  // Only fresh cached keys can be verified before admission. Stale or unknown actors are
-  // fetched by the I/O worker so rotated keys are checked against the current actor document.
+  // Only fresh cached keys are verified before admission, except for account deletions (below).
+  // The I/O worker fetches other actors, to check rotated keys against the current document.
   const cachedActor = await getRemoteActorByKeyId(keyId)
   const isAccountDeletion = isRemoteAccountDeletion(activity)
   // Servers announce deleted accounts to every server. One we never stored has nothing to remove.

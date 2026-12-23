@@ -1,8 +1,8 @@
 import { getSiteOrigin, getSiteUrl } from '@modules/utils'
 
 // Actor identity is always the stable userId — never the mutable username. There is intentionally
-// no `getActorUriFromUsername`; callers must resolve a username to a userId first (see
-// webfinger.mts for the one place username is allowed to appear in a federation-facing identifier).
+// no `getActorUriFromUsername`; callers must resolve a username to a userId first. The username
+// appears only where other servers show it: WebFinger, and the actor's `preferredUsername` and `url`.
 
 export function getActorUri(userId: string): string {
   return getSiteUrl(`/ap/users/${userId}`)

@@ -80,6 +80,10 @@ describe('FediverseFollowing', () => {
     expect(screen.getByRole('switch')).toBeDisabled()
     expect(screen.getByText('Choose a username first.')).toBeVisible()
 
+    rerender(<FediverseFollowing user={{ ...alice, username: 'alice2' }} />)
+    expect(screen.getByRole('switch')).toBeEnabled()
+    expect(screen.getByText('@alice2@voucha.ai')).toBeVisible()
+
     rerender(
       <FediverseFollowing
         user={{ id: 'user-1', username: null, is_fediverse_federation_enabled: true }}

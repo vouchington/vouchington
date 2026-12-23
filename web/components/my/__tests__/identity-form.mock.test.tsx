@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { IdentityForm } from '../identity-form'
 
 const { mockCheckAvailability } = vi.hoisted(() => ({
   mockCheckAvailability: vi.fn<VitestLooseMock>(),
 }))
+
+vi.mock(import('next/navigation'), () => navMockModule)
 
 vi.mock(
   import('next/link'),
