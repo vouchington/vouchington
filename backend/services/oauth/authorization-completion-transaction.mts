@@ -75,7 +75,7 @@ export async function completeOAuthAuthorizationTransaction(
         options.currentUserId,
         { sid: options.sessionId, did: options.deviceId },
         query,
-        authorization.purpose !== 'authenticate',
+        authorization.purpose === 'connect',
       )
     return completeAuthorizationInTransaction(authorization, new Date())
   }
@@ -86,7 +86,7 @@ export async function completeOAuthAuthorizationTransaction(
     writer?: { lockedActor?: LockedOAuthAccountConnectionUser },
   ): Promise<CompletionTransactionResult> {
     const activeConnectionUser =
-      writer?.lockedActor && authorization.purpose !== 'authenticate'
+      writer?.lockedActor && authorization.purpose === 'connect'
         ? await assertLockedOAuthAccountConnectionUserActive(writer.lockedActor)
         : null
 
@@ -110,7 +110,7 @@ export async function completeOAuthAuthorizationTransaction(
       await assertBrokerProviderReAuthAccount(authorization, account, query)
       await persistCompletionResult(
         authorization.id,
-        { kind: 'connected', userId: activeConnectionUser!.userId },
+        { kind: 'connected', userId: writer.lockedActor!.userId },
         query,
       )
       return { kind: 'reauthenticated', account }

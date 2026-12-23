@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { insertTestClientIdMetadataClient } from '@voucha/test-helpers/data-stores/psql/oauth-client-metadata'
@@ -67,7 +68,10 @@ describe('Client ID Metadata Document authorization routes', () => {
     })
     const decision = await request
       .post(`/api/v1/oauth/authorization-requests/${requestId}/decisions`)
-      .send({ decision: 'approve' })
+      .send({
+        decision: 'approve',
+        re_auth_token: await createTestAccountChangeProof(user.id, request),
+      })
       .expect(200)
     const code = new URL(decision.body.redirect_uri).searchParams.get('code')
     if (!code) throw new Error('authorization code was not returned')
@@ -147,7 +151,10 @@ describe('Client ID Metadata Document authorization routes', () => {
       expect(errorCallback.searchParams.get('error')).toBe('invalid_scope')
       const decision = await request
         .post(`/api/v1/oauth/authorization-requests/${requestId}/decisions`)
-        .send({ decision: 'approve' })
+        .send({
+          decision: 'approve',
+          re_auth_token: await createTestAccountChangeProof(user.id, request),
+        })
         .expect(200)
       const callback = new URL(decision.body.redirect_uri)
       expect(`${callback.origin}${callback.pathname}`).toBe(redirectUri)

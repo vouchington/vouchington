@@ -1,6 +1,5 @@
 import { readTestPostCreator } from '../../../test-helpers/publication-test-queries.mts'
 import { DELETED_USER_ID } from '@services/users/constants'
-import { deleteUser } from '@services/users/delete'
 import {
   createTestPost,
   createTestRetentionWindow,
@@ -8,7 +7,10 @@ import {
   getTestUserRaw,
   softDeleteUserAt,
 } from '@voucha/test-helpers'
-import { drainUserDeletionForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import {
+  drainUserDeletionForTest,
+  deleteUserForTest,
+} from '@voucha/test-helpers/services/users/delete-test-support'
 import { describe, expect, it } from 'vitest'
 import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
 
@@ -17,7 +19,7 @@ describe('deleted author publication cleanup', () => {
     const user = await createTestUser()
     if (!user.username) throw new Error('Expected username')
     const post = await createTestPost({ user })
-    await drainUserDeletionForTest(await deleteUser(user, user))
+    await drainUserDeletionForTest(await deleteUserForTest(user, user))
     const afterScrub = await getTestUserRaw(user.id)
     expect(afterScrub?.username).not.toBe(user.username)
 

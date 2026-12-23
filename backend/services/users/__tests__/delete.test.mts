@@ -21,8 +21,10 @@ import {
   getVerifiedIdentityByFingerprint,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
-import { deleteUser } from '../delete.mts'
-import { deleteUserAndDrainForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import {
+  deleteUserAndDrainForTest,
+  deleteUserForTest,
+} from '@voucha/test-helpers/services/users/delete-test-support'
 import { DELETED_USER_ID } from '../constants.mts'
 import { getPrivateUserByAny, getPublicUserByAny } from '../get.mts'
 import { caches } from '@services/entity-cache/caches'
@@ -41,7 +43,7 @@ describe('deleteUser', () => {
     expect(tombstone).not.toBeNull()
     expect(tombstone!.id).toBe(DELETED_USER_ID)
 
-    await expect(deleteUser(admin, tombstone!)).rejects.toMatchObject({ status: 403 })
+    await expect(deleteUserForTest(admin, tombstone!)).rejects.toMatchObject({ status: 403 })
 
     const after = await getPrivateUserByAny(DELETED_USER_ID)
     expect(after).not.toBeNull()
@@ -53,7 +55,8 @@ describe('deleteUser', () => {
     await deleteUserAndDrainForTest(user, user)
     expect(await countUserDeletionRequestsForTest(user.id)).toBe(1)
 
-    await expect(deleteUser(user, user)).rejects.toMatchObject({ status: 409 })
+    const admin = await createTestUser({ administrator: true })
+    await expect(deleteUserForTest(admin, user)).rejects.toMatchObject({ status: 409 })
     expect(await countUserDeletionRequestsForTest(user.id)).toBe(1)
   })
 

@@ -52,7 +52,7 @@ export const ACCOUNT_DECLARATIONS = [
   defineWebApiFixture<{ logout: boolean }>()(
     'native.users.delete.default',
     nativeUsersDeleteDefault,
-    context => context.client.users.deleteUser('user-abc'),
+    context => context.client.users.deleteUser('user-abc', 'fresh-auth-fixture'),
   ),
   defineWebApiFixture<DataRequest>()(
     'native.users.data-request.default',

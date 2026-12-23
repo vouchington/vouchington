@@ -17,9 +17,11 @@ import {
   insertTestUserDeletionLists,
   insertTestUserDeletionPostVotes,
 } from '@voucha/test-helpers'
-import { deleteUser } from './delete.mts'
 import { processUserDeletionPhaseBatch } from './delete-phases.mts'
-import { drainUserDeletionForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import {
+  drainUserDeletionForTest,
+  deleteUserForTest,
+} from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('user deletion batches', () => {
   it('rejects an unsupported persisted deletion phase', async () => {
@@ -37,7 +39,7 @@ describe('user deletion batches', () => {
   it('drains 201 authored posts in three committed batches of at most 100', async () => {
     const user = await createTestUser()
     await insertTestPostsForUser(user.id, 201)
-    let attempt = await deleteUser(user, user)
+    let attempt = await deleteUserForTest(user, user)
 
     for (let batch = 0; batch < 3; batch++) {
       const next = await processUserDeletionBatch(attempt.requestId, attempt.processingAttemptId, {
@@ -55,7 +57,7 @@ describe('user deletion batches', () => {
   it('does not advance a stale processing attempt', async () => {
     const user = await createTestUser()
     await insertTestPostsForUser(user.id, 1)
-    const initial = await deleteUser(user, user)
+    const initial = await deleteUserForTest(user, user)
     const successor = await processUserDeletionBatch(
       initial.requestId,
       initial.processingAttemptId,
@@ -81,7 +83,7 @@ describe('user deletion batches', () => {
       `deletion-batch-${createRandomString(8).toLowerCase()}`,
     )
     await insertTestPostSourcesForContributor(postIds, topicAliasId, contributor.id)
-    let attempt = await deleteUser(contributor, contributor)
+    let attempt = await deleteUserForTest(contributor, contributor)
 
     for (let batch = 0; batch < 3; batch++) {
       const next = await processUserDeletionBatch(attempt.requestId, attempt.processingAttemptId, {
@@ -106,7 +108,7 @@ describe('user deletion batches', () => {
       insertTestUserDeletionPostVotes(voter.id, firstPost.id, 101),
       insertTestUserDeletionPostVotes(voter.id, secondPost.id, 100),
     ])
-    const attempt = await deleteUser(voter, voter)
+    const attempt = await deleteUserForTest(voter, voter)
 
     for (const expectedRemaining of [101, 1, 0]) {
       await processUserDeletionPhaseBatch({
@@ -124,7 +126,7 @@ describe('user deletion batches', () => {
   it('drains 201 active lists in three committed batches of at most 100', async () => {
     const user = await createTestUser()
     await insertTestUserDeletionLists(user.id, 201)
-    const attempt = await deleteUser(user, user)
+    const attempt = await deleteUserForTest(user, user)
 
     for (const expectedRemaining of [101, 1, 0]) {
       await processUserDeletionPhaseBatch({
@@ -143,7 +145,7 @@ describe('user deletion batches', () => {
     const [owner, follower] = await Promise.all([createTestUser(), createTestUser()])
     const postIds = await insertTestPostsForUser(owner.id, 201)
     await insertTestUserDeletionFollowPostRelations(follower.id, postIds)
-    const attempt = await deleteUser(follower, follower)
+    const attempt = await deleteUserForTest(follower, follower)
 
     for (const expectedRemaining of [101, 1, 0]) {
       await processUserDeletionPhaseBatch({

@@ -17,7 +17,6 @@ import {
 } from '@voucha/test-helpers'
 import { updateUserFields } from '@services/users/update-fields'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
-import { deleteUser } from '@services/users/delete'
 import { getUserMetricsByAnyCached } from './metrics.mts'
 import { createTopic } from '@services/topics/create'
 import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/merge-topics'
@@ -25,6 +24,7 @@ import { getPrivateUserByAny, getPublicUserByAny } from '@services/users/get'
 import { getTopicByAny, getTopicByAnyWithRedirect } from '@services/topics/get'
 import type { PrivateUser, PublicUser } from '@services/users/types'
 import type { Topic } from '@services/topics/types'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('get', () => {
   it('getUserPrivateByAnyCached returns cached user by username', async () => {
@@ -89,7 +89,7 @@ describe('get', () => {
     await getUserMetricsByAnyCached(user.id)
     await getUserMetricsByAnyCached(username)
 
-    await deleteUser(user, user)
+    await deleteUserForTest(user, user)
 
     expect(await getUserPrivateByAnyCached(user.id)).toBeNull()
     expect(await getUserPrivateByAnyCached(username)).toBeNull()

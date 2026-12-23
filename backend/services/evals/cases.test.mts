@@ -21,11 +21,11 @@ import { insertTestPost } from '../../test-helpers/entities/posts.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { deletePost } from '../posts/delete.mts'
 import { getPostByAny } from '../posts/get.mts'
-import { deleteUser } from '../users/delete.mts'
 import { addEvalCase } from './cases.mts'
 import { createEvalSet } from './sets.mts'
 import { getEvalCaseForRun, getEvalCasesForRun, listEvalCases } from './case-reads.mts'
 import { evalConfig } from './config.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 const grading = { expectedLabels: ['topic'], priority: 'high', required: true } as const
 async function createSuite() {
@@ -98,7 +98,7 @@ describe('eval cases', () => {
     const { admin, evalSetId } = await createSuite()
     const source = await postSource(admin.id)
     const id = await addEvalCase(admin, { evalSetId, source, ...grading })
-    await deleteUser(admin, admin)
+    await deleteUserForTest(admin, admin)
     const stored = await readStoredEvalCase(id)
     expect(stored?.suite).toMatchObject({ created_by_id: null })
     expect(stored?.fixture).toMatchObject({ added_by_id: null, source_post_id: source.id })

@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { createTestUser, getModeratorActionRowsForTest, safeUsername } from '@voucha/test-helpers'
 import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { readCopyrightCasePurgeFixtureAccountClock } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
-import { deleteUser } from './delete.mts'
 import {
   getUserPreservationHoldState,
   placeUserPreservationHold,
   releaseUserPreservationHold,
 } from './preservation-holds.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 async function listUserPreservationHolds(...args: Parameters<typeof getUserPreservationHoldState>) {
   return (await getUserPreservationHoldState(...args)).holds
@@ -56,7 +56,7 @@ describe('preservation hold admission outcomes', () => {
         expect.objectContaining({ account_user_id: user.id, reference: secret, released_at: null }),
       ])
       await releaseUserPreservationHold(admin, user.id)
-      await deleteUser(user, user)
+      await deleteUserForTest(user, user)
       expect(await listUserPreservationHolds(admin, user.id)).toEqual([
         expect.objectContaining({
           account_user_id: user.id,

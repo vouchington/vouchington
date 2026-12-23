@@ -34,7 +34,7 @@ import {
 } from '@services/urls-hostnames/get-cached'
 import { caches } from '@services/entity-cache/caches'
 
-// deleteUser clears these entries after its commit, so a hit needs no live deletion recheck.
+// finishUserDeletion clears these entries after its commit, so a hit needs no live deletion recheck.
 // A miss fills from the primary: a lagging replica would otherwise re-cache the deleted user
 // right after the invalidation and serve it until the TTL.
 const getCachedPrivateRow = caches.users_private.cacheGetByAny(async identifier => {

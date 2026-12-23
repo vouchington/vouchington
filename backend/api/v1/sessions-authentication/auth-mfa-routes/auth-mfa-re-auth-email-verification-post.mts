@@ -2,14 +2,19 @@ import type { Context } from '@jongleberry/api-server'
 import { sanitizeEmailAddress } from '@services/email-address-validator'
 import { getPrimaryEmailAddress } from '@services/my/email-addresses'
 import { completeEmailReAuth } from '@services/users/email-reauth'
-import { assertNotSuspended } from '@services/users/suspension'
 import { assertEmailTokenVerificationAllowed } from '@services/users/email-auth-rate-limits'
 import app from '../../../app.mts'
-import { parseJsonBody, requireAuth, validateRequestContract } from '../../../response-helpers.mts'
+import {
+  parseJsonBody,
+  requireAuthForSuspendedException,
+  validateRequestContract,
+} from '../../../response-helpers.mts'
 
 app.route('/api/v1/auth/mfa/re-auth/email/verification').post(async (ctx: Context) => {
-  const currentUser = await requireAuth(ctx, 'POST:/api/v1/auth/mfa/re-auth/email/verification')
-  assertNotSuspended(currentUser)
+  const currentUser = await requireAuthForSuspendedException(
+    ctx,
+    'POST:/api/v1/auth/mfa/re-auth/email/verification',
+  )
 
   const body = (await parseJsonBody(ctx, '100kb')) as { code?: string }
   validateRequestContract(ctx, 'POST:/api/v1/auth/mfa/re-auth/email/verification', { body })

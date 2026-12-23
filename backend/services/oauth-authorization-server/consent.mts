@@ -1,5 +1,10 @@
 import { assertOAuthMfaTimestamp, recordOAuthGrantConsent } from './grant-consent.mts'
 import type { AuthorizationRequestRow } from './consent-types.mts'
+import {
+  insertConsentDecision,
+  recordDenial,
+  updateAuthorizationRequestDecision,
+} from './consent-records.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { hashToken } from '@modules/token-secrets'
 import { hasEveryScope } from '@modules/scopes'
@@ -16,16 +21,64 @@ import {
   assertOAuthClientMayAuthorizeResource,
   mayUserAuthorizeOAuthResource,
 } from './resource-authorization.mts'
+import {
+  withRecentAuthentication,
+  type ReAuthenticationClaim,
+  type RecentAuthentication,
+} from '@services/mfa/recent-authentication'
 
-export async function decideOAuthAuthorizationRequest(
-  userId: string,
+/**
+ * Grants the app access. Spends the claim's proof in the transaction that writes the grant, so a
+ * session alone cannot connect an app.
+ */
+export async function approveOAuthAuthorizationRequest(
+  claim: ReAuthenticationClaim,
   requestId: string,
-  decision: 'approve' | 'deny',
   browserBindingHash: string,
   mfaVerifiedAt?: number,
 ): Promise<{ redirect_uri: string }> {
   assertOAuthMfaTimestamp(mfaVerifiedAt)
+  return withRecentAuthentication(claim, async authentication => {
+    const { query, userId } = authentication
+    const request = await readAvailableRequest(userId, requestId, browserBindingHash, query)
+    assertOAuthClientMayAuthorizeResource(request, request.resource)
+    const audience = findOAuthProtectedResource(request.resource)?.audience ?? ''
+    const denied =
+      (['admin', 'legal'].includes(audience) && mfaVerifiedAt === undefined) ||
+      !(await mayUserAuthorizeOAuthResource(request.user_id, request.resource, query))
+    if (denied) return recordDenial(request, query)
+    await updateAuthorizationRequestDecision(request.id, false, query)
+    const rawCode = await approveAuthorizationRequest(authentication, request, mfaVerifiedAt)
+    return {
+      redirect_uri: buildAuthorizationResponseUrl(
+        request.redirect_uri,
+        { code: rawCode, state: request.client_state },
+        getOAuthIssuer(),
+      ),
+    }
+  })
+}
+
+/** Refusing an app grants nothing, so it needs no proof. */
+export async function denyOAuthAuthorizationRequest(
+  userId: string,
+  requestId: string,
+  browserBindingHash: string,
+): Promise<{ redirect_uri: string }> {
   await using query = await beginTransaction()
+  const request = await readAvailableRequest(userId, requestId, browserBindingHash, query)
+  assertOAuthClientMayAuthorizeResource(request, request.resource)
+  const result = await recordDenial(request, query)
+  await query.commit()
+  return result
+}
+
+async function readAvailableRequest(
+  userId: string,
+  requestId: string,
+  browserBindingHash: string,
+  query: TransactionQuery,
+): Promise<AuthorizationRequestRow> {
   const request = await readAuthorizationRequestForDecision(
     userId,
     requestId,
@@ -35,69 +88,26 @@ export async function decideOAuthAuthorizationRequest(
   if (!request) {
     throw new OAuthProtocolError('access_denied', 'authorization request is unavailable', 403)
   }
-  assertOAuthClientMayAuthorizeResource(request, request.resource)
-  const denied =
-    decision === 'deny' ||
-    (['admin', 'legal'].includes(findOAuthProtectedResource(request.resource)?.audience ?? '') &&
-      mfaVerifiedAt === undefined) ||
-    !(await mayUserAuthorizeOAuthResource(request.user_id, request.resource, query))
-  await updateAuthorizationRequestDecision(request.id, denied, query)
-  if (denied) {
-    await insertConsentDecision(request, 'deny', null, query)
-    await query.commit()
-    return {
-      redirect_uri: buildAuthorizationResponseUrl(
-        request.redirect_uri,
-        { error: 'access_denied', state: request.client_state },
-        getOAuthIssuer(),
-      ),
-    }
-  }
-  const rawCode = await approveAuthorizationRequest(request, query, mfaVerifiedAt)
-  await query.commit()
-  return {
-    redirect_uri: buildAuthorizationResponseUrl(
-      request.redirect_uri,
-      { code: rawCode, state: request.client_state },
-      getOAuthIssuer(),
-    ),
-  }
+  return request
 }
-async function updateAuthorizationRequestDecision(
-  requestId: string,
-  denied: boolean,
-  query: TransactionQuery,
-): Promise<void> {
-  const { rowCount } = await query(
-    `/* updateAuthorizationRequestDecision */ UPDATE oauth_authorization_requests
-     SET approved_at = CASE WHEN NOT $2::boolean THEN CURRENT_TIMESTAMP END,
-         denied_at = CASE WHEN $2::boolean THEN CURRENT_TIMESTAMP END
-     WHERE id = $1
-       AND approved_at IS NULL
-       AND denied_at IS NULL
-       AND expires_at > CURRENT_TIMESTAMP`,
-    [requestId, denied],
-  )
-  if (rowCount === 0)
-    throw new OAuthProtocolError('access_denied', 'authorization request is unavailable', 403)
-}
+
 async function approveAuthorizationRequest(
+  authentication: RecentAuthentication,
   request: AuthorizationRequestRow,
-  query: TransactionQuery,
   mfaVerifiedAt: number | undefined,
 ): Promise<string> {
-  const grantId = await recordAuthorizationApproval(request, query, mfaVerifiedAt)
+  const grantId = await recordAuthorizationApproval(authentication, request, mfaVerifiedAt)
   const rawCode = generateOpaqueToken('voucha_code_')
-  await insertAuthorizationCode(request, grantId, rawCode, query)
+  await insertAuthorizationCode(request, grantId, rawCode, authentication.query)
   return rawCode
 }
 async function recordAuthorizationApproval(
+  authentication: RecentAuthentication,
   request: AuthorizationRequestRow,
-  query: TransactionQuery,
   mfaVerifiedAt: number | undefined,
 ): Promise<string> {
-  const grantId = await recordOAuthGrantConsent(request, query, mfaVerifiedAt)
-  await insertConsentDecision(request, 'approve', grantId, query)
+  const grantId = await recordOAuthGrantConsent(authentication, request, mfaVerifiedAt)
+  await insertConsentDecision(request, 'approve', grantId, authentication.query)
   return grantId
 }
 async function insertAuthorizationCode(
@@ -119,28 +129,6 @@ async function insertAuthorizationCode(
       request.scopes,
       request.code_challenge,
       new Date(Date.now() + AUTHORIZATION_CODE_TTL_MS),
-    ],
-  )
-}
-
-async function insertConsentDecision(
-  request: AuthorizationRequestRow,
-  decision: 'approve' | 'deny',
-  grantId: string | null,
-  query: TransactionQuery,
-): Promise<void> {
-  await query(
-    `/* insertConsentDecision */ INSERT INTO oauth_authorization_server_events (
-       event_type, authorization_request_id, user_id, client_id, grant_id, resource, scopes
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7::api_scopes[])`,
-    [
-      decision === 'approve' ? 'consent_approved' : 'consent_denied',
-      request.id,
-      request.user_id,
-      request.client_id,
-      grantId,
-      request.resource,
-      request.scopes,
     ],
   )
 }

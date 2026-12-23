@@ -78,7 +78,7 @@ export async function savePersonalKey(
     400,
     'Provider credential unavailable',
   )
-  // lock-reason: prevents: storing a credential after account deletion; writer: deleteUser.
+  // lock-reason: prevents: storing a credential after account deletion; writer: deleteOwnAccount and deleteUserAsStaff.
   await write(
     `/* savePersonalKey */
  INSERT INTO eval_provider_keys(id,user_id,provider,ciphertext,kek_id,last_four)

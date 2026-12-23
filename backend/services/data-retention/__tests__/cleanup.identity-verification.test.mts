@@ -56,7 +56,7 @@ describe('cleanupSoftDeletedUsers identity verification', () => {
     const fingerprint = v7().replaceAll('-', '').padEnd(64, '0')
     const sessionId = `si_cleanup_test_${v7()}`
     await insertTestVerifiedIdentity(user.id, fingerprint, sessionId)
-    // Bypass deleteUser so the link remains active at purge time and exercises defensive revoke.
+    // Bypass account deletion so the link remains active at purge time and exercises defensive revoke.
     await softDeleteUserAt(user.id, window.firstEligibleDate)
 
     await runDataRetentionCleanup(

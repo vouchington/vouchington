@@ -8,7 +8,7 @@ import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entit
 import { insertTestPost } from '@voucha/test-helpers/entities/posts'
 import { insertBackdatedModerationSummaryCommunity } from '@voucha/test-helpers/moderation-summary-activity-community'
 import { collectTestModerationSummary as getCommunityModerationSummaryCommunities } from '@voucha/test-helpers/moderation-summary-collection'
-import { deleteUser } from '../../users/delete.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000
 const ONE_WEEK_MS = 7 * ONE_DAY_MS
@@ -137,7 +137,7 @@ describe('getCommunityModerationSummaryCommunities activity digest engagement', 
       submittedById: owner!.id,
     })
 
-    await deleteUser(departedAccountMember!, departedAccountMember!)
+    await deleteUserForTest(departedAccountMember!, departedAccountMember!)
 
     const windowStart = new Date(Date.now() - ONE_WEEK_MS)
     const windowEnd = new Date()

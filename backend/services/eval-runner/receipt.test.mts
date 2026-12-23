@@ -5,7 +5,6 @@ import { claimEvalJob, listDueEvalJobs, checkpointEvalJob } from '@services/eval
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { randomUUID } from 'node:crypto'
 import { countAiUsageRecordsForAgent } from '@voucha/test-helpers'
-import { deleteUser } from '../users/delete.mts'
 import { recordAiUsage } from '@services/ai-usage/record'
 import {
   setup,
@@ -17,6 +16,7 @@ import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts
 import { assert, describe, expect, it, vi } from 'vitest'
 import { processEvalJob, requestEvalRun } from './index.mts'
 import type { Dependencies } from './dispatch.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('batch usage recovery', () => {
   async function pollAfterDeletion(recordUsage: typeof recordAiUsage) {
@@ -26,7 +26,7 @@ describe('batch usage recovery', () => {
     await makeEvalDue(job)
     await processEvalJob(job, {
       poll: async (_, _receipt, items) => {
-        await deleteUser(admin, admin)
+        await deleteUserForTest(admin, admin)
         return new Map(items.map(item => [item.id, { result: storyResponse() }]))
       },
       recordUsage,

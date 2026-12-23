@@ -113507,6 +113507,9 @@
         "web/app/(my)/my/data/delete-account-dialog.tsx"
       ],
       "path": "/api/v1/users/user-abc",
+      "requestBody": {
+        "re_auth_token": "fresh-auth-fixture"
+      },
       "responseSchema": {
         "hash": "f78771c8efe41680c04e54336cf73375d6ce7cc0b586136ca6cb38905cffa585",
         "key": "native.users.delete.default"

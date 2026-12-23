@@ -7,7 +7,7 @@ import { loadCommunityForViewer } from './get.mts'
 import { updateCommunity } from './update.mts'
 import { deleteCommunity } from './delete.mts'
 import { updateUserFields } from '@services/users/update-fields'
-import { deleteUser } from '@services/users/delete'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 const FETCH_MARKER = '/* getCommunitiesByAny'
 
@@ -132,7 +132,7 @@ describe('community entity cache', () => {
       owner: { username: deletedOwner.username },
     })
 
-    await deleteUser(deletedOwner, deletedOwner)
+    await deleteUserForTest(deletedOwner, deletedOwner)
 
     const found = await getCommunityByAnyCached(community.id)
     expect(found?.owner?.username ?? null).toBeNull()

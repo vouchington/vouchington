@@ -129,7 +129,7 @@ async function insertCase(
 ) {
   const { maxCases } = getEvalConfig()
   // Best-effort admission. Concurrent additions can each see room under the same limit.
-  // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
+  // lock-reason: prevents: restoring curator identity after deletion; writer: deleteOwnAccount and deleteUserAsStaff.
   const statement = sql`/* addEvalCase */
     WITH source(title, body, visibility, post_id, item_id, community_id, context) AS (`
   statement.append(caseSource(source))

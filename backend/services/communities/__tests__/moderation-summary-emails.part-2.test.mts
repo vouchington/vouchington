@@ -18,13 +18,13 @@ import { insertBackdatedModerationSummaryCommunity } from '@voucha/test-helpers/
 import { EMAIL_DIGESTS_MODERATION_SUMMARY_STAGE_JOBS } from '@queues/background/enqueues/email-digests-jobs'
 import { backgroundQueue as emailDigests } from '@voucha/test-helpers/shared-background-queue'
 import { updateUserFields } from '@services/users/update-fields'
-import { deleteUser } from '@services/users/delete'
 import { dispatchCommunityModerationSummaryEmails } from '../moderation-summary-emails.mts'
 import {
   collectTestModerationSummary as getCommunityModerationSummaryCommunities,
   processTestModerationSummaryEmail,
 } from '@voucha/test-helpers/moderation-summary-collection'
 import type { SendCommunityModerationSummaryEmailData } from '@queues/background/enqueues/email-digests-domain'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000
 const ONE_WEEK_MS = 7 * ONE_DAY_MS
@@ -150,7 +150,7 @@ describe('getCommunityModerationSummaryCommunities activity digest', () => {
       role: 'member',
       approvedById: owner!.id,
     })
-    await deleteUser(deletedNewMember!, deletedNewMember!)
+    await deleteUserForTest(deletedNewMember!, deletedNewMember!)
 
     const windowStart = new Date(Date.now() - ONE_WEEK_MS)
     const windowEnd = new Date()

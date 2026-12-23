@@ -94,12 +94,12 @@ export async function notifyAccountSecurityChange(
  * in `id` order. The inner limit is the same active-session candidate set revocation uses.
  * When the actor session is already revoked or expired, the statement locks nothing.
  */
-async function lockSessionsAccountChangeWillWrite(
+export async function lockSessionsAccountChangeWillWrite(
   query: TransactionQuery,
   currentUserId: string,
   actorSessionId: string,
 ): Promise<boolean> {
-  // lock-reason: prevents: a revoked session authorizing another account change; writer: withReauthenticatedAccountChange vs revokeOtherAuthenticatedSessions
+  // lock-reason: prevents: a revoked session authorizing another account change or account deletion; writer: withReauthenticatedAccountChange and withAccountDeletionAuthentication vs revokeOtherAuthenticatedSessions
   const { rows } = await query<{ id: string }>(
     `/* lockSessionsAccountChangeWillWrite */
      SELECT id

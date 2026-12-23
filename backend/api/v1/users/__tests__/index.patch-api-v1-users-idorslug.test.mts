@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, safeUsername } from '@voucha/test-helpers'
 
@@ -114,7 +115,10 @@ describe('Users API Routes', () => {
       const request = createRequest()
       await request.authenticateAs(user!)
 
-      const res = await request.delete(`/api/v1/users/${user!.id}`).expect(202)
+      const res = await request
+        .delete(`/api/v1/users/${user!.id}`)
+        .send({ re_auth_token: await createTestAccountChangeProof(user!.id, request) })
+        .expect(202)
       expect(res.body.logout).toBe(true)
       const staleIdentity = await request.get(`/api/v1/users/${user!.id}`).expect(401)
       expect(staleIdentity.body.code).toBe('AUTH_REQUIRED')

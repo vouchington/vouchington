@@ -1,7 +1,7 @@
 import { assertProviderReAuthNonce } from '@services/oauth-accounts/reauthentication'
 import { beginTransaction } from '@data-stores/psql'
 import { createReAuthToken } from '@services/mfa/re-auth'
-import { lockActiveAccountSession } from '@services/mfa/active-account-session'
+import { lockLiveAccountSession } from '@services/mfa/active-account-session'
 import { verifyAppleIdentityToken } from '@services/oauth-apple'
 import { verifyGoogleCredential } from '@services/oauth-google'
 import createHttpError from 'http-errors'
@@ -81,7 +81,7 @@ async function completeVerifiedSdkProviderReAuth(
   verifiedProviderUserId: string,
 ): Promise<string> {
   await using query = await beginTransaction()
-  await lockActiveAccountSession(
+  await lockLiveAccountSession(
     identity.userId,
     { sid: identity.sessionId, did: identity.deviceId },
     query,

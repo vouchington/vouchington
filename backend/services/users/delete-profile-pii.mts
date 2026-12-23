@@ -11,7 +11,7 @@ import sql from 'sql-template-strings'
  * The caller must already hold the ordered `users` row locks from `lockUserDeletionRows`; locking
  * the actor here instead would reintroduce the reciprocal-deletion deadlock.
  *
- * Extracted from `deleteUser` to keep `delete.mts` under the 200-line oxlint cap.
+ * Kept out of `delete.mts` to stay under the 200-line oxlint cap.
  * Mirrors the `delete-oauth-pii.mts` precedent for encapsulating deletion-time scrubs.
  */
 export async function softDeleteAndScrubUserProfile(

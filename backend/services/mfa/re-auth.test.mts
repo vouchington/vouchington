@@ -43,17 +43,16 @@ describe('session-scoped account-change proofs', () => {
     )
     await expect(consumeTestAccountChangeProof(user.id, actor.session, token)).resolves.toBe(true)
   })
-  it('keeps suspended settings and reauthentication blocked without burning the existing proof', async () => {
+  it('lets a suspended member confirm, but keeps settings blocked without burning the proof', async () => {
     const user = await createTestUser()
     const actor = await createTestAccountChangeActor(user.id)
     await insertTestTotpAuthenticator(user.id, 'suspended-proof')
-    const token = await createTestAccountChangeProof(user.id, actor.session)
     await suspendTestUser(user.id)
     let changed = false
+    let token: string
     try {
-      await expect(
-        verifyTotpReAuth(user.id, actor.session, generateTestTotpCode()),
-      ).rejects.toMatchObject({ status: 403, code: 'ACCOUNT_SUSPENDED' })
+      // Confirming who they are is what lets a suspended member delete their account.
+      token = await verifyTotpReAuth(user.id, actor.session, generateTestTotpCode())
       await expect(
         withReauthenticatedAccountChange(user.id, actor.session, token, async () => {
           changed = true

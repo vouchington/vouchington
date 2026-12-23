@@ -57,7 +57,7 @@ export async function saveEvalJob(
   query: QueryExecutor = write,
 ) {
   const { pilot, keyId, json } = storedProgress(progress)
-  // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
+  // lock-reason: prevents: restoring requester identity after deletion; writer: deleteOwnAccount and deleteUserAsStaff.
   const { rows } = await query<{ id: string }>(
     `/* saveEvalJob */
      INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts, is_pilot, byo_key_id, personal_model)

@@ -4,7 +4,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { ensureValkeyCached } from '@voucha/test-helpers/valkey-cache-fill'
 import { caches } from '@services/entity-cache/caches'
 import { updateProfileMarkdown } from '@services/my/profile'
-import { deleteUser } from '@services/users/delete'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 import { getPrivateUserByAny } from '@services/users/get'
 import { getUserPublicByAnyCachedBatch } from '@services/users/get-public-cached'
 
@@ -53,7 +53,7 @@ describe('GET /api/v1/posts/:idOrSlug author bio', () => {
     expect(await cachedBio()).toBe('First bio')
 
     const account = await getPrivateUserByAny(author.id, { readOnly: false })
-    await deleteUser(account, account!)
+    await deleteUserForTest(account!, account!)
 
     expect(await cachedBio()).toBeUndefined()
   })

@@ -1,3 +1,4 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { OAuthProtocolError } from '@vouchington/oauth-server'
 import { createHash, randomBytes } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
@@ -8,7 +9,6 @@ import { resolveClientIdMetadataDocument } from './client-id-metadata-document.m
 import {
   beginValidatedOAuthAuthorizationRequest,
   createOAuthBrowserBindingHash,
-  decideOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
   getOAuthAuthorizationErrorRedirect,
   getOAuthClient,
@@ -104,12 +104,7 @@ describe('Client ID Metadata Document OAuth flow', () => {
       client_is_unverified: false,
       client_name: 'client.example',
     })
-    const decision = await decideOAuthAuthorizationRequest(
-      user.id,
-      pending.request_id,
-      'approve',
-      bindingHash,
-    )
+    const decision = await decideTestConsent(user.id, pending.request_id, 'approve', bindingHash)
     const code = new URL(decision.redirect_uri).searchParams.get('code')
     if (!code) throw new Error('authorization code was not returned')
     await expect(
@@ -162,7 +157,7 @@ describe('Client ID Metadata Document OAuth flow', () => {
     })
 
     await expect(
-      decideOAuthAuthorizationRequest(
+      decideTestConsent(
         user.id,
         pending.request_id,
         'approve',

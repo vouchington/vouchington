@@ -64,21 +64,23 @@ describe('fresh authentication for API key issuance', () => {
     const { owner, request, create, proof } = await signedInOwner()
     const email_address = `tests+api-keys-${owner.id}@voucha.ai`
     await setPrimaryEmailForUser(owner.id, email_address)
-    const issue = async () => {
-      const created = await create(await proof()).expect(201)
-      if (event === 'created') return created
-      return request
-        .post(`/api/v1/my/api-keys/${created.body.api_key.id}/rotate`)
-        .send({ re_auth_token: await proof() })
-        .expect(201)
-    }
+    // Created before the capture starts, so its own email cannot stand in for the rotation's.
+    const existing = event === 'rotated' ? await create(await proof()).expect(201) : undefined
+    const issue = async () =>
+      existing
+        ? request
+            .post(`/api/v1/my/api-keys/${existing.body.api_key.id}/rotate`)
+            .send({ re_auth_token: await proof() })
+            .expect(201)
+        : create(await proof()).expect(201)
 
     let rawKey = ''
     const job = await captureTestAccountSecurityEmail(email_address, async () => {
       rawKey = (await issue()).body.raw_key
     })
 
-    expect(job).toBeDefined()
+    expect(job.data).toMatchObject({ variables: { apiKeyEvent: event } })
+    expect(rawKey).not.toBe('')
     expect(JSON.stringify(job.data)).not.toContain(rawKey)
   })
 })

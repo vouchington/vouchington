@@ -6,13 +6,13 @@ import {
   upsertUserVouchElectionVotes,
 } from '@services/elections-votes/user-vouch'
 import { consumeVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
-import { deleteUser } from '@services/users'
 import {
   createTestUser,
   createTestUsersDirect,
   insertTestTopic,
   getEntityRelation,
 } from '@voucha/test-helpers'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 // Each test uses a fresh user to avoid bloom filter backfill races between tests
 // that run in parallel with the rest of the bookmarks test suite.
@@ -197,7 +197,7 @@ describe('Follow -> trust-vote coupling (issue #7257)', () => {
   it('following a soft-deleted user does not cast a vouch', async () => {
     const user = await createTestUser()
     const target = await createTestUser()
-    await deleteUser(target, target)
+    await deleteUserForTest(target, target)
 
     await expect(bookmarkEntity(user, 'user', { id: target.id }, 'follow')).resolves.toBeDefined()
 

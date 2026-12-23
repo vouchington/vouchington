@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { createTestUser, insertTestPost } from '@voucha/test-helpers'
 import { getPostIdsCached } from '../entity-fetch/search-caches.mts'
 import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
-import { deleteUser } from '@services/users/delete'
 import { getPostByAny } from './get.mts'
 import {
   getAnonymousPostRowsByIdsCached,
   getAnonymousPostSnapshotByAnyCached,
 } from './anonymous-snapshot.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('anonymous post cache legal deletion fence', () => {
   it('excludes the deleted author before post reassignment from cold snapshots and list fills', async () => {
@@ -40,7 +40,7 @@ describe('anonymous post cache legal deletion fence', () => {
     expect((await getAnonymousPostSnapshotByAnyCached(commentId)).post?.id).toBe(commentId)
     const before = await getAnonymousCacheGeneration()
 
-    await deleteUser(author, author)
+    await deleteUserForTest(author, author)
     expect(await getAnonymousCacheGeneration()).not.toBe(before)
     // The deletion worker has not reassigned the author's posts yet.
     expect((await getPostByAny(ownPostId))?.created_by_id).toBe(author.id)

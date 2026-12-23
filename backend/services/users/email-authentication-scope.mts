@@ -1,6 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
-import { assertOAuthAccountConnectionUserActive } from '@services/oauth-accounts'
+import { lockOAuthAccountConnectionUser } from '@services/oauth-accounts'
 import {
   lockSessionDeviceAuthority,
   readSessionDeviceAuthority,
@@ -28,7 +28,8 @@ export async function lockEmailAuthenticationScope(
   query: TransactionQuery,
 ): Promise<void> {
   if (scope.purpose === 'login') return
-  await assertOAuthAccountConnectionUserActive(query, scope.currentUserId)
+  // A suspended member may confirm who they are, to delete their account; other changes refuse them.
+  await lockOAuthAccountConnectionUser(query, scope.currentUserId)
   const session = await readLockedSessionDeviceAuthority(
     query,
     scope.currentUserId,

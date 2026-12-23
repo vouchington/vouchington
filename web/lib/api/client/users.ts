@@ -75,9 +75,11 @@ export function updateMyUser(
     })
 }
 
-export function deleteUser(userId: string): Promise<{ logout: boolean }> {
+export function deleteUser(userId: string, reAuthToken: string): Promise<{ logout: boolean }> {
   const safeId = assertPathIdentifier(userId)
-  return clientApi.delete<{ logout: boolean }>(`/api/v1/users/${encodeURIComponent(safeId)}`)
+  return clientApi.delete<{ logout: boolean }>(`/api/v1/users/${encodeURIComponent(safeId)}`, {
+    body: { re_auth_token: reAuthToken },
+  })
 }
 
 export interface CreateOrConflictDataRequestResponse {

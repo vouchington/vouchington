@@ -19,11 +19,11 @@ import { upsertEntityRelationElectionVotes } from '../elections-votes/entity-rel
 import { createUserDeletionRequest } from '../user-deletions/create.mts'
 import { deleteUserEntityRelationVotesBatch } from './delete-entity-relation-votes-batches.mts'
 import { recomputeEntityRelationVoteStats } from './delete-entity-relation-votes.mts'
-import { deleteUser } from './delete.mts'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import {
   deleteUserAndDrainForTest,
   drainUserDeletionForTest,
+  deleteUserForTest,
 } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('deleteUser entity-relation vote cleanup', () => {
@@ -238,7 +238,7 @@ describe('deleteUser entity-relation vote cleanup', () => {
       options,
     )
     expect(earlier).toHaveLength(1)
-    const attempt = await deleteUser(deletingVoter, deletingVoter)
+    const attempt = await deleteUserForTest(deletingVoter, deletingVoter)
 
     await expect(
       upsertEntityRelationElectionVotes(
@@ -263,7 +263,7 @@ describe('deleteUser entity-relation vote cleanup', () => {
         throw lockError
       }),
     )
-    await expect(deleteUser(user, user)).rejects.toBe(lockError)
+    await expect(deleteUserForTest(user, user)).rejects.toBe(lockError)
     await expect(countUserDeletionRequestsForTest(user.id)).resolves.toBe(0)
   })
 })

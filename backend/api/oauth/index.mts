@@ -14,8 +14,9 @@ import {
 import {
   authenticateOAuthClient,
   beginValidatedOAuthAuthorizationRequest,
+  approveOAuthAuthorizationRequest,
   createOAuthBrowserBindingHash,
-  decideOAuthAuthorizationRequest,
+  denyOAuthAuthorizationRequest,
   getOAuthAuthorizationErrorRedirect,
   getOAuthAuthorizationRequestForUser,
   registerOAuthClient,
@@ -163,7 +164,7 @@ app.route('/api/v1/oauth/authorization-requests/:id/decisions').post(async (ctx:
     'POST:/api/v1/oauth/authorization-requests/:id/decisions',
   )
   assertNotSuspended(currentUser)
-  const body = await parseJsonBody<{ decision?: unknown }>(ctx)
+  const body = await parseJsonBody<{ decision?: unknown; re_auth_token?: string }>(ctx)
   ctx.assert(body?.decision === 'approve' || body?.decision === 'deny', 422, 'Invalid decision')
   const id = validateUUIDParam(ctx, 'id')
   validateRequestContract(ctx, 'POST:/api/v1/oauth/authorization-requests/:id/decisions', {
@@ -171,13 +172,16 @@ app.route('/api/v1/oauth/authorization-requests/:id/decisions').post(async (ctx:
     body,
   })
   const session = await ctx.getSessionTokenData()
-  const result = await decideOAuthAuthorizationRequest(
-    currentUser.id,
-    id,
-    body.decision,
-    createOAuthBrowserBindingHash(session.did, session.sid),
-    'mfa_at' in session ? session.mfa_at : undefined,
-  )
+  const browserBindingHash = createOAuthBrowserBindingHash(session.did, session.sid)
+  const result =
+    body.decision === 'approve'
+      ? await approveOAuthAuthorizationRequest(
+          { userId: currentUser.id, session, reAuthToken: body.re_auth_token },
+          id,
+          browserBindingHash,
+          'mfa_at' in session ? session.mfa_at : undefined,
+        )
+      : await denyOAuthAuthorizationRequest(currentUser.id, id, browserBindingHash)
   ctx.json(result)
 })
 async function getOAuthAuthorizationReadContext(

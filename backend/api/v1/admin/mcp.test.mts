@@ -1,3 +1,4 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 /**
  * Tests for POST /api/v1/admin/mcp
  *
@@ -21,7 +22,6 @@ import {
 } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import {
   getOAuthResourceUrl,
-  decideOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
 } from '@services/oauth-authorization-server'
 import type { PrivateUser } from '@services/users/types'
@@ -55,7 +55,7 @@ async function issueAdminToken(user: PrivateUser, scope = 'mcp.admin:read') {
 async function issueMfaAdminToken(user: PrivateUser, scope: string) {
   const pending = await createTestPendingOAuthAuthorization(user, { audience: 'admin', scope })
   const assuredSession = await createVerifiedMfaTestSession(user.id)
-  const decision = await decideOAuthAuthorizationRequest(
+  const decision = await decideTestConsent(
     user.id,
     pending.requestId,
     'approve',

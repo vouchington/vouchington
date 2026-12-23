@@ -14,6 +14,9 @@ GDPR "Right to Erasure" and CCPA "Right to Delete" requirements. Data export has
 - Account invisibility, profile scrubbing, and access revocation are immediate and irreversible;
   high-volume erasure continues durably in the background
 - Before deletion completes, the user must confirm by typing the phrase `delete my account`
+- Deleting your own account also needs a fresh sign-in check, so a session alone cannot do it. Any
+  method the member signs in with can confirm, and suspended members can confirm too, so no one is
+  locked out of deletion. The one-use proof is spent in the transaction that starts the deletion.
 - Native clients expose the same in-app deletion flow: Windows through .NET MAUI settings, and
   macOS plus Android-via-Swift through the shared Swift settings surface. Native clients must not
   redirect to web for account deletion.

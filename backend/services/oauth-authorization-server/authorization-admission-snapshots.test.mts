@@ -1,9 +1,9 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { describe, expect, it } from 'vitest'
 import { createTestUserDirect, suspendTestUser } from '@voucha/test-helpers/entities/users'
 import { observeTestPostgresClientQueries } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { getTestOAuthAdmissionArtifacts } from '@voucha/test-helpers/oauth-admission-artifacts'
 import { createTestPendingOAuthAuthorization } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
-import { decideOAuthAuthorizationRequest } from './consent.mts'
 
 describe('OAuth written-statement admission snapshots', () => {
   it('denies a new request when suspension commits after preliminary authority checks', async () => {
@@ -39,12 +39,7 @@ describe('OAuth written-statement admission snapshots', () => {
     await observeTestPostgresClientQueries(
       () =>
         expect(
-          decideOAuthAuthorizationRequest(
-            user.id,
-            pending.requestId,
-            'approve',
-            pending.bindingHash,
-          ),
+          decideTestConsent(user.id, pending.requestId, 'approve', pending.bindingHash),
         ).rejects.toMatchObject({ code: 'access_denied', status: 403 }),
       async query => {
         if (!suspended && query.text.includes('/* readAuthorizationRequestForDecision */')) {
@@ -70,17 +65,12 @@ describe('OAuth written-statement admission snapshots', () => {
     await observeTestPostgresClientQueries(
       () =>
         expect(
-          decideOAuthAuthorizationRequest(
-            user.id,
-            pending.requestId,
-            'approve',
-            pending.bindingHash,
-          ),
+          decideTestConsent(user.id, pending.requestId, 'approve', pending.bindingHash),
         ).rejects.toMatchObject({ code: 'access_denied', status: 403 }),
       async query => {
         if (denied || !query.text.includes('/* readAuthorizationRequestForDecision */')) return
         denied = true
-        const result = await decideOAuthAuthorizationRequest(
+        const result = await decideTestConsent(
           user.id,
           pending.requestId,
           'deny',

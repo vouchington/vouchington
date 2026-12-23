@@ -1,9 +1,12 @@
 import app from '../../app.mts'
-import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+import {
+  parseJsonBody,
+  requireAuthForSuspendedException,
+  validateRequestContract,
+} from '../../response-helpers.mts'
 import type { ApiUuidContract } from '../../request-contract-types.mts'
 import { apiRequestContract } from '@vouchington/utils/api-response-contract'
 import { getExpectedOrigin } from '@modules/api-utils'
-import { assertNotSuspended } from '@services/users/suspension'
 import { beginOAuthAuthorization } from '@services/oauth/authorization-broker'
 import { assertBrokerOAuthProvider } from '@services/oauth/broker-config'
 import { completeBrokerProviderReAuthProof } from '@services/oauth/provider-reauth-broker'
@@ -18,11 +21,10 @@ app.route('/api/v1/auth/re-auth/providers/:provider/authorizations').post(async 
   apiRequestContract<'POST:/api/v1/auth/re-auth/providers/:provider/authorizations', BeginBody>(
     'POST:/api/v1/auth/re-auth/providers/:provider/authorizations',
   )
-  const user = await requireAuth(
+  const user = await requireAuthForSuspendedException(
     ctx,
     'POST:/api/v1/auth/re-auth/providers/:provider/authorizations',
   )
-  assertNotSuspended(user)
   const provider = assertBrokerOAuthProvider(ctx.params.provider ?? '')
   const body = await parseJsonBody<BeginBody>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/auth/re-auth/providers/:provider/authorizations', {
@@ -48,8 +50,10 @@ app.route('/api/v1/auth/re-auth/providers/:provider/proofs').post(async ctx => {
   apiRequestContract<'POST:/api/v1/auth/re-auth/providers/:provider/proofs', ProofBody>(
     'POST:/api/v1/auth/re-auth/providers/:provider/proofs',
   )
-  const user = await requireAuth(ctx, 'POST:/api/v1/auth/re-auth/providers/:provider/proofs')
-  assertNotSuspended(user)
+  const user = await requireAuthForSuspendedException(
+    ctx,
+    'POST:/api/v1/auth/re-auth/providers/:provider/proofs',
+  )
   const provider = assertBrokerOAuthProvider(ctx.params.provider ?? '')
   const body = await parseJsonBody<ProofBody>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/auth/re-auth/providers/:provider/proofs', {

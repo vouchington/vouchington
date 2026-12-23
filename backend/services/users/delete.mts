@@ -1,43 +1,36 @@
 import { revokeAllAuthenticatedSessionsInTransaction } from '@services/jwt-session/user-session-revocation'
-import {
-  revokeSessionKeys,
-  revokeUserSessionsBefore,
-} from '@services/jwt-session/session-revocation-keys'
 import { anonymizeEvalActor } from '@services/evals/deletion'
-import { settleUserDeletionOperations } from './settle-deletion-operations.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import assert from 'http-assert'
-import onError from '@modules/on-error'
-import { runSequentially } from '@modules/utils/run-sequentially'
-import { enqueueUserDeletion } from '@queues/account-lifecycle/enqueues/user-deletions'
-import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
-import { advanceAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
-import { invalidate } from '@services/entity-cache/invalidate'
-import { purgeCacheTags } from '@services/entity-cache/purge'
-import { LEGAL_REMOVAL_TAG } from '@services/entity-cache/legal-removal'
-import { invalidateRssSnapshotsForLegalRemoval } from '@services/entity-cache/rss-snapshot-generation'
 import {
   addUserDeletionExternalWorks,
-  completeUserDeletionExternalWorks,
   createUserDeletionRequest,
   type UserDeletionAttempt,
 } from '@services/user-deletions'
+import { DELETED_USER_ID } from './constants.mts'
 import { currentUserCanDeleteUser } from './authorization.mts'
-import { enqueueDeleteUserBookmarkBloomFilterBestEffort } from './enqueue-delete-user-bookmark-bloom-filter.mts'
+import {
+  withAccountDeletionAuthentication,
+  type ReAuthenticationClaim,
+} from '@services/mfa/recent-authentication'
 import {
   revokeVerifiedIdentitiesForDeletedUser,
   softDeleteAndScrubUserProfile,
 } from './delete-profile-pii.mts'
 import type { PrivateUser } from './types.mts'
+import {
+  finishUserDeletion,
+  getUserDeletionCacheTags,
+  type UserErasure,
+} from './delete-follow-ups.mts'
 import { assertCopyrightEvidenceAllowsDeletion } from './delete-copyright-evidence.mts'
 import { lockUserDeletionRows, type UserDeletionTarget } from './delete-row-locks.mts'
 
 async function establishUserDeletionRequest(
   query: TransactionQuery,
-  user: PrivateUser,
+  target: UserDeletionTarget,
   requestedById: string,
 ) {
-  const target = await lockUserDeletionRows(query, user.id, requestedById)
   const request = await createUserDeletionRequest(target.id, requestedById, {
     priorUsername: target.username,
     query,
@@ -69,42 +62,6 @@ async function addUserDeletionCacheEvictionWork(
   )
 }
 
-function getUserDeletionCacheTags(target: UserDeletionTarget): string[] {
-  return [
-    LEGAL_REMOVAL_TAG,
-    `user:${target.id}`,
-    ...(target.username ? [`user:${target.username.toLowerCase()}`] : []),
-  ]
-}
-
-async function attemptImmediateUserDeletionCacheEviction(
-  requestId: string,
-  target: UserDeletionTarget,
-): Promise<void> {
-  const tags = getUserDeletionCacheTags(target)
-  try {
-    // Best effort: the durable legal-removal row repeats both namespace advances until it succeeds.
-    await runSequentially([
-      () => invalidateRssSnapshotsForLegalRemoval(),
-      () => advanceAnonymousCacheGeneration(),
-      () => purgeCacheTags(tags),
-      () =>
-        settleUserDeletionOperations(
-          [
-            completeUserDeletionExternalWorks(
-              requestId,
-              'cloudflare-cache-tag',
-              tags.filter(tag => tag !== LEGAL_REMOVAL_TAG),
-            ),
-          ],
-          'User deletion cache receipts failed',
-        ),
-    ])
-  } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
-  }
-}
-
 async function applyUserDeletionPrivacyFence(
   query: TransactionQuery,
   requestId: string,
@@ -115,53 +72,42 @@ async function applyUserDeletionPrivacyFence(
   await addUserDeletionCacheEvictionWork(query, requestId, target)
 }
 
-/**
- * Commits the public privacy fence and durable request, then accelerates background erasure.
- * PostgreSQL recovery owns correctness if either cache eviction or initial enqueue fails.
- */
-export async function deleteUser(
-  currentUser: PrivateUser | null,
+/** Self-service deletion. Spends the claim's proof in the transaction that fences the account. */
+export async function deleteOwnAccount(claim: ReAuthenticationClaim): Promise<UserDeletionAttempt> {
+  assert(claim.userId !== DELETED_USER_ID, 403, 'Forbidden')
+  const erasure = await withAccountDeletionAuthentication(
+    claim,
+    query => lockUserDeletionRows(query, claim.userId, claim.userId),
+    ({ query, userId }, target) => fenceUserForDeletion(query, target, userId),
+  )
+  return finishUserDeletion(erasure)
+}
+
+/** An administrator deleting someone else's account. Deleting your own goes through the proof. */
+export async function deleteUserAsStaff(
+  currentUser: PrivateUser,
   user: PrivateUser,
 ): Promise<UserDeletionAttempt> {
+  assert(currentUser.id !== user.id, 403, 'Forbidden')
   assert(currentUserCanDeleteUser(currentUser, user), 403, 'Forbidden')
-  const requestedById = currentUser?.id ?? user.id
-
   await using query = await beginTransaction()
-  // ast-grep-ignore: no-three-sequential-awaits -- Deletion establishment locks the account/publication scope and returns request/target; the copyright guard must reject protected evidence before privacy-fence writes.
-  const deletion = await establishUserDeletionRequest(query, user, requestedById)
-  await assertCopyrightEvidenceAllowsDeletion(query, user.id)
-  await applyUserDeletionPrivacyFence(query, deletion.request.id, deletion.target, requestedById)
-  const sessions = await revokeAllAuthenticatedSessionsInTransaction(user.id, query)
+  const target = await lockUserDeletionRows(query, user.id, currentUser.id)
+  const erasure = await fenceUserForDeletion(query, target, currentUser.id)
   await query.commit()
+  return await finishUserDeletion(erasure)
+}
 
-  await settleUserDeletionOperations(
-    [
-      revokeSessionKeys(sessions),
-      revokeUserSessionsBefore(user.id),
-      invalidate.usersWithMetrics(deletion.target.id, deletion.target.username),
-      // The fence nulled the username that cached communities embed as their owner.
-      invalidate.communitiesOwnedBy(deletion.target.id),
-      attemptImmediateUserDeletionCacheEviction(deletion.request.id, deletion.target),
-    ],
-    'User deletion follow-ups failed',
-  )
-  await enqueueDeleteUserBookmarkBloomFilterBestEffort(user.id)
-  // Delivery denial is post-commit: the scheduled reconciliation repairs a missed enqueue.
-  try {
-    await enqueueReconcileMediaDeliveryRegistry()
-  } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
-  }
-  try {
-    await enqueueUserDeletion({
-      requestId: deletion.request.id,
-      processingAttemptId: deletion.request.processingAttemptId,
-    })
-  } catch (err) {
-    onError(err instanceof Error ? err : new Error(String(err)))
-  }
-  return {
-    requestId: deletion.request.id,
-    processingAttemptId: deletion.request.processingAttemptId,
-  }
+/** Writes the public privacy fence and the durable request in the caller's transaction. */
+async function fenceUserForDeletion(
+  query: TransactionQuery,
+  locked: UserDeletionTarget,
+  requestedById: string,
+): Promise<UserErasure> {
+  const userId = locked.id
+  // ast-grep-ignore: no-three-sequential-awaits -- The request is recorded under the caller's account lock; the copyright guard must reject protected evidence before privacy-fence writes.
+  const deletion = await establishUserDeletionRequest(query, locked, requestedById)
+  await assertCopyrightEvidenceAllowsDeletion(query, userId)
+  await applyUserDeletionPrivacyFence(query, deletion.request.id, deletion.target, requestedById)
+  const sessions = await revokeAllAuthenticatedSessionsInTransaction(userId, query)
+  return { userId, deletion, sessions }
 }

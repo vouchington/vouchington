@@ -1,7 +1,10 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { createHash, randomBytes } from 'node:crypto'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { requireTestValue } from '@vouchington/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
+import { withCleanUser } from '../../helpers/auth.mts'
+import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
+import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
 import { expect, test } from '../../helpers/test.mts'
 
 const USER_MCP_RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource/api/v1/mcp'
@@ -50,6 +53,9 @@ test.describe('OAuth consent', () => {
     await page.route(`${redirectUri}*`, route =>
       route.fulfill({ status: 200, contentType: 'text/html', body: '<main>OAuth callback</main>' }),
     )
+    // Approving needs a fresh confirmation, so a throwaway member with a known factor signs in.
+    const user = await withCleanUser(page)
+    await insertTestTotpAuthenticator(user.id, randomSuffix())
     // ast-grep-ignore: playwright-no-query-string-navigation -- OAuth authorization URL (/authorize?...) is the deep-link entry point under test
     await navigateTo(page, `/authorize?${authorize.toString()}`)
 
@@ -101,7 +107,9 @@ test.describe('OAuth consent', () => {
         response.status() === 200,
     )
     await page.getByTestId('oauth-consent-approve').click()
-    await decisionResponse
+    await confirmAccountChange(page, user.id)
+    const decision = await decisionResponse
+    expect(decision.request().postDataJSON()).toHaveProperty('re_auth_token')
     await expect(page).toHaveURL(new RegExp(`^${RegExp.escape(redirectUri)}\\?`))
     const callback = new URL(page.url())
     expect(callback.searchParams.get('code')).toMatch(/^voucha_code_/)

@@ -3,7 +3,7 @@ import { v7 } from 'uuid'
 import { createTestUser, updateUserUsername } from '@voucha/test-helpers'
 import { getUserDeletionCompletionAuditForTest } from '@voucha/test-helpers/services/user-deletions/user-deletion-lifecycle'
 import * as cachePurge from '@services/entity-cache/purge'
-import { deleteUser } from '../delete.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('deleteUser durable cleanup identity', () => {
   afterEach(() => {
@@ -15,7 +15,7 @@ describe('deleteUser durable cleanup identity', () => {
     const currentUsername = `deletion-current-${v7()}`
     await updateUserUsername(user.id, currentUsername)
 
-    const attempt = await deleteUser(user, user)
+    const attempt = await deleteUserForTest(user, user)
     const audit = await getUserDeletionCompletionAuditForTest(attempt.requestId)
 
     expect(audit.priorUsername).toBe(currentUsername)
@@ -30,7 +30,7 @@ describe('deleteUser durable cleanup identity', () => {
     await updateUserUsername(user.id, currentUsername)
     const purge = vi.spyOn(cachePurge, 'purgeCacheTags')
 
-    const attempt = await deleteUser(user, user)
+    const attempt = await deleteUserForTest(user, user)
     const audit = await getUserDeletionCompletionAuditForTest(attempt.requestId)
 
     expect(purge).toHaveBeenCalledExactlyOnceWith([
@@ -61,7 +61,7 @@ describe('deleteUser durable cleanup identity', () => {
       const user = await createTestUser()
       const purge = vi.spyOn(cachePurge, 'purgeCacheTags')
 
-      const attempt = await deleteUser(user, user)
+      const attempt = await deleteUserForTest(user, user)
       const audit = await getUserDeletionCompletionAuditForTest(attempt.requestId)
 
       expect(purge).toHaveBeenCalledExactlyOnceWith([

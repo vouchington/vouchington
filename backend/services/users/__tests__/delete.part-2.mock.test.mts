@@ -31,10 +31,10 @@ import {
   getUserDataRequestStatusAndS3KeyForTest,
 } from '@voucha/test-helpers'
 import { getUserDeletionRequestForTest } from '@voucha/test-helpers/services/user-deletions/user-deletion-lifecycle'
-import { deleteUser } from '../delete.mts'
 import {
   deleteUserAndDrainForTest,
   drainUserDeletionForTest,
+  deleteUserForTest,
 } from '@voucha/test-helpers/services/users/delete-test-support'
 import { getPrivateUserByAny } from '../get.mts'
 import * as accountDataRequests from '@services/account-data-requests'
@@ -74,7 +74,7 @@ describe('deleteUser — Stripe redaction', () => {
       user_id: user.id,
       stripe_customer_id: stripeCustomerId,
     })
-    const attempt = await deleteUser(user, user)
+    const attempt = await deleteUserForTest(user, user)
     await drainUserDeletionForTest(attempt)
 
     expect(mockStripeUpdate).toHaveBeenCalledExactlyOnceWith(
@@ -137,7 +137,7 @@ describe('deleteUser — Stripe redaction', () => {
       status: 'cancelled',
     })
 
-    const attempt = await deleteUser(user, user)
+    const attempt = await deleteUserForTest(user, user)
     await drainUserDeletionForTest(attempt)
 
     expect(mockStripeUpdate).toHaveBeenCalledExactlyOnceWith(
@@ -152,7 +152,7 @@ describe('deleteUser — Stripe redaction', () => {
     const stripeCustomerId = `cus_test_${Math.random().toString(36).slice(2)}`
     await createTestMembership({ user_id: user.id, stripe_customer_id: stripeCustomerId })
 
-    const attempt = await deleteUser(user, user)
+    const attempt = await deleteUserForTest(user, user)
     await expect(drainUserDeletionForTest(attempt)).rejects.toThrow('Stripe API error')
 
     const deletedUser = await getPrivateUserByAny(user.id)

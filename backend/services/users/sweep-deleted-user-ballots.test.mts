@@ -5,6 +5,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import {
   deleteUserAndDrainForTest,
   drainUserDeletionForTest,
+  deleteUserForTest,
 } from '@voucha/test-helpers/services/users/delete-test-support'
 import {
   advanceTestDeletionToFinalize,
@@ -24,7 +25,6 @@ import {
 import { processUserDeletionBatch } from '@services/user-deletions'
 import { getUserDeletionRequestForTest } from '@voucha/test-helpers/services/user-deletions/user-deletion-lifecycle'
 import { processUserDeletionPhaseBatch } from './delete-phases.mts'
-import { deleteUser } from './delete.mts'
 import { userDeletionsWorkConfig } from '@services/user-deletions/work-limits'
 import { deletedUserBallotFamilies } from '@services/user-deletions/deleted-user-ballot-page'
 import { sweepDeletedUserBallots } from './sweep-deleted-user-ballots.mts'
@@ -123,7 +123,9 @@ describe('deleted-user ballot sweep', () => {
   it('removes a late ballot during finalization without waiting for the sweep', async () => {
     const [deleted, author] = await Promise.all([createTestUser(), createTestUser()])
     const postId = await makePost(author.id)
-    const finalizing = await advanceTestDeletionToFinalize(await deleteUser(deleted, deleted))
+    const finalizing = await advanceTestDeletionToFinalize(
+      await deleteUserForTest(deleted, deleted),
+    )
     const ballotId = v7()
     await insertTestBallotWithPersonalData({ id: ballotId, userId: deleted.id, postId })
 
@@ -159,7 +161,7 @@ describe('deleted-user ballot sweep', () => {
     const relationId = await createTestPostCategory(postId, topicId)
     await deleteUserAndDrainForTest(completed, completed)
     expect(await pruneTestCompletedDeletionRecord(completed.id)).toBe(1)
-    await deleteUser(unfinished, unfinished)
+    await deleteUserForTest(unfinished, unfinished)
     const ballot = { relationTable, relationId, subjectId: postId, score: 1 as const }
     const unfinishedBallot = v7()
     await Promise.all([

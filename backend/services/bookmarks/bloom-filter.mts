@@ -68,7 +68,7 @@ export async function addBookmarkBloomEntries(
 // same user converge on one consistent result rather than corrupting a partial filter.
 export async function backfillUserBookmarkBloomFilter(userId: string): Promise<void> {
   const BOOKMARK_BLOOM_BATCH_SIZE = getBookmarksWorkLimit('bloom_batch_size')
-  // A backfill enqueued after deleteUser's post-commit enqueue outranks the delete job under the
+  // A backfill enqueued after finishUserDeletion's enqueue outranks the delete job under the
   // shared `bookmark:{userId}` ordering key (glide-mq ordering sequences jobs, it does not cancel
   // ones already queued) and would otherwise rebuild the filter for a deleted user. Clean up any
   // residue left by a lost/failed delete job rather than bare-returning.

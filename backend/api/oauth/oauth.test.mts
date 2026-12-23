@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUserDirect,
@@ -69,7 +70,10 @@ describe('OAuth authorization routes', () => {
 
     const decision = await request
       .post(`/api/v1/oauth/authorization-requests/${requestId}/decisions`)
-      .send({ decision: 'approve' })
+      .send({
+        decision: 'approve',
+        re_auth_token: await createTestAccountChangeProof(user.id, request),
+      })
       .expect(200)
     const callback = new URL(decision.body.redirect_uri)
     expect(callback.searchParams.get('state')).toBe(state)

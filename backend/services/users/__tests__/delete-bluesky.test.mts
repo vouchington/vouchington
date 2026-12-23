@@ -1,3 +1,5 @@
+import { createTestReAuthenticationClaim } from '@voucha/test-helpers/re-authentication'
+import { deleteOwnAccount } from '../delete.mts'
 import { describe, expect, it } from 'vitest'
 import {
   createTestExpiryWindow,
@@ -26,10 +28,10 @@ import { createNativeBlueskyLinkCompletion } from '@voucha/test-helpers/bluesky-
 import { createTestAccountChangeActor } from '@voucha/test-helpers/account-change'
 import { finalizeNativeBlueskyAccountLink } from '@services/bluesky-accounts'
 import { v7 } from 'uuid'
-import { deleteUser } from '../delete.mts'
 import {
   deleteUserAndDrainForTest,
   drainUserDeletionForTest,
+  deleteUserForTest,
 } from '@voucha/test-helpers/services/users/delete-test-support'
 import { getPrivateUserByAny } from '../get.mts'
 import { cleanupExpiredBlueskyLinkCompletions } from '../../data-retention/cleanup-bluesky.mts'
@@ -156,7 +158,7 @@ describe('deleteUser Bluesky cleanup', () => {
     })
 
     const [deletion, creation] = await Promise.allSettled([
-      deleteUser(user, user),
+      deleteUserForTest(user, user),
       createNativeBlueskyLinkCompletion({
         flowId,
         userId: user.id,
@@ -222,7 +224,7 @@ describe('deleteUser Bluesky cleanup', () => {
       handle: `${v7()}.bsky.social`,
     })
 
-    const deletion = await deleteUser(user, user)
+    const deletion = await deleteUserForTest(user, user)
     await drainUserDeletionForTest(deletion)
     await expect(
       finalizeNativeBlueskyAccountLink(
@@ -241,6 +243,7 @@ describe('deleteUser Bluesky cleanup', () => {
 
   it('serializes expired completion cleanup and user deletion on the same first lock', async () => {
     const user = await createTestUser()
+    const claim = await createTestReAuthenticationClaim(user.id)
     const window = createTestExpiryWindow()
     const flowId = v7()
     const pending = await insertTestBlueskyLinkedAccount({
@@ -257,7 +260,7 @@ describe('deleteUser Bluesky cleanup', () => {
     await setTestBlueskyLinkCompletionExpiresAt(flowId, window.firstEligibleDate)
     await using waits = await createTestPostgresMultiWait()
     let deletionWait:
-      | TestPostgresMultiWaitAction<Awaited<ReturnType<typeof deleteUser>>>
+      | TestPostgresMultiWaitAction<Awaited<ReturnType<typeof deleteOwnAccount>>>
       | undefined
     const restore = afterPostgresTransactionQueryForTest(
       '/* lockUsersForShare */',
@@ -271,7 +274,7 @@ describe('deleteUser Bluesky cleanup', () => {
             queryMarker: 'deleteUser:lockUserRow',
             releaseHolder: async () => {},
           },
-          () => deleteUser(user, user),
+          () => deleteOwnAccount(claim),
         )
         await deletionWait.waitForLock()
       },

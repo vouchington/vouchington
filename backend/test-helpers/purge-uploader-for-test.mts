@@ -3,8 +3,10 @@ import { write } from '@data-stores/psql'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { getRetentionCutoffDate } from '../services/data-retention/cleanup-options.mts'
 import { cleanupSoftDeletedUser } from '../services/data-retention/cleanup-soft-deleted-user.mts'
-import { deleteUser } from '../services/users/delete.mts'
-import { drainUserDeletionForTest } from './services/users/delete-test-support.mts'
+import {
+  deleteUserForTest,
+  drainUserDeletionForTest,
+} from './services/users/delete-test-support.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -17,7 +19,7 @@ type UploaderPurgeClock = {
 
 /** Exercises production deletion and final retention cleanup for one isolated uploader/image. */
 export async function purgeUploaderForTest(user: PrivateUser, imageId: string): Promise<void> {
-  const attempt = await deleteUser(user, user)
+  const attempt = await deleteUserForTest(user, user)
   await drainUserDeletionForTest(attempt)
 
   // Read the actual committed lifecycle on the primary; never backdate deletion to qualify it.
