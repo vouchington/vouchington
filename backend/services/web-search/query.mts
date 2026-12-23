@@ -93,7 +93,7 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       CASE WHEN merged.chunk_markdown IS NOT NULL
         THEN ts_headline(
           'voucha_english',
-          merged.chunk_markdown,
+          snippet_source.plain_text,
           q.tsq,
           'StartSel=⟦MARK⟧, StopSel=⟦/MARK⟧, MaxFragments=2, MinWords=5, MaxWords=30'
         )
@@ -102,6 +102,22 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
       CASE WHEN merged.rank IS NOT NULL THEN 'content'::text ELSE 'url'::text END AS match_type
     FROM merged
     CROSS JOIN q
+    /* Takes the Markdown marks off before the headline is cut, so that link addresses do not use up
+       its words. In order: images, links, table rules and rows, line marks, code, emphasis, escapes. */
+    CROSS JOIN LATERAL (
+      SELECT regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
+        regexp_replace(regexp_replace(regexp_replace(
+          merged.chunk_markdown,
+          '!\\[[^][]*\\]\\(([^()]|\\([^()]*\\))*\\)', ' ', 'g'),
+          '\\[([^][]*)\\]\\(([^()]|\\([^()]*\\))*\\)', '\\1', 'g'),
+          '^[ \\t|:-]{3,}$', '', 'gn'),
+          '(^|[ \\t])\\|([ \\t]|$)', '\\1\\2', 'gn'),
+          '^[ \\t]*(#{1,6}|>|[-*+])[ \\t]+', '', 'gn'),
+          '\`+([^\`]+)\`+', '\\1', 'g'),
+          '(?<!\\w)(\\*{1,3}|_{2}|~~)([^\\s*][^*\\n]*)\\1', '\\2', 'g'),
+          '\\\\([][!-/:-@\\\\^_\`{|}~])', '\\1', 'g'
+      ) AS plain_text
+    ) snippet_source
     JOIN view_urls ON view_urls.id = merged.url_id
     /* outer ORDER BY re-applies the same sort after the view_urls JOIN; do not remove — it
        ensures deterministic output even though merged already limits and sorts internally */

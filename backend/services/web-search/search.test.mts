@@ -45,6 +45,36 @@ describe('searchWeb', () => {
     expect(match!.snippet).toContain('⟦MARK⟧')
   })
 
+  it('shows the text of the page in a snippet, without its Markdown marks', async () => {
+    const token = searchToken()
+    const hostnameId = await insertTestUrlHostname({
+      hostname: `web-search-markdown-${randomUUID()}.com`,
+      is_crawlable: true,
+    })
+    const urlId = await insertTestUrl({
+      url: `https://web-search-markdown-${randomUUID()}.com/page`,
+      hostnameId,
+    })
+    const markdown = [
+      '## Grocery cards',
+      `The **${token}** card pays [3% back](https://example.com/a_(b)?c=1) on \`food\`, 5 * 2 \\_net\\_.`,
+      '[![Photo](https://example.com/p.png)](https://example.com/p)',
+      '| Card | Rate |\n| --- | :-: |\n| Gold | 4% |',
+      '- *Paid* monthly',
+    ].join('\n\n')
+    const { id: crawlId } = await insertTestCrawl({ urlId, statusCode: 200, markdown })
+    await insertTestCrawlChunksBulk([
+      { urlId, crawlId, orderIndex: 0, markdown, contentSha256: sha256hex() },
+    ])
+
+    const result = await searchWeb({ query: token, limit: 10 })
+
+    const match = result.results.find(r => r.url.id === urlId)
+    expect(match!.snippet!.split(/\s+/).join(' ')).toBe(
+      `Grocery cards The ⟦MARK⟧${token}⟦/MARK⟧ card pays 3% back on food, 5 * 2 _net_. Card Rate Gold 4% Paid monthly`,
+    )
+  })
+
   it('returns url-only match with snippet null and match_type url', async () => {
     const token = searchToken()
     const hostnameId = await insertTestUrlHostname({
