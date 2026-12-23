@@ -17,9 +17,13 @@ vi.mock(import('../messages/messages-sidebar-group'), () => ({
   MessagesSidebarGroup: () => null,
 }))
 
-vi.mock(import('../communities/communities-sidebar-group'), () => ({
-  CommunitiesSidebarGroup: () => null,
-}))
+vi.mock(
+  import('../communities/communities-sidebar-group'),
+  () =>
+    ({
+      CommunitiesSidebarGroup: () => null,
+    }) as unknown as typeof import('../communities/communities-sidebar-group'),
+)
 
 vi.mock(
   import('../lists/lists-sidebar-group'),
