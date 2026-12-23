@@ -3,7 +3,11 @@ export {
   type AdvertisedAgentInterface,
   type AdvertisedAgentInterfaceUrls,
 } from './agent-interfaces.mts'
-export { ARTICLE_LANDING_SLUGS, articleLandingPath } from './article-landings.mts'
+export {
+  ARTICLE_LANDING_SLUGS,
+  articleLandingPath,
+  type ArticleLandingSlug,
+} from './article-landings.mts'
 export { isPrivateDiscoveryPath } from './discovery.mts'
 export {
   EXPERIENCE_GUIDE_SLUGS,
