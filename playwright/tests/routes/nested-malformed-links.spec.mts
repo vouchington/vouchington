@@ -1,34 +1,31 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { ADMIN_AUTH_STATE, AUTH_STATE } from '../../helpers/auth-state.mts'
+import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import {
   chunkItems,
   discoverAppRoutePatterns,
-  isNestedRoutePattern,
+  MALFORMED_LINK_VIEWERS,
+  MALFORMED_LINKS_PER_TEST,
   nestedLinkParent,
+  nestedLinkPatterns,
   nestedMalformedLink,
   resolveNestedLinkParent,
   SEEDED_ROUTE_SWEEP_DEFAULTS,
+  type NestedLinkParents,
 } from '../../helpers/route-sweep/index.mts'
 import { createTestPost } from '../../../backend/test-helpers/entities/create-test-entities.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 
 // malformed-links.spec.mts makes every part impossible, so a missing parent can answer first. Here
 // the parent is real, as in a link that was cut off at the end.
-const IMPOSSIBLE_VALUE = 'not%20a%20real%20value'
-const ROUTES_PER_TEST = 15
-
 const allPatterns = discoverAppRoutePatterns()
-// Fediverse instances are off by default, so no instance page can be a real parent.
-const patterns = allPatterns.filter(
-  pattern => isNestedRoutePattern(pattern) && !pattern.startsWith('/instance/'),
-)
+const patterns = nestedLinkPatterns(allPatterns)
 const parentPages = [...new Set(patterns.map(nestedLinkParent))].filter(parent =>
   allPatterns.includes(parent),
 )
-const batches = chunkItems(patterns, ROUTES_PER_TEST)
-const parents: Record<string, string> = {}
+const batches = chunkItems(patterns, MALFORMED_LINKS_PER_TEST)
+const parents: Partial<NestedLinkParents> = {}
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
@@ -44,23 +41,18 @@ test.beforeAll(async () => {
   ])
   const feed = await insertTestRssFeed(source.id, suffix)
   const { landingUsername, popularCommunitySlug } = SEEDED_ROUTE_SWEEP_DEFAULTS
-  Object.assign(parents, {
+  const seeded: NestedLinkParents = {
     '/bank-account/[id]': `/bank-account/${bankAccount.id}`,
     '/landing/[idOrUsername]': `/landing/${landingUsername}`,
     '/link/[id]': `/link/${link.id}`,
     '/messages/modmail/[communitySlug]': `/messages/modmail/${popularCommunitySlug}`,
     '/source/[id]': `/source/${source.id}`,
     '/url/[urlValue]': `/url/${encodeURIComponent(`https://${feed.hostname}/feed.xml`)}`,
-  })
+  }
+  Object.assign(parents, seeded)
 })
 
-const viewers = [
-  { name: 'signed out', storageState: { cookies: [], origins: [] } },
-  { name: 'member', storageState: AUTH_STATE },
-  { name: 'administrator', storageState: ADMIN_AUTH_STATE },
-]
-
-for (const viewer of viewers) {
+for (const viewer of MALFORMED_LINK_VIEWERS) {
   test.describe(viewer.name, () => {
     test.use({ storageState: viewer.storageState })
 
@@ -70,7 +62,7 @@ for (const viewer of viewers) {
       test.describe(batchName, () => {
         test('a malformed last part never answers with a server error', async ({ page }) => {
           for (const pattern of batch) {
-            const path = nestedMalformedLink(pattern, parents, IMPOSSIBLE_VALUE)
+            const path = nestedMalformedLink(pattern, parents)
             const response = await page.request.get(path)
             expect.soft(response.status(), path).toBeLessThan(500)
           }
