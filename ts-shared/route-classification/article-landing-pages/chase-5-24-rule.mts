@@ -35,8 +35,9 @@ export const chase524RuleLanding = {
     href: '/experiences/create?template=credit_card',
     label: 'shared.experienceLanding.shared.share',
   },
-  secondary: { href: '/explore/credit-cards', label: 'shared.experienceLanding.creditCards.title' },
+  secondary: { href: '/experiences', label: 'shared.experienceLanding.shared.browse' },
   related: [
+    { href: '/explore/credit-cards', label: 'shared.experienceLanding.creditCards.title' },
     {
       href: '/explore/credit-card-churning',
       label: 'shared.articleLanding.creditCardChurning.title',

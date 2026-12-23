@@ -44,6 +44,16 @@ describe('article landing pages', () => {
     })
   })
 
+  it.each([
+    'families',
+    'credit-card-churning',
+    'chase-5-24-rule',
+    'first-rewards-credit-card',
+    'credit-card-annual-fee',
+  ])('links %s to the experiences its copy tells people to read', slug => {
+    expect(findArticleLanding(slug)?.secondary.href).toBe('/experiences')
+  })
+
   it('rejects unknown terms', () => {
     expect(findArticleLanding('create')).toBeUndefined()
   })

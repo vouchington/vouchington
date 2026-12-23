@@ -35,8 +35,9 @@ export const creditCardChurningLanding = {
     href: '/experiences/create?template=credit_card',
     label: 'shared.experienceLanding.shared.share',
   },
-  secondary: { href: '/explore/credit-cards', label: 'shared.experienceLanding.creditCards.title' },
+  secondary: { href: '/experiences', label: 'shared.experienceLanding.shared.browse' },
   related: [
+    { href: '/explore/credit-cards', label: 'shared.experienceLanding.creditCards.title' },
     { href: '/explore/chase-5-24-rule', label: 'shared.articleLanding.chase524Rule.title' },
     {
       href: '/explore/credit-card-annual-fee',

@@ -23,8 +23,9 @@ export const familiesLanding = {
     },
   ],
   primary: { audience: 'signed-out', href: '/', label: 'shared.articleLanding.shared.getStarted' },
-  secondary: { href: '/explore/credit-cards', label: 'shared.experienceLanding.creditCards.title' },
+  secondary: { href: '/experiences', label: 'shared.experienceLanding.shared.browse' },
   related: [
+    { href: '/explore/credit-cards', label: 'shared.experienceLanding.creditCards.title' },
     {
       href: '/explore/first-rewards-credit-card',
       label: 'shared.articleLanding.firstRewardsCreditCard.title',
