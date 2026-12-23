@@ -54,7 +54,12 @@ export function DeleteListButton({ listId }: { listId: string }) {
           {t('extracted.lists.deleteListButton.delete_e2d0a549')}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onEscapeKeyDown={event => {
+          // A delete in progress still finishes, so closing would look like cancelling it.
+          if (deleting) event.preventDefault()
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>
             {t('extracted.lists.deleteListButton.deleteThisList_d12a50d2')}

@@ -8,25 +8,34 @@ import { Label } from '@/components/ui/label'
 import { createList } from '@/lib/api/client/lists'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { announceListChange } from '@/lib/lists/list-changes'
-import onError from '@/lib/on-error'
+import onError, { onSuccess } from '@/lib/on-error'
 import type { List } from '@/types/api-responses'
 import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 
 /** Creates a private list from the "Add to list" dialog, which then adds the open item to it. */
-export function QuickCreateList({ onCreated }: { onCreated: (list: List) => void }) {
+export function QuickCreateList({
+  saving,
+  onSavingChange,
+  onCreated,
+}: {
+  /** Held by the dialog, which stays open while a list is being created. */
+  saving: boolean
+  onSavingChange: (saving: boolean) => void
+  onCreated: (list: List) => void
+}) {
   const t = useTranslations()
   const router = useRouter()
   const id = useId()
   const [name, setName] = useState('')
-  const [saving, setSaving] = useState(false)
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
-    setSaving(true)
+    onSavingChange(true)
     try {
       const { list } = await createList({ name: name.trim() })
       announceListChange({ type: 'created', list })
+      onSuccess(t('extracted.lists.listFormDialog.listCreated_a0ab8685'))
       setName('')
       onCreated(list)
       // Back to a page that was open before must show the new list.
@@ -37,7 +46,7 @@ export function QuickCreateList({ onCreated }: { onCreated: (list: List) => void
         tags: { form: 'list' },
       })
     } finally {
-      setSaving(false)
+      onSavingChange(false)
     }
   }
 

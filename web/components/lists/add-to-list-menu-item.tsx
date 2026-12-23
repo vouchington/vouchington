@@ -75,6 +75,7 @@ function AddToListDialog({
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set())
   const [lists, setLists] = useState<Pick<ListType, 'id' | 'name'>[] | null>(null)
   const [pending, setPending] = useState<Set<string>>(new Set())
+  const [creating, setCreating] = useState(false)
 
   const reportLoadError = useEffectEvent(() => {
     toast.error(t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a'))
@@ -131,7 +132,7 @@ function AddToListDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={creating ? undefined : onOpenChange}
     >
       <DialogContent
         className='max-h-[90dvh] overflow-y-auto'
@@ -183,6 +184,8 @@ function AddToListDialog({
         )}
         {lists !== null && (
           <QuickCreateList
+            saving={creating}
+            onSavingChange={setCreating}
             onCreated={list => {
               setLists(prev => [list, ...(prev ?? [])])
               void toggle(list.id, true)
