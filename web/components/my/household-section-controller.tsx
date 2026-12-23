@@ -32,6 +32,7 @@ export function HouseholdSectionController({ initialSection, sharedCount, shared
   const [refreshedLoadError, setRefreshedLoadError] = useState<boolean | null>(null)
   const initialLoadError = refreshedLoadError ?? initialSection.membershipLoadError
   const [retryingInitial, setRetryingInitial] = useState(false)
+  // ast-grep-ignore: web-row-swap-needs-focus -- HouseholdSection renders the rows and calls useRowFocus with this key
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null)
   const [removedIds, setRemovedIds] = useState<ReadonlySet<string>>(new Set())
   const [restoredMemberships, setRestoredMemberships] = useState<

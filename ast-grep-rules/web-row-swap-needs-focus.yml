@@ -1,0 +1,77 @@
+id: web-row-swap-needs-focus
+language: Tsx
+severity: error
+# Reads one .tsx file at a time and looks for names, so it misses some cases:
+# - state held in a .ts hook, or named something other than edit or confirm;
+# - a file that uses one of the names below for something else, such as an unrelated dialog.
+# State whose focus is handled in another component needs an ignore that names that component.
+# Any dialog counts for a confirmation. Only `Dialog` counts for an edit form, because a file with an
+# AlertDialog often uses it to confirm removals while its edit form is inline.
+message: 'Keep the keyboard focus when this form or confirmation replaces the pressed button. Use useRowFocus from @/hooks/use-row-focus, or a dialog. Otherwise the focus drops to the page and the next Tab starts at the top.'
+files:
+  - 'web/app/**/*.tsx'
+  - 'web/components/**/*.tsx'
+ignores:
+  - 'web/**/*.test.tsx'
+rule:
+  kind: variable_declarator
+  all:
+    - any:
+        - all:
+            - has:
+                field: name
+                kind: array_pattern
+                regex: '^\[\s*(is|show)?[Ee]dit[A-Za-z]*\s*,'
+            - not:
+                inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    stopBy: end
+                    kind: identifier
+                    regex: '^(useRowFocus|useReturnFocus|Dialog)$'
+        - all:
+            - has:
+                field: name
+                kind: array_pattern
+                regex: '^\[\s*(is|show)?[Cc]onfirm[A-Za-z]*\s*,'
+            - not:
+                inside:
+                  stopBy: end
+                  kind: program
+                  has:
+                    stopBy: end
+                    kind: identifier
+                    regex: '^(useRowFocus|useReturnFocus|[A-Za-z]*Dialog)$'
+    # A toggle or a row id, not typed text such as useState('').
+    - has:
+        field: value
+        kind: call_expression
+        regex: '^useState(<[\s\S]*>)?\(\s*(false|null)\s*\)$'
+examples:
+  - code: |
+      function Row() { const [editing, setEditing] = useState(false); return editing ? <Form /> : <Button onClick={() => setEditing(true)} /> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function List() { const [confirmingId, setConfirmingId] = useState<string | null>(null); return <ul /> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function Row() { const [editing, setEditing] = useState(false); const row = useRowFocus({ editingId: editing ? id : null, confirmingId: null }); return <li ref={row} /> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function Row() { const [confirming, setConfirming] = useState(false); return <AlertDialog open={confirming} /> }
+    isValid: true
+    file: 'web/components/a.tsx'
+  # The removal has a dialog, the edit form does not.
+  - code: |
+      function Table() { const [editingId, setEditingId] = useState<string | null>(null); return <AlertDialog open={removing} /> }
+    isValid: false
+    file: 'web/components/a.tsx'
+  # Typed text, not a control that is replaced.
+  - code: |
+      function Merge() { const [confirm, setConfirm] = useState(''); return <Input value={confirm} /> }
+    isValid: true
+    file: 'web/components/a.tsx'

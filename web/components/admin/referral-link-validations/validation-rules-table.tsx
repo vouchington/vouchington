@@ -17,6 +17,7 @@ import {
   deleteReferralLinkValidationRule,
   type ReferralLinkValidationRule,
 } from '@/lib/api/client/referral-link-validations'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import onError, { onSuccess } from '@/lib/on-error'
 import { ValidationRuleForm } from './validation-rule-form'
 import { ValidationRuleRow } from './validation-rule-row'
@@ -43,6 +44,12 @@ export function ValidationRulesTable({ validationId, initialRules }: ValidationR
   const [showAddForm, setShowAddForm] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+
+  const rowFocus = useRowFocus({
+    editingId,
+    confirmingId: null,
+    acting: deletingId ? { rowId: deletingId, selector: 'button:not(:disabled)' } : null,
+  })
 
   async function confirmDelete() {
     if (!pendingDeleteId) return
@@ -74,7 +81,10 @@ export function ValidationRulesTable({ validationId, initialRules }: ValidationR
   }
 
   return (
-    <div className='space-y-4'>
+    <div
+      ref={rowFocus}
+      className='space-y-4'
+    >
       <div className='flex items-center justify-between'>
         <h2
           className='text-lg font-semibold'
@@ -86,6 +96,7 @@ export function ValidationRulesTable({ validationId, initialRules }: ValidationR
           size='sm'
           onClick={() => setShowAddForm(v => !v)}
           data-pw='validation-rules-add-button'
+          data-focus-fallback
         >
           {showAddForm
             ? t('extracted.referralLinkValidations.validationRulesTable.cancel_19766ed6')

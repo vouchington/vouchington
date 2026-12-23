@@ -16,6 +16,7 @@ import { useState, useTransition } from 'react'
 import { CommunityAgentPromptStatus } from './community-agent-prompt-status'
 import { CommunityAgentPromptTestPanel } from './community-agent-prompt-test-panel'
 import { CommunityAgentPromptItemActions } from './community-agent-prompt-item-actions'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
@@ -34,10 +35,24 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
   const [isTesting, setIsTesting] = useState(false)
   const [editText, setEditText] = useState(prompt.prompt)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const rowFocus = useRowFocus({
+    editingId: isEditing ? prompt.id : null,
+    confirmingId: confirmDelete ? prompt.id : null,
+  })
   const [isPending, startPending] = useTransition()
   const [isRefreshing, startRefreshing] = useTransition()
 
   const disabled = isPending || isRefreshing
+
+  // `updated_at` changes only with the prompt text. A draft, test results or a delete confirmation for
+  // the old text no longer apply, so close them. An action or slot change keeps them.
+  const [shownVersion, setShownVersion] = useState(prompt.updated_at)
+  if (shownVersion !== prompt.updated_at) {
+    setShownVersion(prompt.updated_at)
+    setIsEditing(false)
+    setIsTesting(false)
+    setConfirmDelete(false)
+  }
 
   function refresh() {
     startRefreshing(() => router.refresh())
@@ -114,10 +129,14 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
 
   return (
     <div
+      ref={rowFocus}
       className='rounded-md border p-3 space-y-2'
       data-pw='community-agent-prompt-item'
     >
-      <div className='flex flex-wrap items-start justify-between gap-2'>
+      <div
+        className='flex flex-wrap items-start justify-between gap-2'
+        data-focus-row={prompt.id}
+      >
         <div className='min-w-0 space-y-1 text-sm'>
           {isEditing && prompt.can_edit_text ? (
             <Textarea

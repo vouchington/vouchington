@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import {
   listCopyrightEmailIntakes,
   recordCopyrightEmailIntakeLegalProcess,
@@ -37,6 +38,10 @@ export function CopyrightEmailLegalProcessAction({
   const [reason, setReason] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const formFocus = useRowFocus<HTMLElement>({
+    editingId: confirming ? detail.id : null,
+    confirmingId: null,
+  })
   if (!isSeparateCopyrightEmailCase(detail.review_path)) return null
   const length = copyrightEmailLegalProcessReasonLength(reason)
   const tooLong = length > maxLength
@@ -62,7 +67,10 @@ export function CopyrightEmailLegalProcessAction({
   }
 
   return (
-    <section className='space-y-3 rounded border p-3'>
+    <section
+      ref={formFocus}
+      className='space-y-3 rounded border p-3'
+    >
       <h3 className='font-medium'>Legal process</h3>
       <p className='text-sm text-muted-foreground'>
         For a subpoena or other legal process sent to this address. It records who decided and why,
@@ -75,7 +83,10 @@ export function CopyrightEmailLegalProcessAction({
         </Alert>
       )}
       {confirming ? (
-        <div className='space-y-2'>
+        <div
+          className='space-y-2'
+          data-focus-row={detail.id}
+        >
           <Textarea
             aria-describedby={countId}
             aria-invalid={tooLong}
@@ -110,14 +121,16 @@ export function CopyrightEmailLegalProcessAction({
           </div>
         </div>
       ) : (
-        <Button
-          data-pw='copyright-email-legal-process-action-open-confirm'
-          disabled={disabled}
-          onClick={() => setConfirming(true)}
-          variant='outline'
-        >
-          Record as legal process
-        </Button>
+        <div data-focus-row={detail.id}>
+          <Button
+            data-pw='copyright-email-legal-process-action-open-confirm'
+            disabled={disabled}
+            onClick={() => setConfirming(true)}
+            variant='outline'
+          >
+            Record as legal process
+          </Button>
+        </div>
       )}
     </section>
   )

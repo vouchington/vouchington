@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   copyrightEmailIntakesClientMock as intakesClient,
@@ -85,5 +85,21 @@ describe('CopyrightEmailReview legal process', () => {
     await selectIntake(matched.id)
 
     expect(screen.queryByRole('button', { name: 'Record as legal process' })).toBeNull()
+  })
+
+  it('keeps the keyboard focus when the form opens and closes', async () => {
+    render(<CopyrightEmailReview data={makeQueuePage([makeQueueItem()])} />)
+    await selectIntake(intakeId)
+
+    const open = screen.getByRole('button', { name: 'Record as legal process' })
+    open.focus()
+    fireEvent.click(open)
+    expect(screen.getByLabelText('Legal process reason')).toHaveFocus()
+
+    const form = screen.getByLabelText('Legal process reason').closest('section')!
+    const cancel = within(form).getByRole('button', { name: 'Cancel' })
+    cancel.focus()
+    fireEvent.click(cancel)
+    expect(screen.getByRole('button', { name: 'Record as legal process' })).toHaveFocus()
   })
 })
