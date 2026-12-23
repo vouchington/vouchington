@@ -1,6 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListResponse } from '@/types/api-responses'
@@ -23,9 +25,22 @@ export function OAuthAppsManager({ initialData, scopeCatalog }: OAuthAppsManager
   const isModerationStaff = isAdmin || (auth?.currentUser?.roles?.includes('moderator') ?? false)
   const manager = useOAuthAppsManager(initialData)
   const { pagination } = manager
+  const [revokingId, setRevokingId] = useState<string | null>(null)
+  const listFocus = useRowFocus<HTMLElement>({
+    editingId: null,
+    confirmingId: null,
+    acting: revokingId ? { rowId: revokingId, selector: 'button:not(:disabled)' } : null,
+  })
+
+  async function handleRevoke(id: string) {
+    setRevokingId(id)
+    await manager.handleRevoke(id)
+    setRevokingId(null)
+  }
 
   return (
     <section
+      ref={listFocus}
       className='space-y-4'
       aria-labelledby='oauth-apps-heading'
       data-pw='oauth-apps-section'
@@ -59,7 +74,11 @@ export function OAuthAppsManager({ initialData, scopeCatalog }: OAuthAppsManager
         resetKey={pagination.resetKey}
         itemCount={manager.apps.length}
         emptyState={
-          <p className='text-sm text-muted-foreground'>
+          <p
+            data-focus-fallback
+            tabIndex={-1}
+            className='text-sm text-muted-foreground'
+          >
             {t('extracted.my.oauthAppsManager.youHaveNotRegisteredAnyOauth_40be670b')}
           </p>
         }
@@ -69,7 +88,7 @@ export function OAuthAppsManager({ initialData, scopeCatalog }: OAuthAppsManager
             <OAuthAppRow
               key={app.id}
               app={app}
-              onRevoke={manager.handleRevoke}
+              onRevoke={handleRevoke}
               onRotate={manager.handleRotate}
               onUpdate={manager.handleUpdate}
             />

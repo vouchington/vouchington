@@ -38,6 +38,7 @@ export function ActiveApiKeysList({
       {keys.map(key => (
         <li
           key={key.id}
+          data-focus-row={key.id}
           className='rounded-md border p-4'
           data-pw='api-key-active-row'
         >
@@ -117,6 +118,7 @@ export function ActiveApiKeysList({
                     onClick={() => onConfirmRevoke(key.id)}
                     disabled={revokingIds.has(key.id)}
                     data-pw='api-key-revoke-confirm'
+                    data-focus-confirm
                   >
                     {t('extracted.apiKeysManager.apiKeyLists.confirm_eebdd24a')}
                   </Button>
@@ -136,6 +138,7 @@ export function ActiveApiKeysList({
                   onClick={() => onStartRevoke(key.id)}
                   disabled={revokingIds.has(key.id)}
                   data-pw='api-key-revoke-start'
+                  data-focus-return
                 >
                   {t('extracted.apiKeysManager.apiKeyLists.revoke_87e6d00b')}
                 </Button>

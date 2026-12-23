@@ -81,7 +81,7 @@ describe('keyboard focus on profile links', () => {
     press('Edit b link')
     expect(screen.getByLabelText('URL')).toHaveFocus()
     press('Cancel')
-    expect(screen.getAllByRole('button', { name: 'Move up' })[1]).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Edit b link' })).toHaveFocus()
     press('Add link')
     press('Cancel')
     expect(screen.getByRole('button', { name: 'Add link' })).toHaveFocus()
@@ -100,7 +100,7 @@ describe('keyboard focus on profile links', () => {
   it('moves to the next link after one is deleted', async () => {
     renderProfileLinks()
     press('Delete b link')
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Move up' })[1]).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit c link' })).toHaveFocus())
     expect(screen.queryByText('https://b.example.com')).not.toBeInTheDocument()
   })
 })

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { BadgeCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { formatUtcDate } from '@ts-shared/utils/format'
@@ -19,6 +20,10 @@ export function ConnectedAppRow({ grant, onRevoke }: ConnectedAppRowProps) {
   const uiLocale = useUiLocale()
   const [confirming, setConfirming] = useState(false)
   const [revoking, setRevoking] = useState(false)
+  const rowFocus = useRowFocus<HTMLLIElement>({
+    editingId: null,
+    confirmingId: confirming ? grant.id : null,
+  })
 
   async function revoke() {
     setRevoking(true)
@@ -29,6 +34,7 @@ export function ConnectedAppRow({ grant, onRevoke }: ConnectedAppRowProps) {
 
   return (
     <li
+      ref={rowFocus}
       className='flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-start sm:justify-between'
       data-pw='connected-app-row'
     >
@@ -82,7 +88,10 @@ export function ConnectedAppRow({ grant, onRevoke }: ConnectedAppRowProps) {
               })}
         </p>
       </div>
-      <div className='flex shrink-0 flex-wrap items-center gap-2'>
+      <div
+        data-focus-row={grant.id}
+        className='flex shrink-0 flex-wrap items-center gap-2'
+      >
         {confirming ? (
           <>
             <span className='text-sm text-destructive'>
@@ -95,6 +104,7 @@ export function ConnectedAppRow({ grant, onRevoke }: ConnectedAppRowProps) {
               disabled={revoking}
               onClick={revoke}
               data-pw='connected-app-revoke-confirm-button'
+              data-focus-confirm
             >
               {t('extracted.connectedAppsManager.connectedAppRow.confirm_eebdd24a')}
             </Button>

@@ -64,6 +64,7 @@ export function ProfileLinkRow({
         </Button>
         <Button
           data-pw='profile-link-row-edit'
+          data-focus-return
           variant='ghost'
           size='sm'
           onClick={onEdit}
