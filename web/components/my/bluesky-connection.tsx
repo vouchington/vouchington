@@ -76,7 +76,8 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
     router.replace(query ? `?${query}` : window.location.pathname, { scroll: false })
   }, [fediverseEnabled, searchParams, router, t])
 
-  if (!fediverseEnabled) return null
+  // The flag stops new links. A linked handle is on the public profile, so it can always be removed.
+  if (!fediverseEnabled && !account) return null
 
   async function handleLink(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
