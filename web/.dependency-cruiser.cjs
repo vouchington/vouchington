@@ -1,3 +1,6 @@
+// The import rules need the uncommitted route selector module to exist.
+require('./generate-route-selectors.mts')
+
 /**
  * dependency-cruiser configuration for web/
  *
