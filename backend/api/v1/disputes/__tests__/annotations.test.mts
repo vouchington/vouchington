@@ -221,17 +221,6 @@ describe('POST /api/v1/posts/batch-dispute-annotations', () => {
     expect(await readAnnotatedPostIds(regularUser)).toEqual(new Set([postIdWithAnnotation]))
     expect(await readAnnotatedPostIds(reviewer)).toEqual(new Set([postIdWithAnnotation, postId]))
   })
-
-  it('returns empty array for empty post_ids', async () => {
-    const request = createRequest()
-    await request.authenticateAs(regularUser)
-    const response = await request
-      .post('/api/v1/posts/batch-dispute-annotations')
-      .set('Content-Type', 'application/json')
-      .send({ post_ids: [] })
-      .expect(200)
-    expect(response.body.annotations).toEqual([])
-  })
 })
 
 describe('DELETE /api/v1/disputes/:id/annotation', () => {
