@@ -11,6 +11,7 @@ import {
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { insertEntityRelation } from '@voucha/test-helpers/entities/entity-relations'
 import { mergeTopicsForTest } from '@voucha/test-helpers/merge-topics'
 import { caches } from '@services/entity-cache/caches'
@@ -27,6 +28,7 @@ import { createTopic } from '@services/topics/create'
 import { getTopicByAny } from '@services/topics/get'
 import { getTopicAliasRecords } from '@services/topics/get-topic-aliases'
 import { getTopicHierarchyEdgesCached } from '@services/topics/hierarchy-cached'
+import { topicsWorkConfig } from '@services/topics/work-limits'
 import { createTopicRevision } from '@services/topic-revisions'
 import { getLatestTopicContentUpdate } from '@services/topic-revisions/content-update'
 import { updateUser } from '@services/users/update'
@@ -215,7 +217,15 @@ describe('topic page hierarchy cache', () => {
     await insertEntityRelation(parentTable, childId, source.id)
     await primeHierarchy(parentId, childId)
 
-    await disableAndHideSource(feed.id)
+    // One neighbor per page, so the eviction has to follow its cursor to reach both.
+    const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
+      hierarchy_neighbor_eviction_page_size: 1,
+    })
+    try {
+      await disableAndHideSource(feed.id)
+    } finally {
+      restore()
+    }
 
     expect(await hierarchy(parentId)).toMatchObject({ children: [], childTotal: 0 })
     expect(await hierarchy(childId)).toMatchObject({ parents: [], parentTotal: 0 })

@@ -2,11 +2,10 @@ import { write } from '@data-stores/psql'
 import { caches } from '@services/entity-cache/caches'
 import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
+import { getTopicsWorkLimit } from './work-limits.mts'
 
 /** One more than the largest page, so a cached first page still knows whether another follows. */
 export const TOPIC_HIERARCHY_CACHED_IDS = 101
-
-const NEIGHBOR_EVICTION_PAGE_SIZE = 1000
 
 export type TopicHierarchyEdges = {
   parent_ids: string[]
@@ -56,22 +55,23 @@ export async function getTopicHierarchyEdgesCached(topicId: string): Promise<Top
  * included, which only evicts more.
  */
 export async function evictTopicHierarchyNeighbors(topicId: string): Promise<void> {
+  const pageSize = getTopicsWorkLimit('hierarchy_neighbor_eviction_page_size')
   async function evictPage(after: string | null): Promise<void> {
     const { rows } = await write<{ id: string }>(
       sql`/* getTopicHierarchyNeighborPage */
       SELECT neighbor.id FROM (
         (SELECT object_id AS id FROM relation__topic__parent__topic
           WHERE subject_id = ${topicId} AND (${after}::uuid IS NULL OR object_id > ${after}::uuid)
-          ORDER BY object_id LIMIT ${NEIGHBOR_EVICTION_PAGE_SIZE})
+          ORDER BY object_id LIMIT ${pageSize})
         UNION
         (SELECT subject_id AS id FROM relation__topic__parent__topic
           WHERE object_id = ${topicId} AND (${after}::uuid IS NULL OR subject_id > ${after}::uuid)
-          ORDER BY subject_id LIMIT ${NEIGHBOR_EVICTION_PAGE_SIZE})
+          ORDER BY subject_id LIMIT ${pageSize})
       ) neighbor
-      ORDER BY neighbor.id LIMIT ${NEIGHBOR_EVICTION_PAGE_SIZE}`,
+      ORDER BY neighbor.id LIMIT ${pageSize}`,
     )
     await invalidate.topic_hierarchy(topicId, ...rows.map(row => row.id))
-    if (rows.length === NEIGHBOR_EVICTION_PAGE_SIZE) await evictPage(rows.at(-1)!.id)
+    if (rows.length === pageSize) await evictPage(rows.at(-1)!.id)
   }
   await evictPage(null)
 }
