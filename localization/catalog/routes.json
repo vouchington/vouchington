@@ -27167,7 +27167,6 @@
 {"alias":"extracted.shared.reportMenuItem.reported_34540bb7","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.shared.reportReasonFieldset.askForProof","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.shared.reportReasonFieldset.copyrightInfringementNeedsACopyrightNotice_65b1ce8a","consumer":"web","pattern":"/feed/posts/communities"},
-{"alias":"extracted.shared.reportReasonFieldset.copyright_8dfc77ab","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.shared.reportReasonFieldset.harassment_98a7655d","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.shared.reportReasonFieldset.illegalContent_641a0f48","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.shared.reportReasonFieldset.misinformation_34d52e35","consumer":"web","pattern":"/feed/posts/communities"},
