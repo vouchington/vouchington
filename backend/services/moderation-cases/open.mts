@@ -32,19 +32,20 @@ export async function openOrGetOpenCase(
 }
 
 /**
- * Records a case for a decision that nothing is pending on. It is inserted resolved, so it never
- * enters the one-open-case index and needs no later update.
+ * Records a user case for a decision that nothing is pending on. It is inserted resolved, so it
+ * never enters the one-open-case index and needs no later update.
  */
-export async function insertResolvedCase(
-  entity: ModerationCaseEntity,
+export async function insertResolvedUserCase(
+  userId: string,
   resolvedById: string,
   queryOptions?: QueryOptions,
 ): Promise<string> {
-  const insert = sql`/* insertResolvedCase */ INSERT INTO moderation_cases (`
-  insert.append(caseEntityFkColumn(entity.entityType))
-  insert.append(sql`, resolved_at, resolved_by_id)
-    VALUES (${entity.entityId}::uuid, CURRENT_TIMESTAMP, ${resolvedById}) RETURNING id`)
-  const { rows } = await write<{ id: string }>(insert, queryOptions)
+  const { rows } = await write<{ id: string }>(
+    sql`/* insertResolvedUserCase */
+    INSERT INTO moderation_cases (reported_user_id, resolved_at, resolved_by_id)
+    VALUES (${userId}, CURRENT_TIMESTAMP, ${resolvedById}) RETURNING id`,
+    queryOptions,
+  )
   return rows[0]!.id
 }
 

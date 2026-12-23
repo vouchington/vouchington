@@ -17,7 +17,7 @@ import type { CommunityBan, CommunityMemberRole } from '../types.mts'
 import { recordModeratorAction } from '@services/moderator-actions'
 import {
   findOpenCaseForEntity,
-  insertResolvedCase,
+  insertResolvedUserCase,
   maybeResolveCase,
 } from '@services/moderation-cases'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
@@ -48,7 +48,8 @@ export async function banUserFromCommunity(
     // failed them with 40001.
     const entity = { entityType: 'user', entityId: targetUserId } as const
     const openCase = await findOpenCaseForEntity(entity, options)
-    const caseId = openCase?.id ?? (await insertResolvedCase(entity, currentUser.id, options))
+    const caseId =
+      openCase?.id ?? (await insertResolvedUserCase(targetUserId, currentUser.id, options))
 
     // A community range scan can predicate-lock unrelated memberships. Recheck by primary
     // key, falling back to the active pair lookup for missing, removed or replaced rows.
