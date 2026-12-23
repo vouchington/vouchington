@@ -94,4 +94,16 @@ describe('ProfileLinkForm keyboard submit', () => {
 
     expect(screen.getByLabelText('Label (optional)')).toHaveAttribute('maxlength', '255')
   })
+
+  it('does not let a web link be saved without its address', () => {
+    render(
+      <ProfileLinkForm
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        loading={false}
+      />,
+    )
+
+    expect(screen.getByLabelText('URL')).toBeRequired()
+  })
 })

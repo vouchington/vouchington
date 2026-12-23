@@ -73,6 +73,7 @@ function ProfileLinkFormUI({
             id='link-url'
             name='url'
             type='url'
+            required
             value={url}
             onChange={e => setUrl(e.target.value)}
             placeholder={t('extracted.my.profileLinkForm.httpsExampleCom_100680ad')}

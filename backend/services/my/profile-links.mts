@@ -144,6 +144,8 @@ export async function updateProfileLink(
   `)
   assert(rows.length > 0, 404, 'Profile link not found')
   const row = rows[0] as Omit<ProfileLink, 'url' | 'image_placement'>
+  const clearsUrl = input.url !== undefined && !input.url
+  assert(!clearsUrl || row.link_type !== 'url', 400, 'url is required for link_type url')
   await transaction.commit()
   await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()

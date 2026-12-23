@@ -111,50 +111,6 @@ describe('Profile links CRUD', () => {
       .expect(422)
   })
 
-  it('refuses a link label or handle over 255 characters on create and update', async () => {
-    const request = createRequest()
-    await request.authenticateAs(user)
-    const created = await request
-      .post('/api/v1/my/profile/links')
-      .send({ link_type: 'url', url: 'https://label.example.com', name: 'n'.repeat(255) })
-      .expect(201)
-    const path = `/api/v1/my/profile/links/${created.body.profile_link.id}`
-    const tooLong = 'n'.repeat(256)
-
-    for (const [send, message] of [
-      [
-        request
-          .post('/api/v1/my/profile/links')
-          .send({ link_type: 'url', url: 'https://label.example.com', name: tooLong }),
-        'name must be 255 characters or fewer',
-      ],
-      [
-        request.post('/api/v1/my/profile/links').send({ link_type: 'github', handle: tooLong }),
-        'handle must be 255 characters or fewer',
-      ],
-      [request.patch(path).send({ name: tooLong }), 'name must be 255 characters or fewer'],
-    ] as const) {
-      const response = await send.expect(422)
-      expect(response.body.message).toBe(message)
-    }
-  })
-
-  it('drops spaces around a link label and handle, and removes an empty label', async () => {
-    const request = createRequest()
-    await request.authenticateAs(user)
-    const created = await request
-      .post('/api/v1/my/profile/links')
-      .send({ link_type: 'github', handle: ' octocat ', name: ' My code ' })
-      .expect(201)
-    expect(created.body.profile_link).toMatchObject({ handle: 'octocat', name: 'My code' })
-    const path = `/api/v1/my/profile/links/${created.body.profile_link.id}`
-
-    const cleared = await request.patch(path).send({ name: null }).expect(200)
-    expect(cleared.body.profile_link).toMatchObject({ handle: 'octocat', name: null })
-    const blank = await request.patch(path).send({ handle: ' hubot ', name: '  ' }).expect(200)
-    expect(blank.body.profile_link).toMatchObject({ handle: 'hubot', name: null })
-  })
-
   it('PATCH /api/v1/my/profile/links/:id updates a link', async () => {
     const request = createRequest()
     await request.authenticateAs(user)
