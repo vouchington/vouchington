@@ -4,7 +4,8 @@ import {
   getPrivateUserByIdOrSlug,
   isAdminUser,
   updateUser,
-  deleteUser,
+  deleteOwnAccount,
+  deleteUserAsStaff,
   assertNotSuspended,
   isUserSearchIndexable,
   type UpdateUserOptions,
@@ -38,6 +39,8 @@ import {
   setAnonymousPublicCacheHeaders,
   validateRequestContract,
 } from '../../response-helpers.mts'
+
+type DeleteUserBody = { re_auth_token?: string }
 
 app
   .route('/api/v1/users/:idOrSlug')
@@ -117,15 +120,26 @@ app
       ctx,
       'DELETE:/api/v1/users/:idOrSlug',
     )
-    validateRequestContract(ctx, 'DELETE:/api/v1/users/:idOrSlug', { path: ctx.params })
+    const body = ctx.request.is('json')
+      ? ((await parseJsonBody(ctx, '10kb')) as DeleteUserBody)
+      : {}
+    validateRequestContract(ctx, 'DELETE:/api/v1/users/:idOrSlug', { path: ctx.params, body })
     const idOrSlug = ctx.params.idOrSlug!
     const isSelf =
       currentUser.id.toLowerCase() === idOrSlug.toLowerCase() ||
       currentUser.username?.toLowerCase() === idOrSlug.toLowerCase()
     const user = isSelf ? currentUser : await getPrivateUserByIdOrSlug(idOrSlug)
     ctx.assert(user, 404, 'User not found')
-    if (currentUser.id !== user.id) assertNotSuspended(currentUser)
-    await deleteUser(currentUser, user)
+    if (currentUser.id === user.id) {
+      await deleteOwnAccount({
+        userId: currentUser.id,
+        session: await ctx.getSessionTokenData(),
+        reAuthToken: body.re_auth_token,
+      })
+    } else {
+      assertNotSuspended(currentUser)
+      await deleteUserAsStaff(currentUser, user)
+    }
     ctx.setStatus(202)
     ctx.json(apiResponse('DELETE:/api/v1/users/:idOrSlug', { logout: currentUser.id === user.id }))
   })

@@ -1,19 +1,7 @@
 import { createApiKey, rotateApiKey, generateApiKey } from '../services/api-keys/index.mts'
-import {
-  withRecentAuthentication,
-  type ReAuthenticationClaim,
-} from '../services/mfa/recent-authentication.mts'
+import { withRecentAuthentication } from '../services/mfa/recent-authentication.mts'
 import { createTestUser } from './entities/users.mts'
-import { createTestAccountChangeActor, createTestAccountChangeProof } from './account-change.mts'
-
-/** A real session and unused proof for the member, as the API keys page would present them. */
-export async function createTestReAuthenticationClaim(
-  userId: string,
-): Promise<ReAuthenticationClaim & { reAuthToken: string }> {
-  const { session } = await createTestAccountChangeActor(userId)
-  const reAuthToken = await createTestAccountChangeProof(userId, session)
-  return { userId, session, reAuthToken }
-}
+import { createTestReAuthenticationClaim } from './re-authentication.mts'
 
 export async function createTestApiKey(
   userId: string,

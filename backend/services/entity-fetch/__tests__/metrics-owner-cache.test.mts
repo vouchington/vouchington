@@ -22,8 +22,10 @@ import { deletePost } from '@services/posts/delete'
 import { updatePost } from '@services/posts/update'
 import { joinCommunity } from '@services/communities/members/join'
 import { suspendUser } from '@services/users/suspension'
-import { deleteUser } from '@services/users/delete'
-import { deleteUserAndDrainForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import {
+  deleteUserAndDrainForTest,
+  deleteUserForTest,
+} from '@voucha/test-helpers/services/users/delete-test-support'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
 import { upsertRecentlyViewed } from '@services/recently-viewed/store'
 import type { PrivateUser } from '@services/users/types'
@@ -250,7 +252,7 @@ describe('owner profile metrics cache', () => {
     const owner = await createTestUser()
     await ownerMetrics(owner)
 
-    await deleteUser(owner, owner)
+    await deleteUserForTest(owner, owner)
 
     expect(await isCached(owner.id)).toBe(false)
   })

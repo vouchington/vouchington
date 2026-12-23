@@ -1,14 +1,15 @@
 import type { Context } from '@jongleberry/api-server'
 import { getPrimaryEmailAddress } from '@services/my/email-addresses'
 import { createAndEnqueueEmailAddressReAuthToken } from '@services/users/authentication'
-import { assertNotSuspended } from '@services/users/suspension'
 import { reserveReAuthEmailCodeRequest } from '@services/users/email-auth-rate-limits'
 import app from '../../../app.mts'
-import { requireAuth } from '../../../response-helpers.mts'
+import { requireAuthForSuspendedException } from '../../../response-helpers.mts'
 
 app.route('/api/v1/auth/mfa/re-auth/email/tokens').post(async (ctx: Context) => {
-  const currentUser = await requireAuth(ctx, 'POST:/api/v1/auth/mfa/re-auth/email/tokens')
-  assertNotSuspended(currentUser)
+  const currentUser = await requireAuthForSuspendedException(
+    ctx,
+    'POST:/api/v1/auth/mfa/re-auth/email/tokens',
+  )
 
   // Always send to the user's own registered primary email — never an arbitrary address.
   const [rawEmail, session] = await Promise.all([

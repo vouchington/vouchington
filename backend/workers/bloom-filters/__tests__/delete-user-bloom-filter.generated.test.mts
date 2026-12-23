@@ -1,7 +1,6 @@
 import { it, expect, describe } from 'vitest'
 import type { Job } from 'glide-mq'
 import { bloomFilters } from '../workers.mts'
-import { deleteUser } from '@services/users/delete'
 import {
   backfillUserBookmarkBloomFilter,
   deleteUserBookmarkBloomFilter,
@@ -16,6 +15,7 @@ import {
   insertTestTopic,
 } from '@voucha/test-helpers'
 import { softDeleteUser } from '@voucha/test-helpers/entities/users-lifecycle'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('deleteUser bookmark bloom filter cleanup', () => {
   it('deleting a user enqueues processDeleteUserBookmarkBloomFilter, which deletes their bloom filter', async ({
@@ -76,7 +76,7 @@ describe('deleteUser bookmark bloom filter cleanup', () => {
       onTestFinished(cleanup)
       try {
         signal.throwIfAborted()
-        await deleteUser(user, user)
+        await deleteUserForTest(user, user)
         const [outcome] = await completionOutcome
         if (outcome.status === 'rejected') throw outcome.reason
         const afterDelete = await checkBookmarkBloomCandidatesByRelations(

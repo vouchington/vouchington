@@ -43152,6 +43152,15 @@
       }
     },
     "DELETE:/api/v1/users/:idOrSlug": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "re_auth_token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "path": {
         "properties": {
           "idOrSlug": {
@@ -52437,6 +52446,9 @@
         "properties": {
           "decision": {
             "enum": ["approve", "deny"],
+            "type": "string"
+          },
+          "re_auth_token": {
             "type": "string"
           }
         },

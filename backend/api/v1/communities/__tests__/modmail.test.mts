@@ -1,4 +1,3 @@
-import { deleteUser } from '@services/users/delete'
 import { openModmailThread } from '@services/modmail'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
@@ -13,6 +12,7 @@ import {
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '@services/communities/types'
 import { encodeCursor } from '@modules/pagination'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 type ModmailReadResource = 'thread' | 'messages'
 
@@ -126,7 +126,7 @@ describe('modmail API', () => {
         subject_username: null,
         subject_deleted: false,
       })
-      await deleteUser(subject, subject)
+      await deleteUserForTest(subject, subject)
       const deleted = await readModmail(community.slug, id, 'thread', mod)
       expect(deleted.body.thread).toMatchObject({
         subject_user_id: subject.id,

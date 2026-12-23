@@ -9,10 +9,10 @@ import {
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
 import { getTestMediaDeliveryRegistryRecordId } from '@voucha/test-helpers/entities/image-surface-placements'
 import { createProfileLink } from '../../my/profile-links.mts'
-import { deleteUser } from '../delete.mts'
 import { getImagePlacementDeliveryKey } from '@ts-shared/url-signing'
 import { processMediaDeliveryRegistryRecord } from '../../media-delivery-safety/index.mts'
 import { processReconcileMediaDeliveryRegistry } from '../../../workers/notifications/processors/media-delivery-registry.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('user deletion media authority', () => {
   afterEach(() => {
@@ -41,7 +41,7 @@ describe('user deletion media authority', () => {
     await processMediaDeliveryRegistryRecord(recordId!)
     expect(edge.records.get(key)?.state).toBe('allow')
     const reconcile = vi.spyOn(notificationEnqueues, 'enqueueReconcileMediaDeliveryRegistry')
-    await deleteUser(user, user)
+    await deleteUserForTest(user, user)
     expect(reconcile).toHaveBeenCalledTimes(1)
     expect(reconcile).toHaveBeenCalledWith()
     // The job payload is `{}`; the shared-DB test guard requires the processor options to scope
@@ -57,7 +57,7 @@ describe('user deletion media authority', () => {
     vi.spyOn(notificationEnqueues, 'enqueueReconcileMediaDeliveryRegistry').mockRejectedValueOnce(
       new Error('enqueue unavailable'),
     )
-    await deleteUser(user, user)
+    await deleteUserForTest(user, user)
     expect((await getTestUserRaw(user.id))?.deleted_at).toBeInstanceOf(Date)
   })
 })

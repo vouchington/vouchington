@@ -4,8 +4,10 @@ import {
   getTestUserDeletedById,
   listTestUserDeletionRequestActorIds,
 } from '@voucha/test-helpers/entities/user-deletion-actor-locks'
-import { deleteUser } from '../delete.mts'
-import { drainUserDeletionForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import {
+  drainUserDeletionForTest,
+  deleteUserForTest,
+} from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('deleteUser reciprocal administrator deletions', () => {
   it('completes both deletions when two administrators delete each other concurrently', async () => {
@@ -14,8 +16,8 @@ describe('deleteUser reciprocal administrator deletions', () => {
       createTestUser({ administrator: true }),
     ])
     const [secondDeletion, firstDeletion] = await Promise.all([
-      deleteUser(first, second),
-      deleteUser(second, first),
+      deleteUserForTest(first, second),
+      deleteUserForTest(second, first),
     ])
 
     expect((await getTestUserRaw(first.id))?.deleted_at).toBeInstanceOf(Date)

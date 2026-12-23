@@ -33,9 +33,18 @@ export async function lockLiveAccountSession(
   query: TransactionQuery,
 ): Promise<LockedOAuthAccountConnectionUser> {
   const user = await lockOAuthAccountConnectionUser(query, currentUserId)
+  await assertLiveSessionAuthority(currentUserId, session, query)
+  return user
+}
+
+/** For a caller that already holds its own lock on the user row. */
+export async function assertLiveSessionAuthority(
+  currentUserId: string,
+  session: AccountChangeSession,
+  query: TransactionQuery,
+): Promise<void> {
   const authority = await readSessionDeviceAuthority(session.sid, query)
   assertAccountSessionAuthority(authority, currentUserId, session.did)
-  return user
 }
 
 /** Checks the current user and durable session for a flow that returns an existing result. */
@@ -72,6 +81,18 @@ export async function withActiveAccountSession<T>(
     },
     options,
   )
+}
+
+/** For a step a suspended member may take, such as confirming who they are. */
+export async function withLiveAccountSession<T>(
+  currentUserId: string,
+  session: AccountChangeSession,
+  work: (query: TransactionQuery) => Promise<T>,
+): Promise<T> {
+  return runWithTransaction(undefined, async query => {
+    await lockLiveAccountSession(currentUserId, session, query)
+    return work(query)
+  })
 }
 
 function assertAccountSessionAuthority(

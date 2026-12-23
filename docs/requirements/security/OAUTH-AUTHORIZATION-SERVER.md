@@ -39,6 +39,10 @@ authorize a new request but does not enlarge an existing token grant.
 - Refresh tokens rotate on every use. Reuse of a consumed token revokes its entire family and every
   access token derived from that family.
 - Consent requests are bound to the signed-in user, device, and session and are not cacheable.
+- Approving a consent request needs a fresh sign-in check, spent in the transaction that records the
+  grant. This covers a first connection, a later one and wider scopes, because no request is approved
+  without the member. Denying needs none. The proof travels only in the request body, never in a
+  redirect. Refreshing only narrows or keeps an existing grant.
 - Consent decisions, explicit revocations, and refresh-token reuse detection produce retention-bound
   lifecycle evidence that survives short-lived credential retention and identity deletion. Each event
   references the grant owner's retained user identity with `ON DELETE RESTRICT`, so the identity root

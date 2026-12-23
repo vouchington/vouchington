@@ -6,7 +6,7 @@ import {
   validateOAuthAuthorizationRequest,
   registerOAuthClient,
   createOAuthBrowserBindingHash,
-  decideOAuthAuthorizationRequest,
+  approveOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
   exchangeOAuthRefreshToken,
   revokeOAuthToken,
@@ -25,6 +25,7 @@ import {
 } from './oauth-authority-corpus.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
+import { seedUserClaim } from '../seed-user-claim.mts'
 
 import type { OAUTH_AUTHORITY_SCENARIO_IDS } from '../hot-path-lock-scope-ids.mts'
 
@@ -71,14 +72,10 @@ export async function runOAuthAuthorityScenarios(): Promise<void> {
       capture,
     )
     let code = ''
+    const claim = await seedUserClaim()
     await capture('oauth-authority-consent', async () => {
       assert.ok(await getOAuthAuthorizationRequestForUser(seedUser.id, requestId, binding))
-      const decision = await decideOAuthAuthorizationRequest(
-        seedUser.id,
-        requestId,
-        'approve',
-        binding,
-      )
+      const decision = await approveOAuthAuthorizationRequest(claim, requestId, binding)
       code = new URL(decision.redirect_uri).searchParams.get('code')!
       assert.ok(code)
     })

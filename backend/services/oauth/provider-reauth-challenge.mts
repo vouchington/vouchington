@@ -1,4 +1,4 @@
-import { lockActiveAccountSession } from '@services/mfa/active-account-session'
+import { lockLiveAccountSession } from '@services/mfa/active-account-session'
 import { createHash, randomBytes } from 'node:crypto'
 import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
@@ -44,7 +44,7 @@ export async function prepareProviderReAuthChallenge(
   identity: ProviderReAuthIdentity,
   query: TransactionQuery,
 ): Promise<PreparedProviderReAuthChallenge> {
-  await lockActiveAccountSession(
+  await lockLiveAccountSession(
     identity.userId,
     { sid: identity.sessionId, did: identity.deviceId },
     query,

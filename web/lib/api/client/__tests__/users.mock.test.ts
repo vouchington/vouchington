@@ -143,9 +143,11 @@ describe('users client api helpers', () => {
     const response = { logout: true }
     mockDelete.mockResolvedValueOnce(response)
 
-    const result = await deleteUser('user-1')
+    const result = await deleteUser('user-1', 'reauth-token')
 
-    expect(mockDelete).toHaveBeenCalledWith('/api/v1/users/user-1')
+    expect(mockDelete).toHaveBeenCalledWith('/api/v1/users/user-1', {
+      body: { re_auth_token: 'reauth-token' },
+    })
     expect(result).toBe(response)
   })
 

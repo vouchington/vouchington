@@ -1,6 +1,6 @@
 import { getPasskeyReAuthOptions, verifyPasskeyReAuth } from '@services/passkeys'
 import { v7 as uuidv7 } from 'uuid'
-import { withActiveAccountSession } from './active-account-session.mts'
+import { withLiveAccountSession } from './active-account-session.mts'
 import { createReAuthToken } from './re-auth.mts'
 
 type ReAuthSession = { deviceId: string; sessionId: string; passkeyId: string }
@@ -10,7 +10,7 @@ export async function beginPasskeyReAuth(
   session: ReAuthSession & { expectedOrigin: string },
 ) {
   const flowId = uuidv7()
-  return withActiveAccountSession(
+  return withLiveAccountSession(
     currentUserId,
     { sid: session.sessionId, did: session.deviceId },
     async query => {
@@ -35,7 +35,7 @@ export async function completePasskeyReAuth(
   currentUserId: string,
   session: ReAuthSession & { flowId: string; expectedOrigin: string; response: unknown },
 ): Promise<string> {
-  return withActiveAccountSession(
+  return withLiveAccountSession(
     currentUserId,
     { sid: session.sessionId, did: session.deviceId },
     async query => {

@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { MfaReauthDialog } from '@/components/my/mfa-reauth-dialog'
+import { useFreshAuthentication } from '@/components/my/use-fresh-authentication'
 
 const CONFIRM_PHRASE = 'delete my account'
 
@@ -32,6 +34,7 @@ export function DeleteAccountDialog({ userId }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { refresh } = useRouter()
+  const authentication = useFreshAuthentication()
 
   const isConfirmed = confirmation === CONFIRM_PHRASE
 
@@ -41,7 +44,9 @@ export function DeleteAccountDialog({ userId }: Props) {
     setError(null)
 
     try {
-      const data = await deleteUser(userId)
+      const reAuthToken = await authentication.requestAuthentication()
+      if (!reAuthToken) return
+      const data = await deleteUser(userId, reAuthToken)
       if (data.logout) {
         await logout()
       } else {
@@ -124,6 +129,10 @@ export function DeleteAccountDialog({ userId }: Props) {
               : t('extracted.data.deleteAccountDialog.deleteMyAccount_1f2a3b4c')}
           </Button>
         </DialogFooter>
+        <MfaReauthDialog
+          {...authentication.dialogProps}
+          description={t('settings.deleteAccount.reauthDescription')}
+        />
       </DialogContent>
     </Dialog>
   )

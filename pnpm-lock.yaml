@@ -9601,6 +9601,9 @@ importers:
       '@services/jwt-session':
         specifier: workspace:^
         version: link:../jwt-session
+      '@services/mfa':
+        specifier: workspace:^
+        version: link:../mfa
       '@services/moderator-actions':
         specifier: workspace:^
         version: link:../moderator-actions
@@ -14295,9 +14298,6 @@ importers:
       '@services/urls-domains-blacklist-sync':
         specifier: workspace:^
         version: link:../../services/urls-domains-blacklist-sync
-      '@services/users':
-        specifier: workspace:^
-        version: link:../../services/users
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers

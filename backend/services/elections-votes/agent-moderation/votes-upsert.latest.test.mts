@@ -7,9 +7,9 @@ import {
   insertTestAgentPrompt,
   insertTestPost,
 } from '@voucha/test-helpers'
-import { deleteUser } from '@services/users/delete'
 import { getAgentModerationElectionVote } from './votes-get.mts'
 import { upsertAgentModerationElectionVotes } from './votes-upsert.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('latest agent moderation ballots', () => {
   it('compares each bulk vote with its latest ballot, including cleared histories', async () => {
@@ -104,7 +104,7 @@ describe('latest agent moderation ballots', () => {
     })
     const moderation = ((await getPostLLMModerations(postId)) as Array<{ id: string }>)[0]
     if (!moderation) throw new Error('Agent moderation ID not found')
-    await deleteUser(voter, voter)
+    await deleteUserForTest(voter, voter)
 
     expect(
       await upsertAgentModerationElectionVotes(voter.id, [{ entityId: moderation.id, score: 1 }]),

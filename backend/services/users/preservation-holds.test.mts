@@ -10,13 +10,13 @@ import {
 import { CONFLICT } from '@modules/on-error/error-codes'
 import { readTestRetainedUserLegalClocks } from '@voucha/test-helpers/entities/retained-user-legal-clocks'
 import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
-import { deleteUser } from './delete.mts'
 import { getPrivateUserByAny } from './get.mts'
 import {
   getUserPreservationHoldState,
   placeUserPreservationHold,
   releaseUserPreservationHold,
 } from './preservation-holds.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 async function listUserPreservationHolds(...args: Parameters<typeof getUserPreservationHoldState>) {
   return (await getUserPreservationHoldState(...args)).holds
@@ -44,7 +44,7 @@ describe('user preservation holds', () => {
       onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
       await placeUserPreservationHold(admin, user.id, 'matter-1')
 
-      await expect(deleteUser(user, user)).rejects.toMatchObject({
+      await expect(deleteUserForTest(user, user)).rejects.toMatchObject({
         status: 409,
         message: BLOCKED_MESSAGE,
       })
@@ -58,7 +58,7 @@ describe('user preservation holds', () => {
       onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
       await placeUserPreservationHold(admin, user.id, 'matter-2')
 
-      await expect(deleteUser(admin, user)).rejects.toMatchObject({ status: 409 })
+      await expect(deleteUserForTest(admin, user)).rejects.toMatchObject({ status: 409 })
       expect(await countUserDeletionRequestsForTest(user.id)).toBe(0)
     })
     it('allows deletion once the hold is released', async () => {
@@ -66,11 +66,11 @@ describe('user preservation holds', () => {
       const user = await createTestUser({ username: safeUsername('hold-released') })
       onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
       await placeUserPreservationHold(admin, user.id, 'matter-3')
-      await expect(deleteUser(user, user)).rejects.toMatchObject({ status: 409 })
+      await expect(deleteUserForTest(user, user)).rejects.toMatchObject({ status: 409 })
 
       await releaseUserPreservationHold(admin, user.id)
 
-      await expect(deleteUser(user, user)).resolves.toEqual(
+      await expect(deleteUserForTest(user, user)).resolves.toEqual(
         expect.objectContaining({ requestId: expect.any(String) }),
       )
       expect(await countUserDeletionRequestsForTest(user.id)).toBe(1)
@@ -82,7 +82,7 @@ describe('user preservation holds', () => {
       onTestFinished(() => releaseOpenPreservationHoldsForTest([held.id], admin.id))
       await placeUserPreservationHold(admin, held.id, 'matter-4')
 
-      await expect(deleteUser(other, other)).resolves.toEqual(
+      await expect(deleteUserForTest(other, other)).resolves.toEqual(
         expect.objectContaining({ requestId: expect.any(String) }),
       )
     })
@@ -267,7 +267,7 @@ describe('user preservation holds', () => {
           status: 403,
         })
       }
-      await expect(deleteUser(user, user)).rejects.toMatchObject({ status: 409 })
+      await expect(deleteUserForTest(user, user)).rejects.toMatchObject({ status: 409 })
     })
   })
 })

@@ -1386,3 +1386,12 @@ same one-use proof as the account settings actions, and reject a call without it
 `MFA_REAUTH_REQUIRED`. Revocation is unchanged. Web prompts, then finishes the create or rotation
 with the typed values. Swift and .NET must do the same; their adoption is pending
 (`pending: true`), and their existing create calls are rejected until they ship.
+
+## Account deletion and app connection confirmation
+
+`DELETE /api/v1/users/:idOrSlug` on your own account and approval on
+`POST /api/v1/oauth/authorization-requests/:id/decisions` require `re_auth_token`, the same one-use
+proof, and reject a call without it with `MFA_REAUTH_REQUIRED`. Denial and administrator deletion of
+another account are unchanged. Web prompts, then finishes the action. Swift and .NET must do the
+same; their adoption is pending (`pending: true`), and their existing account deletion calls are
+rejected until they ship.

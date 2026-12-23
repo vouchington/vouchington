@@ -1,3 +1,4 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { OAuthProtocolError } from '@vouchington/oauth-server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
@@ -19,7 +20,6 @@ import {
   createOAuthBrowserBindingHash,
   beginValidatedOAuthAuthorizationRequest,
   getNativeOAuthClientDocument,
-  decideOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
   getOAuthAuthorizationRequestForUser,
   updateOwnedOAuthApp,
@@ -50,19 +50,14 @@ describe('OAuth consent', () => {
       getOAuthAuthorizationRequestForUser(otherUser.id, pending.requestId, pending.bindingHash),
     ).resolves.toBeNull()
     await expect(
-      decideOAuthAuthorizationRequest(
-        otherUser.id,
-        pending.requestId,
-        'approve',
-        pending.bindingHash,
-      ),
+      decideTestConsent(otherUser.id, pending.requestId, 'approve', pending.bindingHash),
     ).rejects.toBeInstanceOf(OAuthProtocolError)
     const wrongBinding = createOAuthBrowserBindingHash(uuidv7(), uuidv7())
     await expect(
       getOAuthAuthorizationRequestForUser(owner.id, pending.requestId, wrongBinding),
     ).resolves.toBeNull()
     await expect(
-      decideOAuthAuthorizationRequest(owner.id, pending.requestId, 'approve', wrongBinding),
+      decideTestConsent(owner.id, pending.requestId, 'approve', wrongBinding),
     ).rejects.toBeInstanceOf(OAuthProtocolError)
     await expect(
       getOAuthAuthorizationRequestForUser(owner.id, pending.requestId, pending.bindingHash),
@@ -74,10 +69,10 @@ describe('OAuth consent', () => {
       sensitive_scopes: [],
     })
     await expect(
-      decideOAuthAuthorizationRequest(owner.id, pending.requestId, 'deny', pending.bindingHash),
+      decideTestConsent(owner.id, pending.requestId, 'deny', pending.bindingHash),
     ).resolves.toMatchObject({ redirect_uri: expect.stringContaining('error=access_denied') })
     await expect(
-      decideOAuthAuthorizationRequest(owner.id, pending.requestId, 'deny', pending.bindingHash),
+      decideTestConsent(owner.id, pending.requestId, 'deny', pending.bindingHash),
     ).rejects.toBeInstanceOf(OAuthProtocolError)
     await expect(getTestOAuthConsentDecisions(pending.client.client_id)).resolves.toEqual([
       {
@@ -106,7 +101,7 @@ describe('OAuth consent', () => {
       )
       expect(view).toMatchObject({ client_hostname: 'client.example', client_is_unverified: false })
       await expect(
-        decideOAuthAuthorizationRequest(
+        decideTestConsent(
           administrator.id,
           pending.requestId,
           'approve',
@@ -129,7 +124,7 @@ describe('OAuth consent', () => {
     const assuredSession = await createVerifiedMfaTestSession(moderator.id)
 
     await expect(
-      decideOAuthAuthorizationRequest(
+      decideTestConsent(
         moderator.id,
         pending.requestId,
         'approve',
@@ -212,7 +207,7 @@ describe('OAuth consent', () => {
       getOAuthAuthorizationRequestForUser(owner.id, pending.requestId, pending.bindingHash),
     ).resolves.toBeNull()
     await expect(
-      decideOAuthAuthorizationRequest(owner.id, pending.requestId, 'approve', pending.bindingHash),
+      decideTestConsent(owner.id, pending.requestId, 'approve', pending.bindingHash),
     ).rejects.toMatchObject({ code: 'access_denied' })
   })
 
@@ -225,7 +220,7 @@ describe('OAuth consent', () => {
     ).resolves.toBeNull()
     for (const decision of ['approve', 'deny'] as const) {
       await expect(
-        decideOAuthAuthorizationRequest(owner.id, pending.requestId, decision, pending.bindingHash),
+        decideTestConsent(owner.id, pending.requestId, decision, pending.bindingHash),
       ).rejects.toMatchObject({ code: 'access_denied' })
     }
   })
@@ -247,7 +242,7 @@ describe('OAuth consent', () => {
   it('records each consent outcome in durable append-only evidence', async () => {
     const approved = await createTestApprovedOAuthAuthorization(owner)
     const denied = await createTestPendingOAuthAuthorization(owner)
-    await decideOAuthAuthorizationRequest(owner.id, denied.requestId, 'deny', denied.bindingHash)
+    await decideTestConsent(owner.id, denied.requestId, 'deny', denied.bindingHash)
 
     await expect(getTestOAuthConsentDecisions(approved.client.client_id)).resolves.toEqual([
       {

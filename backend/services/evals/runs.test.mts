@@ -22,7 +22,6 @@ import {
 import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranking.mts'
 import { deletePost } from '../posts/delete.mts'
 import { getPostByAny } from '../posts/get.mts'
-import { deleteUser } from '../users/delete.mts'
 import { prioritizeEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import {
   saveEvalJob,
@@ -34,6 +33,7 @@ import {
 import { evalConfig } from './config.mts'
 import { listEvalRuns } from './history.mts'
 import { listEvalAttempts, recordEvalRun } from './runs.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('eval run history', () => {
   it('fences duplicate deliveries and atomically publishes the claimed comparison once', async () => {
@@ -209,7 +209,7 @@ describe('eval run history', () => {
     const claimed = (await claimEvalJob(pending))!
     expect(claimed).toMatchObject({ id: pending, revision: 1, timed_out: false })
     expect(await checkpointEvalJob(claimed, 0)).toBe(true)
-    await deleteUser(admin, admin)
+    await deleteUserForTest(admin, admin)
     expect(await claimEvalJob(pending)).toBeUndefined()
     const history = await listEvalRuns(reader, evalSetId)
     expect(history.results).toMatchObject([{ id: runId, requested_by_id: null }])

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { createTestUser, getModeratorActionRowsForTest } from '@voucha/test-helpers'
 import { confirmTestRepeatInfringerNotice } from '@voucha/test-helpers/services/copyright-notices/repeat-infringer'
 import { getTestCopyrightRepeatInfringerReview } from '@voucha/test-helpers/copyright-repeat-infringer'
-import { deleteUser } from '@services/users/delete'
 import { getPrivateUserByAny } from '@services/users/get'
 import { suspendUser, unsuspendUser } from '@services/users/suspension'
 import { createCopyrightRestorationHoldFixture } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
@@ -15,6 +14,7 @@ import {
   resolveCopyrightLegalHold,
 } from './index.mts'
 import { recordCopyrightRepeatInfringerDisposition } from './repeat-infringer-incidents.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('copyright repeat-infringer review outcomes', () => {
   it('suspends only for an administrator and blocks unsuspend until reinstatement', async () => {
@@ -196,7 +196,7 @@ describe('copyright repeat-infringer review outcomes', () => {
       await expect(
         listCopyrightRepeatInfringerAccountsForNotice(moderator, secondNoticeId),
       ).resolves.toEqual([expect.objectContaining({ is_operative: true })])
-      await expect(deleteUser(poster, poster)).resolves.toEqual(
+      await expect(deleteUserForTest(poster, poster)).resolves.toEqual(
         expect.objectContaining({ requestId: expect.any(String) }),
       )
 
@@ -241,7 +241,7 @@ describe('copyright repeat-infringer review outcomes', () => {
       targetIds: [aggregate.targets[0].id],
       rationale: 'Verified qualifying CCB filing.',
     })
-    await expect(deleteUser(claimant, claimant)).rejects.toMatchObject({ status: 409 })
+    await expect(deleteUserForTest(claimant, claimant)).rejects.toMatchObject({ status: 409 })
     await resolveCopyrightLegalHold({
       currentUser: moderator,
       assessmentId: hold.id,
@@ -249,7 +249,7 @@ describe('copyright repeat-infringer review outcomes', () => {
       resolutionKind: 'dismissed',
       rationale: 'The proceeding was dismissed.',
     })
-    await expect(deleteUser(claimant, claimant)).resolves.toEqual(
+    await expect(deleteUserForTest(claimant, claimant)).resolves.toEqual(
       expect.objectContaining({ requestId: expect.any(String) }),
     )
   })

@@ -1,13 +1,18 @@
 import type { Context } from '@jongleberry/api-server'
 import { verifyTotpReAuth } from '@services/mfa/totp-reauth'
 import { countTotpReAuthAttempt } from '@services/mfa/re-auth-failures'
-import { assertNotSuspended } from '@services/users/suspension'
 import app from '../../../app.mts'
-import { parseJsonBody, requireAuth, validateRequestContract } from '../../../response-helpers.mts'
+import {
+  parseJsonBody,
+  requireAuthForSuspendedException,
+  validateRequestContract,
+} from '../../../response-helpers.mts'
 
 app.route('/api/v1/auth/mfa/re-auth/totp/verification').post(async (ctx: Context) => {
-  const currentUser = await requireAuth(ctx, 'POST:/api/v1/auth/mfa/re-auth/totp/verification')
-  assertNotSuspended(currentUser)
+  const currentUser = await requireAuthForSuspendedException(
+    ctx,
+    'POST:/api/v1/auth/mfa/re-auth/totp/verification',
+  )
 
   const body = (await parseJsonBody(ctx, '100kb')) as { code?: string }
   ctx.assert(body.code, 422, 'code is required')

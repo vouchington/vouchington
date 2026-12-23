@@ -14,8 +14,10 @@ import {
   runWithAttachedBlueskySession,
   runWithBlueskySessionAuthorization,
 } from './session-lifecycle-context.mts'
-import { deleteUser } from '../users/delete.mts'
-import { drainUserDeletionForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import {
+  drainUserDeletionForTest,
+  deleteUserForTest,
+} from '@voucha/test-helpers/services/users/delete-test-support'
 
 function fakeDid(): string {
   return `did:plc:${createRandomString(24)}`
@@ -174,7 +176,7 @@ describe('BlueskySessionStore', () => {
 
     const [refreshResult, deletionResult] = await Promise.allSettled([
       setAttachedSession(store, user.id, did, authorizationId, fakeSession()),
-      deleteUser(user, user),
+      deleteUserForTest(user, user),
     ])
 
     expect(deletionResult.status).toBe('fulfilled')

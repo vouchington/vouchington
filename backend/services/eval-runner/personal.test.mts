@@ -30,10 +30,10 @@ import {
 } from '@services/evals/provider-keys'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
-import { deleteUser } from '../users/delete.mts'
 import type { Dependencies } from './dispatch.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 async function personal(provider: 'openrouter' | 'gemini' | 'anthropic' | 'openai' = 'gemini') {
   const fixture = await setup(true, provider === 'gemini' ? 'gemini' : 'openai')
   onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
@@ -130,7 +130,7 @@ describe('personal eval admission', () => {
     )
     await expect(
       savePersonalKey(id, 'openai', key, async () => {
-        await deleteUser(admin, admin)
+        await deleteUserForTest(admin, admin)
         return true
       }),
     ).rejects.toMatchObject({ code: '23514' })

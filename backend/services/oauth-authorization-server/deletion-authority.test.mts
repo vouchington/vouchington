@@ -1,17 +1,19 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { assignTestOAuthClientOwner } from '@voucha/test-helpers/entities/oauth-client-management'
 import { getTestOAuthTokenRevocationState } from '@voucha/test-helpers/entities/oauth-authorization-server'
 import { createTestUserDirect, softDeleteUser } from '@voucha/test-helpers/entities/users'
+import { createTestReAuthenticationClaim } from '@voucha/test-helpers/re-authentication'
 import {
   createTestApprovedOAuthAuthorization,
   createTestPendingOAuthAuthorization,
   issueTestOAuthTokens,
 } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import {
+  approveOAuthAuthorizationRequest,
   beginValidatedOAuthAuthorizationRequest,
   validateOAuthAuthorizationRequest,
-  decideOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
   exchangeOAuthRefreshToken,
   getOAuthAuthorizationRequestForUser,
@@ -161,7 +163,7 @@ describe('OAuth authority after participant deletion', () => {
       getOAuthAuthorizationRequestForUser(user.id, pending.requestId, pending.bindingHash),
     ).resolves.toBeNull()
     await expect(
-      decideOAuthAuthorizationRequest(user.id, pending.requestId, 'approve', pending.bindingHash),
+      decideTestConsent(user.id, pending.requestId, 'approve', pending.bindingHash),
     ).rejects.toMatchObject({ code: 'access_denied' })
     await expect(
       validateOAuthAuthorizationRequest({
@@ -180,11 +182,12 @@ describe('OAuth authority after participant deletion', () => {
   it('does not create or approve authorization after the consenting user is deleted', async () => {
     const user = await createTestUserDirect()
     const pending = await createTestPendingOAuthAuthorization(user)
+    const claim = await createTestReAuthenticationClaim(user.id)
     await softDeleteUser(user.id)
 
     await expect(
-      decideOAuthAuthorizationRequest(user.id, pending.requestId, 'approve', pending.bindingHash),
-    ).rejects.toMatchObject({ code: 'access_denied' })
+      approveOAuthAuthorizationRequest(claim, pending.requestId, pending.bindingHash),
+    ).rejects.toMatchObject({ status: 404 })
     const parameters = {
       clientId: pending.client.client_id,
       codeChallenge: pending.verifier,

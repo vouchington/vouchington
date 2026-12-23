@@ -23,7 +23,6 @@ import { getTopicChildrenPage } from '@services/topics/hierarchy'
 import { addUrl } from '@services/urls'
 import { getUrlsByIdBatch } from '@services/urls/get-batch'
 import { getUrlHostnamesByAnyBatch } from '@services/urls-hostnames/get-batch'
-import { deleteUser } from '@services/users/delete'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { getUserUsersCollection } from '@services/users/get-user-users-collection'
 import { softDeleteLocalRssFeeds } from '../../test-helpers/data-stores/psql/rss-feeds.mts'
@@ -36,6 +35,7 @@ import {
   getUserPostsCollection,
   getUserUrlsCollection,
 } from './profile-collections.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 /** Writes block cache refills for a minute. Lift that so a read can warm the entry under test. */
 async function allowRefill(cache: { prefix: string }, ...keys: string[]) {
@@ -82,7 +82,7 @@ describe('cached profile collections', () => {
     expect(asJson(first.results)).toEqual(asJson(live))
     expect(await countAnnotated('getPublicUsersByAnyBatch', read)).toBe(0)
 
-    await deleteUser(leaving, leaving)
+    await deleteUserForTest(leaving, leaving)
     const after = await read()
     expect(after.results.map(user => user.id)).not.toContain(leaving.id)
   })

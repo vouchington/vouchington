@@ -1,3 +1,4 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { describe, expect, it } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { replaceTestOAuthRedirectUrisDuringRead } from '@voucha/test-helpers/entities/oauth-client-management'
@@ -6,7 +7,7 @@ import {
   createTestPendingOAuthAuthorization,
   randomTestOAuthRedirectUri,
 } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
-import { decideOAuthAuthorizationRequest, exchangeOAuthAuthorizationCode } from './index.mts'
+import { exchangeOAuthAuthorizationCode } from './index.mts'
 
 describe('OAuth redirect metadata snapshots', () => {
   it('allows consent against committed metadata but rejects its code after redirect removal commits', async () => {
@@ -15,8 +16,7 @@ describe('OAuth redirect metadata snapshots', () => {
     const decision = await replaceTestOAuthRedirectUrisDuringRead({
       clientId: pending.client.client_id,
       redirectUris: [randomTestOAuthRedirectUri()],
-      start: () =>
-        decideOAuthAuthorizationRequest(user.id, pending.requestId, 'approve', pending.bindingHash),
+      start: () => decideTestConsent(user.id, pending.requestId, 'approve', pending.bindingHash),
     })
     const code = new URL(decision.redirect_uri).searchParams.get('code')!
     expect(code).toBeTruthy()

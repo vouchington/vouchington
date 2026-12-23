@@ -1,3 +1,4 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { describe, expect, it } from 'vitest'
 import { createHash, randomBytes } from 'node:crypto'
 import { v7 as uuidv7 } from 'uuid'
@@ -28,14 +29,15 @@ import {
   beginValidatedOAuthAuthorizationRequest,
   validateOAuthAuthorizationRequest,
   createOAuthBrowserBindingHash,
-  decideOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
   exchangeOAuthRefreshToken,
   revokeOAuthCredentialsForDeletedUserBatch,
 } from '@services/oauth-authorization-server'
 import { processUserDeletionCredentialsBatch } from './delete-phase-credentials.mts'
-import { deleteUser } from './delete.mts'
-import { drainUserDeletionForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import {
+  drainUserDeletionForTest,
+  deleteUserForTest,
+} from '@voucha/test-helpers/services/users/delete-test-support'
 
 async function createCredentialChain(userId: string, rotations: number) {
   const flow = await createTestApprovedOAuthAuthorization({ id: userId })
@@ -73,7 +75,7 @@ async function issueOnExistingClient(userId: string, clientId: string, redirectU
   }
   const validated = await validateOAuthAuthorizationRequest(parameters)
   const request = await beginValidatedOAuthAuthorizationRequest(parameters, validated)
-  const decision = await decideOAuthAuthorizationRequest(
+  const decision = await decideTestConsent(
     userId,
     request.request_id,
     'approve',
@@ -130,7 +132,7 @@ describe('OAuth authorization-server account deletion', () => {
     const user = await createTestUser({ withEmail: false })
     const flow = await createCredentialChain(user.id, 2)
     await assignTestOAuthClientOwner(flow.client.client_id, user.id)
-    const attempt = await deleteUser(user, user)
+    const attempt = await deleteUserForTest(user, user)
     await drainUserDeletionForTest(attempt)
     expect(await getUserDeletionRequestForTest(attempt.requestId)).toMatchObject({
       completedAt: expect.any(Date),

@@ -1,7 +1,6 @@
 import { loadEvalJobActor } from '@services/evals/authorization'
 import { randomUUID } from 'node:crypto'
 import { countAiUsageRecordsForAgent } from '@voucha/test-helpers'
-import { deleteUser } from '../users/delete.mts'
 import { evalConfig } from '@services/evals/config'
 import { listDueEvalJobs } from '@services/evals/job-store'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -17,6 +16,7 @@ import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts
 import { describe, expect, it, vi } from 'vitest'
 import { processEvalJob, requestEvalRun } from './index.mts'
 import type { runEvalDecision } from './decisions.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('synchronous usage recovery', () => {
   it('records incurred spend even when deletion removes the job during the call', async () => {
@@ -28,7 +28,7 @@ describe('synchronous usage recovery', () => {
       recordUsage,
       checkCap: async () => null,
       decide: async () => {
-        await deleteUser(admin, admin)
+        await deleteUserForTest(admin, admin)
         return { result: paid }
       },
     })

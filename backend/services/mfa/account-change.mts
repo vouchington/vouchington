@@ -94,7 +94,7 @@ export async function notifyAccountSecurityChange(
  * in `id` order. The inner limit is the same active-session candidate set revocation uses.
  * When the actor session is already revoked or expired, the statement locks nothing.
  */
-async function lockSessionsAccountChangeWillWrite(
+export async function lockSessionsAccountChangeWillWrite(
   query: TransactionQuery,
   currentUserId: string,
   actorSessionId: string,

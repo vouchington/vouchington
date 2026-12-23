@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { getAdminUserIdsFromEntities, getAdminUserIdsFromPosts } from '../admin-users.mts'
 import { createTestUser, insertTestTotpAuthenticator } from '@voucha/test-helpers'
 import { addUserRole } from '../../users/roles-permissions.mts'
-import { deleteUser } from '../../users/delete.mts'
 import { caches } from '@services/entity-cache/caches'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('markdown admin user lookup', () => {
   it('ignores fixture-style user ids before querying admin roles', async () => {
@@ -39,7 +39,7 @@ describe('markdown admin user lookup', () => {
     )
 
     expect(await caches.markdown_admin.get(admin.id)).toBe(true)
-    await deleteUser(admin, admin)
+    await deleteUserForTest(admin, admin)
 
     await expect(getAdminUserIdsFromEntities([{ created_by: { id: admin.id } }])).resolves.toEqual(
       new Set(),

@@ -4,13 +4,13 @@ import {
 } from '@voucha/test-helpers/entities/user-deletion'
 import { describe, expect, it } from 'vitest'
 import { createTestUser, WEB_PROVENANCE } from '@voucha/test-helpers'
-import { deleteUser } from '@services/users/delete'
 import { createPost } from '../create.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('createPost deleted author lifecycle', () => {
   it('rejects creation after the author deletion commits', async () => {
     const author = await createTestUser()
-    await deleteUser(author, author)
+    await deleteUserForTest(author, author)
 
     await expect(
       createPost(author, WEB_PROVENANCE, {

@@ -7,7 +7,8 @@ import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-
 import { createDataRequest, markDataRequestProcessing } from '../account-data-requests/index.mts'
 import { lockActiveDataRequestUser } from '../account-data-requests/active-user-lock.mts'
 import { lockPostUpdateMutationScopes } from '../posts/category-user-locks.mts'
-import { deleteUser } from './delete.mts'
+import { createTestReAuthenticationClaim } from '@voucha/test-helpers/re-authentication'
+import { deleteOwnAccount } from './delete.mts'
 
 /**
  * A user-owned writer that fenced before deletion holds `FOR SHARE` on the users row, so the
@@ -23,6 +24,8 @@ describe('user deletion fence', () => {
       createdById: owner.id,
       markdown: 'test',
     })
+    // Signing in locks the user row, so the claim is prepared before the writer holds it.
+    const claim = await createTestReAuthenticationClaim(editor.id)
     await using writer = await beginTransaction()
     const holderProcessId = await getTestPostgresBackendProcessId(writer)
     await lockPostUpdateMutationScopes(writer, postId, editor.id, { title: 'edited' })
@@ -36,7 +39,7 @@ describe('user deletion fence', () => {
         releaseHolder: () => writer[Symbol.asyncDispose](),
       },
       async waitForLock => {
-        const deletion = deleteUser(editor, editor)
+        const deletion = deleteOwnAccount(claim)
         await waitForLock(deletion)
         await writer.commit()
         return deletion
@@ -53,6 +56,7 @@ describe('user deletion fence', () => {
   it('waits for an in-flight data-export claim, then refuses to start another', async () => {
     const user = await createTestUser()
     const request = await createDataRequest(user.id, user.id)
+    const claim = await createTestReAuthenticationClaim(user.id)
     await using writer = await beginTransaction()
     const holderProcessId = await getTestPostgresBackendProcessId(writer)
     expect(await lockActiveDataRequestUser(writer, user.id)).toBe(true)
@@ -68,7 +72,7 @@ describe('user deletion fence', () => {
           releaseHolder: () => writer[Symbol.asyncDispose](),
         },
         async waitForLock => {
-          const deletion = deleteUser(user, user)
+          const deletion = deleteOwnAccount(claim)
           await waitForLock(deletion)
           await writer.commit()
           await deletion

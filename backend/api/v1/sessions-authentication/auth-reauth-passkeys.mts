@@ -1,10 +1,13 @@
 import app from '../../app.mts'
-import { requireAuth, parseJsonBody, validateRequestContract } from '../../response-helpers.mts'
+import {
+  requireAuthForSuspendedException,
+  parseJsonBody,
+  validateRequestContract,
+} from '../../response-helpers.mts'
 import type { ApiUuidContract } from '../../request-contract-types.mts'
 import { apiRequestContract } from '@vouchington/utils/api-response-contract'
 import { getExpectedOrigin } from '@modules/api-utils'
 import { beginPasskeyReAuth, completePasskeyReAuth } from '@services/mfa/passkey-reauth'
-import { assertNotSuspended } from '@services/users/suspension'
 
 type BeginBody = { passkey_id: ApiUuidContract }
 type VerifyBody = BeginBody & { flow_id: ApiUuidContract; response: Record<string, unknown> }
@@ -13,8 +16,10 @@ app.route('/api/v1/auth/re-auth/passkeys/options').post(async ctx => {
   apiRequestContract<'POST:/api/v1/auth/re-auth/passkeys/options', BeginBody>(
     'POST:/api/v1/auth/re-auth/passkeys/options',
   )
-  const user = await requireAuth(ctx, 'POST:/api/v1/auth/re-auth/passkeys/options')
-  assertNotSuspended(user)
+  const user = await requireAuthForSuspendedException(
+    ctx,
+    'POST:/api/v1/auth/re-auth/passkeys/options',
+  )
   const body = await parseJsonBody<BeginBody>(ctx, '100kb')
   validateRequestContract(ctx, 'POST:/api/v1/auth/re-auth/passkeys/options', { body })
   const session = await ctx.getSessionTokenData()
@@ -32,8 +37,10 @@ app.route('/api/v1/auth/re-auth/passkeys/verification').post(async ctx => {
   apiRequestContract<'POST:/api/v1/auth/re-auth/passkeys/verification', VerifyBody>(
     'POST:/api/v1/auth/re-auth/passkeys/verification',
   )
-  const user = await requireAuth(ctx, 'POST:/api/v1/auth/re-auth/passkeys/verification')
-  assertNotSuspended(user)
+  const user = await requireAuthForSuspendedException(
+    ctx,
+    'POST:/api/v1/auth/re-auth/passkeys/verification',
+  )
   const body = await parseJsonBody<VerifyBody>(ctx, '100kb')
   validateRequestContract(ctx, 'POST:/api/v1/auth/re-auth/passkeys/verification', { body })
   const session = await ctx.getSessionTokenData()

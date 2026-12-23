@@ -1,13 +1,14 @@
 import type { AuthorizationRequestRow } from './consent-types.mts'
-import type { TransactionQuery } from '@data-stores/psql'
+import type { RecentAuthentication } from '@services/mfa/recent-authentication'
 import { OAuthProtocolError } from '@vouchington/oauth-server'
 
+/** Takes a `RecentAuthentication`, so a grant cannot be written without the member's proof. */
 export async function recordOAuthGrantConsent(
+  authentication: RecentAuthentication,
   request: AuthorizationRequestRow,
-  query: TransactionQuery,
   mfaVerifiedAt: number | undefined,
 ): Promise<string> {
-  const result = await query<{ id: string }>(
+  const result = await authentication.query<{ id: string }>(
     `/* upsertGrant */ INSERT INTO oauth_grants (user_id, client_id, resource, scopes, mfa_verified_at)
      SELECT $1, $2, $3, $4::api_scopes[], to_timestamp($5::double precision)
      WHERE EXISTS (SELECT 1 FROM users WHERE id = $1 AND deleted_at IS NULL)
@@ -21,7 +22,13 @@ export async function recordOAuthGrantConsent(
                    mfa_verified_at = EXCLUDED.mfa_verified_at,
                    consented_at = CURRENT_TIMESTAMP
      RETURNING id`,
-    [request.user_id, request.client_id, request.resource, request.scopes, mfaVerifiedAt ?? null],
+    [
+      authentication.userId,
+      request.client_id,
+      request.resource,
+      request.scopes,
+      mfaVerifiedAt ?? null,
+    ],
   )
   const row = result.rows[0]
   if (!row)

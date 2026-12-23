@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
@@ -77,7 +78,10 @@ describe('user preservation hold routes', () => {
       expect(placed.body.account_deleted_at).toBeNull()
       expect(placed.headers['cache-control']).toBe('private, no-store')
 
-      const blocked = await userRequest.delete(`/api/v1/users/${user.id}`).expect(409)
+      const blocked = await userRequest
+        .delete(`/api/v1/users/${user.id}`)
+        .send({ re_auth_token: await createTestAccountChangeProof(user.id, userRequest) })
+        .expect(409)
       expect(blocked.body.message ?? blocked.text).toContain('Account deletion is blocked')
       const adminBlocked = await adminRequest.delete(`/api/v1/users/${user.id}`)
       expect(adminBlocked.status).toBe(409)
@@ -98,7 +102,10 @@ describe('user preservation hold routes', () => {
         released_at: expect.any(String),
       })
       expect(released.headers['cache-control']).toBe('private, no-store')
-      await userRequest.delete(`/api/v1/users/${user.id}`).expect(202)
+      await userRequest
+        .delete(`/api/v1/users/${user.id}`)
+        .send({ re_auth_token: await createTestAccountChangeProof(user.id, userRequest) })
+        .expect(202)
     })
 
     it('audits placement and release without the reference', async () => {

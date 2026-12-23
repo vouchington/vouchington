@@ -14,18 +14,18 @@ import {
   getUserDataRequestStatusAndS3KeyForTest,
   makeUserDataRequestRecoverableForTest,
 } from '@voucha/test-helpers'
-import { deleteUser } from './delete.mts'
 import { processUserDeletionPhaseBatch } from './delete-phases.mts'
 import {
   addTestSharedStripeCustomerSources,
   countTestStripeCustomerDeletionWorks,
 } from '@voucha/test-helpers/entities/stripe-customer-deletion'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('user deletion account-data phase', () => {
   it('queues one Stripe customer cleanup across capped batches for two lineages', async () => {
     const user = await createTestUser()
     await addTestSharedStripeCustomerSources(user.id, `cus_${randomUUID()}`)
-    const deletion = await deleteUser(user, user)
+    const deletion = await deleteUserForTest(user, user)
 
     await processUserDeletionPhaseBatch({
       requestId: deletion.requestId,
@@ -55,7 +55,7 @@ describe('user deletion account-data phase', () => {
     expect(
       await leaseDataRequestUpload(exportRequest.id, exportRequest.processing_attempt_id),
     ).toBeInstanceOf(Date)
-    const deletion = await deleteUser(user, user)
+    const deletion = await deleteUserForTest(user, user)
 
     await processAccountDataBatch(deletion, user.id)
     await expect(
@@ -75,7 +75,7 @@ describe('user deletion account-data phase', () => {
     expect(
       await markDataRequestProcessing(exportRequest.id, exportRequest.processing_attempt_id),
     ).toBe(true)
-    const deletion = await deleteUser(user, user)
+    const deletion = await deleteUserForTest(user, user)
 
     await processAccountDataBatch(deletion, user.id)
     await processAccountDataBatch(deletion, user.id)
@@ -104,7 +104,7 @@ describe('user deletion account-data phase', () => {
     expect(await markDataRequestProcessing(exportRequest.id, recovered.processingAttemptId)).toBe(
       true,
     )
-    const deletion = await deleteUser(user, user)
+    const deletion = await deleteUserForTest(user, user)
 
     await processAccountDataBatch(deletion, user.id)
     await processAccountDataBatch(deletion, user.id)

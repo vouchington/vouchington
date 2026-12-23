@@ -1,3 +1,4 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { randomBytes, createHash } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { seedTestOAuthAccessTokens } from '@voucha/test-helpers/entities/oauth-access-tokens'
@@ -13,7 +14,6 @@ import {
   beginValidatedOAuthAuthorizationRequest,
   validateOAuthAuthorizationRequest,
   createOAuthBrowserBindingHash,
-  decideOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
   exchangeOAuthRefreshToken,
   listUserOAuthGrants,
@@ -191,7 +191,7 @@ async function approveExistingClient(userId: string, clientId: string, redirectU
   }
   const validated = await validateOAuthAuthorizationRequest(parameters)
   const request = await beginValidatedOAuthAuthorizationRequest(parameters, validated)
-  await decideOAuthAuthorizationRequest(
+  await decideTestConsent(
     userId,
     request.request_id,
     'approve',

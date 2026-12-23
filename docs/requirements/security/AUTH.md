@@ -164,6 +164,11 @@ reconnecting permits only newly observed friendships to appear.
 - [ ] Each new or rotated key emails the primary address. The email never holds the key or its
       label. Other devices stay signed in.
 - [ ] Revoking a key asks for no confirmation. **Sign out all devices** does not revoke API keys.
+- [ ] Deleting your account and allowing an app on the consent page prompt for fresh
+      authentication. Cancelling keeps the typed phrase or the open request and changes nothing.
+      Denying an app asks for no confirmation.
+- [ ] A suspended member can still confirm their identity and delete their account. Their
+      confirmation authorizes nothing else.
 - [ ] Email re-authentication uses the current primary address before the change. A successful
       change notifies that prior address and signs other devices out while retaining this device.
 - [ ] A previously used proof cannot authorize a second or concurrent settings change.

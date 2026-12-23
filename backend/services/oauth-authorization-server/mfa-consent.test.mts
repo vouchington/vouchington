@@ -1,10 +1,10 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import {
   createTestPendingOAuthAuthorization,
   issueTestOAuthTokens,
 } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
-import { decideOAuthAuthorizationRequest } from './consent.mts'
 import { getTestOAuthGrantMfaVerifiedAt } from '@voucha/test-helpers/entities/oauth-authorization-server'
 import { validateOAuthAccessToken } from './access-tokens.mts'
 
@@ -15,7 +15,7 @@ describe('MFA assurance for staff OAuth grants', () => {
       audience: 'admin',
       scope: 'mcp.admin:read',
     })
-    const decision = await decideOAuthAuthorizationRequest(
+    const decision = await decideTestConsent(
       user.id,
       pending.requestId,
       'approve',
@@ -41,7 +41,7 @@ describe('MFA assurance for staff OAuth grants', () => {
       scope: 'mcp.admin:read',
     })
     const verifiedAt = Math.floor(Date.now() / 1000) - 300
-    const decision = await decideOAuthAuthorizationRequest(
+    const decision = await decideTestConsent(
       user.id,
       pending.requestId,
       'approve',
@@ -63,13 +63,7 @@ describe('MFA assurance for staff OAuth grants', () => {
         scope: 'mcp.admin:read',
       })
       await expect(
-        decideOAuthAuthorizationRequest(
-          user.id,
-          pending.requestId,
-          'approve',
-          pending.bindingHash,
-          verifiedAt,
-        ),
+        decideTestConsent(user.id, pending.requestId, 'approve', pending.bindingHash, verifiedAt),
       ).rejects.toMatchObject({ code: 'access_denied' })
       expect(await getTestOAuthGrantMfaVerifiedAt(user.id, pending.client.client_id)).toBeNull()
     },

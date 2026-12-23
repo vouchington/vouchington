@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { useRouteRateLimitConfigSnapshot } from '@voucha/test-helpers/api/route-rate-limit-config-snapshot'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
@@ -18,7 +19,8 @@ describe('OAuth consent decision input', () => {
 
   it('rejects an invalid decision without consuming the pending authorization', async () => {
     const request = createRequest()
-    await request.authenticateAs(await createTestUserDirect())
+    const user = await createTestUserDirect()
+    await request.authenticateAs(user)
     const redirectUri = randomTestOAuthRedirectUri()
     const registration = await request
       .post('/register')
@@ -55,7 +57,10 @@ describe('OAuth consent decision input', () => {
 
     const approval = await request
       .post(`${route}/decisions`)
-      .send({ decision: 'approve' })
+      .send({
+        decision: 'approve',
+        re_auth_token: await createTestAccountChangeProof(user.id, request),
+      })
       .expect(200)
     expect(new URL(approval.body.redirect_uri).searchParams.get('code')).toMatch(/^voucha_code_/)
   })

@@ -1,28 +1,11 @@
 import assert from 'node:assert/strict'
-import { v7 } from 'uuid'
 import { write } from '@data-stores/psql'
 import { createApiKey } from '@services/api-keys/create'
 import { rotateApiKey } from '@services/api-keys/rotate'
-import { createDeviceAndSessionTokens } from '@services/jwt-session'
-import { withActiveAccountSession } from '@services/mfa/active-account-session'
-import { createReAuthToken } from '@services/mfa/re-auth'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { seedUuid } from '../seed-data/common.mts'
-import { runAndCapture, seedUser } from '../run-support.mts'
-
-/** Issuing a key spends a one-use proof, so each call needs its own session and proof. */
-async function seedUserClaim() {
-  const tokens = await createDeviceAndSessionTokens({
-    uid: seedUser.id,
-    did: v7(),
-    deviceContext: { user_agent: 'explain-analyze' },
-  })
-  const session = { sid: tokens.sessionToken.payload.sid, did: tokens.deviceToken.payload.did }
-  const reAuthToken = await withActiveAccountSession(seedUser.id, session, query =>
-    createReAuthToken(seedUser.id, session, query),
-  )
-  return { userId: seedUser.id, session, reAuthToken }
-}
+import { runAndCapture } from '../run-support.mts'
+import { seedUserClaim } from '../seed-user-claim.mts'
 
 /** Callback effects are asserted, then only the owned credentials are reset for plan replay. */
 export async function runApiKeyAdmissionScenarios(): Promise<void> {

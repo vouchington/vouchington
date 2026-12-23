@@ -1,3 +1,4 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { createHash, randomBytes } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
@@ -16,7 +17,6 @@ import {
   beginValidatedOAuthAuthorizationRequest,
   validateOAuthAuthorizationRequest,
   createOAuthBrowserBindingHash,
-  decideOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
   exchangeOAuthRefreshToken,
   getOAuthResourceUrl,
@@ -261,7 +261,7 @@ async function createApprovedAuthorization(user: TestUser) {
   }
   const validated = await validateOAuthAuthorizationRequest(parameters)
   const request = await beginValidatedOAuthAuthorizationRequest(parameters, validated)
-  const decision = await decideOAuthAuthorizationRequest(
+  const decision = await decideTestConsent(
     user.id,
     request.request_id,
     'approve',

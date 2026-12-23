@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
+import { MfaReauthDialogMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 import { DeleteAccountDialog } from './delete-account-dialog'
 
 const { mockDeleteUser, mockOnError, mockRefresh } = vi.hoisted(() => ({
@@ -29,6 +30,36 @@ vi.mock(import('@/lib/on-error'), () => ({
   default: mockOnError,
 }))
 
+vi.mock(
+  import('@/components/my/mfa-reauth-dialog'),
+  () =>
+    ({
+      MfaReauthDialog: MfaReauthDialogMock,
+    }) as unknown as typeof import('@/components/my/mfa-reauth-dialog'),
+)
+vi.mock(
+  import('@/lib/api/client'),
+  () =>
+    ({
+      getMfaStatusClient: vi.fn<VitestLooseMock>().mockResolvedValue({ totp_count: 0 }),
+    }) as unknown as typeof import('@/lib/api/client'),
+)
+
+function submitDeletion() {
+  render(<DeleteAccountDialog userId='user-1' />)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }))
+  fireEvent.change(screen.getByLabelText(/Type/), { target: { value: 'delete my account' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+}
+
+async function answerConfirmation(button: 'Verify MFA' | 'Close MFA') {
+  await waitFor(() =>
+    expect(screen.getByTestId('mfa-reauth-dialog')).toHaveAttribute('data-open', 'true'),
+  )
+  expect(mockDeleteUser).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: button }))
+}
+
 describe('DeleteAccountDialog', () => {
   afterEach(() => {
     vi.clearAllMocks()
@@ -42,13 +73,8 @@ describe('DeleteAccountDialog', () => {
       }),
     )
 
-    render(<DeleteAccountDialog userId='user-1' />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }))
-    fireEvent.change(screen.getByLabelText(/Type/), {
-      target: { value: 'delete my account' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    submitDeletion()
+    await answerConfirmation('Verify MFA')
 
     await waitFor(() => {
       expect(screen.getByText('You must transfer organization ownership first')).toBeInTheDocument()
@@ -63,16 +89,31 @@ describe('DeleteAccountDialog', () => {
     mockOnError.mockReturnValue('No')
     mockDeleteUser.mockRejectedValueOnce(new ApiError('API request failed: Bad Request', 400, 'No'))
 
-    render(<DeleteAccountDialog userId='user-1' />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }))
-    fireEvent.change(screen.getByLabelText(/Type/), {
-      target: { value: 'delete my account' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    submitDeletion()
+    await answerConfirmation('Verify MFA')
 
     await waitFor(() => {
       expect(screen.getByText('No')).toBeInTheDocument()
     })
+  })
+
+  it('deletes with the proof once the member confirms', async () => {
+    mockDeleteUser.mockResolvedValueOnce({ logout: true })
+
+    submitDeletion()
+    await answerConfirmation('Verify MFA')
+
+    await waitFor(() => expect(mockDeleteUser).toHaveBeenCalledWith('user-1', 'reauth-token'))
+  })
+
+  it('keeps the typed phrase when the member cancels the confirmation', async () => {
+    submitDeletion()
+    await answerConfirmation('Close MFA')
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Delete my account' })).toBeEnabled(),
+    )
+    expect(screen.getByLabelText(/Type/)).toHaveValue('delete my account')
+    expect(mockDeleteUser).not.toHaveBeenCalled()
   })
 })

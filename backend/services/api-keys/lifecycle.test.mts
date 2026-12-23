@@ -7,19 +7,16 @@ import {
   countTestApiKeysForUser,
 } from '@voucha/test-helpers/entities/api-keys'
 import { addUserRole } from '../users/roles-permissions.mts'
-import { deleteUser } from '../users/delete.mts'
 import { processUserDeletionCredentialsBatch } from '../users/delete-phase-credentials.mts'
 import { softDeleteUser } from '@voucha/test-helpers/entities/users-lifecycle'
 import { validateApiKey, validateApiKeyForMcpAudience } from './validate.mts'
 import { revokeApiKey } from './revoke.mts'
 import { claimApiKeyExpiryReminder, getApiKeysDueForExpiryReminder } from './expiry-reminders.mts'
-import {
-  createTestApiKey,
-  createTestReAuthenticationClaim,
-  rotateTestApiKey,
-} from '@voucha/test-helpers/api-keys'
+import { createTestApiKey, rotateTestApiKey } from '@voucha/test-helpers/api-keys'
+import { createTestReAuthenticationClaim } from '@voucha/test-helpers/re-authentication'
 import { createApiKey } from './create.mts'
 import { rotateApiKey } from './rotate.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('API key lifetime and rotation', () => {
   beforeAll(() => {
@@ -179,7 +176,7 @@ describe('API key lifetime and rotation', () => {
     const user = await createTestUser()
     const old = await createTestApiKey(user.id, 'rss', 'Deleted owner', ['rss:read'])
     const replacement = await rotateTestApiKey(user.id, old.apiKey.id)
-    await deleteUser(user, user)
+    await deleteUserForTest(user, user)
     for (let batch = 0; batch < 20; batch++) {
       if (!(await processUserDeletionCredentialsBatch(user.id, 100)).hasMore) break
     }

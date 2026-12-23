@@ -1,3 +1,4 @@
+import { decideTestConsent } from '@voucha/test-helpers/services/oauth-authorization-server/consent-decision'
 import { describe, expect, it } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { createTestPendingOAuthAuthorization } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
@@ -5,7 +6,6 @@ import { observeTestPostgresClientQueries } from '@voucha/test-helpers/postgres-
 import { getTestOAuthAdmissionArtifacts } from '@voucha/test-helpers/oauth-admission-artifacts'
 import {
   beginValidatedOAuthAuthorizationRequest,
-  decideOAuthAuthorizationRequest,
   getOAuthAuthorizationRequestForUser,
 } from './index.mts'
 
@@ -13,7 +13,7 @@ describe('authorization admission failures', () => {
   it('returns a structured conflict when another begin commits after supersession', async () => {
     const user = await createTestUserDirect()
     const pending = await createTestPendingOAuthAuthorization(user)
-    await decideOAuthAuthorizationRequest(user.id, pending.requestId, 'deny', pending.bindingHash)
+    await decideTestConsent(user.id, pending.requestId, 'deny', pending.bindingHash)
     let winnerId: string | undefined
     let raced = false
     await observeTestPostgresClientQueries(

@@ -5,7 +5,7 @@ import { processSendCommunityApplicationDecisionEmail } from '../community-appli
 import { processSendCommunityOwnershipTransferEmail } from '../community-ownership-transfer.mts'
 import { processSendCommunityRoleChangeEmail } from '../community-role-change.mts'
 import { processSendWelcomeEmail } from '../welcome.mts'
-import { deleteUser } from '../../../../services/users/delete.mts'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 describe('processSendWelcomeEmail', () => {
   beforeEach(() => {
@@ -207,7 +207,7 @@ describe('lifecycle email processors skip deleted recipients', () => {
 
   it('returns a typed skip and does not send when the recipient account was deleted', async () => {
     const user = await createTestUser()
-    await deleteUser(user!, user!)
+    await deleteUserForTest(user!, user!)
     const skipped = {
       status: 'skipped',
       reason: 'no_verified_email',

@@ -1,7 +1,7 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { createReAuthToken } from '@services/mfa/re-auth'
 import type { OAuthAccount } from '@services/oauth-accounts'
-import { lockActiveAccountSession } from '@services/mfa/active-account-session'
+import { lockLiveAccountSession } from '@services/mfa/active-account-session'
 import createHttpError from 'http-errors'
 import { MFA_REAUTH_REQUIRED } from '@modules/on-error/error-codes'
 import {
@@ -23,7 +23,7 @@ export async function completeBrokerProviderReAuthProof(
   options: { provider: BrokerOAuthProvider; flowId: string; deviceId: string; sessionId: string },
 ): Promise<string> {
   await using query = await beginTransaction()
-  await lockActiveAccountSession(
+  await lockLiveAccountSession(
     currentUserId,
     { sid: options.sessionId, did: options.deviceId },
     query,

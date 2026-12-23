@@ -15,10 +15,10 @@ import { runAfterPostgresWriteForTest } from '@voucha/test-helpers/injected-fail
 import { revokeAuthenticatedSession, revokeAllAuthenticatedSessions } from '@services/jwt-session'
 import { addUserRole } from '@services/users/roles-permissions'
 import { suspendUser, unsuspendUser } from '@services/users/suspension'
-import { deleteUser } from '@services/users/delete'
 import { getUserPrivateByAnyCached } from '@services/entity-fetch'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import { getValidSessionKey } from '@data-stores/valkey/session-validity'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 
 const path = '/api/v1/my/identity'
 
@@ -141,7 +141,7 @@ describe('signed-in request cache', () => {
     const other = createRequest()
     await other.authenticateAs(user)
     await other.get(path).expect(200)
-    await deleteUser(user, user)
+    await deleteUserForTest(user, user)
     expect(
       await sessionValkeyClient.mget([request.sid, other.sid].map(getValidSessionKey)),
     ).toEqual([null, null])

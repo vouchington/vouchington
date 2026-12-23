@@ -22,10 +22,22 @@ describe('OAuth authorization client', () => {
     await expectApiWrapperCall({
       mock: mockPost,
       response,
-      call: () => decideOAuthAuthorizationRequest('request/id', 'approve'),
+      call: () => decideOAuthAuthorizationRequest('request/id', 'deny'),
       expectedArgs: [
         '/api/v1/oauth/authorization-requests/request%2Fid/decisions',
-        { decision: 'approve' },
+        { decision: 'deny' },
+      ],
+    })
+  })
+
+  it('sends the confirmation proof in the body when approving', async () => {
+    await expectApiWrapperCall({
+      mock: mockPost,
+      response: { redirect_uri: 'https://client.example/callback?code=opaque' },
+      call: () => decideOAuthAuthorizationRequest('request/id', 'approve', 'reauth-token'),
+      expectedArgs: [
+        '/api/v1/oauth/authorization-requests/request%2Fid/decisions',
+        { decision: 'approve', re_auth_token: 'reauth-token' },
       ],
     })
   })

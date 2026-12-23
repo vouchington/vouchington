@@ -109,7 +109,7 @@ export async function lockOAuthAccountConnectionUser(
   return Object.freeze({ [lockedConnectionUser]: true as const, query, userId })
 }
 
-export async function assertOAuthAccountConnectionUserActive(
+async function assertOAuthAccountConnectionUserActive(
   query: TransactionQuery,
   userId: string,
 ): Promise<ActiveOAuthAccountConnectionUser> {

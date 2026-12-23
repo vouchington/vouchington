@@ -1,3 +1,4 @@
+import { decideTestConsent } from './consent-decision.mts'
 import { createHash, randomBytes } from 'node:crypto'
 import { v7 as uuidv7 } from 'uuid'
 import { write } from '@data-stores/psql'
@@ -6,7 +7,6 @@ import {
   beginValidatedOAuthAuthorizationRequest,
   validateOAuthAuthorizationRequest,
   createOAuthBrowserBindingHash,
-  decideOAuthAuthorizationRequest,
   exchangeOAuthAuthorizationCode,
   getOAuthResourceUrl,
   registerOAuthClient,
@@ -51,12 +51,13 @@ export async function issueTestOAuthTokensForClient(
   return { clientId: approved.client.client_id, tokens }
 }
 
+/** The consent page's decision, with a fresh session and proof when it approves. */
 export async function createTestApprovedOAuthAuthorization(
   user: TestUser,
   options?: TestOAuthAuthorizationOptions,
 ) {
   const pending = await createTestPendingOAuthAuthorization(user, options)
-  const decision = await decideOAuthAuthorizationRequest(
+  const decision = await decideTestConsent(
     user.id,
     pending.requestId,
     'approve',
