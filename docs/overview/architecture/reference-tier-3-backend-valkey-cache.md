@@ -106,6 +106,9 @@ link, and purging the account, evict the entry after commit. Image placements st
 because they follow the media-delivery registry and legal withholding: a cached link with an image
 reads its placement live. The owner's editor reads the links live.
 
+`public_bluesky_accounts` holds the Bluesky account a profile shows, by user UUID, or an empty list.
+A primary query fills it, and it is evicted together with the user's other entries.
+
 Election summaries use the same cached batch contract. Client-facing API responses return election
 data as sidecars (`post_elections`, `topic_elections`, `hostname_elections`,
 `rss_feed_item_elections`, or singular detail sidecars) fetched through `get*ElectionByIdCachedBatch`.

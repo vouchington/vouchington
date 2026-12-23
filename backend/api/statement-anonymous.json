@@ -433,7 +433,7 @@
     "isolation": { "owned": "Fixture username filter" }
   },
   "GET /api/v1/users/:idOrSlug": {
-    "cold": 9,
+    "cold": 10,
     "warm": 1,
     "reason": "Uncached reads via isUserSearchIndexable",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }

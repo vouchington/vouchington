@@ -5,6 +5,7 @@ import {
   suspendTestUser,
 } from '@voucha/test-helpers'
 import { unlinkTestBlueskyAccount } from '@voucha/test-helpers/bluesky-native-completion-fixtures'
+import { invalidate } from '@services/entity-cache/invalidate'
 import { getPublicBlueskyAccount } from './public-account.mts'
 
 describe('getPublicBlueskyAccount', () => {
@@ -20,6 +21,7 @@ describe('getPublicBlueskyAccount', () => {
       handle: 'alice.bsky.social',
     })
     await unlinkTestBlueskyAccount(user.id)
+    await invalidate.users(user.id)
     await expect(getPublicBlueskyAccount(user.id)).resolves.toBeNull()
   })
 

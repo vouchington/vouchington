@@ -29,6 +29,7 @@ export async function clearInvalidationMarkers(userKeys: Iterable<string>) {
     caches.user_metrics,
     caches.user_metrics_owner,
     caches.markdown_admin,
+    caches.public_bluesky_accounts,
   ].flatMap(cache => ids.map(key => `cache:${cache.prefix}:invalidation:{${key}}`))
   await caches.users_private.getClient().del(markers)
 }
