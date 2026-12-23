@@ -122,14 +122,12 @@ stable everywhere, the moderator evals owner removes the flag and the ungated di
 | Trigger                                               | Condition                                           |
 | ----------------------------------------------------- | --------------------------------------------------- |
 | Post created in, or added to, a community (`add.mts`) | Approved or waiting, unless an administrator posted |
-| Community review approved by moderator                | Always                                              |
-| Platform override approves a publication              | Always                                              |
 | Post content updated (entity listener)                | A published or waiting review row                   |
 | Post-created recovery                                 | A post whose creation work did not finish           |
 
-The publication triggers write the request in the same transaction as the publication change. The
+Submitting a post writes the request in the same transaction as the publication change. The
 listener (unless stored matches apply, above) and recovery write it in a transaction of their own, which is safe to repeat because the
-request is idempotent per content digest. Every trigger enqueues the shared dispatcher only after
+request is idempotent per content digest. An approval or restore by a person is not a trigger. Every trigger enqueues the shared dispatcher only after
 commit, so a lost enqueue is recovered by the reconciliation sweep. A completed run is replayed
 rather than re-applied. A content digest repeats its action only when an edit returns a published
 post to it, as described under Hold.

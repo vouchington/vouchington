@@ -1,6 +1,6 @@
 import { recordPublicationReviewChange } from './review-change.mts'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import { getCommunityPostReview } from './get.mts'
@@ -59,45 +59,53 @@ export async function unpublishPostForAutomodFlag(
   query: TransactionQuery,
   input: AutomodWithdrawalInput,
 ): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
-  const flagAssignments = automodFlagAssignments('unpublish', input.contentSha256, input.ruleId)
-  return unpublishInTransaction(query, input, flagAssignments)
-}
-
-async function unpublishInTransaction(
-  query: TransactionQuery,
-  input: {
-    communityId: string
-    postId: string
-    moderationSystemUserId: string
-    contentSha256?: Buffer
-  },
-  flagAssignments: SQLStatement = sql``,
-): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
-  const { communityId, postId, moderationSystemUserId } = input
+  const { communityId, postId, contentSha256, moderationSystemUserId } = input
   const { rowCount } = await write(
-    sql`/* unpublishPostAsAgent */
+    sql`/* unpublishPostForAutomodFlag */
       UPDATE community_post_reviews
       SET unpublished_at = CURRENT_TIMESTAMP,
-          unpublished_by_id = ${moderationSystemUserId}`
-      .append(flagAssignments)
-      .append(
-        sql`
+          unpublished_by_id = ${moderationSystemUserId},
+          automod_action = 'unpublish',
+          automod_community_agent_prompt_id = ${input.ruleId},
+          automod_flagged_at = CURRENT_TIMESTAMP,
+          automod_flagged_content_sha256 = ${contentSha256}
       WHERE community_id = ${communityId}
         AND post_id = ${postId}
         AND approved_at IS NOT NULL
         AND rejected_at IS NULL
         AND unpublished_at IS NULL
         AND platform_override_at IS NULL
-        AND (${input.contentSha256 ?? null}::bytea IS NULL OR (
-          reviewed_content_sha256 IS DISTINCT FROM ${input.contentSha256 ?? null}
-          AND EXISTS (
-            SELECT 1 FROM posts post
-            WHERE post.id = ${postId} AND post.deleted_at IS NULL
-              AND post.llm_moderation_content_sha256 = ${input.contentSha256 ?? null}
-          )
-        ))
+        AND reviewed_content_sha256 IS DISTINCT FROM ${contentSha256}
+        AND EXISTS (
+          SELECT 1 FROM posts post
+          WHERE post.id = ${postId} AND post.deleted_at IS NULL
+            AND post.llm_moderation_content_sha256 = ${contentSha256}
+        )
       `,
-      ),
+    { query },
+  )
+  if ((rowCount ?? 0) === 0) return 'already-removed'
+  await recordWithdrawalEffects(query, input, 'unpublish')
+  return 'removed'
+}
+
+async function unpublishInTransaction(
+  query: TransactionQuery,
+  input: { communityId: string; postId: string; moderationSystemUserId: string },
+): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
+  const { communityId, postId, moderationSystemUserId } = input
+  const { rowCount } = await write(
+    sql`/* unpublishPostAsAgent */
+      UPDATE community_post_reviews
+      SET unpublished_at = CURRENT_TIMESTAMP,
+          unpublished_by_id = ${moderationSystemUserId}
+      WHERE community_id = ${communityId}
+        AND post_id = ${postId}
+        AND approved_at IS NOT NULL
+        AND rejected_at IS NULL
+        AND unpublished_at IS NULL
+        AND platform_override_at IS NULL
+      `,
     { query },
   )
   if ((rowCount ?? 0) === 0) return 'already-removed'

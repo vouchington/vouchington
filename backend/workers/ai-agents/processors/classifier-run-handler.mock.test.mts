@@ -85,10 +85,7 @@ async function classify(fixture: CommunityModerationFixture, flagged: Set<string
 }
 
 async function runPending(fixture: CommunityModerationFixture, flagged: Set<string>) {
-  const pending = await reserveClassifierRun(
-    createCommunityModerationRunAdapter(),
-    fixture.subject,
-  )
+  const pending = await reserveClassifierRun(createCommunityModerationRunAdapter(), fixture.subject)
   if (pending.kind !== 'reserved') return
   provider.mockImplementation(async (_url, init) => answerCommunityQuestions(init, { flagged }))
   await processRun(pending.run)

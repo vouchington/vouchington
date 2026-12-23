@@ -7,7 +7,6 @@ import { approvePublication } from '@services/communities/publications/moderate'
 import { requestCommunityModerationRunForPost } from '@services/communities/publications/moderation-run'
 import { unpublishPost } from '@services/communities/publications/unpublish'
 import {
-  getCommunityPostReviewAutomodState,
   createTestUser,
   getCommunityPostReviewStatus,
   getPostContentSha256Hex,
@@ -105,9 +104,14 @@ describe('community automod after a moderator approval (real PG, mocked provider
   const expectNothingToClassify = async ({ subject }: CommunityModerationFixture) =>
     expect((await handler.reserve(subject)).kind).not.toBe('reserved')
 
-  it.each(['hold', 'unpublish'] as const)(
+  const nextEditOutcomes = [
+    ['hold', 'hold', { approved_at: null }],
+    ['unpublish', 'remove', { unpublished_at: expect.any(Date) }],
+  ] as const
+
+  it.each(nextEditOutcomes)(
     'asks nothing about text a moderator approved, and applies %s to the next edit',
-    async action => {
+    async (action, recorded, outcome) => {
       const fixture = await waitingFixture(action)
 
       await approve(fixture)
@@ -124,15 +128,8 @@ describe('community automod after a moderator approval (real PG, mocked provider
       await expect(requestCommunityModerationRunForPost(fixture.postId, 'edit')).resolves.toBe(true)
       await classify(fixture)
 
-      expect(await statusOf(fixture)).toMatchObject(
-        action === 'hold' ? { approved_at: null } : { unpublished_at: expect.any(Date) },
-      )
-      expect(
-        await countTestWithdrawalModeratorActions(
-          fixture.postId,
-          action === 'hold' ? 'hold' : 'remove',
-        ),
-      ).toBe(1)
+      expect(await statusOf(fixture)).toMatchObject(outcome)
+      expect(await countTestWithdrawalModeratorActions(fixture.postId, recorded)).toBe(1)
     },
   )
 
