@@ -25,7 +25,7 @@
       },
       "read_my_households": {
         "measured": {
-          "list": 5136,
+          "list": 5237,
           "core": 1929
         },
         "max": {
@@ -35,7 +35,7 @@
       },
       "manage_my_households": {
         "measured": {
-          "list": 5039,
+          "list": 5140,
           "core": 2481
         },
         "max": {
