@@ -49,11 +49,14 @@ describe('CopyrightEmailReview legal process', () => {
     fireEvent.change(screen.getByLabelText('Legal process reason'), {
       target: { value: 'Subpoena for records.' },
     })
+    screen.getByRole('button', { name: 'Confirm legal process' }).focus()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm legal process' }))
 
-    expect(
-      await screen.findByText('The email intake was recorded as legal process. No reply was sent.'),
-    ).toBeVisible()
+    const success = await screen.findByText(
+      'The email intake was recorded as legal process. No reply was sent.',
+    )
+    expect(success).toBeVisible()
+    expect(success.closest('[role="alert"]')).toHaveFocus()
     expect(mockRecord).toHaveBeenCalledExactlyOnceWith(intakeId, 'Subpoena for records.')
     expect(screen.queryByRole('heading', { name: 'Staff-private evidence' })).toBeNull()
     expect(getCopyrightEmailQueueButton(intakeId)).toBeNull()

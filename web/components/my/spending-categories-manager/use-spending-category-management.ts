@@ -36,7 +36,9 @@ export function useSpendingCategoryManagement({
   const uiLocale = useUiLocale()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const activeMutationsRef = useRef(new Set<string>())
+  // ast-grep-ignore: web-row-swap-needs-focus -- SpendingCategoriesManager calls useRowFocus with this id
   const [editingId, setEditingId] = useState<string | null>(null)
+  // ast-grep-ignore: web-row-swap-needs-focus -- SpendingCategoriesManager calls useRowFocus with this id
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
   const [newCategoryId, setNewCategoryId] = useState<string | null>(null)
   const [newCategoryLabel, setNewCategoryLabel] = useState('')

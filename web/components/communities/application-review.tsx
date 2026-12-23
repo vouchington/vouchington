@@ -8,6 +8,8 @@ import { useRouter } from 'next/navigation'
 import { EmptyState } from '@/components/shared/empty-state'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
+import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { approveApplication, rejectApplication } from '@/lib/api/client'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { CommunityApplicationStatus } from '@/types/api-responses'
@@ -44,6 +46,14 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
   const [statusOverrides, setStatusOverrides] = useState<
     Readonly<Record<string, CommunityApplicationStatus>>
   >({})
+  const [reviewedId, setReviewedId] = useState<string | null>(null)
+  const actionFocus = useRowFocus({
+    editingId: null,
+    confirmingId: activeAction?.applicationId ?? null,
+    acting: loading ? { rowId: loading, selector: '[data-focus-opener]:not(:disabled)' } : null,
+  })
+  // The list holds only pending applications, so a reviewed one goes away with the next refresh.
+  const removalFocus = useRemovalFocus(reviewedId)
   const [openApplicationId, setOpenApplicationId] = useState<string | null>(null)
 
   const applications = results.flatMap(result => {
@@ -61,6 +71,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
     try {
       await approveApplication(communitySlug, applicationId)
       setStatusOverrides(current => ({ ...current, [applicationId]: 'approved' }))
+      setReviewedId(applicationId)
       refresh()
     } catch (err) {
       setError(
@@ -82,6 +93,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
     try {
       await rejectApplication(communitySlug, applicationId, rejectionReason)
       setStatusOverrides(current => ({ ...current, [applicationId]: 'rejected' }))
+      setReviewedId(applicationId)
       setActiveAction(null)
       setRejectionReason('')
       refresh()
@@ -98,7 +110,10 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
   }
 
   return (
-    <div className='space-y-4'>
+    <div
+      ref={removalFocus}
+      className='space-y-4'
+    >
       {error && (
         <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>
       )}
@@ -112,17 +127,25 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
         resetKey={resetKey}
         itemCount={applications.length}
         emptyState={
-          <EmptyState
-            icon='inbox'
-            title={t('extracted.communities.applicationReview.noApplicationsToReview_9bb6376c')}
-            description={t(
-              'extracted.communities.applicationReview.pendingMemberApplicationsWillShow_3fa568b1',
-            )}
-            className='rounded-md border bg-card p-4'
-          />
+          <div
+            data-focus-fallback
+            tabIndex={-1}
+          >
+            <EmptyState
+              icon='inbox'
+              title={t('extracted.communities.applicationReview.noApplicationsToReview_9bb6376c')}
+              description={t(
+                'extracted.communities.applicationReview.pendingMemberApplicationsWillShow_3fa568b1',
+              )}
+              className='rounded-md border bg-card p-4'
+            />
+          </div>
         }
       >
-        <div className='space-y-4'>
+        <div
+          ref={actionFocus}
+          className='space-y-4'
+        >
           {applications.map(application => (
             <ApplicationReviewCard
               key={application.id}

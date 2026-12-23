@@ -53,12 +53,14 @@ export function CopyrightGuestCapabilityRows({
         {list.rows.map(row => (
           <li
             key={row.id}
+            data-focus-row={row.id}
             className='flex flex-wrap items-center justify-between gap-2 p-2'
           >
             <span className='[overflow-wrap:anywhere]'>{describeCapability(row, uiLocale)}</span>
             {row.status === 'active' && (
               <span className='flex flex-wrap gap-2'>
                 <Button
+                  data-focus-opener
                   data-pw='copyright-staff-guest-capability-rows-request'
                   type='button'
                   size='sm'

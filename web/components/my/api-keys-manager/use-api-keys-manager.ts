@@ -49,6 +49,7 @@ export function useApiKeysManager(
   const [submitting, setSubmitting] = useState(false)
   const [newRawKey, setNewRawKey] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  // ast-grep-ignore: web-row-swap-needs-focus -- ApiKeysManager calls useRowFocus with this id
   const [confirmingRevokeId, setConfirmingRevokeId] = useState<string | null>(null)
   const [revokingIds, setRevokingIds] = useState(new Set<string>())
   async function handleCreate() {

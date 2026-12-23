@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import type { CopyrightEmailIntakeQueueItem } from '@/types/copyright-notices'
 import { CopyrightEmailLegalProcessAction } from './copyright-email-legal-process-action'
 import { CopyrightEmailReviewDetail } from './copyright-email-review-detail'
@@ -47,7 +48,11 @@ export function CopyrightEmailReviewDetailPane({
         </Alert>
       )}
       {detailState.success && (
-        <Alert>
+        <Alert
+          key={detailState.success}
+          ref={focusIfLost}
+          tabIndex={-1}
+        >
           <AlertDescription>{detailState.success}</AlertDescription>
         </Alert>
       )}

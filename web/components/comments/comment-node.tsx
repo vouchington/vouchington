@@ -45,9 +45,12 @@ export function CommentNode({
   const [localPost, setLocalPost] = useState<Post>(node.post)
   const [localHtml, setLocalHtml] = useState<string | null>(node.html)
   const [isEditing, setIsEditing] = useState(false)
-  const editFocus = useRowFocus({
+  const isReplying = replyToId === localPost.id
+  const rowFocus = useRowFocus({
     editingId: isEditing ? localPost.id : null,
     confirmingId: null,
+    // The open reply of any comment, so that moving it to another comment does not count as closing it.
+    acting: replyToId ? { rowId: replyToId, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
 
   const { children } = node
@@ -110,7 +113,7 @@ export function CommentNode({
 
         {!isCollapsed && (
           <>
-            <div ref={editFocus}>
+            <div ref={rowFocus}>
               <div data-focus-row={localPost.id}>
                 {isEditing ? (
                   <CommentNodeEditForm
@@ -144,7 +147,7 @@ export function CommentNode({
               </div>
             </div>
 
-            {!isReplyLocked && replyToId === localPost.id && (
+            {!isReplyLocked && isReplying && (
               <CommentNodeReplyForm
                 onCommentAdded={onCommentAdded}
                 onToggleReply={onToggleReply}
