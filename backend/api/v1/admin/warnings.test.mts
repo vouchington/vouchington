@@ -4,8 +4,8 @@ import {
   createTestUser,
   insertTestModerationReport,
   insertTestUserWarning,
+  addTestUserRole,
 } from '@voucha/test-helpers'
-import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
 
@@ -20,7 +20,7 @@ describe('admin warnings routes', () => {
       createTestUser(),
       createTestUser(),
     ])
-    await addUserRole(modStaff.id, 'moderator')
+    await addTestUserRole(modStaff.id, 'moderator')
     modStaff = (await getPrivateUserByAny(modStaff.id))!
   })
 

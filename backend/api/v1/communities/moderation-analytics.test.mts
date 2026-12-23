@@ -5,8 +5,8 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestModeratorAction,
+  addTestUserRole,
 } from '@voucha/test-helpers'
-import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
 import crypto from 'node:crypto'
@@ -19,7 +19,7 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-analytics', () => {
   beforeAll(async () => {
     ;[owner, regularUser] = await Promise.all([createTestUser(), createTestUser()])
     siteModerator = await createTestUser()
-    await addUserRole(siteModerator.id, 'moderator')
+    await addTestUserRole(siteModerator.id, 'moderator')
     siteModerator = (await getPrivateUserByAny(siteModerator.id))!
   })
 

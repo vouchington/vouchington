@@ -1,8 +1,12 @@
 import { readStaffActionHistory } from '@voucha/test-helpers/staff-action-history'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, insertTestPost, insertTestModerationReport } from '@voucha/test-helpers'
-import { addUserRole } from '@services/users/roles-permissions'
+import {
+  createTestUser,
+  insertTestPost,
+  insertTestModerationReport,
+  addTestUserRole,
+} from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import crypto from 'node:crypto'
 
@@ -22,7 +26,7 @@ describe('POST /api/v1/reports/:id/judgements', () => {
     ])
 
     moderatorUser = await createTestUser()
-    await addUserRole(moderatorUser.id, 'moderator')
+    await addTestUserRole(moderatorUser.id, 'moderator')
     const { getPrivateUserByAny } = await import('@services/users/get')
     moderatorUser = (await getPrivateUserByAny(moderatorUser.id))!
   })

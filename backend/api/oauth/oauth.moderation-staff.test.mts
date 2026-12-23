@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
-  createTestUserDirect,
+  createTestUser,
   suspendTestUser,
   unsuspendTestUser,
 } from '@voucha/test-helpers/entities/users'
@@ -28,7 +28,7 @@ describe('moderator staff OAuth authorization', () => {
   })
 
   it('admits moderator staff to the admin resource and rejects the suspended account at ingress', async () => {
-    const moderator = await createTestUserDirect({ extraRoles: ['moderator'] })
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const request = createRequest()
     await request.authenticateAs(moderator)
     const redirectUri = randomTestOAuthRedirectUri()

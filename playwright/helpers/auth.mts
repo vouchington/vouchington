@@ -12,6 +12,7 @@ export const TEST_USER_USERNAME = 'tests'
 type LoginAsUserDependencies = {
   createDeviceAndSessionTokens: typeof createDeviceAndSessionTokens
   createVerifiedMfaTestSession: typeof import('../../backend/test-helpers/authenticated-session.mts').createVerifiedMfaTestSession
+  hasCurrentMfaRequiredRole: typeof import('../../backend/test-helpers/authenticated-session.mts').hasCurrentMfaRequiredRole
   mintUUIDv7: typeof mintUUIDv7
   cookieOrigin: typeof cookieOrigin
 }
@@ -58,6 +59,11 @@ export async function loginAsUser(
   userId: string,
   dependencies?: Partial<LoginAsUserDependencies>,
 ): Promise<void> {
+  // A staff role is withheld from a session without a second factor.
+  const holdsStaffRole =
+    dependencies?.hasCurrentMfaRequiredRole ??
+    (await import('../../backend/test-helpers/authenticated-session.mts')).hasCurrentMfaRequiredRole
+  if (await holdsStaffRole(userId)) return loginAsMfaUser(page, userId, dependencies)
   const createTokens = dependencies?.createDeviceAndSessionTokens ?? createDeviceAndSessionTokens
   const createUUIDv7 = dependencies?.mintUUIDv7 ?? mintUUIDv7
   const did = createUUIDv7()

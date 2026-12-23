@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { hardDeleteTestPosts, insertTestPost, createTestUser } from '@voucha/test-helpers'
-import { addUserRole } from '@services/users/roles-permissions'
+import {
+  hardDeleteTestPosts,
+  insertTestPost,
+  createTestUser,
+  addTestUserRole,
+} from '@voucha/test-helpers'
 import { getPrivateUserByAny } from '@services/users/get'
 import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
@@ -43,7 +47,7 @@ describe('review-queue', () => {
       createTestUser(),
     ])
     moderatorUser = await createTestUser()
-    await addUserRole(moderatorUser.id, 'moderator')
+    await addTestUserRole(moderatorUser.id, 'moderator')
     moderatorUser = (await getPrivateUserByAny(moderatorUser.id))!
   })
 

@@ -58,10 +58,10 @@ share IP limits alongside account limits. A new session's first write may get `4
 Read the final response after the web client retries. If raw SQL inserts give 404s, run the matching
 Bloom filter backfills at `/admin/queues`. Missing moderation provider keys can leave posts pending.
 
-Staff personas: `administrator` (not `admin`) reaches `/admin/*` only after an authenticator is enrolled. Log in
-without the role, enroll at `/my/identity` (it asks for the "Confirm it's you" email code when setup starts and
-again when it verifies), then rerun `login-as` with the role and enter the authenticator code. `moderator` needs no
-enrollment. `developer` reaches only `/admin/dynamic-config`.
+Staff personas: `administrator` (not `admin`) reaches `/admin/*`, and `moderator` reaches the moderation
+tools, only after an authenticator is enrolled. Log in without the role, enroll at `/my/identity` (it asks for
+the "Confirm it's you" email code when setup starts and again when it verifies), then rerun `login-as` with the
+role and enter the authenticator code. `developer` reaches only `/admin/dynamic-config`.
 
 Automated browsers: a `HeadlessChrome` user agent logs in with a 200 and then every request is anonymous. Set a
 normal Chrome user agent on the browser context before logging in. In Playwright, use the browser's own

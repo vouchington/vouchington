@@ -115,7 +115,9 @@ export function RootAppShell({
                                                 <Navbar profileMenuUser={profileMenuUser} />
                                                 <SuspensionBanner notice={suspensionNotice} />
                                                 <StaffMfaBanner
-                                                  required={currentUser?.staff_mfa_required === true}
+                                                  required={
+                                                    currentUser?.staff_mfa_required === true
+                                                  }
                                                 />
                                                 <LocalizedRouteBoundary
                                                   initialCatalog={uiMessages}

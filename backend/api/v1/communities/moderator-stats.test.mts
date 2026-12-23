@@ -4,8 +4,8 @@ import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
+  addTestUserRole,
 } from '@voucha/test-helpers'
-import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import { recordModeratorAction } from '@services/moderator-actions'
 import type { PrivateUser } from '@services/users/types'
@@ -24,7 +24,7 @@ describe('GET /api/v1/communities/:idOrSlug/moderator-stats', () => {
       createTestUser({ administrator: true }),
     ])
     moderatorUser = await createTestUser()
-    await addUserRole(moderatorUser.id, 'moderator')
+    await addTestUserRole(moderatorUser.id, 'moderator')
     moderatorUser = (await getPrivateUserByAny(moderatorUser.id))!
   })
 

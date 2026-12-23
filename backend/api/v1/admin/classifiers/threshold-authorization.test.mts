@@ -1,12 +1,16 @@
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  suspendTestUser,
+  unsuspendTestUser,
+  addTestUserRole,
+} from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import {
   createThresholdManagementCase,
   readCandidateThresholdRows,
 } from '@voucha/test-helpers/data-stores/psql/classifier-threshold-management'
-import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
 
@@ -24,7 +28,7 @@ describe.each(MUTATIONS)('classifier threshold %s authorization', (_name, method
   beforeAll(async () => {
     regularUser = await createTestUser()
     const user = await createTestUser()
-    await addUserRole(user.id, 'moderator')
+    await addTestUserRole(user.id, 'moderator')
     moderator = (await getPrivateUserByAny(user.id))!
   })
 

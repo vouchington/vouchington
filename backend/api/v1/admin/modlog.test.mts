@@ -5,8 +5,8 @@ import {
   insertTestCommunity,
   insertTestModeratorAction,
   createRandomString,
+  addTestUserRole,
 } from '@voucha/test-helpers'
-import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import type { PrivateUser } from '@services/users/types'
 
@@ -21,7 +21,7 @@ describe('GET /api/v1/admin/modlog', () => {
       createTestUser(),
     ])
     moderatorUser = await createTestUser()
-    await addUserRole(moderatorUser.id, 'moderator')
+    await addTestUserRole(moderatorUser.id, 'moderator')
     moderatorUser = (await getPrivateUserByAny(moderatorUser.id))!
   })
 

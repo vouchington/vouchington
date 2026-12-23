@@ -41,7 +41,11 @@ Keep raw logs, credentials, and customer data out of the record.
 - Check [session revocation](../../backend/services/jwt-session/revocation.test.mts) and
   [original MFA assurance](../../backend/services/jwt-session/assurance.test.mts) together.
   A cache miss cannot establish that a session is live. Granting a role or enrolling a
-  factor cannot turn a previous sign-in into an MFA-verified administrator session.
+  factor cannot turn a previous sign-in into an MFA-verified staff session.
+- Check that administrator and [site moderator](../../backend/api/v1/sessions-authentication/__tests__/moderator-mfa.test.mts)
+  authority needs a verified second factor. The roles are listed once, in
+  [`mfa-required-roles`](../../backend/modules/utils/mfa-required-roles.mts). Before opening traffic,
+  tell every current moderator to add a factor and sign in again; until then they cannot moderate.
 - For a [sensitive account change](../../backend/services/mfa/account-change.test.mts),
   verify which sessions survive, that only one concurrent change can use the proof, and
   that a rollback restores the prior state. Check notification delivery separately from

@@ -27,6 +27,7 @@ import { v7 } from 'uuid'
 import { gracefulShutdown } from '@data-stores/graceful-shutdown'
 import { upsertUser } from '@services/users/create'
 import { addUserRole } from '@services/users/roles-permissions'
+import { isMfaRequiredRole } from '@modules/utils/mfa-required-roles'
 import { createEmailAddressLoginToken } from '@services/users/authentication'
 import { getUserMfaStatus } from '@services/mfa'
 
@@ -70,7 +71,7 @@ const ALL_PERSONAS = [
 async function mintDeepLink(
   emailAddress: string,
   extraRoles: string[],
-): Promise<{ url: string; administratorEnrollmentRequired: boolean }> {
+): Promise<{ url: string; staffEnrollmentRequired: boolean }> {
   const workerPort = process.env['WORKER_PORT']
   if (!workerPort) throw new Error('WORKER_PORT is not set — run: source .env')
 
@@ -90,22 +91,22 @@ async function mintDeepLink(
   }
 
   const user = await upsertUser({ emailAddress: normalizedEmail, sessionId: v7(), deviceId: v7() })
-  const administratorEnrollmentRequired =
-    extraRoles.includes('administrator') && !(await getUserMfaStatus(user.id)).hasMfa
+  const staffEnrollmentRequired =
+    extraRoles.some(isMfaRequiredRole) && !(await getUserMfaStatus(user.id)).hasMfa
   for (const role of extraRoles) {
-    if (role === 'administrator' && administratorEnrollmentRequired) continue
+    if (staffEnrollmentRequired && isMfaRequiredRole(role)) continue
     await addUserRole(user.id, role)
   }
 
   const { token } = await createEmailAddressLoginToken(normalizedEmail)
   const url = `${WEB_PROTOCOL}://localhost:${workerPort}/login?emailAddress=${encodeURIComponent(normalizedEmail)}&otp=${token}`
-  return { url, administratorEnrollmentRequired }
+  return { url, staffEnrollmentRequired }
 }
 
-function printAdministratorEnrollmentStep(required: boolean): void {
+function printStaffEnrollmentStep(required: boolean): void {
   if (!required) return
   console.log(
-    '  Administrator access pending: use this member login link, enroll and verify TOTP or a passkey under My identity, then rerun login-as with the administrator role. Complete the MFA login after enrollment.',
+    '  Staff access pending: use this member login link, enroll and verify TOTP or a passkey under My identity, then rerun login-as with the staff role. Complete the MFA login after enrollment.',
   )
 }
 
@@ -118,14 +119,11 @@ async function main() {
   if (allMode) {
     console.log('Minting deep-links for all standard QA personas...\n')
     for (const persona of ALL_PERSONAS) {
-      const { url, administratorEnrollmentRequired } = await mintDeepLink(
-        persona.email,
-        persona.extraRoles,
-      )
+      const { url, staffEnrollmentRequired } = await mintDeepLink(persona.email, persona.extraRoles)
       console.log(persona.label)
       console.log(`  Email: ${persona.email}`)
       console.log(`  URL:   ${url}`)
-      printAdministratorEnrollmentStep(administratorEnrollmentRequired)
+      printStaffEnrollmentStep(staffEnrollmentRequired)
       console.log()
     }
     return
@@ -149,11 +147,11 @@ async function main() {
     }
   }
 
-  const { url, administratorEnrollmentRequired } = await mintDeepLink(emailArg, extraRoles)
+  const { url, staffEnrollmentRequired } = await mintDeepLink(emailArg, extraRoles)
   const rolesNote = extraRoles.length > 0 ? ` (requested roles: ${extraRoles.join(', ')})` : ''
   console.log(`Email: ${emailArg}${rolesNote}`)
   console.log(`URL:   ${url}`)
-  printAdministratorEnrollmentStep(administratorEnrollmentRequired)
+  printStaffEnrollmentStep(staffEnrollmentRequired)
   console.log()
   console.log(
     'Navigate to this URL in claude-in-chrome. The verify step prefills the code; click Log in to continue.',
