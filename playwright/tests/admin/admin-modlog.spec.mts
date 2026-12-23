@@ -1,7 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   createTestUser,
   insertTestCommunity,

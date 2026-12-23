@@ -1,7 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
 import {

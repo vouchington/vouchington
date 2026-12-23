@@ -2,7 +2,7 @@ import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers
 import { test, expect } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 
 const TWENTY_FIVE_HOURS_MS = 25 * 60 * 60 * 1000

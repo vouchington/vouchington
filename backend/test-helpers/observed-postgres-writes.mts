@@ -2,7 +2,7 @@ import * as psql from '@data-stores/psql'
 import {
   observePostgresWritesForTest as observeTargetPostgresWrites,
   type WriteQueryTarget,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres-testing/faults'
 
 /**
  * Record each default-pool `write()` whose statement text contains `marker` (the leading SQL comment

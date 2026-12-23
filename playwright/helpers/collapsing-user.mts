@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { requireTestValue } from 'vouchington-tooling/playwright'
+import { requireTestValue } from '@vouchington/playwright'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,

@@ -1,6 +1,6 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { type Page, test, expect } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestUserDirect } from '../../../backend/test-helpers/entities/users-direct.mts'

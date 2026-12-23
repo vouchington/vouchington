@@ -5,7 +5,7 @@ import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertPersonalizedTopicFixture } from '../../helpers/insert-personalized-fixtures.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { chooseVote, voteTrigger } from '../../helpers/semantic-vote.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,

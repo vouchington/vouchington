@@ -1,4 +1,4 @@
-import { createPlaywrightTimeoutGuard } from 'vouchington-tooling/playwright-config'
+import { createPlaywrightTimeoutGuard } from '@vouchington/playwright/config'
 
 export const vouchaTimeoutGuard = createPlaywrightTimeoutGuard({
   maxTimeoutMs: 30_000,

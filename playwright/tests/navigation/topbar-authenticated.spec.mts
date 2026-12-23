@@ -1,11 +1,7 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsTestUser, TEST_USER_USERNAME } from '../../helpers/auth.mts'
-import {
-  DESKTOP_VIEWPORT,
-  MOBILE_VIEWPORTS,
-  requireTestValue,
-} from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, requireTestValue } from '@vouchington/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 
 test.describe('Topbar - authenticated', () => {

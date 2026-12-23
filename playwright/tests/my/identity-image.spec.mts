@@ -1,7 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { TEST_PNG } from 'vouchington-tooling/playwright'
+import { TEST_PNG } from '@vouchington/playwright'
 import {
   insertTestImage,
   markImageDeleted,

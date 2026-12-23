@@ -1,6 +1,6 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { searchNews } from '../../helpers/search-news.mts'
 import {

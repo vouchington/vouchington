@@ -1,8 +1,8 @@
-type NodeDiagnostics = typeof import('vouchington-tooling/vitest-diagnostics')
+type NodeDiagnostics = typeof import('@vouchington/vitest/diagnostics')
 
 // The specifier is a variable so Vite's dependency scanner does not pull the Node-only
 // diagnostics entry into the Storybook browser bundle.
-const nodeDiagnosticsEntry = 'vouchington-tooling/vitest-diagnostics'
+const nodeDiagnosticsEntry = '@vouchington/vitest/diagnostics'
 
 // Node and jsdom have the builtin hook. The Storybook browser bundle does not.
 export async function loadNodeDiagnostics(): Promise<NodeDiagnostics | null> {

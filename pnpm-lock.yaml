@@ -79,6 +79,9 @@ importers:
       '@vouchington/postgres':
         specifier: ^0.8.0
         version: 0.8.0
+      '@vouchington/postgres-testing':
+        specifier: ^0.1.0
+        version: 0.1.0(@vouchington/postgres@0.8.0)(vitest@5.1.2)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -88,6 +91,9 @@ importers:
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
+      '@vouchington/vitest':
+        specifier: ^0.1.0
+        version: 0.1.0(vitest@5.1.2)
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
         version: 0.3.2(@aws-sdk/client-sqs@3.1191.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
@@ -13425,6 +13431,9 @@ importers:
       '@vouchington/postgres':
         specifier: ^0.8.0
         version: 0.8.0
+      '@vouchington/postgres-testing':
+        specifier: ^0.1.0
+        version: 0.1.0(@vouchington/postgres@0.8.0)(vitest@5.1.2)
       '@vouchington/rate-limit':
         specifier: ^0.5.0
         version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
@@ -15718,6 +15727,9 @@ importers:
       '@vouchington/postgres':
         specifier: ^0.8.0
         version: 0.8.0
+      '@vouchington/vitest':
+        specifier: ^0.1.0
+        version: 0.1.0(vitest@5.1.2)
       jsonc-parser:
         specifier: ^3.3.1
         version: 3.3.1
@@ -15970,6 +15982,9 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../backend/test-helpers
+      '@vouchington/playwright':
+        specifier: ^0.1.0
+        version: 0.1.0(@playwright/test@1.66.0)
       '@vouchington/postgres':
         specifier: ^0.8.0
         version: 0.8.0
@@ -15982,9 +15997,6 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      vouchington-tooling:
-        specifier: ^8.0.0
-        version: 8.0.0(@playwright/test@1.66.0)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.8.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1191.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.116.0(vitest@5.1.2))(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
   static-code-analysis:
     dependencies:
@@ -16000,6 +16012,9 @@ importers:
       '@vouchington/postgres':
         specifier: ^0.8.0
         version: 0.8.0
+      '@vouchington/vitest':
+        specifier: ^0.1.0
+        version: 0.1.0(vitest@5.1.2)
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -21490,6 +21505,19 @@ packages:
     resolution: {integrity: sha512-0RvW2h4T+tl+u0xeAzCm11/WtaLkf/1r9PnitsnKtSuH/z6zyAcGjTZYQQTvoxgjvqRPSoDEyeU/6ESjNi575Q==}
     engines: {node: '>=24.0.0'}
 
+  '@vouchington/playwright@0.1.0':
+    resolution: {integrity: sha512-miEckzooNulsl5Cq3XRWo1sGyiXApKt5IExe6Yl+FPbs/XH1lS1NHB4XVo1Xp6pHT/GUy0uhp0u977YRJ53REQ==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      '@playwright/test': ^1.64.1
+
+  '@vouchington/postgres-testing@0.1.0':
+    resolution: {integrity: sha512-VhrhrPjjgqUEYwL+p83YoQKdB5mnropxknfSpGED2obpZxpnTFSklOSkmsSRq3TKSZBRm2kr2dm/LVYYceDi6g==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      '@vouchington/postgres': '>=0.8.0 <1'
+      vitest: ^5.1.0
+
   '@vouchington/postgres@0.8.0':
     resolution: {integrity: sha512-1jbqu/TE1lkrGSKBbTV7+hR9JqG2g2dpdOf9IDH/3No7MGz0aMb5Rn1e2CVxk3vM8IRcpAhjhBDGtHYnBAc+Ig==}
     engines: {node: '>=24.0.0'}
@@ -21563,6 +21591,12 @@ packages:
   '@vouchington/uuid-v7@0.0.0':
     resolution: {integrity: sha512-MzrhsHnPzTUw5k1RWVKdfpYLKewPGx8+th4imB01LKIasEWOHxrMcwuZz1FEFgRHZdLtrhIs1DI78pGgOmqwvg==}
     engines: {node: '>=24.0.0'}
+
+  '@vouchington/vitest@0.1.0':
+    resolution: {integrity: sha512-OqeuHO1N+7Q2dkVrR3p5vq4Js01Xx+qxTp6xPrqg51Ajw1y3UJja7mFUBz+isbI4qnys4Wepg6zq8oFn3TcWfQ==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      vitest: ^5.0.0
 
   '@vouchington/worker-runtime@0.3.2':
     resolution: {integrity: sha512-wJ7gFDNW6b7RD/JcDewmsz3Bq+EIKX8ATMBewEUl6R+nbv28FqbRQ4zKO70aralG/Y/LJcwjw75RZdXkLu8e7g==}
@@ -29958,6 +29992,15 @@ snapshots:
     dependencies:
       phone: 3.1.71
 
+  '@vouchington/playwright@0.1.0(@playwright/test@1.66.0)':
+    dependencies:
+      '@playwright/test': 1.66.0
+
+  '@vouchington/postgres-testing@0.1.0(@vouchington/postgres@0.8.0)(vitest@5.1.2)':
+    dependencies:
+      '@vouchington/postgres': 0.8.0
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   '@vouchington/postgres@0.8.0':
     dependencies:
       '@libpg-query/parser': 18.0.0
@@ -30023,6 +30066,10 @@ snapshots:
   '@vouchington/uuid-v7@0.0.0':
     dependencies:
       uuid: 14.0.3
+
+  '@vouchington/vitest@0.1.0(vitest@5.1.2)':
+    dependencies:
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   '@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1191.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)':
     dependencies:

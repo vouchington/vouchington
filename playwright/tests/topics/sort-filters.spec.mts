@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { setTopicBestSortInputs } from '../../../backend/test-helpers/entities/topic-metrics.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 test.describe('Topic sort filters', () => {
   test('shows New and Best sort options by default', async ({ page }) => {

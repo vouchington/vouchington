@@ -2,7 +2,7 @@ import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers
 import { expect, test, type Locator, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { revokeTestOAuthClient } from '../../../backend/test-helpers/entities/oauth-client-management.mts'
 import { createOwnedOAuthApp } from '../../../backend/services/oauth-authorization-server/app-management.mts'
 import { randomTestOAuthRedirectUri } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'

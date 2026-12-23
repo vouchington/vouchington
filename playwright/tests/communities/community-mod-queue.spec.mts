@@ -1,7 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from '@vouchington/playwright'
 import {
   createTestUser,
   insertTestCommunity,

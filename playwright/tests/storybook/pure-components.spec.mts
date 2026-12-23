@@ -1,5 +1,5 @@
 import { expect, test } from '../../helpers/test.mts'
-import { navigateTo, storybookBundleHasStory } from 'vouchington-tooling/playwright'
+import { navigateTo, storybookBundleHasStory } from '@vouchington/playwright'
 
 const currentBundleSentinelStory = 'design-system-pure-components--shared-badges-and-links'
 

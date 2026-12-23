@@ -2,7 +2,7 @@ import { navigateTo, reloadPage, waitForBelowFoldHydration } from '../helpers/hy
 import { expect, test, type Page } from '../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin, loginAsUser } from '../helpers/auth.mts'
 import { searchRecommendations } from '../helpers/topic-recommendations.mts'
-import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,

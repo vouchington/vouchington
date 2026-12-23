@@ -4,7 +4,7 @@ import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../he
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
-import { requireTestValue } from 'vouchington-tooling/playwright'
+import { requireTestValue } from '@vouchington/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
 

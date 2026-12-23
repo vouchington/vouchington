@@ -3,7 +3,7 @@ import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
 import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
-import { randomSuffix, setupVirtualAuthenticator } from 'vouchington-tooling/playwright'
+import { randomSuffix, setupVirtualAuthenticator } from '@vouchington/playwright'
 
 test.describe('Passkey management', () => {
   test('adds and removes a passkey from identity page', async ({ page }) => {

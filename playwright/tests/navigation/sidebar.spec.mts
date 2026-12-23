@@ -1,6 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { requireTestValue } from 'vouchington-tooling/playwright'
+import { requireTestValue } from '@vouchington/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsAdmin, loginAsTestUser } from '../../helpers/auth.mts'
 

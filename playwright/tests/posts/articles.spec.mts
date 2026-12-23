@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { syncLocalArticles } from '../../../backend/services/articles/sync.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 

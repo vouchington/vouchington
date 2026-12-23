@@ -9,7 +9,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
 } from '../../backend/test-helpers/index.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
 /**
  * Verifies that signed-out CTAs (follow, join) send users to /login?next=...

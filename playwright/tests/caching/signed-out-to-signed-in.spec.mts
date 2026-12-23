@@ -2,7 +2,7 @@ import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.m
 import { SEEDED_IDS } from '../../../integration-tests/web/helpers/constants.mts'
 import { insertEmailAddressLoginToken } from '../../../backend/test-helpers/entities/email-addresses.mts'
 import { createLoginToken } from '../../../backend/services/users/login-token.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { expect, test } from '../../helpers/test.mts'
 
 test.describe('Signed-out to signed-in caching', () => {

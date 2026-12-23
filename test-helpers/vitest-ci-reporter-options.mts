@@ -1,7 +1,7 @@
 import {
   VitestNoSkipsReporter,
   createVitestTeardownOverrunReporter,
-} from 'vouchington-tooling/vitest-diagnostics'
+} from '@vouchington/vitest/diagnostics'
 
 import { VitestModuleTimingsReporter } from './vitest-module-timings-reporter.mts'
 

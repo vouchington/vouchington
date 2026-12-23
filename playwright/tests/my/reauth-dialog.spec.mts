@@ -6,7 +6,7 @@ import {
   confirmAccountChangeWithEmail,
 } from '../../helpers/account-confirmation.mts'
 import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 async function startTotpSetup(page: Page): Promise<void> {
   await page.getByTestId('totp-add-authenticator-button').click()

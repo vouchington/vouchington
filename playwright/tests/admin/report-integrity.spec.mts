@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { requireTestValue } from 'vouchington-tooling/playwright'
+import { requireTestValue } from '@vouchington/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { selectIntegrityPenaltyStatus } from '../../helpers/integrity-penalties.mts'
 import {

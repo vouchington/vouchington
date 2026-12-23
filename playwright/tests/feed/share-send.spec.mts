@@ -3,7 +3,7 @@ import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.
 import { createTestUser, followUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { processFollowerDistributionChunk } from '../../../backend/services/follower-distributions/index.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import {
   countManualSendNotifications,
   countPostFeedShares,

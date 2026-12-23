@@ -4,7 +4,7 @@ import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import { insertSessionReferralAttribution } from '../../../backend/test-helpers/entities/attributions.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
 test.describe('My Referrals', () => {
   test('shows a referred signup click and opens the referred user profile', async ({ page }) => {

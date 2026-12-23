@@ -74,6 +74,7 @@
     "@vouchington/localization-compiler": "^0.3.1",
     "@vouchington/mcp-server": "^0.2.1",
     "@vouchington/postgres": "^0.8.0",
+    "@vouchington/postgres-testing": "^0.1.0",
     "@vouchington/rate-limit": "^0.5.0",
     "@vouchington/server-utils": "^0.2.0",
     "@vouchington/stripe": "^0.2.1",

@@ -5,7 +5,7 @@ import {
   randomSuffix,
   requireTestValue,
   resetAnonymousBrowserStateBeforeNavigation,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { searchNews } from '../../helpers/search-news.mts'
 

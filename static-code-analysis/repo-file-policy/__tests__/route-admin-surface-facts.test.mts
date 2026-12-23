@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createFixtureDeadline } from 'vouchington-tooling/fixture-deadline'
+import { createFixtureDeadline } from '@vouchington/vitest/fixture-deadline'
 
 import {
   callsRequireAdmin,

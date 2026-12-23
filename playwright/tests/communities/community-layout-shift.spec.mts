@@ -1,4 +1,4 @@
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import {
   insertTestCommunity,
   insertTestCommunityMember,

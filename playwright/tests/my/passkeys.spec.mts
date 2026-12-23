@@ -3,7 +3,7 @@ import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
 import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { addVirtualAuthenticator } from '../../helpers/virtual-authenticator.mts'
 import { insertTestPasskey } from '../../../backend/test-helpers/entities/passkeys.mts'
 

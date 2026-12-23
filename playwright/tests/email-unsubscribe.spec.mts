@@ -6,7 +6,7 @@ import {
   getEmailPreferences,
 } from '../../backend/services/users/email-preferences.mts'
 import { createTestUser } from '../../backend/test-helpers/index.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
 test.describe('Email unsubscribe', () => {
   test('unsubscribes via an email link without auth, shows confirmation, and updates notification settings', async ({

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ciReporters } from 'vouchington-tooling/vitest-diagnostics'
+import { ciReporters } from '@vouchington/vitest/diagnostics'
 import { vitestCiReporterOptions } from '../../test-helpers/vitest-ci-reporter-options.mts'
 import { vitestReporterPolicyViolations } from '../../ci/vitest-reporter-policy.mts'
 import {

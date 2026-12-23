@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { formatFileProgress } from 'vouchington-tooling/vitest-diagnostics'
+import { formatFileProgress } from '@vouchington/vitest/diagnostics'
 import { formatDeadlineReport, unfinishedFiles } from './backend-unit-unfinished-files.mts'
 
 const start = (id: string, at?: number) =>

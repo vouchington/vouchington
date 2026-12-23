@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { definedEnv } from 'vouchington-tooling/playwright-config'
+import { definedEnv } from '@vouchington/playwright/config'
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 export const apiTestServerGuardReporter = join(

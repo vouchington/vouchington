@@ -8,7 +8,7 @@ import {
 } from '../../../backend/test-helpers/entities/households.mts'
 import type { PrivateUser } from '../../../backend/services/users/types.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { test, expect, type Page } from '../../helpers/test.mts'
 
 const INVITATION_PAGE_LIMIT = 25

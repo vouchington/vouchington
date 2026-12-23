@@ -7,7 +7,7 @@ import {
 import { updateUserFields } from '../../../backend/services/users/update-fields.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsTestUser, loginAsUser, TEST_USER_USERNAME } from '../../helpers/auth.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { insertTestReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 import { userSignalChoice } from '../../helpers/semantic-vote.mts'
 

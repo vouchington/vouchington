@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { VitestNoSkipsReporter, ciReporters } from 'vouchington-tooling/vitest-diagnostics'
+import { VitestNoSkipsReporter, ciReporters } from '@vouchington/vitest/diagnostics'
 import { vitestCiReporterOptions } from './vitest-ci-reporter-options.mts'
 
 describe('CI whole-test skip acceptance', () => {

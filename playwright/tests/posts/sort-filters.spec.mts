@@ -1,7 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { selectNewSort } from '../../helpers/list-filters.mts'
-import { openRadixDropdown } from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from '@vouchington/playwright'
 
 test.describe('Post sort filters', () => {
   test('shows Hot and New sort options by default', async ({ page }) => {

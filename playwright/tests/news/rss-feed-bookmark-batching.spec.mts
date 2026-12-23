@@ -2,7 +2,7 @@ import { upsertRecentlyViewed } from '../../../backend/services/recently-viewed/
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { createHash } from 'node:crypto'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { searchNews } from '../../helpers/search-news.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'

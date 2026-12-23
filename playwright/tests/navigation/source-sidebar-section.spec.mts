@@ -1,4 +1,4 @@
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { insertTestRssFeed } from '../../../backend/test-helpers/entities/rss-feeds.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'

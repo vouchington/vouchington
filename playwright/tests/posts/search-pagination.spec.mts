@@ -2,10 +2,7 @@ import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.m
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { selectNewSort } from '../../helpers/list-filters.mts'
-import {
-  forceMainScrollableBeforeHydration,
-  scrollToLoadMore,
-} from 'vouchington-tooling/playwright'
+import { forceMainScrollableBeforeHydration, scrollToLoadMore } from '@vouchington/playwright'
 
 test.describe('Post search and pagination', () => {
   test.use({ storageState: AUTH_STATE })

@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { expect, type Page } from './test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { insertEmailAddressLoginToken } from '../../backend/test-helpers/entities/email-addresses.mts'
 import { getActiveTestUserSessions } from '../../backend/test-helpers/entities/user-sessions.mts'
 import {

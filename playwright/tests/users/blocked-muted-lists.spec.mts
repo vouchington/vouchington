@@ -4,7 +4,7 @@ import { withCleanUser } from '../../helpers/auth.mts'
 import { getAsideLocator } from '../../helpers/aside-locator.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
 function randomUsernameSuffix(): string {
   return randomSuffix().replaceAll(/[0-9]/g, digit =>

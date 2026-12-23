@@ -1,4 +1,4 @@
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { expect, test } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createEligibleTestUser } from '../../helpers/contribution-users.mts'

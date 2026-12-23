@@ -1,6 +1,6 @@
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import {
   createTestUser,

@@ -9,7 +9,7 @@ import {
   reviewPendingTestModerationReportsByReporterUsernamePrefixes,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsTestUser as loginAsAdmin } from '../../helpers/auth.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 let ownerPostTitle = ''
 

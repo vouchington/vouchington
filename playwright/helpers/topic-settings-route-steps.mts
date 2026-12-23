@@ -1,6 +1,6 @@
 import { waitForBelowFoldHydration, reloadPage } from './hydration.mts'
 import { expect, type Page } from './test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { insertTestTopic } from './insert-test-topic.mts'
 
 export type SettingsFamily = { route: string; topicType: string }

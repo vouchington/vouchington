@@ -1,6 +1,6 @@
 import { writeSync } from 'node:fs'
 
-import { configureTestPostgresSessions } from 'vouchington-tooling/shared-db-scope-guard'
+import { configureTestPostgresSessions } from '@vouchington/postgres-testing/shared-db-scope-guard'
 import { VOUCHA_TEST_POSTGRES_SESSION_OPTIONS } from './vitest-shared-db-scope-guard.mts'
 import { withSetupPhaseDeadline } from './vitest-setup-phase-deadline.mts'
 import {

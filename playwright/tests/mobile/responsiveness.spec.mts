@@ -6,7 +6,7 @@ import {
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
   requireTestValue,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 
 // Seeded card topic from playwright-test-data.mts
 const CARD_TOPIC = {

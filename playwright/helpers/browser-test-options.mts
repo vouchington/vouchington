@@ -3,7 +3,7 @@ import {
   blockedExternalRequestFailureAllowlist,
   type BlockedExternalNetworkRule,
   type BrowserTestOptions,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 
 const NOOP_ANALYTICS_SCRIPT = [
   'window.dataLayer = window.dataLayer || [];',

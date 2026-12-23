@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from './test.mts'
-import { scrollToLoadMore } from 'vouchington-tooling/playwright'
+import { scrollToLoadMore } from '@vouchington/playwright'
 
 /** Pages a staff queue forward until the fixture-owned item is in the DOM. */
 export async function revealOwnedQueueItem(

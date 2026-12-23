@@ -1,7 +1,7 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { TEST_PNG, randomSuffix, removeLocalStorageKeys } from 'vouchington-tooling/playwright'
+import { TEST_PNG, randomSuffix, removeLocalStorageKeys } from '@vouchington/playwright'
 import { selectNewSort } from '../../helpers/list-filters.mts'
 import {
   insertTestImage,

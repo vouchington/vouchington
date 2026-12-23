@@ -9,7 +9,7 @@ import {
   createTestUserWithAge,
   insertTestPost,
 } from '../../../backend/test-helpers/index.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 

@@ -7,7 +7,7 @@ import {
   assertNoHorizontalScroll,
   randomSuffix,
   requireTestValue,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 
 test.describe('Landing pages', () => {
   test('renders the default public landing page and navigates to a featured review', async ({

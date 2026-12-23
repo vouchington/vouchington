@@ -4,7 +4,7 @@ import { deleteTestPost } from '../../backend/test-helpers/entities/posts.mts'
 import { softDeleteTopic } from '../../backend/test-helpers/entities/topics/deletion.mts'
 import { TEST_USER_ID } from '../../integration-tests/web/helpers/constants.mts'
 import { waitForBelowFoldHydration } from './hydration.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 export async function searchRecommendations(page: Page, query: string): Promise<void> {
   await waitForBelowFoldHydration(page)

@@ -1,6 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { insertTestUrlHostname } from '../../../backend/test-helpers/index.mts'
 
 async function selectCompareHostname(page: Page, hostname: string) {

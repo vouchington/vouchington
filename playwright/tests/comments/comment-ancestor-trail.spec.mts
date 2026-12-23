@@ -2,7 +2,7 @@ import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.m
 import { waitForCommentTree } from '../../helpers/comments.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import { createTestPost } from '../../../backend/test-helpers/entities/create-test-entities.mts'
 

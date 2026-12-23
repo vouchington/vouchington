@@ -15,7 +15,7 @@ import {
   type NestedLinkParents,
 } from '../../helpers/route-sweep/index.mts'
 import { createTestPost } from '../../../backend/test-helpers/entities/create-test-entities.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 // malformed-links.spec.mts makes every part impossible, so a missing parent can answer first. Here
 // the parent is real, as in a link that was cut off at the end.

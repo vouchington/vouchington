@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestEmptyReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 

@@ -2,7 +2,7 @@ import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestCard } from '../../../backend/test-helpers/entities/cards.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 test.describe('Cards Settings Page', () => {
   test('adds a card in settings, persists across reload, and removes it', async ({ page }) => {

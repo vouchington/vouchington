@@ -15,7 +15,7 @@ import {
   withNodeOption,
   withOptionalLaunchOptionArg,
   withOtelNodeOptions,
-} from 'vouchington-tooling/playwright-config'
+} from '@vouchington/playwright/config'
 import {
   apiTestServerGuardReporter,
   imageLambdaEnv,

@@ -10,7 +10,7 @@ import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
 } from '../../../backend/test-helpers/index.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 
 test.describe('Topic relations and voting', () => {
   test('follows a topic, verifies it on /my/topics/following, and unfollows it', async ({

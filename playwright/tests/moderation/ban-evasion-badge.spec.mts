@@ -13,7 +13,7 @@ import {
 import { deleteTestModerationReports } from '../../../backend/test-helpers/entities/moderation-report-clusters.mts'
 import { loginAsAdmin, loginAsUser, createSiteModeratorUser } from '../../helpers/auth.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 const seededFlatReportsUrl = '/reports?cluster=none&sort=created_at_desc&limit=100'
 const seededReportCreatedAt = new Date(Date.UTC(9999, 11, 31, 23, 59, 59, 999))

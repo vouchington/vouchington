@@ -3,7 +3,7 @@
    additively into each project's own setupFiles under `extends: true`), so it cannot be wrapped
    in a describe block. */
 import { afterEach, vi } from 'vitest'
-import { checkAndRestoreFakeTimers } from 'vouchington-tooling/vitest-diagnostics/browser'
+import { checkAndRestoreFakeTimers } from '@vouchington/vitest/diagnostics/browser'
 import { loadNodeDiagnostics } from './vitest-node-diagnostics.ts'
 import { isLiveProviderProject } from './vitest-live-provider-projects.ts'
 

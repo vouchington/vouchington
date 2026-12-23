@@ -1,7 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from '@vouchington/playwright'
 
 const LG_VIEWPORT = { width: 1024, height: 768 }
 const SEEDED_DISCUSSION_ID = '019c64e6-f720-7001-a001-000000000001'

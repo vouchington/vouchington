@@ -6,7 +6,7 @@ import {
   DESKTOP_VIEWPORT,
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
 

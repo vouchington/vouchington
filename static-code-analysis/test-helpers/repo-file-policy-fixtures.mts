@@ -12,7 +12,7 @@ import {
 } from '../repo-file-policy/repo-file-policy-test-sources.mts'
 import { afterEach, beforeEach } from 'vitest'
 import { parse } from 'yaml'
-import { createFixtureDeadline } from 'vouchington-tooling/fixture-deadline'
+import { createFixtureDeadline } from '@vouchington/vitest/fixture-deadline'
 
 import type { PostgresCompleteCatalog } from 'no-mistakes'
 import type { SharedContext } from 'vouchington-tooling/shared-context'

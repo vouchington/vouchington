@@ -4,7 +4,7 @@ import { sharedDbCursorScope, sharedDbIdsScope } from '@vouchington/postgres/que
 import {
   configureTestPostgresSessions,
   FAST_TEST_STATEMENT_TIMEOUT_MS,
-} from 'vouchington-tooling/shared-db-scope-guard'
+} from '@vouchington/postgres-testing/shared-db-scope-guard'
 import { observeSharedDbScope } from '../backend/data-stores/psql/shared-db-scope-observer.mts'
 import { TEST_HNSW_EF_SEARCH } from '../backend/test-helpers/vector-search-recall-constant.mts'
 import {

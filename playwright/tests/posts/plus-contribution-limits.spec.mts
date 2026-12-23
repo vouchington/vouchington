@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { waitForCommentTree } from '../../helpers/comments.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestMembership,

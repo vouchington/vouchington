@@ -75,7 +75,7 @@ path rather than signal handling, and each test remains responsible for its queu
 process owns shared test connections, so its teardown must expose handles that prevent a clean exit.
 A bounded teardown and process-resource snapshots make a genuine hang diagnosable even when routine
 diagnostics are disabled. Main-process teardown cannot detect resources leaked inside a test fork,
-so `vouchington-tooling/vitest-diagnostics` follows resource growth across the fork's whole sequence
+so `@vouchington/vitest/diagnostics` follows resource growth across the fork's whole sequence
 of test files.
 
 ## Related

@@ -7,7 +7,7 @@ import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
 import { seedMembershipCheckout } from '../../../backend/test-helpers/membership-checkout.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 type CatalogProduct = {
   id: string

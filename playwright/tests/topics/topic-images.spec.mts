@@ -2,7 +2,7 @@ import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { TEST_PNG, randomSuffix } from 'vouchington-tooling/playwright'
+import { TEST_PNG, randomSuffix } from '@vouchington/playwright'
 import { insertTestImage } from '../../../backend/test-helpers/entities/images.mts'
 import { allowTestTopicSurfaceImageDelivery } from '../../../backend/test-helpers/entities/image-surface-placements.mts'
 import { setTestTopicSurfaceImages } from '../../../backend/test-helpers/entities/media-surface-writes.mts'

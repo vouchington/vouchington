@@ -11,7 +11,7 @@ import {
   reviewTestModerationReports,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsTestUser as loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
-import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from '@vouchington/playwright'
 
 async function seedReportedPost(cleanup: AsyncDisposableStack, audience: 'staff' | 'member') {
   const suffix = randomSuffix()

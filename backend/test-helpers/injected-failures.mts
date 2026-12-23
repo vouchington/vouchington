@@ -18,7 +18,7 @@ import {
   runAfterPostgresWriteForTest as runAfterTargetPostgresWrite,
   type ReadQueryTarget,
   type WriteQueryTarget,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres-testing/faults'
 import { backgroundQueue } from './shared-background-queue.mts'
 import { answerCursorReadsForTest, rejectCursorReadsForTest } from './injected-cursor-failures.mts'
 

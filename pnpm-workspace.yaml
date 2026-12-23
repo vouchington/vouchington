@@ -96,7 +96,9 @@ minimumReleaseAgeExclude:
   - '@vouchington/oauth-server'
   - '@vouchington/pagination'
   - '@vouchington/phone-validation'
+  - '@vouchington/playwright'
   - '@vouchington/postgres'
+  - '@vouchington/postgres-testing'
   - '@vouchington/queue-errors'
   - '@vouchington/rate-limit'
   - '@vouchington/request-contract-validation'
@@ -110,6 +112,7 @@ minimumReleaseAgeExclude:
   - '@vouchington/stripe'
   - '@vouchington/utils'
   - '@vouchington/uuid-v7'
+  - '@vouchington/vitest'
   - '@vouchington/worker-runtime'
   - coverage-check
   - eslint-plugin-no-mistakes

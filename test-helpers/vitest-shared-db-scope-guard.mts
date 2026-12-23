@@ -6,7 +6,7 @@ import {
   MAX_TEST_STATEMENT_TIMEOUT_MS,
   MIN_TEST_STATEMENT_TIMEOUT_MS,
   type TestPostgresSessionOptions,
-} from 'vouchington-tooling/shared-db-scope-guard'
+} from '@vouchington/postgres-testing/shared-db-scope-guard'
 import type {
   SharedDbOwnedKeysetRead,
   SharedDbScopeOperation,

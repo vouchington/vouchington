@@ -2,7 +2,7 @@ import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers
 import { waitForCommentTree } from '../../helpers/comments.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from '@vouchington/playwright'
 import {
   insertTestPost,
   setPostDeclaredLanguage,
