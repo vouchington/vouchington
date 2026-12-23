@@ -1214,7 +1214,7 @@
     },
     {
       // Each cursor drain holds a PostgreSQL client, so these two start one drain at a time.
-      "files": ["**/backend/services/account-data-requests/export.mts"],
+      "files": ["**/backend/services/account-data-requests/**/*.mts"],
       "rules": {
         "no-mistakes/no-eager-promise-fanout": [
           "error",
