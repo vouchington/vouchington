@@ -91,7 +91,7 @@ export async function fetchRemoteActorDocument(
       502,
       `Remote actor document fetch failed with status ${response.status}`,
     )
-    throw new RemoteActorFetchAvailabilityError(cause.message, cause)
+    throw new RemoteActorFetchAvailabilityError(cause.message, cause, response.status)
   }
 
   let body: string

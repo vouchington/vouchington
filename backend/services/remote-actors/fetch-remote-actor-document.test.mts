@@ -105,6 +105,26 @@ describe('fetchRemoteActorDocument', () => {
     ).rejects.toThrow(/404/)
   })
 
+  // The inbox worker drops a 4xx and retries a 5xx.
+  it.each([
+    [401, 422],
+    [403, 422],
+    [404, 422],
+    [410, 422],
+    [408, 502],
+    [429, 502],
+    [500, 502],
+    [503, 502],
+  ])('reports a remote %i as %i', async (remoteStatus, status) => {
+    fetchWithTimeout.mockResolvedValueOnce(
+      fetchWithTimeoutResult(makeJsonResponse({ error: 'refused' }, remoteStatus)),
+    )
+
+    await expect(
+      fetchRemoteActorDocument(VALID_ACTOR_URI, { fetchWithTimeout, validateUrl }),
+    ).rejects.toMatchObject({ status, statusCode: status })
+  })
+
   it('throws when the response body is not valid JSON', async () => {
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {

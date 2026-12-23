@@ -1,13 +1,29 @@
 import { isTimeoutError } from '@vouchington/http-transport/fetch'
 
 export class RemoteActorFetchAvailabilityError extends Error {
-  readonly status = 502
-  readonly statusCode = 502
+  readonly status: 422 | 502
+  readonly statusCode: 422 | 502
 
-  constructor(message: string, cause?: unknown) {
+  /** `responseStatus` is what the remote server answered; leave it out when it did not answer. */
+  constructor(message: string, cause?: unknown, responseStatus?: number) {
     super(message, { cause })
     this.name = 'RemoteActorFetchAvailabilityError'
+    this.status = isDefiniteRefusal(responseStatus) ? 422 : 502
+    this.statusCode = this.status
   }
+}
+
+// The inbox worker retries a 5xx error and drops a 4xx one. An actor document the server refuses to
+// serve will not appear on a retry, and anyone can name one in an unsigned delivery, so retrying it
+// would let forgeries hold backlog places.
+function isDefiniteRefusal(responseStatus: number | undefined): boolean {
+  return (
+    responseStatus !== undefined &&
+    responseStatus >= 400 &&
+    responseStatus < 500 &&
+    responseStatus !== 408 &&
+    responseStatus !== 429
+  )
 }
 
 const DNS_RESOLUTION_ERROR_CODES = new Set(['EAI_AGAIN', 'ENOTFOUND'])

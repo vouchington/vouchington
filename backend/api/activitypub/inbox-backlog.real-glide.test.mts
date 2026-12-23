@@ -13,6 +13,7 @@ import {
   findActivityPubInboxJobsForRequestDigest,
   removeActivityPubInboxJobForRequestDigest,
 } from '@voucha/test-helpers/activitypub-inbox-test-jobs'
+import { setTestRemoteActorFetchedAt } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   ACTIVITYPUB_INBOX_MAX_RAW_BODY_BYTES,
@@ -79,6 +80,36 @@ describe('POST /ap/inbox native reservation admission', () => {
       .send(oversizedBody)
       .expect(413)
     expect(await workerQueueCommandClient.zcard(reservationKey)).toBe(1)
+  })
+
+  it('keeps half of the backlog for deliveries whose signature is already verified', async () => {
+    const verified = await createRemoteActorFixture()
+    const unverified = await createRemoteActorFixture()
+    // A stale key cannot be checked at admission, the same as an actor we have never seen.
+    await setTestRemoteActorFetchedAt(unverified.actorUri, new Date(Date.now() - 2 * 3_600_000))
+    const sign = (actor: typeof verified) =>
+      signedDelivery(actor.actorUri, actor.keyId, actor.privateKeyPem, actor.hostname)
+    const forged = [sign(unverified), sign(unverified), sign(unverified)]
+    const genuine = [sign(verified), sign(verified), sign(verified)]
+    const reservationKey = `${workerQueuePrefix ?? 'glide'}:{${BACKGROUND_QUEUE_NAME}}:activitypub-inbox-reservations`
+    onTestFinished(async () => {
+      for (const { requestDigest } of [...forged, ...genuine]) {
+        await removeActivityPubInboxJobForRequestDigest(requestDigest)
+      }
+      await workerQueueCommandClient.unlink([reservationKey])
+    })
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(remoteActorsWorkConfig, { inbound_backlog_cap: 4 }),
+    )
+
+    await postInbox(forged[0]!.signed).send(forged[0]!.body).expect(202)
+    await postInbox(forged[1]!.signed).send(forged[1]!.body).expect(202)
+    await postInbox(forged[2]!.signed).send(forged[2]!.body).expect(503)
+
+    await postInbox(genuine[0]!.signed).send(genuine[0]!.body).expect(202)
+    await postInbox(genuine[1]!.signed).send(genuine[1]!.body).expect(202)
+    await postInbox(genuine[2]!.signed).send(genuine[2]!.body).expect(503)
+    expect(await workerQueueCommandClient.zcard(reservationKey)).toBe(4)
   })
 
   it('releases a reservation when native enqueue fails before admission', async () => {
