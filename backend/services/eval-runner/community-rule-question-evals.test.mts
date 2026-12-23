@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { claimCommunityClassifierSlot } from '@services/classifiers/community-slots'
-import { addCommunityRevisionCase } from '@services/evals'
+import { addCommunityRevisionCase, addEvalCase } from '@services/evals'
 import { getEvalCaseForRun, listEvalCases } from '@services/evals/case-reads'
 import { evalConfig } from '@services/evals/config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
@@ -20,7 +20,20 @@ import { prepareEvalDecision } from './decisions.mts'
 import { requestEvalRun } from './index.mts'
 
 describe('community rule evals ask the question of the rule action', () => {
-  it('freezes it with the case and never runs that case once the rule asks the other one', async () => {
+  it.each([
+    {
+      action: 'approve',
+      other: 'hold',
+      ruleQuestion: 'fits',
+      wording: "clearly fit this community rule's description",
+    },
+    {
+      action: 'hold',
+      other: 'approve',
+      ruleQuestion: 'breaks',
+      wording: 'Breaks?',
+    },
+  ] as const)('leaves a case saved while $action out while the rule is $other', async rule => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const moderator = await createTestUser()
@@ -33,7 +46,7 @@ describe('community rule evals ask the question of the rule action', () => {
     })
     await createTestMembership({ user_id: moderator.id })
     expect(await claimCommunityClassifierSlot(moderator.id, fixture.communityId)).toBe('ok')
-    await setTestCommunityAutomodAction(fixture.communityId, 'approve')
+    await setTestCommunityAutomodAction(fixture.communityId, rule.action)
     await recordCommunityAgentPromptChange(
       moderator.id,
       fixture.communityId,
@@ -74,12 +87,24 @@ describe('community rule evals ask the question of the rule action', () => {
       enqueue,
     )
     const caseId = (await listEvalCases(moderator, evalSetId)).results[0]!.id
-    const frozen = await getEvalCaseForRun(evalSetId, caseId, 'platform')
-    expect(frozen.candidate_snapshot).toMatchObject([{ ruleQuestion: 'fits' }])
-    const request = await prepareEvalDecision('Breaks? {{candidate}}', frozen, true)
-    expect(request.questions[0]!.question).toContain(
-      "clearly fit this community rule's description",
+    // A directly added case that names the rule is held to the same question.
+    await addEvalCase(
+      moderator,
+      {
+        evalSetId,
+        source: { kind: 'post', id: postId },
+        candidates: [
+          { key: 'a', title: '', body: 'Posts about dogs', candidateId: fixture.communityPromptId },
+        ],
+        expectedLabels: ['a'],
+        priority: 'medium',
+        required: true,
+      },
+      enqueue,
     )
+    const frozen = await getEvalCaseForRun(evalSetId, caseId, 'platform')
+    const request = await prepareEvalDecision('Breaks? {{candidate}}', frozen, true)
+    expect(request.questions[0]!.question).toContain(rule.wording)
 
     const run = () =>
       requestEvalRun(
@@ -87,9 +112,9 @@ describe('community rule evals ask the question of the rule action', () => {
         { evalSetId, promptVersionIds: [fixture.communityPromptVersionId], attempts: 3 },
         enqueue,
       )
-    await setTestCommunityAutomodAction(fixture.communityId, 'hold')
+    await setTestCommunityAutomodAction(fixture.communityId, rule.other)
     await expect(run()).rejects.toMatchObject({ status: 400, message: 'No eligible eval suite' })
-    await setTestCommunityAutomodAction(fixture.communityId, 'approve')
+    await setTestCommunityAutomodAction(fixture.communityId, rule.action)
     await expect(run()).resolves.toEqual(expect.any(String))
   })
 })

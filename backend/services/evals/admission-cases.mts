@@ -34,12 +34,13 @@ export async function readAdmissionCases(
             > CURRENT_TIMESTAMP - INTERVAL '90 days')
        AND (s.grader_kind = 'classifier' OR (s.grader_kind IN ('topics', 'story_choice', 'story_post') AND s.community_id IS NULL))
        AND ($2::uuid IS NULL OR c.id = $2)
-       -- A community case saved with a question its rule no longer asks is never run again.
-       AND (s.community_id IS NULL OR NOT EXISTS (
-         SELECT 1 FROM jsonb_to_recordset(c.candidate_snapshot) AS frozen("candidateId" uuid, "ruleQuestion" text)
-         JOIN community_agent_prompts rule ON rule.id = frozen."candidateId" AND rule.community_id = s.community_id
-         WHERE (rule.automod_action = 'approve') <> (frozen."ruleQuestion" IS NOT DISTINCT FROM 'fits')
-       ))
+       -- A community case is left out while the question it was saved with and its rule's differ.
+       AND NOT EXISTS (
+         SELECT 1 FROM eval_case_community_rules frozen
+         JOIN community_agent_prompts rule ON rule.id = frozen.community_agent_prompt_id
+         WHERE frozen.eval_case_id = c.id
+           AND (rule.automod_action = 'approve') <> (frozen.rule_question = 'fits')
+       )
      ORDER BY c.id LIMIT $3`,
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
   )

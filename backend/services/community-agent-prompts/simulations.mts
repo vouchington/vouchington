@@ -104,18 +104,21 @@ export async function searchCommunityAgentPromptSimulationPosts(
 export async function getCommunityAgentPromptFalsePositiveEstimate(
   communityId: string,
   promptId: string,
+  sampleSize: number = FALSE_POSITIVE_ESTIMATE_SAMPLE_SIZE,
 ): Promise<CommunityAgentPromptFalsePositiveEstimate> {
   const { rows } = await read(sql`/* getCommunityAgentPromptFalsePositiveEstimate */
     WITH sampled_moderations AS MATERIALIZED (
-      SELECT am.post_id, cap.community_id, am.rule_question
+      SELECT am.post_id, cap.community_id
       FROM agent_moderations am
       JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       WHERE cap.community_id = ${communityId}
         AND am.prompt_id = ${promptId}
         AND am.is_flagged = true
         AND am.deleted_at IS NULL
+        -- A match of the question Approve rules ask says nothing about wrong flags.
+        AND am.rule_question IS DISTINCT FROM 'fits'
       ORDER BY am.post_id DESC
-      LIMIT ${FALSE_POSITIVE_ESTIMATE_SAMPLE_SIZE}
+      LIMIT ${sampleSize}
     )
     SELECT
       COUNT(*)::integer AS sampled_flagged_count,
@@ -130,8 +133,6 @@ export async function getCommunityAgentPromptFalsePositiveEstimate(
     LEFT JOIN community_post_reviews cpr
       ON cpr.post_id = sample.post_id
       AND cpr.community_id = sample.community_id
-    -- A match of the question Approve rules ask says nothing about wrong flags.
-    WHERE sample.rule_question IS DISTINCT FROM 'fits'
   `)
 
   const row = rows[0] as

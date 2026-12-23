@@ -88,7 +88,8 @@ Each run pins the question with the rule text, and each stored match records bot
 action between Approve and any other therefore supersedes a run in flight, and a match made with the
 old question never approves, holds or removes a post. Changing between the other actions asks
 nothing again. A saved evaluation case is frozen with its question; once the rule's action asks the
-other one, new runs leave that case out.
+other one, new runs leave that case out, and take it again if the action changes back. Admission
+compares the case's rule rows (`eval_case_community_rules`) with each rule's current action.
 
 The write applies only while the post is still waiting, in the exact version that was checked (a
 link post's link included), and the winning rule still approves with the wording it matched. It never

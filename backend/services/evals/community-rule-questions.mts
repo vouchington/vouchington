@@ -1,4 +1,5 @@
 import type { QueryExecutor } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import {
   communityRuleQuestion,
   type CommunityRuleQuestion,
@@ -33,4 +34,25 @@ export async function freezeCommunityRuleQuestions<T extends FrozenRuleCandidate
       ? { ...candidate, ruleQuestion: 'fits' }
       : candidate,
   )
+}
+
+/**
+ * The CTE that records, beside the case `added` inserted, each rule of the community it scores and
+ * the question asked. Admission reads these rows. A global set passes no community and adds none.
+ */
+export function caseRuleRows(
+  communityId: string | null,
+  candidates: readonly FrozenRuleCandidate[],
+) {
+  const rules = communityId ? candidates.filter(candidate => candidate.candidateId) : []
+  return sql`, ruled AS (
+    INSERT INTO eval_case_community_rules (eval_case_id, community_agent_prompt_id, rule_question)
+    SELECT DISTINCT added.id, rule.id, frozen.rule_question
+    FROM added CROSS JOIN unnest(
+      ${rules.map(candidate => candidate.candidateId)}::uuid[],
+      ${rules.map(candidate => candidate.ruleQuestion ?? 'breaks')}::community_rule_questions[]
+    ) AS frozen(rule_id, rule_question)
+    JOIN community_agent_prompts rule
+      ON rule.id = frozen.rule_id AND rule.community_id = ${communityId}
+  )`
 }

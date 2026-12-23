@@ -914,9 +914,10 @@ WHERE deleted_at IS NULL AND is_flagged = TRUE;
 CREATE INDEX IF NOT EXISTS idx_agent_moderations__lookup ON agent_moderations (post_id, prompt_id, input_sha256)
 WHERE deleted_at IS NULL;
 
+-- Leaves out 'fits' matches so the false-positive sample reads only rows it can count.
 CREATE INDEX IF NOT EXISTS idx_agent_moderations__flagged_prompt
   ON agent_moderations (prompt_id, post_id DESC)
-  WHERE deleted_at IS NULL AND is_flagged = TRUE;
+  WHERE deleted_at IS NULL AND is_flagged = TRUE AND rule_question IS DISTINCT FROM 'fits';
 
 CREATE INDEX IF NOT EXISTS idx_agent_moderations__transparency_global
   ON agent_moderations (id)

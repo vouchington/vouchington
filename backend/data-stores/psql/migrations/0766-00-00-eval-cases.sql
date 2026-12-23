@@ -132,6 +132,23 @@ COMMENT ON COLUMN eval_cases.candidate_snapshot IS 'Ordered story choices at cap
 COMMENT ON COLUMN eval_sets.archived_at IS 'Removed from management and new admissions. Retain immutable run history.';
 COMMENT ON COLUMN eval_cases.archived_at IS 'Excluded from new runs. Frozen observations still reference this case.';
 
+CREATE TABLE eval_case_community_rules (
+  eval_case_id uuid NOT NULL,
+  community_agent_prompt_id uuid NOT NULL,
+  rule_question community_rule_questions NOT NULL,
+  CONSTRAINT pk_eval_case_community_rules PRIMARY KEY (eval_case_id, community_agent_prompt_id),
+  CONSTRAINT fk_eval_case_community_rules__case FOREIGN KEY (eval_case_id) REFERENCES eval_cases (id) ON DELETE CASCADE,
+  CONSTRAINT fk_eval_case_community_rules__rule FOREIGN KEY (community_agent_prompt_id)
+    REFERENCES community_agent_prompts (id) ON DELETE CASCADE
+);
+CREATE INDEX idx_eval_case_community_rules__rule ON eval_case_community_rules (community_agent_prompt_id);
+
+COMMENT ON TABLE eval_case_community_rules IS 'Each community rule a frozen case scores and the question it was asked. A run leaves the case out while a rule now asks the other question. Rows are removed with their case or rule.
+Retention owner: evals-expire-cases (background worker, expireEvalCases)';
+COMMENT ON COLUMN eval_case_community_rules.eval_case_id IS 'Frozen case that scores the rule.';
+COMMENT ON COLUMN eval_case_community_rules.community_agent_prompt_id IS 'Community rule the case scores.';
+COMMENT ON COLUMN eval_case_community_rules.rule_question IS 'Question the rule asked when the case was saved.';
+
 CREATE TABLE eval_case_repair_cursors (
   is_singleton boolean DEFAULT true CONSTRAINT pk_eval_case_repair_cursors PRIMARY KEY
     CONSTRAINT chk_eval_case_repair_cursors__singleton CHECK (is_singleton),

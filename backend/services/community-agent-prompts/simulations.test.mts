@@ -226,6 +226,29 @@ describe('community agent prompt simulations', () => {
     expect(estimate.rate).toBe(1 / 3)
   })
 
+  it('fills the sample with older breaks flags when newer matches answer fits', async () => {
+    const rule = await insertTestCommunityAgentPrompt({
+      communityId: community.id,
+      createdById: owner.id,
+      slotAllocated: false,
+    })
+    // Post IDs ascend with insertion, so the sample reads the later posts first.
+    for (const ruleQuestion of ['breaks', 'fits', 'fits'] as const) {
+      const postId = await insertCommunityPost(`${ruleQuestion}-${createRandomString(8)}`)
+      await insertTestAgentModeration({
+        postId,
+        promptId: rule.id,
+        agentId: rule.agent_id,
+        flagged: true,
+        results: { flagged: true },
+        ruleQuestion,
+      })
+    }
+
+    const estimate = await getCommunityAgentPromptFalsePositiveEstimate(community.id, rule.id, 1)
+    expect(estimate.sampled_flagged_count).toBe(1)
+  })
+
   async function insertCommunityPost(
     slugPart: string,
     options: {

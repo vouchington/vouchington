@@ -1,5 +1,5 @@
 import { freezeCommunityRevisions } from './community-revisions.mts'
-import { freezeCommunityRuleQuestions } from './community-rule-questions.mts'
+import { caseRuleRows, freezeCommunityRuleQuestions } from './community-rule-questions.mts'
 import { freezeClassifierCandidates } from './case-candidates.mts'
 import { insertEvalSet } from './sets.mts'
 import { caseSource, type DirectSource } from './case-source.mts'
@@ -140,7 +140,7 @@ async function insertCase(
   const statement = sql`/* addEvalCase */
     WITH source(title, body, visibility, post_id, item_id, community_id, context) AS (`
   statement.append(caseSource(source))
-  statement.append(sql`)
+  statement.append(sql`), added AS (
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
       source_rss_feed_item_id, source_story_id, expected_labels, priority, is_required, added_by_id, is_revision_case, has_candidates, candidate_snapshot)
     SELECT ${input.evalSetId}, `)
@@ -159,7 +159,10 @@ async function insertCase(
       OR community_id = ${set.community_id})
       AND (SELECT count(*) FROM (SELECT 1 FROM eval_cases
         WHERE eval_set_id = ${input.evalSetId} AND archived_at IS NULL LIMIT ${maxCases}) existing) < ${maxCases}
-    RETURNING id`)
+    RETURNING id
+  )`)
+  statement.append(caseRuleRows(set.community_id, candidates))
+  statement.append(' SELECT id FROM added')
   const { rows } = await query<{ id: string }>(statement)
   assert(rows[0], 409, 'Source unavailable for this set or case limit reached')
   const caseId = rows[0].id
