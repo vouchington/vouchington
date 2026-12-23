@@ -1328,10 +1328,24 @@
                 "additionalProperties": false,
                 "properties": {
                   "appellant": {
-                    "$ref": "#/components/schemas/ModerationActorSummary"
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "$ref": "#/components/schemas/ModerationActorSummary"
+                      }
+                    ]
                   },
                   "appellant_user_id": {
-                    "type": "string"
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   },
                   "approved_at": {
                     "anyOf": [
@@ -2224,7 +2238,14 @@
                   "type": "string"
                 },
                 "appellant_user_id": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 },
                 "approved_at": {
                   "anyOf": [
@@ -2437,7 +2458,14 @@
                   "additionalProperties": false,
                   "properties": {
                     "appellant": {
-                      "$ref": "#/components/schemas/ModerationActorSummary"
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ModerationActorSummary"
+                        }
+                      ]
                     },
                     "original_decision": {
                       "$ref": "#/components/schemas/OriginalModerationDecision"
@@ -6415,7 +6443,14 @@
               "type": "string"
             },
             "appellant_user_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "approved_at": {
               "anyOf": [
@@ -6628,7 +6663,14 @@
               "additionalProperties": false,
               "properties": {
                 "appellant": {
-                  "$ref": "#/components/schemas/ModerationActorSummary"
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ModerationActorSummary"
+                    }
+                  ]
                 },
                 "original_decision": {
                   "$ref": "#/components/schemas/OriginalModerationDecision"
@@ -7709,7 +7751,14 @@
               "type": "string"
             },
             "appellant_user_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "approved_at": {
               "anyOf": [
@@ -7922,7 +7971,14 @@
               "additionalProperties": false,
               "properties": {
                 "appellant": {
-                  "$ref": "#/components/schemas/ModerationActorSummary"
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ModerationActorSummary"
+                    }
+                  ]
                 },
                 "original_decision": {
                   "$ref": "#/components/schemas/OriginalModerationDecision"
@@ -8297,7 +8353,14 @@
               "type": "string"
             },
             "appellant_user_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "approved_at": {
               "anyOf": [
@@ -8510,7 +8573,14 @@
               "additionalProperties": false,
               "properties": {
                 "appellant": {
-                  "$ref": "#/components/schemas/ModerationActorSummary"
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ModerationActorSummary"
+                    }
+                  ]
                 },
                 "original_decision": {
                   "$ref": "#/components/schemas/OriginalModerationDecision"
@@ -8885,7 +8955,14 @@
               "type": "string"
             },
             "appellant_user_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "approved_at": {
               "anyOf": [
@@ -9098,7 +9175,14 @@
               "additionalProperties": false,
               "properties": {
                 "appellant": {
-                  "$ref": "#/components/schemas/ModerationActorSummary"
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ModerationActorSummary"
+                    }
+                  ]
                 },
                 "original_decision": {
                   "$ref": "#/components/schemas/OriginalModerationDecision"
@@ -14634,7 +14718,9 @@
     "CommunityListItemCounts": {
       "additionalProperties": false,
       "properties": {
-        "counts_are_minimum": { "type": "boolean" },
+        "counts_are_minimum": {
+          "type": "boolean"
+        },
         "post": {
           "type": "number"
         },
@@ -22023,7 +22109,16 @@
     "HouseholdMembership": {
       "additionalProperties": false,
       "properties": {
-        "financial_access_granted": { "anyOf": [{ "type": "null" }, { "type": "boolean" }] },
+        "financial_access_granted": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
         "household_id": {
           "type": "string"
         },
@@ -25005,7 +25100,14 @@
           "type": "string"
         },
         "appellant_user_id": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "approved_at": {
           "anyOf": [
@@ -35339,7 +35441,16 @@
             "additionalProperties": false,
             "properties": {
               "multiplier": {
-                "anyOf": [{ "maximum": 10, "minimum": 0, "type": "number" }, { "type": "null" }]
+                "anyOf": [
+                  {
+                    "maximum": 10,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "user_id": {
                 "type": "string"
@@ -42609,10 +42720,26 @@
       }
     },
     "DELETE:/api/v1/households/:id/financial-access": {
-      "path": { "properties": { "id": { "type": "string" } }, "required": ["id"], "type": "object" }
+      "path": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      }
     },
     "PUT:/api/v1/households/:id/financial-access": {
-      "path": { "properties": { "id": { "type": "string" } }, "required": ["id"], "type": "object" }
+      "path": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      }
     },
     "DELETE:/api/v1/households/:id": {
       "path": {
@@ -42783,7 +42910,12 @@
     },
     "DELETE:/api/v1/my/eval-provider-keys/:keyId": {
       "path": {
-        "properties": { "keyId": { "format": "uuid", "type": "string" } },
+        "properties": {
+          "keyId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
         "required": ["keyId"],
         "type": "object"
       }
@@ -44476,15 +44608,28 @@
     },
     "GET:/api/v1/communities/:idOrSlug/personal-evals": {
       "path": {
-        "properties": { "idOrSlug": { "type": "string" } },
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
         "required": ["idOrSlug"],
         "type": "object"
       },
       "query": {
         "properties": {
-          "before": { "type": "string", "format": "uuid" },
-          "pilot_id": { "type": "string", "format": "uuid" },
-          "set_id": { "type": "string", "format": "uuid" }
+          "before": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pilot_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "set_id": {
+            "type": "string",
+            "format": "uuid"
+          }
         },
         "type": "object"
       }
@@ -45248,7 +45393,10 @@
             "format": "uuid",
             "type": "string"
           },
-          "versionId": { "format": "uuid", "type": "string" },
+          "versionId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "versionBefore": {
             "format": "uuid",
             "type": "string"
@@ -47690,8 +47838,12 @@
       },
       "query": {
         "properties": {
-          "children_after": { "type": "string" },
-          "parents_after": { "type": "string" }
+          "children_after": {
+            "type": "string"
+          },
+          "parents_after": {
+            "type": "string"
+          }
         },
         "type": "object"
       }
@@ -50251,14 +50403,24 @@
       "body": {
         "additionalProperties": false,
         "properties": {
-          "key_id": { "format": "uuid", "type": "string" },
-          "set_id": { "format": "uuid", "type": "string" }
+          "key_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "set_id": {
+            "format": "uuid",
+            "type": "string"
+          }
         },
         "required": ["set_id", "key_id"],
         "type": "object"
       },
       "path": {
-        "properties": { "idOrSlug": { "type": "string" } },
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
         "required": ["idOrSlug"],
         "type": "object"
       }
@@ -50350,7 +50512,11 @@
         ]
       },
       "path": {
-        "properties": { "idOrSlug": { "type": "string" } },
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
         "required": ["idOrSlug"],
         "type": "object"
       }
@@ -51617,8 +51783,14 @@
               "search_distance"
             ]
           },
-          "id": { "type": "string", "format": "uuid" },
-          "label": { "type": "string", "enum": ["same", "different", "skip"] }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "enum": ["same", "different", "skip"]
+          }
         },
         "required": ["field", "id", "label"],
         "type": "object"
@@ -51638,7 +51810,11 @@
               "search_distance"
             ]
           },
-          "threshold": { "type": "number", "minimum": 0, "maximum": 2 }
+          "threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2
+          }
         },
         "required": ["field", "threshold"],
         "type": "object"
@@ -53358,14 +53534,25 @@
       "body": {
         "additionalProperties": false,
         "properties": {
-          "api_key": { "maxLength": 512, "minLength": 12, "type": "string" },
-          "provider": { "enum": ["anthropic", "openai", "gemini", "openrouter"], "type": "string" }
+          "api_key": {
+            "maxLength": 512,
+            "minLength": 12,
+            "type": "string"
+          },
+          "provider": {
+            "enum": ["anthropic", "openai", "gemini", "openrouter"],
+            "type": "string"
+          }
         },
         "required": ["provider", "api_key"],
         "type": "object"
       },
       "path": {
-        "properties": { "idOrSlug": { "type": "string" } },
+        "properties": {
+          "idOrSlug": {
+            "type": "string"
+          }
+        },
         "required": ["idOrSlug"],
         "type": "object"
       }
@@ -54181,9 +54368,13 @@
     "GET:/api/v1/admin/classifiers": {
       "additionalProperties": false,
       "properties": {
-        "page_info": { "$ref": "#/components/schemas/PageInfo" },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
         "results": {
-          "items": { "$ref": "#/components/schemas/StaffClassifierSummary" },
+          "items": {
+            "$ref": "#/components/schemas/StaffClassifierSummary"
+          },
           "type": "array"
         }
       },

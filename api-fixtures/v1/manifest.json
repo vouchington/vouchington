@@ -5218,7 +5218,7 @@
     },
     "GET:/api/v1/appeals#staff": {
       "bodyKind": "content",
-      "hash": "683dd54bb9545c8a27887f4ad0d35cc8a6280b86ffc9cfdc0f5fa533c20fef00",
+      "hash": "21f75ccfe46ee0561f0254b9bc1ec1341b8c8a8075ad6e028a47a7fac1b8e26c",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -5285,14 +5285,30 @@
               "appellant": {
                 "required": true,
                 "schema": {
-                  "name": "ModerationActorSummary",
-                  "type": "ref"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "name": "ModerationActorSummary",
+                      "type": "ref"
+                    }
+                  ]
                 }
               },
               "appellant_user_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "approved_at": {
@@ -6492,7 +6508,7 @@
     },
     "GET:/api/v1/appeals/:id#staff": {
       "bodyKind": "content",
-      "hash": "7dab0c04b1436f9132fd6241b5a566f6f01e1cd07dd2d58432221056b46408e9",
+      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -6654,7 +6670,15 @@
               "appellant_user_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "approved_at": {
@@ -7068,8 +7092,16 @@
                             "appellant": {
                               "required": true,
                               "schema": {
-                                "name": "ModerationActorSummary",
-                                "type": "ref"
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "name": "ModerationActorSummary",
+                                    "type": "ref"
+                                  }
+                                ]
                               }
                             },
                             "original_decision": {
@@ -78379,7 +78411,7 @@
     },
     "PATCH:/api/v1/appeals/:id#staff": {
       "bodyKind": "content",
-      "hash": "7dab0c04b1436f9132fd6241b5a566f6f01e1cd07dd2d58432221056b46408e9",
+      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PATCH",
@@ -78541,7 +78573,15 @@
               "appellant_user_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "approved_at": {
@@ -78955,8 +78995,16 @@
                             "appellant": {
                               "required": true,
                               "schema": {
-                                "name": "ModerationActorSummary",
-                                "type": "ref"
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "name": "ModerationActorSummary",
+                                    "type": "ref"
+                                  }
+                                ]
                               }
                             },
                             "original_decision": {
@@ -85138,7 +85186,7 @@
     },
     "POST:/api/v1/appeals/:id/approval#staff": {
       "bodyKind": "content",
-      "hash": "7dab0c04b1436f9132fd6241b5a566f6f01e1cd07dd2d58432221056b46408e9",
+      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -85300,7 +85348,15 @@
               "appellant_user_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "approved_at": {
@@ -85714,8 +85770,16 @@
                             "appellant": {
                               "required": true,
                               "schema": {
-                                "name": "ModerationActorSummary",
-                                "type": "ref"
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "name": "ModerationActorSummary",
+                                    "type": "ref"
+                                  }
+                                ]
                               }
                             },
                             "original_decision": {
@@ -86067,7 +86131,7 @@
     },
     "POST:/api/v1/appeals/:id/delivery#staff": {
       "bodyKind": "content",
-      "hash": "7dab0c04b1436f9132fd6241b5a566f6f01e1cd07dd2d58432221056b46408e9",
+      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -86229,7 +86293,15 @@
               "appellant_user_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "approved_at": {
@@ -86643,8 +86715,16 @@
                             "appellant": {
                               "required": true,
                               "schema": {
-                                "name": "ModerationActorSummary",
-                                "type": "ref"
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "name": "ModerationActorSummary",
+                                    "type": "ref"
+                                  }
+                                ]
                               }
                             },
                             "original_decision": {
@@ -86996,7 +87076,7 @@
     },
     "POST:/api/v1/appeals/:id/resolution#staff": {
       "bodyKind": "content",
-      "hash": "7dab0c04b1436f9132fd6241b5a566f6f01e1cd07dd2d58432221056b46408e9",
+      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -87158,7 +87238,15 @@
               "appellant_user_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "approved_at": {
@@ -87572,8 +87660,16 @@
                             "appellant": {
                               "required": true,
                               "schema": {
-                                "name": "ModerationActorSummary",
-                                "type": "ref"
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "name": "ModerationActorSummary",
+                                    "type": "ref"
+                                  }
+                                ]
                               }
                             },
                             "original_decision": {

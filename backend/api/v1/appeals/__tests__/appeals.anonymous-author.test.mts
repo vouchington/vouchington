@@ -3,7 +3,11 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, insertTestPost, WEB_PROVENANCE } from '@voucha/test-helpers'
 import { createModerationAppeal } from '@services/moderation-appeals/create'
 import { parseCreateModerationAppealInput } from '@services/moderation-appeals/parse'
+import { findSchemaViolation } from '@vouchington/mcp-server/schema'
 import { adminAppealsReadTools } from '../../../../mcp/admin/appeals-reads.mts'
+import { adminRouteOutputSchema } from '../../../../mcp/admin/output-schema.mts'
+import { validateFixtureContracts } from '../../../../test-helpers/api-fixtures/fixture-contract-validation.mts'
+import { backendResponseContracts } from '../../../../test-helpers/api-fixtures/response-contracts.mts'
 import type { PrivateUser } from '@services/users/types'
 
 type AppealBody = {
@@ -11,6 +15,26 @@ type AppealBody = {
   appellant_user_id: string | null
   appellant?: { id: string } | null
   staff_context?: { appellant: { id: string } | null }
+}
+
+/** Both published staff contracts: request-contracts.json and the fixture manifest. */
+function expectStaffContract(method: 'GET' | 'PATCH' | 'POST', route: string, body: unknown) {
+  const schema = adminRouteOutputSchema({ method, path: route }, 'staff')
+  expect(findSchemaViolation(schema, body)).toBeNull()
+  const backendResponseContractKey = `${method}:${route}#staff`
+  validateFixtureContracts(
+    [
+      {
+        id: backendResponseContractKey,
+        method,
+        route: { routeTemplate: route },
+        status: 200,
+        body,
+        backendResponseContractKey,
+      },
+    ],
+    { [backendResponseContractKey]: backendResponseContracts[backendResponseContractKey]! },
+  )
 }
 
 describe('moderation appeals: appellant of a removed anonymous post', () => {
@@ -56,6 +80,13 @@ describe('moderation appeals: appellant of a removed anonymous post', () => {
     const approved = await request.post(`${url}/approval`).expect(200)
     const delivered = await request.post(`${url}/delivery`).expect(200)
     const resolved = await request.post(`${url}/resolution`).send({ action: 'deny' }).expect(200)
+    const route = '/api/v1/appeals/:id'
+    expectStaffContract('GET', '/api/v1/appeals', list.body)
+    expectStaffContract('GET', route, detail.body)
+    expectStaffContract('PATCH', route, drafted.body)
+    expectStaffContract('POST', `${route}/approval`, approved.body)
+    expectStaffContract('POST', `${route}/delivery`, delivered.body)
+    expectStaffContract('POST', `${route}/resolution`, resolved.body)
     const row: AppealBody = list.body.appeals.find((appeal: AppealBody) => appeal.id === appealId)
     const reads: AppealBody[] = [detail, primary, drafted, approved, delivered, resolved].map(
       response => response.body.appeal,
