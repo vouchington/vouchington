@@ -6,17 +6,53 @@ note: >-
   Valkey is ephemeral: a flush or a failover loses the entry, and the person has to start again.
   Reading and deleting an entry in Valkey also cannot be part of the transaction that it protects.
   See docs/development/valkey/README.md, "What belongs here". Device-bound session challenges stay
-  in Valkey until their write volume is measured.
+  in Valkey until their write volume is measured. This rule cannot see a separate `get` and `del`,
+  which looks the same as ordinary cache use, so a reviewer has to catch that.
 files:
   - 'backend/**/*.mts'
 ignores:
   - 'backend/services/jwt-session/dbsc-state.mts'
+  # The wrapper that exports the helper to the rest of the backend.
   - 'backend/data-stores/valkey/idempotency-key.mts'
 rule:
-  kind: import_specifier
-  has:
-    field: name
-    regex: ^getAndDelete$
+  any:
+    - kind: import_specifier
+      has:
+        field: name
+        regex: ^getAndDelete$
+    - kind: export_specifier
+      has:
+        field: name
+        regex: ^getAndDelete$
+    - kind: import_statement
+      all:
+        - has:
+            field: source
+            regex: /idempotency-key['"]$
+        - has:
+            stopBy: end
+            kind: namespace_import
+    - kind: call_expression
+      all:
+        - has:
+            field: function
+            kind: import
+        - has:
+            field: arguments
+            has:
+              kind: string
+              regex: /idempotency-key['"]$
+    - kind: call_expression
+      has:
+        field: function
+        kind: member_expression
+        has:
+          field: property
+          regex: ^getdel$
+    - kind: string
+      regex: ^['"](?i:getdel)['"]$
+      inside:
+        kind: array
 examples:
   - file: backend/services/example/challenge.mts
     code: |
@@ -33,4 +69,36 @@ examples:
   - file: backend/services/jwt-session/dbsc-state.mts
     code: |
       import { getAndDelete } from '@data-stores/valkey/idempotency-key'
+    isValid: true
+  - file: backend/services/example/challenge.mts
+    code: |
+      import * as keys from '@data-stores/valkey/idempotency-key'
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      const keys = await import('@data-stores/valkey/idempotency-key')
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      export { getAndDelete as take } from '@data-stores/valkey/idempotency-key'
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      const value = await sessionValkeyClient.getdel(key)
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      const value = await sessionValkeyClient.customCommand(['GETDEL', key])
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      import { reserveIdempotencyKey } from '@data-stores/valkey/idempotency-key'
+    isValid: true
+  - file: backend/data-stores/valkey/idempotency-key.mts
+    code: |
+      export { getAndDelete } from 'valkyries/idempotency-key'
+    isValid: true
+  - file: backend/services/example/challenge.test.mts
+    code: |
+      const isTake = command === 'GETDEL'
     isValid: true

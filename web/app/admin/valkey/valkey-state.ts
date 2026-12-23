@@ -48,7 +48,7 @@ export const FLUSH_CONCERN_METADATA: Record<
   },
   sessions: {
     description:
-      'Logs out every signed-in user. Sign-ins in progress can still finish. This cannot be undone.',
+      'Clears cached records of sign-outs and role changes. Nobody is signed out, and ended sessions stay ended. Recent role changes can take longer to apply. This cannot be undone.',
     requiresForce: true,
   },
   queues: {
