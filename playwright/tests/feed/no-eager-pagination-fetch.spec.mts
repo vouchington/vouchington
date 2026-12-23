@@ -154,7 +154,7 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
     expect(initialCount).toBeLessThan(ITEM_COUNT)
 
     const nextPageResponse = waitForFollowRssFeedsNextPage(page)
-    await scrollToLoadMore(page)
+    await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
     await nextPageResponse
 
     expect(paginatedRequests).toHaveLength(1)

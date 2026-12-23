@@ -15,7 +15,7 @@ export async function revealOwnedQueueItem(
         const url = new URL(response.url())
         return url.pathname === endpoint && url.searchParams.has('after') && response.ok()
       })
-      await scrollToLoadMore(page)
+      await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
       await nextPage
       return (await item.count()) > 0
     })

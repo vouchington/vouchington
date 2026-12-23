@@ -162,7 +162,7 @@ test.describe('Reviews Page', () => {
       const paginationRequestPromise = page.waitForRequest(
         req => req.url().includes('/api/v1/posts') && req.url().includes('after='),
       )
-      await scrollToLoadMore(page)
+      await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
       const paginationRequest = await paginationRequestPromise
 
       const url = paginationRequest.url()
@@ -197,7 +197,7 @@ test.describe('Reviews Page', () => {
       )
 
       // Scroll to the bottom to trigger infinite scroll
-      await scrollToLoadMore(page)
+      await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
       await nextPageResponse
 
       // Posts that were visible before should still be visible (not replaced) — the
