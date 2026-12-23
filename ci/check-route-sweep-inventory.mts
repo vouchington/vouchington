@@ -7,6 +7,7 @@ import {
   classifyAppRoutePattern,
   pageFileToRoutePattern,
 } from '../playwright/helpers/route-sweep/discover.mts'
+import { nestedLinksWithoutParent } from '../playwright/helpers/route-sweep/nested-links.mts'
 import { trackedFiles } from './tracked-files.mts'
 
 const routeFixtures = {
@@ -43,6 +44,12 @@ export function checkRouteSweepInventory(root: string): string[] {
     if (!/^vouchington\/vouchington#\d+$/u.test(issue)) {
       violations.push(`Route sweep deferral for ${pattern} needs a Vouchington issue reference`)
     }
+  }
+  // nested-malformed-links.spec.mts opens these routes, but a PR that only adds a page does not run it.
+  for (const pattern of nestedLinksWithoutParent([...patterns])) {
+    violations.push(
+      `Nested route ${pattern} has no parent address: add one to SEEDED_NESTED_LINK_PARENTS or to the route sweep`,
+    )
   }
   return violations
 }

@@ -1,23 +1,19 @@
 import { test, expect } from '../../helpers/test.mts'
-import { ADMIN_AUTH_STATE, AUTH_STATE } from '../../helpers/auth-state.mts'
-import { chunkItems, discoverAppRoutePatterns } from '../../helpers/route-sweep/index.mts'
-
-// No id, slug, username, hostname or URL can contain a space, so every page has to refuse this.
-const IMPOSSIBLE_VALUE = 'not%20a%20real%20value'
-const ROUTES_PER_TEST = 15
+import {
+  chunkItems,
+  countDynamicParts,
+  discoverAppRoutePatterns,
+  MALFORMED_LINK_VIEWERS,
+  MALFORMED_LINKS_PER_TEST,
+  malformedLink,
+} from '../../helpers/route-sweep/index.mts'
 
 const paths = discoverAppRoutePatterns()
-  .filter(pattern => pattern.includes('['))
-  .map(pattern => pattern.replaceAll(/\[[^\]]+\]/g, IMPOSSIBLE_VALUE))
-const batches = chunkItems(paths, ROUTES_PER_TEST)
+  .filter(pattern => countDynamicParts(pattern) > 0)
+  .map(malformedLink)
+const batches = chunkItems(paths, MALFORMED_LINKS_PER_TEST)
 
-const viewers = [
-  { name: 'signed out', storageState: { cookies: [], origins: [] } },
-  { name: 'member', storageState: AUTH_STATE },
-  { name: 'administrator', storageState: ADMIN_AUTH_STATE },
-]
-
-for (const viewer of viewers) {
+for (const viewer of MALFORMED_LINK_VIEWERS) {
   test.describe(viewer.name, () => {
     test.use({ storageState: viewer.storageState })
 

@@ -18,9 +18,16 @@ export {
   isPageSpecificTitle,
 } from './assert.mts'
 export {
-  isNestedRoutePattern,
+  countDynamicParts,
+  malformedLink,
+  MALFORMED_LINK_VIEWERS,
+  MALFORMED_LINKS_PER_TEST,
+} from './malformed-links.mts'
+export {
   nestedLinkParent,
+  nestedLinkPatterns,
   nestedMalformedLink,
   resolveNestedLinkParent,
+  type NestedLinkParents,
 } from './nested-links.mts'
 export { captureSignedOutNetworkAndConsole } from './signed-out.mts'
