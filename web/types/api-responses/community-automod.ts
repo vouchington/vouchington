@@ -16,7 +16,12 @@ type CommunityAutomodActionSourceType =
   | 'spam_detection'
   | 'community_prompt'
 
-type CommunityAutomodActionCurrentState = 'rejected' | 'in_review' | 'unpublished' | 'held' | 'approved'
+type CommunityAutomodActionCurrentState =
+  | 'rejected'
+  | 'in_review'
+  | 'unpublished'
+  | 'held'
+  | 'approved'
 
 export type CommunityAutomodTrainingLabel =
   | 'true_positive'

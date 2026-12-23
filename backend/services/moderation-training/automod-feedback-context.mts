@@ -55,7 +55,12 @@ export async function getAutomodFeedbackContext(
     `)
     return (
       (rows[0] as
-        | { post_id: string; agent_moderation_id: string; input_sha256: Buffer; is_label_only: boolean }
+        | {
+            post_id: string
+            agent_moderation_id: string
+            input_sha256: Buffer
+            is_label_only: boolean
+          }
         | undefined) ?? null
     )
   }

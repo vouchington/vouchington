@@ -78,24 +78,20 @@ async function readCommunityAutomodAction(
   const { rows } = await query<WinningRule>(sql`
     /* readCommunityAutomodAction */
     SELECT rule.id, rule.automod_action, matched.rule_text_sha256, request.input_review_version,
-      matched.rule_text_sha256 = sha256(convert_to(prompt.prompt, 'UTF8')) AS is_current_wording
+      rule.automod_action IN ('hold', 'unpublish') AS is_withdrawal,
+      EXISTS (
+        SELECT 1 FROM agent_prompts prompt
+        WHERE prompt.id = rule.id AND prompt.deleted_at IS NULL
+          AND sha256(convert_to(prompt.prompt, 'UTF8')) = matched.rule_text_sha256
+      ) AS is_current_wording
     FROM classifier_run_requests request
     JOIN classifier_run_request_matches matched ON matched.request_id = request.id
       AND matched.traversal = request.community_prompt_traversal
     JOIN community_agent_prompts rule ON rule.id = matched.community_agent_prompt_id
-    JOIN agent_prompts prompt ON prompt.id = rule.id AND prompt.deleted_at IS NULL
     WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
       AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
-    ORDER BY CASE
-        WHEN rule.automod_action IN ('hold', 'unpublish')
-          AND matched.rule_text_sha256 <> sha256(convert_to(prompt.prompt, 'UTF8')) THEN 4
-        WHEN rule.automod_action = 'unpublish' THEN 6
-        WHEN rule.automod_action = 'hold' THEN 5
-        WHEN matched.rule_text_sha256 <> sha256(convert_to(prompt.prompt, 'UTF8')) THEN 1
-        WHEN rule.automod_action = 'approve' THEN 3
-        ELSE 2
-      END DESC,
-      rule.id ASC
+    -- The action enum is declared weakest first: record only, approve, hold, unpublish.
+    ORDER BY is_withdrawal DESC, is_current_wording DESC, rule.automod_action DESC, rule.id ASC
     LIMIT 1
   `)
   return rows[0] ?? null
