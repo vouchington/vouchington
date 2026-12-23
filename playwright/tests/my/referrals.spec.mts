@@ -17,7 +17,7 @@ test.describe('My Referrals', () => {
     await insertSessionReferralAttribution(
       randomUUID(),
       referrer.id,
-      'https://voucha.ai/referral-programs',
+      `https://voucha.ai/referral-programs/${'x'.repeat(60)}`,
       referred.id,
     )
 
@@ -32,7 +32,11 @@ test.describe('My Referrals', () => {
     // At 320px, a 1280px window at 400% zoom, only the table scrolls sideways.
     const viewport = requireTestValue(page.viewportSize(), 'Viewport size missing')
     await page.setViewportSize({ width: 320, height: 800 })
-    await expect(page.getByRole('region', { name: 'Referrals' })).toBeVisible()
+    const table = page.getByRole('region', { name: 'Referrals' })
+    await expect(table).toBeVisible()
+    await expect
+      .poll(() => table.evaluate(region => region.scrollWidth - region.clientWidth))
+      .toBeGreaterThan(0)
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(320)

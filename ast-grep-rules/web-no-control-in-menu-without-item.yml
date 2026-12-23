@@ -34,7 +34,7 @@ rule:
               # Without asChild, Enter clicks the item and not the control in it.
               - has:
                   kind: jsx_attribute
-                  regex: '^asChild$'
+                  regex: '^asChild(\s*=\s*\{\s*true\s*\})?$'
 examples:
   - code: |
       <DropdownMenuContent><DropdownMenuItem><Link href='/a'>A</Link></DropdownMenuItem></DropdownMenuContent>
@@ -47,6 +47,14 @@ examples:
   - code: |
       <DropdownMenuContent><DropdownMenuItem asChild><Link href='/a'>A</Link></DropdownMenuItem></DropdownMenuContent>
     isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <DropdownMenuContent><DropdownMenuItem asChild={true}><Link href='/a'>A</Link></DropdownMenuItem></DropdownMenuContent>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <DropdownMenuContent><DropdownMenuItem asChild={false}><Link href='/a'>A</Link></DropdownMenuItem></DropdownMenuContent>
+    isValid: false
     file: 'web/components/a.tsx'
   - code: |
       <PopoverContent><Button onClick={markAllRead}>Mark all as read</Button></PopoverContent>

@@ -8,7 +8,7 @@ ignores:
   - 'web/**/*.test.*'
 rule:
   kind: string_fragment
-  # Any prefix but dark:, which has a dark background.
+  # Only the listed prefixes are checked; others still pass. dark: is left out: it has a dark background.
   regex: '(^|\s)((sm|md|lg|xl|2xl|hover|focus|focus-visible|active|disabled|group-hover|peer-hover):)*text-(green|emerald|lime|yellow|amber|orange)-[56]00(/[0-9]+)?(\s|$)'
 examples:
   - code: |

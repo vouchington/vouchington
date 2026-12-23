@@ -31,7 +31,7 @@ export function CommunityRaidModeRestrictions({ pages, liftingId, isBusy, onLift
           key={status}
           value={status}
           // The old list stays until the new one arrives.
-          aria-busy={pages.isLoading}
+          aria-busy={pages.isReplacingList}
           className='space-y-3 aria-busy:opacity-60'
         >
           <CommunityRaidModeActiveList

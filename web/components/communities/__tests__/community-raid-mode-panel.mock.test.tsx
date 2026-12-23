@@ -131,7 +131,8 @@ describe('CommunityRaidModePanel', () => {
   it('keeps the server-rendered active page when loading its first continuation', async () => {
     const initial = makeData([makeRestriction({ id: 'active-1' })])
     initial.page_info = { has_next_page: true, start_cursor: null, end_cursor: 'active-cursor' }
-    mockGetRestrictions.mockResolvedValueOnce(makeData([makeRestriction({ id: 'active-2' })]))
+    const request = Promise.withResolvers<ReturnType<typeof makeData>>()
+    mockGetRestrictions.mockReturnValueOnce(request.promise)
     render(
       <CommunityRaidModePanel
         community={makeCommunity()}
@@ -139,6 +140,10 @@ describe('CommunityRaidModePanel', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeDisabled())
+    // The rows already shown stay valid, so the panel is not marked busy.
+    expect(screen.getByRole('tabpanel', { name: 'Active' })).toHaveAttribute('aria-busy', 'false')
+    request.resolve(makeData([makeRestriction({ id: 'active-2' })]))
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Lift' })).toHaveLength(2))
     expect(mockGetRestrictions).toHaveBeenLastCalledWith('test-community', {
       status: 'active',
