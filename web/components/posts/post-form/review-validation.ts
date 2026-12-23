@@ -4,7 +4,7 @@ import type { PostType } from '@/types/posts'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import {
   POST_TITLE_MAX_LENGTH,
-  postTitleLength,
+  codePointLength,
   REVIEW_MIN_CHARACTERS,
   REVIEW_MIN_SENTENCES,
   REVIEW_MIN_WORDS,
@@ -32,7 +32,7 @@ export function validatePostForm({
   reviewTopics: ReviewTopicEntry[]
 }): boolean {
   if (isSubmitting || isUploading) return false
-  if (postTitleLength(title) > POST_TITLE_MAX_LENGTH) {
+  if (codePointLength(title) > POST_TITLE_MAX_LENGTH) {
     toast.error(titleLimitMessage)
     return false
   }

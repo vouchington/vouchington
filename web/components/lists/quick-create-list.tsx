@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CharacterLimitError } from '@/components/shared/character-limit-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,7 +11,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { announceListChange } from '@/lib/lists/list-changes'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { List } from '@/types/api-responses'
-import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
+import { codePointLength, LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 
 /** Creates a private list from the "Add to list" dialog, which then adds the open item to it. */
 export function QuickCreateList({
@@ -27,10 +28,11 @@ export function QuickCreateList({
   const router = useRouter()
   const id = useId()
   const [name, setName] = useState('')
+  const nameTooLong = codePointLength(name.trim()) > LIST_NAME_MAX_LENGTH
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving) return
+    if (saving || nameTooLong) return
     onSavingChange(true)
     try {
       const { list } = await createList({ name: name.trim() })
@@ -61,11 +63,11 @@ export function QuickCreateList({
           id={id}
           value={name}
           onChange={event => setName(event.target.value)}
-          maxLength={LIST_NAME_MAX_LENGTH}
           required
           // At least one character that is not a space.
           pattern='.*\S.*'
-          aria-describedby={`${id}-hint`}
+          aria-invalid={nameTooLong}
+          aria-describedby={`${id}-hint ${id}-limit`}
           data-pw='quick-create-list-name'
         />
         <Button
@@ -79,6 +81,11 @@ export function QuickCreateList({
           {t('extracted.lists.quickCreateList.createAndAdd_1f0cce16')}
         </Button>
       </div>
+      <CharacterLimitError
+        id={`${id}-limit`}
+        value={name}
+        max={LIST_NAME_MAX_LENGTH}
+      />
       <p
         id={`${id}-hint`}
         className='text-xs text-muted-foreground'

@@ -7282,6 +7282,7 @@
 {"id":"copy.shared.automodReview.prompt","value":"Instrução: {name}"},
 {"id":"copy.shared.automodReview.tooStrict","value":"Rigoroso demais"},
 {"id":"copy.shared.automodReview.wrongPolicy","value":"Política errada"},
+{"id":"copy.shared.characterLimit","value":"Use no máximo {max} caracteres."},
 {"id":"copy.shared.chat.mcpModelContextStopped","value":"O modelo no dispositivo não tem espaço suficiente para continuar com o resultado completo da ferramenta."},
 {"id":"copy.shared.chat.mcpModelProcessingStopped","value":"O processamento do modelo parou após receber o resultado da ferramenta."},
 {"id":"copy.shared.chat.mcpPossibleSideEffect","value":"Uma ferramenta conectada pode ter concluído esta solicitação. Confira o resultado antes de enviá-la novamente."},

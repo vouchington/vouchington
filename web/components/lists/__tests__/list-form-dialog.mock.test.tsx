@@ -51,7 +51,6 @@ describe('ListFormDialog', () => {
   it('creates a list that only its owner can see unless they choose otherwise', async () => {
     createList.mockResolvedValue({ list })
     const saved = renderDialog()
-    expect(nameField()).toHaveAttribute('maxlength', '255')
     expect(screen.getByRole('button', { name: 'Create list' })).toBeDisabled()
 
     fireEvent.change(nameField(), { target: { value: '  Reading ' } })
@@ -126,13 +125,22 @@ describe('ListFormDialog', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it('stops the description at the length the server accepts', () => {
-    void renderDialog()
+  it.each([
+    ['Name', 255],
+    ['Description (optional)', 1000],
+  ])('counts an emoji in %s as one character, as the server does', (label, max) => {
+    void renderDialog(list)
+    const field = screen.getByRole('textbox', { name: label })
+    const save = screen.getByRole('button', { name: 'Save changes' })
 
-    expect(screen.getByRole('textbox', { name: 'Description (optional)' })).toHaveAttribute(
-      'maxlength',
-      '1000',
-    )
+    fireEvent.change(field, { target: { value: '😀'.repeat(max) } })
+    expect(field).toBeValid()
+    expect(save).toBeEnabled()
+
+    fireEvent.change(field, { target: { value: '😀'.repeat(max + 1) } })
+    expect(field).toBeInvalid()
+    expect(field).toHaveAccessibleDescription(expect.stringContaining('characters or fewer'))
+    expect(save).toBeDisabled()
   })
 
   it('keeps the form and its text when the save fails', async () => {

@@ -109,4 +109,17 @@ describe('creating a list from the "Add to list" dialog', () => {
     expect(refresh).toHaveBeenCalledOnce()
     expect(onSuccess).toHaveBeenCalledExactlyOnceWith('List created')
   })
+
+  it('explains a name that is too long instead of sending it', async () => {
+    await createFavourites(undefined, '😀'.repeat(256))
+    expect(createList).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Use 255 characters or fewer.')
+  })
+
+  it('counts an emoji as one character, as the server does', async () => {
+    createList.mockResolvedValue({ list: { id: 'list-1', name: 'Emoji' } })
+    const name = '😀'.repeat(255)
+    await createFavourites(undefined, name)
+    await waitFor(() => expect(createList).toHaveBeenCalledWith({ name }))
+  })
 })

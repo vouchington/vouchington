@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { CharacterLimitError } from '@/components/shared/character-limit-error'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,7 +19,11 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { announceListChange } from '@/lib/lists/list-changes'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { List } from '@/types/api-responses'
-import { LIST_DESCRIPTION_MAX_LENGTH, LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
+import {
+  codePointLength,
+  LIST_DESCRIPTION_MAX_LENGTH,
+  LIST_NAME_MAX_LENGTH,
+} from '@ts-shared/utils/validation-core'
 
 interface ListFormDialogProps {
   /** The list to edit. Leave it out to create one. */
@@ -34,6 +39,8 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
   const [description, setDescription] = useState(list?.description ?? '')
   const [visibility, setVisibility] = useState<List['visibility']>(list?.visibility ?? 'private')
   const [saving, setSaving] = useState(false)
+  const nameTooLong = codePointLength(name.trim()) > LIST_NAME_MAX_LENGTH
+  const descriptionTooLong = codePointLength(description.trim()) > LIST_DESCRIPTION_MAX_LENGTH
   const options = [
     { value: 'private', label: t('extracted.lists.listFormDialog.onlyYou_c080649d') },
     { value: 'unlisted', label: t('extracted.lists.listFormDialog.anyoneWithTheLink_5b7f7017') },
@@ -97,9 +104,15 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
               id={`${id}-name`}
               value={name}
               onChange={event => setName(event.target.value)}
-              maxLength={LIST_NAME_MAX_LENGTH}
               required
+              aria-invalid={nameTooLong}
+              aria-describedby={`${id}-name-limit`}
               data-pw='list-form-name'
+            />
+            <CharacterLimitError
+              id={`${id}-name-limit`}
+              value={name}
+              max={LIST_NAME_MAX_LENGTH}
             />
           </div>
           <div className='space-y-1'>
@@ -110,8 +123,14 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
               id={`${id}-description`}
               value={description}
               onChange={event => setDescription(event.target.value)}
-              maxLength={LIST_DESCRIPTION_MAX_LENGTH}
+              aria-invalid={descriptionTooLong}
+              aria-describedby={`${id}-description-limit`}
               data-pw='list-form-description'
+            />
+            <CharacterLimitError
+              id={`${id}-description-limit`}
+              value={description}
+              max={LIST_DESCRIPTION_MAX_LENGTH}
             />
           </div>
           <div className='space-y-2'>
@@ -146,7 +165,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
             type='submit'
             className='w-full'
             loading={saving}
-            disabled={saving || name.trim() === ''}
+            disabled={saving || name.trim() === '' || nameTooLong || descriptionTooLong}
             data-pw='list-form-submit'
           >
             {list
