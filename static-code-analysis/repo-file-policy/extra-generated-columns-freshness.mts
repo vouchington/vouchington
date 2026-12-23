@@ -1,8 +1,7 @@
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
-import type { DeclaredConfig } from 'no-mistakes'
+import type { PostgresCompleteCatalog, DeclaredConfig } from 'no-mistakes'
 
 const NO_MISTAKES_PATH = '.no-mistakes.yml'
 const PLACEHOLDER_PATH = 'backend/data-stores/psql/migrations/.no-mistakes-schema-placeholder.sql'
@@ -33,7 +32,7 @@ type NoMistakesConfig = { rules?: NoMistakesRule[] }
 export async function checkExtraGeneratedColumnsFreshness(
   repoRoot: string,
   trackedFiles: readonly string[],
-  schema: Pick<SchemaSnapshot, 'tables'>,
+  schema: Pick<PostgresCompleteCatalog, 'tables'>,
   migrationCreateTableNames: ReadonlySet<string>,
   declaredConfig: DeclaredConfig,
 ): Promise<string[]> {
@@ -94,7 +93,9 @@ export async function checkExtraGeneratedColumnsFreshness(
   return errors
 }
 
-export function findGeneratedCreatedAtTables(schema: Pick<SchemaSnapshot, 'tables'>): Set<string> {
+export function findGeneratedCreatedAtTables(
+  schema: Pick<PostgresCompleteCatalog, 'tables'>,
+): Set<string> {
   const tables = new Set<string>()
   for (const [table, metadata] of Object.entries(schema.tables)) {
     if (typeof metadata.columns.created_at?.generatedExpression === 'string') tables.add(table)

@@ -1,6 +1,8 @@
-import type { SchemaSnapshot, SchemaTableSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { PostgresCompleteCatalog } from 'no-mistakes'
 
-export function emptySchemaSnapshot(tables: SchemaSnapshot['tables'] = {}): SchemaSnapshot {
+export function emptySchemaSnapshot(
+  tables: PostgresCompleteCatalog['tables'] = {},
+): PostgresCompleteCatalog {
   return {
     formatVersion: 2,
     tables,
@@ -8,28 +10,12 @@ export function emptySchemaSnapshot(tables: SchemaSnapshot['tables'] = {}): Sche
     enums: {},
     extensions: {},
     functions: {},
-    policies: {},
+    coverage: 'complete',
+    schema: 'public',
   }
 }
 
-export function plainSnapshotTable(triggers: Record<string, string> = {}): SchemaTableSnapshot {
-  return {
-    columns: {},
-    relationKind: 'table',
-    primaryKey: null,
-    uniqueConstraints: {},
-    checkConstraints: {},
-    foreignKeys: {},
-    indexes: {},
-    triggers,
-    comment: null,
-    physicalPartition: null,
-    partition: null,
-    growth: 'bounded',
-  }
-}
-
-export function partitionedSnapshotTable(): SchemaTableSnapshot {
+export function partitionedSnapshotTable(): PostgresCompleteCatalog['tables'][string] {
   return {
     columns: {},
     relationKind: 'partitioned table',
@@ -40,8 +26,6 @@ export function partitionedSnapshotTable(): SchemaTableSnapshot {
     indexes: {},
     triggers: {},
     comment: null,
-    physicalPartition: { strategy: 'range', key: 'id' },
-    partition: null,
-    growth: 'bounded',
+    physicalPartition: { key: 'RANGE (id)' },
   }
 }

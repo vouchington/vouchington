@@ -25,8 +25,8 @@ describe('monetary migration storage guard', () => {
       tables: {
         invoices: {
           columns: {
-            annual_fee: { type: 'money' },
-            service_fee: { type: 'MONEY[]' },
+            annual_fee: { dataType: 'money' },
+            service_fee: { dataType: 'MONEY[]' },
           },
         },
       },

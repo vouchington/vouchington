@@ -1,5 +1,4 @@
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
-import type { DeclaredConfig } from 'no-mistakes'
+import type { PostgresCompleteCatalog, DeclaredConfig } from 'no-mistakes'
 
 type ViewRule = {
   rule: string
@@ -7,7 +6,7 @@ type ViewRule = {
 }
 
 export function checkViewRequiredPredicates(
-  schema: Pick<SchemaSnapshot, 'views'>,
+  schema: Pick<PostgresCompleteCatalog, 'views'>,
   config: DeclaredConfig,
 ): string[] {
   const rules = (config.rules ?? []) as ViewRule[]

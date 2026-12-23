@@ -103,10 +103,6 @@ jobs:
           ENVIRONMENT: staging
         run: node ci/check-migrated-postgres-contracts.mts
         timeout-minutes: 2
-      - name: Generate no-mistakes PostgreSQL catalog
-        if: inputs.upload_catalog
-        run: pnpm run db:no-mistakes-catalog
-        timeout-minutes: 2
       - name: Upload no-mistakes PostgreSQL catalog
         if: inputs.upload_catalog
         timeout-minutes: 2

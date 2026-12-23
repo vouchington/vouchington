@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { PostgresCompleteCatalog } from 'no-mistakes'
 import {
   checkSchemaAllowlistFreshness,
   findSchemaAllowlistEntryErrors,
@@ -9,7 +9,7 @@ import {
 
 const schema = {
   tables: { posts: { columns: { owner_id: {} } } },
-} as unknown as Pick<SchemaSnapshot, 'tables'>
+} as unknown as Pick<PostgresCompleteCatalog, 'tables'>
 
 describe('schema allowlist freshness', () => {
   it('checks evaluated map spreads and table-only entries', () => {

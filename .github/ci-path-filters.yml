@@ -18,7 +18,6 @@ backend:
   - 'static-code-analysis/repo-file-policy/migration-table-policy.mts'
   - 'static-code-analysis/repo-file-policy/monetary-contract-guard.mts'
   - 'static-code-analysis/repo-file-policy/monetary-migration-guard.mts'
-  - 'static-code-analysis/repo-file-policy/relational-storage-*.mts'
   - 'static-code-analysis/repo-file-policy/schema-allowlist-freshness.mts'
   - 'static-code-analysis/repo-file-policy/view-required-predicates-no-mistakes.mts'
   - 'ci/check-topic-merge-foreign-keys.mts'

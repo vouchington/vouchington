@@ -16,7 +16,7 @@
 
 ## Relational storage
 
-- [`relational-storage-catalog.mts`](../../../static-code-analysis/repo-file-policy/relational-storage-catalog.mts)
+- [`postgres-relational-storage.yml`](../../../.no-mistakes/rules/postgres-relational-storage.yml)
   records reviewed exceptions; remove stale entries. Two categories
   need no FK, each with plan review: opaque token/cursor/protocol ids with no owning row, and audit
   snapshot ids that outlive their source and never authorize.

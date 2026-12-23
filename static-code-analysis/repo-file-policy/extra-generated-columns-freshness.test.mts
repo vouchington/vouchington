@@ -2,8 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
-import type { DeclaredConfig } from 'no-mistakes'
+import type { PostgresCompleteCatalog, DeclaredConfig } from 'no-mistakes'
 import { onTestFinished, describe, expect, it } from 'vitest'
 
 import {
@@ -14,14 +13,14 @@ import {
 const MIGRATIONS_SQL_INCLUDE = 'backend/data-stores/psql/migrations/**/*.sql'
 const trackedPlaceholder = 'backend/data-stores/psql/migrations/.no-mistakes-schema-placeholder.sql'
 
-function schemaFixture(): Pick<SchemaSnapshot, 'tables'> {
+function schemaFixture(): Pick<PostgresCompleteCatalog, 'tables'> {
   return {
     tables: {
       legacy_generated: { columns: { created_at: { generatedExpression: "'now'" } } },
       migrated_generated: { columns: { created_at: { generatedExpression: "'now'" } } },
       ordinary: { columns: { created_at: {} } },
     },
-  } as unknown as Pick<SchemaSnapshot, 'tables'>
+  } as unknown as Pick<PostgresCompleteCatalog, 'tables'>
 }
 
 function configFixture(

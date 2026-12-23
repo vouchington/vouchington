@@ -9,8 +9,8 @@ describe('monetary contract guard', () => {
       tables: {
         invoices: {
           columns: {
-            amount_minor_units: { type: 'numeric' },
-            currency_code: { type: 'currency_codes' },
+            amount_minor_units: { dataType: 'numeric' },
+            currency_code: { dataType: 'currency_codes' },
           },
         },
       },
