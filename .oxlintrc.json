@@ -1203,6 +1203,8 @@
         "**/backend/**/*-test-support.mts",
         "**/integration-tests/**/*.mts"
       ],
+      // The four nested configs repeat this ban in their own overrides.
+      "excludeFiles": ["**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**"],
       "rules": {
         "no-mistakes/restricted-member-reads": [
           "error",
