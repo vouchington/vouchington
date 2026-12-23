@@ -4,7 +4,7 @@ import {
   makeCommentNode,
   makeCommentPost,
 } from '@/test-helpers/components/comments/comment-node-fixtures'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import { deletePost, updatePost } from '@/lib/api/client/post-mutations'
@@ -64,7 +64,7 @@ describe('CommentNode for its author', () => {
     fireEvent.click(screen.getByTestId('delete-comment-button'))
     fireEvent.click(screen.getByTestId('comment-delete-confirm-button'))
 
-    await vi.waitFor(() => expect(screen.queryByText('<p>Hello</p>')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('<p>Hello</p>')).not.toBeInTheDocument())
     expect(deletePost).toHaveBeenCalledExactlyOnceWith('c1')
     expect(screen.queryByTestId('user-link')).not.toBeInTheDocument()
   })
