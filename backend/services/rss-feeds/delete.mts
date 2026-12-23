@@ -83,13 +83,13 @@ export async function hardDeleteRssFeedById(id: string): Promise<boolean> {
     registerPostCommitAction(query, async () => {
       await Promise.all([
         invalidate.rss_feeds(id),
-        invalidate.curated_aside_items('source'),
         enqueueNextHardDeleteRssFeedPages([id]),
         enqueueRefreshTopHashtags(),
       ])
     })
   }
   await query.commit()
+  if (affected) await invalidate.curated_aside_items('source')
   return affected
 }
 
