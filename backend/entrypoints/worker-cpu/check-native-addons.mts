@@ -1,8 +1,15 @@
 // Exercise the packaged native binding with one synthetic embedding.
 import { processEmbeddingBatch } from '@jongleberry/vurst-ai'
+import { computeStaydownDhash } from '@workers/content-analysis/processors/staydown-dhash'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
+// Eight vertical stripes, so the 9x8 dHash has enough set bits to be non-null.
+const STRIPES_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+<rect x="0" width="8" height="64"/><rect x="16" width="8" height="64"/>
+<rect x="32" width="8" height="64"/><rect x="48" width="8" height="64"/>
+</svg>`
 
 const directory = await mkdtemp(join(tmpdir(), 'worker-cpu-embedding-'))
 try {
@@ -28,6 +35,9 @@ try {
     throw new Error('Unexpected vurst-ai embedding batch output')
   }
   console.log('✓ vurst-ai processed one embedding')
+  const dhash = await computeStaydownDhash(Buffer.from(STRIPES_SVG))
+  if (dhash === null) throw new Error('sharp returned no dHash for the striped image')
+  console.log(`✓ sharp image processing ran (dHash ${dhash})`)
 } finally {
   await rm(directory, { recursive: true, force: true })
 }

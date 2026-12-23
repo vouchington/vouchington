@@ -1740,6 +1740,9 @@ importers:
       '@workers/background-cpu':
         specifier: workspace:^
         version: link:../../workers/background-cpu
+      '@workers/content-analysis':
+        specifier: workspace:^
+        version: link:../../workers/content-analysis
       '@workers/crawl-browser':
         specifier: workspace:^
         version: link:../../workers/crawl-browser
