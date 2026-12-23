@@ -16,13 +16,14 @@ export async function recordTestPostModerationDisposition(input: {
   disposition: TestModerationDisposition
   reasonCode: string
   evidence?: Record<string, unknown>
+  policyRevision?: string
 }): Promise<void> {
   await write(sql`/* recordTestPostModerationDisposition */
     WITH current_post AS (
       SELECT id, llm_moderation_content_sha256 FROM posts WHERE id = ${input.postId}
     ), version AS (
       INSERT INTO post_moderation_versions (post_id, content_sha256, policy_revision)
-      SELECT id, llm_moderation_content_sha256, ${POST_MODERATION_POLICY_REVISION} FROM current_post
+      SELECT id, llm_moderation_content_sha256, ${input.policyRevision ?? POST_MODERATION_POLICY_REVISION} FROM current_post
       ON CONFLICT (post_id, content_sha256, policy_revision) DO UPDATE SET post_id = EXCLUDED.post_id
       RETURNING id
     )

@@ -16,6 +16,8 @@ import {
   insertTestCommunityMember,
   insertTestPost,
   recordTestPostModerationDisposition,
+  setPostLLMModerationContentSha256,
+  setTestPostClearanceStatus,
   setPostSpamDetectionResults,
   setTestCommunityPostReviewAutomodFlag,
   updatePostModerationData,
@@ -171,4 +173,96 @@ describe('a sexual_minors rejection', () => {
       expect(await canViewPost(viewer, { id: post.postId })).toBe(false)
     }
   })
+
+  it('stays after a policy revision change, until a later completed check passes', async () => {
+    const post = await createAgentFlaggedRejectedPost()
+    await recordTestPostModerationDisposition({
+      postId: post.postId,
+      source: 'openai_omni',
+      disposition: 'reject',
+      reasonCode: 'sexual_minors',
+      policyRevision: 'earlier-revision',
+    })
+    await recordTestPostModerationDisposition({
+      postId: post.postId,
+      source: 'openai_omni',
+      disposition: 'incomplete',
+      reasonCode: 'automation_unavailable',
+    })
+
+    await expect(post.reinstate()).resolves.toMatchObject({ applied_action: false })
+    expect(await getTestCurrentPostClearance(post.postId)).toMatchObject({
+      clearance_status: 'rejected',
+    })
+
+    const passed = await createAgentFlaggedRejectedPost()
+    await recordTestPostModerationDisposition({
+      postId: passed.postId,
+      source: 'openai_omni',
+      disposition: 'reject',
+      reasonCode: 'sexual_minors',
+      policyRevision: 'earlier-revision',
+    })
+    await recordTestPostModerationDisposition({
+      postId: passed.postId,
+      source: 'openai_omni',
+      disposition: 'pass',
+      reasonCode: 'provider_pass',
+    })
+
+    await expect(passed.reinstate()).resolves.toMatchObject({ applied_action: true })
+  })
+
+  // Retention can delete an earlier revision's result; the rejection still says why on the post.
+  it('stays when the post records the rejection and no completed check remains', async () => {
+    const post = await createAgentFlaggedRejectedPost()
+    await setPostClearanceStatus(
+      post.postId,
+      'rejected',
+      undefined,
+      {},
+      {},
+      { reasonCode: 'deterministic_policy_block' },
+    )
+
+    await expect(post.reinstate()).resolves.toMatchObject({ applied_action: false })
+    expect(await getTestCurrentPostClearance(post.postId)).toMatchObject({
+      clearance_status: 'rejected',
+    })
+  })
 })
+
+/** A rejected community post with a flagged agent moderation and no OpenAI result yet. */
+async function createAgentFlaggedRejectedPost() {
+  const owner = await createTestUser()
+  const random = createRandomString(8)
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug: `sexual-minors-${random}`,
+  })
+  const postId = await insertTestPost({
+    title: `Sexual minors ${random}`,
+    slug: `sexual-minors-${random}`,
+    createdById: owner.id,
+    markdown: `Sexual minors ${random}.`,
+    communityId: community.id,
+  })
+  await setPostLLMModerationContentSha256(postId, Buffer.alloc(32, 1))
+  const agent = await createTestAgent({ slug: `sexual-minors-${random}`, activated: true })
+  const moderationId = await insertTestAgentModeration({
+    postId,
+    agentId: agent.id,
+    promptId: await insertTestAgentPrompt({ agentId: agent.id }),
+    flagged: true,
+  })
+  await setTestPostClearanceStatus(postId, 'rejected')
+  const reinstate = () =>
+    recordAutomodActionFeedback({
+      communityId: community.id,
+      sourceKey: `agent_moderation:${moderationId}`,
+      actorUserId: owner.id,
+      outcome: 'false_positive',
+      action: 'reinstate',
+    })
+  return { postId, reinstate }
+}

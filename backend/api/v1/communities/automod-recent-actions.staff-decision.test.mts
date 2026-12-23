@@ -5,6 +5,7 @@ import {
   createRandomString,
   createTestAgent,
   createTestUser,
+  getLatestTestModerationTrainingFeedback,
   getTestCurrentPostClearance,
   insertTestAgentModeration,
   insertTestAgentPrompt,
@@ -150,5 +151,45 @@ describe('automod feedback on a platform staff decision', () => {
       clearance_status: 'rejected',
       clearance_is_platform_override: true,
     })
+  })
+
+  it('returns a conflict when staff hold the post while it is being kept removed', async () => {
+    const post = await createFlaggedPost('agent_moderation')
+    await setTestPostClearanceStatus(post.postId, 'in_review')
+
+    const keeping = runCleanupBehindTestWrite(
+      'recordAutomodActionFeedback:rejectInReviewPost',
+      async query => {
+        await setPostClearanceStatus(
+          post.postId,
+          'in_review',
+          post.staff.id,
+          { query },
+          {},
+          STAFF_DECISION,
+        )
+      },
+      () =>
+        recordAutomodActionFeedback({
+          communityId: post.community.id,
+          sourceKey: post.sourceKey,
+          actorUserId: post.owner.id,
+          outcome: 'true_positive',
+          action: 'keep_removed',
+        }),
+    )
+
+    await expect(keeping).rejects.toMatchObject({ status: 409, code: CONFLICT })
+    expect(await getTestCurrentPostClearance(post.postId)).toMatchObject({
+      clearance_status: 'in_review',
+      clearance_is_platform_override: true,
+    })
+    expect(
+      await getLatestTestModerationTrainingFeedback({
+        postId: post.postId,
+        sourceType: 'agent_moderation',
+        humanAction: 'keep_removed',
+      }),
+    ).toBeUndefined()
   })
 })

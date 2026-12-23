@@ -40,7 +40,8 @@ export async function resolveReviewDisputeRemove(
     if (!row) return rejectUnresolvableDispute(disputeId, { query })
 
     // Marked as a staff decision so community automod feedback cannot reinstate the review. A
-    // deleted review takes no mark: it has no moderation version and cannot be reinstated.
+    // deleted review takes no mark, because a platform override throws for it
+    // (ensureCurrentPostModerationVersion excludes deleted posts), and it cannot be reinstated.
     // ast-grep-ignore: no-three-sequential-awaits -- clearance, audit and training feedback share this transaction.
     await setPostClearanceStatus(
       row.post_id,
