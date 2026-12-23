@@ -17,9 +17,10 @@ moderation queues are in `web/lib/moderation-queue-shortcuts.ts`. `?` opens the 
 button in the search dialog.
 
 - Shortcuts without Ctrl, Cmd or Alt, including `?`, do nothing while someone types.
-- The help dialog has a switch that turns all of them off in the current browser. Speech input can
-  press single keys by accident, so WCAG 2.1.4 requires it. The search dialog's button still opens
-  the help dialog when they are off.
+- The help dialog has a switch that turns off every letter and symbol shortcut in the current
+  browser. Speech input can press single keys by accident, so WCAG 2.1.4 requires it. Arrow keys stay
+  on, because WCAG 2.1.4 covers only letters, numbers, punctuation and symbols. The search dialog's
+  button still opens the help dialog when the others are off.
 - A save shortcut acts on the item that has the focus, or on the page's own item when the focus is
   in no item. It never falls back from a focused item to another one.
 

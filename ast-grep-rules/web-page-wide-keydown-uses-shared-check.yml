@@ -8,16 +8,21 @@ files:
 ignores:
   - 'web/**/*.test.*'
 rule:
-  kind: call_expression
-  all:
-    - has:
-        field: function
-        regex: '^((window|document|globalThis|self)\.|document\.(body|documentElement)\.)?addEventListener$'
-    - has:
-        field: arguments
-        has:
-          nthChild: 1
-          regex: '^[''"`]key(down|up|press)[''"`]$'
+  any:
+    - kind: call_expression
+      all:
+        - has:
+            field: function
+            regex: '^((window|document|globalThis|self)\??\.((body|documentElement)\??\.)?)?addEventListener$'
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              regex: '^[''"`]key(down|up|press)[''"`]$'
+    - kind: assignment_expression
+      has:
+        field: left
+        regex: '^(window|document|globalThis|self)\.((body|documentElement)\.)?onkey(down|up|press)$'
 examples:
   - code: |
       window.addEventListener('keydown', handleKeyDown)
@@ -38,6 +43,22 @@ examples:
   - code: |
       addEventListener('keydown', handleKeyDown)
     isValid: false
+    file: 'web/lib/a.ts'
+  - code: |
+      window?.addEventListener('keydown', handleKeyDown)
+    isValid: false
+    file: 'web/lib/a.ts'
+  - code: |
+      window.onkeydown = handleKeyDown
+    isValid: false
+    file: 'web/lib/a.ts'
+  - code: |
+      document.body.onkeyup = handleKeyUp
+    isValid: false
+    file: 'web/lib/a.ts'
+  - code: |
+      input.onkeydown = handleKeyDown
+    isValid: true
     file: 'web/lib/a.ts'
   - code: |
       window.addEventListener('focus', refresh)
