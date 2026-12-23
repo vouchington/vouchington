@@ -1,6 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { AUTOMOD_HOLD_COLUMN } from './get.mts'
-import { reviewVersionSql } from './approval-content.mts'
+import { AUTOMOD_HOLD_COLUMN, reviewVersionSql } from './get.mts'
 import type { CommunityModerationQueuePage } from './moderation-queue-cursor.mts'
 
 /** Pre-publication reviews: posts waiting for a moderator decision, held posts included. */

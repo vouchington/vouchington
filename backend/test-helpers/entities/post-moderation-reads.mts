@@ -1,4 +1,4 @@
-import { reviewVersionSql } from '../../services/communities/publications/approval-content.mts'
+import { reviewVersionSql } from '../../services/communities/publications/get.mts'
 import { read, write } from '@data-stores/psql'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import sql from 'sql-template-strings'

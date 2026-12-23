@@ -8,7 +8,6 @@ import sql from 'sql-template-strings'
 import { encodeCursor } from '@modules/pagination'
 import { resolveCommunityIdCursorPage } from '../id-cursor-page.mts'
 import type { CommunityAutomodHold } from './automod-hold.mts'
-import { reviewVersionSql } from './approval-content.mts'
 
 /** A pending post with what its approval queue entry shows and what approving it sends back. */
 export type PendingCommunityPost = Post & {
@@ -25,6 +24,17 @@ export const AUTOMOD_HOLD_COLUMN = `CASE WHEN cpr.automod_action = 'hold' THEN j
         WHERE hold_rule.id = cpr.automod_community_agent_prompt_id
       )
     ) END AS automod_hold`
+
+/**
+ * The version of a post a moderator reviews, as SQL over a `posts` row with the given alias: its
+ * moderation content digest and, for a link post, the link. Reads return it as `review_version`
+ * and an approval applies only while it is unchanged. Opaque to clients. It uses no function that
+ * static analysis could mistake for an aggregate, so a paginated read keeps its `LIMIT`.
+ */
+export function reviewVersionSql(alias: 'post' | 'live_post' | 'rp'): string {
+  return `encode(${alias}.llm_moderation_content_sha256, 'hex') ||
+    COALESCE(':' || ${alias}.url_id::text, '')`
+}
 
 export async function searchPendingPosts(
   communityId: string,

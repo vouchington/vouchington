@@ -143,7 +143,6 @@ export function ModQueuePostCard({
           href={post.link_url}
           ugc
           className='mt-1 block break-all text-sm underline'
-          data-pw='mod-queue-post-link'
         >
           {post.link_url}
         </ExternalLink>

@@ -3,20 +3,13 @@ import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import { COMMUNITY_POST_CONTENT_CHANGED } from '@modules/on-error/error-codes'
+import { reviewVersionSql } from './get.mts'
 
-/**
- * The version of a post a moderator reviews, as SQL over a `posts` row with the given alias: its
- * moderation content digest and, for a link post, the link. Reads return it as `review_version`
- * and an approval applies only while it is unchanged. Opaque to clients.
- */
-export function reviewVersionSql(alias: 'post' | 'live_post' | 'rp'): string {
-  return `encode(sha256(${alias}.llm_moderation_content_sha256 ||
-    COALESCE(uuid_send(${alias}.url_id), ''::bytea)), 'hex')`
-}
+const REVIEW_VERSION = /^[0-9a-f]{64}(?::[0-9a-f-]{36})?$/
 
 export function parseReviewVersion(reviewVersion: string | undefined): string {
   assert(
-    reviewVersion !== undefined && /^[0-9a-f]{64}$/.test(reviewVersion),
+    reviewVersion !== undefined && REVIEW_VERSION.test(reviewVersion),
     422,
     'review_version of the post you reviewed is required to approve',
   )

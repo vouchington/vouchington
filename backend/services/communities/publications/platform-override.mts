@@ -8,11 +8,8 @@ import { assertPublicationModeratorAccess, getPublicationReview } from './access
 import { requestCommunityModerationRun } from './moderation-run.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
 import { recordPublicationReviewChange, type PublicationReviewAction } from './review-change.mts'
-import {
-  createApprovalConflictError,
-  parseReviewVersion,
-  reviewVersionSql,
-} from './approval-content.mts'
+import { createApprovalConflictError, parseReviewVersion } from './approval-content.mts'
+import { reviewVersionSql } from './get.mts'
 
 export type PlatformPublicationOverrideAction = Exclude<PublicationReviewAction, 'hold'>
 

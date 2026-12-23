@@ -16,11 +16,8 @@ import { assertNotBanned } from '../bans/get.mts'
 import { overridePublication } from './platform-override.mts'
 import { requestCommunityModerationRun } from './moderation-run.mts'
 import { recordPublicationReviewChange } from './review-change.mts'
-import {
-  createApprovalConflictError,
-  parseReviewVersion,
-  reviewVersionSql,
-} from './approval-content.mts'
+import { createApprovalConflictError, parseReviewVersion } from './approval-content.mts'
+import { reviewVersionSql } from './get.mts'
 
 export { assertModeratorAccess } from './access.mts'
 export { unpublishPost } from './unpublish.mts'
