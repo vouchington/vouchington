@@ -27,19 +27,12 @@
     "@modules/activitypub-uris": "workspace:^",
     "@modules/http-signatures": "workspace:^",
     "@modules/utils": "workspace:^",
-    "@queues/activitypub": "workspace:^",
     "@services/ap-actor-keys": "workspace:^",
-    "@services/posts": "workspace:^",
-    "@services/remote-actors": "workspace:^",
     "@services/users": "workspace:^",
     "http-errors": "^2.0.1",
-    "sql-template-strings": "^2.2.2",
     "ssrf-guard": "^2.3.0"
   },
   "devDependencies": {
-    "@services/elections-votes": "workspace:^",
-    "@services/entity-relations": "workspace:^",
-    "@types/http-errors": "^2.0.5",
-    "@voucha/test-helpers": "workspace:^"
+    "@types/http-errors": "^2.0.5"
   }
 }

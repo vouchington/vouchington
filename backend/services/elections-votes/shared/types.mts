@@ -4,8 +4,6 @@ export type ElectionVoteMutationResult = ElectionVoteEvent & {
   id: string
   /** Internal only; route responses never serialize numeric ballots. */
   score: ElectionVoteScore
-  outbound_activitypub_like_activity_id: string | null
-  previous_outbound_ap_like_activity_id: string | null
 }
 
 export { ELECTION_VOTE_POLICY_SCORES } from '@voucha/types/entities/election'

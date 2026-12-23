@@ -46,8 +46,6 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background-cpu/crawl:unfurl-referral-links-dispatcher',
   'background/account-data-requests-cleanup',
   'background/accountDataRequestRecovery',
-  'background/activitypub-outbound-follows-recovery',
-  'background/activitypub-outbound-votes-recovery',
   'ai_agents/expireStuckReportJudgementRuns',
   'ai_agents/expireStuckCopyrightEmailRuns',
   'ai_agents/expireStuckCopyrightAppealRuns',

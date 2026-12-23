@@ -22,10 +22,8 @@
   },
   "scripts": {},
   "dependencies": {
-    "@data-stores/valkey-glide-mq": "workspace:^",
     "@modules/activitypub-uris": "workspace:^",
     "@modules/queue-errors": "workspace:^",
-    "@modules/utils": "workspace:^",
     "@queues/activitypub": "workspace:^",
     "@queues/background": "workspace:^",
     "@services/activitypub-delivery": "workspace:^",
@@ -34,12 +32,9 @@
     "glide-mq": "^0.20.0"
   },
   "devDependencies": {
-    "@data-stores/valkey-core": "workspace:^",
     "@modules/http-signatures": "workspace:^",
     "@services/ap-actor-keys": "workspace:^",
     "@services/bookmarks": "workspace:^",
-    "@services/elections-votes": "workspace:^",
-    "@services/entity-relations": "workspace:^",
     "@services/remote-actors": "workspace:^",
     "@services/route-rate-limits": "workspace:^",
     "@services/users": "workspace:^",

@@ -205,6 +205,8 @@
     - backend/queues/crawl-referral-links/**
     - backend/queues/crawler/**
     - backend/queues/unfurl-referral-links/**
+    # Its jobs run on the shared background queue and it has no setting of its own to keep.
+    - backend/queues/activitypub/**
     - backend/workers/gemini-embeddings/**
     - backend/workers/gemini-embeddings-batch/**
     - backend/workers/content-analysis/**

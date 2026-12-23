@@ -33,7 +33,6 @@
     "@modules/search-utils": "workspace:^",
     "@modules/token-secrets": "workspace:^",
     "@modules/utils": "workspace:^",
-    "@queues/activitypub": "workspace:^",
     "@queues/background": "workspace:^",
     "@queues/background-cpu": "workspace:^",
     "@queues/crawler": "workspace:^",

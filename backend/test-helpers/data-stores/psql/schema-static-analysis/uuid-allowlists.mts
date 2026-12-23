@@ -135,14 +135,6 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
     'Immutable scope snapshot intentionally survives post and community deletion so global release eligibility cannot change.',
   ],
   [
-    'relation__user__follow__user.outbound_activitypub_distributed_activity_id',
-    'Stable outbound ActivityPub protocol identity for the current Follow or Undo generation.',
-  ],
-  [
-    'post_votes.outbound_activitypub_original_like_activity_id',
-    'Original outbound ActivityPub Like protocol identity stored with its Undo ballot event.',
-  ],
-  [
     'app_attestation_keys.did',
     "No devices table exists; did is an ephemeral dt device-token claim, not a durable identity. Assertion verification rejects a mismatch against the caller's current did.",
   ],
@@ -153,14 +145,6 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
   [
     'classifier_runs.lease_token',
     'Opaque fencing token rotated for the current exclusive claimant; it intentionally identifies no durable relation.',
-  ],
-  [
-    'post_votes.outbound_activitypub_like_activity_id',
-    'ActivityPub protocol identity for the current Like generation; it intentionally identifies no database row.',
-  ],
-  [
-    'relation__user__follow__user.outbound_activitypub_follow_activity_id',
-    'ActivityPub protocol identity for the active Follow generation; it intentionally identifies no database row.',
   ],
   [
     'moderation_report_judgements.triggering_report_id',

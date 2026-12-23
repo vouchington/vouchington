@@ -1,12 +1,9 @@
-import { pagedDispatchJobOptions } from '@data-stores/valkey-glide-mq/paged-dispatcher'
-import { PRIORITY_DISPATCH, PRIORITY_TASK } from '../config.mts'
+import { PRIORITY_TASK } from '../config.mts'
 import { defineBackgroundJob } from './define-job.mts'
 import {
   ACTIVITYPUB_DOMAIN as DOMAIN,
   type ActivityPubInboxDeliveryJob,
   type DeliverActivityData,
-  type DistributeActivityData,
-  type RecoverOutboundDistributionData,
 } from './activitypub-domain.mts'
 
 const DELIVERY = {
@@ -22,33 +19,14 @@ export const ACTIVITYPUB_INBOX_JOB_POLICY = {
   removeOnFail: 100,
 } as const
 const OUTBOUND_ORDERING = { key: 'activitypub:outbound' } as const
-const OUTBOUND_DISPATCH_ORDERING = { key: 'activitypub:outbound-dispatch' } as const
-const OUTBOUND_RECOVERY_ORDERING = { key: 'activitypub:outbound-recovery' } as const
 const INBOUND_ORDERING = { key: 'activitypub:inbound' } as const
 
-export const ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB = defineBackgroundJob<DistributeActivityData>(
-  DOMAIN,
-  {
-    name: 'distributeActivity',
-    priority: PRIORITY_DISPATCH,
-    ordering: OUTBOUND_DISPATCH_ORDERING,
-    ...DELIVERY,
-    ...pagedDispatchJobOptions('activitypub'),
-  },
-)
 export const ACTIVITYPUB_DELIVER_ACTIVITY_JOB = defineBackgroundJob<DeliverActivityData>(DOMAIN, {
   name: 'deliverActivity',
   priority: PRIORITY_TASK,
   ordering: OUTBOUND_ORDERING,
   ...DELIVERY,
 })
-export const ACTIVITYPUB_RECOVER_OUTBOUND_JOB =
-  defineBackgroundJob<RecoverOutboundDistributionData>(DOMAIN, {
-    name: 'recoverOutboundDistribution',
-    priority: PRIORITY_DISPATCH,
-    ordering: OUTBOUND_RECOVERY_ORDERING,
-    ...pagedDispatchJobOptions('activitypub'),
-  })
 export const ACTIVITYPUB_PROCESS_DELIVERY_JOB = defineBackgroundJob<ActivityPubInboxDeliveryJob>(
   DOMAIN,
   {
@@ -61,8 +39,6 @@ export const ACTIVITYPUB_PROCESS_DELIVERY_JOB = defineBackgroundJob<ActivityPubI
   },
 )
 export const ACTIVITYPUB_JOBS = [
-  ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB,
   ACTIVITYPUB_DELIVER_ACTIVITY_JOB,
-  ACTIVITYPUB_RECOVER_OUTBOUND_JOB,
   ACTIVITYPUB_PROCESS_DELIVERY_JOB,
 ] as const

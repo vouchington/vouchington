@@ -14,10 +14,7 @@ const BASE_RELATION_RETURNING_COLUMNS = [
   'deleted_by_id',
 ] as const
 
-type RelationReturningColumn =
-  | (typeof BASE_RELATION_RETURNING_COLUMNS)[number]
-  | 'id'
-  | 'outbound_activitypub_follow_activity_id'
+type RelationReturningColumn = (typeof BASE_RELATION_RETURNING_COLUMNS)[number] | 'id'
 
 function buildRelationColumns(relation: EntityRelationMetadata): {
   columns: string[]
@@ -29,10 +26,6 @@ function buildRelationColumns(relation: EntityRelationMetadata): {
   const returningColumns: RelationReturningColumn[] = [...BASE_RELATION_RETURNING_COLUMNS]
   if (relation.election) {
     returningColumns.push('id')
-  }
-  if (isUserFollowRelation(relation)) {
-    columns.push('outbound_activitypub_follow_activity_id')
-    returningColumns.push('outbound_activitypub_follow_activity_id')
   }
 
   return { columns, primaryKeyColumns, returningColumns }
@@ -81,9 +74,6 @@ export function buildInsertBody(
   query.append(columns.join(', '))
   query.append(sql`)
       SELECT input.subject_id, input.object_id, ${creator?.id ?? null}`)
-  if (isUserFollowRelation(relation)) {
-    query.append(sql`, uuidv7()`)
-  }
   query.append(sql`
       FROM input`)
   if (relation.predicate === 'publisher_type') {
@@ -117,26 +107,6 @@ export function buildInsertBody(
 	          END,
 	          deleted_at = NULL,
 	          deleted_by_id = NULL`)
-  if (isUserFollowRelation(relation)) {
-    query.append(sql`,
-            outbound_activitypub_distributed_activity_id = CASE
-              WHEN `)
-    query.append(table)
-    query.append(sql`.deleted_at IS NULL THEN `)
-    query.append(table)
-    query.append(sql`.outbound_activitypub_distributed_activity_id
-              ELSE NULL
-            END,
-            outbound_activitypub_follow_activity_id = CASE
-              WHEN `)
-    query.append(table)
-    query.append(sql`.deleted_at IS NULL
-                THEN `)
-    query.append(table)
-    query.append(sql`.outbound_activitypub_follow_activity_id
-              ELSE uuidv7()
-            END`)
-  }
   if (options?.skipIfDeleted) {
     query.append(sql`
 	          WHERE `)
@@ -158,12 +128,4 @@ export function buildInsertBody(
 	  `)
 
   return query
-}
-
-function isUserFollowRelation(relation: EntityRelationMetadata): boolean {
-  return (
-    relation.subject_type === 'user' &&
-    relation.predicate === 'follow' &&
-    relation.object_type === 'user'
-  )
 }

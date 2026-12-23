@@ -11,13 +11,10 @@ import {
   type ElectionVoteMutationResult,
 } from './shared/index.mts'
 import type { VoteEventContext } from '@voucha/types/entities/election'
-import { getContributionStatus } from '@services/contribution-gating/assert'
-import { consumeVoteRelationQuota } from '@services/contribution-gating/vote-relation-admission'
-import { createCodedError } from '@vouchington/sentry'
-import { EMAIL_VERIFICATION_REQUIRED } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
 import type { CreateVoteHandlerOptions } from './vote-handler-options.mts'
 import {
+  admitVoteContribution,
   assertNeutralRequiresExistingBallot,
   assertOfficialVoteMutationAccess,
 } from './vote-handler-guards.mts'
@@ -81,40 +78,9 @@ export async function applyVoteMutation<
     options[isClear ? 'assertClearAccess' : 'assertAccess'] ?? options.assertAccess
   if (assertAccess) await assertAccess(ctx, currentUser, resolvedEntity)
 
-  const policy =
-    typeof options.votePolicy === 'function'
-      ? options.votePolicy(resolvedEntity)
-      : (options.votePolicy ?? 'sentiment')
-  let score: ElectionVoteScore = null
-  let choice: string | null = null
-  if (!isClear) {
-    const body = await request.readBody()
-    request.validateRequest(body)
-    ctx.assert(
-      body !== null && typeof body === 'object' && !Array.isArray(body),
-      422,
-      'Invalid request body',
-    )
-    choice = (body as Record<string, unknown>).choice as string
-    ctx.assert(isElectionVoteChoice(policy, choice), 422, 'Invalid vote choice')
-    score = getElectionVoteChoiceScore(policy, choice)
-  } else {
-    request.validateRequest()
-  }
+  const { choice, score } = await readBallot(options, request, resolvedEntity)
 
-  const sessionData = await request.getSessionData()
-  const { limited, retryAfterSeconds } = await chargeElectionVoteRateLimit(
-    options.rateLimitPrefix,
-    currentUser.id,
-    ip,
-    sessionData,
-  )
-  if (limited) {
-    request.setRetryAfter?.(retryAfterSeconds)
-    throw createHttpError(429, 'Too many requests. Please try again later.', {
-      retryAfterSeconds,
-    })
-  }
+  const sessionData = await chargeVoteRequest(options.rateLimitPrefix, request)
 
   const context: VoteEventContext = {
     ipAddress: ip ?? null,
@@ -135,31 +101,63 @@ export async function applyVoteMutation<
     assertNeutralRequiresExistingBallot(choice, null)
   }
 
-  if (!isClear) {
-    const membershipPlan = currentUser.membership_plan ?? null
-    if (!bypassContributionGating) {
-      const contributionStatus = await getContributionStatus(currentUser, {
-        membershipPlan,
-        skipAccountAgeGate: true,
-      })
-      if (!contributionStatus.allowed) {
-        throw createCodedError(
-          403,
-          'A verified non-disposable email address is required to vote.',
-          EMAIL_VERIFICATION_REQUIRED,
-        )
-      }
-    }
-    await consumeVoteRelationQuota(currentUser.id, isAdmin, membershipPlan)
-  }
+  if (!isClear) await admitVoteContribution(currentUser, { isAdmin, bypassContributionGating })
 
   const upsertedVotes = await options.upsertVotes(currentUser.id, [{ entityId, score }], context)
 
-  const upsertedVote = upsertedVotes[0]
-  if (!upsertedVote) return
+  if (upsertedVotes.length === 0) return
 
-  if (options.onVote) {
-    const previousScore = upsertedVote.previous_score ?? null
-    await options.onVote(currentUser, entityId, score, resolvedEntity, previousScore, upsertedVote)
+  if (options.onVote) await options.onVote(currentUser, entityId, score, resolvedEntity)
+}
+
+/** Reads and validates the vote. A clear carries no choice, so its body is never read. */
+async function readBallot<
+  VoteResult extends ElectionVoteMutationResult,
+  AccessContext extends Pick<Context, 'assert'>,
+>(
+  options: CreateVoteHandlerOptions<VoteResult, AccessContext>,
+  request: VoteMutationRequest<AccessContext>,
+  entity: unknown,
+): Promise<{ choice: string | null; score: ElectionVoteScore }> {
+  if (request.isClear) {
+    request.validateRequest()
+    return { choice: null, score: null }
   }
+  const ctx: AccessContext = request.accessContext
+  const policy =
+    typeof options.votePolicy === 'function'
+      ? options.votePolicy(entity)
+      : (options.votePolicy ?? 'sentiment')
+  const body = await request.readBody()
+  request.validateRequest(body)
+  ctx.assert(
+    body !== null && typeof body === 'object' && !Array.isArray(body),
+    422,
+    'Invalid request body',
+  )
+  const choice = (body as Record<string, unknown>).choice as string
+  ctx.assert(isElectionVoteChoice(policy, choice), 422, 'Invalid vote choice')
+  return { choice, score: getElectionVoteChoiceScore(policy, choice) }
+}
+
+/** Charges the vote to the member, their device and their address. Returns the session it read. */
+async function chargeVoteRequest(
+  rateLimitPrefix: string,
+  request: Pick<
+    VoteMutationRequest<Pick<Context, 'assert'>>,
+    'currentUser' | 'getSessionData' | 'ip' | 'setRetryAfter'
+  >,
+): Promise<{ did: string; sid: string } | null> {
+  const sessionData = await request.getSessionData()
+  const { limited, retryAfterSeconds } = await chargeElectionVoteRateLimit(
+    rateLimitPrefix,
+    request.currentUser.id,
+    request.ip,
+    sessionData,
+  )
+  if (limited) {
+    request.setRetryAfter?.(retryAfterSeconds)
+    throw createHttpError(429, 'Too many requests. Please try again later.', { retryAfterSeconds })
+  }
+  return sessionData
 }

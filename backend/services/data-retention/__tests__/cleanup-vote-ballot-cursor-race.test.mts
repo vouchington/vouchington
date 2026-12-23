@@ -62,7 +62,6 @@ describe('vote ballot cursor retention', () => {
             await using query = await beginTransaction()
             const [page] = await cleanupSupersededVoteBallots(4, now, undefined, [table], {
               query,
-              voteIds: [],
             })
             return {
               page,

@@ -51,7 +51,7 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'activitypub-receipt-floor-snapshot',
   'activitypub-follow-identity-constraints',
   'election-vote-lifecycle-snapshot',
-  'post-vote-activitypub-like-identity',
+  'post-vote-lifecycle-snapshot',
   'api-key-active-owner-role',
   'api-key-create-owner-snapshot',
   'api-key-rotate-owner-snapshot',

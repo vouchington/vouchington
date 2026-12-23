@@ -335,14 +335,6 @@
         reason: UUIDv7 traversal position survives deletion of the scanned intent so a sweep cannot rewind.
       - object: column:notification_push_intent_retention_cursors.sweep_upper_bound_notification_push_intent_id
         reason: Frozen UUIDv7 age bound is a timestamp boundary, not a pointer to a persisted intent.
-      - object: column:post_votes.outbound_activitypub_like_activity_id
-        reason: Identity of the outbound ActivityPub Like; no activities table exists.
-      - object: column:post_votes.outbound_activitypub_original_like_activity_id
-        reason: Identity of the original outbound ActivityPub Like; no activities table exists.
-      - object: column:relation__user__follow__user.outbound_activitypub_follow_activity_id
-        reason: Identity of the outbound ActivityPub Follow; no activities table exists.
-      - object: column:relation__user__follow__user.outbound_activitypub_distributed_activity_id
-        reason: Identity of the current outbound Follow or UndoFollow generation; no activities table exists.
       - object: column:user_deletion_external_works.work_key
         reason: Provider idempotency key while work is pending; it names no Vouchington entity.
       - object: column:mcp_call_audit_events.correlation_id

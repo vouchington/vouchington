@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getActorUri, getPostUri } from '@modules/activitypub-uris'
+import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
+import { getActorUri } from '@modules/activitypub-uris'
 import { getTestApPostLikesTally } from '@voucha/test-helpers/entities/ap-post-likes'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations'
 import {

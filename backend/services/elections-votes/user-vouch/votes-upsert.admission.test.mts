@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB } from '@queues/background/enqueues/activitypub-jobs'
 import { BLUESKY_FOLLOW_PROPAGATION_RECONCILE_FOLLOW_JOB } from '@queues/background/enqueues/bluesky-follow-propagation-jobs'
 import { VOTE_AGGREGATION_UPDATE_ELECTION_JOB } from '@queues/background/enqueues/vote-aggregation-jobs'
 import { background } from '@queues/background/queues'
@@ -16,20 +15,11 @@ import { getUserVouchElectionVote } from './votes-get.mts'
 import { upsertUserVouchElectionVotes } from './votes-upsert.mts'
 
 describe('user-vouch vote admission', () => {
-  it('waits for stats and both UndoFollow admissions after committing the disavow', async () => {
+  it('waits for the stats and Bluesky admissions after committing the disavow', async () => {
     const voter = await createTestUser()
     const target = await createTestUser()
     await insertTestLocalFollow(voter.id, target.id)
-    const follows = (await getEntityRelation(
-      'relation__user__follow__user',
-      voter.id,
-      target.id,
-    )) as Array<{ outbound_activitypub_follow_activity_id: string }>
-    const originalActivityId = follows[0]?.outbound_activitypub_follow_activity_id
-    expect(originalActivityId).toBeDefined()
-
     const jobNames = [
-      ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB.name,
       BLUESKY_FOLLOW_PROPAGATION_RECONCILE_FOLLOW_JOB.name,
       VOTE_AGGREGATION_UPDATE_ELECTION_JOB.name,
     ] as const
@@ -39,25 +29,13 @@ describe('user-vouch vote admission', () => {
         matchesData: data =>
           typeof data === 'object' &&
           data !== null &&
-          'activityType' in data &&
-          data.activityType === 'UndoFollow' &&
-          'sourceUserId' in data &&
-          data.sourceUserId === voter.id &&
-          'targetUserId' in data &&
-          data.targetUserId === target.id,
-      },
-      {
-        jobName: jobNames[1],
-        matchesData: data =>
-          typeof data === 'object' &&
-          data !== null &&
           'followerUserId' in data &&
           data.followerUserId === voter.id &&
           'followeeUserId' in data &&
           data.followeeUserId === target.id,
       },
       {
-        jobName: jobNames[2],
+        jobName: jobNames[1],
         matchesData: data =>
           typeof data === 'object' &&
           data !== null &&
@@ -93,36 +71,20 @@ describe('user-vouch vote admission', () => {
       expect(settled).toBe(false)
 
       holds.forEach(hold => hold.release())
-      const [votes, [undoJobs, blueskyJobs, statsJobs]] = await Promise.all([
+      const [votes, [blueskyJobs, statsJobs]] = await Promise.all([
         operation,
         Promise.all(holds.map(hold => hold.admitted)),
       ])
       expect(votes).toEqual([expect.objectContaining({ entity_id: target.id, score: -2 })])
-      expect(undoJobs).toHaveLength(1)
-      const undo = undoJobs[0]?.data as {
-        activityId: string
-        originalActivityId: string
-        sourceUserId: string
-        targetUserId: string
-      }
-      expect(undo).toMatchObject({
-        originalActivityId,
-        sourceUserId: voter.id,
-        targetUserId: target.id,
-      })
-      expect(undo.activityId).toMatch(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-      )
-      expect(undo.activityId).not.toBe(originalActivityId)
       expect(blueskyJobs).toEqual([
         expect.objectContaining({
-          name: jobNames[1],
+          name: jobNames[0],
           data: { followerUserId: voter.id, followeeUserId: target.id },
         }),
       ])
       expect(statsJobs).toEqual([
         expect.objectContaining({
-          name: jobNames[2],
+          name: jobNames[1],
           data: { electionId: target.id, orderingKey: 'user_vouch' },
         }),
       ])

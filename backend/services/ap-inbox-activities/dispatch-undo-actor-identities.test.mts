@@ -7,7 +7,8 @@ import {
   hasActiveUndoActorEdgeForTest,
   readUndoActorIdentityFactsForTest,
 } from '@voucha/test-helpers/activitypub-undo-actor-identities'
-import { getActorUri, getPostUri } from '@modules/activitypub-uris'
+import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
+import { getActorUri } from '@modules/activitypub-uris'
 import { dispatchInboundActivity } from './dispatch-activity.mts'
 
 const activityUri = () => `https://remote.example/activities/${randomUUID()}`

@@ -1,6 +1,5 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { MINIMUM_TERMINAL_IDENTITY_RETENTION_DAYS } from '@services/ap-inbox-activities/config'
 import {
   POST_VOTE_RETENTION_TALLY_SQL,
   listVoteBallotSupersederCandidates,
@@ -11,10 +10,8 @@ import {
   checkpointVoteBallotCleanupCursor,
   readVoteBallotCleanupCursor,
 } from './cleanup-vote-ballot-cursor.mts'
-import { cleanupDeferredPostVoteBallots } from './cleanup-deferred-post-votes.mts'
 const BALLOT_RETENTION_DAYS = 90
 const DAY_MS = 24 * 60 * 60 * 1_000
-const REPLAY_RETENTION_MS = MINIMUM_TERMINAL_IDENTITY_RETENTION_DAYS * DAY_MS
 
 export type VoteBallotCleanupPage = {
   voteTable: string
@@ -27,7 +24,7 @@ export async function cleanupSupersededVoteBallots(
   now = new Date(),
   voteIdsByTable?: Readonly<Record<string, readonly string[]>>,
   tableNames?: readonly string[],
-  options?: Parameters<typeof cleanupDeferredPostVoteBallots>[2],
+  { query }: { query?: TransactionQuery } = {},
 ): Promise<VoteBallotCleanupPage[]> {
   const selected = tableNames ? new Set(tableNames) : null
   if (selected && [...selected].some(table => !voteTables.some(config => config.table === table))) {
@@ -38,37 +35,13 @@ export async function cleanupSupersededVoteBallots(
     if (selected && !selected.has(table)) continue
     const voteIds = voteIdsByTable ? (voteIdsByTable[table] ?? []) : undefined
     // oxlint-disable-next-line no-await-in-loop -- each ballot table owns an independent bounded cursor transaction.
-    const page = await cleanupSupersededVoteBallotTable(table, batchSize, now, voteIds, options) // no-mistakes-disable-line query-reached-per-item: fixed schema-declared ballot tables each require one independent capped cursor transaction
+    const page = await cleanupSupersededVoteBallotTable(table, batchSize, now, voteIds, query) // no-mistakes-disable-line query-reached-per-item: fixed schema-declared ballot tables each require one independent capped cursor transaction
     results.push(page)
   }
   return results
 }
 
 async function cleanupSupersededVoteBallotTable(
-  voteTable: string,
-  batchSize: number,
-  now = new Date(),
-  voteIds?: readonly string[],
-  options?: Parameters<typeof cleanupDeferredPostVoteBallots>[2],
-): Promise<VoteBallotCleanupPage> {
-  const ordinary = await cleanupOrdinarySupersededVoteBallotTable(
-    voteTable,
-    batchSize,
-    now,
-    voteIds,
-    options?.query,
-  )
-  if (voteTable !== 'post_votes' || voteIds) return ordinary
-  const deferred = await cleanupDeferredPostVoteBallots(batchSize, now, options)
-  return {
-    ...ordinary,
-    scanned: ordinary.scanned + deferred.scanned,
-    deleted: ordinary.deleted + deferred.deleted,
-    hasMore: ordinary.hasMore || deferred.hasMore,
-  }
-}
-
-async function cleanupOrdinarySupersededVoteBallotTable(
   voteTable: string,
   batchSize: number,
   now = new Date(),
@@ -80,7 +53,6 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
   const { table, entityColumn } = config
   const cutoffId = getMinUuidv7ForDate(new Date(now.getTime() - BALLOT_RETENTION_DAYS * DAY_MS))
-  const replayCutoffId = getMinUuidv7ForDate(new Date(now.getTime() - REPLAY_RETENTION_MS))
   await using ownedQuery = borrowedQuery ? undefined : await beginTransaction()
   const query = borrowedQuery ?? ownedQuery!
   const cursor = voteIds ? null : await readVoteBallotCleanupCursor(query, table, cutoffId)
@@ -116,19 +88,8 @@ async function cleanupOrdinarySupersededVoteBallotTable(
     superseder,
     sweepCutoffId,
     olderLimit,
-    replayCutoffId,
   )
   const page = olderCandidates.slice(0, olderLimit)
-  if (voteTable === 'post_votes') {
-    const protectedIds = page.flatMap(row => (row.protected_source ? [row.id] : []))
-    if (protectedIds.length > 0)
-      await query(
-        `/* deferPendingActivityPubVoteSources */ UPDATE post_votes
-         SET ballot_retention_deferred_at = $4::timestamptz
-         WHERE post_id = $1::uuid AND user_id = $2::uuid AND id = ANY($3::uuid[])`,
-        [superseder.entity_id, superseder.user_id, protectedIds, now],
-      )
-  }
   const tallySql = voteTable === 'post_votes' ? POST_VOTE_RETENTION_TALLY_SQL : ''
   const { rows: deletedRows } = await query<{ deleted: number }>(
     `/* deleteSupersededVoteBallots */
@@ -141,12 +102,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
        RETURNING old.id${voteTable === 'post_votes' ? ', old.score' : ''}
      )${tallySql}
      SELECT COUNT(*)::int AS deleted FROM deleted`,
-    [
-      superseder.entity_id,
-      superseder.user_id,
-      page.flatMap(row => (row.protected_source ? [] : [row.id])),
-      superseder.id,
-    ],
+    [superseder.entity_id, superseder.user_id, page.map(row => row.id), superseder.id],
   )
   const olderHasMore = olderCandidates.length > olderLimit
   const hasMore = olderHasMore || candidates.length > supersederIndex + 1

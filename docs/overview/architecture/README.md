@@ -28,7 +28,7 @@ System design, pipelines, and application-layer patterns for Vouchington.
 | [API Egress Proxy](./api-egress-proxy.md)                                               | Explicit provider-scoped HTTP CONNECT routing for IPv4-only APIs                                  |
 | [Feature Flags](./feature-flags.md)                                                     | Runtime feature toggles via Valkey DynamicConfig                                                  |
 | [Conversations](./conversations.md)                                                     | Native transcript storage and synchronization                                                     |
-| [Fediverse Federation](./fediverse-federation.md)                                       | WebFinger, NodeInfo, ActivityPub actor and inbox, follow and like delivery, Bluesky link          |
+| [Fediverse Federation](./fediverse-federation.md)                                       | WebFinger, NodeInfo, ActivityPub actor and inbox, remote follows, Bluesky link                    |
 | [Bluesky Disconnect](./bluesky-disconnect.md)                                           | Hide-then-clean disconnect with durable intent and restartable cleanup                            |
 | [Monetary Values](./monetary-values.md)                                                 | Currency-aware integer money contract and canonical digit-string totals                           |
 | [Entity Relations](./entity-relations.md)                                               | Follow, mute, block, and subscription relationships                                               |

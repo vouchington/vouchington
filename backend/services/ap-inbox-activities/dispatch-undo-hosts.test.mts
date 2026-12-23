@@ -6,7 +6,8 @@ import {
   createRemoteActorFixture,
 } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
 import { createTestPost } from '@voucha/test-helpers'
-import { getActorUri, getPostUri } from '@modules/activitypub-uris'
+import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
+import { getActorUri } from '@modules/activitypub-uris'
 import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { readTerminalActivityIdentitiesForTest } from '@voucha/test-helpers/activitypub-terminal-identities'
 

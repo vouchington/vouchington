@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getPostUri, parseLocalPostUriId } from './post-uris.mts'
+import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
+import { parseLocalPostUriId } from './post-uris.mts'
 
 const POST_ID = '0190000a-0000-7000-8000-000000000002'
 

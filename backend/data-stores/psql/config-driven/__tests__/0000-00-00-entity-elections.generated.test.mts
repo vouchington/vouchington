@@ -49,13 +49,6 @@ describe('0000-00-00-entity-elections', () => {
     expect(() => getElectionForeignKeyName('abc', 'x'.repeat(64))).toThrow('cannot fit')
   })
 
-  it('stores the current outbound ActivityPub Like generation on post vote events', () => {
-    const sql = idempotent()
-
-    expect(sql).toContain('outbound_activitypub_like_activity_id UUID')
-    expect(sql).not.toContain('ADD COLUMN outbound_activitypub_like_activity_id')
-  })
-
   it('builds current indexes without repairing entity or vote tables', () => {
     const sql = idempotent()
 

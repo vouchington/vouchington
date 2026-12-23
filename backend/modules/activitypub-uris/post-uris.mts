@@ -1,13 +1,10 @@
-import { getSiteOrigin, getSiteUrl } from '@modules/utils'
+import { getSiteOrigin } from '@modules/utils'
 
 // A local post's ActivityPub identity. Pure URI shape only — there is no `GET /ap/posts/:id`
 // route serving a dereferenceable Note document (see fediverse-federation.md: the outbox never
 // publishes posts as AP objects, and that boundary does not move). This exists solely so an
 // inbound Like/Undo(Like)'s `object` field can be resolved back to a local postId; a future phase
 // may or may not ever serve this URI.
-export function getPostUri(postId: string): string {
-  return getSiteUrl(`/ap/posts/${postId}`)
-}
 
 const POST_URI_ID_PATTERN = /^\/ap\/posts\/([^/]+)$/
 

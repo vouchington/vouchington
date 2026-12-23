@@ -3,8 +3,6 @@ import { SCHEDULED_JOB_MANIFESTS } from './scheduled-job-manifests.mts'
 
 const SCHEDULED_JOB_API_ORDER = [
   'email-digests-api-key-expiry',
-  'activitypub-outbound-follows-recovery',
-  'activitypub-outbound-votes-recovery',
   'ses-inbound-reconciliation',
   'community-activity-digest-weekly',
   'community-ban-reconciliation',

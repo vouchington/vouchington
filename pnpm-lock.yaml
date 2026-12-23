@@ -2804,9 +2804,6 @@ importers:
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
-      '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1191.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -4222,43 +4219,22 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
-      '@queues/activitypub':
-        specifier: workspace:^
-        version: link:../../queues/activitypub
       '@services/ap-actor-keys':
         specifier: workspace:^
         version: link:../ap-actor-keys
-      '@services/posts':
-        specifier: workspace:^
-        version: link:../posts
-      '@services/remote-actors':
-        specifier: workspace:^
-        version: link:../remote-actors
       '@services/users':
         specifier: workspace:^
         version: link:../users
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
-      sql-template-strings:
-        specifier: ^2.2.2
-        version: 2.2.2
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
     devDependencies:
-      '@services/elections-votes':
-        specifier: workspace:^
-        version: link:../elections-votes
-      '@services/entity-relations':
-        specifier: workspace:^
-        version: link:../entity-relations
       '@types/http-errors':
         specifier: ^2.0.5
         version: 2.0.5
-      '@voucha/test-helpers':
-        specifier: workspace:^
-        version: link:../../test-helpers
 
   backend/services/admin-imports:
     dependencies:
@@ -7328,9 +7304,6 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
-      '@queues/activitypub':
-        specifier: workspace:^
-        version: link:../../queues/activitypub
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
@@ -10363,9 +10336,6 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
-      '@queues/activitypub':
-        specifier: workspace:^
-        version: link:../../queues/activitypub
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
@@ -13664,18 +13634,12 @@ importers:
 
   backend/workers/activitypub:
     dependencies:
-      '@data-stores/valkey-glide-mq':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-glide-mq
       '@modules/activitypub-uris':
         specifier: workspace:^
         version: link:../../modules/activitypub-uris
       '@modules/queue-errors':
         specifier: workspace:^
         version: link:../../modules/queue-errors
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
       '@queues/activitypub':
         specifier: workspace:^
         version: link:../../queues/activitypub
@@ -13695,9 +13659,6 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
     devDependencies:
-      '@data-stores/valkey-core':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-core
       '@modules/http-signatures':
         specifier: workspace:^
         version: link:../../modules/http-signatures
@@ -13707,12 +13668,6 @@ importers:
       '@services/bookmarks':
         specifier: workspace:^
         version: link:../../services/bookmarks
-      '@services/elections-votes':
-        specifier: workspace:^
-        version: link:../../services/elections-votes
-      '@services/entity-relations':
-        specifier: workspace:^
-        version: link:../../services/entity-relations
       '@services/remote-actors':
         specifier: workspace:^
         version: link:../../services/remote-actors
@@ -14104,12 +14059,6 @@ importers:
       '@data-stores/valkey-core':
         specifier: workspace:^
         version: link:../../data-stores/valkey-core
-      '@modules/activitypub-uris':
-        specifier: workspace:^
-        version: link:../../modules/activitypub-uris
-      '@modules/http-signatures':
-        specifier: workspace:^
-        version: link:../../modules/http-signatures
       '@queues/admin-imports':
         specifier: workspace:^
         version: link:../../queues/admin-imports
@@ -14134,9 +14083,6 @@ importers:
       '@services/ap-actor-keys':
         specifier: workspace:^
         version: link:../../services/ap-actor-keys
-      '@services/ap-inbox-activities':
-        specifier: workspace:^
-        version: link:../../services/ap-inbox-activities
       '@services/bookmarks':
         specifier: workspace:^
         version: link:../../services/bookmarks
@@ -14164,9 +14110,6 @@ importers:
       '@services/oauth-github':
         specifier: workspace:^
         version: link:../../services/oauth-github
-      '@services/remote-actors':
-        specifier: workspace:^
-        version: link:../../services/remote-actors
       '@services/rss-feeds':
         specifier: workspace:^
         version: link:../../services/rss-feeds

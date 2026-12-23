@@ -155,7 +155,6 @@ describe('vote and user-agent retention', () => {
 
     const [first] = await cleanupSupersededVoteBallots(1, futureNow, undefined, ['post_votes'], {
       query,
-      voteIds: [],
     })
     if (!first) throw new Error('Expected post ballot page')
     expect(first).toMatchObject({ scanned: 2, deleted: 1, hasMore: true })
@@ -172,7 +171,7 @@ describe('vote and user-agent retention', () => {
         new Date(futureNow.getTime() + 10 * 24 * 60 * 60 * 1_000),
         undefined,
         ['post_votes'],
-        { query, voteIds: [] },
+        { query },
       )
       if (!page) throw new Error('Expected post ballot page')
       expect(page.scanned).toBeLessThanOrEqual(2)
@@ -192,7 +191,6 @@ describe('vote and user-agent retention', () => {
       (
         await cleanupSupersededVoteBallots(1, futureNow, undefined, ['post_votes'], {
           query,
-          voteIds: [],
         })
       )[0]!,
     ).toMatchObject({ scanned: 0, deleted: 0, hasMore: false })

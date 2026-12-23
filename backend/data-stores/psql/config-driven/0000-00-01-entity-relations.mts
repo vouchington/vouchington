@@ -48,13 +48,6 @@ function createEntityRelationTable(metadata: EntityRelationMetadata) {
         'hex'), 32), '8', 13, 1), 'a', 17, 1)::uuid
     ) STORED`
   }
-  const storesOutboundFollowActivityId = metadata.table_name === 'relation__user__follow__user'
-  if (storesOutboundFollowActivityId) {
-    query += `,
-    outbound_activitypub_follow_activity_id UUID NOT NULL DEFAULT uuidv7(),
-    outbound_activitypub_distributed_activity_id UUID`
-  }
-
   const storesInboundFollowActivityRowId =
     metadata.table_name === 'relation__remote_actor__follow__user'
   if (storesInboundFollowActivityRowId) {
@@ -113,12 +106,7 @@ function createEntityRelationTable(metadata: EntityRelationMetadata) {
 
   query += `;\n\n`
 
-  const outboundIndex = storesOutboundFollowActivityId
-    ? `\n\nCREATE INDEX IF NOT EXISTS idx_relation__user__follow__user__activitypub_pending
-ON relation__user__follow__user (subject_id, object_id)
-WHERE outbound_activitypub_distributed_activity_id IS NULL;`
-    : ''
-  return `${query.trim()}\n\n${createEntityRelationComments(metadata)}${outboundIndex}`
+  return `${query.trim()}\n\n${createEntityRelationComments(metadata)}`
 }
 
 function createEntityRelationVoteTable(metadata: EntityRelationMetadata): string {

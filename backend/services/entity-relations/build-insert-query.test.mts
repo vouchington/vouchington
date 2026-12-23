@@ -14,11 +14,6 @@ const relation = getEntityRelationMetadataOrThrow({
   objectType: 'topic',
   predicate: 'category',
 })
-const userFollowRelation = getEntityRelationMetadataOrThrow({
-  subjectType: 'user',
-  objectType: 'user',
-  predicate: 'follow',
-})
 
 describe('buildInsertQuery', () => {
   it('uses parallel UNNEST arrays for a stable multi-row query shape', () => {
@@ -57,24 +52,6 @@ describe('buildInsertQuery', () => {
     expect(query.text).toContain(
       '(OLD.subject_id IS NULL OR OLD.deleted_at IS NOT NULL) AS newly_active',
     )
-  })
-
-  it('preserves an active Follow identity and rotates it only on resurrection', () => {
-    const query = buildInsertQuery(userFollowRelation, creator, [
-      { subject: { id: creator.id }, object: { id: creator.id } },
-    ])
-
-    expect(query.text).toContain('outbound_activitypub_follow_activity_id')
-    expect(query.text).toContain(
-      'THEN relation__user__follow__user.outbound_activitypub_follow_activity_id',
-    )
-    expect(query.text).toContain('ELSE uuidv7()')
-    expect(query.text).toContain(
-      'RETURNING subject_id, object_id, created_by_id, created_at, deleted_at, deleted_by_id, outbound_activitypub_follow_activity_id',
-    )
-    expect(query.text).not.toContain('RETURNING *')
-    expect(query.text).not.toContain('upserted.*')
-    expect(query.text).not.toContain('upserted.outbound_activitypub_distributed_activity_id')
   })
 
   it('names returning columns explicitly and omits vote counters on election-backed relations', () => {

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { getActorUri, getPostUri } from '@modules/activitypub-uris'
+import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
+import { getActorUri } from '@modules/activitypub-uris'
 import { beginTransaction } from '@voucha/test-helpers'
 import { createRemoteActorFixture } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
 import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'

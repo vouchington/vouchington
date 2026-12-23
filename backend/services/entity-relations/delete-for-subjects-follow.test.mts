@@ -3,21 +3,16 @@ import { afterEach, describe, it, expect, beforeAll, beforeEach, vi } from 'vite
 import { upsertEntityRelationsForSubjects } from './upsert-for-subjects.mts'
 import { softDeleteEntityRelationsForSubjects } from './delete.mts'
 import { entityRelationMetadatum, type EntityRelationMetadata } from './metadata.mts'
-import { createTestUser, insertTestLocalFollow, readAllQueueJobs } from '@voucha/test-helpers'
-import {
-  backgroundQueue as activitypub,
-  backgroundQueue as blueskyFollowPropagation,
-} from '@voucha/test-helpers/shared-background-queue'
-import type { DistributeActivityData } from '@queues/activitypub/enqueues/delivery'
+import { createTestUser, readAllQueueJobs } from '@voucha/test-helpers'
+import { backgroundQueue as blueskyFollowPropagation } from '@voucha/test-helpers/shared-background-queue'
 import type { ReconcileFollowData } from '@queues/bluesky-follow-propagation/enqueues'
 import type { PrivateUser } from '@voucha/types/entities/user'
 
 // Self-review finding #10 (issue #7911 item 8): softDeleteEntityRelationsForSubjects — the bulk
 // counterpart to softDeleteEntityRelation exercised by delete-follow-retry.test.mts and
-// delete-origin-gating.test.mts — previously skipped the outbound UndoFollow dispatch and Bluesky
-// follow-propagation reconcile entirely. These tests prove the bulk path now emits the same side
-// effects as the singular path for every relation it actually deletes.
-describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propagation', () => {
+// delete-origin-gating.test.mts — previously skipped the Bluesky follow-propagation reconcile
+// entirely. These tests prove the bulk path now emits the same side effect as the singular path for every relation it actually deletes.
+describe('softDeleteEntityRelationsForSubjects Bluesky follow propagation', () => {
   let userFollowUserMetadata: EntityRelationMetadata
 
   beforeAll(() => {
@@ -34,23 +29,9 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
   })
 
   afterEach(async () => {
-    await enqueues.remove('activitypub.distributeActivity')
     await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
     vi.restoreAllMocks()
   })
-
-  function undoFollowPairs(jobs: { name: string; data: unknown }[]): Set<string> {
-    return new Set(
-      jobs
-        .filter(job => job.name === 'activitypub.distributeActivity')
-        .map(
-          job =>
-            job.data as Extract<DistributeActivityData, { activityType: 'Follow' | 'UndoFollow' }>,
-        )
-        .filter(data => data.activityType === 'UndoFollow')
-        .map(data => `${data.sourceUserId}__${data.targetUserId}`),
-    )
-  }
 
   function reconcilePairs(jobs: { name: string; data: unknown }[]): Set<string> {
     return new Set(
@@ -61,7 +42,7 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
     )
   }
 
-  it('dispatches UndoFollow + Bluesky reconcile for every subject actually unfollowed by the bulk call', async () => {
+  it('dispatches a Bluesky reconcile for every subject actually unfollowed by the bulk call', async () => {
     const followee = await createTestUser()
     const followerA: PrivateUser = await createTestUser()
     const followerB: PrivateUser = await createTestUser()
@@ -77,7 +58,7 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
     await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
 
     // Includes a subject that was never following `followee` — the RETURNING-gated filter must
-    // skip it, not emit a spurious UndoFollow/reconcile for a relation that never existed.
+    // skip it, not emit a spurious reconcile for a relation that never existed.
     await softDeleteEntityRelationsForSubjects(
       followee,
       userFollowUserMetadata,
@@ -85,22 +66,13 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       followee,
     )
     await enqueues.settle()
-    const apJobs = await activityJobsFor(followee.id, [
-      followerA.id,
-      followerB.id,
-      neverFollowed.id,
-    ])
-    expect(undoFollowPairs(apJobs)).toEqual(
-      new Set([`${followerA.id}__${followee.id}`, `${followerB.id}__${followee.id}`]),
-    )
-
     const blueskyJobs = await readAllQueueJobs(blueskyFollowPropagation)
     expect(reconcilePairs(blueskyJobs)).toEqual(
       new Set([`${followerA.id}__${followee.id}`, `${followerB.id}__${followee.id}`]),
     )
   })
 
-  it('does not re-dispatch UndoFollow/reconcile when retrying an already-inactive bulk unfollow', async () => {
+  it('does not re-dispatch a reconcile when retrying an already-inactive bulk unfollow', async () => {
     const followee = await createTestUser()
     const follower: PrivateUser = await createTestUser()
 
@@ -112,7 +84,6 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       followee,
     )
     await enqueues.settle()
-    const priorActivityJobIds = new Set((await readAllQueueJobs(activitypub)).map(job => job.id))
     await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
 
     // Retry the identical bulk unfollow while the relation is already inactive.
@@ -124,16 +95,11 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
     )
 
     await enqueues.settle()
-    const apJobs = (await readAllQueueJobs(activitypub)).filter(
-      job => !priorActivityJobIds.has(job.id),
-    )
-    expect(undoFollowPairs(apJobs).has(`${follower.id}__${followee.id}`)).toBe(false)
-
     const blueskyJobs = await readAllQueueJobs(blueskyFollowPropagation)
     expect(reconcilePairs(blueskyJobs).has(`${follower.id}__${followee.id}`)).toBe(false)
   })
 
-  it('does not dispatch UndoFollow/reconcile for a remote-origin bulk unfollow delete', async () => {
+  it('does not dispatch a reconcile for a remote-origin bulk unfollow delete', async () => {
     const followee = await createTestUser()
     const follower: PrivateUser = await createTestUser()
 
@@ -152,55 +118,7 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
     )
 
     await enqueues.settle()
-    const apJobs = await activityJobsFor(followee.id, [follower.id])
-    expect(undoFollowPairs(apJobs).has(`${follower.id}__${followee.id}`)).toBe(false)
-
     const blueskyJobs = await readAllQueueJobs(blueskyFollowPropagation)
     expect(reconcilePairs(blueskyJobs).has(`${follower.id}__${followee.id}`)).toBe(false)
   })
-
-  it('reconciles Bluesky and emits UndoFollow for both default and upserted Follow ids', async () => {
-    const followee = await createTestUser()
-    const defaultFollower: PrivateUser = await createTestUser()
-    const upsertedFollower: PrivateUser = await createTestUser()
-    await insertTestLocalFollow(defaultFollower.id, followee.id)
-    await upsertEntityRelationsForSubjects(
-      followee,
-      userFollowUserMetadata,
-      [upsertedFollower],
-      followee,
-    )
-    await enqueues.settle()
-    await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
-
-    await softDeleteEntityRelationsForSubjects(
-      followee,
-      userFollowUserMetadata,
-      [defaultFollower, upsertedFollower],
-      followee,
-    )
-
-    await enqueues.settle()
-    const apJobs = await activityJobsFor(followee.id, [defaultFollower.id, upsertedFollower.id])
-    expect(undoFollowPairs(apJobs)).toEqual(
-      new Set([`${defaultFollower.id}__${followee.id}`, `${upsertedFollower.id}__${followee.id}`]),
-    )
-
-    const blueskyJobs = await readAllQueueJobs(blueskyFollowPropagation)
-    expect(reconcilePairs(blueskyJobs)).toEqual(
-      new Set([`${defaultFollower.id}__${followee.id}`, `${upsertedFollower.id}__${followee.id}`]),
-    )
-  })
 })
-
-async function activityJobsFor(followeeId: string, followerIds: string[]) {
-  const followers = new Set(followerIds)
-  return (await readAllQueueJobs(activitypub)).filter(job => {
-    if (job.name !== 'activitypub.distributeActivity') return false
-    const data = job.data as Extract<
-      DistributeActivityData,
-      { activityType: 'Follow' | 'UndoFollow' }
-    >
-    return followers.has(data.sourceUserId) && data.targetUserId === followeeId
-  })
-}

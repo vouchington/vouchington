@@ -47,11 +47,6 @@
       "max": 32
     },
     {
-      "file": "backend/services/elections-votes/vote-handler.mts",
-      "symbol": "applyVoteMutation",
-      "max": 37
-    },
-    {
       "file": "backend/services/entity-listener-reconciliation/candidates-query.mts",
       "symbol": "streamEntityReconciliationRows",
       "max": 71
@@ -259,10 +254,6 @@
     {
       "file": "backend/services/copyright-notices/dsa-statement-payload.mts",
       "max": 50
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-vote-ballots.mts",
-      "max": 56
     },
     {
       "file": "backend/services/embeddings/single/request.mts",

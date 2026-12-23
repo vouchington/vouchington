@@ -1,28 +1,11 @@
 import type { QueryExecutor } from '@data-stores/psql'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 import type {
   ElectionVoteMutationResult,
   ElectionVoteScore,
   EntityElectionConfig,
   VoteEventContext,
 } from './types.mts'
-
-// The Like an Undo cancels is the user's latest root ballot (non-null Like id), which is not
-// necessarily the latest ballot. One index probe per entity on (user_id, entity, id DESC).
-function appendPreviousLikeId(
-  query: SQLStatement,
-  config: EntityElectionConfig,
-  userId: string,
-  entityAlias: 'input_data' | 'inserted',
-): void {
-  query.append(sql`(SELECT outbound_activitypub_like_activity_id FROM `)
-  query.append(config.voteTable)
-  query.append(
-    sql` WHERE user_id = ${userId} AND outbound_activitypub_like_activity_id IS NOT NULL AND `,
-  )
-  query.append(config.entityIdColumn)
-  query.append(` = ${entityAlias}.entity_id ORDER BY id DESC LIMIT 1)`)
-}
 
 export async function insertElectionVoteRows(
   config: EntityElectionConfig,
@@ -59,7 +42,7 @@ export async function insertElectionVoteRows(
   query.append(config.entityIdColumn)
   query.append(sql`) `)
   query.append(config.entityIdColumn)
-  query.append(sql` AS entity_id, id AS previous_ballot_id, score AS previous_score
+  query.append(sql` AS entity_id, score AS previous_score
   `)
   if (config.tracksNeutralScore) {
     query.append(sql`, score_is_neutral AS previous_score_is_neutral`)
@@ -84,36 +67,11 @@ export async function insertElectionVoteRows(
   query.append(config.entityIdColumn)
   query.append(sql`, id, score, ip_address, device_id, session_id, user_agent_string_id`)
   if (config.tracksNeutralScore) query.append(sql`, score_is_neutral`)
-  if (config.tracksOutboundActivityPubLike) {
-    query.append(
-      sql`, outbound_activitypub_like_activity_id, outbound_activitypub_original_like_activity_id`,
-    )
-  }
   query.append(sql`)
       SELECT input_data.user_id, input_data.entity_id, input_data.id, input_data.score,
              input_data.ip_address, input_data.device_id, input_data.session_id,
              input_data.user_agent_string_id`)
   if (config.tracksNeutralScore) query.append(sql`, input_data.score_is_neutral`)
-  if (config.tracksOutboundActivityPubLike) {
-    // Only a non-Like to Like transition mints a Like identity, derived from the ballot it follows:
-    // concurrent requests read the same previous ballot in their statement snapshots and so mint
-    // the same id. Strength changes inside a Like carry none, and an Undo names the Like it cancels.
-    query.append(sql`,
-             CASE
-               WHEN input_data.score > 0 AND COALESCE(previous_votes.previous_score, 0) <= 0
-                 THEN md5(input_data.user_id::text || input_data.entity_id::text
-                   || COALESCE(previous_votes.previous_ballot_id,
-                     '00000000-0000-0000-0000-000000000000'::uuid)::text)::uuid
-               ELSE NULL
-             END,
-             CASE
-               WHEN COALESCE(input_data.score, 0) <= 0 AND previous_votes.previous_score > 0
-                 THEN `)
-    appendPreviousLikeId(query, config, userId, 'input_data')
-    query.append(sql`
-               ELSE NULL
-             END`)
-  }
   query.append(sql`
       FROM input_data
       LEFT JOIN previous_votes ON previous_votes.entity_id = input_data.entity_id`)
@@ -123,23 +81,10 @@ export async function insertElectionVoteRows(
       RETURNING `)
   query.append(config.entityIdColumn)
   query.append(sql` AS entity_id, id, user_id, score, created_at`)
-  if (config.tracksOutboundActivityPubLike) {
-    query.append(sql`, outbound_activitypub_like_activity_id`)
-  } else {
-    query.append(sql`, NULL::uuid AS outbound_activitypub_like_activity_id`)
-  }
   query.append(sql`
     )
     SELECT inserted.entity_id, inserted.id, inserted.user_id, inserted.score, inserted.created_at,
-           inserted.outbound_activitypub_like_activity_id, previous_votes.previous_score,
-  `)
-  if (config.tracksOutboundActivityPubLike) {
-    appendPreviousLikeId(query, config, userId, 'inserted')
-    query.append(sql` AS previous_outbound_ap_like_activity_id`)
-  } else {
-    query.append(sql`NULL::uuid AS previous_outbound_ap_like_activity_id`)
-  }
-  query.append(sql`
+           previous_votes.previous_score
     FROM inserted
     LEFT JOIN previous_votes ON previous_votes.entity_id = inserted.entity_id
   `)
