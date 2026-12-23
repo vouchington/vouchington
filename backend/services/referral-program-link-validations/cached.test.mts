@@ -3,6 +3,7 @@ import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import { createReferralProgramFixture } from '@voucha/test-helpers/entities/referral-programs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { primeValkeyCache } from '@voucha/test-helpers/prime-valkey-cache'
+import { expectValkeyEviction } from '@voucha/test-helpers/valkey-cache-eviction'
 import { caches } from '@services/entity-cache/caches'
 import { getReferralProgramValidationInfoCached } from '@services/topics/attributes-cached'
 import {
@@ -58,11 +59,14 @@ async function primedSet(validationId: string) {
   return read()
 }
 
-async function primedListSlugs() {
-  const read = () => listReferralLinkValidationsCached({ limit: 100 })
-  await primeValkeyCache(caches.referral_link_validation_list, 'all', read)
-  return (await read()).results.map(validation => validation.slug)
+/** The first page is one entry for every test file, so it is never primed here. */
+async function listSlugs() {
+  const page = await listReferralLinkValidationsCached({ limit: 100 })
+  return page.results.map(validation => validation.slug)
 }
+
+const expectListEviction = <T,>(write: () => PromiseLike<T>) =>
+  expectValkeyEviction(caches.referral_link_validation_list, 'all', write)
 
 /**
  * Sorts ahead of every other suite's rule sets, so it is on the first page. The rule set that takes
@@ -176,11 +180,12 @@ describe('referral link validation caches', () => {
 
   it('follows a new rule set in the first page', async () => {
     const slug = firstSlug()
-    expect(await primedListSlugs()).not.toContain(slug)
+    expect(await listSlugs()).not.toContain(slug)
+    const user = await admin()
 
-    await createReferralLinkValidation(await admin(), { slug })
+    await expectListEviction(() => createReferralLinkValidation(user, { slug }))
 
-    expect(await primedListSlugs()).toContain(slug)
+    expect(await listSlugs()).toContain(slug)
   })
 
   it('follows writes that join a caller transaction, after its commit', async () => {
@@ -188,7 +193,7 @@ describe('referral link validation caches', () => {
     await addExample(other.validationId, 'https://example.test/joined')
     const slug = firstSlug()
     expect(await primedInfo(referralProgramId)).toBeNull()
-    expect(await primedListSlugs()).not.toContain(slug)
+    expect(await listSlugs()).not.toContain(slug)
 
     await using query = await beginTransaction()
     await linkValidationToReferralProgram(await admin(), referralProgramId, other.validationId, {
@@ -200,12 +205,12 @@ describe('referral link validation caches', () => {
       { slug },
       { query },
     )
-    await query.commit()
+    await expectListEviction(() => query.commit())
 
     expect(await primedInfo(referralProgramId)).toMatchObject({
       example_urls: ['https://example.test/joined'],
     })
-    expect(await primedListSlugs()).toContain(slug)
+    expect(await listSlugs()).toContain(slug)
   })
 
   it('follows a rule set edit and delete', async () => {
@@ -213,21 +218,21 @@ describe('referral link validation caches', () => {
     await addExample(validationId, 'https://example.test/edit')
     const slug = firstSlug()
     expect(await primedSet(validationId)).not.toMatchObject({ slug })
-    expect(await primedListSlugs()).not.toContain(slug)
+    expect(await listSlugs()).not.toContain(slug)
     expect(await primedInfo(referralProgramId)).not.toBeNull()
+    const user = await admin()
 
-    await updateReferralLinkValidation(await admin(), validationId, {
-      slug,
-      user_help_text: 'Edited help',
-    })
+    await expectListEviction(() =>
+      updateReferralLinkValidation(user, validationId, { slug, user_help_text: 'Edited help' }),
+    )
     expect(await primedSet(validationId)).toMatchObject({ slug })
-    expect(await primedListSlugs()).toContain(slug)
+    expect(await listSlugs()).toContain(slug)
     expect(await primedInfo(referralProgramId)).toMatchObject({ user_help_text: 'Edited help' })
 
-    await deleteReferralLinkValidation(await admin(), validationId)
+    await expectListEviction(() => deleteReferralLinkValidation(user, validationId))
     expect(await primedSet(validationId)).toBeNull()
     expect(await primedRules(validationId)).toEqual([])
-    expect(await primedListSlugs()).not.toContain(slug)
+    expect(await listSlugs()).not.toContain(slug)
     expect(await primedInfo(referralProgramId)).toBeNull()
   })
 
