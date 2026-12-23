@@ -123,7 +123,9 @@ describe('Personal evals', () => {
     expect(put).toHaveBeenCalledWith('openai', 'test-credential')
     fireEvent.change(screen.getByLabelText('Rule to test'), { target: { value: 'Mentions dogs' } })
     fireEvent.change(screen.getByLabelText('Sample text'), { target: { value: 'A cat' } })
-    fireEvent.click(screen.getByRole('radio', { name: 'Approve' }))
+    const approve = screen.getByRole('radio', { name: 'Approve' })
+    await waitFor(() => expect(approve).toBeEnabled())
+    fireEvent.click(approve)
     expect(
       screen.getByText(/Write the rule as a description of the posts to approve/),
     ).toBeVisible()
