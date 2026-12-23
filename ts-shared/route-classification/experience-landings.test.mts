@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { experienceLandingCopy } from './experience-landing-copy.mts'
+import { experienceCreateHref, experienceLandingCopy } from './experience-landing-copy.mts'
 import { experienceLandingTitleKey } from './experience-landing-titles.mts'
 import {
   EXPERIENCE_LANDING_PATHS,
@@ -9,7 +9,7 @@ import {
 
 describe('experience landing guides', () => {
   it('admits only the published Markdown paths', () => {
-    expect(EXPERIENCE_LANDING_PATHS).toHaveLength(8)
+    expect(EXPERIENCE_LANDING_PATHS).toHaveLength(11)
     expect(isExperienceLandingMarkdownPath('/md/explore/credit-card-data-points')).toBe(true)
     expect(isExperienceLandingMarkdownPath('/md/experiences/credit-card-data-points')).toBe(false)
     expect(isExperienceLandingMarkdownPath('/md/experiences/credit-cards')).toBe(false)
@@ -29,6 +29,19 @@ describe('experience landing guides', () => {
     expect(isExperienceLandingMarkdownPath('/md/explore/%ZZ')).toBe(false)
   })
 
+  it('points a search page at its guide and the posting form for its template', () => {
+    const copy = experienceLandingCopy('visa-processing-times', key => key)
+
+    expect(copy.guideSlug).toBe('citizenship-visas')
+    expect(copy.guideLink).toEqual({
+      href: '/explore/citizenship-visas',
+      label: 'shared.experienceLanding.citizenshipVisas.title',
+    })
+    expect(experienceCreateHref('citizenship_visa')).toBe(
+      '/experiences/create?template=citizenship_visa',
+    )
+  })
+
   it('loads the vertical and shared catalog entries for a guide', () => {
     const translated: Record<string, string> = {
       'shared.experienceLanding.creditCards.title': 'Card applications',
@@ -42,12 +55,16 @@ describe('experience landing guides', () => {
       'shared.experienceLanding.shared.privacy': 'Leave out private details',
       'shared.experienceLanding.shared.exampleHeading': 'Example',
       'shared.experienceLanding.shared.browse': 'Browse accounts',
+      'shared.experienceLanding.shared.share': 'Share yours',
     }
     expect(experienceLandingTitleKey('credit-cards')).toBe(
       'shared.experienceLanding.creditCards.title',
     )
     expect(experienceLandingCopy('credit-cards', key => translated[key] ?? '')).toEqual({
       title: 'Card applications',
+      guideSlug: 'credit-cards',
+      guideLink: undefined,
+      share: 'Share yours',
       description: 'Application outcomes',
       details: 'Application context',
       outcome: 'Issuer response',

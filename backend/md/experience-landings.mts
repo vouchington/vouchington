@@ -5,9 +5,11 @@ import { headerValue } from '@services/localization'
 import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
+import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import { experienceLandingPath, findExperienceLandingSlug } from '@ts-shared/route-classification'
 import {
   EXPERIENCE_EXPLAINER_PATH,
+  experienceCreateHref,
   experienceLandingCopy,
 } from '@ts-shared/route-classification/experience-landing-copy'
 import app from '@voucha/api/app'
@@ -36,11 +38,14 @@ app.route('/md/explore/:vertical').get((ctx: Context) => {
     url: new URL(experienceLandingPath(slug), siteOrigin).href,
     language: locale,
   })
-  const actions = copy.cardLinks
-    ? `[${copy.cardLinks.label}](${new URL(copy.cardLinks.guide, siteOrigin).href})
-
-[${copy.cardLinks.share}](${new URL(copy.cardLinks.create, siteOrigin).href})`
-    : `[${copy.browse}](${new URL('/experiences', siteOrigin).href})`
+  const next = copy.guideLink ?? { href: '/experiences', label: copy.browse }
+  const template = findExperienceTemplateForGuide(copy.guideSlug)
+  const actions = [
+    next,
+    ...(template ? [{ href: experienceCreateHref(template), label: copy.share }] : []),
+  ]
+    .map(({ href, label }) => `[${label}](${new URL(href, siteOrigin).href})`)
+    .join('\n\n')
   const markdown = `${frontmatter}
 
 # ${copy.title}

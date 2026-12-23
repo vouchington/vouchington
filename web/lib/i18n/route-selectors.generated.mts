@@ -1,7 +1,7 @@
 // GENERATED FILE - do not edit by hand.
 // Regenerate: node static-code-analysis/i18n-extract/route-selector-map.mts
 // Verify:     node static-code-analysis/i18n-extract/route-selector-map.mts --check
-export const WEB_CHROME_SELECTOR = 'web.chrome.e09b48e7c13e718d'
+export const WEB_CHROME_SELECTOR = 'web.chrome.43cad27088769775'
 // oxfmt-ignore
 export const ROUTE_SELECTORS = [
   { pattern: "/", selectorId: "web.route.af63a24c860189fe.bf86939dcab08545", hasMembership: true },
@@ -130,7 +130,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/experience/[id]/tags/[objectType]", selectorId: "web.route.963d14170d5124fc.6e4b500bc1f61300", hasMembership: true },
   { pattern: "/experiences", selectorId: "web.route.b1b3d1b0ef18fadf.e2b3a84faaf6df83", hasMembership: true },
   { pattern: "/experiences/create", selectorId: "web.route.f100e488f6899974.3e6ab437e20473cd", hasMembership: true },
-  { pattern: "/explore/[vertical]", selectorId: "web.route.13047b60ac68f2e8.4b104a8543ab1742", hasMembership: true },
+  { pattern: "/explore/[vertical]", selectorId: "web.route.13047b60ac68f2e8.5a8a884a2f336f9c", hasMembership: true },
   { pattern: "/fediverse", selectorId: "web.route.3c101cbf7c3ca9f5.a514a60b4b2e8632", hasMembership: true },
   { pattern: "/feed/news", selectorId: "web.route.f86e50c91e09a9e8.9fc493e29b77857d", hasMembership: true },
   { pattern: "/feed/news/friends", selectorId: "web.route.eb4438746e46665a.8ae4d7a2032b0ed5", hasMembership: true },

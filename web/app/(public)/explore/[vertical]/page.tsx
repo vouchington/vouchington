@@ -10,6 +10,7 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildLoginHref } from '@/lib/auth/login-url'
 import {
   EXPERIENCE_EXPLAINER_PATH,
+  experienceCreateHref,
   experienceLandingCopy,
 } from '@ts-shared/route-classification/experience-landing-copy'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
@@ -52,10 +53,8 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
       { name: copy.title, path },
     ],
   })
-  const templateKey = findExperienceTemplateForGuide(slug)
-  const createHref =
-    copy.cardLinks?.create ??
-    (templateKey && `/experiences/create?${new URLSearchParams({ template: templateKey })}`)
+  const template = findExperienceTemplateForGuide(copy.guideSlug)
+  const createHref = template && experienceCreateHref(template)
   const shareHref = createHref && (user ? createHref : buildLoginHref({ next: createHref }))
 
   return (
@@ -84,7 +83,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
                   href={shareHref}
                   prefetch={false}
                 >
-                  {t('shared.experienceLanding.shared.share')}
+                  {copy.share}
                 </Link>
               </Button>
             )}
@@ -94,10 +93,10 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
               variant='outline'
             >
               <Link
-                href={copy.cardLinks?.guide ?? '/experiences'}
+                href={copy.guideLink?.href ?? '/experiences'}
                 prefetch={false}
               >
-                {copy.cardLinks?.label ?? copy.browse}
+                {copy.guideLink?.label ?? copy.browse}
               </Link>
             </Button>
           </div>

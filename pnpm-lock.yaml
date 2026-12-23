@@ -2213,6 +2213,9 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../services/users
+      '@ts-shared/experiences':
+        specifier: workspace:^
+        version: link:../../ts-shared/experiences
       '@ts-shared/languages':
         specifier: workspace:^
         version: link:../../ts-shared/languages

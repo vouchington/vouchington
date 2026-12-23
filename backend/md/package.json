@@ -30,6 +30,7 @@
     "@services/posts": "workspace:^",
     "@services/search-params": "workspace:^",
     "@services/users": "workspace:^",
+    "@ts-shared/experiences": "workspace:^",
     "@ts-shared/languages": "workspace:^",
     "@ts-shared/route-classification": "workspace:^",
     "@voucha/api": "workspace:^",

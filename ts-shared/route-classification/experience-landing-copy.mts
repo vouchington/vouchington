@@ -1,6 +1,6 @@
 import {
-  CREDIT_CARD_DATA_POINTS_SLUG,
   experienceLandingPath,
+  findSearchLandingGuide,
   type ExperienceLandingSlug,
 } from './experience-landings.mts'
 import { experienceLandingTitleKey } from './experience-landing-titles.mts'
@@ -8,11 +8,29 @@ import { experienceLandingTitleKey } from './experience-landing-titles.mts'
 export const EXPERIENCE_EXPLAINER_PATH = '/article/experiences-explained'
 
 const VERTICAL_KEYS = {
-  [CREDIT_CARD_DATA_POINTS_SLUG]: {
+  'credit-card-data-points': {
     description: 'shared.experienceLanding.creditCardDataPoints.description',
     details: 'shared.experienceLanding.creditCardDataPoints.details',
     outcome: 'shared.experienceLanding.creditCardDataPoints.outcome',
     example: 'shared.experienceLanding.creditCardDataPoints.example',
+  },
+  'credit-card-reconsideration': {
+    description: 'shared.experienceLanding.creditCardReconsideration.description',
+    details: 'shared.experienceLanding.creditCardReconsideration.details',
+    outcome: 'shared.experienceLanding.creditCardReconsideration.outcome',
+    example: 'shared.experienceLanding.creditCardReconsideration.example',
+  },
+  'bank-bonus-data-points': {
+    description: 'shared.experienceLanding.bankBonusDataPoints.description',
+    details: 'shared.experienceLanding.bankBonusDataPoints.details',
+    outcome: 'shared.experienceLanding.bankBonusDataPoints.outcome',
+    example: 'shared.experienceLanding.bankBonusDataPoints.example',
+  },
+  'visa-processing-times': {
+    description: 'shared.experienceLanding.visaProcessingTimes.description',
+    details: 'shared.experienceLanding.visaProcessingTimes.details',
+    outcome: 'shared.experienceLanding.visaProcessingTimes.outcome',
+    example: 'shared.experienceLanding.visaProcessingTimes.example',
   },
   'credit-cards': {
     description: 'shared.experienceLanding.creditCards.description',
@@ -58,18 +76,20 @@ const VERTICAL_KEYS = {
   },
 } satisfies Record<ExperienceLandingSlug, Record<string, string>>
 
+export function experienceCreateHref(template: string): string {
+  return `/experiences/create?${new URLSearchParams({ template }).toString()}`
+}
+
 export function experienceLandingCopy(slug: ExperienceLandingSlug, t: (key: string) => string) {
   const keys = VERTICAL_KEYS[slug]
+  const guide = findSearchLandingGuide(slug)
   return {
-    cardLinks:
-      slug === CREDIT_CARD_DATA_POINTS_SLUG
-        ? {
-            guide: experienceLandingPath('credit-cards'),
-            label: t(experienceLandingTitleKey('credit-cards')),
-            create: '/experiences/create?template=credit_card',
-            share: t('shared.experienceLanding.shared.share'),
-          }
-        : undefined,
+    guideSlug: guide ?? slug,
+    guideLink: guide && {
+      href: experienceLandingPath(guide),
+      label: t(experienceLandingTitleKey(guide)),
+    },
+    share: t('shared.experienceLanding.shared.share'),
     title: t(experienceLandingTitleKey(slug)),
     description: t(keys.description),
     whatIsExperience: t('shared.experienceLanding.shared.whatIsExperience'),
