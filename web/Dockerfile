@@ -72,7 +72,7 @@ RUN find /app/web/.next/standalone /app/web/.next/static -type f -name '*.map' -
 # The pulled runtime image does not inherit these layers; runtime-base snapshots
 # the cleaned filesystem below.
 # apk upgrade here rather than in every consumer means the upgrade runs once.
-FROM ghcr.io/vouchington/dependency-bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS base-alpine
+FROM ghcr.io/vouchington/dependency-bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS base-alpine
 # Bump this after a security advisory so the cached package layer is rebuilt.
 ARG ALPINE_SECURITY_REFRESH=2026-12-21
 RUN echo "Refreshing Alpine security packages: ${ALPINE_SECURITY_REFRESH}" && \
