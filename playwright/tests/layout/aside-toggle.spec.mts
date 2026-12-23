@@ -91,8 +91,7 @@ test.describe('Aside toggle button positioning', () => {
     const aside = page.locator('main aside > div').first()
     const toggle = page.getByTestId('aside-toggle-button')
     const navbarBottom = await page
-      .locator('nav')
-      .first()
+      .getByTestId('navbar')
       .evaluate(el => el.getBoundingClientRect().bottom)
     const topGap = async (locator: Locator) =>
       requireTestValue(await locator.boundingBox(), 'Expected a layout box').y - navbarBottom

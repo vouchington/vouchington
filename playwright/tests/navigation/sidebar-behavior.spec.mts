@@ -85,7 +85,7 @@ test.describe('Sidebar viewport behavior', () => {
     await navigateTo(page, '/posts')
 
     const sidebar = page.locator('[data-sidebar="sidebar"]')
-    const navbar = page.getByRole('navigation').filter({ hasText: 'Voucha' })
+    const navbar = page.getByRole('navigation', { name: 'Main', exact: true })
 
     await expect(navbar).toBeVisible()
     await expect(sidebar).toBeVisible()
@@ -101,6 +101,18 @@ test.describe('Sidebar viewport behavior', () => {
     expect(navbarBox?.x ?? 0).toBeGreaterThanOrEqual(
       (sidebarBox?.x ?? 0) + (sidebarBox?.width ?? 0) - 2,
     )
+  })
+
+  test('desktop: the sidebar is a navigation, and the site footer stays the page footer', async ({
+    page,
+  }) => {
+    await page.setViewportSize(VIEWPORTS.desktop)
+    await navigateTo(page, '/')
+
+    const sidebar = page.getByRole('navigation', { name: 'Sidebar', exact: true })
+    await expect(sidebar.getByRole('link').first()).toBeVisible()
+    // A footer inside a navigation has no contentinfo role.
+    await expect(page.getByRole('contentinfo')).toBeVisible()
   })
 
   test('desktop: navbar sidebar trigger remains available', async ({ page }) => {
@@ -119,7 +131,7 @@ test.describe('Sidebar viewport behavior', () => {
     await waitForSidebarTransition(page, { changedFrom: expandedPeerWidth })
     const collapsedPeerWidth = await sidebarPeer.evaluate(el => el.getBoundingClientRect().width)
     expect(collapsedPeerWidth).toBe(0)
-    await expect(page.getByRole('navigation').filter({ hasText: 'Voucha' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible()
   })
 
   test('tablet: sidebar pushes content like desktop (md breakpoint)', async ({ page }) => {
@@ -131,10 +143,12 @@ test.describe('Sidebar viewport behavior', () => {
     const sidebar = page.locator('[data-sidebar="sidebar"]')
     await expect(sidebar).toBeVisible()
     await expect(page.getByTestId('sidebar-nav-discussions').first()).toBeVisible()
-    await expect(page.getByRole('navigation').filter({ hasText: 'Voucha' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible()
 
     const sidebarBox = await sidebar.boundingBox()
-    const navbarBox = await page.getByRole('navigation').filter({ hasText: 'Voucha' }).boundingBox()
+    const navbarBox = await page
+      .getByRole('navigation', { name: 'Main', exact: true })
+      .boundingBox()
     expect(sidebarBox).not.toBeNull()
     expect(navbarBox).not.toBeNull()
     expect(navbarBox?.x ?? 0).toBeGreaterThanOrEqual(

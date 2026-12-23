@@ -17,6 +17,19 @@ test.describe('Keyboard shortcuts — sidebar (Cmd+/)', () => {
     await page.keyboard.press('ControlOrMeta+/')
     await expect(sidebarPeer).toHaveAttribute('data-state', 'expanded')
   })
+
+  test('hiding the sidebar from its own button moves the focus out of it', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await navigateTo(page, '/')
+
+    await page.getByTestId('app-sidebar-trigger').press('Enter')
+    await expect(page.getByTestId('sidebar-peer')).toHaveAttribute('data-state', 'collapsed')
+    await expect(page.getByTestId('sidebar-trigger')).toBeFocused()
+
+    // The hidden links come first in the page, so Shift+Tab would land on them.
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.getByTestId('skip-to-main-link')).toBeFocused()
+  })
 })
 
 test.describe('Keyboard shortcuts — settings (Cmd+.)', () => {

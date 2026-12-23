@@ -17,6 +17,7 @@ import {
 import { NAV_INTENTS, type NavGroup } from '@/lib/navigation/intents'
 import { useResolvedIntent } from '@/lib/navigation/intents/nav-intent-context'
 import { useAuth } from '@/lib/auth/context'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useIsMac } from '@/hooks/use-is-mac'
 import { AppSidebarNavGroup } from './app-sidebar/nav-section'
 import { IntentSwitcher } from './navbar/intent-switcher'
@@ -52,6 +53,7 @@ function shouldShowGroup(group: NavGroup, userRoles: readonly string[], isAuthen
 
 export function AppSidebar({ siteFooter }: { siteFooter?: ReactNode }) {
   const { currentUser, isAuthenticated } = useAuth()
+  const t = useTranslations()
   const { toggleSidebar } = useSidebar()
   const pathname = usePathname()
   const isMac = useIsMac()
@@ -93,19 +95,25 @@ export function AppSidebar({ siteFooter }: { siteFooter?: ReactNode }) {
         <IntentSwitcher variant='sidebar' />
       </SidebarHeader>
       <SidebarContent>
-        {/* Suppress static groups for authenticated Communities/Messages/Lists intents — their dynamic sidebar groups below fully own the nav. */}
-        {!((isCommunitiesIntent || isMessagesIntent || isListsIntent) && isAuthenticated) &&
-          visibleGroups.map(group => (
-            <AppSidebarNavGroup
-              key={group.dataPw}
-              group={group}
-              pathname={pathname}
-              isAuthenticated={isAuthenticated}
-            />
-          ))}
-        {isCommunitiesIntent && (isAuthenticated ? <CommunitiesSidebarGroup /> : null)}
-        {isMessagesIntent && isAuthenticated ? <MessagesSidebarGroup /> : null}
-        {isListsIntent && isAuthenticated ? <ListsSidebarGroup /> : null}
+        {/* The footer stays outside: inside a navigation it is no longer the page's footer. */}
+        <nav
+          aria-label={t('extracted.sidebar.shell.sidebar_f7efa7bc')}
+          className='flex flex-col gap-2'
+        >
+          {/* Suppress static groups for authenticated Communities/Messages/Lists intents — their dynamic sidebar groups below fully own the nav. */}
+          {!((isCommunitiesIntent || isMessagesIntent || isListsIntent) && isAuthenticated) &&
+            visibleGroups.map(group => (
+              <AppSidebarNavGroup
+                key={group.dataPw}
+                group={group}
+                pathname={pathname}
+                isAuthenticated={isAuthenticated}
+              />
+            ))}
+          {isCommunitiesIntent && (isAuthenticated ? <CommunitiesSidebarGroup /> : null)}
+          {isMessagesIntent && isAuthenticated ? <MessagesSidebarGroup /> : null}
+          {isListsIntent && isAuthenticated ? <ListsSidebarGroup /> : null}
+        </nav>
         <div className='mt-auto'>{siteFooter}</div>
       </SidebarContent>
     </Sidebar>

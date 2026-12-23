@@ -30,6 +30,14 @@ function Sidebar({
   const t = useTranslations()
   const { state, openMobile, setOpenMobile } = useSidebar()
   const isMobile = useIsMobile()
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  const isHidden = state === 'collapsed' && collapsible === 'offcanvas'
+
+  // Hiding the panel would drop a focus inside it to the page, for example on its own toggle.
+  React.useLayoutEffect(() => {
+    if (!isHidden || !panelRef.current?.contains(document.activeElement)) return
+    document.querySelector<HTMLElement>('[data-sidebar="trigger"]')?.focus()
+  }, [isHidden])
 
   if (collapsible === 'none') {
     return (
@@ -109,6 +117,9 @@ function Sidebar({
         {...props}
       >
         <div
+          ref={panelRef}
+          // Off screen, but still in the tab order without this.
+          inert={isHidden}
           data-sidebar='sidebar'
           className='flex h-full w-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow'
         >
