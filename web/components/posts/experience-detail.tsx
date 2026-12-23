@@ -92,7 +92,7 @@ function ExperienceReport({
 
   function formatDetail(value: unknown): string {
     if (isMoney(value)) return formatMoney(value, locale)
-    if (isMoneyRange(value)) return formatMoneyRange(value, locale)
+    if (isMoneyRange(value)) return formatMoneyRange(value, locale, t)
     if (value === true) return t('shared.experienceTemplate.form.yes')
     if (value === false) return t('shared.experienceTemplate.form.no')
     return typeof value === 'number' || typeof value === 'string' ? String(value) : ''

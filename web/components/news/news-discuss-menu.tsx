@@ -84,7 +84,7 @@ export function NewsDiscussMenu({
   const triggerLabel =
     n === 0
       ? t('extracted.news.newsDiscussMenu.discuss_3df75fc7')
-      : `${n} ${n === 1 ? 'Post' : 'Posts'}`
+      : t('shared.post.count', { count: n })
   const TriggerIcon = n === 0 ? DiscussIcon : DiscussionLinkIcon
 
   const usernameDialog = (

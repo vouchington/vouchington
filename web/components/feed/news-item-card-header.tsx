@@ -12,6 +12,7 @@ import { RssFeedItemTitle } from '@/components/rss-feed-items/rss-feed-item-titl
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import type { PublicUser } from '@/types/user'
 import type { ReportMenuItem as ReportMenuItemComponent } from '@/components/shared/report-menu-item'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { ManageCategoriesMenuItem } from './manage-categories-menu-item'
 
 // ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
@@ -44,6 +45,7 @@ export function NewsItemCardHeader({
   outboundUrl: string
   authoredTitle: string | null
 }) {
+  const t = useTranslations()
   return (
     <CardHeader className='gap-2 pb-2'>
       <div className={isAuthenticated ? 'space-y-1 pr-12' : 'space-y-1'}>
@@ -64,7 +66,7 @@ export function NewsItemCardHeader({
           <RssFeedItemTitle
             title={authoredTitle}
             detectedLanguage={item.lingua_rs_detected_language}
-            fallback='Untitled'
+            fallback={t('shared.sourceKind.untitled')}
           />{' '}
           <ExternalLinkIcon className='inline-block h-3 w-3 shrink-0 align-baseline text-muted-foreground' />
         </Link>

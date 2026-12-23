@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { createTranslator } from '@ts-shared/ui-messages'
 import { mergeMessages } from '@/lib/i18n/use-translations'
 import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
@@ -83,8 +84,9 @@ describe('experience detail money formatting', () => {
           maximum: { amount: 5000, currency: 'usd' },
         },
         'es',
+        createTranslator('es', esMessages),
       ),
-    ).toBe('35,00 US$ to 50,00 US$')
+    ).toBe('35,00 US$ a 50,00 US$')
     expect(
       formatMoneyRange(
         {
@@ -92,6 +94,7 @@ describe('experience detail money formatting', () => {
           maximum: null,
         },
         'es',
+        createTranslator('es', esMessages),
       ),
     ).toBe('35,00 US$+')
   })

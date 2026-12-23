@@ -5,12 +5,6 @@ import { Badge } from '@/components/ui/badge'
 import type { ListItem } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-const MEDIA_TYPE_LABELS: Record<string, string> = {
-  article: 'Article',
-  video: 'Video',
-  audio: 'Podcast',
-}
-
 interface ListItemRowProps {
   item: ListItem
 }
@@ -18,9 +12,6 @@ interface ListItemRowProps {
 export function ListItemRow({ item }: ListItemRowProps) {
   const uiLocale = useUiLocale()
   const t = useTranslations()
-  const label =
-    item.item_type === 'post' ? 'Post' : (MEDIA_TYPE_LABELS[item.media_type ?? ''] ?? 'Article')
-
   return (
     <article
       className='flex items-center gap-3 rounded-md border px-4 py-3 text-sm'
@@ -30,7 +21,7 @@ export function ListItemRow({ item }: ListItemRowProps) {
         variant='secondary'
         className='shrink-0'
       >
-        {label}
+        {t(getLabelKey(item))}
       </Badge>
       <span className='min-w-0 flex-1 truncate text-sm'>
         {item.entity_label ?? t('shared.post.untitled')}
@@ -43,4 +34,11 @@ export function ListItemRow({ item }: ListItemRowProps) {
       </time>
     </article>
   )
+}
+
+function getLabelKey(item: ListItem) {
+  if (item.item_type === 'post') return 'shared.moderation.postEntityType'
+  if (item.media_type === 'video') return 'shared.sourceKind.video'
+  if (item.media_type === 'audio') return 'shared.sourceKind.podcast'
+  return 'shared.postType.article'
 }

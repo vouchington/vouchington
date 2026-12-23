@@ -14,10 +14,7 @@ export function GroupThreadHeader({ participants, currentUserId }: Props) {
   const t = useTranslations()
   const others = participants.filter(p => p.user_id !== currentUserId)
   const displayed = others.slice(0, 3)
-  const label =
-    others.length === 0
-      ? t('extracted.messages.groupThreadHeader.conversation')
-      : getGroupConversationLabel(others)
+  const label = getGroupConversationLabel(others, t)
 
   return (
     <div
