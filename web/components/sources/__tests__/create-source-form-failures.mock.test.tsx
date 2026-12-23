@@ -24,6 +24,7 @@ configure({ testIdAttribute: 'data-pw' })
 
 const GOOD = 'https://good.example.test/feed.xml'
 const BAD = 'https://bad.example.test/feed.xml'
+const TYPED_SINCE = 'https://later.example.test/feed.xml'
 
 function finishWith(counts: { completed: number; failed: number }) {
   vi.mocked(streamImportProgress).mockImplementationOnce(async (batchId, onProgress) =>
@@ -47,7 +48,7 @@ describe('CreateSourceForm with addresses that fail', () => {
     } as Awaited<ReturnType<typeof importRssFeeds>>)
   })
 
-  it('lists each failed address with its reason and puts it back in the box', async () => {
+  it('lists each failed address with its reason and puts it back below newer text', async () => {
     finishWith({ completed: 1, failed: 1 })
     vi.mocked(loadImportFailures).mockImplementationOnce(async (_id, _signal, onPage) =>
       onPage([
@@ -57,10 +58,12 @@ describe('CreateSourceForm with addresses that fail', () => {
     const textarea = submitBoth()
 
     expect(await screen.findByText(BAD)).toBeInTheDocument()
+    expect(screen.getByText('This is not a valid web address.')).toBeInTheDocument()
     expect(textarea).toHaveValue('')
+    fireEvent.change(textarea, { target: { value: TYPED_SINCE } })
     fireEvent.click(screen.getByTestId('import-failures-put-back'))
 
-    expect(textarea).toHaveValue(BAD)
+    expect(textarea).toHaveValue(`${TYPED_SINCE}\n${BAD}`)
     expect(textarea).toHaveFocus()
     expect(screen.queryByTestId('import-failures')).toBeNull()
   })
