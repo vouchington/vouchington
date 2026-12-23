@@ -12,8 +12,9 @@
 
 ## Keyboard Shortcuts
 
-`web/lib/keyboard-shortcuts.ts` lists every shortcut, and the help dialog shows that list. `?` opens
-the dialog, and so does a button in the search dialog.
+`web/lib/keyboard-shortcuts.ts` holds the list that the help dialog shows. Keys that only work in
+moderation queues are in `web/lib/moderation-queue-shortcuts.ts`. `?` opens the dialog, and so does a
+button in the search dialog.
 
 - Shortcuts without Ctrl, Cmd or Alt, including `?`, do nothing while someone types.
 - The help dialog has a switch that turns all of them off in the current browser. Speech input can

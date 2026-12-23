@@ -130,6 +130,7 @@ export function CommandSearch({
       })
     }
 
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- arrow keys, and a letter only with Ctrl or Cmd
     document.addEventListener('keydown', onKeyDown, true)
     return () => document.removeEventListener('keydown', onKeyDown, true)
   }, [inputRef, open, searchTabs])

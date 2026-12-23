@@ -7,9 +7,11 @@ import { getPreference, setPreference } from '@/lib/preferences/storage'
 
 const KEY = 'single-key-shortcuts'
 const listeners = new Set<() => void>()
+// Keeps the choice until the page reloads in a browser that blocks site storage.
+let chosen: 'on' | 'off' | undefined
 
 function isEnabled(): boolean {
-  return getPreference(KEY) !== 'off'
+  return (getPreference(KEY) ?? chosen) !== 'off'
 }
 
 function subscribe(listener: () => void) {
@@ -22,7 +24,8 @@ function subscribe(listener: () => void) {
 }
 
 export function setSingleKeyShortcutsEnabled(enabled: boolean): void {
-  setPreference(KEY, enabled ? 'on' : 'off')
+  chosen = enabled ? 'on' : 'off'
+  setPreference(KEY, chosen)
   for (const listener of listeners) listener()
 }
 
@@ -31,9 +34,9 @@ export function useSingleKeyShortcutsEnabled(): boolean {
 }
 
 /**
- * True when a plain key press may run a shortcut. Every shortcut without Ctrl, Cmd or Alt must ask
- * this first: speech input can press single keys by accident, so WCAG 2.1.4 needs a way to turn
- * them off.
+ * True when a plain key press may run a shortcut. Every letter or symbol shortcut without Ctrl, Cmd
+ * or Alt must ask this first: speech input can press single keys by accident, so WCAG 2.1.4 needs a
+ * way to turn them off.
  */
 export function isSingleKeyPress(event: KeyboardEvent): boolean {
   return (

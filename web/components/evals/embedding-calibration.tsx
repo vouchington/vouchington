@@ -52,6 +52,7 @@ export function EmbeddingCalibration() {
         void perform({ action: 'label', id: pair.id, label })
       }
     }
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- single keys go through isSingleKeyPress
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
   })

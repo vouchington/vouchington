@@ -52,6 +52,7 @@ describe('usePageShortcuts', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.clearAllMocks()
+    vi.unstubAllGlobals()
     setSingleKeyShortcutsEnabled(true)
   })
 
@@ -160,6 +161,22 @@ describe('usePageShortcuts', () => {
     setSingleKeyShortcutsEnabled(true)
     press('c')
     expect(onOpenWrite).toHaveBeenCalledTimes(1)
+  })
+
+  it('can be turned off in a browser that blocks site storage', () => {
+    const blocked = () => {
+      throw new DOMException('Blocked', 'SecurityError')
+    }
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked })
+    render(<Page />)
+
+    setSingleKeyShortcutsEnabled(false)
+    fireEvent.keyDown(document.body, { key: 'j' })
+    expect(document.body).toHaveFocus()
+
+    setSingleKeyShortcutsEnabled(true)
+    fireEvent.keyDown(document.body, { key: 'j' })
+    expect(screen.getByRole('link', { name: 'first' })).toHaveFocus()
   })
 
   it('leaves a key alone when something else already used it', () => {

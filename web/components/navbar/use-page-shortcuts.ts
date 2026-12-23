@@ -90,6 +90,7 @@ export function usePageShortcuts({ isAuthenticated, onOpenWrite, push }: Options
 
   useEffect(() => {
     // The window's bubble phase runs last, so a queue that already used the key wins.
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- single keys go through isSingleKeyPress
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
