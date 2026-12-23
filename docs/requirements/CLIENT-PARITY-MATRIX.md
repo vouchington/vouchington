@@ -116,14 +116,19 @@ the action on recent actions.
 Swift can run a rule simulation and shows a summary with the rule's action. .NET cannot start one or
 show its results, and neither app lists the posts that would be flagged (`pending: true`,
 [vouchington-clients#1005](https://github.com/vouchington/vouchington-clients/issues/1005)).
+When a moderator clears a rule's text and changes its action, both apps save the action and drop the
+blank text without saying so. Refusing the save with "Prompt is required" is pending
+(`pending: true`,
+[vouchington-clients#1020](https://github.com/vouchington/vouchington-clients/issues/1020)).
 
 The `review_queue` action is now `hold`: the post returns to the approval queue and is hidden until a
 moderator decides. The `automod_flag` queue source, the flag dismissal endpoint and the
-`dismiss_automod_flag` MCP option are removed. Swift and .NET claims are pending (`pending: true`)
-for the Hold copy, `automod_hold` on pending posts and moderation queue entries, the `held` recent
-action state (which accepts only `label_only` feedback) and the `hold` moderator action type, and
-both clients still have to remove their flag review views
-([vouchington-clients#1001](https://github.com/vouchington/vouchington-clients/issues/1001)).
+`dismiss_automod_flag` MCP option are removed. Swift and .NET let moderators choose Hold, show which
+waiting posts automod holds and the rule, label the `hold` moderator action type, and accept only
+`label_only` feedback on a `held` recent action
+([vouchington-clients#1011](https://github.com/vouchington/vouchington-clients/pull/1011)). .NET
+moderators pick a waiting post by title to approve or reject it. In Swift they must type its ID
+([vouchington-clients#1015](https://github.com/vouchington/vouchington-clients/issues/1015)).
 
 ## Automod and RSS filters
 
@@ -1262,7 +1267,7 @@ and [native empty-page handling](https://github.com/vouchington/vouchington-clie
 
 ## Community ban moderation
 
-Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim. .NET labels each ban Active, Lifted or Expired ([clients #1003](https://github.com/vouchington/vouchington-clients/pull/1003)). Swift shows no state yet (`pending: true`, [clients #1002](https://github.com/vouchington/vouchington-clients/issues/1002)).
+Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim. Swift and .NET label each ban Active, Lifted or Expired and offer lifting only for an active ban ([clients #1017](https://github.com/vouchington/vouchington-clients/pull/1017), [clients #1003](https://github.com/vouchington/vouchington-clients/pull/1003)).
 
 ## Unified post writes
 

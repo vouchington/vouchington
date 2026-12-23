@@ -3,9 +3,9 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 /**
  * Web copy the native apps share: topic follow context, dynamic config save outcomes, invite
  * recipient and status labels, past community ban states and the empty rule simulation. The
- * .NET-only keys are invite statuses that Swift already shows with its own texts. The ban states
- * are pending on Swift only (vouchington-clients#1002), and the simulation text on both apps
- * (vouchington-clients#1005).
+ * .NET-only keys are invite statuses that Swift already shows with its own texts. The simulation
+ * text (vouchington-clients#1005) and the blank rule text error (vouchington-clients#1020) are
+ * pending on both apps.
  */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY = [
   ...[
@@ -23,12 +23,17 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY = [
     'extracted.topics.topicFollowContext.positiveSignalsForThisTopic_a4338781',
   ].map(key => ({ key, consumers: ['dotnet', 'swift'] })),
   {
+    key: 'extracted.communities.communityAgentPromptForm.promptIsRequired_f7f8a443',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
     key: 'extracted.communities.communityAgentPromptTestPanel.noProjectedMatches_713caf31',
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
-  { key: 'moderation.communityBans.expired', consumers: ['dotnet', 'swift'], pending: true },
-  { key: 'moderation.communityBans.lifted', consumers: ['dotnet', 'swift'], pending: true },
+  { key: 'moderation.communityBans.expired', consumers: ['dotnet', 'swift'] },
+  { key: 'moderation.communityBans.lifted', consumers: ['dotnet', 'swift'] },
   ...[
     'extracted.communities.inviteItem.accepted_a00fb0c5',
     'extracted.communities.inviteItem.pending_331551b0',
