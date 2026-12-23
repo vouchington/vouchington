@@ -2589,6 +2589,7 @@
       "files": ["**/backend/**/*.test.mts"],
       "excludeFiles": [
         "**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**",
+        // Calls a paginator on purpose, to prove the S3ImagesClient proxy rejects it.
         "**/backend/modules/aws/s3-proxy-contract.test.mts"
       ],
       "rules": {
@@ -2731,6 +2732,11 @@
                 "constructNamePattern": "^RateLimitError$",
                 "constructArgumentCount": 0,
                 "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
               },
               {
                 "source": "child_process",

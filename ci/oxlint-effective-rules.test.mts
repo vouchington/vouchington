@@ -1,9 +1,10 @@
 import { execFile as execFileCallback } from 'node:child_process'
-import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
+import { parse as parseJsonc } from 'jsonc-parser'
 import { describe, expect, it } from 'vitest'
 
 const execFile = promisify(execFileCallback)
@@ -18,6 +19,9 @@ const configs = [
   'backend/test-helpers/entities/.oxlintrc.json',
   'playwright/.oxlintrc.json',
 ]
+
+type Rules = { 'no-restricted-imports'?: unknown[] }
+type OxlintConfig = { rules?: Rules; overrides?: Array<{ rules?: Rules }> }
 
 const chatSource = `declare const client: any
 client.chat.completions.create({})
@@ -85,6 +89,7 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
     importSource,
     [paginate, dynamicConfig, childProcess],
   ],
+  ['backend/services/probe/imports.ts', importSource, [dynamicConfig, childProcess]],
   ['backend/agents/imports.mts', importSource, [paginate, dynamicConfig]],
   ['backend/scripts/imports.mts', importSource, [paginate, dynamicConfig]],
   ['backend/test-helpers/entities/imports.mts', importSource, [paginate, dynamicConfig]],
@@ -136,5 +141,21 @@ describe('effective Oxlint rules', () => {
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
+  })
+
+  // An override replaces the root options, so a nested copy has to carry every root ban.
+  it('keeps every root restricted import in each nested override', async () => {
+    const [root, ...nested] = await Promise.all(
+      configs.map(async path => parseJsonc(await readFile(path, 'utf8')) as OxlintConfig),
+    )
+    const rootBans = root!.rules!['no-restricted-imports']!.slice(1)
+    const overrides = nested
+      .flatMap(config => config.overrides ?? [])
+      .flatMap(override => {
+        const options = override.rules?.['no-restricted-imports']
+        return options ? [options.slice(1)] : []
+      })
+    expect(overrides).not.toHaveLength(0)
+    for (const bans of overrides) expect(bans).toEqual(expect.arrayContaining(rootBans))
   })
 })

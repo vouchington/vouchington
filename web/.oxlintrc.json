@@ -483,6 +483,7 @@
       "excludeFiles": [
         "**/*.test.tsx",
         "**/*.stories.tsx",
+        // The StructuredDataScript component: the one place that renders a raw ld+json script.
         "components/seo/structured-data-script.tsx"
       ],
       "rules": {
