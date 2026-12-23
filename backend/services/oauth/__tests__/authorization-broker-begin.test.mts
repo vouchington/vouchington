@@ -5,6 +5,8 @@ vi.stubEnv('FACEBOOK_APP_ID', 'synthetic-begin-facebook-app')
 vi.stubEnv('FACEBOOK_APP_SECRET', 'synthetic-begin-facebook-secret')
 vi.stubEnv('GITHUB_CLIENT_ID', 'synthetic-begin-github-client')
 vi.stubEnv('GITHUB_CLIENT_SECRET', 'synthetic-begin-github-secret')
+vi.stubEnv('MICROSOFT_CLIENT_ID', 'synthetic-begin-microsoft-client')
+vi.stubEnv('MICROSOFT_CLIENT_SECRET', 'synthetic-begin-microsoft-secret')
 vi.stubEnv('GOOGLE_CLIENT_ID', 'synthetic-begin-google-client')
 vi.stubEnv('GOOGLE_CLIENT_SECRET', 'synthetic-begin-google-secret')
 vi.resetModules()
@@ -15,7 +17,12 @@ const {
 } = await import('@voucha/test-helpers/entities/oauth-authorizations')
 const { closeScopedDynamicConfigContext, overrideDynamicConfigFieldsForTest } =
   await import('@voucha/test-helpers/dynamic-config')
+const { createTestProviderReAuthIdentity } =
+  await import('@voucha/test-helpers/entities/oauth-reauth')
+const { observeProviderChallengeStorage } =
+  await import('@voucha/test-helpers/transaction-boundary')
 const { beginOAuthAuthorization } = await import('../authorization-broker.mts')
+const { readProviderReAuthChallenge } = await import('../provider-reauth-challenge.mts')
 const { oauthAuthorizationBrokerConfig } = await import('../broker-config.mts')
 
 describe('OAuth authorization broker begin', () => {
@@ -151,6 +158,31 @@ describe('OAuth authorization broker begin', () => {
     expect(await getTestOAuthAuthorization(existingFlowId)).toMatchObject({ status: 'pending' })
   })
 
+  it('stores the reauthentication challenge after the authorization commits', async () => {
+    const cleanup = registerCleanup()
+    const identity = await createTestProviderReAuthIdentity('microsoft')
+    const openTransactions = observeProviderChallengeStorage()
+
+    const started = await beginTestReAuthentication(identity)
+    cleanup.authorizationIds.push(started.flow_id)
+
+    expect(openTransactions).toEqual([false])
+    expect(await getTestOAuthAuthorization(started.flow_id)).toMatchObject({ status: 'pending' })
+    await expect(
+      readProviderReAuthChallenge({ ...identity, flowId: started.flow_id }),
+    ).resolves.toMatchObject({ flowId: started.flow_id })
+  })
+
+  it('reports a failed challenge store instead of starting reauthentication', async () => {
+    const identity = await createTestProviderReAuthIdentity('microsoft')
+    const failure = new Error('Valkey unavailable')
+    const openTransactions = observeProviderChallengeStorage(failure)
+
+    await expect(beginTestReAuthentication(identity)).rejects.toBe(failure)
+
+    expect(openTransactions).toEqual([false])
+  })
+
   it('supersedes an unfinished web authentication for the same browser session', async () => {
     const cleanup = registerCleanup()
     const deviceId = randomUUID()
@@ -206,6 +238,22 @@ function beginTestWebAuthentication(deviceId: string, sessionId: string) {
     callbackMode: 'web',
     deviceId,
     sessionId,
+    expectedOrigin: 'https://example.com',
+  })
+}
+
+function beginTestReAuthentication(identity: {
+  userId: string
+  deviceId: string
+  sessionId: string
+}) {
+  return beginOAuthAuthorization({
+    provider: 'microsoft',
+    purpose: 're_auth',
+    callbackMode: 'web',
+    currentUserId: identity.userId,
+    deviceId: identity.deviceId,
+    sessionId: identity.sessionId,
     expectedOrigin: 'https://example.com',
   })
 }

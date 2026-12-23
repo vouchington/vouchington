@@ -106,3 +106,38 @@ export function observeLoginCutoff(userId: string, logoutAfterRead = false) {
   })
   return boundary.observations
 }
+
+/** Samples open transactions when a DBSC challenge is consumed, then runs `beforeConsume`. */
+export function observeDbscChallengeConsumption(beforeConsume?: () => Promise<void>) {
+  const boundary = observeTransactionBoundary()
+  const customCommand = sessionValkeyClient.customCommand
+  const spy = vi.spyOn(sessionValkeyClient, 'customCommand').mockImplementation(async (...args) => {
+    const [command, key] = args[0]
+    if (command === 'GETDEL' && String(key).startsWith('voucha:dbsc-challenge:')) {
+      boundary.sample()
+      await beforeConsume?.()
+    }
+    return customCommand.call(sessionValkeyClient, ...args)
+  })
+  onTestFinished(() => {
+    spy.mockRestore()
+  })
+  return boundary.observations
+}
+
+/** Samples open transactions when a provider challenge is stored; `failure` rejects the write. */
+export function observeProviderChallengeStorage(failure?: Error) {
+  const boundary = observeTransactionBoundary()
+  const set = sessionValkeyClient.set
+  const spy = vi.spyOn(sessionValkeyClient, 'set').mockImplementation(async (...args) => {
+    if (!String(args[0]).startsWith('oauth-provider-reauth:'))
+      return set.call(sessionValkeyClient, ...args)
+    boundary.sample()
+    if (failure) throw failure
+    return set.call(sessionValkeyClient, ...args)
+  })
+  onTestFinished(() => {
+    spy.mockRestore()
+  })
+  return boundary.observations
+}

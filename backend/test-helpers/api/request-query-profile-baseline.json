@@ -408,22 +408,6 @@
   },
   {
     "annotation": "lockSessionDeviceAuthority:userFence",
-    "routes": ["POST /api/v1/auth/device-bound-sessions"],
-    "maxCount": 2,
-    "reason": "Challenge consumption and canonical device rotation are distinct transactions: each must reacquire the same canonical user/SID fences and recheck authority after any interleaving revocation or competing rotation.",
-    "permanent": true,
-    "code": "backend/services/jwt-session/dbsc-state.mts:75"
-  },
-  {
-    "annotation": "lockSessionDeviceAuthority:userFence",
-    "routes": ["POST /api/v1/auth/device-bound-sessions/refreshes"],
-    "maxCount": 2,
-    "reason": "Challenge consumption and canonical device rotation are distinct transactions: each must reacquire the same canonical user/SID fences and recheck authority after any interleaving revocation or competing rotation.",
-    "permanent": true,
-    "code": "backend/services/jwt-session/dbsc-state.mts:75"
-  },
-  {
-    "annotation": "lockSessionDeviceAuthority:userFence",
     "routes": ["POST /api/v1/auth/oauth/authorizations/:flowId/complete"],
     "maxCount": 2,
     "reason": "Completed broker replay checks original SID assurance before mint; mint reacquires the account fence to reject a revoked or changed durable device credential.",
@@ -487,7 +471,7 @@
     "annotation": "readSessionDeviceAuthority",
     "routes": ["POST /api/v1/auth/device-bound-sessions"],
     "maxCount": 3,
-    "reason": "Browser proof verification first reads current authority without holding a database lock during signature verification. Challenge consumption locks and rechecks the binding, then canonical credential rotation takes its own lock and rechecks the current digest before spending its unforgeable one-use proof. All three reads are bounded to the same SID.",
+    "reason": "Browser proof verification first reads current authority without holding a database lock during signature verification. Challenge consumption rechecks the binding without a lock, then canonical credential rotation takes its own lock and rechecks the current digest before spending its unforgeable one-use proof. All three reads are bounded to the same SID.",
     "permanent": true,
     "code": "backend/services/jwt-session/dbsc-proof.mts:81"
   },
@@ -495,7 +479,7 @@
     "annotation": "readSessionDeviceAuthority",
     "routes": ["POST /api/v1/auth/device-bound-sessions/refreshes"],
     "maxCount": 3,
-    "reason": "Browser proof verification first reads current authority without holding a database lock during signature verification. Challenge consumption locks and rechecks the binding, then canonical credential rotation takes its own lock and rechecks the current digest before spending its unforgeable one-use proof. All three reads are bounded to the same SID.",
+    "reason": "Browser proof verification first reads current authority without holding a database lock during signature verification. Challenge consumption rechecks the binding without a lock, then canonical credential rotation takes its own lock and rechecks the current digest before spending its unforgeable one-use proof. All three reads are bounded to the same SID.",
     "permanent": true,
     "code": "backend/services/jwt-session/dbsc-proof.mts:81"
   },
