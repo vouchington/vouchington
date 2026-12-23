@@ -19022,9 +19022,88 @@
                     },
                     "users": {
                       "$ref": "#/$defs/S1"
+                    },
+                    "posts": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "post_type": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "enum": ["available", "deleted", "unavailable"]
+                          },
+                          "title": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "declared_language": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "lingua_rs_detected_language": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "can_open": {
+                            "type": "boolean"
+                          },
+                          "slug": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "root_post_id": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "root_post_type": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "root_slug": {
+                            "$ref": "#/$defs/S3"
+                          },
+                          "reinstate_source_key": {
+                            "$ref": "#/$defs/S3"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "post_type",
+                          "state",
+                          "title",
+                          "declared_language",
+                          "lingua_rs_detected_language",
+                          "can_open",
+                          "slug",
+                          "root_post_id",
+                          "root_post_type",
+                          "root_slug",
+                          "reinstate_source_key"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "automod_rules": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "rule_text": {
+                            "$ref": "#/$defs/S3"
+                          }
+                        },
+                        "required": ["rule_text"],
+                        "additionalProperties": false
+                      }
                     }
                   },
-                  "required": ["results", "page_info", "moderator_actions", "users"],
+                  "required": [
+                    "results",
+                    "page_info",
+                    "moderator_actions",
+                    "users",
+                    "posts",
+                    "automod_rules"
+                  ],
                   "additionalProperties": false
                 },
                 {
