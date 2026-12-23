@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -18,12 +18,14 @@ export function EditListButton({
   const t = useTranslations()
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const [refreshing, startRefresh] = useTransition()
   return (
     <>
       <Button
         type='button'
         variant='outline'
         size='sm'
+        disabled={refreshing}
         onClick={() => setOpen(true)}
         data-pw='list-edit'
       >
@@ -35,7 +37,7 @@ export function EditListButton({
           onClose={() => setOpen(false)}
           onSaved={() => {
             setOpen(false)
-            router.refresh()
+            startRefresh(() => router.refresh())
           }}
         />
       ) : null}

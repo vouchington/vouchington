@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,7 +18,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { announceListChange } from '@/lib/lists/list-changes'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { List } from '@/types/api-responses'
-import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
+import { LIST_DESCRIPTION_MAX_LENGTH, LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 
 interface ListFormDialogProps {
   /** The list to edit. Leave it out to create one. */
@@ -30,6 +30,7 @@ interface ListFormDialogProps {
 export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialogProps) {
   const t = useTranslations()
   const id = useId()
+  const opener = useRef<Element | null>(null)
   const [name, setName] = useState(list?.name ?? '')
   const [description, setDescription] = useState(list?.description ?? '')
   const [visibility, setVisibility] = useState<List['visibility']>(list?.visibility ?? 'private')
@@ -67,10 +68,21 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
     <Dialog
       open
       onOpenChange={open => {
-        if (!open) onClose()
+        // A save in progress still finishes, so the form stays until its result is known.
+        if (!open && !saving) onClose()
       }}
     >
-      <DialogContent data-pw='list-form-dialog'>
+      <DialogContent
+        className='max-h-[90dvh] overflow-y-auto'
+        data-pw='list-form-dialog'
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement
+        }}
+        onCloseAutoFocus={event => {
+          event.preventDefault()
+          if (opener.current instanceof HTMLElement) opener.current.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>
             {list
@@ -106,6 +118,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
               id={`${id}-description`}
               value={description}
               onChange={event => setDescription(event.target.value)}
+              maxLength={LIST_DESCRIPTION_MAX_LENGTH}
             />
           </div>
           <div className='space-y-2'>
