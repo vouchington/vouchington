@@ -117,7 +117,7 @@ export function ReportClusterCard({
                 </span>
                 <span className='flex flex-wrap items-center gap-2'>
                   <span className='text-sm text-muted-foreground'>
-                    {formatReasonBreakdown(cluster.reason_breakdown, uiLocale)}
+                    {formatReasonBreakdown(cluster.reason_breakdown, uiLocale, t)}
                   </span>
                   <IndicatorBadges cluster={cluster} />
                 </span>

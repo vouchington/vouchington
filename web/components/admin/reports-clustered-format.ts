@@ -1,11 +1,13 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import { formatNumber } from '@ts-shared/utils/format'
 import type { ModerationReportReasonBreakdown } from './reports-client-types'
 
 export function formatReasonBreakdown(
   breakdown: ModerationReportReasonBreakdown,
   uiLocale: string,
+  t: Translator,
 ): string {
-  if (breakdown.length === 0) return 'No reasons'
+  if (breakdown.length === 0) return t('shared.reports.noReasons')
   return breakdown.map(item => `${item.reason} ${formatNumber(item.count, uiLocale)}`).join(', ')
 }
 

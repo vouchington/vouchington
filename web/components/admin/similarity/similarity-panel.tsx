@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PostContentText, type PostContentTextValue } from '@/components/posts/post-content-text'
 import { RssFeedItemTitle } from '@/components/rss-feed-items/rss-feed-item-title'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 type SimilarityPanelLabel =
   | { kind: 'ui-text'; text: string }
@@ -34,12 +35,8 @@ interface SimilarityPanelProps {
  * links. Used in admin duplicate-detection panels on topic create and topic
  * recommendation review surfaces.
  */
-export function SimilarityPanel({
-  title,
-  isLoading,
-  items,
-  emptyHint = 'No similar items found.',
-}: SimilarityPanelProps) {
+export function SimilarityPanel({ title, isLoading, items, emptyHint }: SimilarityPanelProps) {
+  const t = useTranslations()
   return (
     <Card className='p-4'>
       <h3 className='mb-3 text-sm font-semibold'>{title}</h3>
@@ -56,7 +53,7 @@ export function SimilarityPanel({
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className='text-sm text-muted-foreground'>{emptyHint}</p>
+        <p className='text-sm text-muted-foreground'>{emptyHint ?? t('shared.similarity.empty')}</p>
       ) : (
         <ul className='space-y-2'>
           {items.map(item => (

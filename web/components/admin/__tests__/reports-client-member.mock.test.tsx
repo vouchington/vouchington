@@ -3,6 +3,9 @@ import { isValidElement, type ReactNode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import type { MemberModerationReport } from '@/lib/api/client/reports'
 
 const mockNav = createNavMock()
@@ -153,9 +156,41 @@ describe('ReportsClient (member view)', () => {
     expect(screen.getByLabelText('Filter reports by status')).toHaveValue('all')
     const rows = container.querySelectorAll('[data-pw="member-report-row"]')
     expect(rows).toHaveLength(3)
-    expect(rows[0]!).toHaveTextContent('pending')
-    expect(rows[1]!).toHaveTextContent('reviewed')
-    expect(rows[2]!).toHaveTextContent('dismissed')
+    expect(rows[0]!).toHaveTextContent('Pending')
+    expect(rows[1]!).toHaveTextContent('Reviewed')
+    expect(rows[2]!).toHaveTextContent('Dismissed')
+  })
+
+  it('shows the count, reasons and statuses in the language of the member', () => {
+    mergeMessages('es', esMessages)
+    const { container } = render(
+      <UiLocaleProvider uiLocale='es'>
+        <ReportsClient
+          viewerTier='member'
+          statusFilter='all'
+          sortOrder='created_at_desc'
+          data={{
+            results: [
+              makeMemberReport({ id: 'r-1', reason: 'harassment', status: 'pending' }),
+              makeMemberReport({ id: 'r-2', reason: 'other', status: 'dismissed' }),
+            ],
+            page_info: {
+              has_next_page: false,
+              has_previous_page: false,
+              start_cursor: null,
+              end_cursor: null,
+            },
+          }}
+        />
+      </UiLocaleProvider>,
+    )
+
+    expect(screen.getByText('2 reportes')).toBeVisible()
+    const rows = container.querySelectorAll('[data-pw="member-report-row"]')
+    expect(rows[0]!).toHaveTextContent('Acoso')
+    expect(rows[0]!).toHaveTextContent('Pendiente')
+    expect(rows[1]!).toHaveTextContent('Otro')
+    expect(rows[1]!).toHaveTextContent('Descartado')
   })
 
   it('updates the URL status filter on /my/reports and clears pagination cursors', () => {

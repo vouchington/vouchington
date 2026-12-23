@@ -73,19 +73,19 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
       data-pw='reports-list'
     >
       <p className='text-sm text-muted-foreground'>
-        {reports.length} report{reports.length === 1 ? '' : 's'}
+        {t('shared.countLabel.format', { count: reports.length, unit: 'report' })}
         {viewerTier === 'staff' && reporterCount !== null && reporterCount > 0
-          ? ` from ${reporterCount} reporter${reporterCount === 1 ? '' : 's'}`
+          ? ` · ${t('shared.countLabel.format', { count: reporterCount, unit: 'reporter' })}`
           : null}
       </p>
       {(pollingTimedOut || rerunTimedOut) && (
         <output className='block text-sm text-muted-foreground'>
-          AI judgement is taking longer than expected. Refresh this page to check again.
+          {t('shared.reports.judgementSlow')}
         </output>
       )}
       {rerunFailed && (
         <output className='block text-sm text-muted-foreground'>
-          AI judgement could not be completed. You can re-run it.
+          {t('shared.reports.judgementFailed')}
         </output>
       )}
       <div className='flex flex-wrap items-center gap-2'>

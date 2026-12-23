@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { CommunityListItemCard } from '../community-list-item-card'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { removeCommunityListItem } from '@/lib/api/client'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { CommunityListItem } from '@/types/api-responses'
@@ -92,6 +95,24 @@ describe('CommunityListItemCard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockRemoveCommunityListItem.mockResolvedValue(undefined)
+  })
+
+  it('names an item that is no longer available in the language of the moderator', () => {
+    mergeMessages('es', esMessages)
+    render(
+      <UiLocaleProvider uiLocale='es'>
+        <CommunityListItemCard
+          item={{ ...item, entity_id: 'gone' }}
+          itemType='topic'
+          data={data}
+          communitySlug='travel'
+          canManage
+        />
+      </UiLocaleProvider>,
+    )
+    expect(
+      screen.getByRole('button', { name: 'Eliminar este elemento de la lista' }),
+    ).toBeInTheDocument()
   })
 
   it('renders list item card with data-pw', () => {
