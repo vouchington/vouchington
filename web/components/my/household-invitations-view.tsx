@@ -164,6 +164,7 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
         </p>
       ) : null}
       {!props.loadError && (props.hasMore || props.pageError) && (
+        // ast-grep-ignore: web-load-more-button-needs-continuation -- useRemovalFocus follows this button
         <Button
           data-pw='household-invitations-view-load-more'
           variant='outline'

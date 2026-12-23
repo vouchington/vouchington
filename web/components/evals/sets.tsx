@@ -128,7 +128,10 @@ export function Sets({ model }: { model: Model }) {
         )}
         <div className='flex justify-center gap-2 empty:hidden p-4 text-muted-foreground'>
           {!workspace.results.length && <p>{t('evals.noEvaluationSetsYet')}</p>}
-          {cursor && (
+          <ListContinuation
+            isShown={Boolean(cursor)}
+            endLabel={t('evals.newestSets')}
+          >
             <Button
               variant='outline'
               type='button'
@@ -136,7 +139,7 @@ export function Sets({ model }: { model: Model }) {
             >
               {t('evals.newestSets')}
             </Button>
-          )}
+          </ListContinuation>
           <ListContinuation isShown={Boolean(workspace.page_info.end_cursor)}>
             <Button
               variant='outline'

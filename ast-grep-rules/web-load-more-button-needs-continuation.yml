@@ -15,7 +15,9 @@ ignores:
 utils:
   # Not when the name is negated, as in !hasNextPage.
   next-page-condition:
-    regex: '(^|[^!\w.?])[\w.?]*(hasNextPage|has_next_page|hasMore|canLoadMore|[nN]extCursor|next_cursor|[eE]ndCursor|end_cursor)'
+    any:
+      - regex: '(^|[^!\w.?])[\w.?]*(hasNextPage|has_next_page|hasMore|canLoadMore|[nN]extCursor|next_cursor|[eE]ndCursor|end_cursor)'
+      - regex: '^\(?(cursor|after)( !==? (null|undefined))?\)?$'
   click-button:
     any:
       - kind: jsx_opening_element
@@ -48,11 +50,6 @@ rule:
           has:
             field: open_tag
             has: { field: name, regex: '^(ListContinuation|PaginatedListFooter)$' }
-      # These hooks move the focus to the first new row.
-      - inside:
-          stopBy: end
-          kind: program
-          has: { stopBy: end, kind: identifier, regex: '^use(Row|Removal)Focus$' }
 examples:
   - file: web/components/example.tsx
     code: '<>{list.hasNextPage && <Button onClick={more}>{label}</Button>}</>'
@@ -71,7 +68,13 @@ examples:
     isValid: true
   - file: web/components/example.tsx
     code: 'function List() { const list = useRemovalFocus(null); return <div ref={list}>{hasMore && <Button onClick={more} />}</div> }'
-    isValid: true
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<>{cursor && <Button onClick={older}>{label}</Button>}</>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<>{after !== null && <Button onClick={more}>{label}</Button>}</>'
+    isValid: false
   - file: web/components/example.tsx
     code: '<>{page.has_next_page && <Link href={next}>{label}</Link>}</>'
     isValid: true
