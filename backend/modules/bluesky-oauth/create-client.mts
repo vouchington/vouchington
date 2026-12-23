@@ -1,3 +1,4 @@
+import { fetchMaxSizeProcessor } from '@atproto-labs/fetch'
 import type {
   NodeOAuthClient,
   NodeSavedStateStore,
@@ -7,6 +8,12 @@ import { createAtprotoOAuthClient } from '@vouchington/oauth-client/atproto'
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 import { getBlueskyClientMetadata } from './client-metadata.mts'
 import { getBlueskyKeyset } from './keyset.mts'
+
+// Counts decoded bytes, so a small compressed body cannot expand past it. The largest legitimate
+// response is one page of Bluesky records, well under this.
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+
+const limitResponseSize = fetchMaxSizeProcessor(MAX_RESPONSE_BYTES)
 
 export interface BlueskyOAuthStores {
   stateStore: NodeSavedStateStore
@@ -30,7 +37,8 @@ export interface BlueskyOAuthStores {
 // remains the narrow exposure.
 //
 // fetch is bound to the API's egress-routed provider transport so token and PAR requests flow
-// through the same egress guardrail as first-party fetches.
+// through the same egress guardrail as first-party fetches. The member picks the server it talks to,
+// so every response is size-limited.
 /* no-mistakes: integration=bluesky */
 export async function createBlueskyOAuthClient(
   stores: BlueskyOAuthStores,
@@ -40,12 +48,13 @@ export async function createBlueskyOAuthClient(
     getBlueskyClientMetadata(),
     getBlueskyKeyset(),
   ])
+  const routedFetch = apiEgressProxyTransport.getRoutedFetch('bluesky_oauth_enabled')
   return createAtprotoOAuthClient({
     clientMetadata,
     keyset,
     stateStore: stores.stateStore,
     sessionStore: stores.sessionStore,
-    fetch: apiEgressProxyTransport.getRoutedFetch('bluesky_oauth_enabled'),
+    fetch: async (input, init) => limitResponseSize(await routedFetch(input, init)),
     operationSignal,
   })
 }

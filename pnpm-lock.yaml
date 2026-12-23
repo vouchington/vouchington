@@ -2335,6 +2335,9 @@ importers:
 
   backend/modules/bluesky-oauth:
     dependencies:
+      '@atproto-labs/fetch':
+        specifier: ^0.5.1
+        version: 0.5.1
       '@atproto/oauth-client-node':
         specifier: ^0.6.0
         version: 0.6.0
