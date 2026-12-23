@@ -12116,6 +12116,9 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/users':
         specifier: workspace:^
         version: link:../users

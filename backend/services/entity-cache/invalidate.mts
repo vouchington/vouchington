@@ -37,6 +37,12 @@ export const invalidate = {
     const electionKeys = await getElectionCacheKeys(...keys)
     await caches.agent_moderation_elections.invalidateCacheGetByAny(...electionKeys)
   }),
+  topic_hierarchy: wrap(async (...topicIds: string[]) => {
+    await deleteFromCachesInChunks([{ cache: caches.topic_hierarchy, keys: topicIds }])
+  }),
+  topic_content_updates: wrap(async (...topicIds: string[]) => {
+    await deleteFromCachesInChunks([{ cache: caches.topic_content_updates, keys: topicIds }])
+  }),
   // Election identity is the concrete relation table plus id; a bare UUID could evict another
   // relation family's cached election, so callers pass relation-table-qualified keys.
   entity_relation_elections: wrap(async (...keys: EntityRelationElectionCacheKey[]) => {

@@ -35,6 +35,17 @@ including zero-hit lookups. Canonical rewrites evict changed pointers. When a re
 incoming aliases, a new root generation makes old pointers unreachable without enumerating them.
 Transaction and explicit primary reads bypass these caches.
 
+Topic pages share two entries by topic UUID across viewers, both filled from the primary:
+
+- `topic_hierarchy` holds a topic's live parent and child IDs and totals, which first pages read; a
+  page after a cursor reads PostgreSQL. A parent edge written or removed evicts both ends after
+  commit, and so does each edge a topic merge moves. Hiding or reviving a topic evicts every topic
+  that shares an edge with it.
+- `topic_content_updates` holds who last edited the topic's content and when. A topic revision
+  evicts it after commit. The editor comes from `users_public`, which changes to that user evict.
+
+The publisher type seed migrations write parent edges without evicting; those entries expire by TTL.
+
 Profile and post detail pages share `profile_links` by user UUID across viewers. A primary query
 fills each miss with the user's links and their URLs. Creating, editing, deleting and reordering a
 link, and purging the account, evict the entry after commit. Image placements stay out of the entry

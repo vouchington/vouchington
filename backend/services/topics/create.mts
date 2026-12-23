@@ -12,7 +12,12 @@ import type { ContentProvenance } from '@voucha/types/entities/content-provenanc
 import type { QueryOptions } from '@data-stores/psql/types'
 import { isUUID, validateSlug } from '@modules/utils'
 import { normalizeKey } from '@ts-shared/utils/strings'
-import { beginTransaction, write, withTransactionOptions } from '@data-stores/psql'
+import {
+  beginTransaction,
+  write,
+  withTransactionOptions,
+  registerPostCommitAction,
+} from '@data-stores/psql'
 import { mapTopicWithRedirect, type TopicRedirectRow } from './get-with-redirect-mapping.mts'
 import { currentUserCanCreateTopic } from './authorization.mts'
 import { getUrlById } from '@services/urls'
@@ -21,6 +26,7 @@ import sql from 'sql-template-strings'
 import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { createTopicRevision, computeTopicChanges } from '@services/topic-revisions'
 import { claimTopicAlias, linkTopicAlias } from './aliases.mts'
+import { evictTopicHierarchyNeighbors } from './hierarchy-cached.mts'
 import { invalidatePostsForTopicAliases } from './invalidate-posts-for-topic-aliases.mts'
 
 export async function readCreatedTopic(topicId: string, options?: QueryOptions): Promise<Topic> {
@@ -157,14 +163,20 @@ async function createTopicInDatabase(
       WHERE NOT EXISTS (SELECT 1 FROM revived_topic)
       RETURNING id
     )
-    SELECT id FROM revived_topic
+    SELECT id, TRUE AS revived FROM revived_topic
     UNION ALL
-    SELECT id FROM inserted_topic
+    SELECT id, FALSE AS revived FROM inserted_topic
   `,
     options,
   )
 
   const topicId = rows[0].id as string
+  // A revived topic returns to its neighbors' cached lists and counts.
+  if (rows[0].revived) {
+    const evict = () => evictTopicHierarchyNeighbors(topicId)
+    if (options?.query) registerPostCommitAction(options.query, evict)
+    else await evict()
+  }
   await ensureTopicTypeAttributes(topicId, topicType, options.query)
   if (updates.source_topic_alias_id) {
     await linkTopicAlias(topicId, updates.source_topic_alias_id, {
