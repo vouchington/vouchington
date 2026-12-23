@@ -28,7 +28,8 @@ function workflowRunScripts(name: string): string[] {
   )
 }
 
-// Extracts every `--project <name>` token from physical lines that actually invoke `vitest run` —
+// Extracts every `--project <name>` token from physical lines that actually invoke `vitest run`, and
+// every project handed to test-helpers/bun-test/run.mts —
 // deliberately excludes `tsc --noEmit --project <path>/tsconfig.json` steps (present in
 // tests-lambdas.yml, tests-backend-modules.yml, tests-cloudflare-worker.yml), which share the
 // `--project` flag name but are a different tool's step entirely.
@@ -36,6 +37,10 @@ function literalProjectsInvokedBy(workflowFileName: string): Set<string> {
   const projects = new Set<string>()
   for (const script of workflowRunScripts(workflowFileName)) {
     for (const line of shellLogicalLines(script)) {
+      // A project moved to bun test runs through test-helpers/bun-test/run.mts <project>.
+      for (const match of line.matchAll(/test-helpers\/bun-test\/run\.mts ([^\s]+)/g)) {
+        projects.add(match[1])
+      }
       if (!line.includes('vitest run')) continue
       for (const match of line.matchAll(/--project[ =]([^\s]+)/g)) projects.add(match[1])
     }
