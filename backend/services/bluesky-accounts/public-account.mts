@@ -1,6 +1,6 @@
 import { write } from '@data-stores/psql'
 import { caches } from '@services/entity-cache/caches'
-import { getBlueskyLinkedAccountForUser } from './connect.mts'
+import { getBlueskyLinkedAccountsByUserIds, type BlueskyLinkedAccount } from './connect.mts'
 
 export type PublicBlueskyAccount = {
   did: string
@@ -16,8 +16,11 @@ export async function getPublicBlueskyAccount(
   userId: string,
 ): Promise<PublicBlueskyAccount | null> {
   const readAccounts = caches.public_bluesky_accounts.cacheGetByAnyBatch<PublicBlueskyAccount[]>(
-    // Fill from the primary so a lagging replica cannot repopulate an evicted entry.
-    async ids => Promise.all(ids.map(readPublicAccounts)),
+    async ids => {
+      // Fill from the primary so a lagging replica cannot repopulate an evicted entry.
+      const accounts = await getBlueskyLinkedAccountsByUserIds(ids, { query: write })
+      return ids.map(id => toPublicAccounts(accounts.get(id)))
+    },
   )
   const [accounts] = await readAccounts([userId])
   return accounts?.[0] ?? null
@@ -25,7 +28,6 @@ export async function getPublicBlueskyAccount(
 
 // A link whose handle Bluesky could not verify is left out: a bare DID tells a reader nothing, and
 // an unverified handle could name someone else.
-async function readPublicAccounts(userId: string): Promise<PublicBlueskyAccount[]> {
-  const account = await getBlueskyLinkedAccountForUser(userId, { query: write })
+function toPublicAccounts(account: BlueskyLinkedAccount | undefined): PublicBlueskyAccount[] {
   return account?.handle ? [{ did: account.bluesky_did, handle: account.handle }] : []
 }

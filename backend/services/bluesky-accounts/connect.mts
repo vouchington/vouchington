@@ -66,9 +66,17 @@ export async function getBlueskyLinkedAccountForUser(
   userId: string,
   options: QueryOptions = {},
 ): Promise<BlueskyLinkedAccount | null> {
-  const { rows } = await read<BlueskyLinkedAccount>(
-    sql`/* getBlueskyLinkedAccountForUser */
-      SELECT account.bluesky_did, account.handle, account.link_authorization_id,
+  const accounts = await getBlueskyLinkedAccountsByUserIds([userId], options)
+  return accounts.get(userId) ?? null
+}
+
+export async function getBlueskyLinkedAccountsByUserIds(
+  userIds: readonly string[],
+  options: QueryOptions = {},
+): Promise<Map<string, BlueskyLinkedAccount>> {
+  const { rows } = await read<BlueskyLinkedAccount & { user_id: string }>(
+    sql`/* getBlueskyLinkedAccountsByUserIds */
+      SELECT account.user_id, account.bluesky_did, account.handle, account.link_authorization_id,
              account.created_at, account.updated_at
       FROM bluesky_linked_accounts account
       JOIN bluesky_link_authorizations link_auth
@@ -76,12 +84,12 @@ export async function getBlueskyLinkedAccountForUser(
        AND link_auth.user_id = account.user_id
        AND link_auth.status = 'attached'
       JOIN users ON users.id = account.user_id AND users.deleted_at IS NULL
-      WHERE account.user_id = ${userId}
+      WHERE account.user_id = ANY(${userIds}::uuid[])
         AND NOT EXISTS (
           SELECT 1 FROM user_suspensions
           WHERE user_id = users.id AND lifted_at IS NULL
         )`,
     options,
   )
-  return rows[0] ?? null
+  return new Map(rows.map(({ user_id, ...account }) => [user_id, account]))
 }
