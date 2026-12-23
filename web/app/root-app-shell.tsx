@@ -17,6 +17,7 @@ import { NavIntentProvider } from '@/lib/navigation/intents/nav-intent-provider'
 import type { NavIntentOverride } from '@/lib/navigation/intents/nav-intent-context'
 import { PodcastPlayerProvider } from '@/lib/podcast-player/context'
 import { PodcastPlayerSpacer } from '@/lib/podcast-player/spacer'
+import { BusyButtonFocus } from '@/lib/focus/busy-button-focus'
 import { FeedStyleProvider } from '@/lib/preferences/feed-style-context'
 import { ListStyleProvider } from '@/lib/preferences/list-style-context'
 import { SettingsSync } from '@/lib/preferences/settings-sync'
@@ -76,6 +77,7 @@ export function RootAppShell({
         catalog={uiMessages}
       >
         <HydrationMarker />
+        <BusyButtonFocus />
         <RuntimePublicConfigProvider config={runtimePublicConfig}>
           <TurnstileAlwaysApproveProvider value={alwaysApprove}>
             <ContentLimitsProvider limits={contentLimits}>
