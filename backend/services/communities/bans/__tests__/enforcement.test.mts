@@ -10,7 +10,7 @@ import {
   insertTestPendingCommunityPostReview,
   insertTestPost,
   WEB_PROVENANCE,
-  getPostContentSha256Hex,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { createRandomString } from '@voucha/test-helpers/data'
 import { joinCommunity } from '../../members/join.mts'
@@ -204,7 +204,7 @@ describe('community ban enforcement', () => {
 
       await expect(
         approvePublication(owner!, community.id, postId, {
-          contentSha256: await getPostContentSha256Hex(postId),
+          reviewVersion: await getTestPostReviewVersion(postId),
         }),
       ).rejects.toMatchObject({
         status: 403,

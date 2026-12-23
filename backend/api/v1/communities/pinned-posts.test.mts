@@ -15,7 +15,7 @@ import {
   insertTestCommunityMember,
   createRandomString,
   setPostVotesScoreUp,
-  getPostContentSha256Hex,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import {
   createCommunityPostFixture,
@@ -155,7 +155,7 @@ describe('Community Pinned Posts Routes', () => {
       })
       const extraPost = extraPostObj.id
       await approvePublication(owner!, community.id, extraPost, {
-        contentSha256: await getPostContentSha256Hex(extraPost),
+        reviewVersion: await getTestPostReviewVersion(extraPost),
       })
 
       const request = createRequest()

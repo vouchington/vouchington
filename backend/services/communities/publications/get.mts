@@ -2,15 +2,19 @@ import { read } from '@data-stores/psql'
 import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 import type { QueryOptions } from '@data-stores/psql/types'
 import type { PageInfo } from '@voucha/types/pagination'
+import type { Post } from '@voucha/types/entities/post'
 import type { CommunityPostReview } from '../types.mts'
 import sql from 'sql-template-strings'
 import { encodeCursor } from '@modules/pagination'
 import { resolveCommunityIdCursorPage } from '../id-cursor-page.mts'
 import type { CommunityAutomodHold } from './automod-hold.mts'
+import { reviewVersionSql } from './approval-content.mts'
 
-type CommunityFeedPost = {
-  id: string
-  [key: string]: unknown
+/** A pending post with what its approval queue entry shows and what approving it sends back. */
+export type PendingCommunityPost = Post & {
+  escalated_at: Date | null
+  review_version: string
+  automod_hold: CommunityAutomodHold | null
 }
 
 /** The `automod_hold` column, SQL over a `community_post_reviews` row aliased `cpr`. */
@@ -28,13 +32,16 @@ export async function searchPendingPosts(
     limit?: number
     after?: string
   },
-): Promise<{ results: CommunityFeedPost[]; page_info: PageInfo }> {
+): Promise<{ results: PendingCommunityPost[]; page_info: PageInfo }> {
   const { limit, cursorId } = resolveCommunityIdCursorPage(options)
 
   const query = sql`/* searchPendingPosts */
     SELECT hydrated.*, cpr.escalated_at,
-      encode(live_post.llm_moderation_content_sha256, 'hex') AS content_sha256,
-      `.append(AUTOMOD_HOLD_COLUMN).append(sql`
+      `
+    .append(reviewVersionSql('live_post'))
+    .append(sql` AS review_version,
+      `)
+    .append(AUTOMOD_HOLD_COLUMN).append(sql`
     FROM community_post_reviews cpr
     INNER JOIN posts live_post ON live_post.id = cpr.post_id
     INNER JOIN view_posts hydrated ON hydrated.id = live_post.id
@@ -49,16 +56,12 @@ export async function searchPendingPosts(
   query.append(sql` ORDER BY cpr.post_id ASC LIMIT ${limit + 1}`)
 
   const { rows } = await read<
-    PostViewRow & {
-      escalated_at: Date | null
-      content_sha256: string
-      automod_hold: CommunityAutomodHold | null
-    }
+    PostViewRow & Pick<PendingCommunityPost, 'escalated_at' | 'review_version' | 'automod_hold'>
   >(query, options)
   const hasNextPage = rows.length > limit
   // The routes return these rows as the posts, not cached ones: the text a moderator reads and the
-  // digest they approve it by come from one statement.
-  const results = rows.slice(0, limit).map(row => postFromView(row))
+  // version they approve it by come from one statement.
+  const results: PendingCommunityPost[] = rows.slice(0, limit).map(row => postFromView(row))
   const endId = results.at(-1)?.id
 
   return {

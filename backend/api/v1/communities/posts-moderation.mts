@@ -19,7 +19,7 @@ app.route('/api/v1/communities/:idOrSlug/posts/:postId').patch(async (ctx: Conte
     reason?: unknown
     reason_code?: unknown
     private_note?: unknown
-    content_sha256?: unknown
+    review_version?: unknown
   }
   validateRequestContract(ctx, 'PATCH:/api/v1/communities/:idOrSlug/posts/:postId', {
     path: ctx.params,
@@ -42,9 +42,9 @@ app.route('/api/v1/communities/:idOrSlug/posts/:postId').patch(async (ctx: Conte
     'private_note must be a string',
   )
   ctx.assert(
-    body.content_sha256 === undefined || typeof body.content_sha256 === 'string',
+    body.review_version === undefined || typeof body.review_version === 'string',
     422,
-    'content_sha256 must be a string',
+    'review_version must be a string',
   )
 
   if (isModerationStaff(currentUser)) {
@@ -55,11 +55,11 @@ app.route('/api/v1/communities/:idOrSlug/posts/:postId').patch(async (ctx: Conte
       action,
       reasonCode: body.reason_code,
       privateNote: body.private_note,
-      contentSha256: body.content_sha256,
+      reviewVersion: body.review_version,
     })
   } else if (body.status === 'approved') {
     await approvePublication(currentUser, community.id, postId, {
-      contentSha256: body.content_sha256,
+      reviewVersion: body.review_version,
     })
   } else if (body.status === 'rejected') {
     await rejectPublication(currentUser, community.id, postId, body.reason)

@@ -5,6 +5,7 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
+import { ExternalLink } from '@/components/ui/external-link'
 import { PostContentText } from '@/components/posts/post-content-text'
 import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -136,6 +137,16 @@ export function ModQueuePostCard({
             rule: post.automod_hold.rule_text,
           })}
         </p>
+      )}
+      {post.link_url && (
+        <ExternalLink
+          href={post.link_url}
+          ugc
+          className='mt-1 block break-all text-sm underline'
+          data-pw='mod-queue-post-link'
+        >
+          {post.link_url}
+        </ExternalLink>
       )}
       {post.markdown && (
         <PostContentText

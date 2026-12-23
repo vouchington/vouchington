@@ -11,7 +11,7 @@ import {
   insertTestCommunityMember,
   setTestPostClearanceStatus,
   WEB_PROVENANCE,
-  getPostContentSha256Hex,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
 import { createPost } from '@services/posts/create'
@@ -276,7 +276,7 @@ describe('review experience links', () => {
     await overridePublication(author, community.id, experience.id, {
       action: 'approve',
       reasonCode: 'staff_approved',
-      contentSha256: await getPostContentSha256Hex(experience.id),
+      reviewVersion: await getTestPostReviewVersion(experience.id),
     })
     await overridePublication(author, community.id, experience.id, {
       action: 'unpublish',

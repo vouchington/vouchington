@@ -1,5 +1,6 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { AUTOMOD_HOLD_COLUMN } from './get.mts'
+import { reviewVersionSql } from './approval-content.mts'
 import type { CommunityModerationQueuePage } from './moderation-queue-cursor.mts'
 
 /** Pre-publication reviews: posts waiting for a moderator decision, held posts included. */
@@ -72,8 +73,10 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
       (rp.broadcast <> 'everyone' OR rp.privacy <> 'public') AS target_is_restricted,
       rp.is_anonymous AS target_is_anonymous,
       `)
-    .append(AUTOMOD_HOLD_COLUMN).append(`,
-      encode(rp.llm_moderation_content_sha256, 'hex') AS content_sha256,
+    .append(AUTOMOD_HOLD_COLUMN)
+    .append(`,
+      `)
+    .append(reviewVersionSql('rp')).append(` AS review_version,
       'community_review'::text AS queue_source
     FROM community_post_reviews cpr
     JOIN posts rp ON rp.id = cpr.post_id

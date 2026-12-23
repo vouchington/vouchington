@@ -19,7 +19,7 @@ describe('community post approval client', () => {
     await approvePost('test-community', 'post-id', 'a'.repeat(64), 'staff_approved')
 
     const path = '/api/v1/communities/test-community/posts/post-id'
-    const body = { status: 'approved', content_sha256: 'a'.repeat(64) }
+    const body = { status: 'approved', review_version: 'a'.repeat(64) }
     expect(mockPatch.mock.calls).toEqual([
       [path, body],
       [path, { ...body, reason_code: 'staff_approved' }],

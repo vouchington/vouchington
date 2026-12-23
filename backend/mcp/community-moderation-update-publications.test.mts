@@ -4,7 +4,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPost,
-  getPostContentSha256Hex,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import {
   insertTestCommunityPostReview,
@@ -74,7 +74,7 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
             community: community.slug,
             postId,
             status,
-            content_sha256: 'a'.repeat(64),
+            review_version: 'a'.repeat(64),
           }),
           { status: 409, code: 'COMMUNITY_POST_CONTENT_CHANGED' },
         )
@@ -88,7 +88,7 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
           postId,
           status,
           ...(status === 'approved'
-            ? { content_sha256: await getPostContentSha256Hex(postId) }
+            ? { review_version: await getTestPostReviewVersion(postId) }
             : {}),
         }),
         scopes,
@@ -132,7 +132,7 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
         postId,
         status: 'approved',
         reason_code: 'staff_approved',
-        content_sha256: 'a'.repeat(64),
+        review_version: 'a'.repeat(64),
       }),
       { status: 409, code: 'COMMUNITY_POST_CONTENT_CHANGED' },
     )
@@ -145,7 +145,7 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
         postId,
         status: 'approved',
         reason_code: 'staff_approved',
-        content_sha256: await getPostContentSha256Hex(postId),
+        review_version: await getTestPostReviewVersion(postId),
       }),
       scopes,
     )

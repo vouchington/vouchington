@@ -89,3 +89,8 @@ export async function insertTestLinkPostWithVideoUrl(data: {
   })
   return { postId, slug, urlId: url.id }
 }
+
+/** Points a link post at another link, without touching its moderation digest. */
+export async function setTestPostUrlId(postId: string, urlId: string): Promise<void> {
+  await write(sql`/* setTestPostUrlId */ UPDATE posts SET url_id = ${urlId} WHERE id = ${postId}`)
+}

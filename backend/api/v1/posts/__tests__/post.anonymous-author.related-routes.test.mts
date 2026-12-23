@@ -14,7 +14,7 @@ import {
   insertTestCommunityListItem,
   insertTestCommunityMember,
   insertTestPost,
-  getPostContentSha256Hex,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
 import { getRssFeedItemByIdCachedBatch } from '@services/entity-fetch'
@@ -78,7 +78,7 @@ describe('anonymous post authors on routes that list or embed posts', () => {
     })
     const published = await createCommunityPostFixture(author, community.id, { is_anonymous: true })
     await approvePublication(owner, community.id, published.id, {
-      contentSha256: await getPostContentSha256Hex(published.id),
+      reviewVersion: await getTestPostReviewVersion(published.id),
     })
     publishedPostId = published.id
     pendingPostId = (await createCommunityPostFixture(author, community.id, { is_anonymous: true }))

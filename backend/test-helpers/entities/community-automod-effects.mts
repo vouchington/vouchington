@@ -92,6 +92,26 @@ export async function holdTestCommunityPostUnder(
   return await outcome
 }
 
+/**
+ * Commits an approval only after `racingWrite` has queued behind it on the review row, so it passed
+ * its own checks while the post was still waiting. Returns what it threw.
+ */
+export async function approveTestCommunityPostUnder(
+  postId: string,
+  marker: string,
+  racingWrite: () => Promise<unknown>,
+): Promise<unknown> {
+  await using holder = await beginTransaction()
+  await holder(sql`/* approveTestCommunityPostUnder */
+    UPDATE community_post_reviews
+    SET reviewed_at = CURRENT_TIMESTAMP, approved_at = CURRENT_TIMESTAMP
+    WHERE post_id = ${postId}`)
+  const outcome = racingWrite().catch((err: unknown) => err)
+  await waitForBlockedTestWriters(holder, marker, 1)
+  await holder.commit()
+  return await outcome
+}
+
 /** Deletes the post's finished classifier runs through the retention cleanup, as age would. */
 export async function retireTestPostClassifierRuns(postId: string): Promise<void> {
   await using query = await beginTransaction()

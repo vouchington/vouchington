@@ -1,3 +1,4 @@
+import { reviewVersionSql } from '../../services/communities/publications/approval-content.mts'
 import { read, write } from '@data-stores/psql'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import sql from 'sql-template-strings'
@@ -42,11 +43,22 @@ export async function getPostLLMModerationContentSha256(postId: string): Promise
   return rows[0]?.llm_moderation_content_sha256 ?? null
 }
 
-/** The post version a moderator would send back with an approval. */
+/** The post's moderation content digest, as hex. */
 export async function getPostContentSha256Hex(postId: string): Promise<string> {
   const sha256 = await getPostLLMModerationContentSha256(postId)
   if (!sha256) throw new Error(`No post ${postId}`)
   return sha256.toString('hex')
+}
+
+/** The post version a moderator would send back with an approval. */
+export async function getTestPostReviewVersion(postId: string): Promise<string> {
+  const { rows } = await read<{ version: string }>(
+    sql`/* getTestPostReviewVersion */ SELECT `
+      .append(reviewVersionSql('post'))
+      .append(sql` AS version FROM posts post WHERE post.id = ${postId}`),
+  )
+  if (!rows[0]) throw new Error(`No post ${postId}`)
+  return rows[0].version
 }
 
 export async function getPostSpamDetectionState(postId: string): Promise<{

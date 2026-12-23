@@ -52,6 +52,7 @@ export function useModQueueData({
     refreshLoadedPages(() => getPaginatedPage<CommunityPostsResponseBody>(endpoint, {}))
   const results = mergePageResultsById(pages)
   const postsById = mergeRecords(pages, page => page.posts)
+  const linkEmbeds = mergeRecords(pages, page => page.post_link_embeds ?? {})
   const [state, dispatch] = useReducer(modQueueReducer, initialModQueueState)
   const [isPending, startTransition] = useTransition()
   const effectiveReportSort = isStaff ? reportSort : communityModeratorVisibleReportSort(reportSort)
@@ -81,7 +82,8 @@ export function useModQueueData({
   const handleLoadMoreReports = reportPagination.loadMore
   const posts = results.flatMap(result => {
     const post = postsById[result.id]
-    return post && !state.resolvedPostIds.has(post.id) ? [post] : []
+    if (!post || state.resolvedPostIds.has(post.id)) return []
+    return [{ ...post, link_url: linkEmbeds[post.id]?.source_url }]
   })
   const reports = useMemo(
     () => mergeVisibleReports(reportPagination.pages, initialReportsPage, state.resolvedReportIds),

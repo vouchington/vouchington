@@ -11,6 +11,7 @@ import {
   createTestUser,
   getCommunityPostReviewStatus,
   getPostContentSha256Hex,
+  getTestPostReviewVersion,
   getPostReviewedContentSha256Hex,
   insertTestPost,
   updateTestCommunityPostReviewState,
@@ -91,7 +92,7 @@ describe('community automod after a moderator approval (real PG, mocked provider
 
   const approve = async ({ creator, community, postId }: CommunityModerationFixture) =>
     approvePublication(creator, community.id, postId, {
-      contentSha256: await getPostContentSha256Hex(postId),
+      reviewVersion: await getTestPostReviewVersion(postId),
     })
 
   async function classify({ subject }: Pick<CommunityModerationFixture, 'subject'>) {

@@ -1,6 +1,7 @@
 'use client'
 
 import type { Dispatch, TransitionStartFunction } from 'react'
+import { ApiError } from '@vouchington/api-client'
 import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
 import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
@@ -42,6 +43,11 @@ export function useModQueueItemActions({
   })
   const staffReasonCode = isStaff ? STAFF_REJECTED_REASON_CODE : undefined
 
+  // 409 means someone else decided the post first: drop it from the queue.
+  async function reloadAfterConflict(err: unknown) {
+    if (err instanceof ApiError && err.status === 409) await refreshPendingPosts()
+  }
+
   async function handleRejectSubmit(postId: string) {
     dispatch({ type: 'start', id: postId })
     try {
@@ -60,6 +66,7 @@ export function useModQueueItemActions({
           fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
         }),
       })
+      await reloadAfterConflict(err)
     } finally {
       dispatch({ type: 'stop' })
     }
@@ -83,6 +90,7 @@ export function useModQueueItemActions({
           fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
         }),
       })
+      await reloadAfterConflict(err)
     } finally {
       dispatch({ type: 'stop' })
     }
@@ -156,6 +164,7 @@ export function useModQueueItemActions({
             fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
           }),
         })
+        await reloadAfterConflict(err)
       }
     } finally {
       dispatch({ type: 'stop' })

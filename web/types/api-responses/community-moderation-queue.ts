@@ -16,7 +16,7 @@ export interface CommunityModerationQueueEntry {
   entity_id: string
   queue_source: 'report' | 'community_review'
   automod_hold: CommunityAutomodHold | null
-  content_sha256: string | null
+  review_version: string | null
   flagged_reason?: string | null
   post_id?: string | null
   admin_action_path?: string | null

@@ -1415,7 +1415,7 @@
     "I156": [["assigned_moderator_user_id", "community", "conversationId", "resolved"]],
     "I157": [["community", "should_allow_experience_posts", "should_allow_review_posts"]],
     "I158": [
-      ["community", "content_sha256", "postId", "private_note", "reason", "reason_code", "status"]
+      ["community", "postId", "private_note", "reason", "reason_code", "review_version", "status"]
     ],
     "I159": [["community", "reportId", "status"]],
     "I160": [["community", "questions"]],
@@ -5030,7 +5030,7 @@
         "audience": "community_moderation",
         "facts": "F95",
         "inputFields": "I158",
-        "requestBodyFields": ["content_sha256", "private_note", "reason", "reason_code", "status"],
+        "requestBodyFields": ["private_note", "reason", "reason_code", "review_version", "status"],
         "operation": {
           "tool": "update_community_moderation",
           "option": "moderate_post"

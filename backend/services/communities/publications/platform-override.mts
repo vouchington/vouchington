@@ -8,7 +8,11 @@ import { assertPublicationModeratorAccess, getPublicationReview } from './access
 import { requestCommunityModerationRun } from './moderation-run.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
 import { recordPublicationReviewChange, type PublicationReviewAction } from './review-change.mts'
-import { createApprovalConflictError, parseApprovalContentSha256 } from './approval-content.mts'
+import {
+  createApprovalConflictError,
+  parseReviewVersion,
+  reviewVersionSql,
+} from './approval-content.mts'
 
 export type PlatformPublicationOverrideAction = Exclude<PublicationReviewAction, 'hold'>
 
@@ -16,8 +20,8 @@ export type PlatformPublicationOverride = {
   action: PlatformPublicationOverrideAction
   reasonCode: string
   privateNote?: string
-  /** The `content_sha256` of the post version that was reviewed. Required to approve. */
-  contentSha256?: string
+  /** The `review_version` of the post that was reviewed. Required to approve. */
+  reviewVersion?: string
 }
 
 export async function overridePublication(
@@ -32,23 +36,17 @@ export async function overridePublication(
   assertReasonCode(override.reasonCode)
   if (override.privateNote)
     assert(override.privateNote.length <= 4000, 422, 'Private note must be at most 4000 characters')
-  const approvedContentSha256 =
-    override.action === 'approve' ? parseApprovalContentSha256(override.contentSha256) : null
+  const approvedVersion =
+    override.action === 'approve' ? parseReviewVersion(override.reviewVersion) : null
   assert(await getPublicationReview(communityId, postId), 404, 'Community post review not found')
 
   await using query = await beginTransaction()
   const { rows } = await write<{ already_unpublished: boolean; removed_held: boolean }>(
-    createPlatformOverrideUpdate(
-      communityId,
-      postId,
-      currentUser.id,
-      override,
-      approvedContentSha256,
-    ),
+    createPlatformOverrideUpdate(communityId, postId, currentUser.id, override, approvedVersion),
     { query },
   )
-  if (!rows[0] && approvedContentSha256) {
-    throw await createApprovalConflictError(query, postId, approvedContentSha256)
+  if (!rows[0] && approvedVersion) {
+    throw await createApprovalConflictError(query, postId, approvedVersion)
   }
   assert(
     rows[0],
@@ -91,7 +89,7 @@ function createPlatformOverrideUpdate(
   postId: string,
   actorUserId: string,
   override: PlatformPublicationOverride,
-  approvedContentSha256: Buffer | null,
+  approvedVersion: string | null,
 ) {
   const action = override.action
   const isApprove = action === 'approve' || action === 'restore'
@@ -99,8 +97,10 @@ function createPlatformOverrideUpdate(
   // Rejecting a held post removes it instead: see rejectPublication. The WHERE below limits a
   // rejection to a post that is not approved and not removed, which includes a rejected one, so
   // the rejected_at IS NULL tests keep an already rejected post from being treated as a removal.
-  // An approval or restore records the text it published, as approvePublication does, so that text
-  // is not held, classified or paid for again. An approval also applies only to the text reviewed.
+  // An approval or restore records the text it published, as approvePublication does, so a hold
+  // rule leaves it published. Only held text is also not classified or paid for again. An approval
+  // applies only to a post still waiting for a decision, in the version reviewed. A decided post is
+  // reversed with restore.
   return sql`/* overridePublication */
     UPDATE community_post_reviews
     SET reviewed_at = CURRENT_TIMESTAMP,
@@ -138,13 +138,15 @@ function createPlatformOverrideUpdate(
     WHERE community_id = ${communityId}
       AND post_id = ${postId}
       AND (NOT ${isReject} OR (approved_at IS NULL AND unpublished_at IS NULL))
-      AND (${approvedContentSha256}::bytea IS NULL OR EXISTS (
+      AND (NOT ${action === 'approve'}
+        OR (approved_at IS NULL AND rejected_at IS NULL AND unpublished_at IS NULL))
+      AND (${approvedVersion}::text IS NULL OR EXISTS (
         SELECT 1 FROM posts post
         WHERE post.id = ${postId} AND post.deleted_at IS NULL
-          AND post.llm_moderation_content_sha256 = ${approvedContentSha256}
+          AND `.append(reviewVersionSql('post')).append(sql` = ${approvedVersion}
       ))
     RETURNING OLD.unpublished_at IS NOT NULL AS already_unpublished,
-      ${isReject} AND NEW.unpublished_at IS NOT NULL AS removed_held`
+      ${isReject} AND NEW.unpublished_at IS NOT NULL AS removed_held`)
 }
 
 function assertReasonCode(reasonCode: string): void {

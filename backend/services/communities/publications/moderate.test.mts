@@ -9,6 +9,7 @@ import { listNotifications } from '@services/notifications/list'
 import {
   createTestUser,
   getPostContentSha256Hex,
+  getTestPostReviewVersion,
   getPostReviewedContentSha256Hex,
   insertTestCommunity,
   insertTestCommunityAgentPrompt,
@@ -144,11 +145,11 @@ describe('approving a community post', () => {
   it.each(rejecters)('applies only to the version %s was shown', async approver => {
     const post = await heldPost()
     const moderator = post[approver]
-    const shown = (await searchPendingPosts(post.communityId)).results[0]!.content_sha256 as string
-    expect(shown).toBe(await getPostContentSha256Hex(post.postId))
+    const shown = (await searchPendingPosts(post.communityId)).results[0]!.review_version
+    expect(shown).toBe(await getTestPostReviewVersion(post.postId))
     await setPostLLMModerationContentSha256(post.postId, randomBytes(32))
-    const approve = (contentSha256: string | undefined) =>
-      approvePublication(moderator, post.communityId, post.postId, { contentSha256 })
+    const approve = (reviewVersion: string | undefined) =>
+      approvePublication(moderator, post.communityId, post.postId, { reviewVersion })
 
     await expect(approve(undefined)).rejects.toMatchObject({ status: 422 })
     await expect(approve(shown)).rejects.toMatchObject({
@@ -157,11 +158,12 @@ describe('approving a community post', () => {
     })
     expect((await searchPendingPosts(post.communityId)).results).toHaveLength(1)
 
-    const current = await getPostContentSha256Hex(post.postId)
-    await approve(current)
+    await approve(await getTestPostReviewVersion(post.postId))
 
     expect((await searchPendingPosts(post.communityId)).results).toEqual([])
-    expect(await getPostReviewedContentSha256Hex(post.postId)).toBe(current)
+    expect(await getPostReviewedContentSha256Hex(post.postId)).toBe(
+      await getPostContentSha256Hex(post.postId),
+    )
   })
 })
 

@@ -5,7 +5,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPost,
-  getPostContentSha256Hex,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
 import { approvePublication, rejectPublication } from './moderate.mts'
@@ -80,7 +80,7 @@ describe('index', () => {
       const postId = await insertPendingPost(approvalCommunity.id, member.id)
 
       await approvePublication(owner, approvalCommunity.id, postId, {
-        contentSha256: await getPostContentSha256Hex(postId),
+        reviewVersion: await getTestPostReviewVersion(postId),
       })
 
       const review = await getCommunityPostReview(approvalCommunity.id, postId)
@@ -102,7 +102,7 @@ describe('index', () => {
 
       await expect(
         approvePublication(member, approvalCommunity.id, postId, {
-          contentSha256: await getPostContentSha256Hex(postId),
+          reviewVersion: await getTestPostReviewVersion(postId),
         }),
       ).rejects.toMatchObject({
         status: 403,

@@ -33,7 +33,6 @@ import { buildLinkEmbedsSidecar } from '../../post-link-embeds.mts'
 import { isAdminUser } from '@services/users'
 import { indexById } from '@modules/utils'
 import type { TimeRange } from '@voucha/types/feed'
-import type { Post } from '@services/posts'
 import {
   communityPageQuery,
   communityPageQueryInput,
@@ -165,13 +164,10 @@ app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context
   const postIds = result.results.map(p => p.id as string)
   const pendingPostsWithClaims = await attachPostClaims(result.results as Array<{ id: string }>)
   const claimByPostId = new Map(pendingPostsWithClaims.map(r => [r.id, r.claim]))
-  const queueFieldsById = new Map(
-    result.results.map(r => [r.id as string, r as Record<string, unknown>]),
-  )
 
   const searchResults = postIds.map(id => ({ __entity_type: 'post' as const, id }))
-  // Read with the digest the moderator approves by, never from the post cache.
-  const pendingRawPostsPromise = labelAndMaskPosts(result.results as Post[], currentUser)
+  // Read with the version the moderator approves by, never from the post cache.
+  const pendingRawPostsPromise = labelAndMaskPosts(result.results, currentUser)
   const embedAccess = isAdminUser(currentUser) ? 'administrator' : 'public'
 
   const output: Record<string, unknown> = {
@@ -181,10 +177,6 @@ app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context
       const byId = indexById(posts)
       for (const [id, post] of Object.entries(byId)) {
         ;(post as Record<string, unknown>).claim = claimByPostId.get(id) ?? null
-        ;(post as Record<string, unknown>).escalated_at =
-          queueFieldsById.get(id)?.escalated_at ?? null
-        ;(post as Record<string, unknown>).automod_hold =
-          queueFieldsById.get(id)?.automod_hold ?? null
       }
       return byId
     }),

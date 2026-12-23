@@ -73,7 +73,7 @@ const bodyFieldOverrides: Record<
   },
   moderate_post: {
     properties: {
-      content_sha256: {
+      review_version: {
         type: 'string',
         description: 'Required to approve; copy from the post.',
       },

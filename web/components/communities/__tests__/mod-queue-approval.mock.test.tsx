@@ -43,7 +43,7 @@ const post = {
   title: 'Pending post',
   markdown: 'Please review this.',
   created_at: '2026-05-31T00:00:00.000Z',
-  content_sha256: 'b'.repeat(64),
+  review_version: 'b'.repeat(64),
 } as CommunityPostsResponseBody['posts'][string]
 
 const data: CommunityPostsResponseBody = {

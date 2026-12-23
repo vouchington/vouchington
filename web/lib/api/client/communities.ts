@@ -96,12 +96,12 @@ export function rejectApplication(
 export function approvePost(
   idOrSlug: string,
   postId: string,
-  contentSha256: string | undefined,
+  reviewVersion: string | undefined,
   reasonCode?: string,
 ): Promise<void> {
   return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
     status: 'approved',
-    content_sha256: contentSha256,
+    review_version: reviewVersion,
     ...(reasonCode ? { reason_code: reasonCode } : {}),
   })
 }

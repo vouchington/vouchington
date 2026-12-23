@@ -7,5 +7,7 @@ export interface PendingPostQueueFields {
   escalated_at?: string | null
   automod_hold?: CommunityAutomodHold | null
   /** The version of the post shown, sent back to approve it. */
-  content_sha256?: string
+  review_version?: string
+  /** Where a link post points, taken from `post_link_embeds` by the queue. */
+  link_url?: string | null
 }

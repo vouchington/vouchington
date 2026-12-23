@@ -9,7 +9,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
 
 /** A pending post as it was shown: its id and the version of its text. */
-export type ModQueueApprovalTarget = { id: string; content_sha256?: string }
+export type ModQueueApprovalTarget = { id: string; review_version?: string }
 
 export function useModQueueApproval({
   clearSelected,
@@ -30,13 +30,13 @@ export function useModQueueApproval({
 }) {
   const t = useTranslations()
 
-  async function handleApprove({ id: postId, content_sha256 }: ModQueueApprovalTarget) {
+  async function handleApprove({ id: postId, review_version }: ModQueueApprovalTarget) {
     dispatch({ type: 'start', id: postId })
     try {
       await approvePost(
         communitySlug,
         postId,
-        content_sha256,
+        review_version,
         isStaff ? STAFF_APPROVED_REASON_CODE : undefined,
       )
       dispatch({ type: 'post-resolved', postId })
