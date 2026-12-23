@@ -216,7 +216,11 @@ describe('Playwright shared config', () => {
   const lifecycleReporterPathPattern =
     /@vouchington\/playwright\/dist\/test-lifecycle-reporter\.mjs$/u
   it.each([
-    ['ordinary', () => import('../playwright.config.mts'), ['setup', 'chromium', 'route-sweep']],
+    [
+      'ordinary',
+      () => import('../playwright.config.mts'),
+      ['setup', 'chromium', 'route-sweep', 'route-a11y'],
+    ],
     ['credentialed', () => import('../playwright.credentialed.config.mts'), ['chromium']],
   ] as const)(
     'selects the lifecycle gate for every %s CI project',

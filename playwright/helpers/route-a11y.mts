@@ -3,10 +3,9 @@ import { expect, type Page } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
 import { navigateTo } from './hydration.mts'
 import {
-  classifyAppRoutePattern,
   discoverAppRoutePatterns,
   ROUTE_SWEEP_MOBILE_VIEWPORT,
-  SEEDED_ROUTE_SWEEP_DEFAULTS,
+  routeA11yCoverage,
 } from './route-sweep/index.mts'
 
 const AXE_TAGS = [
@@ -22,7 +21,7 @@ const AXE_TAGS = [
 
 type RouteA11yViewer = 'signed-out' | 'administrator'
 
-// Pages open to everyone are checked at both widths, because both viewers load them.
+// Pages open to everyone with the global seed are checked at both widths, because both viewers load them.
 const VIEWPORTS = {
   'signed-out': DESKTOP_VIEWPORT,
   administrator: ROUTE_SWEEP_MOBILE_VIEWPORT,
@@ -33,31 +32,19 @@ interface RouteA11yRoute {
   path: string
 }
 
-const FIXTURES = {
-  ...SEEDED_ROUTE_SWEEP_DEFAULTS,
-  communitySlug: SEEDED_ROUTE_SWEEP_DEFAULTS.popularCommunitySlug,
-  editableDiscussionId: SEEDED_ROUTE_SWEEP_DEFAULTS.discussionId,
-}
-
 /**
- * Every page in web/app that the viewer can open with seeded data. An administrator stands in for
- * all signed-in viewers, because they see the most controls.
+ * The pages the viewer can open with the global seed. An administrator stands in for all signed-in
+ * viewers, because they see the most controls. route-a11y-seeded.spec.mts opens the pages that need
+ * a record of their own.
  */
 export function routeA11yRoutes(
   viewer: RouteA11yViewer,
   patterns: readonly string[] = discoverAppRoutePatterns(),
 ): RouteA11yRoute[] {
-  return patterns.map(classifyAppRoutePattern).flatMap(route => {
-    const { pattern } = route
-    if (route.kind === 'admin-only') {
-      // Their dynamic pages have no seeded record to open.
-      return viewer === 'administrator' && !pattern.includes('[')
-        ? [{ pattern, path: pattern }]
-        : []
-    }
-    if (route.kind !== 'sweep') return []
-    const isVisible = viewer === 'administrator' || route.personas.includes('signed-out')
-    return isVisible ? [{ pattern, path: route.resolve(FIXTURES) }] : []
+  return patterns.flatMap(pattern => {
+    const coverage = routeA11yCoverage(pattern)
+    if (coverage.kind !== 'checked') return []
+    return viewer === 'administrator' || coverage.isPublic ? [{ pattern, path: coverage.path }] : []
   })
 }
 
@@ -75,6 +62,7 @@ export async function assertNoA11yViolations(page: Page, path: string, viewer: R
   await page.addInitScript(() => localStorage.setItem('theme', 'light'))
   await page.setViewportSize(VIEWPORTS[viewer])
   await navigateTo(page, path)
+  await assertPageOpened(page, path)
   // A color caught halfway through a transition fails the contrast rule.
   await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; }' })
   const html = page.locator('html')
@@ -85,6 +73,17 @@ export async function assertNoA11yViolations(page: Page, path: string, viewer: R
   await html.evaluate(element => element.classList.add('dark'))
   const dark = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
   expectNoViolations(dark.violations, `${path} (dark theme)`)
+}
+
+/** The not-found, error and sign-in pages pass every rule, so they would hide a page that did not open. */
+async function assertPageOpened(page: Page, path: string) {
+  // The offline page is the one page that is meant to show the status layout.
+  await expect(
+    page.getByTestId('status-page-title'),
+    `${path} does not open for this viewer`,
+  ).toHaveCount(path === '/offline' ? 1 : 0)
+  await expect(page.getByTestId('error-page'), `${path} shows an error`).toHaveCount(0)
+  if (path !== '/login') await expect(page).not.toHaveURL(/\/login(?:\?|$)/)
 }
 
 type Violations = Awaited<ReturnType<AxeBuilder['analyze']>>['violations']

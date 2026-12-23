@@ -101,10 +101,6 @@ vi.mock(
     }) as unknown as typeof import('next/link'),
 )
 
-vi.mock(import('@/components/ui/breadcrumb'), () => ({
-  Breadcrumbs: () => <nav />,
-}))
-
 vi.mock(
   import('@/components/ui/button'),
   () =>

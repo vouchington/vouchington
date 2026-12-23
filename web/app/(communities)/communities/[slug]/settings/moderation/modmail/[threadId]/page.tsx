@@ -3,7 +3,6 @@ export const dynamic = 'force-dynamic'
 import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
-import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { PageWithAside } from '@/components/page-with-aside'
 import { PageHeader } from '@/components/shared/page-header'
@@ -13,7 +12,6 @@ import { isModerationStaff } from '@/lib/auth/account-type'
 import { getCommunity } from '@/lib/api/server'
 import { getModmailThreadServer, getModmailThreadMessagesServer } from '@/lib/api/server/modmail'
 import { createCommunityPathname } from '@/lib/links/entity-href'
-import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { ModmailThreadClient } from './modmail-thread-client'
 import type { Metadata } from 'next'
 import { getTranslations } from '@/lib/i18n/get-translations'
@@ -59,20 +57,10 @@ export default async function ModmailThreadPage({ params }: PageProps) {
 
   const communityName = communityData?.community.name ?? slug
   const moderationPath = createCommunityPathname(slug, '/settings/moderation')
-  // intentCrumbOverride: modmail lives under /communities/:slug/settings/moderation,
-  // which resolves to the communities intent — but the breadcrumb root should point
-  // at the community moderation page, not the generic communities list.
-  const breadcrumbItems = buildBreadcrumbsForPath(moderationPath, {
-    isAuthenticated: true,
-    userRoles: currentUser?.roles ?? [],
-    intentCrumbOverride: { name: 'Moderation', path: moderationPath },
-    tail: [{ name: 'Modmail Thread', path: '#' }],
-  })
 
   return (
     <PageWithAside showFooter={false}>
       <div className='space-y-4'>
-        <Breadcrumbs items={breadcrumbItems} />
         <div className='flex items-start justify-between gap-4 pr-12'>
           <PageHeader
             title={t('extracted.threadid.page.modmailThread_a7191508')}

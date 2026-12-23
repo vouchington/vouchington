@@ -194,7 +194,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/memberships/grants", selectorId: "web.route.d6e41cc32db0397b.a61bb5cea5264491", hasMembership: true },
   { pattern: "/messages", selectorId: "web.route.6224befb41ec714a.0e7fcdbd29034ea6", hasMembership: true },
   { pattern: "/messages/[conversationId]", selectorId: "web.route.c1241f29dcbae441.5e85d91e70937a0f", hasMembership: true },
-  { pattern: "/messages/modmail/[communitySlug]/[threadId]", selectorId: "web.route.1737a25c64b59389.718eb9bb69386318", hasMembership: true },
+  { pattern: "/messages/modmail/[communitySlug]/[threadId]", selectorId: "web.route.1737a25c64b59389.4810de512e669c6e", hasMembership: true },
   { pattern: "/messages/new", selectorId: "web.route.b009d6eef588855f.f000f390f8399ff3", hasMembership: true },
   { pattern: "/moderation-transparency", selectorId: "web.route.0ecba66d5516c7fb.7dd13c6bfffa6289", hasMembership: true },
   { pattern: "/my/account-status", selectorId: "web.route.42fdde238b93a48d.05da381efe6f0de5", hasMembership: true },

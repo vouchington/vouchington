@@ -97,6 +97,7 @@ describe('MemberModmailThreadPage', () => {
     })
     render(jsx)
     expect(screen.getByText('client')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Modmail Thread')
   })
 
   it('calls notFound when user is not logged in', async () => {

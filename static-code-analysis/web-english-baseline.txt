@@ -6,8 +6,6 @@ web/app/(communities)/communities/[slug]/settings/applications/page.tsx `Applica
 web/app/(communities)/communities/[slug]/settings/invites/page.tsx `Invites: ${data.community.name}`
 web/app/(communities)/communities/[slug]/settings/moderation/analytics/page.tsx `Moderation Analytics: ${data.community.name}`
 web/app/(communities)/communities/[slug]/settings/moderation/community-moderation-panels.tsx Classifier evaluations
-web/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/page.tsx 'Moderation'
-web/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/page.tsx 'Modmail Thread'
 web/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/page.tsx `Modmail Thread: ${data.community.name}`
 web/app/(communities)/communities/[slug]/settings/moderation/page.tsx `Moderation: ${data.community.name}`
 web/app/(communities)/communities/[slug]/settings/modlog/page.tsx `Mod Log: ${data.community.name}`

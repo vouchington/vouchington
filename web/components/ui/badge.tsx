@@ -31,7 +31,7 @@ const badgeVariants = cva(
           'border-transparent bg-indigo-500/15 text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-300',
         blog_post:
           'border-transparent bg-teal-500/15 text-teal-700 dark:bg-teal-500/25 dark:text-teal-300',
-        link: 'border-transparent bg-orange-500/15 text-orange-700 dark:bg-orange-500/25 dark:text-orange-300',
+        link: 'border-transparent bg-orange-500/15 text-orange-800 dark:bg-orange-500/25 dark:text-orange-300',
       },
     },
     defaultVariants: {
