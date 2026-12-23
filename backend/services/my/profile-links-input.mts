@@ -55,12 +55,14 @@ export function validateProfileLinkFields(
   }
 }
 
+type ProfileLinkText = Pick<UpdateProfileLinkInput, 'handle' | 'name'>
+
 /** Drops the spaces around a link's label and handle, and refuses text the columns cannot hold. */
-export function normalizeProfileLinkText<T extends UpdateProfileLinkInput>(input: T): T {
-  const normalized = { ...input }
+export function normalizeProfileLinkText(input: ProfileLinkText): ProfileLinkText {
+  const normalized: ProfileLinkText = {}
   for (const field of ['handle', 'name'] as const) {
-    const text = input[field]?.trim()
-    if (text === undefined) continue
+    if (input[field] === undefined) continue
+    const text = input[field]?.trim() ?? ''
     assert(
       Array.from(text).length <= PROFILE_LINK_TEXT_MAX_LENGTH,
       422,

@@ -36,11 +36,11 @@ async function resolveUrlId(
 }
 export async function createProfileLink(
   userId: string,
-  rawInput: CreateProfileLinkInput,
+  input: CreateProfileLinkInput,
 ): Promise<ProfileLink> {
-  const input = normalizeProfileLinkText(rawInput)
+  const { handle, name } = normalizeProfileLinkText(input)
   assertProfileLinkType(input.link_type)
-  validateProfileLinkFields(input.link_type, input.url, input.handle)
+  validateProfileLinkFields(input.link_type, input.url, handle)
   const maxProfileLinks = getUserProfileLinksMax()
   const urlId = await resolveUrlId(userId, input.url)
   // Atomic INSERT: compute next sort_order and enforce per-user limit in one query.
@@ -62,8 +62,8 @@ export async function createProfileLink(
       ${input.link_type}::user_profile_link_types,
       COALESCE(MAX(sort_order), -1) + 1,
       ${urlId},
-      ${input.handle ?? null},
-      ${input.name ?? null},
+      ${handle ?? null},
+      ${name ?? null},
       NULL
     FROM user_profile_links
     WHERE user_id = ${userId}
@@ -100,15 +100,15 @@ export async function createProfileLink(
 export async function updateProfileLink(
   userId: string,
   linkId: string,
-  rawInput: UpdateProfileLinkInput,
+  input: UpdateProfileLinkInput,
 ): Promise<ProfileLink> {
-  const input = normalizeProfileLinkText(rawInput)
+  const { handle, name } = normalizeProfileLinkText(input)
   if (typeof input.url === 'string' && input.url.length > 0) {
     validateProfileUrl(input.url)
   }
-  if (typeof input.handle === 'string' && input.handle.length > 0) {
+  if (handle) {
     assert(
-      /^[a-zA-Z0-9_-]+$/.test(input.handle),
+      /^[a-zA-Z0-9_-]+$/.test(handle),
       400,
       'handle must only contain letters, numbers, underscores, and hyphens',
     )
@@ -136,8 +136,8 @@ export async function updateProfileLink(
     UPDATE user_profile_links
     SET
       url_id = CASE WHEN ${urlId !== undefined} THEN ${urlId ?? null} ELSE url_id END,
-      handle = CASE WHEN ${input.handle !== undefined} THEN ${input.handle ?? null} ELSE handle END,
-      name = CASE WHEN ${input.name !== undefined} THEN ${input.name ?? null} ELSE name END,
+      handle = CASE WHEN ${handle !== undefined} THEN ${handle ?? null} ELSE handle END,
+      name = CASE WHEN ${name !== undefined} THEN ${name ?? null} ELSE name END,
       image_id = CASE WHEN ${input.image_id !== undefined} THEN ${input.image_id ?? null} ELSE image_id END
     WHERE id = ${linkId} AND user_id = ${userId}
     RETURNING id, user_id, link_type, sort_order, url_id, handle, name, image_id, created_at, updated_at

@@ -149,8 +149,10 @@ describe('Profile links CRUD', () => {
     expect(created.body.profile_link).toMatchObject({ handle: 'octocat', name: 'My code' })
     const path = `/api/v1/my/profile/links/${created.body.profile_link.id}`
 
-    const cleared = await request.patch(path).send({ name: '  ' }).expect(200)
+    const cleared = await request.patch(path).send({ name: null }).expect(200)
     expect(cleared.body.profile_link).toMatchObject({ handle: 'octocat', name: null })
+    const blank = await request.patch(path).send({ handle: ' hubot ', name: '  ' }).expect(200)
+    expect(blank.body.profile_link).toMatchObject({ handle: 'hubot', name: null })
   })
 
   it('PATCH /api/v1/my/profile/links/:id updates a link', async () => {
