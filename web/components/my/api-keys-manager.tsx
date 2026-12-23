@@ -5,6 +5,7 @@ import { ActiveApiKeysList, RevokedApiKeysList } from './api-keys-manager/api-ke
 import { CreateApiKeyForm } from './api-keys-manager/create-api-key-form'
 import { KeyCreatedAlert } from './api-keys-manager/key-created-alert'
 import { useApiKeysManager } from './api-keys-manager/use-api-keys-manager'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListResponse } from '@/types/api-responses'
 import type { ApiKey } from '@/types/api-keys'
@@ -46,12 +47,17 @@ export function ApiKeysManager({
     pagination,
   } = useApiKeysManager(scopeCatalog, initialData)
   const handleLoadMore = pagination.loadMore
+  const rowFocus = useRowFocus({ editingId: null, confirmingId: confirmingRevokeId })
+  const createFocus = useRowFocus({ editingId: creating ? 'new' : null, confirmingId: null })
 
   const activeKeys = keys.filter(k => !k.revoked_at)
   const revokedKeys = keys.filter(k => k.revoked_at)
 
   return (
-    <div className='space-y-4'>
+    <div
+      ref={rowFocus}
+      className='space-y-4'
+    >
       {newRawKey && (
         <KeyCreatedAlert
           copied={copied}
@@ -109,31 +115,35 @@ export function ApiKeysManager({
         </p>
       )}
 
-      {creating ? (
-        <CreateApiKeyForm
-          label={newLabel}
-          isAdministrator={isAdministrator}
-          lifetimeDays={lifetimeDays}
-          setLifetimeDays={setLifetimeDays}
-          submitting={submitting}
-          selection={selection}
-          onCancel={() => {
-            setCreating(false)
-            setNewLabel('')
-            resetSelection()
-          }}
-          onCreate={handleCreate}
-          setLabel={setNewLabel}
-        />
-      ) : (
-        <Button
-          variant='outline'
-          onClick={() => setCreating(true)}
-          data-pw='api-keys-create-button'
-        >
-          {t('extracted.my.apiKeysManager.createApiKey_e133f431')}
-        </Button>
-      )}
+      <div ref={createFocus}>
+        <div data-focus-row='new'>
+          {creating ? (
+            <CreateApiKeyForm
+              label={newLabel}
+              isAdministrator={isAdministrator}
+              lifetimeDays={lifetimeDays}
+              setLifetimeDays={setLifetimeDays}
+              submitting={submitting}
+              selection={selection}
+              onCancel={() => {
+                setCreating(false)
+                setNewLabel('')
+                resetSelection()
+              }}
+              onCreate={handleCreate}
+              setLabel={setNewLabel}
+            />
+          ) : (
+            <Button
+              variant='outline'
+              onClick={() => setCreating(true)}
+              data-pw='api-keys-create-button'
+            >
+              {t('extracted.my.apiKeysManager.createApiKey_e133f431')}
+            </Button>
+          )}
+        </div>
+      </div>
 
       <RevokedApiKeysList keys={revokedKeys} />
     </div>

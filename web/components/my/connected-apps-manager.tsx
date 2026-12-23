@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { ApiError } from '@vouchington/api-client'
 import { getOAuthGrants, revokeOAuthGrant } from '@/lib/api/client/oauth-grants'
@@ -27,8 +28,15 @@ export function ConnectedAppsManager({ initialData }: { initialData: ListRespons
     }
   }
   const handleLoadMore = pagination.loadMore
+  const [revokingId, setRevokingId] = useState<string | null>(null)
+  const listFocus = useRowFocus({
+    editingId: null,
+    confirmingId: null,
+    acting: revokingId ? { rowId: revokingId, selector: 'button:not(:disabled)' } : null,
+  })
 
   async function handleRevoke(id: string) {
+    setRevokingId(id)
     try {
       await revokeOAuthGrant(id)
       setRevokedIds(prev => new Set(prev).add(id))
@@ -41,37 +49,48 @@ export function ConnectedAppsManager({ initialData }: { initialData: ListRespons
       onError(err, {
         fallback: t('extracted.my.connectedAppsManager.failedToRevokeAccess_d461cbfc'),
       })
+    } finally {
+      setRevokingId(null)
     }
   }
 
   return (
-    <InfiniteScroll
-      hasNextPage={pagination.hasNextPage}
-      endCursor={pagination.endCursor}
-      onLoadMore={handleLoadMore}
-      loadingMore={pagination.loadingMore}
-      fetchError={pagination.fetchError}
-      clearError={pagination.clearError}
-      resetKey={pagination.resetKey}
-      itemCount={grants.length}
-      emptyState={
-        <p className='text-sm text-muted-foreground'>
-          {t('extracted.my.connectedAppsManager.noAppsHaveAccessToYour_64aaf35e')}
-        </p>
-      }
+    <div
+      ref={listFocus}
+      className='space-y-6'
     >
-      <ul
-        className='space-y-3'
-        data-pw='connected-apps-list'
+      <InfiniteScroll
+        hasNextPage={pagination.hasNextPage}
+        endCursor={pagination.endCursor}
+        onLoadMore={handleLoadMore}
+        loadingMore={pagination.loadingMore}
+        fetchError={pagination.fetchError}
+        clearError={pagination.clearError}
+        resetKey={pagination.resetKey}
+        itemCount={grants.length}
+        emptyState={
+          <p
+            data-focus-fallback
+            tabIndex={-1}
+            className='text-sm text-muted-foreground'
+          >
+            {t('extracted.my.connectedAppsManager.noAppsHaveAccessToYour_64aaf35e')}
+          </p>
+        }
       >
-        {grants.map(grant => (
-          <ConnectedAppRow
-            key={grant.id}
-            grant={grant}
-            onRevoke={handleRevoke}
-          />
-        ))}
-      </ul>
-    </InfiniteScroll>
+        <ul
+          className='space-y-3'
+          data-pw='connected-apps-list'
+        >
+          {grants.map(grant => (
+            <ConnectedAppRow
+              key={grant.id}
+              grant={grant}
+              onRevoke={handleRevoke}
+            />
+          ))}
+        </ul>
+      </InfiniteScroll>
+    </div>
   )
 }

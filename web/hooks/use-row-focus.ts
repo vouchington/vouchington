@@ -3,8 +3,10 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
 const FIELD = 'input:not(:disabled), textarea:not(:disabled), button:not(:disabled)'
-const BUTTON = 'button:not(:disabled)'
+// Never the button that confirms a removal: one more Enter would remove a row nobody chose.
+const BUTTON = 'button:not(:disabled):not([data-focus-confirm])'
 const CONFIRM = '[data-focus-confirm]'
+const RETURN = '[data-focus-return]:not(:disabled)'
 
 export interface RowTarget {
   rowId: string
@@ -24,14 +26,15 @@ interface RowState {
  *
  * Rows carry `data-focus-row={id}`. After a removal the focus goes to the next row, or else the
  * previous one. `data-focus-fallback` marks the element to use when no row is left, and
- * `data-focus-confirm` the button that confirms a removal.
+ * `data-focus-confirm` the button that confirms a removal. `data-focus-return` marks the button of a
+ * row to return to, for rows whose first button does something at once, such as moving the row.
  */
-export function useRowFocus({
+export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   editingId,
   confirmingId,
   acting = null,
-}: RowState): RefObject<HTMLDivElement | null> {
-  const container = useRef<HTMLDivElement>(null)
+}: RowState): RefObject<Container | null> {
+  const container = useRef<Container>(null)
   const previous = useRef<RowState>({ editingId, confirmingId, acting })
   const order = useRef<string[]>([])
   const wanted = useRef<RowTarget | null>(null)
@@ -49,6 +52,10 @@ export function useRowFocus({
       row => row.dataset.focusRow ?? '',
     )
     order.current = rows
+    // The row can go before its request has ended, and `rowsBefore` knows its place only now.
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- only the rendered rows tell that the row is gone
+    if (acting && rowsBefore.includes(acting.rowId) && !rows.includes(acting.rowId))
+      wanted.current = acting
     if (!wanted.current) return
     if (!rows.includes(wanted.current.rowId)) {
       const neighbor = findNeighbor(wanted.current.rowId, rowsBefore, rows)
@@ -61,7 +68,9 @@ export function useRowFocus({
     const pressed = selector === FIELD && !!focused?.matches('button') && !!row?.contains(focused)
     const lost = !focused || focused === document.body || pressed
     const target = row
-      ? (row.querySelector<HTMLElement>(selector) ?? row.querySelector<HTMLElement>(BUTTON))
+      ? (selector === BUTTON && row.querySelector<HTMLElement>(RETURN)) ||
+        row.querySelector<HTMLElement>(selector) ||
+        row.querySelector<HTMLElement>(BUTTON)
       : container.current.querySelector<HTMLElement>('[data-focus-fallback]')
     if (lost && !target) return
     wanted.current = null

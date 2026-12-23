@@ -3,6 +3,7 @@ import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { Button } from '@/components/ui/button'
 import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import type { HouseholdMembership, HouseholdSection } from '@/types/my'
 
 interface Props {
@@ -36,6 +37,7 @@ export function HouseholdSectionView({
   sharedIndex,
 }: Props) {
   const t = useTranslations()
+  const listFocus = useRowFocus<HTMLElement>({ editingId: null, confirmingId: confirmingKey })
   const title = section.isOwner
     ? t('shared.household.yours')
     : sharedCount > 1
@@ -44,6 +46,7 @@ export function HouseholdSectionView({
 
   return (
     <section
+      ref={listFocus}
       className='space-y-3 rounded-md border p-4'
       data-pw='household-section'
     >
@@ -87,6 +90,8 @@ export function HouseholdSectionView({
             <p
               className='text-sm text-muted-foreground'
               data-pw='household-members-empty'
+              data-focus-fallback
+              tabIndex={-1}
             >
               {t('extracted.my.householdManager.noMembersYet_12dc83c5')}
             </p>
@@ -100,6 +105,7 @@ export function HouseholdSectionView({
                   key={membership.id}
                   className='flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between'
                   data-pw='household-member-row'
+                  data-focus-row={requestKey}
                 >
                   <div>
                     <p
@@ -128,6 +134,7 @@ export function HouseholdSectionView({
                           variant='destructive'
                           onClick={() => onConfirmRemove(section, membership)}
                           data-pw='household-remove-confirm'
+                          data-focus-confirm
                         >
                           {t('extracted.cardsManager.cardRow.confirm_eebdd24a')}
                         </Button>
