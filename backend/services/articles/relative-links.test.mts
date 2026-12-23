@@ -116,4 +116,9 @@ describe('rewriteRelativeArticleLinks', () => {
       '[real](/article/b)\n```md\n[code](./a.md)',
     )
   })
+
+  it('finishes on a quoted fence that opens after many list markers', () => {
+    const markdown = `> ${'- '.repeat(60_000)}\`\`\`\n${'>\n'.repeat(120_000)}`
+    expect(rewriteRelativeArticleLinks(markdown) === markdown).toBe(true)
+  })
 })

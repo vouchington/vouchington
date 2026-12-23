@@ -42,7 +42,7 @@ export function buildRssXml(channel: RssChannel, items: RssItem[]): string {
 // `<![CDATA[...]]>` section (it terminates the section), so the non-greedy match can't overrun
 // into a sibling element.
 const CDATA_WHITESPACE_REGEX =
-  /(<[a-zA-Z0-9:-]+(?:\s+[^>]*)?>)\s*((?:<!\[CDATA\[[\s\S]*?\]\]>\s*)+)(<\/[a-zA-Z0-9:-]+>)/g
+  /(<[a-zA-Z0-9:-]+(?:\s[^<>]*)?>)\s*((?:<!\[CDATA\[[\s\S]*?\]\]>\s*)+)(<\/[a-zA-Z0-9:-]+>)/g
 
 function buildRssXmlImpl(channel: RssChannel, items: RssItem[]): string {
   const xml = generateRssFeed({

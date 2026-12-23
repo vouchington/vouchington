@@ -8,8 +8,12 @@ import type { SpamSignalResult } from './types.mts'
 
 const COMPILED_SPAM_KEYWORD_PATTERNS = SPAM_KEYWORD_PATTERNS.map(p => new RegExp(p, 'i'))
 
-/** Matches markdown links [text](url) and bare https?:// URLs */
-const EXTERNAL_LINK_REGEX = /\[(?:[^\]]*)\]\((https?:\/\/[^)]+)\)|(?<![[(])(https?:\/\/\S+)/gi
+/**
+ * Matches markdown links [text](url) and bare https?:// URLs. The text stops at the next `[`, and the
+ * URL ends at `)` or where the next link starts, so a run of brackets or unclosed links is scanned once.
+ */
+const EXTERNAL_LINK_REGEX =
+  /\[[^[\]]*\]\((https?:\/\/(?:(?!(?:\[[^[\]]*)?\]\()[^)])+)(?:\)|(?=(?:\[[^[\]]*)?\]\())|(?<![[(])(https?:\/\/\S+)/gi
 
 /** Matches alpha characters */
 const ALPHA_REGEX = /[a-z]/gi
@@ -78,8 +82,7 @@ export function checkLowQualityText(markdown: string): SpamSignalResult {
   for (const word of words) {
     wordFreq.set(word, (wordFreq.get(word) ?? 0) + 1)
   }
-  const maxFreq = Math.max(0, ...[...wordFreq.values()])
-  if (maxFreq >= 5) {
+  if (wordFreq.values().some(count => count >= 5)) {
     signals.push('repetitive_words')
   }
 

@@ -1,3 +1,4 @@
+import { replaceHtmlTags } from '@modules/utils/replace-html-tags'
 import type { FediverseSearchResult } from '../types.mts'
 
 export type MastodonAccount = {
@@ -38,8 +39,5 @@ function extractHostname(url: string, fallback: string): string {
 }
 
 function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return replaceHtmlTags(html, ' ').replace(/\s+/g, ' ').trim()
 }

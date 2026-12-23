@@ -1217,7 +1217,7 @@
     },
     {
       "files": [
-        "**/backend/**/{opml*,mask-markdown*,media-classify*,rss-text*,feed-markup*,replace-html-tags*}.mts"
+        "**/backend/{modules,services}/**/{opml*,mask-markdown*,media-classify*,rss-text*,feed-markup*,replace-html-tags*,spam-signals*,podcast-extractors*,mastodon-mappers*,xml-builder*}.mts"
       ],
       "rules": {
         "regexp/no-super-linear-backtracking": "error",
