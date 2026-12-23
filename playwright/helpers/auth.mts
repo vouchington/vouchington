@@ -64,6 +64,15 @@ export async function loginAsUser(
     dependencies?.hasCurrentMfaRequiredRole ??
     (await import('../../backend/test-helpers/authenticated-session.mts')).hasCurrentMfaRequiredRole
   if (await holdsStaffRole(userId)) return loginAsMfaUser(page, userId, dependencies)
+  await loginWithoutSecondFactor(page, userId, dependencies)
+}
+
+/** A session with no verified factor, which carries no administrator or site moderator role. */
+export async function loginWithoutSecondFactor(
+  page: Page,
+  userId: string,
+  dependencies?: Partial<LoginAsUserDependencies>,
+): Promise<void> {
   const createTokens = dependencies?.createDeviceAndSessionTokens ?? createDeviceAndSessionTokens
   const createUUIDv7 = dependencies?.mintUUIDv7 ?? mintUUIDv7
   const did = createUUIDv7()
