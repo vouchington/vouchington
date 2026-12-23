@@ -21,8 +21,6 @@ describe('transformImage', () => {
       const result = await transformImage(rgbImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       })
 
@@ -34,8 +32,6 @@ describe('transformImage', () => {
       const result = await transformImage(rgbImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'png',
       })
 
@@ -47,8 +43,6 @@ describe('transformImage', () => {
       const result = await transformImage(rgbImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'webp',
       })
 
@@ -60,8 +54,6 @@ describe('transformImage', () => {
       const result = await transformImage(rgbImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'avif',
       })
 
@@ -76,16 +68,12 @@ describe('transformImage', () => {
       const highQuality = await transformImage(rgbImage, {
         width: 50,
         quality: 95,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       })
 
       const lowQuality = await transformImage(rgbImage, {
         width: 50,
         quality: 10,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       })
 

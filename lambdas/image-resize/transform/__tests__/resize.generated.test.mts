@@ -26,8 +26,6 @@ describe('transformImage', () => {
       const result = await transformImage(rgbImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       })
 
@@ -35,28 +33,10 @@ describe('transformImage', () => {
       expect(metadata.width).toBe(50)
     })
 
-    it('should resize image to specified width and height', async () => {
-      const result = await transformImage(largeImage, {
-        width: 200,
-        height: 150,
-        quality: 75,
-        lossless: false,
-        progressive: false,
-        format: 'jpeg',
-      })
-
-      const metadata = await sharp(result).metadata()
-      // Should fit inside 200x150 while maintaining aspect ratio
-      expect(metadata.width).toBeLessThanOrEqual(200)
-      expect(metadata.height).toBeLessThanOrEqual(150)
-    })
-
     it('should maintain aspect ratio', async () => {
       const result = await transformImage(largeImage, {
         width: 500,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       })
 
@@ -69,8 +49,6 @@ describe('transformImage', () => {
       const result = await transformImage(smallImage, {
         width: 200,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       })
 
@@ -85,8 +63,6 @@ describe('transformImage', () => {
       const result = await transformImage(grayscaleImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'png',
       })
 
@@ -98,8 +74,6 @@ describe('transformImage', () => {
       const result = await transformImage(grayscaleImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'avif',
       })
 
@@ -115,8 +89,6 @@ describe('transformImage', () => {
       const result = await transformImage(alphaImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'png',
       })
 
@@ -129,8 +101,6 @@ describe('transformImage', () => {
       const result = await transformImage(alphaImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'webp',
       })
 
@@ -142,8 +112,6 @@ describe('transformImage', () => {
       const result = await transformImage(alphaImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'avif',
       })
 
@@ -155,8 +123,6 @@ describe('transformImage', () => {
       const result = await transformImage(alphaImage, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       })
 

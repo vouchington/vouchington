@@ -35,14 +35,12 @@ describe('handler.og', () => {
     s3_bucket_cache: { bucket: 'test-cache-bucket', region: 'us-west-2' },
     widths: [100, 200, 400, 800],
     qualities: [75, 85, 95],
-    maxHeight: 2400,
   }
 
   const mockSideloadConfig: SideloadConfig = {
     s3_bucket_cache: { bucket: 'test-cache-bucket', region: 'us-west-2' },
     widths: [100, 200, 400, 800],
     qualities: [75, 85, 95],
-    maxHeight: 2400,
   }
 
   let handler: ReturnType<typeof createLambdaHandler>

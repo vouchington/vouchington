@@ -22,13 +22,11 @@ const source: EnvironmentConfig = {
   s3_bucket_cache: { bucket: 'cache', region: 'us-west-2' },
   widths: [100],
   qualities: [75],
-  maxHeight: 2400,
 }
 const sideload: SideloadConfig = {
   s3_bucket_cache: { bucket: 'cache', region: 'us-west-2' },
   widths: [100],
   qualities: [75],
-  maxHeight: 2400,
 }
 // Each case is its own placement, so seeded states never collide inside the file's table.
 function newDependency() {

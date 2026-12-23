@@ -16,7 +16,6 @@ const CONFIG: SideloadConfig = {
   s3_bucket_cache: { bucket: 'cache', region: 'us-west-2' },
   widths: [8],
   qualities: [75],
-  maxHeight: 100,
 }
 
 describe('image request processing temp artifacts', () => {
@@ -63,7 +62,6 @@ describe('image request processing temp artifacts', () => {
     } satisfies ImageRequestDependencies
 
     const response = await processImageRequest(
-      { width: 8, quality: 75, lossless: false, progressive: false },
       CONFIG,
       'jpeg',
       8,
@@ -90,7 +88,6 @@ describe('image request processing temp artifacts', () => {
 
     await expect(
       processImageRequest(
-        { width: 8, quality: 75, lossless: false, progressive: false },
         CONFIG,
         'jpeg',
         8,
@@ -109,8 +106,6 @@ function imageOptions() {
   return {
     width: 8,
     quality: 75,
-    lossless: false,
-    progressive: false,
     format: 'jpeg' as const,
   }
 }

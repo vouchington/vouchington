@@ -13,8 +13,6 @@ describe('transformImageFile', () => {
       const output = await transformImageFile(input, {
         width: 8,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       })
       await expect(sharp(output.path).metadata()).resolves.toMatchObject({

@@ -89,7 +89,6 @@ function handleS3Request(
   const originClient = dependencies.createS3Client(config.s3_bucket_origin)
 
   return processImageRequest(
-    request,
     config,
     format,
     width,
@@ -107,7 +106,6 @@ function handleSideloadRequest(
 ): Promise<APIGatewayProxyResult> {
   const { cacheKey, format, quality, width } = normalizeSideloadRequest(request, config)
   return processImageRequest(
-    request,
     config,
     format,
     width,

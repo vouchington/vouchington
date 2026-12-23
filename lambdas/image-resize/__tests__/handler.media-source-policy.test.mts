@@ -24,13 +24,11 @@ describe('media source policy before cache delivery', () => {
       s3_bucket_cache: { bucket: 'cache', region: 'us-west-2' },
       widths: [400],
       qualities: [75],
-      maxHeight: 2400,
     } satisfies EnvironmentConfig,
     sideload: {
       s3_bucket_cache: { bucket: 'cache', region: 'us-west-2' },
       widths: [400],
       qualities: [75],
-      maxHeight: 2400,
     } satisfies SideloadConfig,
   }
 

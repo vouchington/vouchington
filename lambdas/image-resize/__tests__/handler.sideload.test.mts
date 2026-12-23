@@ -20,7 +20,6 @@ describe('handler.sideload', () => {
     },
     widths: [100, 200, 400, 800],
     qualities: [75, 85, 95],
-    maxHeight: 2400,
   }
 
   const mockSideloadConfig: SideloadConfig = {
@@ -30,7 +29,6 @@ describe('handler.sideload', () => {
     },
     widths: [100, 200, 400, 800],
     qualities: [75, 85, 95],
-    maxHeight: 2400,
   }
 
   function createMockSideloadEvent(
@@ -249,10 +247,7 @@ describe('handler.sideload', () => {
       it('should parse all transformation parameters', async () => {
         await expectSideloadRequestReachesFetchBoundary('https://example.com/image.jpg', {
           w: '800',
-          h: '600',
           q: '90',
-          l: '1',
-          p: '1',
           f: 'webp',
         })
       })
