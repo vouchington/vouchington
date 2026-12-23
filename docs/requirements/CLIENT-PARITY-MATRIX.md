@@ -32,6 +32,7 @@ Web shows a banner on app-shell pages, not standalone profile pages, that links 
 Removing the last factor of either role fails with `STAFF_MFA_REQUIRED`, which replaces `ADMINISTRATOR_MFA_REQUIRED`. Swift and .NET
 adoption of the field, the banner, the renamed code and the
 `shared.signInMethodRemoval.staffMfa` copy is pending (`pending: true` for both).
+[vouchington-clients#1022](https://github.com/vouchington/vouchington-clients/issues/1022) tracks it.
 
 ## Community modmail names
 

@@ -205,15 +205,21 @@ describe('POST /api/v1/posts/batch-dispute-annotations', () => {
     expect(found).toBeDefined()
   })
 
-  it('returns empty array for empty post_ids', async () => {
-    const request = createRequest()
-    await request.authenticateAs(regularUser)
-    const response = await request
-      .post('/api/v1/posts/batch-dispute-annotations')
-      .set('Content-Type', 'application/json')
-      .send({ post_ids: [] })
-      .expect(200)
-    expect(response.body.annotations).toEqual([])
+  it('leaves out a private post for everyone but its author', async () => {
+    const { postId, reviewer } = await makeAnnotatedPostFixture(staffUser.id)
+    await makeRelationParticipantPrivateForTest(postId)
+    const readAnnotatedPostIds = async (viewer: PrivateUser) => {
+      const request = createRequest()
+      await request.authenticateAs(viewer)
+      const response = await request
+        .post('/api/v1/posts/batch-dispute-annotations')
+        .send({ post_ids: [postIdWithAnnotation, postId] })
+        .expect(200)
+      return new Set(response.body.annotations.map((a: { post_id: string }) => a.post_id))
+    }
+
+    expect(await readAnnotatedPostIds(regularUser)).toEqual(new Set([postIdWithAnnotation]))
+    expect(await readAnnotatedPostIds(reviewer)).toEqual(new Set([postIdWithAnnotation, postId]))
   })
 })
 
