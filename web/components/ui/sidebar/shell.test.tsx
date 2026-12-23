@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Sidebar, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 
@@ -59,5 +59,42 @@ describe('Sidebar shell', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Sidebar item')).toHaveLength(1)
     })
+  })
+
+  it('takes a hidden panel out of the tab order and moves its focus to the visible toggle', () => {
+    render(
+      <SidebarProvider>
+        <SidebarTrigger />
+        <Sidebar>
+          <a href='#news'>News</a>
+        </Sidebar>
+      </SidebarProvider>,
+    )
+    const panel = screen.getByRole('navigation', { name: 'Sidebar' })
+    expect(panel).not.toHaveAttribute('inert')
+    act(() => screen.getByRole('link', { name: 'News' }).focus())
+
+    fireEvent.keyDown(window, { key: '/', ctrlKey: true })
+
+    expect(panel).toHaveAttribute('inert')
+    expect(screen.getByRole('button', { name: 'Toggle Sidebar' })).toHaveFocus()
+  })
+
+  it('leaves the focus alone when it is outside the panel', () => {
+    render(
+      <SidebarProvider>
+        <SidebarTrigger />
+        <button type='button'>Search</button>
+        <Sidebar>
+          <a href='#news'>News</a>
+        </Sidebar>
+      </SidebarProvider>,
+    )
+    const search = screen.getByRole('button', { name: 'Search' })
+    act(() => search.focus())
+
+    fireEvent.keyDown(window, { key: '/', ctrlKey: true })
+
+    expect(search).toHaveFocus()
   })
 })

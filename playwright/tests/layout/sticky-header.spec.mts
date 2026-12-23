@@ -16,12 +16,9 @@ test.describe('Sticky header', { tag: '@smoke' }, () => {
     // Scroll down significantly
     await page.evaluate(() => window.scrollTo(0, 500))
 
-    const navbarTop = await page
-      .locator('nav')
-      .first()
-      .evaluate(el => {
-        return el.getBoundingClientRect().top
-      })
+    const navbarTop = await page.getByTestId('navbar').evaluate(el => {
+      return el.getBoundingClientRect().top
+    })
 
     // Sticky nav should be at or near the top of the viewport
     expect(navbarTop).toBeLessThanOrEqual(0)
@@ -34,12 +31,9 @@ test.describe('Sticky header', { tag: '@smoke' }, () => {
 
     await page.evaluate(() => window.scrollTo(0, 500))
 
-    const navbarTop = await page
-      .locator('nav')
-      .first()
-      .evaluate(el => {
-        return el.getBoundingClientRect().top
-      })
+    const navbarTop = await page.getByTestId('navbar').evaluate(el => {
+      return el.getBoundingClientRect().top
+    })
 
     expect(navbarTop).toBeLessThanOrEqual(0)
     expect(navbarTop).toBeGreaterThanOrEqual(-2)
@@ -49,13 +43,10 @@ test.describe('Sticky header', { tag: '@smoke' }, () => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/discussions')
 
-    const navStyles = await page
-      .locator('nav')
-      .first()
-      .evaluate(el => {
-        const style = window.getComputedStyle(el)
-        return { position: style.position, zIndex: style.zIndex, top: style.top }
-      })
+    const navStyles = await page.getByTestId('navbar').evaluate(el => {
+      const style = window.getComputedStyle(el)
+      return { position: style.position, zIndex: style.zIndex, top: style.top }
+    })
 
     expect(navStyles.position).toBe('sticky')
     expect(navStyles.top).toBe('0px')
