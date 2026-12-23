@@ -1,5 +1,6 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Card } from '@/components/ui/card'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
 import { evals } from '@/lib/api/client/evals'
 import type { Model } from './use-eval-workspace'
@@ -85,7 +86,7 @@ export function CaseTable({ model }: { model: Model }) {
           </TableBody>
         </Table>
       )}
-      {selection.examples.page_info.end_cursor && (
+      <ListContinuation isShown={Boolean(selection.examples.page_info.end_cursor)}>
         <Button
           variant='outline'
           type='button'
@@ -103,7 +104,7 @@ export function CaseTable({ model }: { model: Model }) {
         >
           {t('evals.olderCases')}
         </Button>
-      )}
+      </ListContinuation>
     </Card>
   )
 }

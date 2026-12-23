@@ -15,7 +15,7 @@ ignores:
 utils:
   # Not when the name is negated, as in !hasNextPage.
   next-page-condition:
-    regex: '(^|[^!\w.?])[\w.?]*(hasNextPage|has_next_page|hasMore|canLoadMore|[nN]extCursor|next_cursor)'
+    regex: '(^|[^!\w.?])[\w.?]*(hasNextPage|has_next_page|hasMore|canLoadMore|[nN]extCursor|next_cursor|[eE]ndCursor|end_cursor)'
   click-button:
     any:
       - kind: jsx_opening_element
@@ -59,6 +59,9 @@ examples:
     isValid: false
   - file: web/components/example.tsx
     code: '<>{suite.versions_next_cursor && <div><button onClick={more}>{label}</button></div>}</>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<>{runs.page_info.end_cursor && <Button onClick={older}>{label}</Button>}</>'
     isValid: false
   - file: web/components/example.tsx
     code: '<>{hasMore && !failed ? <Button onClick={more} /> : null}</>'

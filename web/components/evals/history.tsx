@@ -10,6 +10,7 @@ import {
 import { TimeAgo } from '@/components/shared/time-ago'
 import { Status } from './display'
 import { Card } from '@/components/ui/card'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
 import { evals } from '@/lib/api/client/evals'
 import type { Model } from './use-eval-workspace'
@@ -97,7 +98,7 @@ export function History({ model }: { model: Model }) {
           </TableBody>
         </Table>
       )}
-      {selection.history.page_info.end_cursor && (
+      <ListContinuation isShown={Boolean(selection.history.page_info.end_cursor)}>
         <Button
           variant='outline'
           type='button'
@@ -115,7 +116,7 @@ export function History({ model }: { model: Model }) {
         >
           {t('evals.olderRuns')}
         </Button>
-      )}
+      </ListContinuation>
       {report && (
         <>
           <Results
