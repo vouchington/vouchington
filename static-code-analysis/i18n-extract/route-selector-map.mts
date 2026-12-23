@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { serializeCatalogTable } from '@vouchington/localization'
@@ -12,6 +13,7 @@ import { globalChromeFiles } from './global-chrome-files.mts'
 import {
   assembleRouteAliasMap,
   assertCatalogAliases,
+  routeMembershipRows,
   type RouteAliasMap,
   type RouteAliasSource,
 } from './route-alias-map-assembly.mts'
@@ -100,16 +102,7 @@ export async function renderRouteMembership(
   for (const row of catalog.aliases) if (row.consumer === 'web') aliases.add(row.alias)
   assertScannableWebAliases(aliases)
   const result = await computeRouteAliasMap(aliases, repoRoot, appRoot, {}, diagnostics)
-  return serializeCatalogTable([
-    ...(result.chrome.length === 0
-      ? [{ consumer: 'web', pattern: 'web.chrome' }]
-      : result.chrome.map(alias => ({ consumer: 'web', pattern: 'web.chrome', alias }))),
-    ...result.routes.flatMap(route =>
-      route.aliases.length === 0
-        ? [{ consumer: 'web', pattern: route.pattern }]
-        : route.aliases.map(alias => ({ consumer: 'web', pattern: route.pattern, alias })),
-    ),
-  ])
+  return serializeCatalogTable(routeMembershipRows(result.chrome, result.routes))
 }
 
 export async function writeRouteMembership(
@@ -127,9 +120,9 @@ export async function writeRouteMembership(
 }
 
 if (import.meta.main) {
-  await writeRouteMembership(
-    process.argv.includes('--check'),
-    process.argv.includes('--diagnostics'),
-  )
+  const check = process.argv.includes('--check')
+  await writeRouteMembership(check, process.argv.includes('--diagnostics'))
+  // A running dev server or test watcher then picks up the new ids without a restart.
+  if (!check) execFileSync(process.execPath, [path.join(ROOT, 'web/generate-route-selectors.mts')])
   console.log('Web route catalog membership is up to date.')
 }

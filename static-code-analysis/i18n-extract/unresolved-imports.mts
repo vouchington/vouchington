@@ -11,7 +11,8 @@ export const UNRESOLVED_IMPORT_EXCLUSIONS: readonly UnresolvedImportExclusion[] 
   {
     file: 'web/lib/i18n/localization-selectors.ts',
     specifier: './route-selectors.generated.mts',
-    reason: 'Not committed: no-mistakes leaves ignored files out. It holds no message keys.',
+    reason:
+      'Not committed: no-mistakes leaves ignored files out (jongleberry/no-mistakes#8682). It holds no message keys.',
   },
 ]
 

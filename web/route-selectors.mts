@@ -4,7 +4,7 @@ import { chromeSelectorId, routeSelectorId } from '@vouchington/localization'
 const ROUTES_FILE = new URL('../localization/catalog/routes.json', import.meta.url)
 const CHROME_PATTERN = 'web.chrome'
 
-interface RouteMembershipRow {
+export interface RouteMembershipRow {
   consumer: string
   pattern: string
   alias?: string
