@@ -1,61 +1,22 @@
 import { read } from '@data-stores/psql'
 import { POST_CONTENT_LIMITS_MAX_VALUES } from '@services/post-content-limits'
 import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
+import { canViewAnonymousAuthor } from '@services/users/can-view-anonymous-author'
+import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
-import type { PageInfo } from '@voucha/types/pagination'
-
-export type ReviewQueuePost = {
-  id: string
-  title: string
-  post_label: string
-  declared_language: string | null
-  lingua_rs_detected_language: string | null
-  slug: string | null
-  markdown_preview: string
-  post_type: string
-  created_by_id: string | null
-  created_at: Date
-  root_post_id: string | null
-  root_post_type: string | null
-  root_slug: string | null
-  clearance_status: string
-  clearance_updated_at: Date | null
-  moderation_summary: {
-    disposition: 'pass' | 'review' | 'reject' | 'incomplete' | null
-    reason_codes: string[]
-    evidence_summary: {
-      flagged_category_count: number
-      signal_count: number
-    }
-  }
-  media_reveal: {
-    requires_reveal: boolean
-    images: Array<{
-      image_id: string
-      placement_id: string
-      placement_revision: number
-      order_index: number
-      caption: string
-    }>
-  }
-}
-
-export type SearchReviewQueueOptions = {
-  limit: number
-  after?: string | null
-}
-
-export type SearchReviewQueueResult = {
-  results: ReviewQueuePost[]
-  page_info: PageInfo
-}
+import type {
+  ReviewQueuePost,
+  SearchReviewQueueOptions,
+  SearchReviewQueueResult,
+} from './review-queue-types.mts'
 
 /**
  * Returns posts with derived clearance_status IN ('rejected', 'in_review') for staff review.
  * Provider outputs stay in the moderation ledger; this boundary exposes only a bounded,
- * provider-neutral disposition summary.
+ * provider-neutral disposition summary. An anonymous post's author follows the viewer's access.
  */
 export async function searchPostsForAdminReview(
+  currentUser: PrivateUser,
   options: SearchReviewQueueOptions,
 ): Promise<SearchReviewQueueResult> {
   const { limit, after } = options
@@ -80,6 +41,7 @@ export async function searchPostsForAdminReview(
       LEFT(p.markdown, 500) AS markdown_preview,
       p.post_type,
       p.created_by_id,
+      p.is_anonymous,
       p.created_at,
       p.root_post_id,
       root_post.post_type AS root_post_type,
@@ -184,13 +146,17 @@ export async function searchPostsForAdminReview(
     ORDER BY p.id DESC
     LIMIT ${limit + 1}`)
 
-  const { rows } = await read<ReviewQueuePost>(query)
+  const { rows } = await read<ReviewQueuePost & { is_anonymous: boolean }>(query)
 
   const hasNextPage = rows.length > limit
   if (hasNextPage) rows.pop()
 
   return {
-    results: rows,
+    results: rows.map(({ is_anonymous, ...post }) =>
+      is_anonymous && !canViewAnonymousAuthor(post, currentUser)
+        ? { ...post, created_by_id: null }
+        : post,
+    ),
     page_info: buildPageInfo(rows, {
       hasNextPage,
       getCursor: post => ({ id: post.id }),

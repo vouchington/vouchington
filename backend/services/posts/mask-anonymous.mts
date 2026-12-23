@@ -1,18 +1,10 @@
+import { canViewAnonymousAuthor } from '@services/users/can-view-anonymous-author'
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
 
 type MaskablePost = Post & {
   created_by?: unknown
   updated_by?: unknown
-}
-
-/** Administrators and the author see who wrote an anonymous post. Everyone else does not. */
-export function canViewAnonymousAuthor(
-  post: Pick<Post, 'created_by_id'>,
-  currentUser?: PrivateUser | null,
-): boolean {
-  if (currentUser?.roles.includes('administrator')) return true
-  return currentUser?.id === post.created_by_id
 }
 
 function maskAnonymousPost<T extends MaskablePost>(

@@ -62,7 +62,7 @@ export const adminClearanceTools = [
     parameters: adminInput(PAGE_INPUT),
     outputSchema: adminRouteOutputSchema({ method: 'GET', path: '/api/v1/posts/review-queue' }),
     annotations: { readOnlyHint: true, openWorldHint: false },
-    run: (_user, args) => searchPostsForAdminReview({ ...args, limit: args.limit ?? 25 }),
+    run: (user, args) => searchPostsForAdminReview(user, { ...args, limit: args.limit ?? 25 }),
   }),
   clearanceTool('set_post_clearance', ['rejected', 'in_review'], 'moderation:write'),
   clearanceTool('approve_post_clearance', ['approved', 'pending'], 'moderation:approve'),

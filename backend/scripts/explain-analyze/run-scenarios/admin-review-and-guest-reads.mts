@@ -46,7 +46,7 @@ async function runAdminReviewQueuePages(): Promise<void> {
     async () => {
       let after: string | undefined
       for (const offset of [0, PAGE_LIMIT]) {
-        const page = await searchPostsForAdminReview({ limit: PAGE_LIMIT, after })
+        const page = await searchPostsForAdminReview(seedUser, { limit: PAGE_LIMIT, after })
         const ids = ADMIN_REVIEW_FIXTURE_IDS.slice(offset, offset + PAGE_LIMIT)
         assert.deepEqual(
           page.results.map(row => row.id),
@@ -58,7 +58,7 @@ async function runAdminReviewQueuePages(): Promise<void> {
       }
 
       // The oldest reviewable posts come from the platform-removal seed.
-      const last = await searchPostsForAdminReview({
+      const last = await searchPostsForAdminReview(seedUser, {
         limit: PAGE_LIMIT,
         after: encodeCursor({ id: seedUuid(PAGE_LIMIT, '18') }),
       })
