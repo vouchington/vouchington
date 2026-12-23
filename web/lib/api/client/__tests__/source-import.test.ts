@@ -25,8 +25,8 @@ describe('waitForSourceImport', () => {
   it('maps terminal feed errors through the production translation catalog', async () => {
     const t = createTranslator('en', await loadJsonMessages('en'))
     expect(getSourceImportErrorMessages(t)).toMatchObject({
-      INVALID_FEED_CONTENT: 'The request was invalid. Please try again.',
-      FEED_FETCH_TIMEOUT: 'The request timed out. Please try again.',
+      INVALID_FEED_CONTENT: 'No feed was found at this address.',
+      FEED_FETCH_TIMEOUT: 'The site took too long to answer.',
     })
   })
 

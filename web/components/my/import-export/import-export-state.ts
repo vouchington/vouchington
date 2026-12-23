@@ -1,3 +1,4 @@
+import type { ImportResult } from '@/lib/api/client/import-export'
 import type { ImportProgress } from '@/lib/api/client/import-stream'
 
 export interface State {
@@ -6,6 +7,7 @@ export interface State {
   exportingFeeds: boolean
   exportingTopics: boolean
   importProgress: ImportProgress | null
+  importFailures: ImportResult[]
 }
 
 export const initialState: State = {
@@ -14,6 +16,7 @@ export const initialState: State = {
   exportingFeeds: false,
   exportingTopics: false,
   importProgress: null,
+  importFailures: [],
 }
 
 export type Action = Partial<State> | ((state: State) => Partial<State>)

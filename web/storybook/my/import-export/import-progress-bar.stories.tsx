@@ -28,7 +28,7 @@ export const InProgress: Story = {
   ),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement)
-    const bar = canvas.getByRole('progressbar', { name: 'Processing… 13 / 20' })
+    const bar = canvas.getByRole('progressbar', { name: 'Processing 13 of 20…' })
     await expect(bar).toHaveAttribute('aria-valuenow', '65')
     await expect(bar).toHaveAttribute('data-pw', 'progress')
   },

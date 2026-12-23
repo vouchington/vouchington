@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select'
 import { ButtonGroup } from '@/components/ui/button-group'
 import type { RssFeedContentType } from '@/lib/api/client/import-export'
+import { ImportFailuresList } from './import-failures-list'
 import { ImportProgressBar } from './import-progress-bar'
 import { initialState, reducer } from './import-export-state'
 import { SourceFileInput } from './source-file-input'
@@ -31,7 +32,7 @@ export function ImportExportManager({ feedType }: Props) {
   const [selectedType, setSelectedType] = useState<RssFeedContentType | 'all'>(
     isTopics ? 'all' : feedType,
   )
-  const { handleExport, handleImport, handleImportFile } = useImportExportActions({
+  const { handleExport, handleImport, handleImportFile, handlePutBack } = useImportExportActions({
     isTopics,
     selectedType,
     state,
@@ -174,6 +175,10 @@ export function ImportExportManager({ feedType }: Props) {
             )}
           </div>
           {progress && <ImportProgressBar progress={progress} />}
+          <ImportFailuresList
+            failures={state.importFailures}
+            onPutBack={handlePutBack}
+          />
         </CardContent>
       </Card>
     </div>

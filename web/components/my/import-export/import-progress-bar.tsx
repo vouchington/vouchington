@@ -25,7 +25,10 @@ export function ImportProgressBar({ progress }: Props) {
         failed: progress.failed,
         skipped: progress.skipped,
       })
-    : `Processing… ${progress.completed + progress.failed + progress.skipped} / ${progress.total}`
+    : t('shared.importResult.processing', {
+        done: progress.completed + progress.failed + progress.skipped,
+        total: progress.total,
+      })
 
   return (
     <div
