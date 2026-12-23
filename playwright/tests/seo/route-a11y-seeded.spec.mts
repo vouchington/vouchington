@@ -1,4 +1,4 @@
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { A11Y_PAGE_SEEDERS } from '../../helpers/route-a11y-seeders.mts'
 import { assertNoA11yViolations } from '../../helpers/route-a11y.mts'

@@ -79,12 +79,12 @@ export function PodcastListItem({
       </div>
 
       <div className='min-w-0 flex-1'>
-        <h2 className='line-clamp-2 font-semibold leading-tight'>
+        <h2 className='font-semibold leading-tight'>
           <Link
             href={showHref}
             prefetch={false}
             data-shortcut-item=''
-            className='hover:underline'
+            className='line-clamp-2 hover:underline'
             data-pw='podcast-show-title'
           >
             {title}

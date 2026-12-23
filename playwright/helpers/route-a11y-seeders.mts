@@ -1,4 +1,4 @@
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   createTestDirectConversation,
   createTestDirectMessage,
