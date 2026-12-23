@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 // Server Component (see web/storybook/mocks/feed-page-header.tsx).
 import { FeedPageHeader } from '@/components/feed/feed-page-header'
 import { FeedSubFilterDropdown } from './feed-sub-filter-dropdown'
+import { FilterBar } from '@/components/shared/filter-bar'
 import type { FeedCategory } from '@/lib/feed-route-configs'
 
 export function FeedTopSection({
@@ -37,16 +38,13 @@ export function FeedTopSection({
           activeFilterPath={activeFilterPath}
         />
       )}
-      <div className='flex flex-wrap items-start justify-between gap-2 sm:items-center'>
-        <div className='flex flex-1 flex-wrap items-center gap-2'>
-          <FeedSubFilterDropdown
-            category={category}
-            activeFilterPath={activeFilterPath}
-          />
-          {filters}
-        </div>
-        {viewToggle}
-      </div>
+      <FilterBar viewToggle={viewToggle}>
+        <FeedSubFilterDropdown
+          category={category}
+          activeFilterPath={activeFilterPath}
+        />
+        {filters}
+      </FilterBar>
     </div>
   )
 }

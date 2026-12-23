@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
+import { FilterBar } from '@/components/shared/filter-bar'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { TitleRouteDropdown } from '@/components/shared/title-route-dropdown'
 import { postRouteConfigs, type PostRouteConfig } from '@/lib/route-configs'
@@ -55,10 +56,7 @@ export function PostListTopSection({
         />
       </h1>
 
-      <div className='flex flex-wrap items-start gap-2 sm:items-center'>
-        {filters}
-        {viewToggle}
-      </div>
+      <FilterBar viewToggle={viewToggle}>{filters}</FilterBar>
     </div>
   )
 }

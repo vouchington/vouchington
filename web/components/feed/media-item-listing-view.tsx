@@ -4,6 +4,7 @@ import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
 import { NewsFilters } from '@/components/news/news-filters'
 import { PageWithAside } from '@/components/page-with-aside'
 import { BrowsePageHeader, type BrowseRouteKey } from '@/components/shared/browse-page-header'
+import { FilterBar } from '@/components/shared/filter-bar'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import type { JsonLd as StructuredDataValue } from '@vouchington/utils/json-ld'
 import type { BreadcrumbNavItem } from '@/lib/seo/structured-data-breadcrumbs'
@@ -51,10 +52,9 @@ export function MediaItemListingView({
         />
         {headerActions}
       </div>
-      <div className='flex flex-wrap items-start justify-between gap-2 sm:items-center'>
+      <FilterBar viewToggle={<FeedViewToggle />}>
         <NewsFilters showHackerNewsFilter />
-        <FeedViewToggle />
-      </div>
+      </FilterBar>
       {feed}
     </>
   )
