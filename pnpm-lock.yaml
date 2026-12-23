@@ -6252,9 +6252,6 @@ importers:
       '@services/growth-metrics':
         specifier: workspace:^
         version: link:../growth-metrics
-      '@services/lists':
-        specifier: workspace:^
-        version: link:../lists
       '@services/notifications':
         specifier: workspace:^
         version: link:../notifications
@@ -7139,9 +7136,6 @@ importers:
       '@services/fediverse-instances':
         specifier: workspace:^
         version: link:../fediverse-instances
-      '@services/lists':
-        specifier: workspace:^
-        version: link:../lists
       '@services/referral-program-link-validations':
         specifier: workspace:^
         version: link:../referral-program-link-validations
@@ -8311,9 +8305,6 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
-      '@services/entity-cache':
-        specifier: workspace:^
-        version: link:../entity-cache
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations

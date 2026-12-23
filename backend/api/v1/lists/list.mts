@@ -9,7 +9,7 @@ import {
   validateUUIDParam,
 } from '../../response-helpers.mts'
 import {
-  getListCached,
+  getListForWrite,
   getManageableList,
   updateOwnedList,
   softDeleteList,
@@ -31,7 +31,7 @@ app
     const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/lists/:id')
     validateRequestContract(ctx, 'GET:/api/v1/lists/:id', { path: ctx.params })
     const listId = validateUUIDParam(ctx, 'id')
-    const list = await getListCached(listId)
+    const list = await getListForWrite(listId)
     const currentUserId = currentUser?.id ?? null
     ctx.assert(list && currentUserCanViewList(currentUserId, list), 404, 'List not found')
 

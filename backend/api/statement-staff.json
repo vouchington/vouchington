@@ -731,7 +731,7 @@
   },
   "GET /api/v1/lists/:id": {
     "cold": 3,
-    "warm": 0,
+    "warm": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/lists/:id/items": {

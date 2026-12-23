@@ -211,52 +211,22 @@ describe('DELETE /api/v1/lists/:id', () => {
   })
 })
 
-describe('GET /api/v1/lists/:id from the shared entry', () => {
-  async function seed(visibility: 'public' | 'private') {
+describe('GET /api/v1/lists/:id with cached provenance', () => {
+  it('does not serve a private list to others once its provenance is cached', async () => {
     const owner = await createTestUser()
-    const list = await insertTestList({ ownerUserId: owner.id, name: 'Shared', visibility })
+    const list = await insertTestList({
+      ownerUserId: owner.id,
+      name: 'Hidden',
+      visibility: 'private',
+    })
     const asOwner = createRequest()
     await asOwner.authenticateAs(owner)
     const asStranger = createRequest()
     await asStranger.authenticateAs(await createTestUser())
     const path = `/api/v1/lists/${list.id}`
-    const prime = async () => {
-      const read = () => asOwner.get(path).expect(200)
-      await primeValkeyCache(caches.user_lists, list.id, read)
-    }
-    return { path, prime, asOwner, asStranger }
-  }
-
-  it('checks visibility on every request of a cached private list', async () => {
-    const { path, prime, asStranger } = await seed('private')
-    await prime()
+    await primeValkeyCache(caches.list_provenance, list.id, () => asOwner.get(path).expect(200))
 
     await createRequest().get(path).expect(404)
     await asStranger.get(path).expect(404)
-  })
-
-  it('hides a cached public list once it is made private', async () => {
-    const { path, prime, asOwner, asStranger } = await seed('public')
-    await prime()
-    await createRequest().get(path).expect(200)
-
-    await asOwner
-      .patch(path)
-      .set('Content-Type', 'application/json')
-      .send({ visibility: 'private' })
-      .expect(200)
-
-    await createRequest().get(path).expect(404)
-    await asStranger.get(path).expect(404)
-  })
-
-  it('hides a cached public list once it is deleted', async () => {
-    const { path, prime, asOwner } = await seed('public')
-    await prime()
-
-    await asOwner.delete(path).expect(204)
-
-    await createRequest().get(path).expect(404)
-    await asOwner.get(path).expect(404)
   })
 })

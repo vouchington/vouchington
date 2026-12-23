@@ -25,8 +25,6 @@ export const CACHE_TTLS_SECONDS = {
   topic_content_updates: ONE_HOUR_IN_SECONDS,
   topic_attributes: ONE_HOUR_IN_SECONDS,
   fediverse_instances: ONE_HOUR_IN_SECONDS,
-  // Short, because a list's visibility is in its entry.
-  user_lists: FIVE_MINUTES_IN_SECONDS,
   list_provenance: ONE_HOUR_IN_SECONDS,
   topic_elections: FIVE_MINUTES_IN_SECONDS,
   posts: ONE_HOUR_IN_SECONDS,

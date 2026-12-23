@@ -20,7 +20,6 @@ import { getReferralProgramValidationInfoCached } from '@services/topics/attribu
   it.each([
 import { getListProvenanceFacts } from '@services/content-provenance'
 import { getPublicFediverseInstanceAttributesCachedBatch } from '@services/fediverse-instances/public-attributes'
-import { getListCached } from '@services/lists/cached'
 import { getHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
 import {
   getTopicMetricsByAnyCached,
@@ -116,13 +115,12 @@ describe('shared cache fills read the primary', () => {
     ).toEqual(['write'])
   })
 
-  it.each([
-    ['user_lists', 'fetchListById', (id: string) => getListCached(id)],
-    ['list_provenance', 'getListProvenanceFacts', (id: string) => getListProvenanceFacts([id])],
-  ])('%s: a miss', async (_entry, marker, fill) => {
+  it('list_provenance: a miss', async () => {
     const user = await createTestUser()
     const list = await insertTestList({ ownerUserId: user.id, name: 'Filled list' })
 
-    expect(await fillPools(marker, () => fill(list.id))).toEqual(['write'])
+    expect(
+      await fillPools('getListProvenanceFacts', () => getListProvenanceFacts([list.id])),
+    ).toEqual(['write'])
   })
 })

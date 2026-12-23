@@ -377,13 +377,13 @@
         }
       # Visit each VOTE_SCHEMA_CONFIGS entry at most once per page, deleting at most batchSize owned
       # rows per table.
-      - { file: backend/services/users/delete-phases.mts, callee: 'deleteOwnedRows', line: 82 }
+      - { file: backend/services/users/delete-phases.mts, callee: 'deleteOwnedRows', line: 79 }
       # Visit each distinct user-subject table in entityRelationMetadatum at most once per page,
       # deleting up to batchSize rows per table.
       - {
           file: backend/services/users/delete-phases.mts,
           callee: 'deleteUserSubjectRelationRows',
-          line: 119,
+          line: 110,
         }
       # Record one group per distinct elected relation table on the deletion page in sorted order to
       # preserve foreign key lock order.

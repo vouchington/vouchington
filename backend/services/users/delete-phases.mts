@@ -1,6 +1,3 @@
-import { registerPostCommitAction } from '@data-stores/psql'
-import { evictUserListsStrict } from '@services/entity-cache/detail-read-invalidators'
-import { invalidate } from '@services/entity-cache/invalidate'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
 import { processAuthorDeletionPublicationBatch } from '@services/post-publication'
 import type { UserDeletionPhaseProcessor } from '@services/user-deletions'
@@ -97,7 +94,7 @@ async function processVotes(userId: string, requestId: string, batchSize: number
 
 async function processUserRelations(userId: string, batchSize: number) {
   return withUserDeletionTransaction(async query => {
-    const lists = await query<{ id: string }>(sql`/* processUserDeletionLists */
+    const lists = await query(sql`/* processUserDeletionLists */
       WITH candidates AS (
         SELECT id FROM user_lists
         WHERE owner_user_id = ${userId} AND removed_at IS NULL
@@ -106,14 +103,8 @@ async function processUserRelations(userId: string, batchSize: number) {
       UPDATE user_lists SET removed_at = CURRENT_TIMESTAMP
       FROM candidates WHERE user_lists.id = candidates.id
         AND user_lists.owner_user_id = ${userId} AND user_lists.removed_at IS NULL
-      RETURNING user_lists.id
     `)
-    if (lists.rows.length > 0) {
-      const listIds = lists.rows.map(list => list.id)
-      await evictUserListsStrict(...listIds)
-      registerPostCommitAction(query, () => invalidate.user_lists(...listIds))
-      return { hasMore: true }
-    }
+    if ((lists.rowCount ?? 0) > 0) return { hasMore: true }
     for (const table of userRelationTables) {
       // oxlint-disable-next-line no-await-in-loop -- process one mutation-backed table page per job.
       const deleted = await deleteUserSubjectRelationRows(
