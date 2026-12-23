@@ -84,7 +84,7 @@ export async function recordHostnameConfigurationFailure(hostnameId: string): Pr
     [hostnameId, MAX_CONSECUTIVE_DNS_FAILURES],
   )
   // Only crawlability is cached; the failure counters are not.
-  const changed = rows[0]?.crawlability_changed === true
+  const changed = rows[0]?.crawlability_changed ?? false
   if (changed) await enqueueHostnameCacheInvalidation(transaction, [hostnameId])
   await transaction.commit()
   if (changed)
