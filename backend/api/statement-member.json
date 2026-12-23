@@ -376,7 +376,7 @@
   },
   "GET /api/v1/communities/:idOrSlug/posts": {
     "cold": 10,
-    "warm": 5,
+    "warm": 4,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/posts/:postId/moderation-results": {
@@ -603,7 +603,7 @@
   },
   "GET /api/v1/feeds/posts/:feed_type": {
     "cold": 9,
-    "warm": 4,
+    "warm": 3,
     "isolation": { "owned": "Follow edges for the fixture user ID" }
   },
   "GET /api/v1/feeds/referral_links/:feed_type": {
@@ -1044,7 +1044,7 @@
     "warm": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
-  "GET /api/v1/posts": { "cold": 10, "warm": 4, "isolation": { "owned": "Fixture creator ID" } },
+  "GET /api/v1/posts": { "cold": 10, "warm": 3, "isolation": { "owned": "Fixture creator ID" } },
   "GET /api/v1/posts/:id/votes": {
     "cold": 4,
     "warm": 2,
@@ -1052,7 +1052,7 @@
   },
   "GET /api/v1/posts/:idOrSlug": {
     "cold": 13,
-    "warm": 6,
+    "warm": 4,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/ancestors": {
@@ -1248,8 +1248,8 @@
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug": {
-    "cold": 11,
-    "warm": 4,
+    "cold": 10,
+    "warm": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/additional-hostnames": {
@@ -1417,7 +1417,7 @@
   },
   "GET /api/v1/users/:idOrSlug/posts/:listType": {
     "cold": 5,
-    "warm": 2,
+    "warm": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:idOrSlug/rss-feed-items/:listType": {
@@ -1460,13 +1460,13 @@
     "isolation": { "global": "No request is made for this exempt route" }
   },
   "GET /api/v1/users/:username/landing-page": {
-    "cold": 5,
-    "warm": 5,
+    "cold": 4,
+    "warm": 4,
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/users/:username/landing-pages/:slug": {
-    "cold": 5,
-    "warm": 5,
+    "cold": 4,
+    "warm": 4,
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/valkey/cache-groups": {

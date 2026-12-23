@@ -73,9 +73,13 @@ export const getTopicByAnyWithRedirectCached =
 export const getTopicByAnyWithRedirectCachedBatch = caches.topics_with_redirect.cacheGetByAnyBatch(
   getTopicsByAnyWithRedirectBatch,
 )
-export const getTopicMetricsByAnyCached = caches.topic_metrics.cacheGetByAny(getTopicMetricsByAny)
-export const getTopicMetricsByAnyCachedBatch =
-  caches.topic_metrics.cacheGetByAnyBatch(getTopicMetricsByAnyBatch)
+// Filled from the primary: the topic page decides indexability from these counts.
+export const getTopicMetricsByAnyCached = caches.topic_metrics.cacheGetByAny((idOrSlug: string) =>
+  getTopicMetricsByAny(idOrSlug, { readOnly: false }),
+)
+export const getTopicMetricsByAnyCachedBatch = caches.topic_metrics.cacheGetByAnyBatch(
+  (idsOrSlugs: string[]) => getTopicMetricsByAnyBatch(idsOrSlugs, { readOnly: false }),
+)
 export const getAgentModerationElectionByIdCachedBatch =
   caches.agent_moderation_elections.cacheGetByAnyBatch(getAgentModerationElectionsByIdBatch)
 export { getPostByAnyCached } from '@services/posts/get-cached'
@@ -88,7 +92,7 @@ export const getEntityRelationElectionByTargetCachedBatch =
 export const getRssFeedItemByIdCachedBatch =
   caches.rss_feed_items.cacheGetByAnyBatch(getRssFeedItemsByIdBatch)
 export { getUrlByAnyCached }
-/** The stored URL's id and hostname id for a URL id or URL text. Hostname visibility is the caller's check. */
+/** The stored URL's id and hostname text for a URL id or URL text. Hostname visibility is the caller's check. */
 export const getCanonicalUrlByAnyCachedBatch = caches.canonical_urls.cacheGetByAnyBatch(
   getCanonicalUrlsByAnyBatch,
 )

@@ -51,6 +51,9 @@ export const invalidate = {
   profile_links: wrap(async (...userIds: string[]) => {
     await deleteFromCachesInChunks([{ cache: caches.profile_links, keys: userIds }])
   }),
+  post_hacker_news_urls: wrap(async (...postIds: string[]) => {
+    await deleteFromCachesInChunks([{ cache: caches.post_hacker_news_urls, keys: postIds }])
+  }),
   // Keyed by aside type: `topic`, `source` or `community`.
   curated_aside_items: wrap(async (...asideTypes: string[]) => {
     await deleteFromCachesInChunks([{ cache: caches.curated_aside_items, keys: asideTypes }])

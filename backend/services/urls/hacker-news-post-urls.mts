@@ -1,14 +1,36 @@
 import { getHackerNewsReferenceLimit } from './hacker-news-reference-limits.mts'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
+import { caches } from '@services/entity-cache/caches'
 import { HACKER_NEWS_RELATED_URLS_PER_POST_MAX } from './hacker-news-references-types.mts'
 
 /**
  * The post's link URL followed by at most ten live, positively voted related URLs, best first.
  * Each per-post lateral probe stops through the positive subject/best index. The filter
  * uses this same URL selection, so it matches references visible on the card.
+ *
+ * Every viewer shares the selection, filled from the primary. A transaction or an explicit primary
+ * read bypasses the entry so it sees its own writes.
  */
 export async function getHackerNewsUrlIdsByPostIds(
+  postIds: readonly string[],
+  options: QueryOptions = {},
+): Promise<Record<string, string[]>> {
+  if (options.query || options.client || options.readOnly === false)
+    return readHackerNewsUrlIdsByPostIds(postIds, options)
+  const ids = [...new Set(postIds)]
+  const readEntries = caches.post_hacker_news_urls.cacheGetByAnyBatch<string[]>(async missing => {
+    const selected = await readHackerNewsUrlIdsByPostIds(missing, { readOnly: false })
+    return missing.map(id => selected[id] ?? [])
+  })
+  const entries = await readEntries(ids)
+  return Object.fromEntries(
+    ids.flatMap((id, index) => (entries[index]?.length ? [[id, entries[index]]] : [])),
+  )
+}
+
+/** The same selection read from PostgreSQL, for query plans and reads that bypass the cache. */
+export async function readHackerNewsUrlIdsByPostIds(
   postIds: readonly string[],
   options: QueryOptions = {},
 ): Promise<Record<string, string[]>> {

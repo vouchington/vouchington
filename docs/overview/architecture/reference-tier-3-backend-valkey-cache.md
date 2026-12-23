@@ -35,6 +35,15 @@ including zero-hit lookups. Canonical rewrites evict changed pointers. When a re
 incoming aliases, a new root generation makes old pointers unreachable without enumerating them.
 Transaction and explicit primary reads bypass these caches.
 
+Post cards and detail pages share `post_hacker_news_urls` by post UUID across viewers: the URL IDs
+a post asks Hacker News about, filled from the primary. A related URL relation that enters, leaves
+or moves in a post's positive ranking evicts the entry after commit, and so does every post write.
+Transaction and explicit primary reads bypass it.
+
+The post detail author bio comes from `users_public`. A bio edit, a language detection write and
+account deletion evict it after commit. The same request loads a recommendation's reviewer in the
+same batch.
+
 Topic pages share two entries by topic UUID across viewers, both filled from the primary:
 
 - `topic_hierarchy` holds a topic's live parent and child IDs and totals, which first pages read; a
@@ -46,11 +55,18 @@ Topic pages share two entries by topic UUID across viewers, both filled from the
 
 The publisher type seed migrations write parent edges without evicting; those entries expire by TTL.
 
+The topic page decides `experiences_indexable` from the public experience count in `topic_metrics`,
+so it has no entry of its own. Cache misses and the `topic_metrics` refresh job both read the
+primary. It reads the posts only when the count stopped at a profile count cap below the indexing
+minimum. The publication effects job evicts `topic_metrics` after a post stops or starts being
+public.
+
 `GET /api/v1/curated-aside-items` shares `curated_aside_items` by aside type across viewers. A
-primary query fills each miss with that type's curated rows. Names, visibility and deletion are not
-in the entry: each read takes them from the topic, community and feed entity caches. Creating,
-removing and reordering an item, a topic merge that moves one, deleting its feed and purging its
-curator evict the entry after commit.
+primary query fills each miss with that type's curated rows and whether each row's feed is deleted
+(`is_source_deleted`). Names, visibility and the other deletions are not in the entry: each read
+takes them from the topic, community and feed entity caches. Creating, removing and reordering an
+item, a topic merge that moves one, deleting its feed and purging its curator evict the entry after
+commit.
 
 `countries` holds the country list. Only migrations write that table, so its entry expires by TTL.
 

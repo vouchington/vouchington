@@ -142,8 +142,7 @@
   },
   "GET /api/v1/communities/:idOrSlug/posts": {
     "cold": 7,
-    "warm": 1,
-    "reason": "Uncached reads via getHackerNewsUrlIdsByPostIds",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/community-moderation/mcp": {
@@ -274,14 +273,12 @@
   },
   "GET /api/v1/posts": {
     "cold": 7,
-    "warm": 1,
-    "reason": "Uncached reads via getHackerNewsUrlIdsByPostIds",
+    "warm": 0,
     "isolation": { "owned": "Fixture creator ID" }
   },
   "GET /api/v1/posts/:idOrSlug": {
     "cold": 8,
-    "warm": 2,
-    "reason": "Uncached reads via getUserMarkdown, getHackerNewsUrlIdsByPostIds",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:idOrSlug/ancestors": {
@@ -370,9 +367,9 @@
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug": {
-    "cold": 8,
-    "warm": 2,
-    "reason": "Uncached reads via buildEntityRelationSelectQuery, isTopicExperiencesIndexable",
+    "cold": 7,
+    "warm": 1,
+    "reason": "Uncached reads via buildEntityRelationSelectQuery",
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/card": {
@@ -496,15 +493,15 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:username/landing-page": {
-    "cold": 5,
-    "warm": 5,
-    "reason": "Uncached reads via getPublicUserByAny, getUserMarkdown, getPublicLandingPage, getLandingPageItemRows, isUserSearchIndexable",
+    "cold": 4,
+    "warm": 4,
+    "reason": "Uncached reads via getPublicUserByAny, getPublicLandingPage, getLandingPageItemRows, isUserSearchIndexable",
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/users/:username/landing-pages/:slug": {
-    "cold": 5,
-    "warm": 5,
-    "reason": "Uncached reads via getPublicUserByAny, getUserMarkdown, getPublicLandingPage, getLandingPageItemRows, isUserSearchIndexable",
+    "cold": 4,
+    "warm": 4,
+    "reason": "Uncached reads via getPublicUserByAny, getPublicLandingPage, getLandingPageItemRows, isUserSearchIndexable",
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/web-search": {

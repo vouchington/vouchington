@@ -14,7 +14,7 @@ import {
   getTopicMetricsByAnyCached,
 } from '@services/entity-fetch'
 import { getEntityRelations } from '@services/entity-relations/query'
-import { isTopicExperiencesIndexable } from '@services/experiences/topic-indexability'
+import { isTopicExperiencesIndexableFromMetrics } from '@services/experiences/topic-indexability'
 import renderMarkdown from '@services/markdown'
 import { getLatestTopicContentUpdate } from '@services/topic-revisions/content-update'
 import {
@@ -73,7 +73,11 @@ app
       topic: attachTopicProvenance([topic], currentUser).then(([labeled]) => labeled),
       topic_redirect,
       html,
-      experiences_indexable: topic.is_noindexed ? false : isTopicExperiencesIndexable(topic.id),
+      experiences_indexable: topic.is_noindexed
+        ? false
+        : topicMetricsPromise.then(metrics =>
+            isTopicExperiencesIndexableFromMetrics(topic.id, metrics),
+          ),
       topic_election: getTopicElectionByIdCachedBatch([topic.id]).then(
         elections => elections[0] ?? null,
       ),

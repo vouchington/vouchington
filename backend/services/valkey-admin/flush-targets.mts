@@ -33,6 +33,7 @@ export const CACHE_GROUPS = [
       'post_metrics',
       'post_elections',
       'experience_series_membership',
+      'post_hacker_news_urls',
     ],
   },
   {

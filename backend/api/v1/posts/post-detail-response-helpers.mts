@@ -1,4 +1,4 @@
-import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
+import { getTopicByAnyCachedBatch, getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { getCommunityPostReview } from '@services/communities/publications/get'
 import type { CommunityMemberRole } from '@services/communities/types'
 import {
@@ -48,4 +48,20 @@ export async function getPostExperienceReferralTopics(post: Post) {
       },
     ]
   })
+}
+
+/**
+ * The author, whose bio the aside renders, and a recommendation's reviewer, in one cached batch.
+ * Every profile write evicts the shared public user entry both come from.
+ */
+export async function getPostDetailUsers(post: Post, authorId: string | null) {
+  const reviewerId = post.topic_recommendation?.reviewed_by_id
+  const ids = [...new Set([authorId, reviewerId].filter((id): id is string => Boolean(id)))]
+  const found = ids.length ? await getUserPublicByAnyCachedBatch(ids) : []
+  const byId = new Map(found.flatMap(user => (user ? [[user.id, user] as const] : [])))
+  const reviewer = reviewerId ? byId.get(reviewerId) : undefined
+  return {
+    author: (authorId && byId.get(authorId)) || null,
+    reviewers: reviewer ? { [reviewer.id]: reviewer } : undefined,
+  }
 }

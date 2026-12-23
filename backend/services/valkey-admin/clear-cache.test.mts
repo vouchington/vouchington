@@ -44,6 +44,7 @@ describe('getCacheGroups', () => {
       'post_metrics',
       'post_elections',
       'experience_series_membership',
+      'post_hacker_news_urls',
     ])
   })
 
@@ -93,6 +94,7 @@ describe('cache clearing', () => {
         'post_metrics',
         'post_elections',
         'experience_series_membership',
+        'post_hacker_news_urls',
       ],
       cacheValkeyClient,
     )

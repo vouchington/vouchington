@@ -2,7 +2,6 @@ import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getPublicUserByAny, getUserDisplayName, isUserSearchIndexable } from '@services/users'
 import { validateLandingPageSlug } from './shared.mts'
-import { getUserMarkdown } from './reads.mts'
 import { resolveLandingPageWithItems } from './resolve-items.mts'
 import type { LandingPage, LandingPageItem, PublicLandingPage } from './types.mts'
 
@@ -25,7 +24,7 @@ export async function getPublicLandingPage(
   }
   pageQuery.append(sql` LIMIT 1`)
 
-  const [markdown, pageResult] = await Promise.all([getUserMarkdown(user.id), read(pageQuery)])
+  const pageResult = await read(pageQuery)
   const page = pageResult.rows[0] as LandingPage | undefined
   if (!page) return null
 
@@ -38,7 +37,7 @@ export async function getPublicLandingPage(
     user: {
       ...user,
       display_name: getUserDisplayName(user),
-      markdown,
+      markdown: user.markdown ?? '',
     },
     landing_page: landingPage,
     is_search_indexable: isOwnerIndexable && landingPage.items.some(isSearchIndexableItem),

@@ -15,6 +15,24 @@ export const topicPublicExperienceCandidates = `SELECT 1
         AND eligibility.post_type = 'experience'
     )`
 
+/**
+ * The topic page's answer from its cached metrics, which count the same public experiences and are
+ * evicted when one stops or starts being public. The live probe runs only without metrics, or when
+ * the count stopped at a profile count cap below the indexing minimum.
+ */
+export async function isTopicExperiencesIndexableFromMetrics(
+  topicId: string,
+  metrics:
+    | { count: { experiences: number }; count_capped?: { experiences: boolean } }
+    | null
+    | undefined,
+): Promise<boolean> {
+  await topicExperienceInsightsConfig.waitForInitialization()
+  if (metrics && metrics.count.experiences >= getTopicExperienceIndexMinimum()) return true
+  if (metrics?.count_capped?.experiences === false) return false
+  return isTopicExperiencesIndexable(topicId)
+}
+
 export async function isTopicExperiencesIndexable(topicId: string): Promise<boolean> {
   await topicExperienceInsightsConfig.waitForInitialization()
   const { rows } = await read<{ eligible: boolean }>(

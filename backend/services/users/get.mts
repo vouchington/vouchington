@@ -163,19 +163,6 @@ export const getSystemUser = async (): Promise<PrivateUser | null> => {
   return systemUser
 }
 
-export async function getUserMarkdown(userId: string): Promise<{
-  markdown: string | null
-  lingua_rs_detected_language: string | null
-} | null> {
-  const { rows } = await read<{
-    markdown: string | null
-    lingua_rs_detected_language: string | null
-  }>(
-    sql`/* getUserMarkdown */ SELECT markdown, lingua_rs_detected_language FROM users WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1`,
-  )
-  return rows[0] ?? null
-}
-
 export async function isFollowingUser(viewerId: string, targetId: string): Promise<boolean> {
   const { rows } = await read(
     sql`/* isFollowingUser */ SELECT 1 FROM relation__user__follow__user WHERE subject_id = ${viewerId} AND object_id = ${targetId} AND deleted_at IS NULL LIMIT 1`,

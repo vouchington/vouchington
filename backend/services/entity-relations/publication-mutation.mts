@@ -1,4 +1,5 @@
 import { recomputeRegisteredPostHackerNewsFlags } from './post-hacker-news-flag-registry.mts'
+import { evictPostHackerNewsUrlsAfterCommit } from './post-hacker-news-urls-eviction.mts'
 import { beginTransaction, withTransactionOptions, type TransactionQuery } from '@data-stores/psql'
 import type { UpsertEntityRelationsOptions } from './upsert-helpers-types.mts'
 import { recordPostTopicRelationPublicationChanges } from './post-topic-publication.mts'
@@ -53,10 +54,11 @@ export async function runRelationPublicationMutation<
       changes.flatMap(change => [change.subject_id, change.object_id]),
     )
     if (!capturePublication && relationTable === 'relation__post__related__url') {
-      await recomputeRegisteredPostHackerNewsFlags(
-        changes.flatMap(change => (change.newly_active === false ? [] : [change.subject_id])),
-        { query },
+      const postIds = changes.flatMap(change =>
+        change.newly_active === false ? [] : [change.subject_id],
       )
+      evictPostHackerNewsUrlsAfterCommit(query, postIds)
+      await recomputeRegisteredPostHackerNewsFlags(postIds, { query })
     }
     if (capturePublication)
       await recordPostTopicRelationPublicationChanges(

@@ -124,7 +124,6 @@
     "@services/crawls": "workspace:^",
     "@services/curated-aside-items": "workspace:^",
     "@services/currencies": "workspace:^",
-    "@services/data-retention": "workspace:^",
     "@services/dynamic-config-admin": "workspace:^",
     "@services/elections-votes": "workspace:^",
     "@services/email-address-validator": "workspace:^",
@@ -261,6 +260,7 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@modules/structured-decisions": "workspace:^",
+    "@services/data-retention": "workspace:^",
     "@services/embeddings": "workspace:^",
     "@services/oauth-accounts": "workspace:^",
     "@services/openai-agents": "workspace:^",

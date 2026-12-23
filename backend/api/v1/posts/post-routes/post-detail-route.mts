@@ -1,4 +1,3 @@
-import { getRecommendationReviewerUsers } from '@services/topic-recommendations/reviewer-users'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { getPostElectionVotesByUser } from '@services/elections-votes/post'
@@ -18,7 +17,7 @@ import {
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getUrlEmbedByUrlId } from '@services/rss-feed-items'
 import { getPostHackerNewsDetails } from '@services/urls/hacker-news-sidecars'
-import { DELETED_USER_ID, getUserMarkdown, isAdminUser, isFollowingUser } from '@services/users'
+import { DELETED_USER_ID, isAdminUser, isFollowingUser } from '@services/users'
 import { userTag } from '@ts-shared/cache/cache-tags'
 import app from '../../../app.mts'
 import { setPublicCacheHeaders } from '../../../cache-headers.mts'
@@ -29,6 +28,7 @@ import { postDetailExperienceFields } from '../../../experience-series-response.
 import { reviewExperienceSidecars } from '@services/posts/review-experience-link-reads'
 import {
   getPostDetailPermissions,
+  getPostDetailUsers,
   getPostExperienceReferralTopics,
 } from '../post-detail-response-helpers.mts'
 
@@ -89,7 +89,8 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
   }
 
   const adminIdsPromise = getAdminUserIdsFromPosts([post])
-  const authorBioPromise = authorId ? getUserMarkdown(authorId) : Promise.resolve(null)
+  const usersPromise = getPostDetailUsers(post, authorId)
+  const authorBioPromise = usersPromise.then(users => users.author)
   const profileLinksPromise = authorId ? getProfileLinksCached(authorId) : Promise.resolve([])
   const isFollowingPromise =
     currentUser && authorId && currentUser.id !== authorId
@@ -170,7 +171,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
     communities: getPostCommunitiesRecord([post]),
     post_hacker_news_references: getPostHackerNewsDetails([post.id]),
     ...reviewExperienceSidecars(currentUser, post, canUpdatePost),
-    users: getRecommendationReviewerUsers([post]),
+    users: usersPromise.then(users => users.reviewers),
   }
   if (currentUser) {
     output.bookmarks = getBookmarksForEntities(currentUser, 'post', [post.id]).then(b =>

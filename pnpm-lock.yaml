@@ -922,9 +922,6 @@ importers:
       '@services/currencies':
         specifier: workspace:^
         version: link:../services/currencies
-      '@services/data-retention':
-        specifier: workspace:^
-        version: link:../services/data-retention
       '@services/dynamic-config-admin':
         specifier: workspace:^
         version: link:../services/dynamic-config-admin
@@ -1328,6 +1325,9 @@ importers:
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../modules/structured-decisions
+      '@services/data-retention':
+        specifier: workspace:^
+        version: link:../services/data-retention
       '@services/embeddings':
         specifier: workspace:^
         version: link:../services/embeddings
@@ -7097,6 +7097,9 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
     devDependencies:
+      '@data-stores/valkey':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background

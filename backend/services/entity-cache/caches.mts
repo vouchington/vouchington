@@ -11,6 +11,7 @@ import { EntityBloomCache } from './entity-bloom-cache.mts'
 import { SEARCH_CACHE_TTL_SECONDS } from './search-cache-ttl.mts'
 import { topicPageCaches } from './topic-page-caches.mts'
 import { referenceCaches } from './reference-caches.mts'
+import { postSidecarCaches } from './post-sidecar-caches.mts'
 
 const CANONICAL_REFERENCE_NULL_TTL_SECONDS = 5
 const hashCaseSensitiveKey = (key: string) => createHash('sha256').update(key.trim()).digest('hex')
@@ -100,6 +101,7 @@ export const caches = {
   }),
   ...topicPageCaches,
   ...referenceCaches,
+  ...postSidecarCaches,
   agent_moderation_elections: new ValkeyCache({
     prefix: 'agent_moderation_elections',
     ttlSeconds: CACHE_TTLS_SECONDS.agent_moderation_elections,
@@ -159,8 +161,7 @@ export const caches = {
   urls: new ValkeyCache({
     prefix: 'urls',
     ttlSeconds: CACHE_TTLS_SECONDS.urls,
-    // URL paths are case-sensitive; SHA-256 hashing prevents collisions from ValkeyCache's
-    // default toLowerCase() normalization (e.g. /Path and /path must be distinct cache keys).
+    // Keyed by URL id only. The serializer hashes that id; ids need no case-sensitive handling.
     keySerializer: (key: string) => createHash('sha256').update(key.trim()).digest('hex'),
   }),
   // Resolve a URL or feed URL reference to the stored URL's or canonical feed's id. A reference is
