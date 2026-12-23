@@ -68,8 +68,7 @@ describe('admin warnings: what links a warning to a report', () => {
         .get('/api/v1/admin/warnings')
         .query({ userId: author.id })
         .expect(200)
-      expect(listed.body.warnings).toMatchObject([{ user_id: author.id, report_id: null }])
-      expect(JSON.stringify(listed.body)).not.toContain(reportId)
+      expect(listed.body.warnings).toEqual([])
 
       const input = parseCreateModerationAppealInput({
         target_type: 'warning',

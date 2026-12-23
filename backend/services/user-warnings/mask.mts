@@ -19,11 +19,3 @@ export function maskIssuedUserWarning(
   if (warning.report_id === null || isAdminUser(viewer)) return warning
   return { ...warning, user_id: null, case_id: null, report_id: null }
 }
-
-/** A listed warning already names the user asked about, so only the report is withheld. */
-export function maskListedUserWarning<T extends { report_id: string | null }>(
-  warning: T,
-  viewer?: PrivateUser | null,
-): T {
-  return viewer && isAdminUser(viewer) ? warning : { ...warning, report_id: null }
-}

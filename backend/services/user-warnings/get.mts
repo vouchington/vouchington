@@ -3,7 +3,7 @@ import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/paginat
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
 import type { UserWarning } from './config.mts'
-import { maskListedUserWarning } from './mask.mts'
+import { isAdminUser } from '@services/users/authorization'
 
 const DEFAULT_LIMIT = 25
 const MAX_LIMIT = 100
@@ -86,7 +86,12 @@ export async function listReceivedUserWarnings(
   }
 }
 
-/** `viewer` decides who sees each warning's report; withheld when omitted. */
+/**
+ * Only administrators are listed warnings that came from a report: the reporter's target can be the
+ * author of an anonymous post, so finding your own wording in someone's list would name them. They
+ * are left out for every report, and in the query so that paging does not count them. Left out when
+ * `viewer` is omitted.
+ */
 export async function listIssuedUserWarnings(
   options: {
     userId?: string
@@ -128,6 +133,9 @@ export async function listIssuedUserWarnings(
   if (options.communityId) {
     query.append(sql` AND w.community_id = ${options.communityId}::uuid`)
   }
+  if (!options.viewer || !isAdminUser(options.viewer)) {
+    query.append(sql` AND w.report_id IS NULL`)
+  }
   if (cursor) {
     query.append(sql` AND w.id < ${cursor.id}::uuid`)
   }
@@ -136,9 +144,7 @@ export async function listIssuedUserWarnings(
 
   const { rows } = await read<UserWarningListItem>(query)
   const hasNextPage = rows.length > limit
-  const warnings = (hasNextPage ? rows.slice(0, limit) : rows).map(warning =>
-    maskListedUserWarning(warning, options.viewer),
-  )
+  const warnings = hasNextPage ? rows.slice(0, limit) : rows
 
   return {
     warnings,
