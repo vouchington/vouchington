@@ -26,11 +26,13 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   open: boolean
   mfaStatus: MfaStatus
+  /** Names the change being confirmed, when it is not a change to how the member signs in. */
+  description?: string
   onVerified: (reAuthToken: string, proofTtlSeconds?: number) => void
   onClose: () => void
 }
 
-export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props) {
+export function MfaReauthDialog({ open, mfaStatus, description, onVerified, onClose }: Props) {
   const t = useTranslations()
   const defaultMethod: ReauthMethod = mfaStatus.totp_count > 0 ? 'totp' : 'email'
   const [method, setMethod] = useState<ReauthMethod>(defaultMethod)
@@ -116,7 +118,8 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
             {t('extracted.my.mfaReauthDialog.reAuthenticate_3887afa4')}
           </DialogTitle>
           <DialogDescription data-pw='mfa-reauth-dialog-description'>
-            {t('extracted.my.mfaReauthDialog.verifyYourIdentityToRemoveYour_e7d1fbdb')}
+            {description ??
+              t('extracted.my.mfaReauthDialog.verifyYourIdentityToRemoveYour_e7d1fbdb')}
           </DialogDescription>
         </DialogHeader>
 

@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
-import { createApiKey } from '@services/api-keys'
 import type { PrivateUser } from '@services/users/types'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 // Covers the post-auth runtime request-contract validation added for issue #320. Split out of
 // api-keys.test.mts, which is at the file's 300-line lint ceiling. See
@@ -35,7 +35,7 @@ describe('POST /api/v1/my/api-keys - request contract validation', () => {
   })
 
   it('returns 401 (not 422) for a malformed body from a Bearer API-key holder', async () => {
-    const { rawKey } = await createApiKey(user.id, 'rss', 'Bearer Probe Key', ['rss:read'])
+    const { rawKey } = await createTestApiKey(user.id, 'rss', 'Bearer Probe Key', ['rss:read'])
     const request = createRequest()
     const response = await request
       .post('/api/v1/my/api-keys')

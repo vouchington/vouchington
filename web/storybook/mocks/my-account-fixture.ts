@@ -68,6 +68,9 @@ ClientRequest.prototype.get = function storybookMyAccountGet<T>(
 ): Promise<T> {
   if (!myAccountFixture) return previousGet.call(this, endpoint, options) as Promise<T>
   if (endpoint === '/api/v1/auth/re-auth/methods') return Promise.resolve(reAuthMethods as T)
+  if (endpoint === '/api/v1/auth/mfa/status') {
+    return Promise.resolve({ has_mfa: false, passkeys_count: 0, totp_count: 0 } as T)
+  }
   if (endpoint === '/api/v1/auth/passkeys') {
     return Promise.resolve({
       results: [

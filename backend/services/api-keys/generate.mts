@@ -1,8 +1,13 @@
 import { randomBytes, createHash } from 'node:crypto'
 import { formatApiKey, BRAND_PREFIX, type ApiKeyType } from './format.mts'
 import { computeApiKeyChecksum } from './checksum.mts'
+import type { RecentAuthentication } from '@services/mfa/recent-authentication'
 
-export function generateApiKey(type: ApiKeyType): {
+/** A new secret needs a `RecentAuthentication`, so no caller can issue a key without the check. */
+export function generateApiKey(
+  _authentication: RecentAuthentication,
+  type: ApiKeyType,
+): {
   rawKey: string
   prefix: string
   keyHash: Buffer

@@ -2843,7 +2843,7 @@
         }
       },
       "gap": {
-        "summary": "Native main can create and revoke API keys only from fixed legacy permissions and has no connected OAuth-grant settings surface or server-audience scope picker. The web picker follows the backend audience policy; native credential selection remains dependent work.",
+        "summary": "Native main can create and revoke API keys only from fixed legacy permissions and has no connected OAuth-grant settings surface or server-audience scope picker. The web picker follows the backend audience policy; native credential selection remains dependent work. Creating or rotating a key now requires a fresh sign-in confirmation; Swift and .NET must adopt it (pending), and their create calls are rejected until they do.",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/177"
       }
     },

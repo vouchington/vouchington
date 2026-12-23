@@ -1,3 +1,4 @@
+import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { createTranslator, type MessageKey } from '@ts-shared/ui-messages'
@@ -29,6 +30,10 @@ vi.mock(
 )
 
 // Mock client API calls
+vi.mock(import('../use-fresh-authentication'), () => ({
+  useFreshAuthentication: useFreshAuthenticationMock,
+}))
+
 vi.mock(import('@/lib/api/client/api-keys'), () => ({
   createApiKey: vi.fn<VitestLooseMock>(),
   getApiKeys: vi.fn<VitestLooseMock>(),
@@ -168,7 +173,13 @@ describe('ApiKeysManager Integration Flow', () => {
     })
 
     await waitFor(() => {
-      expect(mockCreate).toHaveBeenCalledWith('New RSS Reader', 'rss', ['rss:read'], 90)
+      expect(mockCreate).toHaveBeenCalledWith(
+        'New RSS Reader',
+        'rss',
+        ['rss:read'],
+        90,
+        'reauth-token',
+      )
       expect(screen.getByText('New RSS Reader')).toBeInTheDocument()
       expect(screen.getByText('Save your API key - it will only be shown once')).toBeInTheDocument()
     })

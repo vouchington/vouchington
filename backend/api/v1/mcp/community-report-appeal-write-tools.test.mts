@@ -1,5 +1,4 @@
 import type { ApiScope } from '@modules/scopes'
-import { createApiKey } from '@services/api-keys'
 import {
   createRandomString,
   createTestPost,
@@ -15,6 +14,7 @@ import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import { countTestModerationReportsByReporter } from '@voucha/test-helpers/mcp-write-tool-rows'
 import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import { describe, expect, it } from 'vitest'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 type Kind = 'api_key' | 'oauth'
 type Body = Record<string, unknown>
@@ -69,9 +69,12 @@ async function issueCredential(
   scopes: readonly ApiScope[] = WRITE_SCOPES,
 ): Promise<string> {
   if (kind === 'oauth') return (await issueTestOAuthTokens(user)).access_token
-  const { rawKey } = await createApiKey(user.id, 'mcp', `Write tools ${createRandomString(6)}`, [
-    ...scopes,
-  ])
+  const { rawKey } = await createTestApiKey(
+    user.id,
+    'mcp',
+    `Write tools ${createRandomString(6)}`,
+    [...scopes],
+  )
   return rawKey
 }
 

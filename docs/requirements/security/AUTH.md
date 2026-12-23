@@ -159,6 +159,11 @@ reconnecting permits only newly observed friendships to appear.
 
 - [ ] Changing an email address or primary, enrolling or removing a passkey or authenticator, and
       connecting or disconnecting a provider prompts for fresh authentication.
+- [ ] Creating or rotating an API key at `/my/api-keys` prompts for fresh authentication, then
+      finishes with the typed label and choices. Cancelling keeps them and creates nothing.
+- [ ] Each new or rotated key emails the primary address. The email never holds the key or its
+      label. Other devices stay signed in.
+- [ ] Revoking a key asks for no confirmation. **Sign out all devices** does not revoke API keys.
 - [ ] Email re-authentication uses the current primary address before the change. A successful
       change notifies that prior address and signs other devices out while retaining this device.
 - [ ] A previously used proof cannot authorize a second or concurrent settings change.

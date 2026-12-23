@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { updateUserUsername } from '@voucha/test-helpers/entities/users'
 import { canonicalEntityId } from '@services/entity-references'
-import { createApiKey } from '@services/api-keys'
 import {
   deleteTestMcpCallAuditEvents,
   readTestMcpCallAuditEvents,
@@ -15,6 +14,7 @@ import { readTestCopyrightDecisionRationales } from '@voucha/test-helpers/copyri
 import { createMcpCallAuditContext, recordMcpCallAudit, type McpCallAuditEvent } from './audit.mts'
 import { resolveCopyrightUserTargetsForAudit } from './copyright-audit-target.mts'
 import { ADMIN_MCP_SERVER_CONFIG, USER_MCP_SERVER_CONFIG } from './config.mts'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -171,7 +171,7 @@ describe('recordMcpCallAudit', () => {
 
   it('stores an API-key call identified by the key id with no OAuth client', async () => {
     const user = await createTestUser()
-    const { apiKey: key } = await createApiKey(user.id, 'mcp', 'Audited key', ['mcp.user:read'])
+    const { apiKey: key } = await createTestApiKey(user.id, 'mcp', 'Audited key', ['mcp.user:read'])
     const context = createMcpCallAuditContext(USER_MCP_SERVER_CONFIG, user.id, apiKey(key.id))
 
     await recordMcpCallAudit(context, [

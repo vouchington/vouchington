@@ -28,6 +28,13 @@ export function dataExportVariables(data: unknown): Record<string, unknown> {
   ])
 }
 
+export function accountSecurityVariables(data: unknown): Record<string, unknown> {
+  const record = asRecord(data, 'variables')
+  assertExactKeys(record, ['apiKeyEvent'])
+  if (record.apiKeyEvent !== undefined) requiredEnum(record, 'apiKeyEvent', ['created', 'rotated'])
+  return record
+}
+
 export function applicationDecisionVariables(data: unknown): Record<string, unknown> {
   const record = stringVariables<ProcessSendCommunityApplicationDecisionEmailVariables>(
     data,

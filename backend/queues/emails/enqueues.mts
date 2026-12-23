@@ -7,6 +7,7 @@ import type { EnqueueReturnType } from '@voucha/types'
 import type {
   EmailJobs,
   EmailJobInput,
+  ProcessSendAccountSecurityEmailVariables,
   ProcessSendCommunityApplicationDecisionEmailVariables,
   ProcessSendCommunityInviteEmailVariables,
   ProcessSendCommunityOwnershipTransferEmailVariables,
@@ -59,9 +60,8 @@ export const enqueueSendEmailVerificationToken =
     'processSendEmailVerificationToken',
   )
 
-export const enqueueSendAccountSecurityEmail = createEnqueueFunction<Record<string, never>>(
-  'processSendAccountSecurityEmail',
-)
+export const enqueueSendAccountSecurityEmail =
+  createEnqueueFunction<ProcessSendAccountSecurityEmailVariables>('processSendAccountSecurityEmail')
 
 export const enqueueSendWelcomeEmail =
   createEnqueueFunction<ProcessSendWelcomeEmailVariables>('processSendWelcomeEmail')

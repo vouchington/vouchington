@@ -10,11 +10,13 @@ import type { ListResponse } from '@/types/api-responses'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { rotatedKeyState } from './rotated-key-state'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
+import { useFreshAuthentication } from '../use-fresh-authentication'
 export function useApiKeysManager(
   scopeCatalog: ScopeCatalogResponse,
   initialData: ListResponse<ApiKey>,
 ) {
   const t = useTranslations()
+  const authentication = useFreshAuthentication()
   const auth = useOptionalAuth()
   const isAdministrator = auth?.currentUser?.roles?.includes('administrator') ?? false
   const [lifetimeChoice, setLifetimeChoice] = useState<30 | 90 | 365 | null | undefined>()
@@ -54,6 +56,8 @@ export function useApiKeysManager(
       toast.error(t('extracted.my.apiKeysManager.pleaseEnterALabelForThe_629f978b'))
       return
     }
+    const reAuthToken = await authentication.requestAuthentication()
+    if (!reAuthToken) return
     setSubmitting(true)
     try {
       const result = await createApiKey(
@@ -61,6 +65,7 @@ export function useApiKeysManager(
         selection.keyType,
         [...selection.permissions],
         lifetimeDays,
+        reAuthToken,
       )
       setCreatedKeys(prev => [result.api_key, ...prev.filter(key => key.id !== result.api_key.id)])
       setNewRawKey(result.raw_key)
@@ -75,9 +80,11 @@ export function useApiKeysManager(
     }
   }
   async function handleRotate(id: string) {
+    const reAuthToken = await authentication.requestAuthentication()
+    if (!reAuthToken) return
     setRotatingIds(prev => new Set(prev).add(id))
     try {
-      const result = await rotateApiKey(id)
+      const result = await rotateApiKey(id, reAuthToken)
       setNewRawKey(result.raw_key)
       setCreatedKeys(prev =>
         rotatedKeyState(
@@ -142,6 +149,7 @@ export function useApiKeysManager(
     }
   }
   return {
+    reauthDialogProps: authentication.dialogProps,
     keys,
     isAdministrator,
     lifetimeDays,

@@ -13,6 +13,11 @@ and access token remains bound to one protected resource.
   unrecognized credential. API keys never carry admin-audience scopes. See the
   [OAuth authorization server](../security/OAUTH-AUTHORIZATION-SERVER.md#protected-resources-and-discovery)
   and the [MCP tools architecture](../../overview/architecture/services/README.md).
+- **Issuing a key needs a fresh sign-in check.** A key outlives the session that made it, so a
+  stolen session must not be enough to create or rotate one. Both spend the same one-use proof as an
+  email or passkey change, in the transaction that writes the key, and email the member. A new kind
+  of long-lived credential takes the same `RecentAuthentication` from `@services/mfa`. Revoking
+  stays unguarded, and signing out devices does not revoke keys.
 - **RSS works without a key.** Unkeyed requests rate-limit by client IP; a keyed request is
   validated and rate-limits by key identity.
 - **Raw keys are never stored.** Only hashes are persisted, a checksum is verified before any

@@ -8,6 +8,7 @@ import {
 } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { enqueueSendAccountSecurityEmail } from '@queues/emails/enqueues'
+import type { ProcessSendAccountSecurityEmailVariables } from '@queues/emails/types'
 import { sessionReloginRequired } from '@services/jwt-session/device-authority'
 import { assertAccountChangeProofFormat, assertFreshReAuth } from './re-auth.mts'
 import { withActiveAccountSession, type AccountChangeSession } from './active-account-session.mts'
@@ -75,8 +76,17 @@ export async function captureAccountSecurityAddress(
   return rows[0]?.email_address
 }
 
-export async function notifyAccountSecurityChange(oldEmail: string | undefined): Promise<void> {
-  if (oldEmail) await enqueueSendAccountSecurityEmail({ emailAddress: oldEmail }, {})
+/** With no `variables` the email reports a sign-in settings change. */
+export async function notifyAccountSecurityChange(
+  oldEmail: string | undefined,
+  variables: ProcessSendAccountSecurityEmailVariables = {},
+  uiLocale?: string | null,
+): Promise<void> {
+  if (oldEmail)
+    await enqueueSendAccountSecurityEmail(
+      { emailAddress: oldEmail, ...(uiLocale ? { uiLocale } : {}) },
+      variables,
+    )
 }
 
 /**

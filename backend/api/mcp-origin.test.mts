@@ -9,13 +9,13 @@ import { ALL_TOOLS } from '@voucha/mcp/registry/index'
 import type { Tool } from '@services/openai-agents/tool-types'
 import { getOptionalRequestOrigin } from '@modules/request-client-info'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
-import { createApiKey } from '@services/api-keys'
 import {
   exchangeOAuthAuthorizationCode,
   getOAuthClient,
 } from '@services/oauth-authorization-server'
 import { createTestApprovedOAuthAuthorization } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import type { PrivateUser } from '@services/users/types'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const FIXTURE_NAME = 'request_origin_fixture'
 // Arity 1 (currentUser) keeps the fixture MCP-eligible. It reports what a writer would see.
@@ -113,7 +113,7 @@ describe('POST /api/v1/mcp request origin', () => {
   installOriginFixture()
 
   it('records an MCP API key without an OAuth client', async () => {
-    const { rawKey } = await createApiKey(admin.id, 'mcp', 'Origin MCP Key', [USER_ROUTE.scope])
+    const { rawKey } = await createTestApiKey(admin.id, 'mcp', 'Origin MCP Key', [USER_ROUTE.scope])
 
     await expect(callFixture(USER_ROUTE.path, rawKey)).resolves.toEqual({
       origin: { interface: 'mcp', credential: 'api_key', client: null, oauthClientId: null },

@@ -11,6 +11,8 @@ code is the source of truth for headers, limits, and routes.
 - **Authentication.** Cookie sessions for browsers, bearer credentials for native and server
   clients. See [Authentication architecture](../../overview/architecture/auth-overview.md) and
   [OAuth authorization server](./OAUTH-AUTHORIZATION-SERVER.md).
+- **Long-lived credentials.** Creating or rotating an API key needs a fresh sign-in check, because
+  the key outlives the session. See [API keys](../users/api-keys.md).
 - **SSRF.** Every outbound fetch of a user-supplied URL (URL addition, crawling, image sideloads,
   OAuth metadata documents) goes through the shared SSRF-safe, DNS-pinned HTTP boundary, and
   creation is gated before any fetch. Web Push endpoints are user-supplied too: registration rejects

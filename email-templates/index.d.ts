@@ -76,3 +76,7 @@ export declare function renderApiKeyExpiryEmail(
 export declare function renderReauthenticationEmail(
   props: ReauthenticationEmailProps,
 ): EmailRenderResultPromise
+
+export declare function renderApiKeyIssuedEmail(
+  props: import('./types.mts').ApiKeyIssuedEmailProps,
+): EmailRenderResultPromise

@@ -5,10 +5,10 @@ import { setTestApiKeyPermissions } from '@voucha/test-helpers/entities/api-keys
 import { ValkeyBloomFilter } from 'valkyries/bloom-filter'
 import { bloomFilterConfig } from '@services/bloom-filter-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { createApiKey } from './create.mts'
 import { hashApiKey } from './generate.mts'
 import { revokeApiKey } from './revoke.mts'
 import { validateApiKey, validateApiKeyForMcpAudience } from './validate.mts'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const unexpectedBloomClientCommands: string[] = []
 
@@ -49,7 +49,7 @@ describe('validate', () => {
   describe('validateApiKey', () => {
     it('happy path: createApiKey then validateApiKey → valid', async () => {
       const user = await createTestUser()
-      const { rawKey } = await createApiKey(
+      const { rawKey } = await createTestApiKey(
         user.id,
         'rss',
         `Validate Test ${Math.random().toString(36).slice(2, 8)}`,
@@ -75,7 +75,7 @@ describe('validate', () => {
 
     it('revoked key → { valid: false }', async () => {
       const user = await createTestUser()
-      const { rawKey, apiKey } = await createApiKey(
+      const { rawKey, apiKey } = await createTestApiKey(
         user.id,
         'rss',
         `Revoke Test ${Math.random().toString(36).slice(2, 8)}`,
@@ -88,7 +88,7 @@ describe('validate', () => {
 
     it('wrong permission → { valid: false }', async () => {
       const user = await createTestUser()
-      const { rawKey } = await createApiKey(
+      const { rawKey } = await createTestApiKey(
         user.id,
         'rss',
         `Perm Test ${Math.random().toString(36).slice(2, 8)}`,
@@ -101,7 +101,7 @@ describe('validate', () => {
     it('different required permission → { valid: false }', async () => {
       const user = await createTestUser()
       // Create an RSS key, then require a valid scope from a different resource.
-      const { rawKey } = await createApiKey(
+      const { rawKey } = await createTestApiKey(
         user.id,
         'rss',
         `Empty Perm Test ${Math.random().toString(36).slice(2, 8)}`,
@@ -113,7 +113,9 @@ describe('validate', () => {
 
     it('rejects an unknown scope at the database boundary', async () => {
       const user = await createTestUser()
-      const { apiKey } = await createApiKey(user.id, 'rss', 'Unknown stored scope', ['rss:read'])
+      const { apiKey } = await createTestApiKey(user.id, 'rss', 'Unknown stored scope', [
+        'rss:read',
+      ])
       await expect(setTestApiKeyPermissions(apiKey.id, ['unknown:read'])).rejects.toMatchObject({
         code: '22P02',
       })
@@ -124,7 +126,7 @@ describe('validate', () => {
       ['duplicate', ['rss:read', 'rss:read']],
     ])('fails closed on a %s persisted scope set', async (_name, permissions) => {
       const user = await createTestUser()
-      const { rawKey, apiKey } = await createApiKey(user.id, 'rss', 'Malformed stored scopes', [
+      const { rawKey, apiKey } = await createTestApiKey(user.id, 'rss', 'Malformed stored scopes', [
         'rss:read',
       ])
       try {
@@ -140,7 +142,7 @@ describe('validate', () => {
   describe('validateApiKeyForMcpAudience', () => {
     it('rejects a key whose stored scopes were tampered into the admin audience', async () => {
       const user = await createTestUser({ administrator: true })
-      const { rawKey, apiKey } = await createApiKey(
+      const { rawKey, apiKey } = await createTestApiKey(
         user.id,
         'mcp',
         `MCP tampered ${Math.random().toString(36).slice(2, 8)}`,
@@ -153,7 +155,7 @@ describe('validate', () => {
 
     it('binds a community moderation key to that server', async () => {
       const user = await createTestUser()
-      const { rawKey } = await createApiKey(user.id, 'mcp', 'Moderation key', [
+      const { rawKey } = await createTestApiKey(user.id, 'mcp', 'Moderation key', [
         'community-moderation:read',
       ])
       await expect(
@@ -176,7 +178,7 @@ describe('validate', () => {
         .mockRejectedValueOnce(probeError)
 
       const user = await createTestUser()
-      const { rawKey, apiKey } = await createApiKey(
+      const { rawKey, apiKey } = await createTestApiKey(
         user.id,
         'mcp',
         `MCP Bloom fallback ${crypto.randomUUID()}`,

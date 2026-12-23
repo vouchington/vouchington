@@ -1,46 +1,39 @@
-import {
-  beginTransaction,
-  withTransactionOptions,
-  type QueryOptions,
-  type TransactionQuery,
-} from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import createError from 'http-errors'
+import {
+  withRecentAuthentication,
+  type ReAuthenticationClaim,
+  type RecentAuthentication,
+} from '@services/mfa/recent-authentication'
 import { generateApiKey } from './generate.mts'
 import { addKeyHashToBloomFilter } from './bloom-filter.mts'
 import { getActiveApiKeyOwnerRole } from './lifetime.mts'
+import { registerApiKeyIssuedEmail } from './issue-notification.mts'
 import type { ApiKey } from './types.mts'
 
 type RotatedApiKey = { apiKey: ApiKey; rawKey: string; keyHash: Buffer }
 
+/** Spends the claim's proof in the transaction that replaces the key. */
 export async function rotateApiKey(
-  userId: string,
+  claim: ReAuthenticationClaim,
   id: string,
-  options: QueryOptions = {},
 ): Promise<{ apiKey: ApiKey; rawKey: string }> {
-  const rotated = await rotateApiKeyRows(userId, id, options)
+  const rotated = await withRecentAuthentication(claim, async authentication => {
+    const replacement = await rotateApiKeyInTransaction(authentication.query, authentication, id)
+    await registerApiKeyIssuedEmail(authentication, claim, 'rotated')
+    return replacement
+  })
   await addKeyHashToBloomFilter(rotated.keyHash)
   return { apiKey: rotated.apiKey, rawKey: rotated.rawKey }
 }
 
-async function rotateApiKeyRows(
-  userId: string,
-  id: string,
-  options: QueryOptions,
-): Promise<RotatedApiKey> {
-  const run = (query: TransactionQuery) => rotateApiKeyInTransaction(query, userId, id)
-  if (options.query || options.client) return withTransactionOptions(options, run)
-  await using transaction = await beginTransaction()
-  const rotated = await run(transaction)
-  await transaction.commit()
-  return rotated
-}
-
 async function rotateApiKeyInTransaction(
   query: TransactionQuery,
-  userId: string,
+  authentication: RecentAuthentication,
   id: string,
 ): Promise<RotatedApiKey> {
+  const { userId } = authentication
   const isAdministrator = await getActiveApiKeyOwnerRole(query, userId)
   // lock-reason: prevents: issuing two live successors or replacing a revoked key; writer: rotateApiKey vs another rotation or revocation.
   const { rows } = await query(sql`/* rotateApiKey */
@@ -54,7 +47,7 @@ async function rotateApiKeyInTransaction(
   if (old.revoked_at || old.replaced_by_api_key_id || rows[0]!.is_expired) {
     throw createError(409, 'API key is inactive or already replaced')
   }
-  const { rawKey, prefix, keyHash } = generateApiKey(old.type)
+  const { rawKey, prefix, keyHash } = generateApiKey(authentication, old.type)
   const replacement = await query<ApiKey>(sql`/* rotateApiKey */
     WITH new_key AS (SELECT uuidv7() AS id)
     INSERT INTO api_keys (id, user_id, prefix, key_hash, type, label, scopes, expires_at)

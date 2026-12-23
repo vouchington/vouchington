@@ -10,6 +10,7 @@ import {
   API_KEY_TYPES,
   validateApiKeyCreationPermissions,
 } from '@services/api-keys'
+import type { ReAuthenticationClaim } from '@services/mfa/recent-authentication'
 import {
   parseJsonBody,
   requireAuth,
@@ -30,12 +31,28 @@ interface CreateApiKeyBody {
   permissions: string[]
   type?: 'rss' | 'mcp'
   lifetime_days?: ApiKeyLifetimeDays
+  re_auth_token?: string
 }
+
+type RotateApiKeyBody = { re_auth_token?: string }
 
 const apiKeysParser = createPaginationParser({
   cursor: { type: 'simple' },
   limit: { min: 1, max: 100, default: 25 },
 })
+
+async function reAuthenticationClaim(
+  ctx: Context,
+  currentUser: { id: string; ui_locale?: string | null },
+  reAuthToken: string | undefined,
+): Promise<ReAuthenticationClaim> {
+  return {
+    userId: currentUser.id,
+    session: await ctx.getSessionTokenData(),
+    reAuthToken,
+    uiLocale: currentUser.ui_locale,
+  }
+}
 
 // GET /api/v1/my/api-keys — list current user's API keys
 app.route('/api/v1/my/api-keys').get(async (ctx: Context) => {
@@ -112,7 +129,7 @@ app.route('/api/v1/my/api-keys').post(async (ctx: Context) => {
     'Invalid API key lifetime',
   )
   const { apiKey, rawKey } = await createApiKey(
-    currentUser.id,
+    await reAuthenticationClaim(ctx, currentUser, body.re_auth_token),
     type,
     label,
     permissions,
@@ -141,8 +158,14 @@ app.route('/api/v1/my/api-keys/:id/rotate').post(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/api-keys/:id/rotate')
   assertNotSuspended(currentUser)
   const id = validateUUIDParam(ctx, 'id')
-  validateRequestContract(ctx, 'POST:/api/v1/my/api-keys/:id/rotate', { path: ctx.params })
-  const { apiKey, rawKey } = await rotateApiKey(currentUser.id, id)
+  const body = ctx.request.is('json')
+    ? ((await parseJsonBody(ctx, '10kb')) as RotateApiKeyBody)
+    : {}
+  validateRequestContract(ctx, 'POST:/api/v1/my/api-keys/:id/rotate', { path: ctx.params, body })
+  const { apiKey, rawKey } = await rotateApiKey(
+    await reAuthenticationClaim(ctx, currentUser, body.re_auth_token),
+    id,
+  )
   ctx.setStatus(201)
   ctx.json({ api_key: apiKey, raw_key: rawKey })
 })

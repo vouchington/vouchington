@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createTestUserDirect } from '@voucha/test-helpers'
 import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
-import { createApiKey } from '@services/api-keys'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 import { authenticateMcpBearer, COMMUNITY_MODERATION_MCP_SERVER_CONFIG } from '@services/mcp-tools'
 import { addUserRole } from '@services/users/roles-permissions'
 
@@ -55,7 +55,7 @@ describe('site moderators need two-factor sign-in', () => {
 
   it('gives a moderator API key no site moderator authority', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
-    const { rawKey } = await createApiKey(moderator.id, 'mcp', 'Moderator key', [
+    const { rawKey } = await createTestApiKey(moderator.id, 'mcp', 'Moderator key', [
       'community-moderation:read',
     ])
 

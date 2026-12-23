@@ -35616,6 +35616,7 @@
 {"alias":"settings.apiKeys.expiry","consumer":"web","pattern":"/my/api-keys"},
 {"alias":"settings.apiKeys.labelExample.mcp","consumer":"web","pattern":"/my/api-keys"},
 {"alias":"settings.apiKeys.noExpiry","consumer":"web","pattern":"/my/api-keys"},
+{"alias":"settings.apiKeys.reauthDescription","consumer":"web","pattern":"/my/api-keys"},
 {"alias":"settings.apiKeys.replaced","consumer":"web","pattern":"/my/api-keys"},
 {"alias":"settings.apiKeys.rotate","consumer":"web","pattern":"/my/api-keys"},
 {"alias":"settings.apiKeys.rotateOrRevoke","consumer":"web","pattern":"/my/api-keys"},

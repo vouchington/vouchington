@@ -36,12 +36,23 @@ export const OAUTH_MANAGEMENT_DECLARATIONS = [
   defineWebApiFixture<{ api_key: ApiKey; raw_key: string }>()(
     'native.my.api-keys.create',
     nativeMyApiKeysCreate,
-    context => context.client.apiKeys.createApiKey('Coding agent', 'mcp', scopes),
+    context =>
+      context.client.apiKeys.createApiKey(
+        'Coding agent',
+        'mcp',
+        scopes,
+        undefined,
+        'fresh-auth-fixture',
+      ),
   ),
   defineWebApiFixture<{ api_key: ApiKey; raw_key: string }>()(
     'native.my.api-keys.rotate',
     nativeMyApiKeysRotate,
-    context => context.client.apiKeys.rotateApiKey('00000000-0000-7000-8000-000000000701'),
+    context =>
+      context.client.apiKeys.rotateApiKey(
+        '00000000-0000-7000-8000-000000000701',
+        'fresh-auth-fixture',
+      ),
   ),
   defineWebApiFixture<ListResponse<OAuthGrant>>()(
     'native.my.oauth-grants.paginated',

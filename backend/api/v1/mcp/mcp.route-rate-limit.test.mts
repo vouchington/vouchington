@@ -1,6 +1,5 @@
 import { optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { createApiKey } from '@services/api-keys'
 import { checkUsageQuota } from '@services/route-rate-limits'
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
 import type { PrivateUser } from '@services/users/types'
@@ -19,6 +18,7 @@ import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import { countTestModerationReportsByReporter } from '@voucha/test-helpers/mcp-write-tool-rows'
 import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 type ToolResponse = {
   id: number
@@ -276,9 +276,7 @@ describe('MCP tool calls and their REST route rate limit', () => {
   it('charges the calls of an API key to the key own budget', async () => {
     admitSensitiveCalls(2)
     const user = await createTestPlusMcpCaller()
-    const { rawKey } = await createApiKey(user.id, 'mcp', `Route limits ${createRandomString(6)}`, [
-      'reports:write',
-    ])
+    const { rawKey } = await createTestApiKey(user.id, 'mcp', 'Route limits', ['reports:write'])
     expect((await reportOverMcp(rawKey, await newPostId())).result.isError).toBeUndefined()
     expect((await reportOverMcp(rawKey, await newPostId())).result.isError).toBeUndefined()
     expectWindowRefusal(await reportOverMcp(rawKey, await newPostId()))

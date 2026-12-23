@@ -9,7 +9,6 @@ import {
   getPostHashtagSourcesForTest,
   getTopicAliasIdForTest,
 } from '@voucha/test-helpers'
-import { createApiKey } from '@services/api-keys'
 import type { ApiScope } from '@modules/scopes'
 import {
   exchangeOAuthAuthorizationCode,
@@ -20,6 +19,7 @@ import {
   issueTestOAuthTokens,
 } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import type { PrivateUser } from '@services/users/types'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const ordinaryScopes = ['entity-relations:read', 'entity-relations:write'] as const
 const exactScopes = [...ordinaryScopes, 'post-relations.owned-private:write'] as const
@@ -50,7 +50,7 @@ async function issueCredential(
     const tokens = await issueTestOAuthTokens(user, { scope: scopes.join(' ') })
     return tokens.access_token
   }
-  const { rawKey } = await createApiKey(
+  const { rawKey } = await createTestApiKey(
     user.id,
     'mcp',
     `Private relation ${createRandomString(6)}`,

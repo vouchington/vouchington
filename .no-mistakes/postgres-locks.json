@@ -697,7 +697,6 @@
 {"key":"a12975bb7eb90201cb5c35177b9fd227#1","file":"backend/services/copyright-notices/email-recommendations.mts","category":"for-no-key-update"}
 {"file":"backend/services/follower-distributions/process.mts","key":"a1859d59b3952ed5e88ab065199fe81e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/follower-distributions/process.mts","key":"a1859d59b3952ed5e88ab065199fe81e#2","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/api-keys/create.mts","key":"a196cc5b4c0395f7cbd88742df33a0be#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"a1eae7b941b4998311c35abad2bbe159#1","file":"backend/services/media-delivery-safety/delivery-registry-recovery-scan.mts","category":"for-update"}
 {"file":"backend/services/community-agent-prompts/allocate.mts","key":"a2b1c4148e09ede9496fffef3c69cbcb#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/get-by-any-batch.mts","key":"a2bb5f7e1d48c0f5a905d4075e408e0d#1","reason":"executor SQL could not be resolved","count":1}
@@ -950,7 +949,6 @@
 {"file":"backend/services/users/search.mts","key":"d5727d6656420bd03a66b4dd21ab13a3#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/crawls/dispatch-per-hostname.mts","key":"d57e12d1336ba4dffaa97cf137ca7a29#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"d625cd8b08359315a2d15b19419df0aa#1","file":"backend/services/api-keys/rotate.mts","category":"for-update"}
-{"file":"backend/services/api-keys/rotate.mts","key":"d625f0d2c692dbebef74a05110371c18#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/statement-of-reasons-facts.mts","key":"d63e906894e7ec1651fcc0281e08eac5#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/user-referral-program-links/activate.mts","key":"d65ef0c621e0a44311f47574ba3efd36#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts","key":"d7113b8d8d60889a7799e70ca852129b#1","reason":"executor SQL could not be resolved","count":1}

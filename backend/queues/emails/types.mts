@@ -25,6 +25,11 @@ export type EmailJobInput = EmailRecipient & EmailInputMetadata
 
 export type EmailTemplateInput = EmailJobInput
 
+export type ApiKeyEmailEvent = 'created' | 'rotated'
+
+/** No `apiKeyEvent` reports a sign-in settings change. */
+export type ProcessSendAccountSecurityEmailVariables = { apiKeyEvent?: ApiKeyEmailEvent }
+
 export type ProcessSendCommunityInviteEmailVariables = {
   communityName: string
   inviterName: string
@@ -93,7 +98,7 @@ type EmailTemplateVariables = {
   processSendDataExportReadyEmail: ProcessSendDataExportReadyEmailVariables
   processSendEmailVerificationToken: ProcessSendEmailVerificationTokenVariables
   processSendReauthenticationToken: ProcessSendReauthenticationTokenVariables
-  processSendAccountSecurityEmail: Record<string, never>
+  processSendAccountSecurityEmail: ProcessSendAccountSecurityEmailVariables
   processSendWelcomeEmail: ProcessSendWelcomeEmailVariables
   processSendCommunityApplicationDecisionEmail: ProcessSendCommunityApplicationDecisionEmailVariables
   processSendCommunityRoleChangeEmail: ProcessSendCommunityRoleChangeEmailVariables

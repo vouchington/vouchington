@@ -1,5 +1,4 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import { createApiKey } from '../services/api-keys/index.mts'
 import {
   createMcpCallAuditContext,
   recordMcpCallAudit,
@@ -7,6 +6,7 @@ import {
 } from '../services/mcp-tools/index.mts'
 import { issueTestOAuthTokensForClient } from './services/oauth-authorization-server/test-support.mts'
 import { createTestUser } from './entities/users.mts'
+import { createTestApiKey } from './api-keys.mts'
 
 export type UserMcpCredentialKind = 'oauth' | 'api_key'
 
@@ -22,13 +22,15 @@ export async function issueTestUserMcpCredential(kind: UserMcpCredentialKind, sc
       identity: { oauth_client_id: clientId, api_key_id: null },
     }
   }
-  const { apiKey, rawKey } = await createApiKey(user.id, 'mcp', 'Audited MCP key', [scope])
+  const { apiKey, rawKey } = await createTestApiKey(user.id, 'mcp', 'Audited MCP key', [scope])
   return { user, token: rawKey, identity: { oauth_client_id: null, api_key_id: apiKey.id } }
 }
 
 export async function createTestUserWithApiKey() {
   const user = await createTestUser()
-  const { apiKey } = await createApiKey(user.id, 'mcp', 'Deleted with its owner', ['topics:read'])
+  const { apiKey } = await createTestApiKey(user.id, 'mcp', 'Deleted with its owner', [
+    'topics:read',
+  ])
   return { user, apiKeyId: apiKey.id }
 }
 

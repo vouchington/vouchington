@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/sdk/types.js'
-import { createApiKey } from '@services/api-keys'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, suspendTestUser } from '@voucha/test-helpers'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const SCOPES = ['topic-claims:read', 'topic-claims:write'] as const
 
@@ -17,7 +17,7 @@ function post(key: string, body: object) {
 describe('POST /api/v1/brand/mcp', () => {
   it('initializes, lists the two topic-claim tools, and lists the caller’s claims', async () => {
     const user = await createTestUser()
-    const { rawKey } = await createApiKey(user.id, 'mcp', 'Brand MCP', SCOPES)
+    const { rawKey } = await createTestApiKey(user.id, 'mcp', 'Brand MCP', SCOPES)
     const initialized = await post(rawKey, {
       jsonrpc: '2.0',
       id: 1,
@@ -58,7 +58,7 @@ describe('POST /api/v1/brand/mcp', () => {
 
   it('rejects a suspended brand caller at authentication', async () => {
     const user = await createTestUser()
-    const { rawKey } = await createApiKey(user.id, 'mcp', 'Suspended brand', SCOPES)
+    const { rawKey } = await createTestApiKey(user.id, 'mcp', 'Suspended brand', SCOPES)
     await suspendTestUser(user.id)
     await post(rawKey, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }).expect(401)
   })

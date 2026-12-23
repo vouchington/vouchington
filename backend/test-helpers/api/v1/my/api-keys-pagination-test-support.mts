@@ -1,12 +1,12 @@
 import { expect } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
-import { createApiKey } from '../../../../services/api-keys/index.mts'
 import type { PrivateUser } from '../../../../services/users/types.mts'
+import { createTestApiKey } from '../../../api-keys.mts'
 
 export async function expectApiKeyPagination(user: PrivateUser): Promise<void> {
-  await createApiKey(user.id, 'rss', 'Page one', ['rss:read'])
-  await createApiKey(user.id, 'rss', 'Page two', ['rss:read'])
+  await createTestApiKey(user.id, 'rss', 'Page one', ['rss:read'])
+  await createTestApiKey(user.id, 'rss', 'Page two', ['rss:read'])
   const request = createRequest()
   await request.authenticateAs(user)
   const first = await request.get('/api/v1/my/api-keys?limit=1').expect(200)
