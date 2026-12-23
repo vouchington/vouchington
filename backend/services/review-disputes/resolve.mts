@@ -13,6 +13,7 @@ import {
   type ModerationTrainingEvidence,
 } from '@services/moderation-training'
 import type { ReviewDisputeResponse } from './types.mts'
+import type { PrivateUser } from '@services/users/types'
 import { getReviewDisputeAfterMutation } from './get.mts'
 import { appendLifecycleChange } from './lifecycle.mts'
 import { logDisputeResolution } from './resolution-modlog.mts'
@@ -24,6 +25,7 @@ export async function resolveReviewDisputeRemove(
   staffUserId: string,
   disputeId: string,
   trainingEvidence: ModerationTrainingEvidence,
+  viewer?: PrivateUser | null,
 ): Promise<ReviewDisputeResponse> {
   const now = new Date()
   return runWithTransaction(undefined, async (query: TransactionQuery) => {
@@ -73,7 +75,7 @@ export async function resolveReviewDisputeRemove(
       await createPostRemovedNotification(row.post_author_id, row.post_id, { query, disputeId })
     }
     await logDisputeResolution(staffUserId, 'resolve_report', disputeId, row.post_id, { query })
-    return getReviewDisputeAfterMutation(disputeId, { query })
+    return getReviewDisputeAfterMutation(disputeId, { query, viewer })
   })
 }
 
@@ -82,6 +84,7 @@ export async function resolveReviewDisputeAnnotate(
   disputeId: string,
   bodyText: string,
   trainingEvidence: ModerationTrainingEvidence,
+  viewer?: PrivateUser | null,
 ): Promise<ReviewDisputeResponse> {
   assert(bodyText.trim().length > 0, 422, 'body_text is required for annotation')
   assert(bodyText.length <= 2000, 422, 'body_text too long')
@@ -134,6 +137,6 @@ export async function resolveReviewDisputeAnnotate(
       })
     }
     await logDisputeResolution(staffUserId, 'resolve_report', disputeId, row.post_id, { query })
-    return getReviewDisputeAfterMutation(disputeId, { query })
+    return getReviewDisputeAfterMutation(disputeId, { query, viewer })
   })
 }

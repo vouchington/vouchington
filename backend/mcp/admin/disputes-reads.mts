@@ -36,7 +36,7 @@ export const adminDisputesReadTools = [
     outputSchema: adminRouteOutputSchema({ method: 'GET', path: '/api/v1/disputes/:id' }, 'staff'),
     annotations: readAnnotations,
     run: async (user, { id }) => {
-      const dispute = await getReviewDisputeById(id)
+      const dispute = await getReviewDisputeById(id, user)
       assert(dispute, 404, 'Dispute not found')
       const [visible] = await filterReviewDisputePostContentForViewer(user, [dispute])
       return { dispute: visible! }

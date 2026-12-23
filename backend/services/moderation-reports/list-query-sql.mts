@@ -86,7 +86,8 @@ export function buildListModerationReportsQuery(
   query.append(sql` AS automatic_judgement_enabled,
       `)
   query.append(reportTargetIsRestrictedSql({ allowUnpublished: allowUnpublishedCommunityPosts }))
-  query.append(sql` AS target_is_restricted
+  query.append(sql` AS target_is_restricted,
+      COALESCE(target_post.is_anonymous, false) AS target_is_anonymous
     FROM `)
   query.append(moderationReportsWithEntitySql())
   query.append(sql` r

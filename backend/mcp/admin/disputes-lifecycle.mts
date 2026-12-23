@@ -29,10 +29,12 @@ export const adminDisputesLifecycleTools = [
     },
     run: async (user, args) => {
       return {
-        dispute: await updateReviewDisputeDraft(user.id, args.id, {
-          publicResponse: args.public_response,
-          internalNotes: args.internal_notes,
-        }),
+        dispute: await updateReviewDisputeDraft(
+          user.id,
+          args.id,
+          { publicResponse: args.public_response, internalNotes: args.internal_notes },
+          user,
+        ),
       }
     },
   }),
@@ -53,7 +55,7 @@ export const adminDisputesLifecycleTools = [
       openWorldHint: false,
     },
     run: async (user, args) => {
-      return { dispute: await approveReviewDispute(user.id, args.id) }
+      return { dispute: await approveReviewDispute(user.id, args.id, user) }
     },
   }),
   createAdminTool<{ id: string }>({
@@ -73,7 +75,7 @@ export const adminDisputesLifecycleTools = [
       openWorldHint: false,
     },
     run: async (user, args) => {
-      return { dispute: await sendApprovedReviewDisputeResolution(user.id, args.id) }
+      return { dispute: await sendApprovedReviewDisputeResolution(user.id, args.id, user) }
     },
   }),
   createAdminTool<{ id: string }>({

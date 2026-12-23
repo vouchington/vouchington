@@ -19,8 +19,8 @@ type CommunityQueueEntryFields = {
   target_content: ModerationReportTargetContent | null
   /** True for private/followers-only targets; the route masks these for member-tier viewers. */
   target_is_restricted: boolean
-  /** True when the target post was submitted anonymously; used to redact target_user_id
-   * for non-site-staff viewers so the author UUID is not exposed. */
+  /** True when the target post was submitted anonymously; `target_user_id` is then visible only
+   * to administrators and the author. */
   target_is_anonymous: boolean
   /** Why automod held a post waiting for approval; null for every other entry. */
   automod_hold: CommunityAutomodHold | null

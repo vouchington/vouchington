@@ -45,6 +45,7 @@ export const DISPUTE_SELECT = sql`
         'slug', post_slug.slug,
         'markdown_preview', LEFT(p.markdown, 500),
         'created_by_id', p.created_by_id,
+        'is_anonymous', p.is_anonymous,
         'created_at', p.created_at
       ),
       'topic', CASE WHEN t.id IS NULL THEN NULL ELSE jsonb_build_object(

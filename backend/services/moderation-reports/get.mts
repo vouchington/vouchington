@@ -6,6 +6,8 @@ import { applyDeletedTargetLabel } from './deleted-target-label.mts'
 import { attachJudgements } from './judgement-attach.mts'
 import { attachPostModerationContext } from './post-moderation-context-attach.mts'
 import { attachBanEvasionContext } from './ban-evasion-context-attach.mts'
+import { maskReportTargetAuthor } from './target-author.mts'
+import type { PrivateUser } from '@services/users/types'
 import {
   buildListModerationReportsQuery,
   type ListModerationReportsQueryOptions,
@@ -34,7 +36,10 @@ export type RedactedModerationReport = Omit<
   | 'automatic_judgement_enabled'
 >
 
-export type ListModerationReportsOptions = ListModerationReportsQueryOptions
+export type ListModerationReportsOptions = ListModerationReportsQueryOptions & {
+  /** Decides who sees an anonymous post's author; hidden when omitted. */
+  viewer?: PrivateUser | null
+}
 
 export async function listModerationReports(
   options: ListModerationReportsOptions,
@@ -48,6 +53,7 @@ export async function listModerationReports(
     cursorDirection = 'after',
     excludeSystemGenerated = false,
     reporterUserId,
+    viewer,
   } = options
   if (beforeCursor) {
     await assertMutableSortCursorIsCurrent(beforeCursor, sort, status, {
@@ -65,7 +71,8 @@ export async function listModerationReports(
   // ast-grep-ignore: no-three-sequential-awaits -- attachJudgements returns withJudgements consumed by attachPostModerationContext, whose withContext rows feed attachBanEvasionContext
   const withJudgements = await attachJudgements(pageRows.map(applyDeletedTargetLabel), queryOptions)
   const withContext = await attachPostModerationContext(withJudgements, 'staff', queryOptions)
-  const reports = await attachBanEvasionContext(withContext, queryOptions)
+  const withBanEvasion = await attachBanEvasionContext(withContext, queryOptions)
+  const reports = withBanEvasion.map(report => maskReportTargetAuthor(report, viewer))
   return {
     reports,
     hasNextPage: cursorDirection === 'before' ? Boolean(beforeCursor) : hasNextPage,

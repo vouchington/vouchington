@@ -10,6 +10,11 @@ import {
   DISPUTE_SUMMARY_JOINS,
   DISPUTE_SUMMARY_SELECT,
 } from './get-query.mts'
+import { maskAnonymousReviewAuthor } from './mask-review-author.mts'
+import type { PrivateUser } from '@services/users/types'
+
+/** `viewer` decides who sees an anonymous review's author; hidden when omitted. */
+export type ReviewDisputeReadOptions = QueryOptions & { viewer?: PrivateUser | null }
 
 function addIsOverdue<T extends { status: ReviewDisputeStatus; created_at: Date }>(
   dispute: T,
@@ -22,20 +27,22 @@ function addIsOverdue<T extends { status: ReviewDisputeStatus; created_at: Date 
 
 export async function getReviewDisputeById(
   id: string,
+  viewer?: PrivateUser | null,
   now: Date = new Date(),
 ): Promise<ReviewDisputeResponse | null> {
-  return queryReviewDisputeById(id, read, now)
+  return queryReviewDisputeById(id, read, viewer, now)
 }
 
 /** Reads from the primary, or through `options.query` to see the caller's own uncommitted rows. */
 export async function getReviewDisputeByIdFromPrimary(
   id: string,
-  options?: QueryOptions,
+  { viewer, ...options }: ReviewDisputeReadOptions = {},
   now: Date = new Date(),
 ): Promise<ReviewDisputeResponse | null> {
   return queryReviewDisputeById(
     id,
     statement => write(statement, { ...options, readOnly: false }),
+    viewer,
     now,
   )
 }
@@ -43,6 +50,7 @@ export async function getReviewDisputeByIdFromPrimary(
 async function queryReviewDisputeById(
   id: string,
   query: QueryExecutor,
+  viewer: PrivateUser | null | undefined,
   now: Date,
 ): Promise<ReviewDisputeResponse | null> {
   const { rows } = await query<ReviewDisputeResponse>(
@@ -58,12 +66,12 @@ async function queryReviewDisputeById(
   `),
   )
   const row = rows[0]
-  return row ? addIsOverdue(row, now) : null
+  return row ? addIsOverdue(maskAnonymousReviewAuthor(row, viewer), now) : null
 }
 
 export async function getReviewDisputeAfterMutation(
   id: string,
-  options?: QueryOptions,
+  options?: ReviewDisputeReadOptions,
   now: Date = new Date(),
 ): Promise<ReviewDisputeResponse> {
   const dispute = await getReviewDisputeByIdFromPrimary(id, options, now)
@@ -128,7 +136,10 @@ function reviewDisputeStatusPredicate(status: ReviewDisputeStatus): SQLStatement
   }
 }
 
-export async function listDisputesForPost(postId: string): Promise<ReviewDisputeResponse[]> {
+export async function listDisputesForPost(
+  postId: string,
+  viewer?: PrivateUser | null,
+): Promise<ReviewDisputeResponse[]> {
   const { rows } = await read<ReviewDisputeResponse>(
     sql`/* listDisputesForPost */
     SELECT `
@@ -141,5 +152,5 @@ export async function listDisputesForPost(postId: string): Promise<ReviewDispute
     ORDER BY rd.id DESC
   `),
   )
-  return rows
+  return rows.map(row => maskAnonymousReviewAuthor(row, viewer))
 }

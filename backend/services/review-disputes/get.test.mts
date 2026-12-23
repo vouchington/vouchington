@@ -107,7 +107,7 @@ describe('getReviewDisputeById', () => {
     const { dispute, claimant } = await makeDisputeFixture(staff.id, crypto.randomUUID(), createdAt)
 
     const ordinary = await observeTestPostgresQueryPools('/* getReviewDisputeById */', () =>
-      getReviewDisputeById(dispute.id, cutoff),
+      getReviewDisputeById(dispute.id, null, cutoff),
     )
     expect(ordinary.pools).toEqual(['read'])
     expect(ordinary.result?.is_overdue).toBe(false)

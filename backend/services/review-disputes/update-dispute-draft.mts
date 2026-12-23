@@ -2,6 +2,7 @@ import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { ReviewDisputeResponse } from './types.mts'
+import type { PrivateUser } from '@services/users/types'
 import { getReviewDisputeAfterMutation } from './get.mts'
 
 export interface UpdateDisputeDraftInput {
@@ -13,6 +14,7 @@ export async function updateReviewDisputeDraft(
   staffUserId: string,
   disputeId: string,
   input: UpdateDisputeDraftInput,
+  viewer?: PrivateUser | null,
 ): Promise<ReviewDisputeResponse> {
   assert(
     input.publicResponse !== undefined || input.internalNotes !== undefined,
@@ -56,5 +58,5 @@ export async function updateReviewDisputeDraft(
   `)
   const result = rows[0] as { id: string } | undefined
   assert(result, 404, 'Dispute not found or already sent')
-  return getReviewDisputeAfterMutation(disputeId)
+  return getReviewDisputeAfterMutation(disputeId, { viewer })
 }

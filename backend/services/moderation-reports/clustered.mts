@@ -14,6 +14,7 @@ import {
   encodeClusterCursor,
   parseReasonBreakdown,
 } from './clustered-utils.mts'
+import { maskReportTargetAuthor, visibleTargetUserId } from './target-author.mts'
 
 export type {
   ClusteredModerationReportsResponse,
@@ -31,6 +32,7 @@ export async function listClusteredModerationReports(
     cursorScope,
     cursorDirection = 'after',
     aboutCommunityModerator,
+    viewer,
   } = options
   const sortAsc = sort === 'created_at_asc'
   const rows = await selectEntityClusterRows({
@@ -73,7 +75,7 @@ export async function listClusteredModerationReports(
       target_content: labelled.target_content,
       target_path: labelled.target_path,
       admin_action_path: labelled.admin_action_path,
-      target_user_id: row.target_user_id,
+      target_user_id: visibleTargetUserId(row, viewer),
       target_available: row.target_available,
       target_is_restricted: row.target_is_restricted,
       about_community_moderator: row.about_community_moderator,
@@ -81,7 +83,9 @@ export async function listClusteredModerationReports(
         row.entity_type === 'post'
           ? (indicatorsByPostId.get(row.entity_id)?.indicators ?? emptyIndicators())
           : emptyIndicators(),
-      reports: reportsByCluster.get(id) ?? [],
+      reports: (reportsByCluster.get(id) ?? []).map(report =>
+        maskReportTargetAuthor(report, viewer),
+      ),
     } satisfies ModerationReportEntityCluster
   })
 

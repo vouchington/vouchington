@@ -68,7 +68,7 @@ async function captureReportPages(
         const args = { limit: PAGE_SIZE, after, sort: 'created_at_desc' as const }
         const page =
           audience === 'staff'
-            ? await listModerationReportPage('staff', null, args, { query: transaction })
+            ? await listModerationReportPage('staff', seedUser, args, { query: transaction })
             : await listModerationReportPage('member', seedUser.id, args, { query: transaction })
         assert.deepEqual(
           page.results.map(row => row.id),

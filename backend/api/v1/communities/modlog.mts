@@ -11,6 +11,7 @@ import {
 } from '@services/moderator-actions'
 import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { isModerationStaff } from '@services/users'
+import { maskModlogWarnTarget } from '@services/moderation-reports/target-author'
 import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
@@ -80,10 +81,6 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
     }, {}),
   )
 
-  // Community-scoped viewers who are not mod staff must not see target_user_id on warn actions:
-  // warn actions can originate from reports on anonymous posts, and the UUID would deanonymize
-  // the author. Mod staff can see all fields.
-  const isStaff = isModerationStaff(currentUser)
   ctx.json({
     results: result.results.map(r => ({
       __entity_type: 'moderator_action' as const,
@@ -91,8 +88,7 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
     })),
     page_info: result.page_info,
     moderator_actions: result.results.reduce<Record<string, unknown>>((acc, r) => {
-      const row = !isStaff && r.action_type === 'warn' ? { ...r, target_user_id: null } : r
-      acc[r.id] = row
+      acc[r.id] = maskModlogWarnTarget(r, currentUser)
       return acc
     }, {}),
     users: actors,

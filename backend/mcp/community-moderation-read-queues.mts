@@ -19,6 +19,7 @@ import {
   parseCommunityReportSort,
   redactCommunityBanEvasionContext,
 } from '@services/moderation-reports/community-helpers'
+import { visibleTargetUserId } from '@services/moderation-reports/target-author'
 import type { CommunityModerationHandler } from './community-moderation-contract.mts'
 import { staffOrModeratorCommunity } from './community-moderation-guards.mts'
 import {
@@ -152,7 +153,10 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
                   ? redactCommunityBanEvasionContext(community_ban_evasion)
                   : community_ban_evasion,
               }),
-          target_user_id: staff || !target_is_anonymous ? report.target_user_id : null,
+          target_user_id: visibleTargetUserId(
+            { target_user_id: report.target_user_id, target_is_anonymous },
+            user,
+          ),
         }),
       ),
       page_info: buildReportPageInfo(reports, hasNextPage, Boolean(cursor), {

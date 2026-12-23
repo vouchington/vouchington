@@ -1,4 +1,5 @@
 import type { QueryOptions } from '@data-stores/psql'
+import type { PrivateUser } from '@services/users/types'
 import type { ModerationReportSort } from './sort-sql.mts'
 import { listRedactedModerationReports } from './redaction.mts'
 import assert from 'http-assert'
@@ -36,12 +37,12 @@ type ClusterPage = Omit<RawClusterPage, 'results' | 'duplicate_clusters'> & {
 }
 export function listModerationReportPage(
   audience: 'staff',
-  ownerId: null,
+  viewer: PrivateUser,
   args: ReportPageOptions & { cluster: 'entity'; status?: ModerationReportStatus },
 ): Promise<ClusterPage>
 export function listModerationReportPage(
   audience: 'staff',
-  ownerId: null,
+  viewer: PrivateUser,
   args: ReportPageOptions & { cluster?: undefined },
   queryOptions?: QueryOptions,
 ): Promise<FlatPage<StaffReport>>
@@ -53,15 +54,18 @@ export function listModerationReportPage(
 ): Promise<FlatPage<MemberReport>>
 export function listModerationReportPage(
   audience: 'staff' | 'member',
-  ownerId: string | null,
+  subject: PrivateUser | string,
   args: ReportPageOptions,
 ): Promise<ClusterPage | FlatPage<StaffReport> | FlatPage<MemberReport>>
 export async function listModerationReportPage(
   audience: 'staff' | 'member',
-  ownerId: string | null,
+  subject: PrivateUser | string,
   args: ReportPageOptions,
   queryOptions?: QueryOptions,
 ) {
+  // Staff pass the viewer; members pass their own id, which scopes the list to their reports.
+  const viewer = typeof subject === 'string' ? undefined : subject
+  const ownerId = typeof subject === 'string' ? subject : null
   assert(!(args.after && args.before), 422, 'after and before cannot be combined')
   const status = args.status ?? 'pending'
   const sort = args.cluster
@@ -93,6 +97,7 @@ export async function listModerationReportPage(
       beforeCursor: cursor?.cluster ? cursor : null,
       cursorScope,
       aboutCommunityModerator: args.aboutCommunityModerator,
+      viewer,
     })
     return {
       ...response,
@@ -106,7 +111,7 @@ export async function listModerationReportPage(
   assert(!cursor || !cursor.cluster, 422, 'Invalid cursor')
   if (audience === 'member') assert(ownerId, 403, 'Forbidden')
   const { reports, hasNextPage, hasPreviousPage } = await (audience === 'staff'
-    ? listModerationReports(options, queryOptions)
+    ? listModerationReports({ ...options, viewer }, queryOptions)
     : listRedactedModerationReports({ ...options, reporterUserId: ownerId! }, queryOptions))
   return {
     results: reports.map(withoutCursorMetadata),

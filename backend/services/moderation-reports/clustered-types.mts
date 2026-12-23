@@ -6,6 +6,7 @@ import type {
 import type { PendingModerationReport } from './pending-moderation-report.mts'
 import type { ModerationReportTargetContent } from './target-metadata.mts'
 import type { ModerationReportSort } from './sort-sql.mts'
+import type { PrivateUser } from '@services/users/types'
 
 export type ModerationReportReasonBreakdown = Array<{
   reason: ModerationReportReason
@@ -84,6 +85,8 @@ export type ListClusteredModerationReportsOptions = {
   cursorDirection?: 'after' | 'before'
   /** Only clusters whose target is a community moderator's own content. */
   aboutCommunityModerator?: boolean
+  /** Decides who sees an anonymous post's author; hidden when omitted. */
+  viewer?: PrivateUser | null
 }
 
 export type ClusterRow = {
@@ -103,6 +106,7 @@ export type ClusterRow = {
   target_user_id: string | null
   target_available: boolean | null
   target_is_restricted: boolean
+  target_is_anonymous?: boolean
   about_community_moderator: boolean
 }
 

@@ -3,11 +3,13 @@ import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { createReviewDisputeResolvedNotification } from '@services/notifications/create-review-dispute-resolved-notification'
 import type { ReviewDisputeResponse } from './types.mts'
+import type { PrivateUser } from '@services/users/types'
 import { getReviewDisputeAfterMutation, getReviewDisputeByIdFromPrimary } from './get.mts'
 
 export async function sendApprovedReviewDisputeResolution(
   staffUserId: string,
   disputeId: string,
+  viewer?: PrivateUser | null,
 ): Promise<ReviewDisputeResponse> {
   const now = new Date()
   const { rows } = await write<{
@@ -47,7 +49,7 @@ export async function sendApprovedReviewDisputeResolution(
   // failure surfaces to the caller instead of being silently swallowed.
   await createReviewDisputeResolvedNotification(result.disputant_user_id, disputeId)
 
-  return getReviewDisputeAfterMutation(disputeId)
+  return getReviewDisputeAfterMutation(disputeId, { viewer })
 }
 
 /**

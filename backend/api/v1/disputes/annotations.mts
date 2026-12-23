@@ -55,7 +55,7 @@ app.route('/api/v1/posts/:postId/disputes').get(async (ctx: Context) => {
   ctx.assert(isModerationStaff(currentUser), 403, 'Forbidden')
   const postId = validateUUIDParam(ctx, 'postId')
   validateRequestContract(ctx, 'GET:/api/v1/posts/:postId/disputes', { path: ctx.params })
-  const disputes = await listDisputesForPost(postId)
+  const disputes = await listDisputesForPost(postId, currentUser)
   ctx.json({ disputes })
 })
 
