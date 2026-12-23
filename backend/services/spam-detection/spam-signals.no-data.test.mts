@@ -27,6 +27,7 @@ describe('checkExcessiveLinks', () => {
 
 describe('checkLowQualityText', () => {
   it('finds repeated words in a post with very many distinct words', () => {
+    // no-mistakes-disable-next-line test-fixture-size-cap: the crash needs more than 130,000 words; this is one in-memory string, not rows.
     const distinct = Array.from({ length: 200_000 }, (_, index) => `w${index.toString(36)}`)
     const markdown = [...distinct, ...Array<string>(5).fill('again')].join(' ')
     expect(checkLowQualityText(markdown).details).toMatchObject({ signals: ['repetitive_words'] })
