@@ -32,6 +32,7 @@ const suites: Record<string, Suite> = {
   'i18n-route-bounds': { isolate: true, timeoutMs: 5_000 },
   'cloudflare-worker-mocks': { isolate: true, timeoutMs: 5_000 },
   'cloudflare-worker': { isolate: false, timeoutMs: 5_000 },
+  'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
@@ -62,6 +63,7 @@ type ProjectTest = {
   setupFiles?: string[]
   globalSetup?: string | string[]
   environment?: string
+  env?: Record<string, string>
 }
 const { default: config } = (await import('../../vitest.config.mts')) as {
   default: { test?: { projects?: (string | { test?: ProjectTest })[] } }
@@ -124,5 +126,7 @@ const args = [
     : []),
   ...files.map(file => `./${file}`),
 ]
-const run = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit', env: process.env })
+// The project's `test.env`, which Vitest sets in every worker.
+const env = { ...process.env, ...projectTest.env }
+const run = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit', env })
 process.exit(run.status ?? 1)

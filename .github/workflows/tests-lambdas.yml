@@ -59,7 +59,7 @@ jobs:
           VITEST_JUNIT_OUTPUT_FILE: test-report.junit.xml
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
-          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project lambdas --project lambdas-mocks
+          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project lambdas
         timeout-minutes: 2
       - name: Upload lambdas JUnit report
         if: ${{ !cancelled() }}
@@ -72,6 +72,35 @@ jobs:
           path: test-report.junit.xml
           retention-days: 7
           if-no-files-found: ignore
+      - name: Install Bun
+        # Projects listed in test-helpers/bun-test/run.mts run under bun test. That step runs even
+        # when the Vitest step fails, so this one must too.
+        if: ${{ !cancelled() }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          bun-version: 1.5.0
+          no-cache: true
+      - name: Run lambdas-mocks tests under bun test
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/lambdas-mocks' || '' }}
+        run: |
+          bun --no-env-file test-helpers/bun-test/run.mts lambdas-mocks --junit lambdas-mocks-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
+        timeout-minutes: 2
+      - name: Upload lambdas bun test JUnit report
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: lambdas-bun-junit
+          path: |
+            lambdas-mocks-bun-test-report.junit.xml
+          retention-days: 7
+          if-no-files-found: warn
       - name: Preserve full lambdas LCOV
         timeout-minutes: 1
         if: ${{ !cancelled() && inputs.publish_coverage }}
