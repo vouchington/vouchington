@@ -5,7 +5,7 @@ import type { CommunityMetrics } from './types.mts'
 
 // Fill from the primary so a lagging replica cannot repopulate an evicted entry.
 const readMetrics = caches.community_metrics.cacheGetByAnyBatch<CommunityMetrics>(async ids => {
-  const { rows } = await write<CommunityMetrics>(sql`/* getCommunityMetrics */
+  const { rows } = await write<CommunityMetrics>(sql`/* getCommunityMetricsCached */
     SELECT *
     FROM view_community_metrics
     WHERE id = ANY(${ids}::uuid[])
