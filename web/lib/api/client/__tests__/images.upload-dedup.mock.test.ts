@@ -61,8 +61,8 @@ describe('images', () => {
 
       const file = new File(['x'], 'a.png', { type: 'image/png' })
       await expect(uploadImageFile(file)).rejects.toMatchObject({
-        name: 'ApiError',
-        status: 409,
+        name: 'ImageUnavailableError',
+        imageId: 'existing-id',
       })
 
       // No SSE connection should have been opened for the cross-user image.
@@ -97,8 +97,8 @@ describe('images', () => {
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
 
       await expect(uploadPromise).rejects.toMatchObject({
-        name: 'ApiError',
-        status: 409,
+        name: 'ImageUnavailableError',
+        imageId: 'existing-id',
       })
     })
 

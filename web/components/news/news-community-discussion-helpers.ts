@@ -25,6 +25,7 @@ function buildDiscussionMarkdown(relatedUrls: NewsCommunityDiscussionUrl[]): str
     seen.add(url.id)
     sourceLinks.push(`- [${url.url}](${url.url})`)
   }
+  // ast-grep-ignore: web-english -- saved in the post, which everyone reads in one language
   return sourceLinks.length > 0 ? `Source article:\n\n${sourceLinks.join('\n')}` : ''
 }
 

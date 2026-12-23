@@ -1,5 +1,6 @@
 import type { Translator } from '@ts-shared/ui-messages'
 import { ImageBlockedError, ImageProcessingTimeoutError } from '@/lib/api/client/images'
+import { IMAGE_UPLOAD_FAILED, ImageUnavailableError } from '@/lib/api/client/image-upload-errors'
 import onError from '@/lib/on-error/on-error'
 import { toast } from 'sonner'
 
@@ -12,10 +13,15 @@ export function countRejected(
   ).length
 }
 
-export function showModerationAndTimeoutErrors(
+interface KnownUploadFailures {
+  blockedCount: number
+  timeoutCount: number
+  unavailableCount: number
+}
+
+export function showKnownUploadErrors(
   t: Translator,
-  blockedCount: number,
-  timeoutCount: number,
+  { blockedCount, timeoutCount, unavailableCount }: KnownUploadFailures,
 ) {
   if (blockedCount > 0) {
     toast.error(
@@ -36,20 +42,27 @@ export function showModerationAndTimeoutErrors(
           }),
     )
   }
+
+  if (unavailableCount > 0) {
+    toast.error(
+      unavailableCount === 1
+        ? t('shared.requestError.imageUnavailable')
+        : t('shared.requestError.imagesUnavailable', { count: unavailableCount }),
+    )
+  }
 }
 
 export function showOtherMultipleUploadErrors(
   t: Translator,
   validFileCount: number,
   failCount: number,
-  blockedCount: number,
-  timeoutCount: number,
+  knownFailCount: number,
 ) {
-  const otherFailCount = failCount - blockedCount - timeoutCount
+  const otherFailCount = failCount - knownFailCount
   if (otherFailCount === 0) return
 
   const successCount = validFileCount - failCount
-  if (successCount === 0 && blockedCount === 0 && timeoutCount === 0) {
+  if (successCount === 0 && knownFailCount === 0) {
     toast.error(
       validFileCount === 1
         ? t('shared.requestError.image')
@@ -71,7 +84,15 @@ export function showSingleUploadError(err: unknown, t: Translator) {
     toast.error(t('extracted.actions.imageBlockedByContentModeration_5a4d1745'))
   } else if (err instanceof ImageProcessingTimeoutError) {
     toast.error(t('extracted.actions.imageIsStillProcessingPleaseRefresh_6f3958ea'))
+  } else if (err instanceof ImageUnavailableError) {
+    toast.error(t('shared.requestError.imageUnavailable'))
   } else {
-    onError(err, { fallback: t('shared.requestError.image') })
+    const failed = t('shared.requestError.image')
+    onError(err, {
+      fallback: failed,
+      displayMessageByCode: {
+        [IMAGE_UPLOAD_FAILED]: failed,
+      },
+    })
   }
 }

@@ -3,17 +3,19 @@ export const dynamic = 'force-dynamic'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { NotificationSettingsForm } from '@/components/my/notification-settings-form'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 
 export const generateMetadata = translatedNoIndexMetadata('shared.pageTitle.notificationSettings')
 
 export default async function NotificationSettingsPage() {
   const currentUser = await requireCurrentUser()
+  const t = await getTranslations()
   return (
     <div className='space-y-6'>
       <SettingsPageHeader
-        title='Notifications'
-        description='Manage email notification preferences'
+        title={t('extracted.intents.productCommunication.notifications_78801183')}
+        description={t('shared.pageTitle.notificationSettingsDescription')}
       />
       <NotificationSettingsForm
         initialSettings={{

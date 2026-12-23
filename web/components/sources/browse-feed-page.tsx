@@ -28,7 +28,7 @@ export interface BrowseFeedPageConfig {
   routeKey: Extract<BrowseRouteKey, 'channels' | 'news-sources' | 'podcasts'>
   sourceKind: AddSourceKind
   listTestId?: 'channels-list' | 'news-sources-list' | 'podcasts-list'
-  breadcrumb: { kind: 'literal'; name: string } | { kind: 'message'; key: MessageKey }
+  breadcrumbKey: MessageKey
   emptyTitleKey: MessageKey
   emptySearchKey: MessageKey
   emptyDefaultKey: MessageKey
@@ -70,13 +70,11 @@ export async function BrowseFeedPage({
   const anonymousResult = currentUser ? null : await request
   const anonymousFeeds =
     anonymousResult && !isListSearchErrorResult(anonymousResult) ? anonymousResult : null
-  const breadcrumbName =
-    config.breadcrumb.kind === 'message' ? t(config.breadcrumb.key) : config.breadcrumb.name
 
   const breadcrumbItems = buildBreadcrumbsForPath(config.path, {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: breadcrumbName, path: config.path }],
+    tail: [{ name: t(config.breadcrumbKey), path: config.path }],
   })
 
   return (

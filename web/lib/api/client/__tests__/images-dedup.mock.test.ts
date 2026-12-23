@@ -124,6 +124,7 @@ describe('uploadImageFile — same-user dedup terminal states from REST probe', 
     await expect(uploadImageFile(file)).rejects.toMatchObject({
       name: 'ApiError',
       message: 'processing error',
+      code: 'IMAGE_UPLOAD_FAILED',
     })
   })
 })
@@ -147,6 +148,7 @@ describe('uploadImageFile object upload failure', () => {
     await expect(uploadImageFile(file)).rejects.toMatchObject({
       name: 'ApiError',
       message: 'Failed to upload image: Forbidden',
+      code: 'IMAGE_UPLOAD_FAILED',
     })
     expect(mockPost).toHaveBeenCalledTimes(1)
   })

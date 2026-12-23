@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react'
 import { PostRelatedUrlsAsideContent } from '../post-related-urls-aside-content'
 import type { Post } from '@/types/posts'
 import type { EntityRelation } from '@/lib/api/entity-relations'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+
+const t = createTranslator('en', await loadJsonMessages('en'))
 const { mockManageTagsDialog } = vi.hoisted(() => ({
   mockManageTagsDialog: vi.fn<VitestLooseMock>(),
 }))
@@ -59,6 +63,7 @@ describe('PostRelatedUrlsAsideContent', () => {
   it('renders only the supplied summary page without pagination', () => {
     render(
       <PostRelatedUrlsAsideContent
+        t={t}
         post={mockPost}
         relations={[mockRelation, { ...mockRelation, id: 'rel-2', object_id: 'url-2' }]}
         showManageButton={false}
@@ -70,6 +75,7 @@ describe('PostRelatedUrlsAsideContent', () => {
   it('renders "Related Links" heading', () => {
     render(
       <PostRelatedUrlsAsideContent
+        t={t}
         post={mockPost}
         relations={[mockRelation]}
         showManageButton={false}
@@ -81,6 +87,7 @@ describe('PostRelatedUrlsAsideContent', () => {
   it('wires the manage dialog when showManageButton is true', () => {
     render(
       <PostRelatedUrlsAsideContent
+        t={t}
         post={mockPost}
         relations={[mockRelation]}
         showManageButton
@@ -93,6 +100,7 @@ describe('PostRelatedUrlsAsideContent', () => {
   it('does not render Manage button when showManageButton is false', () => {
     render(
       <PostRelatedUrlsAsideContent
+        t={t}
         post={mockPost}
         relations={[mockRelation]}
         showManageButton={false}

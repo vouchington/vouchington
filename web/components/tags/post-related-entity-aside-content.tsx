@@ -20,12 +20,11 @@ export interface PostRelatedEntityAsideContentProps {
   showManageButton: boolean
   showVoting?: boolean
   isAuthenticated?: boolean
-  t?: ReturnType<typeof useTranslations>
+  t: ReturnType<typeof useTranslations>
   response?: EntityRelationsResponse
   kind: PostRelatedAsideKind
 }
 
-type AsideTranslator = NonNullable<PostRelatedEntityAsideContentProps['t']>
 type PostRelationObjectType = 'post' | 'topic' | 'url'
 
 interface AsideCopy {
@@ -35,57 +34,29 @@ interface AsideCopy {
   objectType: PostRelationObjectType
 }
 
-function translated(
-  t: PostRelatedEntityAsideContentProps['t'],
-  key: Parameters<AsideTranslator>[0],
-  fallback: string,
-) {
-  return t ? t(key) : fallback
-}
-
 function asideCopy(
   kind: PostRelatedAsideKind,
   t: PostRelatedEntityAsideContentProps['t'],
 ): AsideCopy {
   if (kind === 'posts') {
     return {
-      title: translated(
-        t,
-        'extracted.tags.postRelatedPostsAsideContent.relatedPosts_bddb629f',
-        'Related Posts',
-      ),
-      manage: translated(
-        t,
-        'extracted.tags.postRelatedPostsAsideContent.manage_5a234448',
-        'Manage',
-      ),
+      title: t('extracted.tags.postRelatedPostsAsideContent.relatedPosts_bddb629f'),
+      manage: t('extracted.tags.postRelatedPostsAsideContent.manage_5a234448'),
       predicate: 'related',
       objectType: 'post',
     }
   }
   if (kind === 'topics') {
     return {
-      title: translated(
-        t,
-        'extracted.tags.postRelatedTopicsAsideContent.categories_b8b1d894',
-        'Categories',
-      ),
-      manage: translated(
-        t,
-        'extracted.tags.postRelatedTopicsAsideContent.manage_5a234448',
-        'Manage',
-      ),
+      title: t('extracted.tags.postRelatedTopicsAsideContent.categories_b8b1d894'),
+      manage: t('extracted.tags.postRelatedTopicsAsideContent.manage_5a234448'),
       predicate: 'category',
       objectType: 'topic',
     }
   }
   return {
-    title: translated(
-      t,
-      'extracted.tags.postRelatedUrlsAsideContent.relatedLinks_e9bb3cb1',
-      'Related Links',
-    ),
-    manage: translated(t, 'extracted.tags.postRelatedUrlsAsideContent.manage_5a234448', 'Manage'),
+    title: t('extracted.tags.postRelatedUrlsAsideContent.relatedLinks_e9bb3cb1'),
+    manage: t('extracted.tags.postRelatedUrlsAsideContent.manage_5a234448'),
     predicate: 'related',
     objectType: 'url',
   }
@@ -128,16 +99,8 @@ export function PostRelatedEntityAsideContent({
   kind,
 }: PostRelatedEntityAsideContentProps) {
   const copy = asideCopy(kind, t)
-  const loadingText = translated(
-    t,
-    'extracted.tags.manageTagsDialog.loading_47d2a515',
-    'Loading...',
-  )
-  const errorText = translated(
-    t,
-    'extracted.tags.manageTagsDialog.errorLoadingTags_8c1f5154',
-    'Error loading tags',
-  )
+  const loadingText = t('extracted.tags.manageTagsDialog.loading_47d2a515')
+  const errorText = t('extracted.tags.manageTagsDialog.errorLoadingTags_8c1f5154')
   const body = (
     <>
       <div className='mb-3 flex items-center justify-between'>

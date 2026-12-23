@@ -126,6 +126,7 @@ export async function getUserDataRequest(userId: string): Promise<DataRequest> {
       await parseErrorResponseBody(response),
     )
   }
+  // ast-grep-ignore: web-english -- error text for logs; callers show their own message
   return parseRequiredJsonBody<DataRequest>(response, 'Invalid export status response')
 }
 

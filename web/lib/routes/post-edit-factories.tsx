@@ -7,7 +7,6 @@
 
 import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { notFound, redirect } from 'next/navigation'
-import type { Metadata } from 'next'
 
 import { EditPostPage } from '@/components/posts/edit-post-page'
 import { ManagePostTags } from '@/components/tags/manage-post-tags'
@@ -15,8 +14,9 @@ import { getPost } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { canCurrentUserSeeDownvotes } from '@/lib/permissions/can-see-downvotes'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { type EditablePostType, isEditablePostType } from '@/lib/post-editability'
+import type { MessageKey } from '@ts-shared/ui-messages'
 import type { PostType } from '@/types/posts'
 
 interface DetailPageProps {
@@ -26,13 +26,13 @@ interface TagsPageProps {
   params: Promise<{ id: string; objectType: string }>
 }
 
-const editTitles: Record<EditablePostType, string> = {
-  review: 'Edit Review',
-  discussion: 'Edit Discussion',
-  experience: 'Edit Experience',
-  article: 'Edit Article',
-  blog_post: 'Edit Blog Post',
-}
+const editTitles = {
+  review: 'shared.pageTitle.editReview',
+  discussion: 'shared.pageTitle.editDiscussion',
+  experience: 'shared.pageTitle.editExperience',
+  article: 'shared.pageTitle.editArticle',
+  blog_post: 'shared.pageTitle.editBlogPost',
+} satisfies Record<EditablePostType, MessageKey>
 
 export function createPostEditPage(postType: PostType, _slug: string) {
   if (!isEditablePostType(postType)) {
@@ -40,18 +40,15 @@ export function createPostEditPage(postType: PostType, _slug: string) {
   }
 
   const title = editTitles[postType]
-
-  async function generateMetadata(): Promise<Metadata> {
-    return createNoIndexMetadata(title)
-  }
+  const generateMetadata = translatedNoIndexMetadata(title)
 
   const PostEditRoutePage = async ({ params }: DetailPageProps) => {
-    const { id } = await params
+    const [{ id }, t] = await Promise.all([params, getTranslations()])
     return (
       <EditPostPage
         id={id}
         postType={postType}
-        title={title}
+        title={t(title)}
       />
     )
   }

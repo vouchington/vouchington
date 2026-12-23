@@ -14,8 +14,8 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { communitySlug } = await params
-  return createNoIndexMetadata(`Modmail: ${communitySlug}`)
+  const [{ communitySlug }, t] = await Promise.all([params, getTranslations()])
+  return createNoIndexMetadata(t('shared.pageTitle.modmailCommunity', { community: communitySlug }))
 }
 
 export default async function MemberModmailThreadPage({ params }: PageProps) {

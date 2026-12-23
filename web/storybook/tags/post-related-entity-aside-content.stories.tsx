@@ -10,6 +10,10 @@ import { posts } from '@/storybook/entities/fixtures/posts'
 import { topics } from '@/storybook/entities/fixtures/topics'
 import { publicUsers } from '@/storybook/entities/fixtures/users'
 import type { EntityRelation } from '@/lib/api/entity-relations'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+
+const t = createTranslator('en', await loadJsonMessages('en'))
 
 const discussion = posts.find(post => post.post_type === 'discussion')!
 const review = posts.find(post => post.post_type === 'review')!
@@ -49,6 +53,7 @@ export const Posts: Story = {
   render: () => (
     <StoryFrame>
       <PostRelatedEntityAsideContent
+        t={t}
         kind='posts'
         post={discussion}
         relations={[
@@ -71,6 +76,7 @@ export const Topics: Story = {
   render: () => (
     <StoryFrame>
       <PostRelatedEntityAsideContent
+        t={t}
         kind='topics'
         post={discussion}
         relations={[
@@ -93,6 +99,7 @@ export const Urls: Story = {
   render: () => (
     <StoryFrame>
       <PostRelatedEntityAsideContent
+        t={t}
         kind='urls'
         post={discussion}
         relations={[

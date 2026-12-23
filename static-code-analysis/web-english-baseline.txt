@@ -1,4 +1,3 @@
-web/app/(communities)/communities/[slug]/lists/[itemType]/page.tsx `${config.label}: ${data.community.name} List`
 web/app/(communities)/communities/[slug]/members/page.tsx `Members: ${data.community.name}`
 web/app/(communities)/communities/[slug]/page.tsx Your application is pending review. You
 web/app/(communities)/communities/[slug]/page.tsx ll be able to view posts once approved.
@@ -28,7 +27,6 @@ web/app/(fediverse)/fediverse/page.tsx Search
 web/app/(fediverse)/fediverse/page.tsx Search PeerTube, Mastodon, Lemmy, and Bluesky.
 web/app/(fediverse)/fediverse/provider-bucket.tsx No results from this provider.
 web/app/(messages)/messages/[conversationId]/conversation-page-client.tsx 'Messages'
-web/app/(messages)/messages/modmail/[communitySlug]/[threadId]/page.tsx `Modmail: ${communitySlug}`
 web/app/(messages)/messages/new/new-message-client.tsx 'Messages'
 web/app/(messages)/messages/new/new-message-client.tsx 'New Message'
 web/app/(messages)/messages/page.tsx 'Messages'
@@ -43,8 +41,6 @@ web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Redirec
 web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Redirecting…'
 web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Try Again'
 web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Verify My Identity'
-web/app/(my)/my/notification-settings/page.tsx 'Manage email notification preferences'
-web/app/(my)/my/notification-settings/page.tsx 'Notifications'
 web/app/(my)/my/notifications/page.tsx 'Notifications'
 web/app/(my)/my/reports/page.tsx 'My Reports'
 web/app/(podcasts)/podcast-episodes/page.tsx 'Latest podcast episodes from the sources you follow.'
@@ -152,7 +148,6 @@ web/app/news/page.tsx 'Latest news from across the web on the topics you follow.
 web/app/news/page.tsx 'Latest news from across the web on the topics you follow.'
 web/app/news/page.tsx 'News'
 web/app/page.tsx 'The Social Trust Network'
-web/app/session-renewal/page.tsx 'Sign in'
 web/app/topic-recommendations/page.tsx 'New Topic Recommendations'
 web/components/appeals/appeal-reasons.ts 'Important context was not considered'
 web/components/appeals/appeal-reasons.ts 'Other'

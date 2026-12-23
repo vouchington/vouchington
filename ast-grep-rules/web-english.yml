@@ -27,6 +27,7 @@ ignores:
   - '**/web/components/evals/{embedding-calibration,embedding-curve,stale-pairs}.tsx'
   - '**/web/components/urls/trigger-url-crawl-button.tsx'
   - '**/web/components/topics/settings/**'
+  - '**/web/lib/api/client/embedding-calibration.ts'
   # These hooks serve only the restricted source and domain settings tabs.
   - '**/web/components/topics/manage-source/use-manage-source-{actions,page}.ts'
 utils:
@@ -79,10 +80,36 @@ utils:
             inside:
               kind: call_expression
               has: { field: function, regex: '^onError$' }
+  # A capitalized word followed by another word reads as a sentence or a title, so it is
+  # caught wherever it is written: a constant, a default value, a returned string.
+  # Errors that are thrown or logged are for developers.
+  sentence:
+    all:
+      - any:
+          - kind: string
+            regex: "^.[A-Z][A-Za-z'’-]*[,:]? [A-Za-z0-9(]"
+          - kind: template_string
+            regex: "^.[A-Z][A-Za-z'’-]*[,:]? [A-Za-z0-9($]"
+      - not:
+          any:
+            - inside: { kind: throw_statement, stopBy: end }
+            - inside:
+                kind: arguments
+                inside:
+                  kind: new_expression
+                  has: { field: constructor, regex: '(Error|Exception)$' }
+            - inside:
+                kind: arguments
+                inside:
+                  {
+                    kind: call_expression,
+                    has: { field: function, regex: '^(super|console\.\w+)$' },
+                  }
 rule:
   all:
     - any:
         - kind: jsx_text
+        - matches: sentence
         - all:
             - any:
                 - kind: string
@@ -120,7 +147,7 @@ rule:
           - regex: '^["''`](/|https?://|(global-)?error-page-)'
           - regex: '^\s*["''`]?(UTC|K|Ctrl\+/|/sources|you\.bsky\.social)["''`]?\s*$'
           # Product, sign-in provider and media/model names retain their spelling.
-          - regex: '^\s*["''`]?(Vouchington|Google|GitHub|PeerTube|Mastodon|Lemmy|Facebook|Apple|X|LinkedIn|Microsoft|Bluesky|YouTube|OpenAI|OpenRouter|Gemini)["''`]?\s*$'
+          - regex: '^\s*["''`]?(Vouchington|Google|GitHub|PeerTube|Mastodon|Lemmy|Facebook|Apple|X|LinkedIn|Microsoft|Bluesky|YouTube|OpenAI( Omni)?|OpenRouter|Gemini)["''`]?\s*$'
 examples:
   - file: web/app/page.tsx
     code: '<p>please sign in</p>'
@@ -274,4 +301,55 @@ examples:
     isValid: false
   - file: web/components/topic-recommendations/topic-recommendation-form-submit.ts
     code: 'onSuccess("Recommendation updated")'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'export const REASONS = ["Too strict"]'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'function label(kind) { return kind === "a" ? "Community ban" : t("other") }'
+    isValid: false
+  - file: web/components/example.tsx
+    code: 'function Empty({ heading = "No results found" }) { return heading }'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = `Shared household ${index}`'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'throw new Error("Session cleanup failed")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const failure = new TypeError("Session cleanup failed")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'console.error("Session cleanup failed")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const status = "in_review"'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const label = t("shared.household.yours")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const label = "A reply was queued."'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = "I understand, continue"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = "URL is required"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = "Sorry, try again"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = "Sign-in required"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = "Upload image (optional)"'
+    isValid: false
+  - file: web/lib/seo/translated-metadata.ts
+    code: 'const title = "Trending topics today"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const option = new Option("All topics")'
     isValid: false

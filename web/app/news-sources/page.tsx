@@ -26,11 +26,12 @@ export default async function NewsSourcesPage({
     path: '/news-sources',
     title: 'News Sources',
     collectionDescription: t('shared.pages.descriptions.newsSources'),
+    // ast-grep-ignore: web-english -- structured data for search engines, which index the English page
     listName: 'News Sources',
     routeKey: 'news-sources',
     sourceKind: 'news',
     listTestId: 'news-sources-list',
-    breadcrumb: { kind: 'literal', name: 'News Sources' },
+    breadcrumbKey: 'extracted.shared.browsePageHeader.newsSources_238ad263',
     emptyTitleKey: 'extracted.newsSources.page.noNewsSourcesFound_21938829',
     emptySearchKey: 'extracted.newsSources.page.noNewsSourcesMatchYourSearch_d354bc36',
     emptyDefaultKey: 'extracted.newsSources.page.noNewsSourcesHaveBeenAdded_f3ce03b4',
