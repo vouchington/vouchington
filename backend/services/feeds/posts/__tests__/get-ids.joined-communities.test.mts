@@ -241,6 +241,26 @@ describe('getPostFeedIds (joined communities in Following)', () => {
     expect(second.page_info.has_next_page).toBe(false)
   })
 
+  it.each([{ sort: 'new' }, { sort: 'hot' }] as const)(
+    'leaves out unapproved community posts for an administrator by $sort',
+    async options => {
+      const administrator: PrivateUser = {
+        ...(await createTestUser()),
+        roles: ['administrator'],
+      }
+      const community = await createCommunity(owner)
+      await insertTestCommunityMember({ communityId: community.id, userId: administrator.id })
+      const approved = await createCommunityPost(owner, community.id)
+      const pending = await createTestPost({ user: owner, community_id: community.id })
+      await insertTestPendingCommunityPostReview({ communityId: community.id, postId: pending.id })
+      for (const post of [approved, pending]) await setPostVotesScoreUp(post.id, 5)
+
+      const listed = await listEntityIds(administrator, { feed_type: 'any', ...options })
+
+      expect(listed).toEqual([approved.id])
+    },
+  )
+
   it('leaves out a joined community post below the minimum score', async () => {
     const viewer = await createTestUser()
     const community = await createCommunity(owner)
