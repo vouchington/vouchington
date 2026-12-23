@@ -7595,6 +7595,7 @@
 {"id":"copy.shared.requestError.databaseStatus","value":"No se pudo cargar el estado de PostgreSQL"},
 {"id":"copy.shared.requestError.disconnect","value":"No se pudo desconectar la cuenta de {label}"},
 {"id":"copy.shared.requestError.image","value":"No se pudo subir la imagen. Vuelve a intentarlo."},
+{"id":"copy.shared.requestError.imageUnavailable","value":"No se puede usar esta imagen. Elige otra."},
 {"id":"copy.shared.requestError.intake","value":"No se pudo cargar ese correo de derechos de autor."},
 {"id":"copy.shared.requestError.legal","value":"No se pudo registrar ese procedimiento legal."},
 {"id":"copy.shared.requestError.partitionStatus","value":"No se pudo cargar el estado de la partición"},

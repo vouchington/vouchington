@@ -26,6 +26,7 @@ export default async function NewsSourcesPage({
     path: '/news-sources',
     title: 'News Sources',
     collectionDescription: t('shared.pages.descriptions.newsSources'),
+    // ast-grep-ignore: web-english -- structured data for search engines, which index the English page
     listName: 'News Sources',
     routeKey: 'news-sources',
     sourceKind: 'news',

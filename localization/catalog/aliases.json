@@ -11012,6 +11012,7 @@
 {"alias":"shared.requestError.databaseStatus","consumer":"web","copyId":"copy.shared.requestError.databaseStatus"},
 {"alias":"shared.requestError.disconnect","consumer":"web","copyId":"copy.shared.requestError.disconnect"},
 {"alias":"shared.requestError.image","consumer":"web","copyId":"copy.shared.requestError.image"},
+{"alias":"shared.requestError.imageUnavailable","consumer":"web","copyId":"copy.shared.requestError.imageUnavailable"},
 {"alias":"shared.requestError.intake","consumer":"web","copyId":"copy.shared.requestError.intake"},
 {"alias":"shared.requestError.legal","consumer":"web","copyId":"copy.shared.requestError.legal"},
 {"alias":"shared.requestError.operationFailed","consumer":"web","copyId":"copy.native.dotnet.paymentCards.operationFailed"},

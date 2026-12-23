@@ -1,5 +1,6 @@
 import type { Translator } from '@ts-shared/ui-messages'
 import { ImageBlockedError, ImageProcessingTimeoutError } from '@/lib/api/client/images'
+import { IMAGE_UPLOAD_FAILED, IMAGE_UPLOAD_UNAVAILABLE } from '@/lib/api/client/image-upload-errors'
 import onError from '@/lib/on-error/on-error'
 import { toast } from 'sonner'
 
@@ -72,6 +73,13 @@ export function showSingleUploadError(err: unknown, t: Translator) {
   } else if (err instanceof ImageProcessingTimeoutError) {
     toast.error(t('extracted.actions.imageIsStillProcessingPleaseRefresh_6f3958ea'))
   } else {
-    onError(err, { fallback: t('shared.requestError.image') })
+    const failed = t('shared.requestError.image')
+    onError(err, {
+      fallback: failed,
+      displayMessageByCode: {
+        [IMAGE_UPLOAD_FAILED]: failed,
+        [IMAGE_UPLOAD_UNAVAILABLE]: t('shared.requestError.imageUnavailable'),
+      },
+    })
   }
 }

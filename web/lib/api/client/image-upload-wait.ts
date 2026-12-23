@@ -4,7 +4,11 @@ import { ApiError, getRetryAfterMs } from '@vouchington/api-client'
 import { waitForStatusRetry } from './progress-reads'
 import { watchProgress } from './watch-progress'
 import { getImageUploadState, type UploadStateResponse } from './image-upload-api'
-import { ImageBlockedError, ImageProcessingTimeoutError } from './image-upload-errors'
+import {
+  ImageBlockedError,
+  ImageProcessingTimeoutError,
+  imageUploadFailedError,
+} from './image-upload-errors'
 import { POLL_INTERVAL_MS, POLL_MAX_ERRORS, POLL_TIMEOUT_MS } from './image-upload-polling'
 
 export async function pollImageUntilUploaded(
@@ -37,7 +41,7 @@ export async function pollImageUntilUploaded(
     accept(state) {
       if (state.blocked) throw new ImageBlockedError(imageId)
       if (state.upload_status === 'failed')
-        throw new ApiError(state.upload_error ?? 'Image processing failed', 422)
+        throw imageUploadFailedError(state.upload_error ?? 'Image processing failed', 422)
       return state.upload_status === 'complete' || state.ready
     },
   })

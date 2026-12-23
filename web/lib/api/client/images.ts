@@ -2,14 +2,16 @@
 
 import { ApiError } from '@vouchington/api-client'
 import { completeImageUpload, getImageUploadState, getImageUploadUrl } from './image-upload-api'
-import { ImageBlockedError } from './image-upload-errors'
+import {
+  ImageBlockedError,
+  imageUnavailableError,
+  imageUploadFailedError,
+} from './image-upload-errors'
 import { pollImageUntilUploaded } from './image-upload-wait'
 
 export { ImageBlockedError, ImageProcessingTimeoutError } from './image-upload-errors'
 export { POLL_INTERVAL_MS, POLL_MAX_ERRORS, POLL_TIMEOUT_MS } from './image-upload-polling'
 export { pollImageUntilUploaded } from './image-upload-wait'
-// ast-grep-ignore: web-english -- error text for logs; the uploader shows its own message
-const CROSS_USER_DEDUP_MESSAGE = 'Image upload matched an image that is not available to this user'
 
 type UploadPhase = 'uploading' | 'processing'
 
@@ -34,7 +36,10 @@ export async function uploadImageFile(file: File, options: UploadOptions = {}): 
   })
 
   if (!s3Response.ok) {
-    throw new ApiError(`Failed to upload image: ${s3Response.statusText}`, s3Response.status)
+    throw imageUploadFailedError(
+      `Failed to upload image: ${s3Response.statusText}`,
+      s3Response.status,
+    )
   }
 
   const result = await completeImageUpload(image_id)
@@ -47,12 +52,12 @@ export async function uploadImageFile(file: File, options: UploadOptions = {}): 
         throw new ImageBlockedError(result.id)
       }
       if (state.upload_status === 'failed') {
-        throw new ApiError(state.upload_error ?? 'Image processing failed', 422)
+        throw imageUploadFailedError(state.upload_error ?? 'Image processing failed', 422)
       }
       if (state.upload_status === 'complete' || state.ready) return result.id
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        throw new ApiError(CROSS_USER_DEDUP_MESSAGE, 409)
+        throw imageUnavailableError()
       }
       if (!(err instanceof ApiError) || (err.status < 500 && err.status !== 429)) {
         throw err
@@ -64,7 +69,7 @@ export async function uploadImageFile(file: File, options: UploadOptions = {}): 
     await pollImageUntilUploaded(result.id, { signal: options.signal })
   } catch (err) {
     if (dedupedImage && err instanceof ApiError && err.status === 404) {
-      throw new ApiError(CROSS_USER_DEDUP_MESSAGE, 409)
+      throw imageUnavailableError()
     }
     throw err
   }

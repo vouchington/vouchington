@@ -14,6 +14,7 @@ const site = { siteName: SITE_NAME, origin: SITE_ORIGIN, description: SITE_DESCR
 function createGenericOgImageUrl(): string {
   return buildAbsoluteUrl(
     buildGenericOgImageUrl({
+      // ast-grep-ignore: web-english -- drawn on the share image, which is in English
       eyebrow: 'Community Intelligence',
       title: SITE_NAME,
       description: SITE_DESCRIPTION,
