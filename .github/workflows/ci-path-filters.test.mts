@@ -118,6 +118,8 @@ describe('detect-changes path filters', () => {
 
     expect(filterMatches(loadDetectChangesFilters().storybook, projectPath)).toBe(true)
     expect(filterMatches(loadRuntimeFilters().storybook, projectPath, true)).toBe(true)
+    // Storybook builds its route selectors from this file.
+    expect(filterMatches(mainStorybookPaths, 'localization/catalog/routes.json')).toBe(true)
     expect(filterMatches(mainStorybookPaths, projectPath)).toBe(true)
     for (const script of ['preserve-node-lcov', 'preserve-browser-lcov']) {
       expect(filterMatches(mainStorybookPaths, `.github/workflows/storybook/${script}.sh`)).toBe(
