@@ -165,7 +165,7 @@ export function privateUserProjection(includeDeadline: boolean) {
         'handle', bla.handle
       )
       FROM bluesky_linked_accounts bla
-      WHERE bla.user_id = users.id AND bla.disconnect_requested_at IS NULL
+      WHERE bla.user_id = users.id
     ) AS bluesky_account`)
     .append(deadline).append(sql`
   FROM users

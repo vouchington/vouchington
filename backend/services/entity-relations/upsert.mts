@@ -22,7 +22,6 @@ import {
   assertEntityRelationUpsertAllowedInTransaction,
 } from './assert-upsert-allowed.mts'
 import { enqueueBulkFollowNotification } from '@queues/notifications/enqueues'
-import { enqueueBulkReconcileBlueskyFollow } from '@queues/bluesky-follow-propagation/enqueues'
 import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
 import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
 import { maintainBookmarkBloomForRelations } from './bookmark-bloom-maintenance.mts'
@@ -84,18 +83,11 @@ export const upsertEntityRelation = async (
         relation.predicate === 'follow' &&
         relation.object_type === 'user'
       ) {
-        // Only fresh or resurrected follows notify and reconcile.
+        // Only fresh or resurrected follows notify.
         const newlyActiveRelations = internalRelations.filter(r => r.newly_active)
         if (newlyActiveRelations.length > 0) {
           void enqueueBulkFollowNotification(
             newlyActiveRelations.map(r => ({ followeeId: r.object_id, followerId: r.subject_id })),
-          )
-          // Reconciliation derives desired state and no-ops without linked Bluesky accounts.
-          void enqueueBulkReconcileBlueskyFollow(
-            newlyActiveRelations.map(r => ({
-              followerUserId: r.subject_id,
-              followeeUserId: r.object_id,
-            })),
           )
         }
       }

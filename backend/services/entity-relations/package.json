@@ -30,7 +30,6 @@
     "@modules/utils": "workspace:^",
     "@queues/background": "workspace:^",
     "@queues/background-cpu": "workspace:^",
-    "@queues/bluesky-follow-propagation": "workspace:^",
     "@queues/crawler": "workspace:^",
     "@queues/notifications": "workspace:^",
     "@queues/rss-feed-maintenance": "workspace:^",

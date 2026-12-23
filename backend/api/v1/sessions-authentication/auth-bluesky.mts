@@ -9,8 +9,8 @@ import {
   completeBlueskyAccountLink,
   finalizeNativeBlueskyAccountLink,
   peekBlueskyAccountLinkAppState,
+  unlinkBlueskyAccount,
 } from '@services/bluesky-accounts'
-import { disconnectBlueskyAccountAndCleanupFollows } from '@services/bluesky-follows'
 import { apiOpenApiNoContent, apiRequest } from '@vouchington/utils/api-response-contract'
 import createHttpError from 'http-errors'
 import {
@@ -180,9 +180,8 @@ app.route('/api/v1/auth/bluesky/link-completions').post(async (ctx: Context) => 
   ctx.setStatus(204)
 })
 
-// DELETE /api/v1/auth/bluesky/link - accepts a durable unlink request for the current linked
-// generation. The row is hidden immediately; the replayable queue worker cleans up follows and
-// revokes the provider session — see disconnectBlueskyAccountAndCleanupFollows.
+// DELETE /api/v1/auth/bluesky/link - removes the link. Vouchington holds no Bluesky credential, so
+// nothing has to be undone at Bluesky.
 app.route('/api/v1/auth/bluesky/link').delete(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'DELETE:/api/v1/auth/bluesky/link')
   assertNotSuspended(currentUser)
@@ -193,7 +192,7 @@ app.route('/api/v1/auth/bluesky/link').delete(async (ctx: Context) => {
     currentUser.id,
     await ctx.getSessionTokenData(),
     body.re_auth_token,
-    query => disconnectBlueskyAccountAndCleanupFollows(currentUser.id, { query }),
+    query => unlinkBlueskyAccount(currentUser.id, query),
   )
   ctx.setStatus(204)
 })

@@ -1,5 +1,6 @@
 import createHttpError from 'http-errors'
-import { completeBlueskyAccountLinkCallbackDirect } from './link.mts'
+import { claimBlueskyIdentity } from './claim-identity.mts'
+import { verifyBlueskyAccountLinkCallback } from './link.mts'
 import { connectBlueskyAccountToUser } from './connect.mts'
 import {
   getBlueskyLinkAuthorizationForCallbackFromPrimary,
@@ -7,65 +8,36 @@ import {
   type BlueskyLinkAuthorization,
 } from './link-authorization.mts'
 import { persistNativeBlueskyLinkCompletion } from './native-completion-persistence.mts'
-import { deleteBlueskySessionForRejectedAuthorization } from './session-generation.mts'
 
 export async function completeWebBlueskyAccountLinkDurably(input: {
   params: string
   flowId: string
   currentUserId: string
-}): Promise<{ did: string; handle: string }> {
+}): Promise<{ did: string }> {
   // Web callbacks authenticate the user after peeking app state, so never reuse that earlier read.
-  let authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(input.flowId)
+  const authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(input.flowId)
   if (authorization.callback_mode !== 'web') {
-    await rejectBlueskyCallbackGeneration(authorization)
+    await rejectBlueskyLinkAuthorization(authorization.id, authorization.user_id)
     throw createHttpError(400, 'Invalid Bluesky OAuth state')
   }
   if (authorization.user_id !== input.currentUserId) {
-    await rejectBlueskyCallbackGeneration(authorization)
+    await rejectBlueskyLinkAuthorization(authorization.id, authorization.user_id)
     throw createHttpError(
       403,
       'This Bluesky sign-in was started from a different Vouchington session',
     )
   }
 
-  if (authorization.status === 'pending') {
-    const result = await completeBlueskyAccountLinkCallbackDirect(
-      new URLSearchParams(input.params),
-      'web',
-      authorization,
-    )
-    if (result.state.flowId !== input.flowId || result.state.userId !== input.currentUserId) {
-      await deleteBlueskySessionForRejectedAuthorization(
-        result.state.userId,
-        result.did,
-        result.state.flowId,
-      )
-      throw createHttpError(400, 'Invalid Bluesky OAuth state')
-    }
-    authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(
-      input.flowId,
-      result.authorization,
-    )
-    if (authorization.status === 'pending') {
-      await rejectBlueskyCallbackGeneration(authorization)
-      throw createHttpError(
-        404,
-        'Bluesky account not found — complete the Bluesky sign-in step first',
-      )
-    }
-  }
-
-  const did = authorization.claimed_did
-  if (!did) throw createHttpError(409, 'Bluesky callback has not completed')
+  const did = await getClaimedBlueskyDid(input.params, authorization)
   try {
-    await connectBlueskyAccountToUser(input.currentUserId, did, authorization.handle, {
+    await connectBlueskyAccountToUser(input.currentUserId, did, {
       linkAuthorizationId: input.flowId,
     })
   } catch (err) {
-    await rejectBlueskyCallbackGeneration(authorization)
+    await rejectBlueskyLinkAuthorization(authorization.id, authorization.user_id)
     throw err
   }
-  return { did, handle: authorization.handle }
+  return { did }
 }
 
 export async function completeNativeBlueskyAccountLinkDurably(input: {
@@ -74,62 +46,40 @@ export async function completeNativeBlueskyAccountLinkDurably(input: {
   completionTokenHash: string
   authorization?: BlueskyLinkAuthorization
 }): Promise<null> {
-  let authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(
+  const authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(
     input.flowId,
     input.authorization,
   )
   if (authorization.callback_mode !== 'native') {
-    await rejectBlueskyCallbackGeneration(authorization)
+    await rejectBlueskyLinkAuthorization(authorization.id, authorization.user_id)
     throw createHttpError(400, 'Invalid Bluesky OAuth state')
   }
-  if (authorization.status === 'pending') {
-    const result = await completeBlueskyAccountLinkCallbackDirect(
-      new URLSearchParams(input.params),
-      'native',
-      authorization,
-    )
-    if (result.state.flowId !== input.flowId) {
-      await deleteBlueskySessionForRejectedAuthorization(
-        result.state.userId,
-        result.did,
-        result.state.flowId,
-      )
-      throw createHttpError(400, 'Invalid Bluesky OAuth state')
-    }
-    authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(
-      input.flowId,
-      result.authorization,
-    )
-    if (authorization.status === 'pending') {
-      await rejectBlueskyCallbackGeneration(authorization)
-      throw createHttpError(
-        404,
-        'Bluesky account not found — complete the Bluesky sign-in step first',
-      )
-    }
-  }
-  const did = authorization.claimed_did
-  if (!did) throw createHttpError(409, 'Bluesky callback has not completed')
   await persistNativeBlueskyLinkCompletion({
     flowId: input.flowId,
     userId: authorization.user_id,
-    did,
-    handle: authorization.handle,
+    did: await getClaimedBlueskyDid(input.params, authorization),
     tokenHash: input.completionTokenHash,
   })
   return null
 }
 
-async function rejectBlueskyCallbackGeneration(
-  authorization: Awaited<ReturnType<typeof getBlueskyLinkAuthorizationForCallbackFromPrimary>>,
-): Promise<void> {
-  if (authorization.claimed_did) {
-    await deleteBlueskySessionForRejectedAuthorization(
-      authorization.user_id,
-      authorization.claimed_did,
-      authorization.id,
-    )
-    return
+// A repeated callback finds the DID already claimed and does not call Bluesky again.
+async function getClaimedBlueskyDid(
+  params: string,
+  authorization: BlueskyLinkAuthorization,
+): Promise<string> {
+  if (authorization.claimed_did) return authorization.claimed_did
+  // A failure here must not reject the authorization: a duplicate callback fails because the first
+  // one has already used the state, and the first is still completing.
+  const identity = await verifyBlueskyAccountLinkCallback(
+    new URLSearchParams(params),
+    authorization,
+  )
+  try {
+    await claimBlueskyIdentity(authorization, identity)
+  } catch (err) {
+    await rejectBlueskyLinkAuthorization(authorization.id, authorization.user_id)
+    throw err
   }
-  await rejectBlueskyLinkAuthorization(authorization.id, authorization.user_id)
+  return identity.did
 }

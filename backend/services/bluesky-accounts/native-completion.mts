@@ -7,7 +7,7 @@ import type { AccountChangeSession } from '@services/mfa/active-account-session'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 import { connectBlueskyAccountInLockedTransaction } from './connect-locked.mts'
-import { lockAuthorization } from './session-generation.mts'
+import { lockAuthorization } from './link-authorization.mts'
 import {
   nativeCompletionProofMatches,
   nativeCompletionTokenMatches,
@@ -21,7 +21,6 @@ type CompletionRow = {
   account_link_authorization_id: string
   user_id: string
   bluesky_did: string
-  handle: string
   token_hash: string
   expires_at: Date
 }
@@ -54,7 +53,6 @@ export async function finalizeNativeBlueskyAccountLink(
   await connectBlueskyAccountInLockedTransaction(
     currentUserId,
     completion.bluesky_did,
-    completion.handle,
     flowId,
     query,
     actorSessionId,
@@ -104,7 +102,7 @@ async function consumeCompletion(
       WHERE completion.account_link_authorization_id = ${flowId}
         AND account.link_authorization_id = completion.account_link_authorization_id
       RETURNING completion.account_link_authorization_id, completion.user_id, account.bluesky_did,
-                completion.handle, completion.token_hash, completion.expires_at`,
+                completion.token_hash, completion.expires_at`,
   )
   const completion = rows[0]
   if (!completion || completion.expires_at <= completionNow()) {

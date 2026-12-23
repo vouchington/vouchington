@@ -239,10 +239,6 @@ BEGIN
     WHERE user_id = target_user_id
       AND status IN ('pending', 'callback_claimed', 'handoff_ready', 'attached')
   ) THEN RETURN TRUE; END IF;
-  IF EXISTS (
-    SELECT 1 FROM bluesky_follow_records
-    WHERE follower_user_id = target_user_id OR followee_user_id = target_user_id
-  ) THEN RETURN TRUE; END IF;
   IF check_export_work AND fn_user_deletion_has_export_work(target_user_id) THEN RETURN TRUE; END IF;
   IF EXISTS (
     SELECT 1 FROM oauth_clients

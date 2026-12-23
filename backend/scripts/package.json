@@ -43,7 +43,6 @@
     "@services/attribution": "workspace:^",
     "@services/autotagger": "workspace:^",
     "@services/bluesky-accounts": "workspace:^",
-    "@services/bluesky-follows": "workspace:^",
     "@services/boilerplate-removals": "workspace:^",
     "@services/bookmarks": "workspace:^",
     "@services/classifier-runs": "workspace:^",

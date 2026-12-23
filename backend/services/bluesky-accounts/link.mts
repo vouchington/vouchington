@@ -4,15 +4,14 @@ import {
 } from '@services/mfa/active-account-session'
 import { assertFreshReAuth } from '@services/mfa/re-auth'
 import createHttpError from 'http-errors'
-import { beginBlueskyAuthorization, completeBlueskyCallback } from '@modules/bluesky-oauth'
+import {
+  beginBlueskyAuthorization,
+  completeBlueskyCallback,
+  type BlueskyVerifiedIdentity,
+} from '@modules/bluesky-oauth'
 import { getBlueskyOAuthClient } from './client.mts'
 import { getBlueskyLinkedAccountForUser } from './connect.mts'
 import { BlueskyStateStore } from './state-store.mts'
-import {
-  runWithBlueskySessionAuthorization,
-  runWithBlueskySessionPersistenceBlocked,
-} from './session-lifecycle-context.mts'
-import { deleteBlueskySessionForRejectedAuthorization } from './session-store.mts'
 import {
   createBlueskyLinkAuthorization,
   getBlueskyLinkAuthorizationForCallbackFromPrimary,
@@ -68,10 +67,7 @@ export async function beginBlueskyAccountLink(
   const { callbackMode = 'web', completionProofChallenge } = options
   const flowId = await withActiveAccountSession(userId, options.session, async query => {
     await assertFreshReAuth(userId, options.session, options.reAuthToken, query)
-    const existing = await getBlueskyLinkedAccountForUser(userId, { query }, true)
-    if (existing?.disconnect_requested_at) {
-      throw createHttpError(409, 'Your previous Bluesky account is still disconnecting')
-    }
+    const existing = await getBlueskyLinkedAccountForUser(userId, { query })
     if (existing) throw createHttpError(409, 'You already have a Bluesky account linked')
 
     return createBlueskyLinkAuthorization({
@@ -120,67 +116,18 @@ export async function peekBlueskyAccountLinkAppState(
   }
 }
 
-export async function completeBlueskyAccountLinkCallbackDirect(
+// Exchanges the callback for the identity that signed in. Records nothing: the caller claims it.
+export async function verifyBlueskyAccountLinkCallback(
   params: URLSearchParams,
-  expectedCallbackMode: BlueskyLinkCallbackMode,
-  loadedAuthorization: BlueskyLinkAuthorization,
-): Promise<{ did: string; state: BlueskyLinkAppState; authorization: BlueskyLinkAuthorization }> {
-  const expectedState = await peekBlueskyAccountLinkAppState(params, loadedAuthorization)
-  if (expectedState && expectedState.callbackMode !== expectedCallbackMode) {
+  authorization: BlueskyLinkAuthorization,
+): Promise<BlueskyVerifiedIdentity> {
+  const savedState = await peekBlueskyAccountLinkAppState(params, authorization)
+  if (savedState && savedState.authorizationId !== authorization.id) {
     throw createHttpError(400, 'Invalid Bluesky OAuth state')
   }
-  const callback = async () => completeBlueskyCallback(getBlueskyOAuthClient, params)
-  const result = expectedState
-    ? await runWithBlueskySessionAuthorization(
-        {
-          authorizationId: expectedState.flowId,
-          owner: { kind: 'linking', userId: expectedState.userId },
-          callbackMode: expectedState.callbackMode,
-        },
-        callback,
-      )
-    : await runWithBlueskySessionPersistenceBlocked(callback)
-  let returnedState: BlueskyLinkAppState
-  let authorization: BlueskyLinkAuthorization
-  try {
-    const returnedAuthorizationId = decodeAuthorizationId(result.state)
-    // Provider persistence can claim or reject this generation: this read must stay fresh.
-    authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(returnedAuthorizationId)
-    returnedState = {
-      authorizationId: returnedAuthorizationId,
-      userId: authorization.user_id,
-      handle: authorization.handle,
-      callbackMode: authorization.callback_mode,
-      flowId: authorization.id,
-    }
-  } catch (err) {
-    if (expectedState) {
-      await deleteBlueskySessionForRejectedAuthorization(
-        expectedState.userId,
-        result.session.did,
-        expectedState.flowId,
-      )
-    }
-    throw err
-  }
-  if (returnedState.callbackMode !== expectedCallbackMode) {
-    if (expectedState) {
-      await deleteBlueskySessionForRejectedAuthorization(
-        expectedState.userId,
-        result.session.did,
-        expectedState.flowId,
-      )
-    }
+  const identity = await completeBlueskyCallback(getBlueskyOAuthClient, params)
+  if (decodeAuthorizationId(identity.state) !== authorization.id) {
     throw createHttpError(400, 'Invalid Bluesky OAuth state')
   }
-  if (!expectedState) return { did: result.session.did, state: returnedState, authorization }
-  if (returnedState.authorizationId !== expectedState.authorizationId) {
-    await deleteBlueskySessionForRejectedAuthorization(
-      expectedState.userId,
-      result.session.did,
-      expectedState.flowId,
-    )
-    throw createHttpError(400, 'Invalid Bluesky OAuth state')
-  }
-  return { did: result.session.did, state: returnedState, authorization }
+  return identity
 }

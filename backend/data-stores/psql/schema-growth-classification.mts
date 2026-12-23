@@ -32,7 +32,6 @@ const UNBOUNDED_MEMBERSHIP_WORK_ITEMS = [
   'membership_google_play_acknowledgment_work_items',
 ] as const
 const INDEFINITE_EDGE_TABLES = [
-  'bluesky_follow_records',
   'community_list_posts',
   'community_list_rss_feeds',
   'community_list_topics',

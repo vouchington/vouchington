@@ -3,7 +3,7 @@ import { beginTransaction, write } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
-import { lockAuthorization } from './session-generation.mts'
+import { lockAuthorization } from './link-authorization.mts'
 import {
   assertActiveNativeLinkUserState,
   getActiveNativeLinkUserState,
@@ -55,7 +55,6 @@ export async function persistNativeBlueskyLinkCompletion(input: {
   flowId: string
   userId: string
   did: string
-  handle: string
   tokenHash: string
 }): Promise<void> {
   const expiresAt = new Date(Date.now() + COMPLETION_TTL_MS)
@@ -88,9 +87,9 @@ export async function persistNativeBlueskyLinkCompletion(input: {
         -- One account_link_authorization_id is supplied per native completion; the SELECT can yield at most one row.
         /* no-mistakes: deadlock-safe */
         INSERT INTO bluesky_link_completions (
-          account_link_authorization_id, user_id, handle, token_hash, expires_at
+          account_link_authorization_id, user_id, token_hash, expires_at
         )
-        SELECT ${input.flowId}, ${input.userId}, ${input.handle}, ${input.tokenHash}, ${expiresAt}
+        SELECT ${input.flowId}, ${input.userId}, ${input.tokenHash}, ${expiresAt}
         FROM bluesky_link_authorizations link_auth
         WHERE link_auth.id = ${input.flowId}
           AND link_auth.user_id = ${input.userId}

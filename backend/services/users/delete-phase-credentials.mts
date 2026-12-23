@@ -28,12 +28,6 @@ export async function processUserDeletionCredentialsBatch(userId: string, batchS
           WHERE account.user_id = ${userId}
           ORDER BY friend.github_account_id, friend.github_friend_id LIMIT ${batchSize}
         )`,
-      sql`/* processUserDeletionCredentials:blueskyFollows */
-        DELETE FROM bluesky_follow_records WHERE (follower_user_id, followee_user_id) IN (
-          SELECT follower_user_id, followee_user_id FROM bluesky_follow_records
-          WHERE follower_user_id = ${userId} OR followee_user_id = ${userId}
-          ORDER BY follower_user_id, followee_user_id LIMIT ${batchSize}
-        )`,
       sql`/* processUserDeletionCredentials:emails */ DELETE FROM user_email_addresses
       WHERE (user_id, email_address) IN (
         SELECT user_id, email_address FROM user_email_addresses

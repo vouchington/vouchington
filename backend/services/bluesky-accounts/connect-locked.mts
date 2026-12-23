@@ -7,7 +7,10 @@ import { read, write, registerPostCommitAction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import createHttpError from 'http-errors'
-import { throwBlueskySessionPersistenceError } from './session-persistence-error.mts'
+import {
+  assertActiveNativeLinkUserState,
+  getActiveNativeLinkUserState,
+} from './native-user-state.mts'
 
 type PostgresError = { code?: string; constraint?: string }
 
@@ -24,7 +27,6 @@ function isUserAlreadyLinkedViolation(error: unknown): boolean {
 export async function connectBlueskyAccountInLockedTransaction(
   userId: string,
   did: string,
-  handle: string,
   linkAuthorizationId: string,
   query: TransactionQuery,
   actorSessionId: string | null,
@@ -33,7 +35,7 @@ export async function connectBlueskyAccountInLockedTransaction(
     ? await captureAccountSecurityAddress(userId, { query })
     : undefined
   try {
-    await attachBlueskyAccountRows(userId, did, handle, linkAuthorizationId, query)
+    await attachBlueskyAccountRows(userId, did, linkAuthorizationId, query)
   } catch (err) {
     if (isUserAlreadyLinkedViolation(err)) {
       throw createHttpError(409, 'You already have a Bluesky account linked — unlink it first')
@@ -49,14 +51,12 @@ export async function connectBlueskyAccountInLockedTransaction(
 async function attachBlueskyAccountRows(
   userId: string,
   did: string,
-  handle: string,
   linkAuthorizationId: string,
   query: TransactionQuery,
 ): Promise<void> {
   const connectQuery = sql`/* connectBlueskyAccountToUser */
         UPDATE bluesky_linked_accounts
-        SET user_id = ${userId},
-            handle = ${handle}
+        SET user_id = ${userId}
         WHERE bluesky_did = ${did}
           AND link_authorization_id = ${linkAuthorizationId}
           AND (user_id IS NULL OR user_id = ${userId})
@@ -107,9 +107,10 @@ async function attachBlueskyAccountRows(
       throw createHttpError(409, 'This Bluesky account is already linked to another user')
     }
     if (existingRow.link_authorization_id !== linkAuthorizationId) {
-      throw createHttpError(409, 'This Bluesky session belongs to another link lifecycle')
+      throw createHttpError(409, 'This Bluesky account was claimed by another sign-in')
     }
-    await throwBlueskySessionPersistenceError(userId, did, query)
+    assertActiveNativeLinkUserState(await getActiveNativeLinkUserState(userId, query))
+    throw createHttpError(409, 'Bluesky authorization is no longer active')
   }
   const { rowCount: authorizationUpdates } =
     await query(sql`/* connectBlueskyAccountToUser:attach */

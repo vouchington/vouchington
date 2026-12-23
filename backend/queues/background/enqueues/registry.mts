@@ -8,10 +8,6 @@ import { ACTIVITYPUB_DOMAIN } from './activitypub-domain.mts'
 import { ACTIVITYPUB_JOBS } from './activitypub-jobs.mts'
 import { FIND_YOUR_FRIENDS_DOMAIN, FIND_YOUR_FRIENDS_JOBS } from './find-your-friends-jobs.mts'
 import { ARTICLE_SYNC_DOMAIN, ARTICLE_SYNC_JOBS } from './article-sync-jobs.mts'
-import {
-  BLUESKY_FOLLOW_PROPAGATION_DOMAIN,
-  BLUESKY_FOLLOW_PROPAGATION_JOBS,
-} from './bluesky-follow-propagation-jobs.mts'
 import { COMMUNITIES_DOMAIN, COMMUNITIES_JOBS } from './communities-jobs.mts'
 import { EMAIL_DIGESTS_DOMAIN } from './email-digests-domain.mts'
 import { EMAIL_DIGESTS_JOBS } from './email-digests-jobs.mts'
@@ -79,7 +75,6 @@ const BACKGROUND_DOMAIN_DEFINITIONS: readonly BackgroundDomainDefinition[] = [
   NOTIFICATIONS_DOMAIN,
   ACTIVITYPUB_DOMAIN,
   FOLLOWER_DISTRIBUTIONS_DOMAIN,
-  BLUESKY_FOLLOW_PROPAGATION_DOMAIN,
   RSS_FEEDS_DOMAIN,
   FEDIVERSE_INSTANCES_DOMAIN,
   URLS_DOMAINS_BLACKLIST_DOMAIN,
@@ -113,7 +108,6 @@ export const BACKGROUND_JOBS: readonly BackgroundJobDefinition[] = [
   ...NOTIFICATIONS_JOBS,
   ...ACTIVITYPUB_JOBS,
   ...FOLLOWER_DISTRIBUTIONS_JOBS,
-  ...BLUESKY_FOLLOW_PROPAGATION_JOBS,
   ...RSS_FEEDS_JOBS,
   ...FEDIVERSE_INSTANCES_JOBS,
   ...URLS_DOMAINS_BLACKLIST_JOBS,

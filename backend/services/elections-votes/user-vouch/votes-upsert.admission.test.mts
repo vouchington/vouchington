@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { BLUESKY_FOLLOW_PROPAGATION_RECONCILE_FOLLOW_JOB } from '@queues/background/enqueues/bluesky-follow-propagation-jobs'
 import { VOTE_AGGREGATION_UPDATE_ELECTION_JOB } from '@queues/background/enqueues/vote-aggregation-jobs'
 import { background } from '@queues/background/queues'
 import {
@@ -15,27 +14,17 @@ import { getUserVouchElectionVote } from './votes-get.mts'
 import { upsertUserVouchElectionVotes } from './votes-upsert.mts'
 
 describe('user-vouch vote admission', () => {
-  it('waits for the stats and Bluesky admissions after committing the disavow', async () => {
+  it('waits for the stats admission after committing the disavow', async () => {
     const voter = await createTestUser()
     const target = await createTestUser()
     await insertTestLocalFollow(voter.id, target.id)
-    const jobNames = [
-      BLUESKY_FOLLOW_PROPAGATION_RECONCILE_FOLLOW_JOB.name,
-      VOTE_AGGREGATION_UPDATE_ELECTION_JOB.name,
-    ] as const
-    const { holds, restore } = holdQueueBulkAdmissions(background, [
+    const jobName = VOTE_AGGREGATION_UPDATE_ELECTION_JOB.name
+    const {
+      holds: [hold],
+      restore,
+    } = holdQueueBulkAdmissions(background, [
       {
-        jobName: jobNames[0],
-        matchesData: data =>
-          typeof data === 'object' &&
-          data !== null &&
-          'followerUserId' in data &&
-          data.followerUserId === voter.id &&
-          'followeeUserId' in data &&
-          data.followeeUserId === target.id,
-      },
-      {
-        jobName: jobNames[1],
+        jobName,
         matchesData: data =>
           typeof data === 'object' &&
           data !== null &&
@@ -45,11 +34,10 @@ describe('user-vouch vote admission', () => {
           data.orderingKey === 'user_vouch',
       },
     ])
-    const entered = holds.map(() => false)
-    holds.forEach((hold, index) => {
-      void hold.entered.then(() => {
-        entered[index] = true
-      })
+    if (!hold) throw new Error('Expected one admission hold')
+    let entered = false
+    void hold.entered.then(() => {
+      entered = true
     })
     let settled = false
     let operation: ReturnType<typeof upsertUserVouchElectionVotes> | undefined
@@ -59,7 +47,7 @@ describe('user-vouch vote admission', () => {
       ]).finally(() => {
         settled = true
       })
-      await Promise.all(holds.map(hold => hold.entered))
+      await hold.entered
       expect(await getUserVouchElectionVote(voter.id, target.id)).toMatchObject({
         entity_id: target.id,
         choice: 'disavow',
@@ -70,35 +58,20 @@ describe('user-vouch vote admission', () => {
       ).toHaveLength(1)
       expect(settled).toBe(false)
 
-      holds.forEach(hold => hold.release())
-      const [votes, [blueskyJobs, statsJobs]] = await Promise.all([
-        operation,
-        Promise.all(holds.map(hold => hold.admitted)),
-      ])
+      hold.release()
+      const [votes, statsJobs] = await Promise.all([operation, hold.admitted])
       expect(votes).toEqual([expect.objectContaining({ entity_id: target.id, score: -2 })])
-      expect(blueskyJobs).toEqual([
-        expect.objectContaining({
-          name: jobNames[0],
-          data: { followerUserId: voter.id, followeeUserId: target.id },
-        }),
-      ])
       expect(statsJobs).toEqual([
         expect.objectContaining({
-          name: jobNames[1],
+          name: jobName,
           data: { electionId: target.id, orderingKey: 'user_vouch' },
         }),
       ])
     } finally {
-      holds.forEach(hold => hold.release())
+      hold.release()
       try {
         await operation?.catch(() => undefined)
-        await Promise.all(
-          holds.map((hold, index) =>
-            entered[index]
-              ? removeEnqueuedJobs([hold.admitted.catch(() => [])], jobNames[index]!)
-              : Promise.resolve(),
-          ),
-        )
+        if (entered) await removeEnqueuedJobs([hold.admitted.catch(() => [])], jobName)
       } finally {
         restore()
       }

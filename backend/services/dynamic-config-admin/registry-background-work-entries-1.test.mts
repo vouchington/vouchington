@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { dynamicConfigRegistry } from './registry.mts'
 import * as owner0 from '@services/ai-usage/work-limits'
-import * as owner1 from '@services/bluesky-follows/work-limits'
 import * as owner2 from '@services/crawl-embeds/work-limits'
 import * as owner3 from '@services/language-detection/work-limits'
 import * as owner4 from '@services/report-integrity/work-limits'
@@ -27,12 +26,6 @@ const owners = [
     maxima: owner0.aiUsageWorkMaxValues,
     read: (field: string) =>
       owner0.getAiUsageWorkLimit(field as keyof typeof owner0.aiUsageWorkMaxValues),
-  },
-  {
-    config: owner1.blueskyFollowsWorkConfig,
-    maxima: owner1.blueskyFollowsWorkMaxValues,
-    read: (field: string) =>
-      owner1.getBlueskyFollowsWorkLimit(field as keyof typeof owner1.blueskyFollowsWorkMaxValues),
   },
   {
     config: owner2.crawlEmbedsWorkConfig,

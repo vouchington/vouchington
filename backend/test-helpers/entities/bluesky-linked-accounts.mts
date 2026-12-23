@@ -3,25 +3,20 @@ import { getTestBlueskyCompletionProofVerifier } from './bluesky-link-authorizat
 import { read, beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 } from 'uuid'
-import { encryptSecret, hashToken } from '@modules/token-secrets'
+import { hashToken } from '@modules/token-secrets'
 import { createHash, randomBytes } from 'node:crypto'
 export interface TestBlueskyLinkedAccountRow {
   bluesky_did: string
   user_id: string | null
   handle: string | null
   link_authorization_id: string
-  session_ciphertext: string
   created_at: Date
   updated_at: Date
 }
-export * from './bluesky-follow-records.mts'
 export * from './bluesky-link-authorizations.mts'
-export * from './bluesky-disconnect.mts'
 
-// Seeds a linked-and-attached bluesky_linked_accounts row directly, bypassing the real AT
-// Protocol OAuth dance (Playwright cannot drive a live Bluesky authorization server). The DID and
-// session ciphertext are randomized fixtures, not real AT Protocol credentials — callers that need
-// a real session must go through the actual OAuth callback flow instead.
+// Seeds a bluesky_linked_accounts row directly, bypassing the real AT Protocol OAuth dance
+// (Playwright cannot drive a live Bluesky authorization server).
 export async function insertTestBlueskyLinkedAccount(options: {
   userId: string | null
   did?: string
@@ -59,7 +54,6 @@ export async function insertTestBlueskyLinkedAccount(options: {
       : options.userId === null
         ? (await createTestAccountChangeActor(authorizationUserId)).session.sid
         : null
-  const sessionCiphertext = encryptSecret('{}', `bluesky:session:${did}`)
   await using transaction = await beginTransaction()
   await transaction(sql`/* insertTestBlueskyLinkAuthorization */
         INSERT INTO bluesky_link_authorizations (
@@ -77,15 +71,13 @@ export async function insertTestBlueskyLinkedAccount(options: {
           bluesky_did,
           user_id,
           handle,
-          link_authorization_id,
-          session_ciphertext
+          link_authorization_id
         )
         VALUES (
           ${did},
           ${options.userId},
           ${handle},
-          ${authorizationId},
-          ${sessionCiphertext}
+          ${authorizationId}
         )
         RETURNING bluesky_did, user_id, handle, link_authorization_id`)
   await transaction.commit()
@@ -136,7 +128,6 @@ export async function insertTestBlueskyLinkCompletion(options: {
   flowId: string
   userId: string
   did: string
-  handle?: string
   expiresAt?: Date
   claimOwnership?: boolean
 }): Promise<string> {
@@ -161,27 +152,22 @@ export async function insertTestBlueskyLinkCompletion(options: {
   }
   await write(sql`/* insertTestBlueskyLinkCompletion */
     INSERT INTO bluesky_link_completions (
-      account_link_authorization_id, user_id, handle, token_hash, expires_at
+      account_link_authorization_id, user_id, token_hash, expires_at
     ) VALUES (
       ${options.flowId},
       ${options.userId},
-      ${options.handle ?? `${v7()}.bsky.social`},
       ${tokenHash},
       ${options.expiresAt ?? new Date(Date.now() + 10 * 60 * 1000)}
     )`)
   return token
 }
 
-// Raw-row read (including the encrypted session_ciphertext column) for asserting
-// @services/bluesky-accounts's storage behavior in tests — e.g. that the ciphertext never
-// contains a recognizable plaintext token, or that a row's bluesky_did/session survive an
-// unrelated handle update.
 export async function getTestBlueskyLinkedAccountRow(
   did: string,
 ): Promise<TestBlueskyLinkedAccountRow | null> {
   const { rows } = await read<TestBlueskyLinkedAccountRow>(
     `/* getTestBlueskyLinkedAccountRow */ SELECT bluesky_did, user_id, handle, link_authorization_id,
-            session_ciphertext, created_at, updated_at
+            created_at, updated_at
      FROM bluesky_linked_accounts
      WHERE bluesky_did = $1`,
     [did],

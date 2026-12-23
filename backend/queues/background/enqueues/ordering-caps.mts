@@ -41,7 +41,6 @@ export const BACKGROUND_ORDERING_CAPS = {
   'activitypub:outbound': 5,
   'activitypub:inbound': 4,
   'follower-distributions': 5,
-  'bluesky-follow-propagation': 1,
   'rss-feeds': 5,
   'rss-feeds:dispatcher': 1,
   'fediverse-instances': 5,

@@ -36,7 +36,6 @@ export const BACKGROUND_DOMAINS = [
   'notifications',
   'activitypub',
   'follower-distributions',
-  'bluesky-follow-propagation',
   'rss-feeds',
   'fediverse-instances',
   'urls-domains-blacklist',

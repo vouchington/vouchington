@@ -112,16 +112,6 @@ async function getFinalizationRetryPhase(
   request: UserDeletionRequest,
   query: TransactionQuery,
 ): Promise<UserDeletionPhase | null> {
-  const USER_DELETION_BATCH_SIZE = getUserDeletionsWorkLimit('batch_size')
-  const receipts = await query(sql`/* advanceUserDeletionAttempt:purgeLateBlueskyFollowReceipts */
-    DELETE FROM bluesky_follow_records WHERE (follower_user_id, followee_user_id) IN (
-      SELECT follower_user_id, followee_user_id FROM bluesky_follow_records
-      WHERE follower_user_id = ${request.userId} OR followee_user_id = ${request.userId}
-      ORDER BY follower_user_id, followee_user_id LIMIT ${USER_DELETION_BATCH_SIZE}
-    )
-  `)
-  if ((receipts.rowCount ?? 0) > 0) return 'finalize'
-
   // A ballot that commits after the votes phase would otherwise fail this check on every retry
   // until the global sweep reaches the user. Ballots are append-only and never fenced.
   const ballots = await purgeDeletedUserBallotPage(

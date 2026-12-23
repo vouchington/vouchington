@@ -12,7 +12,6 @@ import type { NodeOAuthClient } from '@modules/bluesky-oauth'
 
 const beginBlueskyAuthorizationMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const completeBlueskyCallbackMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
-const revokeBlueskySessionMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 // SDK client metadata requires HTTPS and rejects localhost test origins.
 // Mock only the @modules/bluesky-oauth provider boundary (see backend/AGENTS.md).
 const createBlueskyOAuthClientMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -22,7 +21,6 @@ vi.mock<typeof import('@modules/bluesky-oauth')>(
     ...(await importOriginal()),
     beginBlueskyAuthorization: beginBlueskyAuthorizationMock,
     completeBlueskyCallback: completeBlueskyCallbackMock,
-    revokeBlueskySession: revokeBlueskySessionMock,
     createBlueskyOAuthClient: createBlueskyOAuthClientMock,
   }),
 )
@@ -155,7 +153,7 @@ describe('POST /api/v1/auth/bluesky/link', () => {
       linkingUserId: user.id,
       initiatingSessionId: request.sid,
     })
-    await connectBlueskyAccountToUser(user.id, did, fakeHandle(), {
+    await connectBlueskyAccountToUser(user.id, did, {
       linkAuthorizationId: linked.link_authorization_id,
     })
     await request

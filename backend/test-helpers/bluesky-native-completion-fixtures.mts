@@ -1,4 +1,5 @@
 import { v7 } from 'uuid'
+import { beginTransaction } from '@data-stores/psql'
 import { createTestAccountChangeActor } from './account-change.mts'
 import {
   getTestBlueskyCompletionProofVerifier,
@@ -6,12 +7,12 @@ import {
 } from './entities/bluesky-linked-accounts.mts'
 import { createNativeCompletionToken } from '../services/bluesky-accounts/native-completion-token.mts'
 import { persistNativeBlueskyLinkCompletion } from '../services/bluesky-accounts/native-completion-persistence.mts'
+import { unlinkBlueskyAccount } from '../services/bluesky-accounts/unlink.mts'
 
 export async function createNativeBlueskyLinkCompletion(input: {
   flowId: string
   userId: string
   did: string
-  handle: string
 }): Promise<string> {
   const { token, tokenHash } = createNativeCompletionToken(input.flowId)
   await persistNativeBlueskyLinkCompletion({ ...input, tokenHash })
@@ -33,7 +34,6 @@ export async function createTestNativeBlueskyCompletionFixture(userId: string) {
     flowId,
     userId,
     did: account.bluesky_did,
-    handle: `${v7()}.bsky.social`,
   })
   return {
     flowId,
@@ -42,4 +42,11 @@ export async function createTestNativeBlueskyCompletionFixture(userId: string) {
     session,
     verifier: getTestBlueskyCompletionProofVerifier(flowId),
   }
+}
+
+/** Unlinks in a committed transaction, without the re-authentication the route adds. */
+export async function unlinkTestBlueskyAccount(userId: string): Promise<void> {
+  await using query = await beginTransaction()
+  await unlinkBlueskyAccount(userId, query)
+  await query.commit()
 }

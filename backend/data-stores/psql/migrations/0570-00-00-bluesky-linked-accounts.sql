@@ -1,5 +1,5 @@
--- Bluesky OAuth lifecycle. Authorizations are durable state-machine records; account credentials
--- and native completions reference one exact authorization generation. UUIDs are identifiers only:
+-- Bluesky identity links. Authorizations are durable state-machine records; linked accounts and
+-- native completions reference one exact authorization generation. No Bluesky token is stored. UUIDs are identifiers only:
 -- lifecycle ordering and expiry use explicit status and timestamp columns.
 
 CREATE TABLE IF NOT EXISTS bluesky_link_authorizations (
@@ -69,13 +69,13 @@ WHERE claimed_did IS NOT NULL;
 
 COMMENT ON TABLE bluesky_link_authorizations IS 'Durable Bluesky OAuth link state machine. UUIDs identify generations but are never compared for lifecycle causality; status transitions and timestamp expiry are authoritative.';
 COMMENT ON COLUMN bluesky_link_authorizations.user_id IS 'Vouchington user who authenticated the begin request and exclusively owns this authorization lifecycle.';
-COMMENT ON COLUMN bluesky_link_authorizations.initiating_session_id IS 'Authenticated initiating session. A retained or null history reference never authorizes pending credential persistence or first attachment.';
-COMMENT ON COLUMN bluesky_link_authorizations.handle IS 'Handle supplied when authorization began; display-only because Bluesky DIDs are authoritative, and scrubbed when the authorization becomes terminal.';
+COMMENT ON COLUMN bluesky_link_authorizations.initiating_session_id IS 'Authenticated initiating session. A retained or null history reference never authorizes an identity claim or first attachment.';
+COMMENT ON COLUMN bluesky_link_authorizations.handle IS 'Unverified handle typed when authorization began, used only to start sign-in; scrubbed when the authorization becomes terminal.';
 COMMENT ON COLUMN bluesky_link_authorizations.callback_mode IS 'web for cookie-bound browser attachment; native for proof-bound custom-scheme completion.';
 COMMENT ON COLUMN bluesky_link_authorizations.status IS 'Generated current lifecycle derived exclusively from ordered authorization timestamps.';
 COMMENT ON COLUMN bluesky_link_authorizations.callback_claimed_at IS 'First successful provider callback claiming the exact DID for this authorization.';
 COMMENT ON COLUMN bluesky_link_authorizations.handoff_ready_at IS 'Native proof-bound completion became available after the provider callback.';
-COMMENT ON COLUMN bluesky_link_authorizations.attached_at IS 'Exact authorization generation attached its credential to the initiating user.';
+COMMENT ON COLUMN bluesky_link_authorizations.attached_at IS 'Exact authorization generation attached its Bluesky account to the initiating user.';
 COMMENT ON COLUMN bluesky_link_authorizations.revoked_at IS 'Previously attached authorization generation permanently revoked.';
 COMMENT ON COLUMN bluesky_link_authorizations.expired_at IS 'Unattached authorization generation permanently expired after its deadline.';
 COMMENT ON COLUMN bluesky_link_authorizations.rejected_at IS 'Unattached authorization generation permanently rejected.';
@@ -90,8 +90,6 @@ CREATE TABLE IF NOT EXISTS bluesky_linked_accounts (
   user_id UUID REFERENCES users ON DELETE CASCADE,
   handle TEXT,
   CHECK (handle IS NULL OR (char_length(handle) > 0 AND char_length(handle) <= 253)),
-  session_ciphertext TEXT NOT NULL,
-  disconnect_requested_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(link_authorization_id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -104,22 +102,15 @@ EXECUTE FUNCTION fn_update_updated_at();
 CREATE UNIQUE INDEX IF NOT EXISTS idx_bluesky_linked_accounts__user_id
 ON bluesky_linked_accounts (user_id) WHERE user_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_bluesky_linked_accounts__pending_disconnect
-ON bluesky_linked_accounts (disconnect_requested_at, link_authorization_id)
-WHERE disconnect_requested_at IS NOT NULL;
-
-COMMENT ON TABLE bluesky_linked_accounts IS 'Encrypted Bluesky OAuth sessions. Each row belongs to one exact durable link authorization generation and is deleted when that generation is retired.';
+COMMENT ON TABLE bluesky_linked_accounts IS 'Bluesky accounts proven by sign-in. Each row belongs to one exact durable link authorization generation and is deleted when that generation is retired.';
 COMMENT ON COLUMN bluesky_linked_accounts.bluesky_did IS 'Permanent AT Protocol account DID; handles are mutable display data.';
 COMMENT ON COLUMN bluesky_linked_accounts.user_id IS 'Attached Vouchington user. NULL only while the referenced authorization is callback_claimed or handoff_ready.';
-COMMENT ON COLUMN bluesky_linked_accounts.handle IS 'Cached display handle, populated on attachment.';
-COMMENT ON COLUMN bluesky_linked_accounts.link_authorization_id IS 'Exact authorization generation owning this credential. Lifecycle state lives in bluesky_link_authorizations.';
-COMMENT ON COLUMN bluesky_linked_accounts.session_ciphertext IS 'AES-256-GCM ciphertext of the SDK session using purpose bluesky:session:<bluesky_did>. Every mutation validates exact authorization status and owner.';
-COMMENT ON COLUMN bluesky_linked_accounts.disconnect_requested_at IS 'Durable unlink intent. Requested rows are hidden immediately and replayed by bluesky-follow-propagation until the exact credential generation is revoked.';
+COMMENT ON COLUMN bluesky_linked_accounts.handle IS 'Handle that resolved to bluesky_did in both directions at sign-in; NULL when none did. The owner can change it on Bluesky afterwards.';
+COMMENT ON COLUMN bluesky_linked_accounts.link_authorization_id IS 'Exact authorization generation owning this account. Lifecycle state lives in bluesky_link_authorizations.';
 
 CREATE TABLE IF NOT EXISTS bluesky_link_completions (
   account_link_authorization_id UUID PRIMARY KEY REFERENCES bluesky_linked_accounts(link_authorization_id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES users ON DELETE CASCADE,
-  handle TEXT NOT NULL CHECK (char_length(handle) > 0 AND char_length(handle) <= 253),
   token_hash TEXT NOT NULL CHECK (char_length(token_hash) = 64),
   expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -140,6 +131,5 @@ ON bluesky_link_completions (user_id);
 COMMENT ON TABLE bluesky_link_completions IS 'Short-lived one-time native handoffs for an exact handoff_ready authorization. Bearer token plus the app-held proof verifier are required.';
 COMMENT ON COLUMN bluesky_link_completions.account_link_authorization_id IS 'Exact native authorization and account generation consumed at most once.';
 COMMENT ON COLUMN bluesky_link_completions.user_id IS 'Authenticated initiating Vouchington user; portable callback URLs cannot transfer ownership.';
-COMMENT ON COLUMN bluesky_link_completions.handle IS 'Display handle captured at authorization begin.';
 COMMENT ON COLUMN bluesky_link_completions.token_hash IS 'Purpose-bound HMAC-SHA256 of the custom-scheme bearer token; plaintext is never persisted.';
 COMMENT ON COLUMN bluesky_link_completions.expires_at IS 'Handoff deadline checked independently from the parent authorization deadline.';

@@ -15,10 +15,6 @@
     "measured": 405,
     "reason": "Embedding distance ranks distinct topics followed by paying nonstaff users after excluding existing tags. The limit applies after the membership and follow joins."
   },
-  "bluesky-follower-receipts-delete|0|deleteBlueskyFollowReceipts:force_custom_plan|force_custom_plan": {
-    "measured": 160,
-    "reason": "The seeded cleanup deletes 20 receipts after checking the linked account and expected record URIs. The delete has no RETURNING, so the full batch is charged to one row. The recorded custom plan ceiling is 160 buffers."
-  },
   "classifier-human-vote-comparison-classifier|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
     "measured": 2027,
     "reason": "The comparison reads up to 1,001 decision batches to detect truncation and aggregates the selected results by probability bucket. Reducing the batch window changes the comparison."

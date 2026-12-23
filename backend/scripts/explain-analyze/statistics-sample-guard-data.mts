@@ -11,8 +11,6 @@ export const OVERSIZED_GATED_TABLES = {
   agent_moderations: 56000,
   // getCommunityAiCostTotals sums every eligible call before ranking communities by lifetime cost.
   ai_usage_records: 51000,
-  // listBlueskyFollowReceiptsForFollower skips deleted followees until it fills the page.
-  bluesky_follow_records: 315000,
   // buildMemberRosterWalk skips deleted or hidden members to fill a visible roster page.
   community_members: 45000,
   // searchRecoverableCopyrightDeliveryIntentIds skips erased intakes before filling a page.
@@ -67,7 +65,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
 > = {
   agent_moderations: ['copyright-recovery', 'posts-moderation'],
   ai_usage_records: ['topics-retention'],
-  bluesky_follow_records: ['posts-moderation'],
   community_members: [
     'feeds-search',
     'notifications-memberships',

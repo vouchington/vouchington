@@ -3,12 +3,14 @@ import {
   createRandomString,
   createTestUserDirect,
   ensureTestBlueskyLinkAuthorization,
+  getTestBlueskyLinkAuthorizationRow,
   getTestBlueskyLinkedAccountRow,
   holdTestUserSuspensionTransaction,
   insertTestBlueskyLinkedAccount,
   observeTestBlueskyCallbackAuthorizationReadPool,
 } from '@voucha/test-helpers'
-import type { NodeOAuthClient, NodeSavedState, OAuthSession } from '@modules/bluesky-oauth'
+import { unlinkTestBlueskyAccount } from '@voucha/test-helpers/bluesky-native-completion-fixtures'
+import type { NodeOAuthClient, NodeSavedState } from '@modules/bluesky-oauth'
 
 const completeBlueskyCallbackMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 // createBlueskyOAuthClient constructs a real @atproto/oauth-client-node NodeOAuthClient, which
@@ -33,7 +35,6 @@ vi.mock<typeof import('@modules/bluesky-oauth')>(
 createBlueskyOAuthClientMock.mockReturnValue({} as NodeOAuthClient)
 
 import { completeBlueskyAccountLink } from './link-service.mts'
-import { completeWebBlueskyAccountLinkDurably } from './callback-completion.mts'
 import { getBlueskyLinkedAccountForUser } from './connect.mts'
 import { peekBlueskyAccountLinkAppState } from './link.mts'
 import { BlueskyStateStore } from './state-store.mts'
@@ -79,63 +80,95 @@ describe('completeBlueskyAccountLink', () => {
     },
   )
 
-  it('attaches the appState-carried user to the DID the callback resolved', async () => {
+  it('links the account that signed in under its verified handle, not the typed one', async () => {
     const user = await createTestUserDirect()
-    const handle = fakeHandle()
     const did = fakeDid()
     const flowId = v7()
-    await insertTestBlueskyLinkedAccount({
-      userId: null,
-      did,
-      linkingUserId: user.id,
+    const verifiedHandle = fakeHandle()
+    await ensureTestBlueskyLinkAuthorization({
       authorizationId: flowId,
-      handle,
+      userId: user.id,
+      handle: 'someone-else.bsky.social',
     })
     completeBlueskyCallbackMock.mockResolvedValueOnce({
-      session: { did } as OAuthSession,
+      did,
+      handle: verifiedHandle,
       state: JSON.stringify({ authorizationId: flowId }),
     })
-
-    const result = await completeBlueskyAccountLink(
-      new URLSearchParams({ code: 'abc' }),
-      user.id,
-      flowId,
-    )
-
-    expect(result).toEqual({ did, handle })
-    const linked = await getBlueskyLinkedAccountForUser(user.id)
-    expect(linked?.bluesky_did).toBe(did)
-    expect(linked?.handle).toBe(handle)
 
     await expect(
       completeBlueskyAccountLink(new URLSearchParams({ code: 'abc' }), user.id, flowId),
-    ).resolves.toEqual({ did, handle })
-    expect(completeBlueskyCallbackMock).not.toHaveBeenCalled()
+    ).resolves.toEqual({ did })
+    expect(await getBlueskyLinkedAccountForUser(user.id)).toMatchObject({
+      bluesky_did: did,
+      handle: verifiedHandle,
+    })
+
+    // A repeated callback succeeds without asking Bluesky again.
+    await expect(
+      completeBlueskyAccountLink(new URLSearchParams({ code: 'abc' }), user.id, flowId),
+    ).resolves.toEqual({ did })
+    expect(completeBlueskyCallbackMock).toHaveBeenCalledOnce()
   })
 
-  it('reconstructs callback parameters for retry recovery', async () => {
+  it('links without a handle when Bluesky cannot verify one', async () => {
     const user = await createTestUserDirect()
     const did = fakeDid()
     const flowId = v7()
-    await insertTestBlueskyLinkedAccount({
-      userId: null,
-      did,
-      linkingUserId: user.id,
-      authorizationId: flowId,
-      handle: fakeHandle(),
-    })
+    await ensureTestBlueskyLinkAuthorization({ authorizationId: flowId, userId: user.id })
     completeBlueskyCallbackMock.mockResolvedValueOnce({
-      session: { did } as OAuthSession,
+      did,
+      handle: null,
+      state: JSON.stringify({ authorizationId: flowId }),
+    })
+
+    await completeBlueskyAccountLink(new URLSearchParams({ code: 'abc' }), user.id, flowId)
+
+    expect(await getBlueskyLinkedAccountForUser(user.id)).toMatchObject({
+      bluesky_did: did,
+      handle: null,
+    })
+  })
+
+  it('links the same account again right after it is unlinked', async () => {
+    const user = await createTestUserDirect()
+    const linked = await insertTestBlueskyLinkedAccount({ userId: user.id })
+    await unlinkTestBlueskyAccount(user.id)
+    const flowId = v7()
+    await ensureTestBlueskyLinkAuthorization({ authorizationId: flowId, userId: user.id })
+    completeBlueskyCallbackMock.mockResolvedValueOnce({
+      did: linked.bluesky_did,
+      handle: null,
+      state: JSON.stringify({ authorizationId: flowId }),
+    })
+
+    await completeBlueskyAccountLink(new URLSearchParams({ code: 'abc' }), user.id, flowId)
+
+    expect(await getBlueskyLinkedAccountForUser(user.id)).toMatchObject({
+      bluesky_did: linked.bluesky_did,
+      link_authorization_id: flowId,
+    })
+  })
+
+  it('refuses a Bluesky account that another user has linked', async () => {
+    const owner = await createTestUserDirect()
+    const user = await createTestUserDirect()
+    const linked = await insertTestBlueskyLinkedAccount({ userId: owner.id })
+    const flowId = v7()
+    await ensureTestBlueskyLinkAuthorization({ authorizationId: flowId, userId: user.id })
+    completeBlueskyCallbackMock.mockResolvedValueOnce({
+      did: linked.bluesky_did,
+      handle: linked.handle,
       state: JSON.stringify({ authorizationId: flowId }),
     })
 
     await expect(
-      completeWebBlueskyAccountLinkDurably({
-        params: 'code=worker-code',
-        flowId,
-        currentUserId: user.id,
-      }),
-    ).resolves.toEqual({ did, handle: expect.any(String) })
+      completeBlueskyAccountLink(new URLSearchParams({ code: 'abc' }), user.id, flowId),
+    ).rejects.toMatchObject({ status: 409 })
+    expect(await getTestBlueskyLinkedAccountRow(linked.bluesky_did)).toMatchObject({
+      user_id: owner.id,
+    })
+    expect(await getTestBlueskyLinkAuthorizationRow(flowId)).toMatchObject({ status: 'rejected' })
   })
 
   it('throws 400 when the callback returns no state', async () => {
@@ -143,7 +176,8 @@ describe('completeBlueskyAccountLink', () => {
     const flowId = v7()
     await ensureTestBlueskyLinkAuthorization({ authorizationId: flowId, userId: user.id })
     completeBlueskyCallbackMock.mockResolvedValueOnce({
-      session: { did: fakeDid() } as OAuthSession,
+      did: fakeDid(),
+      handle: null,
       state: null,
     })
 
@@ -157,27 +191,14 @@ describe('completeBlueskyAccountLink', () => {
     const flowId = v7()
     await ensureTestBlueskyLinkAuthorization({ authorizationId: flowId, userId: user.id })
     completeBlueskyCallbackMock.mockResolvedValueOnce({
-      session: { did: fakeDid() } as OAuthSession,
+      did: fakeDid(),
+      handle: null,
       state: 'not-json',
     })
 
     await expect(
       completeBlueskyAccountLink(new URLSearchParams({ code: 'abc' }), user.id, flowId),
     ).rejects.toThrow(/Invalid Bluesky OAuth state/)
-  })
-
-  it('throws 404 when no session row was persisted for the resolved DID', async () => {
-    const user = await createTestUserDirect()
-    const flowId = v7()
-    await ensureTestBlueskyLinkAuthorization({ authorizationId: flowId, userId: user.id })
-    completeBlueskyCallbackMock.mockResolvedValueOnce({
-      session: { did: fakeDid() } as OAuthSession,
-      state: JSON.stringify({ authorizationId: flowId }),
-    })
-
-    await expect(
-      completeBlueskyAccountLink(new URLSearchParams({ code: 'abc' }), user.id, flowId),
-    ).rejects.toThrow(/complete the Bluesky sign-in step/)
   })
 
   // Codex review round 2, fix #7: the authorization URL from beginBlueskyAccountLink is portable —
@@ -198,7 +219,8 @@ describe('completeBlueskyAccountLink', () => {
       authorizationId: flowId,
     })
     completeBlueskyCallbackMock.mockResolvedValueOnce({
-      session: { did } as OAuthSession,
+      did,
+      handle: null,
       state: JSON.stringify({ authorizationId: flowId }),
     })
 
@@ -219,7 +241,8 @@ describe('completeBlueskyAccountLink', () => {
       callbackMode: 'native',
     })
     completeBlueskyCallbackMock.mockResolvedValueOnce({
-      session: { did: fakeDid() } as OAuthSession,
+      did: fakeDid(),
+      handle: null,
       state: JSON.stringify({ authorizationId: flowId }),
     })
 
@@ -228,7 +251,7 @@ describe('completeBlueskyAccountLink', () => {
     ).rejects.toMatchObject({ status: 400 })
   })
 
-  it('rejects and removes an exact pending web credential when suspension wins attachment', async () => {
+  it('rejects and removes an exact pending web account when suspension wins attachment', async () => {
     const admin = await createTestUserDirect({ administrator: true })
     const user = await createTestUserDirect()
     const did = fakeDid()
@@ -241,7 +264,8 @@ describe('completeBlueskyAccountLink', () => {
       handle: null,
     })
     completeBlueskyCallbackMock.mockResolvedValueOnce({
-      session: { did } as OAuthSession,
+      did,
+      handle: null,
       state: JSON.stringify({ authorizationId: flowId }),
     })
     const suspension = await holdTestUserSuspensionTransaction(user.id, admin.id)

@@ -13,8 +13,7 @@ const KEY_PREFIX = 'bluesky-oauth-state'
 // Not encrypted at rest: this matches the codebase's existing convention for ephemeral
 // Valkey-only OAuth/challenge state (services/passkeys/challenges.mts, services/mfa/login-attempt.mts)
 // — Valkey here is a trusted, TTL-bounded internal store holding only a short-lived flow, not a
-// durable credential. Contrast with session-store.mts, whose bluesky_linked_accounts rows persist
-// indefinitely and are encrypted via @modules/token-secrets.
+// durable credential.
 export class BlueskyStateStore implements NodeSavedStateStore {
   async get(key: string): Promise<NodeSavedState | undefined> {
     const result = await sessionValkeyClient.get(`${KEY_PREFIX}:${key}`)
