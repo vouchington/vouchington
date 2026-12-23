@@ -130,6 +130,7 @@ export const RestrictionHistory: Story = {
         visibleData: restrictionsData,
         restrictions: [restriction],
         isLoading: false,
+        isReplacingList: false,
         load: async () => {},
         resetRestrictions: () => {},
       }}

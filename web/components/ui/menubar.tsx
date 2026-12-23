@@ -102,11 +102,19 @@ function MenubarItem({
  * A top-level item without a dropdown, such as a link. MenubarTrigger cancels Enter and Space to
  * open its dropdown, so a link in it cannot be followed from the keyboard.
  */
-function MenubarAction(props: React.ComponentPropsWithoutRef<typeof MenubarTrigger>) {
+function MenubarAction(
+  props: Omit<
+    React.ComponentPropsWithoutRef<typeof MenubarTrigger>,
+    'aria-controls' | 'aria-expanded' | 'aria-haspopup' | 'onKeyDownCapture'
+  >,
+) {
   return (
+    // ast-grep-ignore: web-no-menubar-menu-without-content -- MenubarAction is the replacement the rule names
     <MenubarMenu>
       <MenubarTrigger
         {...props}
+        // There is no dropdown to describe.
+        aria-controls={undefined}
         aria-haspopup={undefined}
         aria-expanded={undefined}
         onKeyDownCapture={event => {

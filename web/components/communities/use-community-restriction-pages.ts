@@ -20,6 +20,7 @@ export function useCommunityRestrictionPages(
   const [loadingPage, setLoadingPage] = useState<{
     slug: string
     initialData: CommunityRestrictionsResponseBody
+    replacesList: boolean
   } | null>(null)
   const generationRef = useRef(0)
   const loadingRef = useRef(false)
@@ -41,7 +42,7 @@ export function useCommunityRestrictionPages(
     if (loadingRef.current) return
     const generation = generationRef.current
     loadingRef.current = true
-    setLoadingPage({ slug, initialData })
+    setLoadingPage({ slug, initialData, replacesList: !after })
     try {
       const data = await getCommunityRestrictionPage(slug, { status, after })
       if (generation !== generationRef.current) return
@@ -87,6 +88,8 @@ export function useCommunityRestrictionPages(
     visibleData,
     restrictions,
     isLoading,
+    // False while "Load more" adds to the list: the rows already shown stay valid.
+    isReplacingList: isLoading && loadingPage.replacesList,
     load,
     resetRestrictions: () => {
       generationRef.current += 1

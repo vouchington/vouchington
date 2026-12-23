@@ -1,6 +1,7 @@
 id: web-no-control-in-menu-without-item
 language: Tsx
 severity: error
+# Reads one file, so it cannot see a control inside a child component.
 message: 'Wrap the control in a menu item with asChild, or use Popover. A menu cancels Tab and its arrow keys skip other controls, so this one cannot be reached from the keyboard.'
 files:
   - 'web/**/*.tsx'
@@ -26,10 +27,19 @@ rule:
           kind: jsx_element
           has:
             kind: jsx_opening_element
-            has:
-              field: name
-              regex: '^(DropdownMenu|Menubar)(Checkbox|Radio)?Item$'
+            all:
+              - has:
+                  field: name
+                  regex: '^(DropdownMenu|Menubar)(Checkbox|Radio)?Item$'
+              # Without asChild, Enter clicks the item and not the control in it.
+              - has:
+                  kind: jsx_attribute
+                  regex: '^asChild(\s*=\s*\{\s*true\s*\})?$'
 examples:
+  - code: |
+      <DropdownMenuContent><DropdownMenuItem><Link href='/a'>A</Link></DropdownMenuItem></DropdownMenuContent>
+    isValid: false
+    file: 'web/components/a.tsx'
   - code: |
       <DropdownMenuContent><div><Button onClick={markAllRead}>Mark all as read</Button></div></DropdownMenuContent>
     isValid: false
@@ -37,6 +47,14 @@ examples:
   - code: |
       <DropdownMenuContent><DropdownMenuItem asChild><Link href='/a'>A</Link></DropdownMenuItem></DropdownMenuContent>
     isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <DropdownMenuContent><DropdownMenuItem asChild={true}><Link href='/a'>A</Link></DropdownMenuItem></DropdownMenuContent>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <DropdownMenuContent><DropdownMenuItem asChild={false}><Link href='/a'>A</Link></DropdownMenuItem></DropdownMenuContent>
+    isValid: false
     file: 'web/components/a.tsx'
   - code: |
       <PopoverContent><Button onClick={markAllRead}>Mark all as read</Button></PopoverContent>

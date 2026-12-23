@@ -26,27 +26,32 @@ export function CommunityRaidModeRestrictions({ pages, liftingId, isBusy, onLift
         <TabsTrigger value='active'>{t('moderation.restrictions.active')}</TabsTrigger>
         <TabsTrigger value='past'>{t('moderation.restrictions.past')}</TabsTrigger>
       </TabsList>
-      <TabsContent
-        value={pages.status}
-        className='space-y-3'
-      >
-        <CommunityRaidModeActiveList
-          restrictions={pages.restrictions}
-          status={pages.status}
-          liftingId={liftingId}
-          isBusy={isBusy}
-          onLift={onLift}
-        />
-        {pages.visibleData.page_info.has_next_page && pages.visibleData.page_info.end_cursor && (
-          <Button
-            variant='outline'
-            loading={pages.isLoading}
-            onClick={async () => pages.load(pages.status, pages.visibleData.page_info.end_cursor!)}
-          >
-            {t('moderation.restrictions.loadMore')}
-          </Button>
-        )}
-      </TabsContent>
+      {(['active', 'past'] as const).map(status => (
+        <TabsContent
+          key={status}
+          value={status}
+          // The old list stays until the new one arrives.
+          aria-busy={pages.isReplacingList}
+          className='space-y-3 aria-busy:opacity-60'
+        >
+          <CommunityRaidModeActiveList
+            restrictions={pages.restrictions}
+            status={status}
+            liftingId={liftingId}
+            isBusy={isBusy}
+            onLift={onLift}
+          />
+          {pages.visibleData.page_info.has_next_page && pages.visibleData.page_info.end_cursor && (
+            <Button
+              variant='outline'
+              loading={pages.isLoading}
+              onClick={async () => pages.load(status, pages.visibleData.page_info.end_cursor!)}
+            >
+              {t('moderation.restrictions.loadMore')}
+            </Button>
+          )}
+        </TabsContent>
+      ))}
     </Tabs>
   )
 }

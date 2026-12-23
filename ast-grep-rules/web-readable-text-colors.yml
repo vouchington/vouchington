@@ -8,7 +8,8 @@ ignores:
   - 'web/**/*.test.*'
 rule:
   kind: string_fragment
-  regex: '(^|\s)text-(green|emerald|lime|yellow|amber|orange)-[56]00(\s|$)'
+  # Only the listed prefixes are checked; others still pass. dark: is left out: it has a dark background.
+  regex: '(^|\s)((sm|md|lg|xl|2xl|hover|focus|focus-visible|active|disabled|group-hover|peer-hover):)*text-(green|emerald|lime|yellow|amber|orange)-[56]00(/[0-9]+)?(\s|$)'
 examples:
   - code: |
       <p className='text-sm text-green-600'>Saved</p>
@@ -17,6 +18,18 @@ examples:
   - code: |
       <p className={`text-xs ${ok ? 'text-yellow-600 dark:text-yellow-400' : ''}`} />
     isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <a className='text-green-700 hover:text-green-600'>Saved</a>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <p className='text-green-600/80'>Saved</p>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <a className='text-green-700 dark:hover:text-green-500'>Saved</a>
+    isValid: true
     file: 'web/components/a.tsx'
   - code: |
       <p className='text-sm text-green-700 dark:text-green-500'>Saved</p>

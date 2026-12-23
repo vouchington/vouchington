@@ -4,8 +4,6 @@ severity: error
 message: 'Use MenubarAction for an item without a dropdown. MenubarTrigger cancels Enter and Space, so its link or button does nothing from the keyboard.'
 files:
   - 'web/**/*.tsx'
-ignores:
-  - 'web/components/ui/menubar.tsx'
 rule:
   kind: jsx_element
   all:
