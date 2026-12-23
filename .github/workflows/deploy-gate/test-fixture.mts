@@ -147,8 +147,7 @@ cat "${root}/$file"
     ...(fixture.artifacts ?? []).flatMap(item => [item.sha, item.built ?? item.sha]),
     ...(fixture.earlierRuns ?? []).flatMap(item => [item.head_sha, item.built ?? item.head_sha]),
   ]
-  const named = (text: string) =>
-    names.reduce((out, name) => out.replaceAll(sha(name), name), text)
+  const named = (text: string) => names.reduce((out, name) => out.replaceAll(sha(name), name), text)
   const compared = existsSync(comparePath) ? named(readFileSync(comparePath, 'utf8').trim()) : ''
   if (env['MODE'] === 'recheck') return { status: result.status, stdout: result.stdout, compared }
   if (result.status !== 0) throw new Error(result.stderr)
