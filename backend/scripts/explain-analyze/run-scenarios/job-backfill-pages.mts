@@ -13,6 +13,7 @@ import {
   deleteTestPendingCrawlEmbeds,
   insertTestPendingCrawlEmbeds,
 } from '@voucha/test-helpers/entities/crawl-embeds'
+import { createRandomString, insertLanguageDetectionUserForTest } from '@voucha/test-helpers'
 import { createTestUrlWithHostname } from '@voucha/test-helpers/entities/urls'
 import { runAndCapture } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -39,6 +40,19 @@ async function runCrawlEmbedBackfillPage(): Promise<void> {
   await deleteTestPendingCrawlEmbeds(ids)
 }
 
+/** The seed gives no user a profile text, so none is eligible for detection without these. */
+async function insertPendingLanguageUsers(): Promise<void> {
+  const run = createRandomString(10)
+  await Promise.all(
+    Array.from({ length: 20 }, (_, index) =>
+      insertLanguageDetectionUserForTest({
+        username: `explain-language-${run}-${index}`,
+        markdown: 'This profile contains English sentences for a language detection pass.',
+      }),
+    ),
+  )
+}
+
 async function runLanguageDetectionBackfillPages(): Promise<void> {
   const pages = [
     ['language-detection-posts-page', streamPostsNeedingLanguageDetection],
@@ -48,6 +62,9 @@ async function runLanguageDetectionBackfillPages(): Promise<void> {
     ['language-detection-users-page', streamUsersNeedingLanguageDetection],
     ['language-detection-topics-page', streamTopicsNeedingLanguageDetection],
   ] as const
+  await insertPendingLanguageUsers()
+  // Read here: captures run on the seed's anchor clock, which would fence those users out.
+  const sweepStartedAt = new Date().toISOString()
   for (const [scenario, stream] of pages) {
     const first = await stream(undefined, undefined, 10).next()
     const afterId = first.value?.at(-1)
@@ -59,13 +76,17 @@ async function runLanguageDetectionBackfillPages(): Promise<void> {
       expectations: keyWalk ? [{ kind: 'maxProcessedRows', relation, max: 600 }] : [],
     })
     await runAndCapture(scenario, async () => {
-      await stream(undefined, afterId).next()
+      await stream(undefined, afterId, undefined, sweepStartedAt).next()
     })
   }
 }
 
 async function runEntityReconciliationPage(): Promise<void> {
-  const window = { start: new Date(Date.now() - 86_400_000), end: new Date(Date.now() + 60_000) }
+  // Wide enough for a seeded database restored from an earlier run.
+  const window = {
+    start: new Date(Date.now() - 7 * 86_400_000),
+    end: new Date(Date.now() + 60_000),
+  }
   const earlier = await readEntityReconciliationPage(window, undefined, 5000)
   const last = earlier.at(-1)
   if (!last) throw new Error('Expected recently changed seeded entities')
