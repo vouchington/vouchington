@@ -1,0 +1,103 @@
+import { execFile as execFileCallback } from 'node:child_process'
+import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { promisify } from 'node:util'
+
+import { describe, expect, it } from 'vitest'
+
+const execFile = promisify(execFileCallback)
+
+// Nested configs drop the root overrides, and a later override replaces an earlier one's options,
+// so what each directory enforces can only be read from Oxlint itself.
+const configs = [
+  '.oxlintrc.json',
+  'backend/agents/.oxlintrc.json',
+  'backend/scripts/.oxlintrc.json',
+  'backend/services/crawler-rss/.oxlintrc.json',
+  'backend/test-helpers/entities/.oxlintrc.json',
+  'playwright/.oxlintrc.json',
+]
+
+const chatSource = `declare const client: any
+client.chat.completions.create({})
+process.exit(1)
+`
+const memberSource = `declare const cache: any
+export const { invalidate } = cache
+cache.invalidateMany()
+`
+const fanoutSource = `declare const streams: any[]
+declare function drain(stream: any): Promise<void>
+export async function writeBookmarksCsv() {
+  await Promise.all(streams.map(drain))
+}
+export async function writeEntityRelationsCsv() {
+  for (const stream of streams) await drain(stream)
+}
+export async function unrelated() {
+  await Promise.all(streams.map(drain))
+}
+`
+
+const chat = 'forbidden-member-chains: chat.completions'
+const exit = 'forbidden-member-chains: process.exit'
+const read = 'restricted-member-reads'
+const fanout = 'no-eager-promise-fanout'
+
+const probes: Array<[path: string, source: string, expected: string[]]> = [
+  ['backend/types/probe.mts', chatSource, [chat]],
+  ['backend/services/probe/probe.mts', chatSource, [chat, exit]],
+  ['backend/services/crawler-rss/probe.mts', chatSource, [chat, exit]],
+  ['backend/agents/probe.mts', chatSource, [chat]],
+  ['backend/scripts/probe.mts', chatSource, [chat]],
+  ['backend/test-helpers/entities/probe.mts', chatSource, [chat]],
+  ['backend/services/probe/probe.test.mts', memberSource, [read, read]],
+  ['backend/services/crawler-rss/probe.test.mts', memberSource, [read, read]],
+  ['backend/agents/probe.test.mts', memberSource, [read, read]],
+  ['backend/scripts/probe.test.mts', memberSource, [read, read]],
+  ['backend/test-helpers/entities/members.mts', memberSource, [read, read]],
+  ['integration-tests/probe.mts', memberSource, [read, read]],
+  ['playwright/tests/probe.spec.mts', memberSource, [read, read]],
+  ['playwright/global-setup.mts', memberSource, []],
+  ['backend/services/probe/members.mts', memberSource, []],
+  ['backend/services/account-data-requests/export.mts', fanoutSource, [fanout]],
+]
+
+describe('effective Oxlint rules', () => {
+  it('reports each scoped ban in every config that lints its paths', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'oxlint-effective-rules-'))
+    try {
+      await symlink(resolve('node_modules'), join(dir, 'node_modules'))
+      const files = [...configs, ...probes.map(([path]) => path)]
+      await Promise.all(files.map(path => mkdir(join(dir, dirname(path)), { recursive: true })))
+      await Promise.all(configs.map(path => copyFile(path, join(dir, path))))
+      await Promise.all(probes.map(([path, source]) => writeFile(join(dir, path), source)))
+
+      const { stdout } = await execFile(
+        resolve('node_modules/.bin/oxlint'),
+        ['--format=json', ...probes.map(([path]) => path)],
+        { cwd: dir },
+      ).catch((err: unknown) => err as { stdout: string })
+      const { diagnostics } = JSON.parse(stdout) as {
+        diagnostics: Array<{ code: string; filename: string; message: string }>
+      }
+
+      const reported = probes.map(([path]) => [
+        path,
+        diagnostics
+          .filter(diagnostic => diagnostic.filename === path)
+          .flatMap(({ code, message }) => {
+            const rule = code.slice(code.indexOf('(') + 1, -1)
+            if (rule === read || rule === fanout) return [rule]
+            if (rule !== 'forbidden-member-chains') return []
+            return [`${rule}: ${message.includes('Chat') ? 'chat.completions' : 'process.exit'}`]
+          })
+          .toSorted(),
+      ])
+      expect(reported).toEqual(probes.map(([path, , expected]) => [path, expected.toSorted()]))
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})
