@@ -6,9 +6,8 @@ export function VouchaWordmarkIcon({ className, ...props }: BrandIconProps) {
   return (
     <svg
       xmlns='http://www.w3.org/2000/svg'
-      viewBox='0 0 94 24'
-      width='94'
-      overflow='visible'
+      viewBox='0 0 126 24'
+      width='126'
       height='24'
       className={className}
       aria-label='Vouchington'
@@ -38,7 +37,9 @@ export function VouchaWordmarkIcon({ className, ...props }: BrandIconProps) {
         fontWeight='700'
         fontSize='17'
         fill='currentColor'
-        letterSpacing='-0.3'
+        // System fonts differ by up to 30% in width. A fixed length keeps the name inside the box.
+        textLength='100'
+        lengthAdjust='spacingAndGlyphs'
       >
         Vouchington
       </text>

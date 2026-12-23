@@ -7,10 +7,10 @@ post_type: article
 # Privacy Policy
 
 **Effective Date:** December 13, 2026
-**Company:** Vouchington, Inc.
+**Company:** Voucha, Inc.
 **Contact:** team@voucha.ai
 
-This Privacy Policy explains how Vouchington, Inc. ("Vouchington," "we," "our," or "us") collects, uses, and protects your information when you use the Vouchington platform.
+This Privacy Policy explains how Voucha, Inc. ("Vouchington," "we," "our," or "us") collects, uses, and protects your information when you use the Vouchington platform.
 
 ---
 
@@ -306,5 +306,5 @@ We may update this Privacy Policy from time to time. We will notify you of mater
 
 If you have questions about this Privacy Policy or how we handle your data, contact us at:
 
-**Vouchington, Inc.**
+**Voucha, Inc.**
 team@voucha.ai

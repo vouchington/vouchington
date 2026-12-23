@@ -110,7 +110,7 @@ export function Navbar({
             className='inline-flex min-h-11 shrink-0 items-center'
             aria-label={t('extracted.components.navbar.vouchaHome_ba04a93b')}
           >
-            <VouchaLogo className='h-6' />
+            <VouchaLogo className='h-4.5 w-auto lg:h-6' />
           </Link>
           <IntentSwitcher variant='navbar' />
           {/* The row is right-aligned, so search moves as each later item is parsed. A streamed chunk

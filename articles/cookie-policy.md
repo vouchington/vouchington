@@ -7,7 +7,7 @@ post_type: article
 # Cookie Policy
 
 **Effective Date:** April 27, 2026
-**Company:** Vouchington, Inc.
+**Company:** Voucha, Inc.
 **Contact:** team@voucha.ai
 
 This Cookie Policy explains what cookies and similar technologies Vouchington uses, why we use them, and how you can control them. It supplements our [Privacy Policy](./privacy-policy.md).
@@ -108,5 +108,5 @@ We may update this Cookie Policy when we add or change cookies. We will update t
 
 If you have questions about cookies or this policy, contact us at:
 
-**Vouchington, Inc.**
+**Voucha, Inc.**
 team@voucha.ai

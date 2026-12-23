@@ -19,12 +19,13 @@ export default async function ChannelsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await getTranslations()
   return BrowseFeedPage({
     searchParams,
     feedType: 'video',
     path: '/channels',
     title: 'Channels',
-    collectionDescription: 'Discover video channels on Vouchington.',
+    collectionDescription: t('shared.pages.descriptions.channels'),
     listName: 'Channels',
     routeKey: 'channels',
     sourceKind: 'video',

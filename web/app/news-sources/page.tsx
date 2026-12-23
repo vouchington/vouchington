@@ -19,12 +19,13 @@ export default async function NewsSourcesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await getTranslations()
   return BrowseFeedPage({
     searchParams,
     feedType: 'article',
     path: '/news-sources',
     title: 'News Sources',
-    collectionDescription: 'Discover news sources and RSS feeds on Vouchington.',
+    collectionDescription: t('shared.pages.descriptions.newsSources'),
     listName: 'News Sources',
     routeKey: 'news-sources',
     sourceKind: 'news',

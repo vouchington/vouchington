@@ -13,7 +13,7 @@ describe('Microsoft Store cancellation semantics', () => {
     autoRenew: false,
   }
   const options = {
-    applicationId: 'Vouchington',
+    applicationId: 'Voucha',
     environment: 'test' as const,
     publisherUserId: 'synthetic-user',
     membershipProductId: 'synthetic-membership-product',

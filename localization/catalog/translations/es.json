@@ -478,7 +478,7 @@
 {"id":"copy.email.welcome.button","value":"Comenzar a explorar"},
 {"id":"copy.email.welcome.heading","value":"¡Bienvenido a Vouchington, {userName}!"},
 {"id":"copy.email.welcome.heading.unnamed","value":"¡Bienvenido a Vouchington!"},
-{"id":"copy.email.welcome.intro","value":"Vouchington es una red de confianza social. Las personas a las que sigues respaldan cosas con su reputación, así que lo que ves está filtrado por gente en la que realmente confías, no por desconocidos ni por rankings pagados."},
+{"id":"copy.email.welcome.intro","value":"Vouchington es una red de confianza social. Las personas a las que sigues respaldan cosas con su reputación, así que lo que ves está filtrado por gente en la que realmente confías, no por desconocidos ni por anunciantes."},
 {"id":"copy.email.welcome.outro","value":"En los próximos días te mostraremos todo. Hay mucho por aquí: nos alegra que estés dentro."},
 {"id":"copy.email.welcome.preview","value":"Bienvenido a Vouchington: esto es lo que puedes hacer"},
 {"id":"copy.email.welcome.textBrowse","value":"Explorar fuentes:"},

@@ -7,7 +7,7 @@ post_type: article
 # Terms of Service
 
 **Effective Date:** October 13, 2026
-**Company:** Vouchington, Inc.
+**Company:** Voucha, Inc.
 **Contact:** team@voucha.ai
 
 Please read these Terms of Service ("Terms") carefully before using Vouchington. By accessing or using the Vouchington platform, you agree to be bound by these Terms. If you do not agree, do not use the platform.
@@ -37,7 +37,7 @@ You may register using an email address (with one-time code authentication), a p
 
 ### Usernames
 
-Usernames remain the property of Vouchington, Inc. Vouchington reserves the right to change, reclaim, or reassign any username at any time, particularly usernames that are reserved for platform use, appear official, or impersonate Vouchington, its staff, or another party. Where practical, we will assign a replacement username to any user affected by such a change. You may change your own username at any time from your account settings.
+Usernames remain the property of Voucha, Inc. Vouchington reserves the right to change, reclaim, or reassign any username at any time, particularly usernames that are reserved for platform use, appear official, or impersonate Vouchington, its staff, or another party. Where practical, we will assign a replacement username to any user affected by such a change. You may change your own username at any time from your account settings.
 
 ## 4. Content Policy
 
@@ -86,7 +86,7 @@ You retain ownership of the content you submit to Vouchington, including posts, 
 
 ### License to Vouchington
 
-By submitting content to Vouchington, you grant Vouchington, Inc. a worldwide, non-exclusive, royalty-free, sublicensable license to use, reproduce, modify, adapt, publish, translate, distribute, and display that content in connection with operating and promoting the platform. This license continues even if you delete your account for content you have already published, unless you request account deletion in accordance with our Privacy Policy.
+By submitting content to Vouchington, you grant Voucha, Inc. a worldwide, non-exclusive, royalty-free, sublicensable license to use, reproduce, modify, adapt, publish, translate, distribute, and display that content in connection with operating and promoting the platform. This license continues even if you delete your account for content you have already published, unless you request account deletion in accordance with our Privacy Policy.
 
 ### Accuracy
 
@@ -100,7 +100,7 @@ If a person associated with Vouchington wants to contribute a genuine personal c
 
 ## 6. Referral Links and Affiliate Disclosure
 
-Vouchington allows users to share referral links for products and services, including credit cards, financial products, and other consumer goods. **Vouchington, Inc. may earn commissions when users apply for or purchase products through referral links displayed on the platform.** The presence of affiliate relationships does not influence how trust scores, data aggregates, or community rankings are calculated.
+Vouchington allows users to share referral links for products and services, including credit cards, financial products, and other consumer goods. **Voucha, Inc. may earn commissions when users apply for or purchase products through referral links displayed on the platform.** The presence of affiliate relationships does not influence how trust scores, data aggregates, or community rankings are calculated.
 
 Individual users may also earn referral bonuses through third-party affiliate programs when their links are used. Vouchington is not responsible for the terms, availability, or payment of third-party referral programs.
 
@@ -162,7 +162,7 @@ Vouchington reserves the right to revoke API access for violations of these poli
 
 ## 9. Intellectual Property
 
-The Vouchington name, logo, branding, and trust algorithms are the intellectual property of Vouchington, Inc. Nothing in these Terms grants you any right to use Vouchington's trademarks, service marks, or proprietary technology except as expressly permitted.
+The Vouchington name, logo, branding, and trust algorithms are the intellectual property of Voucha, Inc. Nothing in these Terms grants you any right to use Vouchington's trademarks, service marks, or proprietary technology except as expressly permitted.
 
 The platform's trust scoring system, ranking algorithms, and aggregation methods are proprietary. You may not reverse-engineer, decompile, or attempt to extract these systems.
 
@@ -256,17 +256,17 @@ its outcome. It does not call the claimant the owner of the work or the poster a
 
 ## 11. Disclaimer of Warranties
 
-Vouchington is provided "as is" and "as available" without warranties of any kind, express or implied. Vouchington, Inc. does not warrant that:
+Vouchington is provided "as is" and "as available" without warranties of any kind, express or implied. Voucha, Inc. does not warrant that:
 
 - The platform will be uninterrupted, error-free, or secure
 - Experiences, reviews, or aggregates are accurate, complete, or reliable
 - Results from using the platform will meet your expectations
 
-To the fullest extent permitted by applicable law, Vouchington, Inc. disclaims all implied warranties, including warranties of merchantability, fitness for a particular purpose, and non-infringement.
+To the fullest extent permitted by applicable law, Voucha, Inc. disclaims all implied warranties, including warranties of merchantability, fitness for a particular purpose, and non-infringement.
 
 ## 12. Limitation of Liability
 
-To the maximum extent permitted by applicable law, Vouchington, Inc. and its officers, directors, employees, and agents shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of or inability to use the platform, including losses resulting from reliance on community data, product recommendations, or referral outcomes.
+To the maximum extent permitted by applicable law, Voucha, Inc. and its officers, directors, employees, and agents shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of or inability to use the platform, including losses resulting from reliance on community data, product recommendations, or referral outcomes.
 
 Our total liability to you for any claims arising under these Terms shall not exceed the greater of (a) the amount you paid to Vouchington in the 12 months preceding the claim, or (b) $100.
 
@@ -274,7 +274,7 @@ Some jurisdictions do not allow limitation of liability for certain damages. In 
 
 ## 13. Indemnification
 
-You agree to indemnify and hold harmless Vouchington, Inc. and its officers, directors, employees, and agents from any claims, damages, losses, or expenses (including reasonable attorneys' fees) arising from:
+You agree to indemnify and hold harmless Voucha, Inc. and its officers, directors, employees, and agents from any claims, damages, losses, or expenses (including reasonable attorneys' fees) arising from:
 
 - Your use of the platform
 - Your content submissions
@@ -301,11 +301,11 @@ These Terms are governed by the laws of the State of Delaware, without regard to
 
 ## 17. Entire Agreement
 
-These Terms, together with our Privacy Policy, [Community Guidelines](./community-guidelines.md), and [How Moderation Works](./how-moderation-works.md), constitute the entire agreement between you and Vouchington, Inc. regarding your use of the platform, and supersede any prior agreements.
+These Terms, together with our Privacy Policy, [Community Guidelines](./community-guidelines.md), and [How Moderation Works](./how-moderation-works.md), constitute the entire agreement between you and Voucha, Inc. regarding your use of the platform, and supersede any prior agreements.
 
 ## 18. Contact
 
 Questions about these Terms? Contact us at:
 
-**Vouchington, Inc.**
+**Voucha, Inc.**
 team@voucha.ai

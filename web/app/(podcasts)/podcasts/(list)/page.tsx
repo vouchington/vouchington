@@ -19,12 +19,13 @@ export default async function PodcastsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await getTranslations()
   return BrowseFeedPage({
     searchParams,
     feedType: 'podcast',
     path: '/podcasts',
     title: 'Podcasts',
-    collectionDescription: 'Browse podcast shows on Vouchington.',
+    collectionDescription: t('shared.pages.descriptions.podcasts'),
     listName: 'Podcasts',
     routeKey: 'podcasts',
     sourceKind: 'podcast',

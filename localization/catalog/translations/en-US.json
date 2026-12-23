@@ -484,7 +484,7 @@
 {"id":"copy.email.welcome.button","value":"Start Exploring"},
 {"id":"copy.email.welcome.heading","value":"Welcome to Vouchington, {userName}!"},
 {"id":"copy.email.welcome.heading.unnamed","value":"Welcome to Vouchington!"},
-{"id":"copy.email.welcome.intro","value":"Vouchington is a social trust network. The people you follow vouch for things with their reputation attached. What you see is filtered through people you trust, not anonymous strangers or paid rankings."},
+{"id":"copy.email.welcome.intro","value":"Vouchington is a social trust network. The people you follow vouch for things with their reputation attached. What you see is filtered through people you trust, not anonymous strangers or advertisers."},
 {"id":"copy.email.welcome.outro","value":"Over the next few days we'll show you around. There's a lot here. Glad you're in."},
 {"id":"copy.email.welcome.preview","value":"Welcome to Vouchington. Here’s what you can do"},
 {"id":"copy.email.welcome.textBrowse","value":"Browse Sources:"},

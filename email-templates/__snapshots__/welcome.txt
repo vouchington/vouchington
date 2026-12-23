@@ -1,6 +1,6 @@
 Welcome to Vouchington, Alex!
 
-Vouchington is a social trust network. The people you follow vouch for things with their reputation attached. What you see is filtered through people you trust, not anonymous strangers or paid rankings.
+Vouchington is a social trust network. The people you follow vouch for things with their reputation attached. What you see is filtered through people you trust, not anonymous strangers or advertisers.
 
 - Follow sources your friends trust: news, podcasts, and YouTube channels through the people in your circle
 - Read real reviews from real people on credit cards, hardware, AI tools, and cars. From people who used them, not affiliates chasing a commission
