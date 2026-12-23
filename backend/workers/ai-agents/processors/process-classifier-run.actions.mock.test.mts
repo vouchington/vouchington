@@ -65,7 +65,7 @@ describe('community automod after a moderator approval (real PG, mocked provider
     restoreSpendCap = overrideDynamicConfigFieldsForTest(spendCapConfig, { enabled: false })
   })
   beforeEach(() => {
-    vi.stubEnv('OPENAI_API_KEY', 'test-provider-key')
+    vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
   })
   afterEach(() => {
     vi.unstubAllEnvs()
