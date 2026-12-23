@@ -33,7 +33,7 @@ before any signature check, queue job or row. A deleted account's document is go
 checked against the last key we stored.
 
 Looking up a new sender is signed as the local account it follows, because servers in authorized-fetch
-mode refuse unsigned lookups. Voucha's own actor documents stay readable without a signature, so two
+mode refuse unsigned lookups. Vouchington's own actor documents stay readable without a signature, so two
 such servers never wait on each other. The IO worker makes these requests.
 
 - [Protocol reality](reference-fediverse-federation-protocol-reality.md) covers what the protocols

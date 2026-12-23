@@ -947,7 +947,7 @@ COMMENT ON COLUMN fediverse_instance_topics.total_users IS 'NodeInfo usage.users
 COMMENT ON COLUMN fediverse_instance_topics.monthly_active_users IS 'NodeInfo usage.users.activeMonth. NULL until classified or unreported.';
 COMMENT ON COLUMN fediverse_instance_topics.is_open_for_registrations IS 'NodeInfo openRegistrations flag. NULL until classified.';
 COMMENT ON COLUMN fediverse_instance_topics.nodeinfo_raw IS 'Full NodeInfo 2.0 document as fetched, for fields not individually modeled.';
-COMMENT ON COLUMN fediverse_instance_topics.integration_status IS 'Whether an admin blocked this server and its subdomains from exchanging ActivityPub messages with Voucha (allowed, blocked). Trigger-maintained from an append-only decision history table.';
+COMMENT ON COLUMN fediverse_instance_topics.integration_status IS 'Whether an admin blocked this server and its subdomains from exchanging ActivityPub messages with Vouchington (allowed, blocked). Trigger-maintained from an append-only decision history table.';
 
 -- Only one active (non-deleted, non-merged) fediverse_instance topic per hostname.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_topics__fediverse_instance__hostname_id

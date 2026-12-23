@@ -18,7 +18,7 @@ interface Props {
   user: Pick<User, 'id' | 'username' | typeof FIELD>
 }
 
-/** Off by default: turning it on makes the account readable by servers Voucha does not control. */
+/** Off by default: turning it on makes the account readable by servers Vouchington does not control. */
 export function FediverseFollowing({ user }: Props) {
   const t = useTranslations()
   const featureFlags = useFeatureFlags()
