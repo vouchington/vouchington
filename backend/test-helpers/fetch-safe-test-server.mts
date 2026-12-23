@@ -1,7 +1,6 @@
 import http, { type RequestListener } from 'node:http'
 import { FetchSafePortExhaustedError } from '@vouchington/utils/fetch-ports'
 import { listenOnHost } from './ephemeral-listener.mts'
-import { isFetchForbiddenPort as isFetchForbiddenTestPort } from '@ts-shared/utils/fetch-ports'
 
 const DEFAULT_HOST = '127.0.0.1'
 
@@ -17,8 +16,6 @@ type CreateFetchSafeTestServerOptions = {
   host?: string
   maxBindAttempts?: number
 }
-
-export { isFetchForbiddenTestPort }
 
 export async function createFetchSafeTestServer(
   listener: RequestListener,
