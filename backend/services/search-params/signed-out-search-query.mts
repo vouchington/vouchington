@@ -6,6 +6,6 @@
 export function toSignedOutSearchQuery(query: Record<string, unknown>): Record<string, unknown> {
   const { semantic_search_query: semanticQuery, ...rest } = query
   if (semanticQuery === undefined) return query
-  if (rest.text_search_query !== undefined || rest.q !== undefined) return rest
+  if (rest.text_search_query || rest.q) return rest
   return { ...rest, text_search_query: semanticQuery }
 }

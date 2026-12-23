@@ -14,6 +14,11 @@ describe('toSignedOutSearchQuery', () => {
       { text_search_query: 'amex' },
     ],
     ['keeps q', { semantic_search_query: 'cards', q: '#amex' }, { q: '#amex' }],
+    [
+      'ignores a blank text query',
+      { semantic_search_query: 'cards', text_search_query: '', q: '' },
+      { text_search_query: 'cards', q: '' },
+    ],
     ['leaves other queries alone', { q: 'cards' }, { q: 'cards' }],
   ])('%s', (_name, query, expected) => {
     expect(toSignedOutSearchQuery(query)).toEqual(expected)
