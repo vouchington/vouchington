@@ -8,7 +8,7 @@ import {
   insertTestHousehold,
   insertTestHouseholdMembership,
 } from '../../../backend/test-helpers/entities/households.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 
