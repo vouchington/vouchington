@@ -4,6 +4,7 @@ import { CONFLICT } from '@modules/on-error/error-codes'
 import { reviveClassifierRunRequests } from '@services/classifier-run-revival'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { recordPostPublicationChange } from '@services/post-publication'
+import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import { hasOtherActiveAutomodSignals } from './active-signals.mts'
 import { getAutomodFeedbackContext } from './automod-feedback-context.mts'
 import { parseAutomodActionSourceKey } from './recent-actions.mts'
@@ -50,6 +51,21 @@ export async function applyAutomodReinstate(
               SELECT 1 FROM posts post
               WHERE post.id = ${context.post_id} AND post.deleted_at IS NULL
                 AND post.llm_moderation_content_sha256 = automod_flagged_content_sha256
+                AND NOT EXISTS (
+                  SELECT 1
+                  FROM (
+                    SELECT disposition.disposition, disposition.reason_code
+                    FROM post_moderation_versions version
+                    JOIN post_moderation_dispositions disposition ON disposition.version_id = version.id
+                    WHERE version.post_id = post.id
+                      AND version.content_sha256 = post.llm_moderation_content_sha256
+                      AND version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
+                      AND disposition.source = 'openai_omni'
+                    ORDER BY disposition.id DESC
+                    LIMIT 1
+                  ) latest
+                  WHERE latest.disposition = 'reject' AND latest.reason_code = 'sexual_minors'
+                )
             )
         `)
     if ((reinstateResult.rowCount ?? 0) === 0) {
@@ -63,7 +79,8 @@ export async function applyAutomodReinstate(
       })
     }
   } else {
-    // Only platform staff or an appeal reverses a staff decision or a proof-deadline removal. A
+    // Only platform staff or an appeal reverses a staff decision or a proof-deadline removal, and
+    // neither write here lifts a post whose current content was rejected as sexual_minors. A
     // decision committed after target_post read the post changes clearance_version, so the update
     // matches nothing and the whole request is rolled back.
     const reinstateResult = await query<{
@@ -72,11 +89,26 @@ export async function applyAutomodReinstate(
     }>(sql`/* recordAutomodActionFeedback:reinstatePostClearance */
           WITH target_post AS (
             SELECT id, clearance_version
-            FROM posts
+            FROM posts post
             WHERE id = ${context.post_id}
               AND (in_review_at IS NOT NULL OR rejected_at IS NOT NULL)
               AND clearance_is_platform_override IS FALSE
               AND clearance_public_reason_code IS DISTINCT FROM 'proof_deadline_expired'
+              AND NOT EXISTS (
+                SELECT 1
+                FROM (
+                  SELECT disposition.disposition, disposition.reason_code
+                  FROM post_moderation_versions version
+                  JOIN post_moderation_dispositions disposition ON disposition.version_id = version.id
+                  WHERE version.post_id = post.id
+                    AND version.content_sha256 = post.llm_moderation_content_sha256
+                    AND version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
+                    AND disposition.source = 'openai_omni'
+                  ORDER BY disposition.id DESC
+                  LIMIT 1
+                ) latest
+                WHERE latest.disposition = 'reject' AND latest.reason_code = 'sexual_minors'
+              )
           ),
           inserted_change AS (
             INSERT INTO post_clearance_changes (post_id, change_type, changed_by_id, metadata)
