@@ -28,6 +28,12 @@ export function mergeConfigs(
           output[key] = value
           break
         }
+        case 'maxDepth':
+        case 'maxWorkPerByte': {
+          if (typeof value !== 'number') throw new TypeError(`config.${key} must be a number`)
+          output[key] = value
+          break
+        }
       }
     }
   }
