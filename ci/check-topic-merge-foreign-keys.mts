@@ -1,4 +1,4 @@
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { PostgresCompleteCatalog } from 'no-mistakes'
 
 import { derivedReferences } from '../backend/services/topics/merge-derived-references.mts'
 import {
@@ -12,7 +12,7 @@ import {
 import { relationReferences } from '../backend/services/topics/merge-relations.mts'
 import { subtypeReferences } from '../backend/services/topics/merge-subtypes.mts'
 
-export function topicMergeForeignKeyFailures(schemaSnapshot: SchemaSnapshot): string[] {
+export function topicMergeForeignKeyFailures(schemaSnapshot: PostgresCompleteCatalog): string[] {
   const topicFailures: string[] = []
   const targets = new Set<string>(['topics', ...TOPIC_MERGE_SUBTYPE_TABLES])
   const foreignKeys = Object.entries(schemaSnapshot.tables).flatMap(([table, definition]) =>

@@ -106,7 +106,7 @@ Numeric constants named `*BATCH_SIZE`, `*PAGE_SIZE`, `*CHUNK_SIZE`, `MAX_BATCHES
 
 ## Migration artifact cleanup
 
-The relational-storage guard reads the migration-prepared PostgreSQL catalog. Every UUID array, UUID reference without a target foreign key, and scoped encoded key fails unless an exact entry in the reviewed catalog covers it. Structured documents, experiences, change history, and reviewed opaque or provider JSON stay JSON; a JSON column is not a defect. A stale catalog entry fails. See [psql AGENTS.md](../../../../backend/data-stores/psql/AGENTS.md#relational-storage).
+The [postgres-relational-storage rule](../../../../.no-mistakes/rules/postgres-relational-storage.yml) reads the migration-prepared PostgreSQL catalog. Every UUID array, UUID reference without a target foreign key, and scoped encoded key fails unless an exact entry in the reviewed catalog covers it. Structured documents, experiences, change history, and reviewed opaque or provider JSON stay JSON; a JSON column is not a defect. A stale catalog entry fails. See [psql AGENTS.md](../../../../backend/data-stores/psql/AGENTS.md#relational-storage).
 
 The canonical URL terminal-root key is a generated copy of its own row's primary key, rather than a separate relationship. The guard recognizes only its exact conditional expression, the single-column `id` primary key, and the validated canonical self-reference FK; a writable key or altered target fails.
 

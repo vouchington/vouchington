@@ -14,7 +14,7 @@ import { afterEach, beforeEach } from 'vitest'
 import { parse } from 'yaml'
 import { createFixtureDeadline } from 'vouchington-tooling/fixture-deadline'
 
-import type { SchemaTableSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { PostgresCompleteCatalog } from 'no-mistakes'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 import { checkMigratedSchema } from '../repo-file-policy/check-migrated-schema.mts'
 import { checkRepoFilePolicy } from '../repo-file-policy/index.mts'
@@ -48,7 +48,10 @@ export function setupRepoFilePolicyTest() {
   })
   const testDirs: string[] = []
   const trackedFilesByRepo = new Map<string, Set<string>>()
-  const snapshotTablesByRepo = new Map<string, Record<string, SchemaTableSnapshot>>()
+  const snapshotTablesByRepo = new Map<
+    string,
+    Record<string, PostgresCompleteCatalog['tables'][string]>
+  >()
 
   afterEach(async () => {
     await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
@@ -95,10 +98,6 @@ export function setupRepoFilePolicyTest() {
 
   function trackPath(repoRoot: string, path: string) {
     trackedFilesByRepo.get(repoRoot)?.add(path)
-  }
-
-  function setSnapshotTable(repoRoot: string, tableName: string, table: SchemaTableSnapshot) {
-    snapshotTablesByRepo.get(repoRoot)![tableName] = table
   }
 
   async function trackTopicEnumSurfaces(
@@ -176,7 +175,6 @@ export function setupRepoFilePolicyTest() {
       trackedFiles,
       schema: emptySchemaSnapshot(snapshotTablesByRepo.get(repoRoot) ?? {}),
       declaredConfig,
-      enforceCatalogFreshness: false,
     })
     const errors = [...result.errors, ...schemaErrors]
     if (errors.length > 0) throw new RepoFilePolicyError(errors.join('\n'))
@@ -186,7 +184,6 @@ export function setupRepoFilePolicyTest() {
   return {
     makeRepo,
     run,
-    setSnapshotTable,
     topicRouteConfigSource,
     track,
     trackPath,

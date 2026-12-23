@@ -1,4 +1,4 @@
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { PostgresCompleteCatalog } from 'no-mistakes'
 
 import * as aiRetentionUuidAllowlists from '../../backend/test-helpers/data-stores/psql/schema-static-analysis/ai-retention-uuid-allowlists.mts'
 import * as classifierRunAllowlists from '../../backend/test-helpers/data-stores/psql/schema-static-analysis/classifier-run-allowlists.mts'
@@ -126,7 +126,7 @@ function isSchemaAllowlistFile(file: string): boolean {
 
 export function findSchemaAllowlistEntryErrors(
   entries: Iterable<readonly [string, string]>,
-  schema: Pick<SchemaSnapshot, 'tables'>,
+  schema: Pick<PostgresCompleteCatalog, 'tables'>,
 ): string[] {
   const errors = new Set<string>()
   for (const [entry] of entries) {
@@ -154,7 +154,7 @@ export function findSchemaAllowlistEntryErrors(
 /** Checks tracked schema allowlist modules for invalid or absent snapshot entries. */
 export function checkSchemaAllowlistFreshness(
   trackedFiles: string[],
-  schema: Pick<SchemaSnapshot, 'tables'>,
+  schema: Pick<PostgresCompleteCatalog, 'tables'>,
   allowlistModules: ReadonlyMap<string, readonly AllowlistEntries[]>,
 ): string[] {
   const errors: string[] = []

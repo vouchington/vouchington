@@ -1,13 +1,10 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
-import type { DeclaredConfig } from 'no-mistakes'
-import { checkRelationalStorage } from 'vouchington-tooling/relational-storage'
+import type { DeclaredConfig, PostgresCompleteCatalog } from 'no-mistakes'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
 import { checkExtraGeneratedColumnsFreshness } from './extra-generated-columns-freshness.mts'
 import { migrationTableNames } from './migration-table-policy.mts'
 import { checkMonetarySnapshot } from './monetary-contract-guard.mts'
-import { RELATIONAL_STORAGE_CATALOG } from './relational-storage-catalog.mts'
 import {
   checkSchemaAllowlistFreshness,
   schemaAllowlistModules,
@@ -18,13 +15,11 @@ export async function checkMigratedSchema({
   trackedFiles,
   schema,
   declaredConfig,
-  enforceCatalogFreshness,
 }: {
   repoRoot: string
   trackedFiles: string[]
-  schema: SchemaSnapshot
+  schema: PostgresCompleteCatalog
   declaredConfig: DeclaredConfig
-  enforceCatalogFreshness: boolean
 }): Promise<string[]> {
   await initSqlAst()
   const errors: string[] = []
@@ -40,13 +35,6 @@ export async function checkMigratedSchema({
     )),
   )
   errors.push(...checkMonetarySnapshot(schema))
-  errors.push(
-    ...checkRelationalStorage(schema, {
-      snapshotPath: 'static-code-analysis/repo-file-policy/relational-storage-catalog.mts',
-      catalog: RELATIONAL_STORAGE_CATALOG,
-      enforceCatalogFreshness,
-    }),
-  )
   errors.push(...checkSchemaAllowlistFreshness(existingFiles, schema, schemaAllowlistModules))
   return errors
 }

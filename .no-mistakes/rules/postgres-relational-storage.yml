@@ -1,0 +1,559 @@
+- name: PostgreSQL relationships use foreign keys
+  rule: postgres-relational-storage
+  scope: repository
+  severity: error
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    allowedTypes:
+      - type: halfvec
+        reason: Vector extension type for embeddings.
+    checkJson: false
+    checkSharedPrimaryKeys: true
+    encodedIdNamePatterns:
+      - pattern: ^(work|entity|relation|target)_key$
+        reason: Entity references require concrete foreign keys.
+    aliases:
+      - object: column:curated_aside_items.entity_id
+        reason: The one-target check selects exactly one of three foreign keys.
+      - object: column:urls.canonical_root_id
+        reason: The self-reference points to the generated canonical URL root.
+    sharedPrimaryKeys:
+      - object: column:oauth_grant_retention_anchors.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:post_publication_community_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_api_key_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_copyright_notice_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_image_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_membership_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_post_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_rss_feed_item_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_topic_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_user_identities.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:user_sessions.id
+        reason: Reviewed independent identity for a retained root, publication bridge or session.
+      - object: column:retained_image_placement_bindings.placement_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:topic_alias_category_mapping_reconciliations.topic_alias_id
+        reason: Alias id at transition time; the pending work is keyed by it and outlives the alias.
+    opaqueIds:
+      - object: column:membership_entitlement_effects.membership_change_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:membership_refund_attributions.latest_change_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:media_delivery_registry_projection_work_items.failed_change_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:copyright_notice_operational_retention_cursors.cursor_record_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:copyright_notice_operational_retention_cursors.sweep_upper_bound_record_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:copyright_notice_operational_retention_cursors.cursor_child_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:agent_moderation_retention_post_work_items.cursor_moderation_record_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_alias_category_mapping_reconciliations.cursor_item_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_alias_category_mapping_reconciliations.cursor_category_identity_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_alias_category_mapping_reconciliations.cursor_feed_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_alias_category_mapping_reconciliations.sweep_upper_bound_item_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_alias_category_mapping_reconciliations.sweep_upper_bound_feed_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:auth_session_retention_cleanup_cursors.cursor_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:history_retention_cursors.cursor_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:history_retention_cursors.sweep_cutoff_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:classifier_retention_cursors.cursor_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:classifier_retention_cursors.cursor_child_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:classifier_retention_cursors.cursor_classifier_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:classifier_retention_cursors.cursor_prompt_version_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:classifier_run_requests.cursor_community_prompt_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:classifier_run_requests.sweep_upper_bound_community_prompt_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:follower_distribution_deliveries.delivery_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:membership_google_play_recovery_cursors.cursor_evidence_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:membership_google_play_recovery_cursors.sweep_upper_bound_evidence_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:membership_microsoft_store_recovery_cursors.cursor_source_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:membership_microsoft_store_recovery_cursors.sweep_upper_bound_source_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:moderation_media_reveal_cleanup_cursors.cursor_reveal_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:moderation_queue_claim_cleanup_cursors.cursor_claim_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:oauth_authorizations.exchange_claim_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:oauth_authorization_exchange_attempts.exchange_claim_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:oauth_authorizations.login_attempt_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:payment_operational_cleanup_cursors.cursor_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:follower_distributions.cursor_recipient_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:operational_tombstone_retention_cursors.cursor_record_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:boilerplate_removal_hostname_cursors.cursor_hostname_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:retained_identity_cleanup_cursors.cursor_identity_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:retained_image_placement_binding_cleanup_cursors.cursor_placement_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:retained_relation_identity_cleanup_cursors.cursor_relation_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:retained_relation_identity_cleanup_cursors.cursor_subject_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:story_post_related_url_projection_jobs.sweep_upper_bound_source_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_metric_users.cursor_review_post_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_metric_users.cursor_topic_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_operations.cursor_object_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_operations.cursor_row_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_operations.cursor_subject_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_parent_ancestors.cursor_object_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_post_category_topic_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_rss_feed_item_category_topic_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_category_topic_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_faq_post_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_faq_url_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_guide_url_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_landing_page_url_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_publisher_type_topic_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_related_post_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_related_topic_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_related_url_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_topic_term_of_service_url_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:topic_merge_user_category_topic_vote_owners.cursor_vote_id
+        reason: Traversal position may outlive the scanned row.
+      - object: column:user_data_requests.processing_attempt_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:user_deletion_requests.processing_attempt_id
+        reason: Reviewed protocol or replay identifier with no durable foreign reference.
+      - object: column:eval_case_repair_cursors.cursor_case_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:import_retention_cursors.cursor_row_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:import_retention_cursors.cursor_discovery_url_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:user_data_request_attempt_retention_cursors.cursor_request_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:user_data_request_attempt_retention_cursors.cursor_processing_attempt_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:user_data_request_attempt_retention_cursors.cursor_upper_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:deleted_user_ballot_cleanup_cursors.cursor_owner_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:deleted_user_ballot_cleanup_cursors.cursor_entity_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:deleted_user_ballot_cleanup_cursors.cursor_ballot_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:deleted_user_ballot_cleanup_cursors.sweep_upper_bound_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:vote_ballot_cleanup_cursors.cursor_vote_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:vote_ballot_cleanup_cursors.sweep_cutoff_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:post_moderation_retention_cursors.cursor_record_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:post_moderation_retention_cursors.cursor_lower_bound_record_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:post_moderation_retention_cursors.sweep_upper_bound_record_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:post_moderation_retention_cursors.cursor_policy_version_record_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:post_moderation_retention_post_work_items.cursor_version_record_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:post_moderation_retention_post_work_items.cursor_processing_version_record_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:post_moderation_retention_post_work_items.cursor_disposition_record_id
+        reason:
+          Deletion-stable retention keyset coordinate or frozen sweep bound; the swept source row may no longer
+          exist.
+      - object: column:podcast_playback_positions.playback_session_id
+        reason:
+          A mounted player generates this UUID in memory to scope report sequences. It has no owning database
+          row.
+      - object: column:media_delivery_change_retention_cursors.cursor_change_id
+        reason:
+          Persisted retention keyset bound; the referenced row can be deleted before the next page and must not
+          be a foreign key.
+      - object: column:media_delivery_change_retention_cursors.sweep_upper_bound_change_id
+        reason:
+          Persisted retention keyset bound; the referenced row can be deleted before the next page and must not
+          be a foreign key.
+      - object: column:moderation_record_cleanup_cursors.cursor_record_id
+        reason:
+          Deletion-stable moderation keyset position survives examined record deletion; it is not a
+          relationship.
+      - object: column:moderation_record_cleanup_cursors.sweep_upper_bound_record_id
+        reason: Frozen moderation UUIDv7 sweep bound is a position, not a relationship to an owning record.
+      - object: column:membership_operational_cleanup_cursors.cursor_id
+        reason:
+          Deletion-stable keyset position shared by three bounded cleanup streams; the scanned row is removed
+          before checkpointing.
+      - object: column:notification_email_retention_cleanup_cursors.cursor_notification_id
+        reason: Notification keyset position survives deletion of an examined notification; it is not a relationship.
+      - object: column:notification_email_retention_cleanup_cursors.cursor_notification_partition_id
+        reason: Notification partition tie-breaker survives deletion of its former owner; it is not a relationship.
+      - object: column:security_retention_cleanup_cursors.cursor_id
+        reason: Deletion-stable last scanned UUIDv7 keyset position; the swept source row may be gone.
+      - object: column:copyright_dsa_statement_submissions.transparency_database_uuid
+        reason: Commission statement UUID returned by the external DSA protocol; no Voucha row owns it.
+      - object: column:agent_moderation_votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__user__category__topic__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__post__category__topic__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__post__category__topic_alias__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__post__related__post__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__post__related__url__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__related__topic__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__category__topic__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__publisher_type__topic__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__faq__post__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__related__post__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__related__url__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__faq__url__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__guide__url__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__landing_page__url__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__topic__terms_of_service__url__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__rss_feed_item__category__topic__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:relation__rss_feed_item__category__topic_alias__votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:hostname_votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:post_votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:rss_feed_item_votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:topic_votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:user_sessions.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:user_vouch_votes.device_id
+        reason: Client-issued device token; no devices table exists.
+      - object: column:session_referral_attributions.session_id
+        reason: Anonymous session id from the auth cookie; sessions live outside PostgreSQL.
+      - object: column:oauth_authorizations.initiating_device_id
+        reason: Device JWT id that must still match at completion; no devices table exists.
+      - object: column:oauth_authorizations.initiating_session_id
+        reason: Session JWT id that must still match at completion; sessions live outside PostgreSQL.
+      - object: column:oauth_authorizations.result_device_id
+        reason: Device id allocated for replayable token issuance; no devices table exists.
+      - object: column:oauth_authorizations.result_session_id
+        reason: Session id allocated before token issuance so replay reuses it; no row exists yet.
+      - object: column:notification_push_intent_retention_cursors.cursor_notification_push_intent_id
+        reason: UUIDv7 traversal position survives deletion of the scanned intent so a sweep cannot rewind.
+      - object: column:notification_push_intent_retention_cursors.sweep_upper_bound_notification_push_intent_id
+        reason: Frozen UUIDv7 age bound is a timestamp boundary, not a pointer to a persisted intent.
+      - object: column:post_votes.outbound_activitypub_like_activity_id
+        reason: Identity of the outbound ActivityPub Like; no activities table exists.
+      - object: column:post_votes.outbound_activitypub_original_like_activity_id
+        reason: Identity of the original outbound ActivityPub Like; no activities table exists.
+      - object: column:relation__user__follow__user.outbound_activitypub_follow_activity_id
+        reason: Identity of the outbound ActivityPub Follow; no activities table exists.
+      - object: column:relation__user__follow__user.outbound_activitypub_distributed_activity_id
+        reason: Identity of the current outbound Follow or UndoFollow generation; no activities table exists.
+      - object: column:user_deletion_external_works.work_key
+        reason: Provider idempotency key while work is pending; it names no Voucha entity.
+      - object: column:mcp_call_audit_events.correlation_id
+        reason: Server-minted id shared by the audit rows of one MCP request; it names no Voucha entity.
+      - object: column:rss_feed_item_category_snapshot_reconciliations.change_id
+        reason:
+          Opaque notification enqueue identity with no owning entity row; stable across exact snapshot replay
+          and fresh after each edit or acknowledged-row recreation.
+      - object: column:rss_feed_item_category_projection_results.change_id
+        reason:
+          Opaque notification identity of the completed snapshot; has no owning entity row and survives pending
+          reconciliation acknowledgement for exact replay.
+      - object: column:eval_runs.job_id
+        reason: The submission ID outlives the consumed job and never authorizes access.
+      - object: column:eval_jobs.byo_key_id
+        reason:
+          Admission snapshot survives key replacement and revocation. Provider calls independently verify the
+          active key and owner.
+      - object: column:eval_runs.byo_key_id
+        reason: Historical billing attribution survives key deletion and never authorizes provider access.
+      - object: column:oauth_native_session_token_mints.client_id
+        reason: Native client id at mint time; the append-only audit record survives client deletion.
+      - object: column:oauth_native_session_token_mints.grant_id
+        reason: Session grant id at mint time; the append-only audit record survives grant deletion.
+      - object: column:oauth_native_session_token_mints.session_id
+        reason: Authenticating session id at mint time; the append-only audit record survives session deletion.
+      - object: column:oauth_native_session_token_mints.access_token_id
+        reason: Issued access token id at mint time; the append-only audit record survives token deletion.
+      - object: column:oauth_authorization_server_events.client_id
+        reason: Client id at event time; the audit record survives client deletion.
+      - object: column:oauth_authorization_server_events.authorization_request_id
+        reason: Short-lived consent request id; the audit record outlives the request.
+      - object: column:oauth_authorization_server_events.access_token_id
+        reason: Short-lived access token id; the audit record outlives the token.
+      - object: column:oauth_authorization_server_events.refresh_token_family_id
+        reason: Short-lived refresh family id; the audit record outlives the family.
+      - object: column:agent_moderations.moderation_transparency_community_id
+        reason: Community scope stamped at write time; aggregate history survives the community.
+      - object: column:moderation_appeals.moderation_transparency_community_id
+        reason: Community scope stamped at write time; aggregate history survives the community.
+      - object: column:moderation_reports.moderation_transparency_community_id
+        reason: Community scope stamped at write time; aggregate history survives the community.
+      - object: column:moderator_actions.moderation_transparency_community_id
+        reason: Community scope stamped at write time; aggregate history survives the community.
+      - object: column:post_clearance_changes.moderation_transparency_community_id
+        reason: Community scope stamped at write time; aggregate history survives the community.
+      - object: column:moderation_transparency_released_daily_rollups.community_id
+        reason: Community scope stamped at write time; aggregate history survives the community.
+      - object: column:agent_moderation_votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__user__category__topic__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__post__category__topic__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__post__category__topic_alias__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__post__related__post__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__post__related__url__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__related__topic__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__category__topic__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__publisher_type__topic__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__faq__post__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__related__post__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__related__url__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__faq__url__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__guide__url__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__landing_page__url__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__topic__terms_of_service__url__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__rss_feed_item__category__topic__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:relation__rss_feed_item__category__topic_alias__votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:hostname_votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:post_votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:rss_feed_item_votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:topic_votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:user_vouch_votes.session_id
+        reason: Session id recorded at vote time; sessions live outside PostgreSQL.
+      - object: column:app_attestation_keys.did
+        reason: Ephemeral device claim bound at attestation time.
+      - object: column:auth_session_retention_cleanup_cursors.cursor_partition_key
+        reason:
+          Partition-key tie-breaker, not a user relationship; no foreign key preserves sweep progress after user
+          deletion.
+      - object: column:classifier_retention_cursors.sweep_end_key
+        reason: Fixed exclusive UUIDv7 cutoff captured when a sweep cycle begins.
+      - object: column:classifier_retention_cursors.sweep_start_key
+        reason: Fixed inclusive UUIDv7 lower bound for a scoped identity cache sweep cycle.
+      - object: column:classifier_runs.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:copyright_dsa_statement_submissions.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:copyright_notice_action_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:copyright_notice_delivery_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:copyright_notice_form_intakes.idempotency_key
+        reason: Caller-generated UUID preventing duplicate case admission.
+      - object: column:copyright_notice_form_screening_executions.execution_token
+        reason: Opaque worker ownership token for the current attempt.
+      - object: column:copyright_notice_storage_objects.case_purge_key
+        reason:
+          'Case purge job that owns the committed physical deletion claim. No FK: the case is deleted in the
+          transaction that claims its orphaned evidence.'
+      - object: column:eval_cases.calibration_anchor
+        reason: Sampling snapshot of a polymorphic source item, retained with the input hash.
+      - object: column:eval_cases.calibration_target
+        reason: Sampling snapshot of a polymorphic source item, retained with the input hash.
+      - object: column:images.deletion_post_cursor
+        reason: Opaque post-id keyset position committed atomically with image deletion post resets; never joined.
+      - object: column:media_delivery_registry_projection_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:membership_google_play_acknowledgment_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:membership_operation_execution_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:membership_pause_collection_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:membership_purchase_intents.idempotency_key
+        reason: Client-supplied UUID replay identity, unique per owner.
+      - object: column:membership_renewal_price_increase_notification_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:membership_verifications.idempotency_key
+        reason: Client-supplied UUID replay identity, unique per owner.
+      - object: column:moderation_appeal_resolution_runs.draft_revision_token
+        reason:
+          Opaque revision of the draft saved by this exact run, retained with the outcome independently of audit
+          history.
+      - object: column:moderation_appeals.lifecycle_revision_token
+        reason:
+          Opaque current lifecycle revision exposed to staff clients; its value survives retirement of the
+          matching audit event.
+      - object: column:notification_push_intents.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:post_admission_attempts.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:post_admission_claims.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:post_admission_reservations.idempotency_key
+        reason:
+          Client-supplied UUID for replaying the same actor request or a server-generated UUID for an internal
+          vote or relation charge.
+      - object: column:post_proofs.review_token
+        reason: Verification target for this attachment and the current proof-backed post fields.
+      - object: column:relation__user__follow__experience_series.management_key
+        reason: Viewer-specific opaque series identifier for paging and removing active relationships.
+      - object: column:relation__user__subscribe__experience_series.management_key
+        reason: Viewer-specific opaque series identifier for paging and removing active relationships.
+      - object: column:story_post_related_url_projection_jobs.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:stripe_event_processing_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:url_hostname_cache_invalidation_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
+      - object: column:user_rss_feed_import_row_discoveries.generation
+        reason: Stable pending-crawl fence for this import row and page URL.
+      - object: column:user_topic_import_attempts.idempotency_key
+        reason: Client-supplied UUID that identifies one exact ordered topic-import intent for this user.
+      - object: column:agent_moderations.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:notification_push_intents.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:post_proofs.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__post__category__topic.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__post__category__topic_alias.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__post__related__post.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__post__related__url.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__rss_feed_item__category__topic.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__rss_feed_item__category__topic_alias.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__category__topic.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__faq__post.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__faq__url.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__guide__url.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__landing_page__url.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__publisher_type__topic.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__related__post.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__related__topic.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__related__url.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__topic__terms_of_service__url.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.
+      - object: column:relation__user__category__topic.id
+        reason: Independent UUIDv7 generated for this row alongside its natural or partitioned key.

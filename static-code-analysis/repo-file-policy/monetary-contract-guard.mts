@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { PostgresCompleteCatalog } from 'no-mistakes'
 import { checkMonetaryMigration, MONETARY_MIGRATION_PREFIX } from './monetary-migration-guard.mts'
 
 const PUBLIC_CONTRACT_PREFIXES = [
@@ -99,7 +99,7 @@ export async function checkMonetaryContracts(
 }
 
 /** Final storage facts complement, but never replace, migration authoring checks. */
-export function checkMonetarySnapshot(schema: Pick<SchemaSnapshot, 'tables'>): string[] {
+export function checkMonetarySnapshot(schema: Pick<PostgresCompleteCatalog, 'tables'>): string[] {
   const errors: string[] = []
   for (const [tableName, table] of Object.entries(schema.tables)) {
     const currencyColumns = Object.keys(table.columns).filter(column =>
@@ -108,10 +108,10 @@ export function checkMonetarySnapshot(schema: Pick<SchemaSnapshot, 'tables'>): s
     for (const [columnName, column] of Object.entries(table.columns)) {
       const qualifiedName = `${tableName}.${columnName}`
       const moneyMatch = INTEGER_MONEY_SUFFIX.exec(columnName)
-      const type = column.type.toLowerCase()
+      const type = column.dataType.toLowerCase()
       if (MONEY_NAME_TOKEN.test(columnName) && DECIMAL_OR_FLOAT_TYPES.test(type)) {
         errors.push(
-          `::error::${qualifiedName} stores money as ${column.type}; use BIGINT integer units`,
+          `::error::${qualifiedName} stores money as ${column.dataType}; use BIGINT integer units`,
         )
       }
       const fieldCurrencyName = moneyMatch
