@@ -33,6 +33,6 @@
     "@vouchington/worker-runtime": "^0.3.2",
     "glide-mq": "^0.20.0",
     "p-map": "^7.1.2",
-    "valkyries": "^0.17.0"
+    "valkyries": "^0.18.0"
   }
 }

@@ -38,7 +38,7 @@
     "@vouchington/sentry": "^0.10.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^0.17.0"
+    "valkyries": "^0.18.0"
   },
   "devDependencies": {
     "@data-stores/analytics": "workspace:^",

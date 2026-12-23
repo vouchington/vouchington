@@ -239,7 +239,7 @@
     "@vouchington/mcp-server": "^0.2.2",
     "@vouchington/oauth-server": "^0.12.0",
     "@vouchington/pagination": "^0.0.5",
-    "@vouchington/rate-limit": "^0.5.0",
+    "@vouchington/rate-limit": "^0.6.0",
     "@vouchington/sentry": "^0.10.0",
     "@vouchington/server-utils": "^0.2.0",
     "@vouchington/session-jwt": "^0.0.3",
@@ -253,7 +253,7 @@
     "ssrf-guard": "^2.3.0",
     "undici": "^8.14.1",
     "uuid": "^14.0.3",
-    "valkyries": "^0.17.0"
+    "valkyries": "^0.18.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

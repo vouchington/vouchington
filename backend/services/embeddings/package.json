@@ -39,7 +39,7 @@
     "@services/bloom-filter-config": "workspace:^",
     "@vouchington/queue-errors": "^0.2.1",
     "pg-copy-streams": "^7.0.0",
-    "valkyries": "^0.17.0"
+    "valkyries": "^0.18.0"
   },
   "devDependencies": {
     "@types/pg-copy-streams": "^1.2.5",

@@ -20,8 +20,8 @@ importers:
         specifier: ^21.3.0
         version: 21.3.0
       '@jongleberry/vurst-runtime':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@opentelemetry/api':
         specifier: ^1.9.1
         version: 1.9.1
@@ -239,8 +239,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -359,8 +359,8 @@ importers:
   backend/agents/classifiers:
     dependencies:
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../../modules/structured-decisions
@@ -423,8 +423,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -442,8 +442,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -460,8 +460,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -482,8 +482,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -507,8 +507,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -587,8 +587,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -661,8 +661,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -1274,8 +1274,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/rate-limit':
-        specifier: ^0.5.0
-        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
+        specifier: ^0.6.0
+        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)
       '@vouchington/sentry':
         specifier: ^0.10.0
         version: 0.10.0(@sentry/browser@11.27.0)(@sentry/core@11.27.0)(@sentry/node@11.27.0(rollup@4.63.4))
@@ -1316,8 +1316,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
@@ -1481,8 +1481,8 @@ importers:
         specifier: ^2.7.0
         version: 2.7.0
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       uuid:
         specifier: ^14.0.3
@@ -1503,8 +1503,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/data-stores/valkey-glide-mq:
     dependencies:
@@ -1536,8 +1536,8 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/data-stores/valkey-pubsub:
     dependencies:
@@ -1554,8 +1554,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/data-stores/valkey-rate-limiter:
     dependencies:
@@ -1563,8 +1563,8 @@ importers:
         specifier: workspace:^
         version: link:../valkey-core
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/entrypoints/api:
     dependencies:
@@ -1584,8 +1584,8 @@ importers:
         specifier: ^0.4.3
         version: 0.4.3(express@5.3.0(supports-color@10.2.2))(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@jongleberry/vurst-runtime':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/api-egress-proxy':
         specifier: workspace:^
         version: link:../../modules/api-egress-proxy
@@ -1678,8 +1678,8 @@ importers:
         specifier: workspace:^
         version: link:../worker-io
       '@jongleberry/vurst-runtime':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -1892,8 +1892,8 @@ importers:
   backend/mcp:
     dependencies:
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../modules/on-error
@@ -2168,8 +2168,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -2408,8 +2408,8 @@ importers:
   backend/modules/markdown-extraction:
     dependencies:
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
 
   backend/modules/membership-helpers:
     dependencies:
@@ -2662,8 +2662,8 @@ importers:
         specifier: ^3.1.1
         version: 3.1.1
       '@jongleberry/vurst-prompt':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../on-error
@@ -2827,8 +2827,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/queues/ai-agents:
     dependencies:
@@ -2860,8 +2860,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -2907,8 +2907,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/queues/background-cpu:
     dependencies:
@@ -2928,8 +2928,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/queues/bloom-filters:
     dependencies:
@@ -3018,8 +3018,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/queues/crawl-embeds:
     dependencies:
@@ -3149,8 +3149,8 @@ importers:
         specifier: ^0.3.2
         version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/queues/follower-distributions:
     dependencies:
@@ -3229,8 +3229,8 @@ importers:
         specifier: workspace:^
         version: link:../../modules/scheduled-job-manifest
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/queues/hacker-news-flags:
     dependencies:
@@ -3250,8 +3250,8 @@ importers:
         specifier: ^0.3.2
         version: 0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/queues/heartbeat:
     dependencies:
@@ -3308,8 +3308,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -3431,8 +3431,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/queues/rss-feed-maintenance:
     dependencies:
@@ -3502,8 +3502,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -4048,8 +4048,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/content-provenance':
         specifier: workspace:^
@@ -4158,8 +4158,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
       yazl:
         specifier: ^3.3.1
         version: 3.3.1
@@ -4335,8 +4335,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -4421,8 +4421,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -4479,8 +4479,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -4568,8 +4568,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -4683,8 +4683,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -4802,8 +4802,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@jongleberry/vurst-html':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -4878,8 +4878,8 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -4989,8 +4989,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -5032,8 +5032,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       uuid:
         specifier: ^14.0.3
@@ -5078,8 +5078,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -5217,8 +5217,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/moderation-ai-config':
         specifier: workspace:^
@@ -5309,8 +5309,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -5402,8 +5402,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -5536,8 +5536,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -5573,8 +5573,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@services/embeddings':
         specifier: workspace:^
         version: link:../embeddings
@@ -5624,8 +5624,8 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -5710,8 +5710,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/urls':
         specifier: workspace:^
@@ -5796,8 +5796,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-html':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
@@ -5835,8 +5835,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -5950,8 +5950,8 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -6127,8 +6127,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@modules/activitypub-uris':
         specifier: workspace:^
@@ -6519,14 +6519,14 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/dynamic-config':
-        specifier: ^0.4.0
-        version: 0.4.0(valkyries@0.17.0)
+        specifier: ^0.5.0
+        version: 0.5.0(valkyries@0.18.0)
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -6629,8 +6629,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -6673,8 +6673,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/services/email-classification:
     dependencies:
@@ -6734,8 +6734,8 @@ importers:
         specifier: ^7.0.0
         version: 7.0.0
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/pg-copy-streams':
         specifier: ^1.2.5
@@ -6871,8 +6871,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -6926,8 +6926,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -7090,8 +7090,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/post-revisions':
         specifier: workspace:^
@@ -7267,8 +7267,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -7413,8 +7413,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -7474,8 +7474,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/users':
         specifier: workspace:^
@@ -7688,8 +7688,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/bookmarks':
         specifier: workspace:^
@@ -7725,8 +7725,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/entity-relations':
         specifier: workspace:^
@@ -7802,8 +7802,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -7942,8 +7942,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -8009,8 +8009,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -8082,8 +8082,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -8125,8 +8125,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@modules/aws':
         specifier: workspace:^
@@ -8159,8 +8159,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/urls':
         specifier: workspace:^
@@ -8214,8 +8214,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -8236,8 +8236,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -8367,8 +8367,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/rate-limit':
-        specifier: ^0.5.0
-        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
+        specifier: ^0.6.0
+        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)
 
   backend/services/mcp-work-config:
     dependencies:
@@ -8376,8 +8376,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/services/media-delivery-safety:
     dependencies:
@@ -8415,8 +8415,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -8512,8 +8512,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@glidemq/speedkey':
         specifier: ^0.4.2
@@ -8579,8 +8579,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -8686,8 +8686,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/posts':
         specifier: workspace:^
@@ -8702,8 +8702,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/services/moderation-analytics:
     dependencies:
@@ -8741,8 +8741,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/communities':
         specifier: workspace:^
@@ -8889,8 +8889,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -8965,8 +8965,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9189,8 +9189,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/data-retention':
         specifier: workspace:^
@@ -9253,8 +9253,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
@@ -9387,8 +9387,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -9445,8 +9445,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9577,8 +9577,8 @@ importers:
         specifier: ^8.14.1
         version: 8.14.1
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9626,8 +9626,8 @@ importers:
         specifier: ^8.14.1
         version: 8.14.1
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9741,8 +9741,8 @@ importers:
         specifier: ^8.14.1
         version: 8.14.1
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9870,8 +9870,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -9895,8 +9895,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10091,8 +10091,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10159,8 +10159,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10224,8 +10224,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
@@ -10398,8 +10398,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/entity-listener-reconciliation':
         specifier: workspace:^
@@ -10450,8 +10450,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/official-referral-program-links':
         specifier: workspace:^
@@ -10653,8 +10653,8 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -10762,8 +10762,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/rss-feeds':
         specifier: workspace:^
@@ -10814,8 +10814,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10878,8 +10878,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -10964,8 +10964,8 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/entity-relations':
         specifier: workspace:^
@@ -11025,8 +11025,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -11050,8 +11050,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/services/request-client-info:
     dependencies:
@@ -11113,8 +11113,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -11153,11 +11153,11 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/rate-limit':
-        specifier: ^0.5.0
-        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
+        specifier: ^0.6.0
+        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -11172,8 +11172,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-html':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../../modules/feed-query-builders
@@ -11283,8 +11283,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -11437,8 +11437,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -11468,8 +11468,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-rate-limiter
       '@jongleberry/vurst-html':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -11532,8 +11532,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/services/runtime-request-validation:
     dependencies:
@@ -11625,8 +11625,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -11689,8 +11689,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/services/spam-detection:
     dependencies:
@@ -11719,8 +11719,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@modules/utils':
         specifier: workspace:^
@@ -11843,8 +11843,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -11892,8 +11892,8 @@ importers:
         specifier: ^23.3.0
         version: 23.3.0(@types/node@26.6.12)
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/users':
         specifier: workspace:^
@@ -12213,8 +12213,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -12366,8 +12366,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -12403,8 +12403,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@valkey/valkey-glide':
         specifier: ^2.7.0
@@ -12538,8 +12538,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@data-stores/analytics':
         specifier: workspace:^
@@ -12585,8 +12585,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12698,8 +12698,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12745,8 +12745,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/services/user-rate-limits:
     dependencies:
@@ -12811,8 +12811,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12999,8 +12999,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@modules/aws':
         specifier: workspace:^
@@ -13054,8 +13054,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@services/entity-cache':
         specifier: workspace:^
@@ -13106,8 +13106,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@queues/background':
         specifier: workspace:^
@@ -13201,8 +13201,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -13253,11 +13253,11 @@ importers:
         specifier: workspace:^
         version: link:../data-stores/valkey-rate-limiter
       '@jongleberry/vurst-ai':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@jongleberry/vurst-markdown':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/eval-goldens':
         specifier: workspace:^
         version: link:../modules/eval-goldens
@@ -13352,8 +13352,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0(@vouchington/postgres@0.8.0)(vitest@5.1.2)
       '@vouchington/rate-limit':
-        specifier: ^0.5.0
-        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
+        specifier: ^0.6.0
+        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -13403,8 +13403,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
       vouchington-tooling:
         specifier: ^8.0.0
         version: 8.0.0(@playwright/test@1.66.0)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.8.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1192.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(no-mistakes@0.116.0(vitest@5.1.2))(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
@@ -13671,8 +13671,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
       '@jongleberry/vurst-ai':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -14128,8 +14128,8 @@ importers:
         specifier: ^14.0.3
         version: 14.0.3
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
 
   backend/workers/bloom-filters:
     dependencies:
@@ -14235,8 +14235,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
       '@jongleberry/vurst-html':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -14290,8 +14290,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
       '@jongleberry/vurst-html':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../../queues/background-cpu
@@ -14755,8 +14755,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-ai':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -14785,8 +14785,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       valkyries:
-        specifier: ^0.17.0
-        version: 0.17.0
+        specifier: ^0.18.0
+        version: 0.18.0
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -15675,8 +15675,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.0
       '@vouchington/rate-limit':
-        specifier: ^0.5.0
-        version: 0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)
+        specifier: ^0.6.0
+        version: 0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -17526,34 +17526,34 @@ packages:
     resolution: {integrity: sha512-A8zG+3X4rSiwoC5ijWzYQLDA7StLUk6jx9ti65cQLCtMPw/9SO9NPS77L/2wFxi6VSPGSeZshxktItna0UM/6Q==}
     engines: {node: '>=24.0.0'}
 
-  '@jongleberry/vurst-ai-darwin-arm64@0.5.1':
-    resolution: {integrity: sha512-+BEPQKKiz/C9YDXO7k7NWsJp6hG0j2y0eDbiRbot5ojRPld1L3RI/b7tI3xk2Bgt5Budvrs8RaEv+xjMVuQf1w==}
+  '@jongleberry/vurst-ai-darwin-arm64@0.6.0':
+    resolution: {integrity: sha512-6+O51PW8EeLjwrpsaDl1sUPANXefk+hqe3kjT0Fas91YSnm9msvZma3Msxg9v9GOLjhSD5WKY07wqNcbafTZYg==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@jongleberry/vurst-ai-darwin-x64@0.5.1':
-    resolution: {integrity: sha512-FwFR14bzQhtxpyHV7/+1D73jAPXI2ZskL35RPdfS6YssNAeKMip4imbFhcuKPT9ygdosP/dSV2jcGiUfDnWD7g==}
+  '@jongleberry/vurst-ai-darwin-x64@0.6.0':
+    resolution: {integrity: sha512-T0YJ4NMDmm5hzvW1CNTrqKMG9SC8o8vUjXV5UEY1OyzIuYg1XqDIq3HzO2VvYVjTBrMDADzASacvHD4LWbIyVw==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
 
-  '@jongleberry/vurst-ai-linux-arm64-gnu@0.5.1':
-    resolution: {integrity: sha512-FBDRItXnPR6dJ72ag13zoVzeGER8SELEgtZmBGBCZ1Tdy+ca2DA26C+dzarW8glLbUqiFW+608eIkiXaiQFTZQ==}
+  '@jongleberry/vurst-ai-linux-arm64-gnu@0.6.0':
+    resolution: {integrity: sha512-+AQkzWluZLvWJ5FjzZjfXd+/qY1JNb7RyXwJy6+slJpLjEP3H9FukBM+5PSSvjs6PQqeX6Jy51yMkPCvEdFzVA==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-ai-linux-x64-gnu@0.5.1':
-    resolution: {integrity: sha512-NylHNa49i4th1i/FQGginE0Ln1vGPrU+9xxA0NWwt5t5wsNnRHCyjcLbrGAn/fNcV1+iwBSj1YrU9KnbQaqtjQ==}
+  '@jongleberry/vurst-ai-linux-x64-gnu@0.6.0':
+    resolution: {integrity: sha512-8J22B8dyVAOsu0fWePoUP2qwelwG+RWuK6RVoD8cSExz6FYgYqHwSvEN7RU3WANNPKvqFPIKcFPwYZ6nxH/1Yw==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-ai@0.5.1':
-    resolution: {integrity: sha512-Rs1ntirZCHEMOHm6fwbfjvtYeWkEprB+xOQa5E1ca+RplBg7woxKoKAsBfgA9K2Svm1z3ZP9JBIJZTmTauDHdA==}
+  '@jongleberry/vurst-ai@0.6.0':
+    resolution: {integrity: sha512-aRliwALgaqbmu9KGRlsRqvobQDF8ZobX79q59qbW+cROXEX1PhHF/F8CqGfahCMSPef0rr0WuLgjZuubDnRrMw==}
     engines: {node: '>= 18'}
 
   '@jongleberry/vurst-html-darwin-arm64@0.4.4':
@@ -17564,6 +17564,12 @@ packages:
 
   '@jongleberry/vurst-html-darwin-arm64@0.5.1':
     resolution: {integrity: sha512-PF6+NHOCPpFVJNzNpI8SufquDI/dBo9CG1etdcyD8959CdyAtq1N8zOtdGIVRxjtYJDYEH8bVzRQcn6zelUzgw==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@jongleberry/vurst-html-darwin-arm64@0.6.0':
+    resolution: {integrity: sha512-WtuJLjATKXNSbxZGBKiuh3WbM4qHdrEfqOP26cJg67bC/DV04Jy5+wx9CB5/oFNGybSv+8WQQHyT27m1Tcch6A==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
@@ -17580,6 +17586,12 @@ packages:
     cpu: [x64]
     os: [darwin]
 
+  '@jongleberry/vurst-html-darwin-x64@0.6.0':
+    resolution: {integrity: sha512-Oh+vTBNYhD/IS/xy9RLEJvMR1TfOjiv3uRMc4/1AzuEnUbScYrMHbLQVyR++wyK1rUTI/VdSxUcJkhJt94zWJQ==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [darwin]
+
   '@jongleberry/vurst-html-linux-arm64-gnu@0.4.4':
     resolution: {integrity: sha512-GoF9L1hHDyXvIBPwkyGQtPRsUo5BScr5ciLbN/n9/68okLprI3hkGojkaH/vqtoSssQ6L7iM7BOdFDyep/jR4A==}
     engines: {node: '>= 18'}
@@ -17589,6 +17601,13 @@ packages:
 
   '@jongleberry/vurst-html-linux-arm64-gnu@0.5.1':
     resolution: {integrity: sha512-7JPxfhfBJRrISNpOv0LKnz27dsaDd96et0ohJpOzKI0YLdzCUWI1nRO0DJtl9KDlk0pYcLyJW6o2BzzbFZBUQg==}
+    engines: {node: '>= 18'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@jongleberry/vurst-html-linux-arm64-gnu@0.6.0':
+    resolution: {integrity: sha512-8kL/R0ML+1VWIgnqDZrMNZfBw/DpXK9dBwkdgL2qDJpOhY9VqGpbPLloGj0TrrQrisJspyPQdm6zSTXODvQ3BA==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
@@ -17608,6 +17627,13 @@ packages:
     os: [linux]
     libc: [glibc]
 
+  '@jongleberry/vurst-html-linux-x64-gnu@0.6.0':
+    resolution: {integrity: sha512-sqhyg+bQyfQ08CJZReC8Q1TnTPZV+qI4tv2q0dimyOoHXadKELn9AKXH4aN3rjQhGjY/jl0be7A0cZX03Bkbeg==}
+    engines: {node: '>= 18'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
   '@jongleberry/vurst-html@0.4.4':
     resolution: {integrity: sha512-KKR8HYWeny40uP+6gktjgDu9M2JDfyiXZjnIxs0ERJZ9ePIB576ZjxY/te6te4uh3XUKjt8ZGf+p9ZKWdWW2iQ==}
     engines: {node: '>= 18'}
@@ -17616,42 +17642,50 @@ packages:
     resolution: {integrity: sha512-RYkiqXTP7bWWAC20Kb4gKBiZWjhUk1bQp4t6Xk4VuBC3gkvcecJns7dbauy7rDuhKRjXfSekCVFX4NmZO86PRg==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-markdown-darwin-arm64@0.5.1':
-    resolution: {integrity: sha512-fF9yh0I0fbJyFrgEMtaJgUU4Gqu3AvYQ1HbDlM0zCp/UbyvzqHS8KnrNsxfSgzdFrWGimqm2beCRj+NdlY3m7g==}
+  '@jongleberry/vurst-html@0.6.0':
+    resolution: {integrity: sha512-1pGiyGxYPmWXrDDL1gUmK9WQ1HpWbrGYeYO/TQIesP0uLer9aQic0wJk/syXvC8sSo7pms0X5wTbYvwMslrWJw==}
+    engines: {node: '>= 18'}
+
+  '@jongleberry/vurst-markdown-darwin-arm64@0.6.0':
+    resolution: {integrity: sha512-M8zDBbB+h0MpZrPYkVSZg2DP6Igk2wFr+E6SboYDdyE6j/BcUU8T04M+s/U+6a7t6TVum+HnF4yaJOv6+55A2w==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@jongleberry/vurst-markdown-darwin-x64@0.5.1':
-    resolution: {integrity: sha512-eNMrCUpSkjpL5GqtqGKKH5eKdPN1lSsQ3Tnly6MXGLo7jCvN7v5TYSQ5qyusnUbfq4sPVqwxgOBPD+ZvVHxEbA==}
+  '@jongleberry/vurst-markdown-darwin-x64@0.6.0':
+    resolution: {integrity: sha512-pMZV0hM6Odtg48Z7xLPRZAvvG7eitUdkry8vD07X0F2BDv+mJUkzSQkFTzfcrdCvf9GvFuVrhta2QTElaHLJlQ==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
 
-  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.5.1':
-    resolution: {integrity: sha512-3cXvDdNz2htHWudZAKGobJW4Zr6twE/yzwENb7yOevyYfV4IAMQ5uPxROsNMpXSvPovR04z2bsR/oRuep14NJQ==}
+  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.6.0':
+    resolution: {integrity: sha512-8YvvWTlwrgl5+K3HgwIj0/IIp3ysxB/fEkQjvL2bSKy90qGI/ekYJtf+shZmtnLmzpWeGPXBPAtnauZk+uyL9g==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-markdown-linux-x64-gnu@0.5.1':
-    resolution: {integrity: sha512-UVGDHZSoikGeespAd8P4Nb2K818MZr4JrCgFnzC0Kid0jJLKAXcUJ+9H47QqLWNgkhmzsKVm97Nu/lciaJYlSQ==}
+  '@jongleberry/vurst-markdown-linux-x64-gnu@0.6.0':
+    resolution: {integrity: sha512-ko/7U+rBUIzPiGi4cA0kuHWtuFGJv0KJCrrD9mqoeSXMFTU2jLSVUSumAPH5M++sziEjcNIGHMFVjrx69GcYSA==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-markdown@0.5.1':
-    resolution: {integrity: sha512-A9A/VXMcdVVkVfWoh1YGyGk4waJF2EoNCwXj6TQOPgBTmBIDaE/R+G2NGXBMWRsNjfYfx2WvA8ZX3gooBRrlkw==}
+  '@jongleberry/vurst-markdown@0.6.0':
+    resolution: {integrity: sha512-34NZAMkoZb5wD7UgUyU1iOMMaKnUdqUx1u20ZqXEoeIoNjlZ+ACh1ku0WYN9+/JuJsWK3jDn1fKxxTt7Qg/i/A==}
     engines: {node: '>= 18'}
 
   '@jongleberry/vurst-prompt@0.5.1':
     resolution: {integrity: sha512-5a75vEUSW0wO/dLT7PZ+yDlLZWpczHjAV52zrUKjqfuoli/QFzDwehp4oGBXTQlJTFsJAXeT4VuOT7hfnFTydw==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-runtime@0.5.1':
-    resolution: {integrity: sha512-ohcIebP8hIOtmyLgHJO4XWRTm/4HkbO/NI6O4t4Ofq6tilGjIoYgwcKpQqVNFwEGKL29TwtC2bDqk1oFfYWi1A==}
+  '@jongleberry/vurst-prompt@0.6.0':
+    resolution: {integrity: sha512-vjusPoowU1wC+gRDZjoKPpLy6xVoy7tRXZIxBMSKgauYDxuqxHyK+5sRdBm51AHKFntpGU+VfYiwilHOdmYcPw==}
+    engines: {node: '>= 18'}
+
+  '@jongleberry/vurst-runtime@0.6.0':
+    resolution: {integrity: sha512-zdZ0xzxDHDQlVI+gQ9Kay8Ntowlskoc/kGwwCze2VI0wXb/F/eUaos2rdKLbi9lq1vMXUQdLPEVNp/ivjjiixg==}
     engines: {node: '>= 18'}
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -21335,11 +21369,11 @@ packages:
     resolution: {integrity: sha512-JyQzxxDvD8BDU5ThlKA8dmztIWJhO8Hx9pLFh+3pNE5eSJdMlgFoovR6jjcqB/2y6P38Q09hVM9pmrGF42OhUA==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/dynamic-config@0.4.0':
-    resolution: {integrity: sha512-sO6Ni2yNVM5HCk+tKenIo+NEoEpBcNbW6TaIsJcgiW99aMLiUk6TLyTpQO9aWeUXVCoCWFayCfssEwOf58fhfA==}
+  '@vouchington/dynamic-config@0.5.0':
+    resolution: {integrity: sha512-e4txjVzP4tkp+v6hhaTZLqRU89V+G78FJkhGVLn8X/e1HKmatECR3YI0Vp5tbF7KTJADtbyU2/NhajlNKQyD/g==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      valkyries: ^0.17.0
+      valkyries: ^0.18.0
 
   '@vouchington/edge@0.12.0':
     resolution: {integrity: sha512-Lq3uRgK5HMgPHygPyne8MSwK72LcP4FWqXXlhgDEjmERAM0lj5SM9KQuxH6WFe1B2DM/Qqe+tAvQeQArRMbvVA==}
@@ -21450,12 +21484,12 @@ packages:
     peerDependencies:
       glide-mq: ^0.20.0
 
-  '@vouchington/rate-limit@0.5.0':
-    resolution: {integrity: sha512-bfLhbuEe8IRviqiBhYN0NQ+S/4gkc5tTwriLfDcMuZ1dhC21tbHbiMQzRwOh89hms5p8gA4n2FJLHpIbODxRRQ==}
+  '@vouchington/rate-limit@0.6.0':
+    resolution: {integrity: sha512-5fJ6+moom4oKEBhyPPw8nIcfpoBODaMxbCF+FCl2Ab3R5NDqtbt2EPEplv+F44goe/aBdwHrPWKUerBPWmiHWQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@jongleberry/api-server': ^3.1.0
-      valkyries: ^0.17.0
+      valkyries: ^0.18.0
 
   '@vouchington/request-contract-validation@0.0.3':
     resolution: {integrity: sha512-5Fgx4idFm6PMIFcPKfIGA9ectghUc7Ul952v2yjAeeJNf9R2WF/DBTjlb+Z25MXHVc+Yyp+Arrqe1y+/szOqtA==}
@@ -24868,8 +24902,8 @@ packages:
     resolution: {integrity: sha512-TQ5pAGhd5whStmqWvYF4OjQROlmv9SMFVt37qoCBdqRffuuklWYQlCNnEs2ZaIBD1kZRNnikiZOS1eqgkar0iw==}
     engines: {node: '>= 0.10'}
 
-  valkyries@0.17.0:
-    resolution: {integrity: sha512-hycoKHKIPQsMCMWnVvGqMIXLn+PglfE+5dBLCyJP/wnH54TigFF/dRB/E6wEjE78/Zs976ijLksT9Rj5r9YqgQ==}
+  valkyries@0.18.0:
+    resolution: {integrity: sha512-1TzX99725wiB/NYLjGyJCdjzkorPbaieHzA/zg3CX5LscKFc2VAfiJd3vI6FG4M6BV3QHgFZhNfgTZax1cs+gw==}
     engines: {node: '>=24.0.0'}
 
   vary@1.1.2:
@@ -26579,29 +26613,32 @@ snapshots:
       negotiator: 1.1.0
       type-is: 3.0.0
 
-  '@jongleberry/vurst-ai-darwin-arm64@0.5.1':
+  '@jongleberry/vurst-ai-darwin-arm64@0.6.0':
     optional: true
 
-  '@jongleberry/vurst-ai-darwin-x64@0.5.1':
+  '@jongleberry/vurst-ai-darwin-x64@0.6.0':
     optional: true
 
-  '@jongleberry/vurst-ai-linux-arm64-gnu@0.5.1':
+  '@jongleberry/vurst-ai-linux-arm64-gnu@0.6.0':
     optional: true
 
-  '@jongleberry/vurst-ai-linux-x64-gnu@0.5.1':
+  '@jongleberry/vurst-ai-linux-x64-gnu@0.6.0':
     optional: true
 
-  '@jongleberry/vurst-ai@0.5.1':
+  '@jongleberry/vurst-ai@0.6.0':
     optionalDependencies:
-      '@jongleberry/vurst-ai-darwin-arm64': 0.5.1
-      '@jongleberry/vurst-ai-darwin-x64': 0.5.1
-      '@jongleberry/vurst-ai-linux-arm64-gnu': 0.5.1
-      '@jongleberry/vurst-ai-linux-x64-gnu': 0.5.1
+      '@jongleberry/vurst-ai-darwin-arm64': 0.6.0
+      '@jongleberry/vurst-ai-darwin-x64': 0.6.0
+      '@jongleberry/vurst-ai-linux-arm64-gnu': 0.6.0
+      '@jongleberry/vurst-ai-linux-x64-gnu': 0.6.0
 
   '@jongleberry/vurst-html-darwin-arm64@0.4.4':
     optional: true
 
   '@jongleberry/vurst-html-darwin-arm64@0.5.1':
+    optional: true
+
+  '@jongleberry/vurst-html-darwin-arm64@0.6.0':
     optional: true
 
   '@jongleberry/vurst-html-darwin-x64@0.4.4':
@@ -26610,16 +26647,25 @@ snapshots:
   '@jongleberry/vurst-html-darwin-x64@0.5.1':
     optional: true
 
+  '@jongleberry/vurst-html-darwin-x64@0.6.0':
+    optional: true
+
   '@jongleberry/vurst-html-linux-arm64-gnu@0.4.4':
     optional: true
 
   '@jongleberry/vurst-html-linux-arm64-gnu@0.5.1':
     optional: true
 
+  '@jongleberry/vurst-html-linux-arm64-gnu@0.6.0':
+    optional: true
+
   '@jongleberry/vurst-html-linux-x64-gnu@0.4.4':
     optional: true
 
   '@jongleberry/vurst-html-linux-x64-gnu@0.5.1':
+    optional: true
+
+  '@jongleberry/vurst-html-linux-x64-gnu@0.6.0':
     optional: true
 
   '@jongleberry/vurst-html@0.4.4':
@@ -26636,30 +26682,41 @@ snapshots:
       '@jongleberry/vurst-html-linux-arm64-gnu': 0.5.1
       '@jongleberry/vurst-html-linux-x64-gnu': 0.5.1
 
-  '@jongleberry/vurst-markdown-darwin-arm64@0.5.1':
-    optional: true
-
-  '@jongleberry/vurst-markdown-darwin-x64@0.5.1':
-    optional: true
-
-  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.5.1':
-    optional: true
-
-  '@jongleberry/vurst-markdown-linux-x64-gnu@0.5.1':
-    optional: true
-
-  '@jongleberry/vurst-markdown@0.5.1':
+  '@jongleberry/vurst-html@0.6.0':
     optionalDependencies:
-      '@jongleberry/vurst-markdown-darwin-arm64': 0.5.1
-      '@jongleberry/vurst-markdown-darwin-x64': 0.5.1
-      '@jongleberry/vurst-markdown-linux-arm64-gnu': 0.5.1
-      '@jongleberry/vurst-markdown-linux-x64-gnu': 0.5.1
+      '@jongleberry/vurst-html-darwin-arm64': 0.6.0
+      '@jongleberry/vurst-html-darwin-x64': 0.6.0
+      '@jongleberry/vurst-html-linux-arm64-gnu': 0.6.0
+      '@jongleberry/vurst-html-linux-x64-gnu': 0.6.0
+
+  '@jongleberry/vurst-markdown-darwin-arm64@0.6.0':
+    optional: true
+
+  '@jongleberry/vurst-markdown-darwin-x64@0.6.0':
+    optional: true
+
+  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.6.0':
+    optional: true
+
+  '@jongleberry/vurst-markdown-linux-x64-gnu@0.6.0':
+    optional: true
+
+  '@jongleberry/vurst-markdown@0.6.0':
+    optionalDependencies:
+      '@jongleberry/vurst-markdown-darwin-arm64': 0.6.0
+      '@jongleberry/vurst-markdown-darwin-x64': 0.6.0
+      '@jongleberry/vurst-markdown-linux-arm64-gnu': 0.6.0
+      '@jongleberry/vurst-markdown-linux-x64-gnu': 0.6.0
 
   '@jongleberry/vurst-prompt@0.5.1':
     dependencies:
       '@jongleberry/vurst-html': 0.5.1
 
-  '@jongleberry/vurst-runtime@0.5.1': {}
+  '@jongleberry/vurst-prompt@0.6.0':
+    dependencies:
+      '@jongleberry/vurst-html': 0.6.0
+
+  '@jongleberry/vurst-runtime@0.6.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -29945,9 +30002,9 @@ snapshots:
 
   '@vouchington/domain-verification@0.0.0': {}
 
-  '@vouchington/dynamic-config@0.4.0(valkyries@0.17.0)':
+  '@vouchington/dynamic-config@0.5.0(valkyries@0.18.0)':
     dependencies:
-      valkyries: 0.17.0
+      valkyries: 0.18.0
 
   '@vouchington/edge@0.12.0':
     dependencies:
@@ -30064,10 +30121,10 @@ snapshots:
     dependencies:
       glide-mq: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
 
-  '@vouchington/rate-limit@0.5.0(@jongleberry/api-server@3.1.1)(valkyries@0.17.0)':
+  '@vouchington/rate-limit@0.6.0(@jongleberry/api-server@3.1.1)(valkyries@0.18.0)':
     dependencies:
       '@jongleberry/api-server': 3.1.1
-      valkyries: 0.17.0
+      valkyries: 0.18.0
 
   '@vouchington/request-contract-validation@0.0.3':
     dependencies:
@@ -33860,7 +33917,7 @@ snapshots:
 
   validator@13.15.35: {}
 
-  valkyries@0.17.0:
+  valkyries@0.18.0:
     dependencies:
       '@valkey/valkey-glide': 2.7.0
 
