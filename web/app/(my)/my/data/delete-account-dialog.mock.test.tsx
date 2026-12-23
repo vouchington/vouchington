@@ -4,8 +4,9 @@ import { ApiError } from '@vouchington/api-client'
 import { MfaReauthDialogMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 import { DeleteAccountDialog } from './delete-account-dialog'
 
-const { mockDeleteUser, mockOnError, mockRefresh } = vi.hoisted(() => ({
+const { mockDeleteUser, mockGetMfaStatus, mockOnError, mockRefresh } = vi.hoisted(() => ({
   mockDeleteUser: vi.fn<VitestLooseMock>(),
+  mockGetMfaStatus: vi.fn<VitestLooseMock>().mockResolvedValue({ totp_count: 0 }),
   mockOnError: vi.fn<VitestLooseMock>(),
   mockRefresh: vi.fn<VitestLooseMock>(),
 }))
@@ -41,7 +42,7 @@ vi.mock(
   import('@/lib/api/client'),
   () =>
     ({
-      getMfaStatusClient: vi.fn<VitestLooseMock>().mockResolvedValue({ totp_count: 0 }),
+      getMfaStatusClient: mockGetMfaStatus,
     }) as unknown as typeof import('@/lib/api/client'),
 )
 
@@ -104,6 +105,23 @@ describe('DeleteAccountDialog', () => {
     await answerConfirmation('Verify MFA')
 
     await waitFor(() => expect(mockDeleteUser).toHaveBeenCalledWith('user-1', 'reauth-token'))
+  })
+
+  it('stays open while the confirmation is loading, so a cancelled attempt cannot return', async () => {
+    const status = Promise.withResolvers<{ totp_count: number }>()
+    mockGetMfaStatus.mockReturnValueOnce(status.promise)
+
+    submitDeletion()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    expect(screen.getByLabelText(/Type/)).toHaveValue('delete my account')
+
+    status.resolve({ totp_count: 0 })
+    await answerConfirmation('Close MFA')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled())
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(mockDeleteUser).not.toHaveBeenCalled()
   })
 
   it('keeps the typed phrase when the member cancels the confirmation', async () => {

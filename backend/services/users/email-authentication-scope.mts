@@ -28,7 +28,7 @@ export async function lockEmailAuthenticationScope(
   query: TransactionQuery,
 ): Promise<void> {
   if (scope.purpose === 'login') return
-  // A suspended member may confirm who they are; every change that spends the proof refuses them.
+  // A suspended member may confirm who they are, to delete their account; other changes refuse them.
   await lockOAuthAccountConnectionUser(query, scope.currentUserId)
   const session = await readLockedSessionDeviceAuthority(
     query,

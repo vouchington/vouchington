@@ -69,6 +69,8 @@ export function DeleteAccountDialog({ userId }: Props) {
     <Dialog
       open={open}
       onOpenChange={isOpen => {
+        // A dialog closed mid-attempt would leave its confirmation to reappear on the next open.
+        if (loading) return
         setOpen(isOpen)
         setConfirmation('')
         setError(null)
@@ -112,6 +114,7 @@ export function DeleteAccountDialog({ userId }: Props) {
         <DialogFooter>
           <Button
             variant='outline'
+            disabled={loading}
             onClick={() => setOpen(false)}
             data-pw='delete-account-cancel-button'
           >
