@@ -4,6 +4,8 @@ import { CLASSIFIER_MAX_PROMPT_CANDIDATES } from '@services/classifiers/decision
 import sql from 'sql-template-strings'
 import type { ActiveCommunityAgentPromptCursor } from './get-active-prompts.mts'
 
+export type FlaggedCommunityPrompt = { id: string; text: string }
+
 /** Only an explicit live request may reserve a page; settled traversal is terminal until rearmed. */
 export async function communityModerationRequestReady(
   query: QueryExecutor,
@@ -33,7 +35,7 @@ export async function advanceCommunityModerationRequest(
     postId: string
     inputSha256: Buffer
     nextCursor: ActiveCommunityAgentPromptCursor | null
-    flaggedPromptIds: readonly string[]
+    flaggedPrompts: readonly FlaggedCommunityPrompt[]
     newDecision: boolean
   },
 ): Promise<string | null> {
@@ -58,12 +60,19 @@ export async function advanceCommunityModerationRequest(
         AND request.community_prompt_completed_at IS NULL
       RETURNING id, community_prompt_traversal, has_new_community_prompt_decision
     ), recorded AS (
-      INSERT INTO classifier_run_request_matches (request_id, community_agent_prompt_id, traversal)
-      SELECT advanced.id, rule.id, advanced.community_prompt_traversal
+      INSERT INTO classifier_run_request_matches
+        (request_id, community_agent_prompt_id, traversal, rule_text_sha256)
+      SELECT advanced.id, rule.id, advanced.community_prompt_traversal,
+        sha256(convert_to(flagged.text, 'UTF8'))
       FROM advanced
-      JOIN community_agent_prompts rule ON rule.id = ANY(${input.flaggedPromptIds}::uuid[])
+      CROSS JOIN unnest(
+        ${input.flaggedPrompts.map(prompt => prompt.id)}::uuid[],
+        ${input.flaggedPrompts.map(prompt => prompt.text)}::text[]
+      ) AS flagged(id, text)
+      JOIN community_agent_prompts rule ON rule.id = flagged.id
       ORDER BY advanced.id, rule.id
-      ON CONFLICT (request_id, community_agent_prompt_id) DO UPDATE SET traversal = EXCLUDED.traversal
+      ON CONFLICT (request_id, community_agent_prompt_id)
+        DO UPDATE SET traversal = EXCLUDED.traversal, rule_text_sha256 = EXCLUDED.rule_text_sha256
     )
     SELECT id, has_new_community_prompt_decision FROM advanced LIMIT 1
   `)
@@ -71,7 +80,7 @@ export async function advanceCommunityModerationRequest(
   return input.nextCursor === null && rows[0]?.has_new_community_prompt_decision ? rows[0].id : null
 }
 
-/** Reusing an exact completed page must restore traversal state after reapproval. */
+/** Reusing an exact completed page must restore traversal state after a rearm. */
 export async function replayCompletedCommunityModerationPage(
   query: OwnedTransaction,
   input: {
@@ -80,9 +89,23 @@ export async function replayCompletedCommunityModerationPage(
     inputSha256: Buffer
     nextCursor: ActiveCommunityAgentPromptCursor | null
     decisionBatchId: string | null
+    /** The rule texts this page's configuration pinned. */
+    prompts: readonly FlaggedCommunityPrompt[]
+    /** The page had rules to ask, but its stored results are retired. */
+    resultsRetired: boolean
   },
 ): Promise<string | null> {
   let flaggedPromptIds: string[] = []
+  // A retired page has no results, so this traversal is incomplete: clearing the armed version
+  // keeps it from approving or removing a waiting post.
+  if (input.resultsRetired) {
+    await query(sql`
+      /* replayCompletedCommunityModerationPage:retired */
+      UPDATE classifier_run_requests SET input_review_version = NULL
+      WHERE run_identity_id = ${input.runId} AND post_id = ${input.postId}
+        AND input_sha256 = ${input.inputSha256}
+    `)
+  }
   if (input.decisionBatchId) {
     const { rows } = await query<{ community_prompt_id: string }>(sql`
       /* replayCompletedCommunityModerationPage:flagged */
@@ -96,7 +119,7 @@ export async function replayCompletedCommunityModerationPage(
   }
   return advanceCommunityModerationRequest(query, {
     ...input,
-    flaggedPromptIds,
+    flaggedPrompts: input.prompts.filter(prompt => flaggedPromptIds.includes(prompt.id)),
     newDecision: false,
   })
 }

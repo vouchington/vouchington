@@ -43,7 +43,12 @@ export type ResolvedClassifierRun<C> = {
  * Input observed when the adapter found the subject eligible. The read may be unlocked.
  * Recheck eligibility and the content digest when applying effects.
  */
-export type CurrentClassifierRunInput = { inputSha256: Buffer; communityId: string | null }
+export type CurrentClassifierRunInput = {
+  inputSha256: Buffer
+  communityId: string | null
+  /** The post review version, for a classifier whose effects depend on the link as well. */
+  reviewVersion?: string
+}
 
 export type ClassifierRunOutcomes<L> = {
   local: L | null

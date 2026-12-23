@@ -122,7 +122,8 @@ async function createCommunityPostReviewWithOptions(
     footprint: { priorCommunityId: communityId },
   })
   // An administrator's post skips community moderation, as it skips the other creation checks.
-  if (approvedAt && !isAdministrator) {
+  // A published post is checked after the fact; a waiting one so that rules can settle it.
+  if (!isAdministrator) {
     await requestCommunityModerationRun(options.query as TransactionQuery, postId)
   }
   return rows[0] as CommunityPostReview

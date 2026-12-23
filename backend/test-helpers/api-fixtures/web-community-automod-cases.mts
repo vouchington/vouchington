@@ -73,6 +73,7 @@ export const webCommunityAutomodApiFixtureCases: ApiFixtureCase[] = [
           automod_action: null,
           current_state: 'rejected',
           feedback_label: null,
+          rule_text: null,
         },
       ],
       stats: {

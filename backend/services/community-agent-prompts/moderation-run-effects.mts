@@ -38,7 +38,9 @@ export async function applyCommunityModerationEffects(
     postId,
     inputSha256: lease.inputSha256,
     nextCursor: lease.resolved.configuration.nextCursor,
-    flaggedPromptIds,
+    flaggedPrompts: lease.resolved.configuration.prompts.filter(prompt =>
+      flaggedPromptIds.includes(prompt.id),
+    ),
     newDecision: outcomes.remoteDecision !== null,
   })
   if (!requestId) return { flaggedPromptIds, appliedAction: null }
@@ -49,6 +51,7 @@ export async function applyCommunityModerationEffects(
     postId,
     inputSha256: lease.inputSha256,
     actorId,
+    allowApprove: true,
   })
   return { flaggedPromptIds, appliedAction }
 }
@@ -70,8 +73,9 @@ function readPromptResults(outcomes: ClassifierRunOutcomes<never>): PromptResult
 }
 
 /**
- * Keep the first result for each post, content digest and rule. A later rule edit can change
- * the matched rules for this traversal without replacing the original moderation evidence.
+ * Keep the first result for each post, content digest and rule, with one exception: a later
+ * flagged result replaces an unflagged one. An edited rule can match text it had passed, and the
+ * action it then takes needs that result to show in Recent actions.
  */
 async function recordAgentModerations(
   query: OwnedTransaction,
@@ -101,7 +105,9 @@ async function recordAgentModerations(
     JOIN agent_prompts prompt ON prompt.id = projected.prompt_id
     ORDER BY moderated.post_id ASC NULLS LAST, moderated.input_sha256 ASC NULLS LAST,
       projected.prompt_id ASC NULLS LAST
-    ON CONFLICT (post_id, input_sha256, prompt_id) DO NOTHING
+    ON CONFLICT (post_id, input_sha256, prompt_id) DO UPDATE
+      SET results = EXCLUDED.results, is_flagged = EXCLUDED.is_flagged
+      WHERE agent_moderations.is_flagged IS FALSE AND EXCLUDED.is_flagged
     `,
     { query },
   )

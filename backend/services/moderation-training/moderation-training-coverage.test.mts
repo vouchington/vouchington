@@ -41,6 +41,7 @@ describe('moderation-training feedback coverage', () => {
       automod_action: null,
       current_state: 'rejected',
       feedback_label: null,
+      rule_text: null,
     } satisfies RawRecentAutomodAction
 
     const action = normalizeRecentAction(raw)

@@ -1,9 +1,9 @@
 import { recordPublicationReviewChange } from './review-change.mts'
-import { read, beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { getModerationSystemUserId } from '@services/users/system-users'
-import type { CommunityPostReview } from '../types.mts'
+import { getCommunityPostReview } from './get.mts'
 import { recordPostPublicationChange } from '@services/post-publication'
 import { automodFlagAssignments } from './automod-flag-assignments.mts'
 
@@ -31,7 +31,7 @@ export async function unpublishPostAsAgent(
   communityId: string,
   postId: string,
 ): Promise<AgentRemovalResult> {
-  const publication = await getReview(communityId, postId)
+  const publication = await getCommunityPostReview(communityId, postId)
   if (!publication) return 'not-applicable'
   if (publication.platform_override_at) return 'not-applicable'
   if (!publication.approved_at || publication.rejected_at) return 'not-applicable'
@@ -52,48 +52,60 @@ export async function unpublishPostAsAgent(
  * The community moderation classifier's unpublish, run inside the caller's transaction (the
  * classifier run's completion transaction), which owns the commit and every post-commit effect.
  * It also records the flag on the review row, for the digest the classifier ran on, so the
- * unpublish stays attributable to automod. A post under platform override is never touched.
+ * unpublish stays attributable to automod. It applies only to the content that was checked and
+ * never to text a person approved or reinstated. A post under platform override is never touched.
  */
 export async function unpublishPostForAutomodFlag(
   query: TransactionQuery,
   input: AutomodWithdrawalInput,
 ): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
-  const flagAssignments = automodFlagAssignments('unpublish', input.contentSha256, input.ruleId)
-  return unpublishInTransaction(query, input, flagAssignments)
-}
-
-async function unpublishInTransaction(
-  query: TransactionQuery,
-  input: {
-    communityId: string
-    postId: string
-    moderationSystemUserId: string
-    contentSha256?: Buffer
-  },
-  flagAssignments: SQLStatement = sql``,
-): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
-  const { communityId, postId, moderationSystemUserId } = input
+  const { communityId, postId, contentSha256, moderationSystemUserId } = input
   const { rowCount } = await write(
-    sql`/* unpublishPostAsAgent */
+    sql`/* unpublishPostForAutomodFlag */
       UPDATE community_post_reviews
       SET unpublished_at = CURRENT_TIMESTAMP,
-          unpublished_by_id = ${moderationSystemUserId}`
-      .append(flagAssignments)
-      .append(
-        sql`
+          unpublished_by_id = ${moderationSystemUserId},
+          automod_action = 'unpublish',
+          automod_community_agent_prompt_id = ${input.ruleId},
+          automod_flagged_at = CURRENT_TIMESTAMP,
+          automod_flagged_content_sha256 = ${contentSha256}
       WHERE community_id = ${communityId}
         AND post_id = ${postId}
         AND approved_at IS NOT NULL
         AND rejected_at IS NULL
         AND unpublished_at IS NULL
         AND platform_override_at IS NULL
-        AND (${input.contentSha256 ?? null}::bytea IS NULL OR EXISTS (
+        AND reviewed_content_sha256 IS DISTINCT FROM ${contentSha256}
+        AND EXISTS (
           SELECT 1 FROM posts post
           WHERE post.id = ${postId} AND post.deleted_at IS NULL
-            AND post.llm_moderation_content_sha256 = ${input.contentSha256 ?? null}
-        ))
+            AND post.llm_moderation_content_sha256 = ${contentSha256}
+        )
       `,
-      ),
+    { query },
+  )
+  if ((rowCount ?? 0) === 0) return 'already-removed'
+  await recordWithdrawalEffects(query, input, 'unpublish')
+  return 'removed'
+}
+
+async function unpublishInTransaction(
+  query: TransactionQuery,
+  input: { communityId: string; postId: string; moderationSystemUserId: string },
+): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
+  const { communityId, postId, moderationSystemUserId } = input
+  const { rowCount } = await write(
+    sql`/* unpublishPostAsAgent */
+      UPDATE community_post_reviews
+      SET unpublished_at = CURRENT_TIMESTAMP,
+          unpublished_by_id = ${moderationSystemUserId}
+      WHERE community_id = ${communityId}
+        AND post_id = ${postId}
+        AND approved_at IS NOT NULL
+        AND rejected_at IS NULL
+        AND unpublished_at IS NULL
+        AND platform_override_at IS NULL
+      `,
     { query },
   )
   if ((rowCount ?? 0) === 0) return 'already-removed'
@@ -144,7 +156,7 @@ export async function holdPostForAutomodFlag(
 }
 
 /** What every withdrawal from a community writes with its review update, in the same transaction. */
-async function recordWithdrawalEffects(
+export async function recordWithdrawalEffects(
   query: TransactionQuery,
   input: { communityId: string; postId: string; moderationSystemUserId: string },
   action: 'unpublish' | 'hold',
@@ -168,23 +180,4 @@ async function recordWithdrawalEffects(
     { actionType: action === 'hold' ? 'hold' : 'remove', communityId, postId },
     { query },
   )
-}
-
-async function getReview(
-  communityId: string,
-  postId: string,
-): Promise<Pick<
-  CommunityPostReview,
-  'approved_at' | 'rejected_at' | 'unpublished_at' | 'platform_override_at'
-> | null> {
-  const { rows } = await read(
-    sql`/* unpublishPostAsAgent:getReview */
-    SELECT approved_at, rejected_at, unpublished_at, platform_override_at
-    FROM community_post_reviews
-    WHERE community_id = ${communityId}
-      AND post_id = ${postId}
-    LIMIT 1
-    `,
-  )
-  return (rows[0] as CommunityPostReview) ?? null
 }

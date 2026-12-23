@@ -103,8 +103,10 @@ export type RecentAutomodAction = {
   categories: string[]
   model_output: unknown
   automod_action: FiniteValue<'community_automod_actions'> | null
-  current_state: 'rejected' | 'in_review' | 'unpublished' | 'held'
+  current_state: 'rejected' | 'in_review' | 'unpublished' | 'held' | 'approved'
   feedback_label: ModerationTrainingLabel | null
+  /** The start of the community rule's text; null for actions no community rule took. */
+  rule_text: string | null
 }
 
 export type SearchRecentAutomodActionsOptions = {

@@ -35,8 +35,11 @@ function communityPromptSelect() {
         END AS categories,
         am.results AS model_output,
         cpr.automod_action,
-        CASE cpr.automod_action WHEN 'hold' THEN 'held' ELSE 'unpublished' END::text AS current_state,
-        latest_feedback.label AS feedback_label`
+        CASE cpr.automod_action WHEN 'hold' THEN 'held' WHEN 'approve' THEN 'approved'
+          ELSE 'unpublished' END::text AS current_state,
+        latest_feedback.label AS feedback_label,
+        (SELECT LEFT(rule_prompt.prompt, 200) FROM agent_prompts rule_prompt
+          WHERE rule_prompt.id = am.prompt_id) AS rule_text`
 }
 
 function communityPromptFrom(communityId: string, windowHours: number) {
@@ -63,6 +66,8 @@ function communityPromptFrom(communityId: string, windowHours: number) {
         AND (
           (cpr.automod_action = 'unpublish' AND cpr.unpublished_at = cpr.automod_flagged_at)
           OR (cpr.automod_action = 'hold' AND cpr.approved_at IS NULL AND cpr.rejected_at IS NULL
+            AND cpr.unpublished_at IS NULL)
+          OR (cpr.automod_action = 'approve' AND cpr.approved_at = cpr.automod_flagged_at
             AND cpr.unpublished_at IS NULL)
         )
         AND cpr.automod_flagged_content_sha256 = p.llm_moderation_content_sha256
@@ -107,7 +112,8 @@ function agentModerationSelect() {
         am.results AS model_output,
         NULL::community_automod_actions AS automod_action,
         CASE WHEN p.rejected_at IS NOT NULL THEN 'rejected' ELSE 'in_review' END::text AS current_state,
-        latest_feedback.label AS feedback_label`
+        latest_feedback.label AS feedback_label,
+        NULL::text AS rule_text`
 }
 
 function agentModerationFrom(communityId: string, windowHours: number) {

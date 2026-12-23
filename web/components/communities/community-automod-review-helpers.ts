@@ -1,12 +1,14 @@
 import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 import type { CommunityAutomodAction } from '@/types/api-responses'
 
-/** A held post takes a label only: `wrong_hold` and `correct_hold` never change its state. */
+/** A held or approved post takes a label only: the label never changes its state. */
 export type PendingAutomodReviewAction =
   | 'reinstate'
   | 'keep_removed'
   | 'wrong_hold'
   | 'correct_hold'
+  | 'wrong_approval'
+  | 'correct_approval'
 
 export const AUTOMOD_REVIEW_REASON_CODES: Array<{ value: string; label: MessageKey }> = [
   { value: 'correct', label: 'shared.automodReview.correct' },
@@ -32,6 +34,9 @@ export function formatAutomodCurrentState(
   t: Translator,
 ): string {
   if (state === 'in_review') return t('extracted.reviewQueue.reviewQueueHelpers.inReview_c3905914')
+  if (state === 'approved') {
+    return t('extracted.communities.communityAutomodReviewAction.approvedByAutomod_2c7f4b91')
+  }
   return state === 'unpublished'
     ? t('extracted.posts.unpublishFromCommunityMenuItem.unpublished_b6e07310')
     : t('extracted.communities.applicationReview.rejected_aea4a04a')

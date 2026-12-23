@@ -986,7 +986,6 @@
 {"file":"backend/services/copyright-notices/compliance.mts","key":"dc2a2ff12d649e61b5204023137955f6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth-authorization-server/refresh-token-tokens.mts","key":"dc45eabe5dc6fb349ca032b475467ed3#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"dc527a8c934f324b209779fec850a3a9#1","file":"backend/services/data-retention/cleanup-soft-deleted-user.mts","category":"for-no-key-update"}
-{"file":"backend/services/communities/publications/agent-moderate.mts","key":"dc79dd6bea34c90cf87ab4ba581b2674#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"dc88274f2c15b69cf0ef250604d59d5c#1","file":"backend/services/data-retention/cleanup-moderation-candidates.mts","category":"for-update"}
 {"file":"backend/services/totp/delete.mts","key":"dc8834543f885cdc52ccef9fa6bfb4f8#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-cases/open.mts","key":"dcc6b0d1eba934f10db3586e6037b8e3#1","reason":"executor SQL could not be resolved","count":1}

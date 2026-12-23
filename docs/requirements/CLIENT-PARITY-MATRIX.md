@@ -142,6 +142,12 @@ that applied nothing (`applied_action: false`) says so. Swift and .NET adoption 
 409s, the link and both texts is pending (`pending: true` for both texts), so their community
 approval fails with 422 until then.
 
+A rule can also `approve`. It settles only posts waiting for approval, which are now classified
+when submitted and edited. Recent actions gain `current_state: approved`, `automod_action: approve`
+and `rule_text`, and an approved action accepts only `label_only` feedback. Swift and .NET must
+accept the new values, offer Approve in the rule picker, and show that automod approved a post and
+under which rule (`pending: true`).
+
 ## Automod and RSS filters
 
 Automod recent actions use `post_type` (including `comment`) on REST and MCP

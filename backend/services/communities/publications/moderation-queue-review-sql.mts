@@ -13,6 +13,7 @@ export function buildCommunityReviewQueueQuery(
     WHERE cpr.community_id = ${communityId}
       AND cpr.approved_at IS NULL
       AND cpr.rejected_at IS NULL
+      AND cpr.unpublished_at IS NULL
       AND rp.deleted_at IS NULL
   `,
   )

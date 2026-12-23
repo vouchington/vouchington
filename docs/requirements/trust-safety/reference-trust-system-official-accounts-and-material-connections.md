@@ -26,7 +26,7 @@ Staff or other affiliated people may use separate non-role personal accounts for
 | Moderation classifier: hold or unpublish          | ✅ Allowed                   | Moderation           |
 | Following / commenting / reporting                | ✅ Not restricted            | Social               |
 
-The community moderation classifier holds a flagged post for moderator approval or unpublishes it, according to the strongest matching rule's `automod_action` (`record_only`, `hold` or `unpublish`); it writes no relation or vote. Tagging stays under the entity-relations row above.
+The community moderation classifier holds a flagged post for moderator approval, unpublishes it, or approves a waiting one, according to the strongest matching rule's `automod_action` (`record_only`, `approve`, `hold` or `unpublish`); it writes no relation or vote. Tagging stays under the entity-relations row above.
 
 The restriction is enforced at HTTP and authorization guards and, for topic and post votes, inside the service-level writers, which reject any non-null score from a platform account with `403` (including a neutral `0`) and still accept a clear (`score: null`). Adding an RSS feed or fediverse instance as a platform account creates the source and keeps the RSS follow, but casts no automatic +1 vote. The relation writers have no such check.
 

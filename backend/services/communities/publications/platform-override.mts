@@ -5,7 +5,6 @@ import type { PrivateUser } from '@services/users/types'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { assertPublicationModeratorAccess, getPublicationReview } from './access.mts'
-import { requestCommunityModerationRun } from './moderation-run.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
 import { recordPublicationReviewChange, type PublicationReviewAction } from './review-change.mts'
 import { createApprovalConflictError, parseReviewVersion } from './approval-content.mts'
@@ -65,9 +64,6 @@ export async function overridePublication(
     privateNote: override.privateNote,
   })
   await recordCommunityPublicationChange(query, communityId, postId)
-  if (override.action === 'approve' || override.action === 'restore') {
-    await requestCommunityModerationRun(query, postId)
-  }
   await query.commit()
 
   const actionType =
@@ -94,8 +90,8 @@ function createPlatformOverrideUpdate(
   // Rejecting a held post removes it instead: see rejectPublication. The WHERE below limits a
   // rejection to a post that is not approved and not removed, which includes a rejected one, so
   // the rejected_at IS NULL tests keep an already rejected post from being treated as a removal.
-  // An approval or restore records the text it published, as approvePublication does, so a hold
-  // rule leaves it published. Only held text is also not classified or paid for again. An approval
+  // An approval or restore records the text it published, as approvePublication does, so that text
+  // is not classified again and no automod rule holds or removes the post. An approval
   // applies only to a post still waiting for a decision, in the version reviewed. A decided post is
   // reversed with restore.
   return sql`/* overridePublication */

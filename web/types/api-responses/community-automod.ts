@@ -3,7 +3,7 @@ import type * as Api from './shared'
 type PageInfo = Api.PageInfo
 
 /** The rule's `automod_action` setting: what a flagged post's community prompt does. */
-export type CommunityAutomodActionSetting = 'record_only' | 'hold' | 'unpublish'
+export type CommunityAutomodActionSetting = 'record_only' | 'approve' | 'hold' | 'unpublish'
 
 interface BufferJSON {
   type: 'Buffer'
@@ -16,7 +16,12 @@ type CommunityAutomodActionSourceType =
   | 'spam_detection'
   | 'community_prompt'
 
-type CommunityAutomodActionCurrentState = 'rejected' | 'in_review' | 'unpublished' | 'held'
+type CommunityAutomodActionCurrentState =
+  | 'rejected'
+  | 'in_review'
+  | 'unpublished'
+  | 'held'
+  | 'approved'
 
 export type CommunityAutomodTrainingLabel =
   | 'true_positive'
@@ -85,6 +90,8 @@ export interface CommunityAutomodAction {
   automod_action: CommunityAutomodActionSetting | null
   current_state: CommunityAutomodActionCurrentState
   feedback_label: CommunityAutomodTrainingLabel | null
+  /** The start of the community rule's text; null for actions no community rule took. */
+  rule_text: string | null
 }
 
 export interface CommunityAutomodActionsResponseBody {

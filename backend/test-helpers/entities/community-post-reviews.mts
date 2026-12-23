@@ -93,7 +93,7 @@ export async function insertTestCommunityReviewChange(options: {
  */
 export async function setTestCommunityPostReviewAutomodFlag(options: {
   postId: string
-  action: 'hold' | 'unpublish'
+  action: 'approve' | 'hold' | 'unpublish'
   ruleId?: string
   flaggedAt?: Date
 }): Promise<void> {
@@ -113,7 +113,7 @@ export async function setTestCommunityPostReviewAutomodFlag(options: {
 
 export async function getCommunityPostReviewAutomodState(postId: string): Promise<
   | {
-      automod_action: 'hold' | 'unpublish' | null
+      automod_action: 'approve' | 'hold' | 'unpublish' | null
       automod_community_agent_prompt_id: string | null
       automod_flagged_content_sha256: Buffer | null
     }
@@ -129,7 +129,7 @@ export async function getCommunityPostReviewAutomodState(postId: string): Promis
   )
   return rows[0] as
     | {
-        automod_action: 'hold' | 'unpublish' | null
+        automod_action: 'approve' | 'hold' | 'unpublish' | null
         automod_community_agent_prompt_id: string | null
         automod_flagged_content_sha256: Buffer | null
       }

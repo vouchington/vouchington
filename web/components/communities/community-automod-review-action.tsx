@@ -1,6 +1,7 @@
 'use client'
 
 import { communityAutomodActionLabel } from './community-automod-action-options'
+import { CommunityAutomodLabelActions } from './community-automod-label-actions'
 import Link from 'next/link'
 import { CheckCircle2, RotateCcw, Tag } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -38,6 +39,7 @@ export function CommunityAutomodReviewAction({
 }: CommunityAutomodReviewActionProps) {
   const t = useTranslations()
   const isHeld = action.current_state === 'held'
+  const isApproved = action.current_state === 'approved'
   return (
     <article className='grid gap-3 border-b p-4 last:border-b-0 md:grid-cols-[1fr_auto]'>
       <div className='min-w-0 space-y-2'>
@@ -83,6 +85,13 @@ export function CommunityAutomodReviewAction({
               }}
             />
           ) : null}
+          {action.rule_text ? (
+            <p className='truncate text-sm text-muted-foreground'>
+              {t('extracted.communities.modQueuePosts.automodRule_2a7d4b18', {
+                rule: action.rule_text,
+              })}
+            </p>
+          ) : null}
         </div>
         <div className='flex flex-wrap gap-1'>
           {action.categories.slice(0, 5).map(category => (
@@ -122,35 +131,12 @@ export function CommunityAutomodReviewAction({
         />
       </div>
       <div className='flex flex-wrap items-start gap-2 md:w-44 md:flex-col'>
-        {isHeld ? (
-          <>
-            <p className='text-sm text-muted-foreground'>
-              {t(
-                'extracted.communities.communityAutomodReviewAction.approveOrRejectItInThe_5f8c1d63',
-              )}
-            </p>
-            <Button
-              type='button'
-              className='w-full justify-start'
-              disabled={disabled}
-              onClick={() => onSubmit('wrong_hold')}
-              data-pw='automod-wrong-hold-button'
-            >
-              <RotateCcw className='size-4' />
-              {t('extracted.communities.communityAutomodReviewAction.wrongHold_b4a2e817')}
-            </Button>
-            <Button
-              type='button'
-              variant='outline'
-              className='w-full justify-start'
-              disabled={disabled}
-              onClick={() => onSubmit('correct_hold')}
-              data-pw='automod-correct-hold-button'
-            >
-              <CheckCircle2 className='size-4' />
-              {t('extracted.communities.communityAutomodReviewAction.correctHold_d17f4a09')}
-            </Button>
-          </>
+        {isHeld || isApproved ? (
+          <CommunityAutomodLabelActions
+            state={isHeld ? 'held' : 'approved'}
+            disabled={disabled}
+            onSubmit={onSubmit}
+          />
         ) : (
           <>
             <Button

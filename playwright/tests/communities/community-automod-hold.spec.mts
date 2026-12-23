@@ -8,6 +8,7 @@ import {
   insertTestCommunity,
   insertTestCommunityAgentPrompt,
   insertTestCommunityMember,
+  insertTestCommunityPostReview,
   insertTestPendingCommunityPostReview,
   insertTestPost,
   setTestCommunityPostReviewAutomodFlag,
@@ -58,9 +59,43 @@ test.beforeAll(async () => {
     promptId: rule.id,
     flagged: true,
   })
+
+  // A second post the same rule list approved: automod's approval is flagged when it approves.
+  const approveRule = await insertTestCommunityAgentPrompt({
+    communityId: community.id,
+    createdById: owner.id,
+    slotAllocated: true,
+    prompt: 'Community questions',
+  })
+  const approvedPostId = await insertTestPost({
+    title: `Automod approved post ${suffix}`,
+    slug: `automod-approved-${suffix}`,
+    createdById: owner.id,
+    markdown: 'Post approved by automod.',
+    communityId: community.id,
+  })
+  const approvedAt = new Date()
+  await insertTestCommunityPostReview({
+    communityId: community.id,
+    postId: approvedPostId,
+    submittedById: owner.id,
+    approvedAt,
+  })
+  await setTestCommunityPostReviewAutomodFlag({
+    postId: approvedPostId,
+    action: 'approve',
+    ruleId: approveRule.id,
+    flaggedAt: approvedAt,
+  })
+  await insertTestAgentModeration({
+    postId: approvedPostId,
+    agentId: approveRule.agent_id,
+    promptId: approveRule.id,
+    flagged: true,
+  })
 })
 
-test.describe('Community automod hold', () => {
+test.describe('Community automod hold and approval', () => {
   test('moderator sees why a post waits and labels the hold', async ({ page }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation`)
@@ -81,5 +116,12 @@ test.describe('Community automod hold', () => {
     )
     await correctHold.click()
     await responsePromise
+
+    await expect(panel.getByTestId('automod-wrong-approval-button')).toBeVisible()
+    const approvalResponse = page.waitForResponse(
+      r => r.ok() && r.url().includes('/feedback') && r.request().method() === 'POST',
+    )
+    await panel.getByTestId('automod-correct-approval-button').click()
+    await approvalResponse
   })
 })

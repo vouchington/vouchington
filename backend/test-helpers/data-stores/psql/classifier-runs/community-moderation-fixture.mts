@@ -22,6 +22,7 @@ import {
   insertTestCommunityAgentPrompt,
   insertTestCommunityMember,
   insertTestCommunityPostReview,
+  insertTestPendingCommunityPostReview,
   insertTestPost,
   setPostLLMModerationContentSha256,
 } from '../../../index.mts'
@@ -62,6 +63,11 @@ export async function createCommunityModerationFixture(
     automodAction?: CommunityAutomodAction
     title?: string
     markdown?: string
+    /** The post waits for approval instead of being published. */
+    waiting?: boolean
+    clearanceStatus?: 'pending' | 'approved' | 'rejected'
+    /** Makes it a link post, whose text is only its title. */
+    linkUrlId?: string
   } = {},
 ) {
   await turnOffCommunityClassifierGating()
@@ -95,11 +101,12 @@ export async function createCommunityModerationFixture(
     title: options.title ?? `C8 post ${randomUUID()}`,
     slug: `c8-post-${randomUUID()}`,
     createdById: author.id,
-    markdown: options.markdown ?? 'A post under the community rules.',
+    markdown: options.linkUrlId ? '' : (options.markdown ?? 'A post under the community rules.'),
+    ...(options.linkUrlId ? { postType: 'link' as const, urlId: options.linkUrlId } : {}),
     communityId: community.id,
-    clearanceStatus: 'approved',
+    clearanceStatus: options.clearanceStatus ?? 'approved',
   })
-  await insertTestCommunityPostReview({
+  await (options.waiting ? insertTestPendingCommunityPostReview : insertTestCommunityPostReview)({
     communityId: community.id,
     postId,
     submittedById: author.id,
@@ -171,19 +178,6 @@ export async function blankTestCommunityPostText(postId: string): Promise<void> 
   await write(sql`/* blankTestCommunityPostText */
     UPDATE posts SET title = '', markdown = '', ai_summary_markdown = 'An automatic summary'
     WHERE id = ${postId}
-  `)
-}
-
-/** Puts the post's publication under platform control, which community automod never overrides. */
-export async function setTestCommunityPostReviewPlatformOverride(
-  postId: string,
-  overriddenById: string,
-): Promise<void> {
-  await write(sql`/* setTestCommunityPostReviewPlatformOverride */
-    UPDATE community_post_reviews
-    SET platform_override_at = now(), platform_override_by_id = ${overriddenById},
-      platform_override_action = 'approve'
-    WHERE post_id = ${postId}
   `)
 }
 
