@@ -55,6 +55,21 @@ describe('route sections', () => {
     expect(getActiveIntent('/urls-anything')).toBe('news')
   })
 
+  it('puts every public copyright page in Moderation for signed-in people only', () => {
+    const staffRoutes = new Set(['/copyright/email-review', '/copyright/review-queue'])
+    const publicRoutes = routes.filter(
+      route => route.split('/')[1] === 'copyright' && !staffRoutes.has(route),
+    )
+
+    expect(publicRoutes).toContain('/copyright/notices/[id]/guest')
+    expect(publicRoutes.filter(route => getActiveIntent(route) !== 'moderation')).toEqual([])
+    expect(publicRoutes.filter(route => getActiveIntent(route, true) !== 'news')).toEqual([])
+    expect([...staffRoutes].map(route => getActiveIntent(route))).toEqual([
+      'moderation',
+      'moderation',
+    ])
+  })
+
   it('gives signed-out visitors the default sidebar only on the listed pages', () => {
     expect(getActiveIntent('/plans')).toBe('settings')
     expect(getActiveIntent('/plans', true)).toBe('news')

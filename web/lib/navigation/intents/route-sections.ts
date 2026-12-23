@@ -3,7 +3,7 @@ import type { NavIntentId } from './types'
 
 /**
  * The one mapping of pages to sidebar sections. A path covers itself and every page under it, on
- * whole segments, and the longest listed path wins. `resolver.test.ts` checks it against the routes
+ * whole segments, and the longest listed path wins. `route-sections.test.ts` checks it against the routes
  * in `web/app` and against the sidebar links.
  */
 const SECTION_ROUTES: Partial<Record<NavIntentId, readonly string[]>> = {
@@ -112,6 +112,7 @@ const SECTION_ROUTES: Partial<Record<NavIntentId, readonly string[]>> = {
     '/admin/modlog',
     '/admin/oauth-clients',
     '/appeals',
+    '/copyright',
     '/copyright/email-review',
     '/copyright/review-queue',
     '/disputes',
@@ -146,14 +147,11 @@ const NO_SECTION_ROUTES = [
   '/test-markdown-html',
 ] as const
 
-/** Also the default sidebar, until someone chooses a section for them. */
-const UNDECIDED_ROUTES = ['/copyright'] as const
-
 /** Entries for one page only, so that a new page under one of them still needs its own entry. */
 export const EXACT_ROUTE_SECTIONS: ReadonlyMap<string, NavIntentId | null> = new Map([
   // The home page.
   ['/', 'news'],
-  // Undecided, like UNDECIDED_ROUTES. Both redirect on the server.
+  // No section: both redirect on the server.
   ['/admin', null],
   ['/admin/dashboard', null],
 ])
@@ -170,7 +168,7 @@ export const ROUTE_SECTION_ENTRIES: ReadonlyArray<readonly [string, NavIntentId 
     paths.map(path => [path, section as NavIntentId] as const),
   ),
   ...Object.entries(DATA_DEPENDENT_ROUTES).map(([path, { section }]) => [path, section] as const),
-  ...[...NO_SECTION_ROUTES, ...UNDECIDED_ROUTES].map(path => [path, null] as const),
+  ...NO_SECTION_ROUTES.map(path => [path, null] as const),
 ]
 
 export const ROUTE_SECTIONS: ReadonlyMap<string, NavIntentId | null> = new Map(
@@ -178,4 +176,4 @@ export const ROUTE_SECTIONS: ReadonlyMap<string, NavIntentId | null> = new Map(
 )
 
 /** Pages open to signed-out visitors, in a section that needs an account. They get the default. */
-export const SIGNED_OUT_DEFAULT_ROUTES: ReadonlySet<string> = new Set(['/plans'])
+export const SIGNED_OUT_DEFAULT_ROUTES: ReadonlySet<string> = new Set(['/copyright', '/plans'])
