@@ -5,7 +5,10 @@ import {
   createTestUserWithAge,
   insertTestTopic,
 } from '@voucha/test-helpers'
-import { readTestExperienceRow } from '@voucha/test-helpers/entities/experiences'
+import {
+  insertTestExperience,
+  readTestExperienceRow,
+} from '@voucha/test-helpers/entities/experiences'
 import { getTopicExperienceInsights } from '@services/experiences/insights'
 import { topicExperienceInsightsConfig } from '@services/experiences/insights-config'
 import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
@@ -144,18 +147,6 @@ describe('experience submission', () => {
       restore()
     }
 
-    await authorRequest
-      .patch(`/api/v1/posts/${created.body.post.id}`)
-      .send({
-        experience_template_key: 'employer',
-        structured_data: {
-          topic_ids: [topic.body.topic.id],
-          result: 'offer',
-          application_date: '2026-11-12',
-        },
-      })
-      .expect(422)
-
     authorRequest.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })
     const native = await authorRequest.get(`/api/v1/posts/${created.body.post.id}`).expect(200)
     expect(native.body.post).toMatchObject({
@@ -165,5 +156,41 @@ describe('experience submission', () => {
       structured_data: { topic_ids: [topic.body.topic.id], attempt: 'apply', result: 'offer' },
       experience_series_neighbors: { previous: [], next: [] },
     })
+  })
+
+  it('requires an attempt and a date when a report stored without them is edited', async () => {
+    const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const card = await insertTestTopic({
+      name: `Travel card ${author.id}`,
+      slug: `travel-card-${crypto.randomUUID()}`,
+      createdById: author.id,
+    })
+    const postId = await insertTestExperience({
+      title: 'Approved for a travel card',
+      slug: `approved-travel-card-${crypto.randomUUID()}`,
+      createdById: author.id,
+      topicId: card,
+      result: 'approved',
+    })
+    expect(await readTestExperienceRow(postId)).toMatchObject({
+      occurred_on: null,
+      details: expect.not.objectContaining({ attempt: expect.anything() }),
+    })
+    const request = createRequest()
+    await request.authenticateAs(author)
+    const complete = {
+      topic_ids: [card],
+      attempt: 'apply',
+      result: 'approved',
+      application_date: '2026-11-12',
+    }
+    const edit = (structuredData: object) =>
+      request
+        .patch(`/api/v1/posts/${postId}`)
+        .send({ experience_template_key: 'credit_card', structured_data: structuredData })
+
+    await edit({ ...complete, attempt: undefined }).expect(422)
+    await edit({ ...complete, application_date: undefined }).expect(422)
+    await edit(complete).expect(200)
   })
 })

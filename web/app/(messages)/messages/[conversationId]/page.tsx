@@ -33,10 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ])
     const participants = participantsResponse?.results ?? []
     const others = participants.filter(p => p.user_id !== currentUser.id)
-    const label =
-      others.length === 0
-        ? t('extracted.messages.groupThreadHeader.conversation')
-        : getGroupConversationLabel(others)
+    const label = getGroupConversationLabel(others, t)
 
     return createNoIndexMetadata(`${label} | ${t('extracted.messages.page.messages_04d7b483')}`)
   } catch {

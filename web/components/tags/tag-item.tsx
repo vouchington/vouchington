@@ -61,7 +61,8 @@ export function TagItem({
   }
 
   let href = '#'
-  const entityName = objectData.name || objectData.title || 'Unknown'
+  const entityName =
+    objectData.name || objectData.title || t('extracted.appeals.appealRow.unknown_b764cdc0')
   let typeLabel: string | null = null
 
   if (objectType === 'topic') {

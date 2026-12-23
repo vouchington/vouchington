@@ -64,7 +64,7 @@ describe('NewsDiscussMenu', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('shows label "3 Posts" when n=3', () => {
+  it('shows label "3 posts" when n=3', () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: false })
     render(
       <NewsDiscussMenu
@@ -72,7 +72,7 @@ describe('NewsDiscussMenu', () => {
         communityDiscussionUrls={EMPTY_URLS}
       />,
     )
-    expect(screen.getByText('3 Posts')).toBeInTheDocument()
+    expect(screen.getByText('3 posts')).toBeInTheDocument()
   })
 
   it('collapses to single Discuss button when canDiscuss only', () => {
@@ -111,7 +111,7 @@ describe('NewsDiscussMenu', () => {
         communityDiscussionUrls={EMPTY_URLS}
       />,
     )
-    expect(screen.getByText('1 Post')).toBeInTheDocument()
+    expect(screen.getByText('1 post')).toBeInTheDocument()
     expect(container.querySelector('[data-pw="news-discuss-create-item"]')).not.toBeNull()
     expect(screen.getByTestId('dropdown-separator')).toBeInTheDocument()
   })
