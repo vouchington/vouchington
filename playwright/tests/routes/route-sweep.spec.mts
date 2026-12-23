@@ -172,7 +172,7 @@ for (const persona of ROUTE_SWEEP_PERSONAS) {
       const batchName = `batch ${batchIndex + 1} of ${batches.length}`
 
       test.describe(batchName, () => {
-        test('passes desktop and 390px route invariants', async ({ page }) => {
+        test('passes desktop and 320px route invariants', async ({ page }) => {
           await assertPersonaBatch(page, persona, batch)
         })
       })

@@ -108,12 +108,12 @@ export function TagItem({
           latestCrawl={objectData.latest_crawl}
         />
       ) : (
-        <>
+        <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
           <PostContentText
             as={Link}
             prefetch={false}
             href={href}
-            className='text-sm hover:underline'
+            className='min-w-0 text-sm hover:underline [overflow-wrap:anywhere]'
             data-pw='tag-item-link'
             content={
               objectType === 'post'
@@ -135,7 +135,7 @@ export function TagItem({
               {typeLabel}
             </Badge>
           )}
-        </>
+        </div>
       )}
     </div>
   )

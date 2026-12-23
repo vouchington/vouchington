@@ -34,7 +34,7 @@ export function PartitionSummary({
   )
   return (
     <section aria-label={heading}>
-      <h3 className='font-semibold'>{heading}</h3>
+      <h2 className='font-semibold'>{heading}</h2>
       <p className='text-sm'>{t('extracted.postgresql.splitRequirements')}</p>
       <ul className='divide-y'>
         {sorted.map(table => {

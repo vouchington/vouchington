@@ -13,7 +13,8 @@ export const ROUTE_SWEEP_PERSONAS: readonly RouteSweepPersona[] = [
   'site-moderator',
 ]
 
-export const ROUTE_SWEEP_MOBILE_VIEWPORT = { width: 390, height: 844 } as const
+// 320px is a 1280px window at 400% zoom, the narrowest WCAG 1.4.10 asks a page to fit.
+export const ROUTE_SWEEP_MOBILE_VIEWPORT = { width: 320, height: 844 } as const
 
 export interface RouteSweepFixtures {
   articleId: string

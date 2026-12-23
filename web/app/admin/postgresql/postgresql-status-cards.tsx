@@ -22,7 +22,7 @@ export function PostgreSQLStatusCards({ status }: { status: MigrationStatusRespo
               })}
             </span>
             {', '}
-            <span className='font-semibold text-yellow-700'>
+            <span className='font-semibold text-yellow-700 dark:text-yellow-400'>
               {t('extracted.postgresql.postgresqlStatusCards.countPending_bc608dfb', {
                 count: status?.pending.length ?? 0,
               })}

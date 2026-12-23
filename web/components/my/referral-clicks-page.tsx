@@ -9,6 +9,7 @@ import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections
 import type { ReferralClickLogResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ExternalLink } from '@/components/ui/external-link'
+import { TableScrollRegion } from '@/components/ui/table-scroll-region'
 
 function truncateUrl(url: string, maxLen = 50): string {
   try {
@@ -36,6 +37,7 @@ export function ReferralClicksPage({ initialData }: { initialData: ReferralClick
     <div className='space-y-4'>
       <div>
         <h1
+          id='referral-clicks-heading'
           className='text-2xl font-bold'
           data-pw='referrals-page-heading'
         >
@@ -64,7 +66,10 @@ export function ReferralClicksPage({ initialData }: { initialData: ReferralClick
           </p>
         }
       >
-        <div className='rounded-lg border'>
+        <TableScrollRegion
+          aria-labelledby='referral-clicks-heading'
+          className='rounded-lg border'
+        >
           <table className='w-full text-sm'>
             <thead>
               <tr className='border-b bg-muted/50'>
@@ -130,7 +135,7 @@ export function ReferralClicksPage({ initialData }: { initialData: ReferralClick
               })}
             </tbody>
           </table>
-        </div>
+        </TableScrollRegion>
       </InfiniteScroll>
     </div>
   )
