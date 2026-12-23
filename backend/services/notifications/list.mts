@@ -1,13 +1,13 @@
 import { read, write, type QueryOptions } from '@data-stores/psql'
-import type {
-  NotificationsResponseBody,
-  NotificationsUnreadSummaryResponseBody,
-} from '@voucha/api/types'
 import sql from 'sql-template-strings'
 import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import { hydrateNotifications } from './hydrate-notifications.mts'
 import { mapNotificationRow } from './shared.mts'
-import type { NotificationResult } from './types.mts'
+import type {
+  NotificationResult,
+  NotificationsResponseBody,
+  NotificationsUnreadSummaryResponseBody,
+} from './types.mts'
 import { getNotificationsWorkLimit, UNREAD_SUMMARY_MAX_PAGE_SIZE } from './work-limits.mts'
 
 export async function listNotifications(
