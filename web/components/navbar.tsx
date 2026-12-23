@@ -110,14 +110,9 @@ export function Navbar({
             <VouchaLogo className='h-6' />
           </Link>
           <IntentSwitcher variant='navbar' />
-          {/* The row is right-aligned, so search moves as each later action is parsed. A streamed
-              chunk can end inside it, so signed-in viewers see it only once all of it is here. */}
-          <div
-            className={cn(
-              'flex min-w-0 flex-1 items-center justify-end gap-2',
-              showActions && '[&:not(:has(>[data-slot=actions-end]))]:invisible',
-            )}
-          >
+          {/* The row is right-aligned, so search moves as each later item is parsed. A streamed chunk
+              can end inside it, so it is painted only once its end marker is here. */}
+          <div className='flex min-w-0 flex-1 items-center justify-end gap-2 [&:not(:has(>[data-slot=actions-end]))]:invisible'>
             <NavbarSearchButton
               onOpenSearch={() => setSearchOpen(true)}
               preloadHandlers={searchPreloadHandlers}
@@ -153,6 +148,11 @@ export function Navbar({
                 </Link>
               </Button>
             ) : null}
+            {/* Keep last and unconditional: without it the row stays invisible. */}
+            <span
+              data-slot='actions-end'
+              hidden
+            />
           </div>
         </ContentContainer>
       </nav>
