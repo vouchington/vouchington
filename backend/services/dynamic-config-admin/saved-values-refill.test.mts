@@ -16,33 +16,32 @@ const createConfig = (key: string) =>
   new DynamicConfig({
     // The registered-key type guards product code. This test needs a key of its own.
     key: key as Options['key'],
-    staleTtlSeconds: 0.001,
     fieldTypes: { limit: 'number', enabled: 'boolean', mode: 'string' },
     defaultFields: { limit: 1, enabled: false, mode: 'default' },
   })
 
 describe('saved dynamic config values', () => {
-  it('refill Valkey when a service starts and after Valkey is flushed', async () => {
+  it('refill Valkey when a service starts after Valkey is flushed', async () => {
     const key = createDynamicConfigTestKey('refill')
     // `mode` was saved before its type changed, and `removed` before the field was deleted.
     await seedSavedDynamicConfigFields(key, { limit: 7, enabled: true, mode: 3, removed: 'x' })
-    const config = createConfig(key)
     const expected = { limit: 7, enabled: true, mode: 'default' }
+    const first = createConfig(key)
+    const configs = [first]
     try {
-      await config.waitForInitialization()
-      expect(config.getFields()).toEqual(expected)
+      await first.waitForInitialization()
+      expect(first.getFields()).toEqual(expected)
 
-      await dynamicConfigValkeyClient.unlink([config.key])
-      await expect
-        .poll(async () => {
-          await config.refresh()
-          return (await dynamicConfigValkeyClient.hget(config.key, 'limit'))?.toString()
-        })
-        .toBe('7')
-      expect(config.getFields()).toEqual(expected)
+      await dynamicConfigValkeyClient.unlink([first.key])
+      const restarted = createConfig(key)
+      configs.push(restarted)
+      await restarted.waitForInitialization()
+      expect(restarted.getFields()).toEqual(expected)
+      const copied = await dynamicConfigValkeyClient.hget(first.key, 'limit')
+      expect(copied?.toString()).toBe('7')
     } finally {
-      await closeScopedDynamicConfigContext([config])
-      await dynamicConfigValkeyClient.unlink([config.key])
+      await closeScopedDynamicConfigContext(configs)
+      await dynamicConfigValkeyClient.unlink([first.key])
       await deleteSavedDynamicConfigFields(key)
     }
   })

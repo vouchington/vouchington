@@ -132,8 +132,9 @@
       "entry": [
         "ci-local.mts",
         "setup-web-integration.mts",
-        // CI-only entrypoints invoked by checks-static-backend-contracts.sh.
+        // CI-only entrypoints invoked by checks-backend-smoke-mcp-catalog.sh.
         "check-live-mcp-catalog.mjs",
+        // CI-only entrypoints invoked by checks-static-backend-contracts.sh.
         "check-scheduled-job-schedules.mts",
         "check-seed-topic-csvs.mts",
         "check-migrated-postgres-contracts.mts",

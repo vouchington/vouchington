@@ -137,6 +137,7 @@ describe('detect-changes path filters', () => {
     const backendSmokeScripts = [
       '.github/workflows/checks-backend-smoke-allocate-port.sh',
       '.github/workflows/checks-backend-smoke-compile-bun.sh',
+      '.github/workflows/checks-backend-smoke-mcp-catalog.sh',
     ]
     const pathsByWorkflow: Record<string, string[] | undefined> = {}
     for (const area of ['cloudflare-worker', 'lambdas']) {
