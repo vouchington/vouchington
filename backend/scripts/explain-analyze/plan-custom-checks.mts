@@ -1,7 +1,10 @@
 import { assertRssUnmatchedAliasWork } from './plan-custom/rss-feed-page-workload-ceilings.mts'
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { assertRssHardDeleteRecoverySeek } from './plan-custom/rss-hard-delete.mts'
-import { assertDispatchWorkPlan } from './plan-custom/dispatch-work.mts'
+import {
+  assertDispatchWorkPlan,
+  assertReferralDispatchPagePlan,
+} from './plan-custom/dispatch-work.mts'
 import { assertMediaDeliveryReplayPlan } from './plan-custom/media-delivery-replay.mts'
 import { assertAppleNotificationRecoveryPlan } from './plan-custom/membership-apple-notifications.mts'
 import { assertAdminEmailIndexPlan } from './plan-custom/admin-email.mts'
@@ -49,6 +52,8 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   dispatchUrlTier2: result => assertDispatchWorkPlan('tier2', result),
   dispatchReferralCrawlSelectivity: result => assertDispatchWorkPlan('crawl', result),
   dispatchReferralUnfurlSelectivity: result => assertDispatchWorkPlan('unfurl', result),
+  dispatchReferralCrawlPage: result => assertReferralDispatchPagePlan('crawl_due', result),
+  dispatchReferralUnfurlPage: result => assertReferralDispatchPagePlan('unfurl_requested', result),
   mediaDeliveryReplay: assertMediaDeliveryReplayPlan,
   appleNotificationRecovery: assertAppleNotificationRecoveryPlan,
   adminEmail: assertAdminEmailIndexPlan,

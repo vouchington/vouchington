@@ -161,7 +161,7 @@ export async function reportCoverage(
   expectedScenarioIds: readonly string[] = EXPLAIN_SCENARIO_MANIFEST,
 ): Promise<CoverageReport> {
   const results = await readCompletedExplainResults(resultsPath, expectedScenarioIds)
-  const cursorNames = ['createAsyncGeneratorFromCursor', 'executeHandlerWithCursorInBatches']
+  const cursorNames = ['createAsyncGeneratorFromCursor']
   const passes = await Promise.all(
     [
       {

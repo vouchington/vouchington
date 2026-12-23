@@ -6,6 +6,12 @@
 for large reads that must not materialize the full result set. Batch size bounds memory; scheduled
 callers also provide a DynamicConfig `maxRows` budget so one run reads a bounded number of rows.
 
+A cursor holds its connection until it closes. A job that enqueues jobs, calls another service, or
+saves progress for each batch reads keyset pages with `executeHandlerWithKeysetPages`
+([keyset-pages.mts](../../../backend/data-stores/psql/keyset-pages.mts)) instead: each page is its
+own query, so no connection is held while the batch is handled. Pages do not share a snapshot, so
+the job must tolerate rows changing between them.
+
 ## Retained queue sweeps
 
 Periodic roots enqueue one deduplicated live job per logical sweep scope; the worker saves fixed

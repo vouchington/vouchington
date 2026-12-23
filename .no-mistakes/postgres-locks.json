@@ -25,6 +25,7 @@
 {"key":"04ba96e1b27fcab17ee362f55ece71d9#1","file":"backend/services/posts/experience-series-write.mts","category":"for-no-key-update"}
 {"file":"backend/services/remote-actors/list-followers-of-user.mts","key":"04c4ceab285abe2d9a7531f3f3c77c4a#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feeds/search.mts","key":"04e642bb3259c5cb3099d023135c849d#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/crawler-referral-links/dispatch.mts","key":"05684a152ae04b6c6cab55b1a5a5739e#1","reason":"executor SQL alternatives are incomplete","count":1}
 {"file":"backend/services/hostname-blocking/upsert-and-block-hostname.mts","key":"062392f6450a1bc744813bdf093dcc7f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls/hacker-news-alias-cleanup.mts","key":"065856a8ad191339f7caf8f1c0bb1107#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/merge-relation-children.mts","key":"065e6e6bcde15f08a9fff253d9ea8abe#1","reason":"executor SQL could not be resolved","count":1}

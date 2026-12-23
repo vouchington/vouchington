@@ -6,14 +6,10 @@ import {
 import { dispatchCrawlUrlsPerHostname } from '@services/crawls/dispatch-per-hostname'
 import { dispatchTier1CrawlUrls, dispatchTier2CrawlUrls } from '@services/crawls/dispatch-tier-urls'
 import type { CrawlDispatchPageLimits } from '@services/crawls/work-limits'
-import { dispatchReferralLinkCrawls } from '@services/crawler-referral-links/dispatch'
-import { dispatchUnfurlReferralLinks } from '@services/referral-link-unfurl/dispatch'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   cleanupCrawlDispatchScale,
   prepareCrawlDispatchScale,
-  prepareReferralCrawlScale,
-  prepareReferralUnfurlScale,
 } from '../seed-data/dispatch-work-plans.mts'
 import { runAndCapture } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -139,60 +135,4 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
   }
   if (runError !== undefined) recordScenarioFailure('dispatch-url-scale', runError)
   if (cleanupError !== undefined) recordScenarioFailure('dispatch-url-scale-cleanup', cleanupError)
-}
-
-export async function runReferralDispatchWorkPlanScenarios(): Promise<void> {
-  const referralPageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
-  const referral = await prepareReferralCrawlScale()
-  registerScenarioContract('dispatch-referral-crawl-due-selectivity', {
-    seededRows: { user_referral_program_links: 10004 },
-    expectations: [{ kind: 'custom', name: 'dispatchReferralCrawlSelectivity' }],
-  })
-  await runAndCapture(
-    'dispatch-referral-crawl-due-selectivity',
-    async () => {
-      const result = await dispatchReferralLinkCrawls({
-        cursor: {
-          sweepStartedAt: referral.sweepStartedAt,
-          afterWork: { dueAt: '-infinity', id: referral.skipped[0] },
-        },
-        limits: referralPageLimits,
-      })
-      if (
-        result.count !== 0 ||
-        !result.hasMore ||
-        referral.skipped.length !== 2 ||
-        referral.healthy.length !== 2
-      )
-        throw new Error('Missing retry-filtered due page')
-    },
-    undefined,
-    'dispatchReferralLinkCrawls',
-  )
-
-  const unfurl = await prepareReferralUnfurlScale()
-  registerScenarioContract('dispatch-referral-unfurl-due-selectivity', {
-    seededRows: { user_referral_program_links: 20014 },
-    expectations: [{ kind: 'custom', name: 'dispatchReferralUnfurlSelectivity' }],
-  })
-  await runAndCapture(
-    'dispatch-referral-unfurl-due-selectivity',
-    async () => {
-      const result = await dispatchUnfurlReferralLinks(
-        {
-          sweepStartedAt: unfurl.dueAt,
-          after: {
-            requestedAt: new Date(new Date(unfurl.dueAt).getTime() - 1).toISOString(),
-            id: unfurl.ids[0],
-          },
-        },
-        undefined,
-        { limits: referralPageLimits },
-      )
-      if (result.count !== 1 || !result.hasMore)
-        throw new Error('Missing bounded pending-unfurl page')
-    },
-    undefined,
-    'dispatchUnfurlReferralLinks',
-  )
 }

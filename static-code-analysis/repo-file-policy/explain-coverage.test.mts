@@ -243,8 +243,8 @@ createAsyncGeneratorFromCursor(sql\`/* cursorRoot */ SELECT id FROM posts\`)
           },
           {
             fileName: 'backend/services/posts/subpath.mts',
-            source: `import { executeHandlerWithCursorInBatches } from '@data-stores/psql/cursors'
-executeHandlerWithCursorInBatches(\`/* cursorSubpath */ SELECT id FROM posts\`, { batchSize: 1, handler: async () => {} })
+            source: `import { createAsyncGeneratorFromCursor } from '@data-stores/psql/cursors'
+createAsyncGeneratorFromCursor(\`/* cursorSubpath */ SELECT id FROM posts\`, { batchSize: 1 })
 `,
           },
         ],

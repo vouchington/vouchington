@@ -186,6 +186,7 @@
     "backend/services/copyright-notices/retention-case-purge-pointers.mts:67#2",
     "backend/services/copyright-notices/retention-case-purge-pointers.mts:89#3",
     "backend/services/copyright-notices/retention-caseless-history.mts:73#1",
+    "backend/services/crawler-referral-links/dispatch.mts:58#1",
     "backend/services/crawlers/get-or-create.mts:49#1",
     "backend/services/crawls/cleanup.mts:24#1",
     "backend/services/data-retention/cleanup-experience-series.mts:67#1",

@@ -35,6 +35,7 @@
     "@services/urls": "workspace:^",
     "@services/user-referral-program-links": "workspace:^",
     "@services/users": "workspace:^",
-    "@voucha/test-helpers": "workspace:^"
+    "@voucha/test-helpers": "workspace:^",
+    "ssrf-guard": "^2.3.0"
   }
 }

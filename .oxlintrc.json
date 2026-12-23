@@ -1147,7 +1147,7 @@
       "error",
       {
         "modules": ["@data-stores/psql", "@data-stores/psql/cursors"],
-        "executors": ["createAsyncGeneratorFromCursor", "executeHandlerWithCursorInBatches"],
+        "executors": ["createAsyncGeneratorFromCursor"],
         "include": ["backend/**/*.mts"],
         "exclude": [
           "**/__tests__/**",
