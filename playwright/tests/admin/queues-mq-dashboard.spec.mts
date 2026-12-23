@@ -3,7 +3,7 @@ import { test, expect } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 // The GlideMQ dashboard is a standalone page outside the Next.js app shell, so it never sets
-// data-hydrated. It uses tooling's navigateTo directly (exempt in playwright-hydration-helper-import).
+// data-hydrated. It uses tooling's navigateTo directly (this file is exempt from that import ban in playwright/.oxlintrc.json).
 test.describe('Queue Dashboard — GlideMQ', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 

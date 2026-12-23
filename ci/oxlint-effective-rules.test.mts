@@ -1,9 +1,10 @@
 import { execFile as execFileCallback } from 'node:child_process'
-import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
+import { parse as parseJsonc } from 'jsonc-parser'
 import { describe, expect, it } from 'vitest'
 
 const execFile = promisify(execFileCallback)
@@ -19,6 +20,9 @@ const configs = [
   'playwright/.oxlintrc.json',
 ]
 
+type Rules = { 'no-restricted-imports'?: unknown[] }
+type OxlintConfig = { rules?: Rules; overrides?: Array<{ rules?: Rules }> }
+
 const chatSource = `declare const client: any
 client.chat.completions.create({})
 process.exit(1)
@@ -33,17 +37,34 @@ export async function writeBookmarksCsv() {
   await Promise.all(streams.map(drain))
 }
 export async function writeEntityRelationsCsv() {
+  await Promise.all(streams.map(drain))
   for (const stream of streams) await drain(stream)
 }
 export async function unrelated() {
   await Promise.all(streams.map(drain))
 }
 `
+const importSource = `import { spawn } from 'node:child_process'
+import { paginateListObjectsV2 } from '@aws-sdk/client-s3'
+export const raw = await import('valkyries/dynamic-config')
+export { paginateListObjectsV2, spawn }
+`
+const envSource = `process.env.ENVIRONMENT = 'test'
+`
 
 const chat = 'forbidden-member-chains: chat.completions'
 const exit = 'forbidden-member-chains: process.exit'
 const read = 'restricted-member-reads'
 const fanout = 'no-eager-promise-fanout'
+const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
+const paginate = 'restricted-api-usage: paginate'
+const dynamicConfig = 'restricted-api-usage: dynamic-config'
+const childProcess = 'restricted-api-usage: child_process'
+const apiBans = [
+  [paginate, 'paginators'],
+  [dynamicConfig, 'registered-key'],
+  [childProcess, 'child processes'],
+] as const
 
 const probes: Array<[path: string, source: string, expected: string[]]> = [
   ['backend/types/probe.mts', chatSource, [chat]],
@@ -61,7 +82,24 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
   ['playwright/tests/probe.spec.mts', memberSource, [read, read]],
   ['playwright/global-setup.mts', memberSource, []],
   ['backend/services/probe/members.mts', memberSource, []],
-  ['backend/services/account-data-requests/export.mts', fanoutSource, [fanout]],
+  ['backend/services/account-data-requests/export.mts', fanoutSource, [fanout, fanout]],
+  ['backend/services/probe/imports.mts', importSource, [paginate, dynamicConfig, childProcess]],
+  [
+    'backend/services/crawler-rss/imports.mts',
+    importSource,
+    [paginate, dynamicConfig, childProcess],
+  ],
+  ['backend/services/probe/imports.ts', importSource, [dynamicConfig, childProcess]],
+  ['backend/agents/imports.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/scripts/imports.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/test-helpers/entities/imports.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/agents/imports.test.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/test-helpers/entities/imports.test.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/services/probe/env.test.mts', envSource, [env]],
+  ['backend/services/crawler-rss/env.test.mts', envSource, [env]],
+  ['backend/agents/env.test.mts', envSource, [env]],
+  ['backend/scripts/env.test.mts', envSource, [env]],
+  ['backend/test-helpers/entities/__tests__/env.mts', envSource, [env]],
 ]
 
 describe('effective Oxlint rules', () => {
@@ -90,7 +128,11 @@ describe('effective Oxlint rules', () => {
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
             if (rule === read || rule === fanout) return [rule]
+            if (rule === 'restricted-api-usage') {
+              return apiBans.filter(([, text]) => message.includes(text)).map(([name]) => name)
+            }
             if (rule !== 'forbidden-member-chains') return []
+            if (message.includes('ENVIRONMENT')) return [env]
             return [`${rule}: ${message.includes('Chat') ? 'chat.completions' : 'process.exit'}`]
           })
           .toSorted(),
@@ -99,5 +141,21 @@ describe('effective Oxlint rules', () => {
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
+  })
+
+  // An override replaces the root options, so a nested copy has to carry every root ban.
+  it('keeps every root restricted import in each nested override', async () => {
+    const [root, ...nested] = await Promise.all(
+      configs.map(async path => parseJsonc(await readFile(path, 'utf8')) as OxlintConfig),
+    )
+    const rootBans = root!.rules!['no-restricted-imports']!.slice(1)
+    const overrides = nested
+      .flatMap(config => config.overrides ?? [])
+      .flatMap(override => {
+        const options = override.rules?.['no-restricted-imports']
+        return options ? [options.slice(1)] : []
+      })
+    expect(overrides).not.toHaveLength(0)
+    for (const bans of overrides) expect(bans).toEqual(expect.arrayContaining(rootBans))
   })
 })
