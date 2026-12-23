@@ -1,4 +1,4 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import {
   createTestUserWithAge,
   CONTRIBUTING_USER_AGE_MS,
@@ -69,7 +69,7 @@ test('only the member can give the household owner access to their financial pro
     expect((await allowed).status()).toBe(204)
     await expect(toggle).toHaveText('Remove access')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(ownerView).toHaveText('Allows you to see and change their financial profile')
 
     const removed = memberPage.waitForResponse(
