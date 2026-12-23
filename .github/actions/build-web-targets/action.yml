@@ -32,7 +32,9 @@ runs:
         ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
         ARTIFACT_PATH: ${{ runner.temp }}/web-runtime
         ARTIFACT_REPOSITORY: ${{ github.repository }}
-        # A slow download is cut off after 20 seconds. Continue it instead of starting over.
+        # At 512 KiB/s the 26 MB runtime still fits in the 55 seconds below, so only a slower
+        # transfer is cut off (after 20 seconds) and continued on a new connection (#9799).
+        ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: '524288'
         ARTIFACT_RESUME: 'true'
         ARTIFACT_RUN_ID: ${{ github.run_id }}
         # Resuming defaults to three attempts, too few for a short run of GitHub 503s (#7377).
@@ -90,8 +92,10 @@ runs:
       id: archive
       if: ${{ inputs.shared-build-cache-mode == 'producer' }}
       shell: bash
+      # The standalone server holds a second copy of web/.next/static. The 128 MB window (--long=27,
+      # the most that plain zstd can decompress) stores it once and halves the archive (#9799).
       run: |
-        timeout -k 2s 15s tar -I 'zstd -T0 -1' -cf "$RUNNER_TEMP/runtime.tar.zst" web/.next/standalone web/.next/static cloudflare-worker/dist
+        timeout -k 2s 15s tar -I 'zstd -T0 -9 --long=27' -cf "$RUNNER_TEMP/runtime.tar.zst" web/.next/standalone web/.next/static cloudflare-worker/dist
         du -h "$RUNNER_TEMP/runtime.tar.zst"
     - name: Upload web runtime
       if: ${{ steps.archive.outcome == 'success' }}
