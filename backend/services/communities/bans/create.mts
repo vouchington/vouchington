@@ -150,11 +150,14 @@ export async function banUserFromCommunity(
       },
       options,
     )
-    if (openCase) await maybeResolveCase(openCase.id, currentUser.id, options)
 
     await query.commit()
     return { ban, targetRoleBeforeBan, reconciliationId }
   }, 'Conflicting community change, please retry.')
+
+  // Resolve after the commit. Writing the case inside the transaction let unrelated bans fail this
+  // one with 40001, and its snapshot missed reports filed since. The ban stands if this fails.
+  if (openCase) await maybeResolveCase(openCase.id, currentUser.id).catch(onError)
 
   void enqueueCommunityBanReconciliation(
     { id: result.reconciliationId },

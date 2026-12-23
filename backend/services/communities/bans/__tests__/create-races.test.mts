@@ -3,15 +3,24 @@ import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
+  WEB_PROVENANCE,
 } from '@voucha/test-helpers'
-import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
+import {
+  interceptPostgresTransactionQueriesForTest,
+  runBeforeNextPostgresCommitForTest,
+} from '@voucha/test-helpers/injected-transaction-queries'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
-import { readOwnPredicateLockedTables } from '@voucha/test-helpers/data-stores/psql/own-predicate-locks'
+import {
+  readOwnPredicateLockedTables,
+  readOwnWrittenTables,
+} from '@voucha/test-helpers/data-stores/psql/own-predicate-locks'
 import {
   findMostRecentCaseForEntity,
+  findOpenCaseForEntity,
   maybeResolveCase,
   openOrGetOpenCase,
 } from '@services/moderation-cases'
+import { createModerationReport } from '@services/moderation-reports/create'
 import { getCommunityMember } from '../../members/get.mts'
 import { updateMemberRole } from '../../members/update-role.mts'
 import { initiateOwnershipTransfer } from '../../ownership-transfer.mts'
@@ -56,32 +65,86 @@ describe('banUserFromCommunity races', () => {
     },
   )
 
-  it('joins a case that someone else resolves before the transaction starts', async ({
+  // A case row written here lands on an index page that the ban's own foreign key check reads, so
+  // an unrelated ban committing in between failed this one with 40001.
+  it('writes no moderation case in its transaction when it joins an open case', async ({
     onTestFinished,
   }) => {
-    const [{ owner, target, community }, resolver] = await Promise.all([
+    const { owner, target, community } = await banFixture()
+    await openOrGetOpenCase({ entityType: 'user', entityId: target.id })
+    let writtenTables: string[] | undefined
+    const stopAtCommit = new Error('stop the ban at the commit')
+    const restore = runBeforeNextPostgresCommitForTest(async transaction => {
+      writtenTables = await readOwnWrittenTables(transaction)
+      throw stopAtCommit
+    })
+    onTestFinished(restore)
+
+    await expect(banUserFromCommunity(owner, community.id, target.id)).rejects.toBe(stopAtCommit)
+
+    expect(writtenTables).toContain('community_bans')
+    expect(writtenTables).not.toContain('moderation_cases')
+  })
+
+  it('leaves the case open for a report filed while the ban is in progress', async ({
+    onTestFinished,
+  }) => {
+    const [{ owner, target, community }, reporter] = await Promise.all([
       banFixture(),
       createTestUser(),
     ])
     const entity = { entityType: 'user', entityId: target.id } as const
     const caseId = await openOrGetOpenCase(entity)
+    let reportCaseId: string | undefined
+    // The ban's snapshot is already taken here, and the case is not yet resolved.
     const restore = runBeforePostgresStatementForTest(
-      '/* preferTupleSerializableLocks */',
+      '/* banUserFromCommunity:insert */',
       async () => {
         restore()
-        await maybeResolveCase(caseId, resolver.id)
+        const { report } = await createModerationReport(reporter, WEB_PROVENANCE, {
+          ...entity,
+          reason: 'spam',
+          note: null,
+        })
+        reportCaseId = report.case_id
       },
     )
     onTestFinished(restore)
 
     const ban = await banUserFromCommunity(owner, community.id, target.id)
 
+    expect(reportCaseId).toBe(caseId)
     expect(ban.case_id).toBe(caseId)
-    expect(await findMostRecentCaseForEntity(entity)).toMatchObject({
-      id: caseId,
-      resolved_by_id: resolver.id,
-    })
+    expect(await findOpenCaseForEntity(entity)).toMatchObject({ id: caseId })
   })
+
+  it.for([
+    ['before the transaction starts', '/* preferTupleSerializableLocks */'],
+    ['while the transaction runs', '/* banUserFromCommunity:insert */'],
+  ] as const)(
+    'joins a case that someone else resolves %s',
+    async ([, marker], { onTestFinished }) => {
+      const [{ owner, target, community }, resolver] = await Promise.all([
+        banFixture(),
+        createTestUser(),
+      ])
+      const entity = { entityType: 'user', entityId: target.id } as const
+      const caseId = await openOrGetOpenCase(entity)
+      const restore = runBeforePostgresStatementForTest(marker, async () => {
+        restore()
+        await maybeResolveCase(caseId, resolver.id)
+      })
+      onTestFinished(restore)
+
+      const ban = await banUserFromCommunity(owner, community.id, target.id)
+
+      expect(ban.case_id).toBe(caseId)
+      expect(await findMostRecentCaseForEntity(entity)).toMatchObject({
+        id: caseId,
+        resolved_by_id: resolver.id,
+      })
+    },
+  )
 
   it.for(['promotion', 'ownership transfer'] as const)(
     'commits nothing when a %s lands before the kick',
