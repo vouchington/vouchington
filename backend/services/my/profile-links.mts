@@ -32,7 +32,9 @@ async function resolveUrlId(
 ): Promise<string | null> {
   if (!url || typeof url !== 'string') return null
   const result = await addUrl(userId, url)
-  return result?.id ?? null
+  // addUrl stores no private or local host. Without this the link would be saved with no address.
+  assert(result, 400, 'url must be a public web address')
+  return result.id
 }
 export async function createProfileLink(
   userId: string,

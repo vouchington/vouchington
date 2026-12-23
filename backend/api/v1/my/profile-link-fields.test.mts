@@ -77,4 +77,21 @@ describe('profile link fields', () => {
       .expect(200)
     expect(cleared.body.profile_link).toMatchObject({ handle: 'octocat', url: null })
   })
+  it.each(['http://192.168.1.1/', 'http://printer.local/'])(
+    'refuses %s, which is not a public address',
+    async url => {
+      const request = createRequest()
+      await request.authenticateAs(user)
+      const web = await request
+        .post('/api/v1/my/profile/links')
+        .send({ link_type: 'url', url: 'https://public.example.com' })
+        .expect(201)
+      const path = `/api/v1/my/profile/links/${web.body.profile_link.id}`
+      const refused = await request.patch(path).send({ url }).expect(400)
+      expect(refused.body.message).toBe('url must be a public web address')
+      const kept = await request.patch(path).send({}).expect(200)
+      expect(kept.body.profile_link.url).toBe('https://public.example.com/')
+      await request.post('/api/v1/my/profile/links').send({ link_type: 'url', url }).expect(400)
+    },
+  )
 })
