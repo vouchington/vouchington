@@ -53,7 +53,7 @@ describe('GET /api/v1/posts/:idOrSlug author bio', () => {
     expect(await cachedBio()).toBe('First bio')
 
     const account = await getPrivateUserByAny(author.id, { readOnly: false })
-    await deleteUserForTest(account, account!)
+    await deleteUserForTest(account!, account!)
 
     expect(await cachedBio()).toBeUndefined()
   })
