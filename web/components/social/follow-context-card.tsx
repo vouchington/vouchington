@@ -85,7 +85,7 @@ export function FollowContextCard({
               className='space-y-2'
             >
               <div className='flex items-center justify-between gap-2'>
-                <h3 className='text-sm font-medium'>{section.title}</h3>
+                <h2 className='text-sm font-medium'>{section.title}</h2>
                 <span className='text-xs text-muted-foreground'>{section.data.total}</span>
               </div>
               {section.data.users.length > 0 ? (

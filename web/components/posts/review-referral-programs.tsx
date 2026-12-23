@@ -57,13 +57,13 @@ export function ReviewReferralPrograms({ t, post }: ReviewReferralProgramsProps)
 
   return (
     <Card className='p-4'>
-      <h3
+      <h2
         className='mb-2 flex items-center gap-2 text-sm font-semibold'
         data-pw='review-referral-links-heading'
       >
         <ReferralLinkIcon className='h-4 w-4' />
         {t('extracted.posts.reviewReferralPrograms.referralLinks_4348d2ad')}
-      </h3>
+      </h2>
       <p className='mb-3 text-xs text-muted-foreground'>
         {t('extracted.posts.reviewReferralPrograms.supportTheReviewerUseTheirReferral_6914a773')}
       </p>
