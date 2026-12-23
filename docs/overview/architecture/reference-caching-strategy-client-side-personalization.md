@@ -7,11 +7,14 @@
 All user preferences are stored in `localStorage` -- no cookies, no server-side reads, no database persistence. This ensures cached pages are identical for all anonymous users.
 
 The Cloudflare Worker owns HTTP cache lifetimes. Origins signal cacheability with plain `public`
-for cacheable anonymous responses and `private, no-store` for authenticated responses; they do not
-choose a freshness duration. The Worker applies its audience and route policy before returning a
-cacheable response to the client. Direct origin requests, including local development paths that
-bypass the Worker, receive the origin signal without an explicit freshness lifetime. A direct
-client must revalidate or apply its own HTTP caching policy rather than assume the edge lifetime.
+when the content is the same for every type of user, signed in or not, and with `private, no-store`
+for authenticated responses whose content depends on the viewer; they do not choose a freshness
+duration. A Valkey cache key can be shared with signed-in users on the same test when writes
+invalidate the entry; list and search caches that only expire by TTL stay logged-out only. The
+Worker applies its audience and route policy before returning a cacheable response to the client.
+Direct origin requests, including local development paths that bypass the Worker, receive the origin
+signal without an explicit freshness lifetime. A direct client must revalidate or apply its own HTTP
+caching policy rather than assume the edge lifetime.
 
 ## Cache Invalidation
 
@@ -46,7 +49,8 @@ Anonymous SSR HTML is cached — see
 [Anonymous HTML edge caching vs. CSP nonces](./anon-html-edge-caching-csp.md) for why that's safe
 despite the per-request CSP nonce. What's still excluded from the edge cache:
 
-- **Authenticated responses**: CF Worker bypasses cache entirely for authenticated users
+- **Authenticated responses**: CF Worker bypasses its cache for authenticated users, except on fully
+  cached static routes and for bot-classified requests
 - **RSC fetches**: `?_rsc=1` / `accept: text/x-component` navigations bypass the edge cache today,
   even for anonymous users — pending staging verification of RSC-navigation nonce consistency (see
   the nonce doc's [RSC navigation](./anon-html-edge-caching-csp.md)
