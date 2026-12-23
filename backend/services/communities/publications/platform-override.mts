@@ -81,8 +81,9 @@ function createPlatformOverrideUpdate(
   const action = override.action
   const isApprove = action === 'approve' || action === 'restore'
   const isReject = action === 'reject'
-  // Rejecting a held post removes it instead: see rejectPublication. The WHERE below already
-  // limits a rejection to a post that is waiting for approval and not removed.
+  // Rejecting a held post removes it instead: see rejectPublication. The WHERE below limits a
+  // rejection to a post that is not approved and not removed, which includes a rejected one, so
+  // the rejected_at IS NULL tests keep an already rejected post from being treated as a removal.
   return sql`/* overridePublication */
     UPDATE community_post_reviews
     SET reviewed_at = CURRENT_TIMESTAMP,

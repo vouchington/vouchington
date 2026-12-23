@@ -95,9 +95,11 @@ it reads `community_agent_prompts.automod_action` for those active rules. Unpubl
 hold, then record only (the default). Hold returns a published post to the approval queue, so it is
 hidden until a moderator approves or rejects it. A hold applies only to the content that was checked
 and never to content a community moderator approved, so the moderator's decision on it stands. Being
-held is not a decision. A replay with no new decision has no effect, except when an edit returns a
-published post to text whose stored results matched a hold or removal rule and no moderator approved
-that text: the stored results then apply without another paid classification. Action edits never trigger another classification. Current community
+held is not a decision. A replay with no new decision has no effect. An edit can return a published
+post to text whose classification already matched a hold or removal rule and that no moderator
+approved. The content-changed listener then applies the rule's current action from the stored
+matches, in one transaction and without a run. Action edits never trigger another classification and
+never change existing posts by themselves. Current community
 owners, moderators and administrators can set any rule's action. Only the author can edit text.
 Combined edits require both permissions. Rule history records the editor and changed fields. Global C5, C6 and C7 remain record-only for publication: they never clear,
 review or unpublish content. The community moderation service

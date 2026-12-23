@@ -47,8 +47,14 @@ no digest, and an edit changes the digest, so both can be held.
 
 Only the latest approval is recorded. An edit can therefore return a published post to text that
 matched a hold or removal rule and that no moderator approved, for example held text A, approved edit
-B, then A again. The stored results for A then apply without another paid classification, so the post
-goes back to the queue, or is removed if the rule now removes.
+B, then A again. The content-changed listener applies the winning rule's current action to A from the
+matches stored on A's run request, in one transaction. It needs no run, classifier slot or provider,
+and matches outlive classifier run retention, so A is never public while a worker catches up. A
+replayed edit event changes nothing more. Text with no stored hold or removal match gets the usual run
+request.
+
+Only an edit does this. Post-created recovery and approval never apply stored matches, so changing a
+rule's action leaves existing posts as they are until their content is edited.
 
 ### Classifier slots
 
@@ -85,10 +91,11 @@ stable everywhere, the moderator evals owner removes the flag and the ungated di
 | Post-created recovery                                 | A post whose creation work did not finish       |
 
 The publication triggers write the request in the same transaction as the publication change. The
-listener and recovery write it in a transaction of their own, which is safe to repeat because the
+listener (unless stored matches apply, above) and recovery write it in a transaction of their own, which is safe to repeat because the
 request is idempotent per content digest. Every trigger enqueues the shared dispatcher only after
 commit, so a lost enqueue is recovered by the reconciliation sweep. A completed run is replayed
-rather than re-applied, so a content digest never repeats its action.
+rather than re-applied. A content digest repeats its action only when an edit returns a published
+post to it, as described under Hold.
 
 ---
 

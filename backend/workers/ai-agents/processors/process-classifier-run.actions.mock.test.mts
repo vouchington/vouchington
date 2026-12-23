@@ -21,7 +21,13 @@ import {
   type CommunityModerationFixture,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
-import { countTestWithdrawalModeratorActions } from '@voucha/test-helpers/entities/community-automod-effects'
+import {
+  countTestWithdrawalModeratorActions,
+  readTestCommunityPostReviewHistory,
+  reinstateTestRemovedPost,
+  retireTestPostClassifierRuns,
+  turnOffTestCommunityClassifiers,
+} from '@voucha/test-helpers/entities/community-automod-effects'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { toClassifierRunJobData } from './classifier-run-handler.mts'
 import { getClassifierRunHandler } from './classifier-run-registry.mts'
@@ -150,44 +156,72 @@ describe('community automod after a moderator approval (real PG, mocked provider
     expect(await countTestWithdrawalModeratorActions(postId, 'hold')).toBe(1)
   })
 
-  it.each([
-    ['approved once', ['B'], 'hold'],
-    ['held and approved twice', ['B', 'C', 'D'], 'hold'],
-    ['approved once and the rule now removes', ['B'], 'unpublish'],
-  ] as const)(
-    'applies the stored verdict when an edit returns to held text: %s',
-    async (_, edits, finalAction) => {
-      const fixture = await createCommunityModerationFixture({ automodAction: 'hold' })
-      flagAll(fixture)
-      await processRun(await reserveCommunityModerationFixtureRun(fixture))
-      const original = 'A post under the community rules.'
+  it('keeps a post reinstated from automod feedback published on the same text', async () => {
+    const fixture = await createCommunityModerationFixture({ automodAction: 'unpublish' })
+    // Feedback reinstates only when no other rule's flag is still active, so one rule matches.
+    provider.mockImplementation(async (_url, init) =>
+      answerCommunityQuestions(init, { flagged: new Set([fixture.prompts[0]!.id]) }),
+    )
+    await processRun(await reserveCommunityModerationFixtureRun(fixture))
+    await reinstateTestRemovedPost(fixture.community.id, fixture.creator.id)
 
-      for (const text of edits) {
-        await reviseCommunityModerationFixturePost(fixture, `Edit ${text}`)
-        if (text === 'C') {
-          await requestCommunityModerationRunForPost(fixture.postId)
-          await classify(fixture)
-        } else {
-          await approve(fixture)
-          await classify(fixture)
-        }
-      }
-      expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
+    await requestCommunityModerationRunForPost(fixture.postId, 'edit')
+
+    expect(await statusOf(fixture)).toMatchObject({ unpublished_at: null })
+  })
+
+  /** A is held, then each later edit is approved by a moderator, or held in the case of C. */
+  async function heldThenEdited(edits: readonly string[]) {
+    const fixture = await createCommunityModerationFixture({ automodAction: 'hold' })
+    flagAll(fixture)
+    await processRun(await reserveCommunityModerationFixtureRun(fixture))
+    for (const text of edits) {
+      await reviseCommunityModerationFixturePost(fixture, `Edit ${text}`)
+      if (text === 'C') await requestCommunityModerationRunForPost(fixture.postId)
+      else await approve(fixture)
+      await classify(fixture)
+    }
+    expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
+    return fixture
+  }
+
+  it.each([
+    ['approved once', ['B'], 'hold', null],
+    ['held and approved twice', ['B', 'C', 'D'], 'hold', null],
+    ['and the rule now removes', ['B'], 'unpublish', null],
+    ['and the run is past retention', ['B'], 'hold', retireTestPostClassifierRuns],
+    ['and the classifier is off', ['B'], 'hold', turnOffTestCommunityClassifiers],
+  ] as const)(
+    'applies the stored verdict at once when an edit returns to held text: %s',
+    async (_, edits, finalAction, before) => {
+      const fixture = await heldThenEdited(edits)
       const paidCalls = provider.mock.calls.length
       await setTestCommunityAutomodAction(fixture.community.id, finalAction)
+      await before?.(fixture.postId)
 
-      await reviseCommunityModerationFixturePost(fixture, original)
-      await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(true)
-      await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(true)
-      await expect(handler.reserve(fixture.subject)).resolves.toEqual({ kind: 'no-work' })
+      await reviseCommunityModerationFixturePost(fixture, 'A post under the community rules.')
+      await requestCommunityModerationRunForPost(fixture.postId, 'edit')
 
       const applied = {
         hold: { approved_at: null },
         unpublish: { unpublished_at: expect.any(Date) },
       }
       expect(await statusOf(fixture)).toMatchObject(applied[finalAction])
-      await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(false)
+      const history = await readTestCommunityPostReviewHistory(fixture.postId)
+      await requestCommunityModerationRunForPost(fixture.postId, 'edit')
+      expect(await readTestCommunityPostReviewHistory(fixture.postId)).toEqual(history)
       expect(provider).toHaveBeenCalledTimes(paidCalls)
     },
   )
+
+  it('leaves unchanged text alone when a rule starts holding, until an edit', async () => {
+    const fixture = await createCommunityModerationFixture({ automodAction: 'record_only' })
+    flagAll(fixture)
+    await processRun(await reserveCommunityModerationFixtureRun(fixture))
+    await setTestCommunityAutomodAction(fixture.community.id, 'hold')
+
+    await requestCommunityModerationRunForPost(fixture.postId)
+
+    expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
+  })
 })

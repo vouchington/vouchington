@@ -1,10 +1,9 @@
 import { write, type OwnedTransaction } from '@data-stores/psql'
 import type { ClassifierRunLease, ClassifierRunOutcomes } from '@services/classifier-runs'
 import {
-  holdPostForAutomodFlag,
-  unpublishPostForAutomodFlag,
-} from '@services/communities/publications/agent-moderate'
-import type { CommunityAutomodAction } from '@voucha/types'
+  applyCommunityModerationAction,
+  type AppliedCommunityAutomodAction,
+} from '@services/communities/publications/moderation-run-action'
 import sql from 'sql-template-strings'
 import { isCommunityPromptFlagged } from './community-prompt-flagged.mts'
 import type { CommunityModerationRunConfiguration } from './moderation-run-configuration.mts'
@@ -13,7 +12,7 @@ import { advanceCommunityModerationRequest } from './moderation-run-progress.mts
 export type CommunityModerationEffects = {
   flaggedPromptIds: readonly string[]
   /** The action selected from matching rules and applied to the post, or null if none was applied. */
-  appliedAction: Exclude<CommunityAutomodAction, 'record_only'> | null
+  appliedAction: AppliedCommunityAutomodAction
 }
 
 type PromptResult = { promptId: string; flagged: boolean; probability: number; upper: number }
@@ -52,43 +51,6 @@ export async function applyCommunityModerationEffects(
     actorId,
   })
   return { flaggedPromptIds, appliedAction }
-}
-
-/** The final page may be a reused receipt; action still belongs to this traversal's new work. */
-export async function applyCommunityModerationAction(
-  query: OwnedTransaction,
-  input: {
-    requestId: string
-    communityId: string
-    postId: string
-    inputSha256: Buffer
-    actorId: string
-  },
-): Promise<CommunityModerationEffects['appliedAction']> {
-  const winner = await readCommunityAutomodAction(query, input.communityId, input.requestId)
-  if (!winner) return null
-  const action = winner.automod_action
-  const target = {
-    ruleId: winner.id,
-    communityId: input.communityId,
-    postId: input.postId,
-    contentSha256: input.inputSha256,
-  }
-  if (action === 'hold') {
-    const held = await holdPostForAutomodFlag(query, {
-      ...target,
-      moderationSystemUserId: input.actorId,
-    })
-    return held ? 'hold' : null
-  }
-  if (action === 'unpublish') {
-    const removal = await unpublishPostForAutomodFlag(query, {
-      ...target,
-      moderationSystemUserId: input.actorId,
-    })
-    return removal === 'removed' ? 'unpublish' : null
-  }
-  return null
 }
 
 function readPromptResults(outcomes: ClassifierRunOutcomes<never>): PromptResult[] {
@@ -143,26 +105,4 @@ async function recordAgentModerations(
     `,
     { query },
   )
-}
-
-type WinningRule = { id: string; automod_action: CommunityAutomodAction }
-
-async function readCommunityAutomodAction(
-  query: OwnedTransaction,
-  communityId: string,
-  requestId: string,
-): Promise<WinningRule | null> {
-  const { rows } = await query<WinningRule>(sql`
-    /* readCommunityAutomodAction */
-    SELECT rule.id, rule.automod_action
-    FROM classifier_run_requests request
-    JOIN classifier_run_request_matches matched ON matched.request_id = request.id
-      AND matched.traversal = request.community_prompt_traversal
-    JOIN community_agent_prompts rule ON rule.id = matched.community_agent_prompt_id
-    WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
-      AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
-    ORDER BY CASE automod_action WHEN 'unpublish' THEN 2 WHEN 'hold' THEN 1 ELSE 0 END DESC, rule.id ASC
-    LIMIT 1
-  `)
-  return rows[0] ?? null
 }

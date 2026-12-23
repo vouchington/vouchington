@@ -7,10 +7,7 @@ import { enqueueClassifierRunDispatcher } from '@queues/ai-agents/enqueues/class
 import { requestClassifierRuns, type CurrentClassifierRunInput } from '@services/classifier-runs'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import {
-  hasUnappliedCommunityVerdict,
-  markCommunityVerdictUnapplied,
-} from './moderation-run-unapplied-verdict.mts'
+import { applyStoredCommunityVerdict } from './moderation-run-stored-verdict.mts'
 
 /**
  * SQL over `post`: the post has text the classifier can read, the same fields as
@@ -98,24 +95,24 @@ export function communityModerationRequestEligibility(): SQLStatement {
  * commits or rolls back with the publication change that made the post eligible. The shared
  * dispatcher is enqueued only after that transaction commits; the durable request is what the
  * sweep recovers from if the enqueue is lost. Returns false, writing nothing, when the post is not
- * currently eligible.
+ * currently eligible. An 'edit' first applies a stored verdict on the edited text, and then
+ * requests nothing.
  */
 export async function requestCommunityModerationRun(
   query: TransactionQuery,
   postId: string,
-  intent: 'approval' | 'automatic-recovery' = 'approval',
+  intent: 'approval' | 'automatic-recovery' | 'edit' = 'approval',
 ): Promise<boolean> {
   const subject = { postId, rssFeedItemId: null }
   const current = await readCommunityModerationInput(query, subject)
   if (!current) return false
-  const unapplied = await hasUnappliedCommunityVerdict(query, postId, current.inputSha256)
+  if (intent === 'edit' && (await applyStoredCommunityVerdict(query, postId, current))) return false
   await requestClassifierRuns(query, {
     subject,
     inputSha256: current.inputSha256,
     classifierSlugs: [COMMUNITY_MODERATION_CLASSIFIER_SLUG],
-    rearmOnSameContent: unapplied || intent === 'approval',
+    rearmOnSameContent: intent === 'approval',
   })
-  if (unapplied) await markCommunityVerdictUnapplied(query, postId, current.inputSha256)
   registerPostCommitAction(query, async () => {
     await enqueueClassifierRunDispatcher({
       classifier: COMMUNITY_MODERATION_CLASSIFIER_SLUG,
@@ -128,12 +125,15 @@ export async function requestCommunityModerationRun(
 
 /**
  * Requests the run for a post in a transaction of its own, for the callers that have no lifecycle
- * transaction to join: the post-content-changed listener and post-created recovery. The request is
- * idempotent per content digest, so a replay of either never queues a second run.
+ * transaction to join: the post-content-changed listener ('edit') and post-created recovery. The
+ * request is idempotent per content digest, so a replay of either never queues a second run.
  */
-export async function requestCommunityModerationRunForPost(postId: string): Promise<boolean> {
+export async function requestCommunityModerationRunForPost(
+  postId: string,
+  intent: 'automatic-recovery' | 'edit' = 'automatic-recovery',
+): Promise<boolean> {
   await using query = await beginTransaction()
-  const requested = await requestCommunityModerationRun(query, postId, 'automatic-recovery')
+  const requested = await requestCommunityModerationRun(query, postId, intent)
   await query.commit()
   return requested
 }
