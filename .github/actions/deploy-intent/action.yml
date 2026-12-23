@@ -3,10 +3,10 @@ description: >
   Last steps of a staging deploy workflow's `<area>-deploy-intent` job. Re-checks that the tested
   commit is still strictly ahead of the last deployed commit (deploy-gate/decide.sh with
   MODE=recheck), writes deploy-intent.json, and uploads it as `deploy-intent-<area>`. The next run
-  of the workflow reads the newest of these as its last deployed commit; the artifact's own run
-  supplies the SHA, never the file. The caller checks out the default branch tip first (a local
-  action needs the checkout), so the script is the tip's; the job holds no secrets. A composite
-  step has no `timeout-minutes`, so the calling job's timeout bounds these steps.
+  of the workflow reads the newest of these as its last deployed commit; the title of the
+  artifact's own run (the workflow's `run-name`) supplies the SHA, never the file. The caller
+  checks out the default branch tip first (a local action needs the checkout), so the script is the
+  tip's; the job holds no secrets. A composite step has no `timeout-minutes`, so the calling job's timeout bounds these steps.
 inputs:
   area:
     description: Deploy area, as in the `deploy-intent-<area>` artifact name.

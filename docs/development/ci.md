@@ -144,22 +144,30 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
 2. **Gate and ancestry** ([`deploy-gate/decide.sh`](../../.github/workflows/deploy-gate/decide.sh),
    in the `gate` job, which builds nothing). The area's sentinel in that Main tests run must have
    concluded `success` (newest attempt of the job); for Docs and Articles the whole run must have.
-   The last deployed commit is the `head_sha` of the run that uploaded the newest valid
+   The last deployed commit is the one built by the run that uploaded the newest valid
    `deploy-intent-<area>` artifact: unexpired, from `main`, and from a run of this same workflow
    triggered by `workflow_run` whose latest attempt completed successfully (a run that uploaded
    intent and then failed was never dispatched, so it is not a baseline). The artifact's JSON is never trusted for the SHA, and nothing is
-   read from staging or infra. The tested commit must be strictly `ahead` of it by the compare API.
+   read from staging or infra. A run's built commit is read from its `display_title`: every route's
+   `run-name` ends in `deploy <github.event.workflow_run.head_sha>`, which GitHub evaluates from the
+   default branch's workflow file when it creates the run, so the commit being built cannot change
+   it. The run's `head_sha` is main's tip at that moment and can be a newer commit that was never
+   built. A title without a full SHA (a run from before its workflow had a `run-name`) falls back to
+   that `head_sha`, which is never older than the built commit: it cannot allow a rollback, the next
+   newer commit gets past it, and the paths count as changed. The tested commit must be strictly
+   `ahead` of the built commit by the compare API.
    A re-run or late completion of an older Main tests run is `behind`, `identical` or `diverged`,
    so it builds nothing and cannot roll staging back. A run that declines still ends as
    `success`, with the intent job skipped. With no valid artifact the baseline is the newest
    earlier successful run of the same workflow, within the newest 100, whose intent job succeeded on
    any attempt (a declined run also ends in `success` and deployed nothing, so a skipped intent
-   disqualifies it), and the paths count as changed. The tested commit must be `ahead` of that one
-   commit. Earlier runs but none qualifying (a quiet area whose intent artifact expired and whose
-   intent jobs fell out of the newest 100 runs): the baseline is the newest earlier successful run at a
-   different commit (a run at the tested commit itself declined, so it is skipped) and the tested
-   commit must still be `ahead` of it, so the area builds instead of being blocked forever (a decline
-   records no intent) without letting an old re-run overwrite a newer deploy. With no such run, or
+   disqualifies it), and the paths count as changed. The tested commit must be `ahead` of the commit
+   that run built. Earlier runs but none qualifying (a quiet area whose intent artifact expired and
+   whose intent jobs fell out of the newest 100 runs): the tested commit must be `ahead` of the
+   newest 10 different commits the earlier runs built (a run at the tested commit itself declined, so
+   it is skipped), so the area builds instead of being blocked forever (a decline records no intent)
+   without letting an old re-run overwrite a newer deploy. Several commits are compared because a
+   re-run of an old Main tests run makes the newest run one for an old commit. With no such run, or
    no earlier run at all, the area builds.
 3. **Paths.** The area's paths must have changed between the last deployed commit and the tested
    commit (`dorny/paths-filter` with an explicit base and ref). Backend and web use the
@@ -181,9 +189,9 @@ Routes: `main-backend.yml`, `main-web.yml`, `main-cloudflare-worker.yml`, `main-
    [`deploy-intent` action](../../.github/actions/deploy-intent/action.yml); that artifact
    is the next run's baseline.
    [Dispatch completed deploy](../../.github/workflows/dispatch-completed-deploy.yml) sends
-   `source_revision` (the run's `head_sha`, which GitHub sets to the tested commit for a
-   `workflow_run`-triggered run), run id and attempt only when the run succeeded and its intent job
-   did.
+   `source_revision` (the deploy run's `head_sha`, which is not necessarily the built commit; infra
+   deploys the `source_revision` recorded in the intent artifact), run id and attempt only when the
+   run succeeded and its intent job did.
 
 Web also seeds the `web-arm64-base-alpine` Docker layer cache in the default-branch scope
 (`seed-alpine-cache` in `main-web.yml`) whenever its runtime paths changed, whether or not an

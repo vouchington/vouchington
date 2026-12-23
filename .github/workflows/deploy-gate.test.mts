@@ -174,7 +174,9 @@ describe('deploy gate decision', () => {
     it('builds when the tested commit is ahead of the newest run', () => {
       const result = run({ ...passing, earlierRuns, compare: 'ahead' })
       expect(result).toMatchObject({ proceed: 'true', base: '' })
-      expect(result['compared']).toBe('repos/o/r/compare/declined-0...tested')
+      expect(result['compared']).toBe(
+        [0, 1, 2].map(n => `repos/o/r/compare/declined-${n}...tested`).join('\n'),
+      )
     })
 
     it('declines when the tested commit is an ancestor of the newest run', () => {

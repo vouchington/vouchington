@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
@@ -6,9 +7,16 @@ import { delimiter, join } from 'node:path'
 const script = '.github/workflows/deploy-gate/decide.sh'
 const roots: string[] = []
 
+// Tests name commits; the gate sees 40-hex SHAs.
+export const sha = (name: string) => createHash('sha1').update(name).digest('hex')
+// `built` is the commit the run's title names; by default it is the run's head.
+const title = (head: string, built = head) => `Main CI (x) deploy ${sha(built)}`
+
 type Artifact = {
   run: number
   sha: string
+  built?: string
+  title?: string
   expired?: boolean
   branch?: string
   // What the artifact's run really was, read from the run itself.
@@ -22,7 +30,14 @@ type IntentAttempt = { conclusion: string; completed_at: string }
 type Fixture = {
   gateJobs?: { name: string; run_attempt: number; conclusion: string }[]
   artifacts?: Artifact[]
-  earlierRuns?: { id: number; head_sha: string; updated_at?: string; intent?: IntentAttempt[] }[]
+  earlierRuns?: {
+    id: number
+    head_sha: string
+    built?: string
+    title?: string
+    updated_at?: string
+    intent?: IntentAttempt[]
+  }[]
   compare?: string
   // Per-baseline compare statuses, keyed by the baseline SHA; others use `compare`.
   compareBy?: Record<string, string>
@@ -41,7 +56,7 @@ export function run(fixture: Fixture, env: Record<string, string> = {}) {
   write('gate.json', { jobs: fixture.gateJobs ?? [] })
   write('compare.json', { status: fixture.compare ?? 'ahead' })
   for (const [base, status] of Object.entries(fixture.compareBy ?? {}))
-    write(`compare-${base}.json`, { status })
+    write(`compare-${sha(base)}.json`, { status })
   for (const earlier of fixture.earlierRuns ?? [])
     if (earlier.intent)
       write(`jobs-${earlier.id}.json`, {
@@ -52,10 +67,11 @@ export function run(fixture: Fixture, env: Record<string, string> = {}) {
         })),
       })
   write('runs.json', {
-    workflow_runs: (fixture.earlierRuns ?? []).map(({ id, head_sha, updated_at }) => ({
-      id,
-      head_sha,
-      updated_at: updated_at ?? '2026-11-20T10:10:00Z',
+    workflow_runs: (fixture.earlierRuns ?? []).map(earlier => ({
+      id: earlier.id,
+      head_sha: sha(earlier.head_sha),
+      display_title: earlier.title ?? title(earlier.head_sha, earlier.built),
+      updated_at: earlier.updated_at ?? '2026-11-20T10:10:00Z',
     })),
   })
   write('artifacts.json', {
@@ -63,7 +79,7 @@ export function run(fixture: Fixture, env: Record<string, string> = {}) {
       expired: artifact.expired ?? false,
       workflow_run: {
         id: artifact.run,
-        head_sha: artifact.sha,
+        head_sha: sha(artifact.sha),
         head_branch: artifact.branch ?? 'main',
       },
     })),
@@ -74,6 +90,8 @@ export function run(fixture: Fixture, env: Record<string, string> = {}) {
       event: artifact.event ?? 'workflow_run',
       status: artifact.status ?? 'completed',
       conclusion: artifact.conclusion ?? 'success',
+      head_sha: sha(artifact.sha),
+      display_title: artifact.title ?? title(artifact.sha, artifact.built),
     })
   }
   writeFileSync(
@@ -115,21 +133,28 @@ cat "${root}/$file"
       GATE_JOB: 'x-deploy-gate',
       AREA: 'x-area',
       SELF_RUN_ID: '100',
-      TESTED_SHA: 'tested',
       TESTS_CONCLUSION: 'success',
       TESTS_RUN_ID: '7',
       WORKFLOW_FILE: 'main-x.yml',
       ...env,
+      TESTED_SHA: sha(env['TESTED_SHA'] ?? 'tested'),
     },
   })
   const comparePath = join(root, 'compare.log')
-  const compared = existsSync(comparePath) ? readFileSync(comparePath, 'utf8').trim() : ''
+  // Turn SHAs back into the names the test used.
+  const names = [
+    env['TESTED_SHA'] ?? 'tested',
+    ...(fixture.artifacts ?? []).flatMap(item => [item.sha, item.built ?? item.sha]),
+    ...(fixture.earlierRuns ?? []).flatMap(item => [item.head_sha, item.built ?? item.head_sha]),
+  ]
+  const named = (text: string) => names.reduce((out, name) => out.replaceAll(sha(name), name), text)
+  const compared = existsSync(comparePath) ? named(readFileSync(comparePath, 'utf8').trim()) : ''
   if (env['MODE'] === 'recheck') return { status: result.status, stdout: result.stdout, compared }
   if (result.status !== 0) throw new Error(result.stderr)
   const outputs = readFileSync(output, 'utf8')
   return {
     proceed: /^proceed=(.*)$/m.exec(outputs)?.[1],
-    base: /^base=(.*)$/m.exec(outputs)?.[1],
+    base: named(/^base=(.*)$/m.exec(outputs)?.[1] ?? 'missing'),
     compared,
     intentRuns: readFileSync(jobsPath, 'utf8').split('\n').filter(Boolean),
   }
