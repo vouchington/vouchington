@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-npm install -g "bun@$BUN_VERSION"
-OUT_DIR="$RUNNER_TEMP/bun-executables-$BUN_VERSION"
+OUT_DIR="$RUNNER_TEMP/bun-executables"
 bun backend/scripts/build/compile-backend-binaries.mts "$OUT_DIR"
 {
   echo "API_EXECUTABLE=$OUT_DIR/api"

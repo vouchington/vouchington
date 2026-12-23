@@ -293,6 +293,12 @@
       - file: .github/workflows/static-code-analysis.yml
         pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
         label: bun
+      - file: .github/workflows/checks-backend-smoke.yml
+        pattern: 'bun-version:\s*(\d+\.\d+\.\d+)'
+        label: bun
+      - file: backend/Dockerfile
+        pattern: 'ARG BUN_VERSION=(\d+\.\d+\.\d+)'
+        label: bun
 
 # Service tests exercise storage directly. HTTP fixtures belong in API tests.
 - name: Service tests stay below the HTTP layer
