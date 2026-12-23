@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getTrustTier, getTrustLabel } from './trust-tier.mts'
+import { getTrustTier } from './trust-tier.mts'
 
 describe('getTrustTier', () => {
   it('returns unrated when no votes', () => {
@@ -32,14 +32,5 @@ describe('getTrustTier', () => {
     expect(getTrustTier(1, 3, 2)).toBe('neutral')
     expect(getTrustTier(-2, 1, 3)).toBe('neutral')
     expect(getTrustTier(0, 1, 1)).toBe('neutral')
-  })
-})
-
-describe('getTrustLabel', () => {
-  it('returns correct labels', () => {
-    expect(getTrustLabel('trusted')).toBe('Trusted')
-    expect(getTrustLabel('neutral')).toBe('Neutral')
-    expect(getTrustLabel('distrusted')).toBe('Distrusted')
-    expect(getTrustLabel('unrated')).toBe('Unrated')
   })
 })

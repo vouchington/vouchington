@@ -7803,6 +7803,8 @@
 {"id":"copy.shared.topicImage.removeFailed","value":"No se pudo eliminar la imagen"},
 {"id":"copy.shared.topicImage.updateFailed","value":"No se pudo actualizar la imagen"},
 {"id":"copy.shared.topicLogo","value":"Logotipo de {name}"},
+{"id":"copy.shared.trustTier.distrusted","value":"No confiable"},
+{"id":"copy.shared.trustTier.trusted","value":"Confiable"},
 {"id":"copy.shared.unsubscribeEmail.action","value":"Cancelar suscripción"},
 {"id":"copy.shared.unsubscribeEmail.body","value":"Deja de recibir este tipo de correos."},
 {"id":"copy.shared.unsubscribeEmail.busy","value":"Cancelando suscripción"},

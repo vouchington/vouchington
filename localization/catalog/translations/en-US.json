@@ -7809,6 +7809,8 @@
 {"id":"copy.shared.topicImage.removeFailed","value":"Failed to remove image"},
 {"id":"copy.shared.topicImage.updateFailed","value":"Failed to update image"},
 {"id":"copy.shared.topicLogo","value":"{name} logo"},
+{"id":"copy.shared.trustTier.distrusted","value":"Distrusted"},
+{"id":"copy.shared.trustTier.trusted","value":"Trusted"},
 {"id":"copy.shared.unsubscribeEmail.action","value":"Unsubscribe"},
 {"id":"copy.shared.unsubscribeEmail.body","value":"Stop receiving this email category."},
 {"id":"copy.shared.unsubscribeEmail.busy","value":"Unsubscribing"},

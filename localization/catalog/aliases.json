@@ -11307,6 +11307,8 @@
 {"alias":"shared.topicImage.removeFailed","consumer":"web","copyId":"copy.shared.topicImage.removeFailed"},
 {"alias":"shared.topicImage.updateFailed","consumer":"web","copyId":"copy.shared.topicImage.updateFailed"},
 {"alias":"shared.topicLogo","consumer":"web","copyId":"copy.shared.topicLogo"},
+{"alias":"shared.trustTier.distrusted","consumer":"web","copyId":"copy.shared.trustTier.distrusted"},
+{"alias":"shared.trustTier.trusted","consumer":"web","copyId":"copy.shared.trustTier.trusted"},
 {"alias":"shared.unsubscribeEmail.action","consumer":"web","copyId":"copy.shared.unsubscribeEmail.action"},
 {"alias":"shared.unsubscribeEmail.body","consumer":"web","copyId":"copy.shared.unsubscribeEmail.body"},
 {"alias":"shared.unsubscribeEmail.busy","consumer":"web","copyId":"copy.shared.unsubscribeEmail.busy"},

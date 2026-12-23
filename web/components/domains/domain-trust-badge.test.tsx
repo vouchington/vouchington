@@ -1,8 +1,25 @@
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
 import { DomainTrustBadge } from './domain-trust-badge'
 
 describe('DomainTrustBadge', () => {
+  it('names the level of trust in Spanish', () => {
+    mergeMessages('es', esMessages)
+    render(
+      <UiLocaleProvider uiLocale='es'>
+        <DomainTrustBadge
+          scoreNet={-5}
+          countUp={1}
+          countDown={6}
+        />
+      </UiLocaleProvider>,
+    )
+    expect(screen.getByText('No confiable')).toBeInTheDocument()
+  })
+
   it('renders Trusted label for trusted domain', () => {
     render(
       <DomainTrustBadge

@@ -7809,6 +7809,8 @@
 {"descriptor":null,"id":"copy.shared.topicImage.removeFailed"},
 {"descriptor":null,"id":"copy.shared.topicImage.updateFailed"},
 {"descriptor":null,"id":"copy.shared.topicLogo"},
+{"descriptor":null,"id":"copy.shared.trustTier.distrusted"},
+{"descriptor":null,"id":"copy.shared.trustTier.trusted"},
 {"descriptor":null,"id":"copy.shared.unsubscribeEmail.action"},
 {"descriptor":null,"id":"copy.shared.unsubscribeEmail.body"},
 {"descriptor":null,"id":"copy.shared.unsubscribeEmail.busy"},
