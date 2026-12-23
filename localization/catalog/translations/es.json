@@ -1,6 +1,6 @@
 [
 {"id":"copy.admin.dynamicConfig.conflict","value":"Otro administrador cambió este ajuste o uno relacionado. El valor actual es {value}. Revísalo antes de volver a guardar."},
-{"id":"copy.admin.dynamicConfig.historyMissing","value":"El ajuste cambió, pero falta la entrada en el historial."},
+{"id":"copy.admin.dynamicConfig.notApplied","value":"El ajuste se guardó, pero aún no está en vigor. Recarga esta página para aplicarlo."},
 {"id":"copy.admin.dynamicConfig.storedValue","value":"Valor guardado: {value}"},
 {"id":"copy.admin.postgresql.aboveHighWater","value":"Por encima del umbral alto"},
 {"id":"copy.admin.postgresql.belowMinimum","value":"{table} está por debajo de su mínimo de {minimum} filas."},

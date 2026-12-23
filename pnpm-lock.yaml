@@ -694,6 +694,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../data-stores/valkey
+      '@data-stores/valkey-core':
+        specifier: workspace:^
+        version: link:../data-stores/valkey-core
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
         version: link:../data-stores/valkey-glide-mq
@@ -1496,12 +1499,18 @@ importers:
       '@data-stores/graceful-shutdown':
         specifier: workspace:^
         version: link:../graceful-shutdown
+      '@data-stores/psql':
+        specifier: workspace:^
+        version: link:../psql
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
+      sql-template-strings:
+        specifier: ^2.2.2
+        version: 2.2.2
       valkyries:
         specifier: ^0.18.0
         version: 0.18.0
@@ -6182,12 +6191,18 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@data-stores/valkey-core':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey-core
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
       '@queues/admin-imports':
         specifier: workspace:^
         version: link:../../queues/admin-imports
@@ -6541,6 +6556,9 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
     devDependencies:
+      '@data-stores/valkey-core':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey-core
       '@services/users':
         specifier: workspace:^
         version: link:../users
@@ -8664,6 +8682,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@data-stores/valkey-core':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey-core
       '@services/agents':
         specifier: workspace:^
         version: link:../agents

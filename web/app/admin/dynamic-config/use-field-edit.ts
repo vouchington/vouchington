@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { readConflict, savedWithoutHistory } from './conflict'
+import { readConflict, savedNotApplied } from './conflict'
 import type { DynamicConfigField, DynamicConfigFieldValue } from '@/lib/api/client/dynamic-config'
 
 export type UpdateField = (
@@ -13,7 +13,7 @@ export type UpdateField = (
 export function useFieldEdit(field: DynamicConfigField, updateField: UpdateField) {
   const [draft, setDraft] = useState<string>()
   const [conflict, setConflict] = useState<ReturnType<typeof readConflict>>()
-  const [historyMissing, setHistoryMissing] = useState(false)
+  const [notApplied, setNotApplied] = useState(false)
   // Discard warnings already visible at reload, including when the value is unchanged.
   const [previousField, setPreviousField] = useState(field)
   if (previousField !== field) {
@@ -27,14 +27,14 @@ export function useFieldEdit(field: DynamicConfigField, updateField: UpdateField
   async function save(value: DynamicConfigFieldValue) {
     try {
       await updateField(field.name, value, baseline)
-      setHistoryMissing(false)
+      setNotApplied(false)
     } catch (err) {
-      if (!savedWithoutHistory(err)) {
+      if (!savedNotApplied(err)) {
         const stored = readConflict(err, field.name)
         if (stored !== undefined) setConflict(stored)
         return
       }
-      setHistoryMissing(true)
+      setNotApplied(true)
     }
     setDraft(undefined)
     setConflict(undefined)
@@ -43,7 +43,7 @@ export function useFieldEdit(field: DynamicConfigField, updateField: UpdateField
   return {
     baseline,
     conflict,
-    historyMissing,
+    notApplied,
     showBaseline: draft !== undefined && current === undefined,
     displayValue,
     dirty: draft !== undefined && draft !== String(baseline),

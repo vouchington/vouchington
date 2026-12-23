@@ -20,15 +20,6 @@ export const sessionValkeyClient = getValkeyClientByUrl(config.session_url, {
   readFrom: 'primary',
 })
 
-// DynamicConfig normally prefers replicas for feature-flag reads. Moderation configuration reads
-// use this isolated primary client for current values even when the endpoint is shared.
-export const DYNAMIC_CONFIG_PRIMARY_READ_FROM = 'primary'
-
-export const dynamicConfigPrimaryValkeyClient = getValkeyClientByUrl(config.dynamic_config_url, {
-  name: 'dynamic-config-primary',
-  readFrom: DYNAMIC_CONFIG_PRIMARY_READ_FROM,
-})
-
 // Creation leases share the noeviction worker-queue server, but not a queue command connection.
 // The registered client is closed by the Valkey shutdown owner after workers drain.
 export const embeddingCreationLeaseValkeyClient = getValkeyClientByUrl(config.worker_queue_url, {

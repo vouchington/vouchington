@@ -3,7 +3,7 @@
 import { withField, readSavedNamespace } from './saved-field'
 import { toast } from 'sonner'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { readConflict, savedWithoutHistory } from './conflict'
+import { readConflict, savedNotApplied } from './conflict'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import {
@@ -161,13 +161,13 @@ export function useDynamicConfigState() {
       }
     } catch (err) {
       const conflict = readConflict(err, field)
-      if (conflict || savedWithoutHistory(err)) {
+      if (conflict || savedNotApplied(err)) {
         if (!conflict) await applySave(namespace, field, value, requestId)
         if (requestId < selectionId.current) {
           toast.error(`${namespace}.${field}`, {
             description: conflict
               ? t('extracted.dynamicConfig.fieldRow.conflict', { value: conflict.description })
-              : t('extracted.dynamicConfig.fieldRow.historyMissing'),
+              : t('extracted.dynamicConfig.fieldRow.notApplied'),
           })
         }
         throw err

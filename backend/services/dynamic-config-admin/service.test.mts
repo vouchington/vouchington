@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { createTestUser, softDeleteUser } from '@voucha/test-helpers'
 import {
   countDynamicConfigAuditRows,
+  deleteSavedDynamicConfigFields,
   getDynamicConfigAuditRowId,
 } from '@voucha/test-helpers/sql-dynamic-config'
 import { cleanupHistoryFixtureIds } from '@voucha/test-helpers/history-retention-cleanup'
-import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { recordDynamicConfigChange } from '@services/dynamic-config-audit'
+import {
+  createDynamicConfigTestKey,
+  overrideDynamicConfigFieldsForTest,
+} from '@voucha/test-helpers/dynamic-config'
+import { saveDynamicConfigChange } from '@services/dynamic-config-audit'
 import { copyrightConfig } from '@services/copyright-notices/config'
 import { getAutomaticWithholdingWindow } from '@services/copyright-notices/automatic-withholding-since'
 import {
@@ -96,6 +100,7 @@ describe('dynamic-config-admin service authorization guards', () => {
       })
     } finally {
       await cleanupHistoryFixtureIds('dynamic_configuration_revisions', ownedAuditIds)
+      await deleteSavedDynamicConfigFields(copyrightConfig.key)
       restore()
     }
   })
@@ -103,12 +108,13 @@ describe('dynamic-config-admin service authorization guards', () => {
   it('returns null changed_by for soft-deleted users in namespace history', async () => {
     const admin = await createTestUser({ administrator: true })
     const actor = await createTestUser()
-    await recordDynamicConfigChange(
-      actor.id,
-      'feature-flags',
-      { memberships: false },
-      { memberships: true },
-    )
+    await saveDynamicConfigChange({
+      userId: actor.id,
+      namespace: 'feature-flags',
+      key: createDynamicConfigTestKey('history-actor'),
+      saved: { before: {}, after: { memberships: true } },
+      history: { before: { memberships: false }, after: { memberships: true } },
+    })
     const auditId = await getDynamicConfigAuditRowId('feature-flags', actor.id)
     await softDeleteUser(actor.id)
 

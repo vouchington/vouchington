@@ -38,7 +38,7 @@ export function DynamicConfigFieldRow({
   updateField,
 }: DynamicConfigFieldRowProps) {
   const t = useTranslations()
-  const { baseline, conflict, historyMissing, showBaseline, displayValue, dirty, save, setDraft } =
+  const { baseline, conflict, notApplied, showBaseline, displayValue, dirty, save, setDraft } =
     useFieldEdit(field, updateField)
   const parsedNumber = field.type === 'number' ? parseNumberDraft(field, displayValue) : undefined
   return (
@@ -109,12 +109,12 @@ export function DynamicConfigFieldRow({
             {t('extracted.dynamicConfig.fieldRow.storedValue', { value: JSON.stringify(baseline) })}
           </p>
         )}
-        {historyMissing && (
+        {notApplied && (
           <p
             role='alert'
             className='mt-2 break-words text-sm'
           >
-            {t('extracted.dynamicConfig.fieldRow.historyMissing')}
+            {t('extracted.dynamicConfig.fieldRow.notApplied')}
           </p>
         )}
         {conflict !== undefined && (

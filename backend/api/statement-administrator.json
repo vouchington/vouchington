@@ -574,8 +574,8 @@
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/dynamic-config/namespaces/:namespace": {
-    "cold": 1,
-    "warm": 0,
+    "cold": 2,
+    "warm": 1,
     "isolation": { "global": "Shared feature-flags namespace, no setting values asserted" }
   },
   "GET /api/v1/dynamic-config/namespaces/:namespace/history": {

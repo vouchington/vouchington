@@ -1,1 +1,1 @@
-export { recordDynamicConfigChange } from './record.mts'
+export { saveDynamicConfigChange, type DynamicConfigChange } from './save.mts'

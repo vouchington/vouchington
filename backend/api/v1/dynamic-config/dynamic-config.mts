@@ -1,13 +1,13 @@
 import onError from '@modules/on-error'
 import {
   DYNAMIC_CONFIG_CONFLICT,
-  DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY,
+  DYNAMIC_CONFIG_SAVED_NOT_APPLIED,
 } from '@modules/on-error/error-codes'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
   DynamicConfigConflict,
-  DynamicConfigHistoryFailure,
+  DynamicConfigNotApplied,
   currentUserCanAccessDynamicConfigNamespace,
   dynamicConfigRegistry,
   getDynamicConfigNamespace,
@@ -93,12 +93,12 @@ app.route('/api/v1/dynamic-config/namespaces/:namespace').patch(async (ctx: Cont
     )
     ctx.json({ namespace: result!.namespace, changed: result!.changed })
   } catch (err) {
-    if (err instanceof DynamicConfigHistoryFailure) {
+    if (err instanceof DynamicConfigNotApplied) {
       onError(err.cause instanceof Error ? err.cause : err)
       // The generic deployed 500 envelope redacts codes. Expose only the known outcome.
       ctx.setStatus(500)
       ctx.json({
-        code: DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY,
+        code: DYNAMIC_CONFIG_SAVED_NOT_APPLIED,
         message: err.message,
         request_id: ctx.req.headers['x-request-id'],
       })

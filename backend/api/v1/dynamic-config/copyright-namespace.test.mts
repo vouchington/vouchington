@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { dynamicConfigRegistry } from '@services/dynamic-config-admin/registry'
 import { withIsolatedDynamicConfigForTest } from '@voucha/test-helpers/isolated-dynamic-config'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { readSavedDynamicConfigFields } from '@data-stores/valkey-core/saved-dynamic-config'
 import { countDynamicConfigAuditRows, createTestUser } from '@voucha/test-helpers'
+import { deleteSavedDynamicConfigFields } from '@voucha/test-helpers/sql-dynamic-config'
 import {
   overrideDynamicConfigFieldsForTest,
   persistDynamicConfigTestBaseline,
@@ -18,7 +20,7 @@ import {
 const path = '/api/v1/dynamic-config/namespaces/copyright'
 
 describe('copyright dynamic-config namespace', () => {
-  it('compares fields read by validation even when the server cache is stale', async () => {
+  it('validates against the saved values even when the server cache is stale', async () => {
     const developer = await createTestUser({ extraRoles: ['developer'] })
     const request = createRequest()
     await request.authenticateAs(developer)
@@ -35,9 +37,11 @@ describe('copyright dynamic-config namespace', () => {
               config: { reviewTargetMinutes: 30 },
               expected: { reviewTargetMinutes: 0 },
             })
-            .expect(409)
-          expect(response.body.current).toEqual({ reviewTargetMinutes: 0, dsaSorDatabaseFrom: '' })
-          expect(await countDynamicConfigAuditRows('copyright', developer.id)).toBe(0)
+            .expect(200)
+          expect(response.body.changed).toBe(true)
+          expect(await readSavedDynamicConfigFields(config.key)).toEqual({
+            reviewTargetMinutes: 30,
+          })
         } finally {
           restore()
         }
@@ -215,6 +219,7 @@ describe('copyright dynamic-config namespace', () => {
       expect(await getAutomaticWithholdingThresholds()).toBeNull()
     } finally {
       // The route persisted the gate to the shared test Valkey; put the launch default back.
+      await deleteSavedDynamicConfigFields(copyrightConfig.key)
       await persistDynamicConfigTestBaseline(copyrightConfig)
     }
   })
@@ -250,6 +255,7 @@ describe('copyright dynamic-config namespace', () => {
         .expect(200)
       expect(await getCopyrightDsaSorDatabaseFrom()).toBeNull()
     } finally {
+      await deleteSavedDynamicConfigFields(copyrightConfig.key)
       await persistDynamicConfigTestBaseline(copyrightConfig)
     }
   })

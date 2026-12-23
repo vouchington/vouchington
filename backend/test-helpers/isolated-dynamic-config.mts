@@ -3,6 +3,7 @@ import {
   createDynamicConfigForTest,
   createDynamicConfigTestKey,
 } from './dynamic-config.mts'
+import { deleteSavedDynamicConfigFields } from './sql-dynamic-config.mts'
 
 type Config = ReturnType<typeof createDynamicConfigForTest>
 type Entry = {
@@ -30,5 +31,6 @@ export async function withIsolatedDynamicConfigForTest<T>(
   } finally {
     entry.config = previous
     await closeScopedDynamicConfigContext([config])
+    await deleteSavedDynamicConfigFields(config.key)
   }
 }

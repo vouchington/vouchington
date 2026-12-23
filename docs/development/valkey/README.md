@@ -2,14 +2,15 @@
 
 ## Client groups
 
-- Session, cache, Bloom, and rate-limiter data are disposable (no persistence). Dynamic Config and
-  the worker queue are `noeviction` with append-only persistence, because losing them loses
-  configuration or jobs.
+- Session, cache, Bloom, and rate-limiter data are disposable (no persistence). The worker
+  queue is `noeviction` with append-only persistence, because losing it loses jobs. Dynamic Config is
+  `noeviction` too, so that settings stay in memory, but PostgreSQL holds the saved values.
 - Use `primary` reads when staleness is unacceptable: auth/session checks, rate limiting, and Bloom
   ready-marker and live-filter reads. Cache reads prefer a replica.
 - `bloomValkeyClient` is isolated even when it shares the cache URL, so large Bloom rebuild batches
   cannot exhaust the cache client's inflight budget.
-- Never flush the dynamic-config group; it holds the current configuration values.
+- Flushing the dynamic-config group is safe: each service refills it from
+  `dynamic_configuration_values` within a minute, or when it starts.
 
 ## What belongs here
 

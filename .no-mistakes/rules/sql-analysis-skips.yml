@@ -238,6 +238,8 @@
         reason: 'ISO 3166-1 alpha-2 catalogue; code is UNIQUE with CHECK ^[A-Z]{2}$ (0000-00-00-core-functions-sites.sql), so at most 676 rows'
       - object: table:domain_blocklist_sources
         reason: 'configuration-seeded catalogue (config-driven/0050-00-01-seed-blacklist-sources.mts seeds the BLACKLISTS constant); name is UNIQUE and staff add sources only by code change'
+      - object: table:dynamic_configuration_values
+        reason: 'one row per configuration in the code registry (REGISTRY_ORDER in backend/config/dynamic-config-registry-order.mts); configuration_key is UNIQUE and only saveDynamicConfigChange writes it'
       - object: table:migrations
         reason: 'migration ledger; one row per file in backend/data-stores/psql/migrations (id is the primary key), written only by the migration runner'
     columnBounds:

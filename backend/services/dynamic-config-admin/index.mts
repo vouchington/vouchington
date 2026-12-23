@@ -1,4 +1,5 @@
-export { DynamicConfigConflict, DynamicConfigHistoryFailure } from './conditional-update.mts'
+export { DynamicConfigNotApplied } from './publish.mts'
+export { DynamicConfigConflict } from './update.mts'
 export { currentUserCanAccessDynamicConfigNamespace } from './authorization.mts'
 export {
   getDynamicConfigNamespace,

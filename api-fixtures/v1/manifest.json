@@ -81543,7 +81543,7 @@
       "statusCodes": [409],
       "statusKnowledge": "explicit"
     },
-    "PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-without-history": {
+    "PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-not-applied": {
       "bodyKind": "content",
       "hash": "5ed0b59342c5466b9e0cc09c84d82f682b97e86f542b2f584910f9963ca21e76",
       "mediaType": "application/json",
@@ -105963,10 +105963,10 @@
     },
     {
       "auth": "fixture-developer",
-      "backendResponseContractKey": "PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-without-history",
-      "bodyFile": "responses/native.dynamic-config.update.saved-without-history.json",
+      "backendResponseContractKey": "PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-not-applied",
+      "bodyFile": "responses/native.dynamic-config.update.saved-not-applied.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
-      "id": "native.dynamic-config.update.saved-without-history",
+      "id": "native.dynamic-config.update.saved-not-applied",
       "method": "PATCH",
       "migratedFrom": ["backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts"],
       "path": "/api/v1/dynamic-config/namespaces/feature-flags",
@@ -105980,7 +105980,7 @@
       },
       "responseSchema": {
         "hash": "99bf708cb0cedd797029293ae07734fc205fce184be19bae21179cf98d8ece1f",
-        "key": "native.dynamic-config.update.saved-without-history"
+        "key": "native.dynamic-config.update.saved-not-applied"
       },
       "route": {
         "pathParams": {

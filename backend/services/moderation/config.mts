@@ -1,5 +1,5 @@
 import { DynamicConfig } from '@data-stores/valkey'
-import { dynamicConfigPrimaryValkeyClient } from '@data-stores/valkey/clients'
+import { readSavedDynamicConfigFields } from '@data-stores/valkey-core/saved-dynamic-config'
 
 const DEFAULT_AI_GENERATED_CONFIDENCE_THRESHOLD = 0.95
 
@@ -24,11 +24,8 @@ export function getAiGeneratedConfidenceThreshold(): number {
 export async function getFreshAiGeneratedConfidenceThreshold(
   config: Pick<typeof moderationConfig, 'key'> = moderationConfig,
 ): Promise<number> {
-  const raw = await dynamicConfigPrimaryValkeyClient.hget(
-    config.key,
-    'ai_generated_confidence_threshold',
-  )
-  return normalizeAiGeneratedConfidenceThreshold(raw === null ? undefined : Number(raw.toString()))
+  const saved = await readSavedDynamicConfigFields(config.key)
+  return normalizeAiGeneratedConfidenceThreshold(saved.ai_generated_confidence_threshold)
 }
 
 function normalizeAiGeneratedConfidenceThreshold(value: unknown): number {

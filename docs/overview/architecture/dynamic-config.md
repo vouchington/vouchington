@@ -4,6 +4,19 @@ Dynamic Config separates runtime value storage from the product policy that gove
 The `valkyries` package owns reusable registry and validation primitives, while the admin service
 composes them with the application's product namespaces and authorization rules.
 
+PostgreSQL holds the values that administrators saved, in `dynamic_configuration_values`. Valkey holds
+a copy, because services read settings on almost every request and learn about a change through
+pub/sub.
+
+- **Saving:** one statement writes the values and their history entry, and only when the saved values
+  are still the ones the change was checked against. The new values are then copied to Valkey.
+- **When Valkey loses fields:** each service fills them from PostgreSQL when it starts or refreshes.
+- **When the copy to Valkey fails:** the change is saved but not in effect, and the API says so.
+  Opening the namespace in the admin page sends the saved values again.
+
+A field that nobody has saved uses the default in the code. Write settings only through the admin
+service: a value written straight to Valkey is lost with it.
+
 Environment variables remain appropriate for credentials, deployment origins, ports, build-time
 public identifiers, and test controls. Dynamic Config is intended for runtime behavior that can be
 changed without redeploying. The [local environment variable guide](../../development/local-env-vars.md)

@@ -1,6 +1,6 @@
 [
 {"id":"copy.admin.dynamicConfig.conflict","value":"Un autre administrateur a modifié ce réglage ou un réglage associé. La valeur actuelle est {value}. Vérifiez-la avant d’enregistrer à nouveau."},
-{"id":"copy.admin.dynamicConfig.historyMissing","value":"Le réglage a été modifié, mais cette modification manque dans l’historique."},
+{"id":"copy.admin.dynamicConfig.notApplied","value":"Le réglage a été enregistré, mais n’est pas encore en vigueur. Rechargez cette page pour l’appliquer."},
 {"id":"copy.admin.dynamicConfig.storedValue","value":"Valeur enregistrée : {value}"},
 {"id":"copy.admin.postgresql.aboveHighWater","value":"Au-dessus du seuil haut"},
 {"id":"copy.admin.postgresql.belowMinimum","value":"{table} est sous son seuil minimal de {minimum} lignes."},

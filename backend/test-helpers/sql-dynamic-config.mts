@@ -1,4 +1,5 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
+import { savedDynamicConfigKey } from '@data-stores/valkey-core/saved-dynamic-config'
 import sql from 'sql-template-strings'
 
 export async function countDynamicConfigAuditRows(
@@ -46,4 +47,21 @@ export async function getDynamicConfigAuditRowId(
   `)
   if (!rows[0]) throw new Error('Expected an owned dynamic-config audit row')
   return rows[0].id
+}
+
+/** Stores values as an earlier save would have, without history and without copying them to Valkey. */
+export async function seedSavedDynamicConfigFields(
+  valkeyKey: string,
+  fields: Record<string, unknown>,
+): Promise<void> {
+  await write(sql`/* seedSavedDynamicConfigFieldsForTest */
+    INSERT INTO dynamic_configuration_values (configuration_key, fields)
+    VALUES (${savedDynamicConfigKey(valkeyKey)}, ${JSON.stringify(fields)}::jsonb)
+    ON CONFLICT (configuration_key) DO UPDATE SET fields = EXCLUDED.fields`)
+}
+
+export async function deleteSavedDynamicConfigFields(valkeyKey: string): Promise<void> {
+  await write(sql`/* deleteSavedDynamicConfigFieldsForTest */
+    DELETE FROM dynamic_configuration_values
+    WHERE configuration_key = ${savedDynamicConfigKey(valkeyKey)}`)
 }

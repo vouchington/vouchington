@@ -25,6 +25,7 @@
   "dependencies": {
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
+    "@data-stores/valkey-core": "workspace:^",
     "@services/agents": "workspace:^",
     "@services/communities": "workspace:^",
     "@services/users": "workspace:^",

@@ -452,6 +452,18 @@
     ]
   },
   {
+    "annotation": "readSavedDynamicConfigFields",
+    "maxCount": 2,
+    "reason": "The first read is what an edit is checked against, or what a namespace read compares with the values in effect. The second runs only after the value is copied to Valkey, because another save can commit in between and reach Valkey first; without it the older value would stay in effect. Only administrators reach these routes.",
+    "permanent": true,
+    "code": "backend/services/dynamic-config-admin/publish.mts:33",
+    "routes": [
+      "GET /api/v1/dynamic-config/namespaces/:namespace",
+      "PATCH /api/v1/dynamic-config/namespaces/:namespace",
+      "POST /api/v1/embedding-calibration/applied-thresholds"
+    ]
+  },
+  {
     "annotation": "readSessionDeviceAuthority",
     "routes": ["GET /api/v1/auth/bluesky/callback"],
     "maxCount": 2,

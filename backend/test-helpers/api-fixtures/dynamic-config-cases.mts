@@ -163,7 +163,7 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
     migratedFrom: ['backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts'],
   },
   {
-    id: 'native.dynamic-config.update.saved-without-history',
+    id: 'native.dynamic-config.update.saved-not-applied',
     auth: 'fixture-developer',
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
     method: 'PATCH',
@@ -175,10 +175,10 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
     requestBody: { config: { fediverse: true }, expected: { fediverse: false } },
     status: 500,
     backendResponseContractKey:
-      'PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-without-history',
+      'PATCH:/api/v1/dynamic-config/namespaces/:namespace#saved-not-applied',
     body: {
-      code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY',
-      message: 'Setting saved without a history entry',
+      code: 'DYNAMIC_CONFIG_SAVED_NOT_APPLIED',
+      message: 'Setting saved but not in effect yet',
     },
     migratedFrom: ['backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts'],
   },

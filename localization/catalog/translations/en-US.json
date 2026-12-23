@@ -1,6 +1,6 @@
 [
 {"id":"copy.admin.dynamicConfig.conflict","value":"Another admin changed this setting or a related setting. The current value is {value}. Review it before saving again."},
-{"id":"copy.admin.dynamicConfig.historyMissing","value":"The setting changed, but its history entry is missing."},
+{"id":"copy.admin.dynamicConfig.notApplied","value":"The setting was saved but is not in effect yet. Reload this page to apply it."},
 {"id":"copy.admin.dynamicConfig.storedValue","value":"Stored value: {value}"},
 {"id":"copy.admin.postgresql.aboveHighWater","value":"Above high water"},
 {"id":"copy.admin.postgresql.belowMinimum","value":"{table} is below its minimum row count of {minimum}."},

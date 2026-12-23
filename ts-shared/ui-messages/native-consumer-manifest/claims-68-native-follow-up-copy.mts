@@ -3,14 +3,14 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 /**
  * Web copy the native apps share: topic follow context, dynamic config save outcomes, invite
  * recipient and status labels, past community ban states and the empty rule simulation. The
- * .NET-only keys are invite statuses that Swift already shows with its own texts.
+ * .NET-only keys are invite statuses that Swift already shows with its own texts. The setting that
+ * is saved but not in effect (vouchington-clients#1061) is pending on both apps.
  */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY = [
   ...[
     'extracted.communities.communityMemberRow.unknownUser_0bca6947',
     'extracted.communities.inviteItem.declined_dce083a2',
     'extracted.dynamicConfig.fieldRow.conflict',
-    'extracted.dynamicConfig.fieldRow.historyMissing',
     'extracted.dynamicConfig.fieldRow.storedValue',
     'extracted.social.followContextCard.andOverflowMore_221c6bd9',
     'extracted.topics.topicFollowContext.followThisTopic_5b12931d',
@@ -20,6 +20,11 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY = [
     'extracted.topics.topicFollowContext.noFollowedUsersLeftAPositiveSignalForThis_48c0c962',
     'extracted.topics.topicFollowContext.positiveSignalsForThisTopic_a4338781',
   ].map(key => ({ key, consumers: ['dotnet', 'swift'] })),
+  {
+    key: 'extracted.dynamicConfig.fieldRow.notApplied',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   {
     key: 'extracted.communities.communityAgentPromptForm.promptIsRequired_f7f8a443',
     consumers: ['dotnet', 'swift'],

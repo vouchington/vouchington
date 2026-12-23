@@ -24,6 +24,7 @@
     "sql-template-strings": "^2.2.2"
   },
   "devDependencies": {
+    "@data-stores/valkey-core": "workspace:^",
     "@services/users": "workspace:^",
     "@voucha/test-helpers": "workspace:^"
   }

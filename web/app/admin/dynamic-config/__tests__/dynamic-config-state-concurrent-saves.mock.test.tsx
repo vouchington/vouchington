@@ -40,7 +40,7 @@ function entry(id: string) {
 }
 
 describe('concurrent config saves', () => {
-  it.each(['success', 'missing history', 'same field'])(
+  it.each(['success', 'not applied', 'same field'])(
     'keeps committed values after a late %s response',
     async outcome => {
       const initial = snapshot(0, 0)
@@ -64,8 +64,8 @@ describe('concurrent config saves', () => {
         const early = result.current.updateField('a', 1, 0).catch((err: unknown) => err)
         await result.current.updateField(same ? 'a' : 'b', 2, 0)
         const error =
-          outcome === 'missing history'
-            ? new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY' })
+          outcome === 'not applied'
+            ? new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_NOT_APPLIED' })
             : undefined
         if (error) first.reject(error)
         else first.resolve({ changed: true, namespace: snapshot(1, 0) })
@@ -74,9 +74,7 @@ describe('concurrent config saves', () => {
       const expected = same ? snapshot(2, 0) : snapshot(1, 2)
       expect(result.current.details?.config).toEqual(expected.config)
       expect(result.current.details?.fields).toEqual(expected.fields)
-      expect(result.current.history).toEqual(
-        outcome === 'missing history' ? [entry('second')] : both,
-      )
+      expect(result.current.history).toEqual(outcome === 'not applied' ? [entry('second')] : both)
     },
   )
 
@@ -97,7 +95,7 @@ describe('concurrent config saves', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     const first =
       Promise.withResolvers<Awaited<ReturnType<typeof api.updateDynamicConfigNamespace>>>()
-    const error = new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY' })
+    const error = new ApiError('Saved', 500, { code: 'DYNAMIC_CONFIG_SAVED_NOT_APPLIED' })
     vi.mocked(api.updateDynamicConfigNamespace)
       .mockReturnValueOnce(first.promise)
       .mockRejectedValueOnce(error)

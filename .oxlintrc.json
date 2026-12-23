@@ -2346,7 +2346,6 @@
               "cacheValkeyClient",
               "sessionValkeyClient",
               "dynamicConfigValkeyClient",
-              "dynamicConfigPrimaryValkeyClient",
               "rateLimiterValkeyClient",
               "bloomValkeyClient"
             ],
