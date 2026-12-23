@@ -1,7 +1,4 @@
-import {
-  observeLoginClaims,
-  observeLoginAttemptWrites,
-} from '@voucha/test-helpers/transaction-boundary'
+import { observeLoginClaims } from '@voucha/test-helpers/transaction-boundary'
 import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { getTestEmailReAuthTokenState } from '@voucha/test-helpers/entities/login-tokens'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
@@ -42,7 +39,6 @@ describe('email login', () => {
     const emailAddress = user.email_address!
     const { token } = await createEmailAddressLoginToken(emailAddress)
     if (mfa) await insertTestTotpAuthenticator(user.id, 'email-admission')
-    const writes = observeLoginAttemptWrites()
     const observations = observeLoginClaims(user.id)
     const result = await loginWithEmailAddressToken({
       emailAddress,
@@ -52,7 +48,6 @@ describe('email login', () => {
       deviceContext: { user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36' },
     })
     expect(result.mfaRequired).toBe(mfa)
-    expect(writes).toEqual(mfa ? [false] : [])
     expect(observations).toEqual([false])
   })
 })

@@ -1,33 +1,37 @@
-import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { TimeUnit } from '@valkey/valkey-glide'
+import {
+  consumeAuthenticationChallenge,
+  putAuthenticationChallenge,
+  readAuthenticationChallenge,
+} from '@services/authentication-challenges'
+import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import type { NodeSavedState, NodeSavedStateStore } from '@modules/bluesky-oauth'
 import { BLUESKY_OAUTH_STATE_TTL_SECONDS } from './lifecycle-constants.mts'
 
-const KEY_PREFIX = 'bluesky-oauth-state'
-
-// Valkey-backed NodeSavedStateStore: holds the short-lived PKCE verifier + DPoP key generated at
-// the start of the OAuth authorize step (see @modules/bluesky-oauth/authorize.mts), consumed once
-// the user is redirected back to our callback route (client.callback() reads then deletes the
-// entry itself — see @modules/bluesky-oauth/callback.mts).
-//
-// Not encrypted at rest: this matches the codebase's existing convention for ephemeral
-// Valkey-only OAuth/challenge state (services/passkeys/challenges.mts, services/mfa/login-attempt.mts)
-// — Valkey here is a trusted, TTL-bounded internal store holding only a short-lived flow, not a
-// durable credential.
+/**
+ * Holds what one Bluesky sign-in needs when the person comes back: the PKCE verifier and the DPoP
+ * private key. The SDK reads the entry and then deletes it. It is encrypted because it holds a
+ * private key, and the purpose includes the state key so that an entry only decrypts as itself.
+ */
 export class BlueskyStateStore implements NodeSavedStateStore {
   async get(key: string): Promise<NodeSavedState | undefined> {
-    const result = await sessionValkeyClient.get(`${KEY_PREFIX}:${key}`)
-    if (!result) return undefined
-    return JSON.parse(result as string) as NodeSavedState
+    const encrypted = await readAuthenticationChallenge(challengeKey(key))
+    if (encrypted === null) return undefined
+    return JSON.parse(decryptSecret(encrypted, challengeKey(key))) as NodeSavedState
   }
 
   async set(key: string, value: NodeSavedState): Promise<void> {
-    await sessionValkeyClient.set(`${KEY_PREFIX}:${key}`, JSON.stringify(value), {
-      expiry: { type: TimeUnit.Seconds, count: BLUESKY_OAUTH_STATE_TTL_SECONDS },
-    })
+    await putAuthenticationChallenge(
+      challengeKey(key),
+      encryptSecret(JSON.stringify(value), challengeKey(key)),
+      BLUESKY_OAUTH_STATE_TTL_SECONDS,
+    )
   }
 
   async del(key: string): Promise<void> {
-    await sessionValkeyClient.del([`${KEY_PREFIX}:${key}`])
+    await consumeAuthenticationChallenge(challengeKey(key))
   }
+}
+
+function challengeKey(key: string): string {
+  return `bluesky-oauth-state:${key}`
 }

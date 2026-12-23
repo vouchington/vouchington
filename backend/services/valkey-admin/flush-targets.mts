@@ -88,14 +88,7 @@ export const SERVICE_FLUSH_TARGET_PREFIXES = {
   blooms: ['bloom-filter:', 'bookmark-bloom-ready:'],
   'rate-limiter': ['rate-limiter:'],
   'dynamic-config': ['dynamic-config:'],
-  sessions: [
-    'voucha:jwt-stale:',
-    'voucha:jwt-revoked:',
-    'mfa-login-attempt:',
-    'mfa-reauth:',
-    'bluesky-oauth-state:',
-    'app-attest-req-nonce:',
-  ],
+  sessions: ['voucha:jwt-stale:', 'voucha:jwt-revoked:', 'mfa-reauth:', 'app-attest-req-nonce:'],
 } satisfies Record<ServiceFlushConcern, readonly string[]>
 
 export function createFlushTargetPrefixRegistry(

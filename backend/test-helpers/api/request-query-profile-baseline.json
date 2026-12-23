@@ -433,9 +433,9 @@
   {
     "annotation": "readBlueskyLinkAuthorization",
     "maxCount": null,
-    "reason": "Reread after SDK session persistence claims or rejects the authorization in its own transaction; reuse the pre-write row through route and completion checks",
+    "reason": "A web callback authenticates the user after the first read, so completion reads the authorization again before it claims or rejects it",
     "permanent": true,
-    "code": "backend/services/bluesky-accounts/link.mts:133",
+    "code": "backend/services/bluesky-accounts/callback-completion.mts:18",
     "routes": ["GET /api/v1/auth/bluesky/callback"]
   },
   {

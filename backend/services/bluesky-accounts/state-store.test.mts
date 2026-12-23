@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { sessionValkeyClient } from '@data-stores/valkey/clients'
+import { readAuthenticationChallenge } from '@services/authentication-challenges'
 import type { NodeSavedState } from '@modules/bluesky-oauth'
 import { BlueskyStateStore } from './state-store.mts'
-
-const KEY_PREFIX = 'bluesky-oauth-state'
 
 function fakeState(overrides: Partial<NodeSavedState> = {}): NodeSavedState {
   return {
@@ -42,14 +40,14 @@ describe('BlueskyStateStore', () => {
     expect(await store.get(key)).toBeUndefined()
   })
 
-  it('sets a bounded TTL rather than persisting indefinitely', async () => {
+  it('stores the DPoP private key encrypted', async () => {
     const store = new BlueskyStateStore()
     const key = crypto.randomUUID()
 
     await store.set(key, fakeState())
 
-    const ttlSeconds = await sessionValkeyClient.ttl(`${KEY_PREFIX}:${key}`)
-    expect(ttlSeconds).toBeGreaterThan(0)
-    expect(ttlSeconds).toBeLessThanOrEqual(600)
+    const stored = await readAuthenticationChallenge(`bluesky-oauth-state:${key}`)
+    expect(stored).toMatch(/^v1:/)
+    expect(stored).not.toContain('private-d')
   })
 })

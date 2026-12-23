@@ -32,7 +32,7 @@ describe('POST /api/v1/app-attestation/challenge', () => {
   })
 
   it.each(['attestation', 'assertion'] as const)(
-    'issues a single-use %s challenge that round-trips through Valkey',
+    'issues a single-use %s challenge and stores it',
     async type => {
       const req = createRequest()
       const res = await req.post('/api/v1/app-attestation/challenge').send({ type }).expect(200)

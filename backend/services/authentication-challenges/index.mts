@@ -41,6 +41,7 @@ export async function readAuthenticationChallenge(
   key: string,
   { query = write }: ChallengeOptions = {},
 ): Promise<string | null> {
+  if (cannotBeStored(key)) return null
   const { rows } = await query<{ challenge_value: string }>(sql`/* readAuthenticationChallenge */
     SELECT challenge_value FROM authentication_challenges
     WHERE challenge_key = ${key} AND expires_at > clock_timestamp()`)
@@ -55,11 +56,15 @@ export async function consumeAuthenticationChallenge(
   key: string,
   { query = write }: ChallengeOptions = {},
 ): Promise<string | null> {
-  // A caller may supply part of the key, and PostgreSQL rejects NUL in text instead of not matching.
-  if (key.includes('\0')) return null
+  if (cannotBeStored(key)) return null
   const { rows } = await query<{ challenge_value: string }>(sql`/* consumeAuthenticationChallenge */
     DELETE FROM authentication_challenges
     WHERE challenge_key = ${key} AND expires_at > clock_timestamp()
     RETURNING challenge_value`)
   return rows[0]?.challenge_value ?? null
+}
+
+/** A caller may supply part of a key, and PostgreSQL rejects NUL in text instead of not matching. */
+function cannotBeStored(key: string): boolean {
+  return key.includes('\0')
 }

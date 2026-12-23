@@ -70,19 +70,6 @@ export function revokeAtSessionCheck(sid: string) {
   return boundary.observations
 }
 
-export function observeLoginAttemptWrites() {
-  const boundary = observeTransactionBoundary()
-  const set = sessionValkeyClient.set
-  const spy = vi.spyOn(sessionValkeyClient, 'set').mockImplementation((...args) => {
-    if (String(args[0]).startsWith('mfa-login-attempt:')) boundary.sample()
-    return set.call(sessionValkeyClient, ...args)
-  })
-  onTestFinished(() => {
-    spy.mockRestore()
-  })
-  return boundary.observations
-}
-
 export function observeLoginCutoff(userId: string, logoutAfterRead = false) {
   const key = getJwtUserRevokedBeforeKey(userId)
   const boundary = observeTransactionBoundary()

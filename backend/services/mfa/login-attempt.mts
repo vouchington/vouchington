@@ -1,9 +1,11 @@
 import type { VerifiedLoginFirstFactor } from '@services/oauth-accounts/login-admission'
 import { randomUUID } from 'node:crypto'
-import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { getAndDelete } from '@data-stores/valkey/idempotency-key'
+import {
+  consumeAuthenticationChallenge,
+  putAuthenticationChallenge,
+  readAuthenticationChallenge,
+} from '@services/authentication-challenges'
 import { RateLimiter } from '@data-stores/valkey-rate-limiter'
-import { TimeUnit } from '@valkey/valkey-glide'
 import onError from '@modules/on-error'
 import type { DeviceClass } from '@services/jwt-session'
 import { isUUID } from '@ts-shared/utils/validation-core'
@@ -33,18 +35,18 @@ export async function createLoginAttempt(
 ): Promise<string> {
   const id = options.id ?? randomUUID()
   if (!isUUID(id)) throw new Error('MFA login attempt ID must be a UUID')
-  await sessionValkeyClient.set(`${KEY_PREFIX}:${id}`, JSON.stringify(attempt), {
-    expiry: { type: TimeUnit.Seconds, count: LOGIN_ATTEMPT_TTL_SECONDS },
-  })
+  await putAuthenticationChallenge(
+    `${KEY_PREFIX}:${id}`,
+    JSON.stringify(attempt),
+    LOGIN_ATTEMPT_TTL_SECONDS,
+  )
   return id
 }
 
 export async function getAndDeleteLoginAttempt(attemptId: string): Promise<LoginAttempt | null> {
   if (!isUUID(attemptId)) return null
 
-  const result = await getAndDelete(`${KEY_PREFIX}:${attemptId}`, {
-    client: sessionValkeyClient,
-  })
+  const result = await consumeAuthenticationChallenge(`${KEY_PREFIX}:${attemptId}`)
   if (result === null) return null
   return JSON.parse(result) as LoginAttempt
 }
@@ -52,9 +54,9 @@ export async function getAndDeleteLoginAttempt(attemptId: string): Promise<Login
 export async function peekLoginAttempt(attemptId: string): Promise<LoginAttempt | null> {
   if (!isUUID(attemptId)) return null
 
-  const result = await sessionValkeyClient.get(`${KEY_PREFIX}:${attemptId}`)
-  if (!result) return null
-  return JSON.parse(result as string) as LoginAttempt
+  const result = await readAuthenticationChallenge(`${KEY_PREFIX}:${attemptId}`)
+  if (result === null) return null
+  return JSON.parse(result) as LoginAttempt
 }
 
 export async function countMfaLoginAttempt(
