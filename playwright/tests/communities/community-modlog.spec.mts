@@ -173,7 +173,8 @@ test.describe('community modlog', () => {
     await page.getByTestId('community-modlog-reinstate').click()
 
     await expect(page.getByTestId('community-modlog-reinstate')).toBeHidden()
-    await expect(post.getByRole('link', { name: title })).toBeVisible()
+    // The removal and the reinstatement each have a history row for the post.
+    await expect(post.getByRole('link', { name: title })).toHaveCount(2)
   })
 
   test('owner with no moderation actions navigates via Moderation > Mod Log and sees empty state', async ({
