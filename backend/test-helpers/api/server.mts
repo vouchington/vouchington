@@ -127,8 +127,9 @@ export function nextTestRequestIp(): string {
   return formatTestRequestIp(process.pid, testRequestIpState.vouchaTestRequestIpCounter)
 }
 
+/** Rate limits count an IPv6 /64 as one address, so everything unique sits in the first 64 bits. */
 export function formatTestRequestIp(processId: number, counter: number): string {
-  return `2001:db8:${formatIpv6Segment(processId >>> 16)}:${formatIpv6Segment(processId)}::${formatIpv6Segment(counter >>> 16)}:${formatIpv6Segment(counter)}`
+  return `${formatIpv6Segment(0xfd00 | ((processId >>> 16) & 0xff))}:${formatIpv6Segment(processId)}:${formatIpv6Segment(counter >>> 16)}:${formatIpv6Segment(counter)}::1`
 }
 
 function sharedApiTestServerAddress(): Promise<ApiTestServerAddress> {

@@ -1,4 +1,5 @@
 import createHttpError from 'http-errors'
+import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import { sanitizeEmailAddress, validateEmailAddress } from '@services/email-address-validator'
 import { getEmailCodeRequestMinIntervalSeconds } from './email-auth-limits-config.mts'
@@ -49,7 +50,8 @@ export async function assertEmailTokenVerificationAllowed(
 }
 
 function getRateLimitIds(identity: EmailAuthenticationRateLimitIdentity): string[] {
-  return [identity.emailAddress, identity.ip, identity.deviceId, identity.sessionId].filter(
+  const ip = identity.ip && getRateLimitIp(identity.ip)
+  return [identity.emailAddress, ip, identity.deviceId, identity.sessionId].filter(
     (id): id is string => typeof id === 'string',
   )
 }

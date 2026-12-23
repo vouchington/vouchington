@@ -123,7 +123,7 @@ describe('OAuth dynamic client registration route', () => {
   })
 
   it('rate-limits public registration by stable source IP with standard headers', async () => {
-    const ip = `2001:db8:ffff::${randomBytes(2).readUInt16BE(0).toString(16)}`
+    const ip = `2001:db8:ffff:${randomBytes(2).readUInt16BE(0).toString(16)}::1`
     const routeKey = 'POST:/register'
     overrideDynamicConfigFieldsForTest(routeRateLimitConfig, {
       enabled: true,

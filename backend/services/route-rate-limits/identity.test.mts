@@ -14,6 +14,13 @@ describe('getRateLimitKeyDimensions', () => {
     })
   })
 
+  it('counts IPv6 addresses in one /64 network as one address', () => {
+    expect(getRateLimitKeyDimensions({ ip: '2001:db8:1:2::1' }).ip).toBe('2001:db8:1:2::/64')
+    expect(getRateLimitKeyDimensions({ ip: '2001:db8:1:2::2', apiKeyId: 'key' }).ip).toBe(
+      '2001:db8:1:2::/64',
+    )
+  })
+
   it('includes all browser session dimensions when present', () => {
     const identities: RateLimitIdentities = {
       ip: '192.0.2.1',

@@ -1,3 +1,4 @@
+import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import {
   ELECTION_VOTE_POLICY_SCORES,
   type ElectionVoteChoice,
@@ -51,7 +52,7 @@ export function getElectionVoteRateLimitKeys(
 ): string[] {
   return [
     `uid:${currentUserId}`,
-    ...(ip ? [`ip:${ip}`] : []),
+    ...(ip ? [`ip:${getRateLimitIp(ip)}`] : []),
     ...(sessionData ? [`did:${sessionData.did}`, `sid:${sessionData.sid}`] : []),
   ]
 }

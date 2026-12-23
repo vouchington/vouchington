@@ -35,6 +35,20 @@ describe('checkConfiguredIdentityBuckets — nested Server Action quotas', () =>
     ])
   })
 
+  it('charges one bucket for every IPv6 address in a /64 network', async () => {
+    const probe = createRateLimitProbe()
+    const env = { RATE_LIMITER_MUTATING: probe.binding(true) }
+
+    for (const ip of ['2001:db8:1:2::1', '2001:db8:1:2:ffff::9']) {
+      await checkConfiguredIdentityBuckets({ ...baseInput, isServerAction: false, ip, env })
+    }
+
+    expect(probe.keys()).toEqual([
+      'anon:web:MUTATING:2001:db8:1:2::/64',
+      'anon:web:MUTATING:2001:db8:1:2::/64',
+    ])
+  })
+
   it('rejects after the generic quota passes and the Server Action quota fails', async () => {
     const probe = createRateLimitProbe()
 

@@ -113,7 +113,7 @@ export async function checkTrendingHttpContracts(): Promise<void> {
         requestCounter += 1
         const headers: Record<string, string> = {
           'user-agent': userAgent,
-          'x-forwarded-for': `2001:db8:3163:${(process.pid & 0xffff).toString(16)}::${requestCounter.toString(16)}`,
+          'x-forwarded-for': `2001:db8:${(process.pid & 0xffff).toString(16)}:${requestCounter.toString(16)}::1`,
           'x-voucha-client': 'web',
           'x-voucha-platform': 'web',
           'x-voucha-app-version': 'test',

@@ -1,3 +1,4 @@
+import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import { API_ROUTE_RE } from './routing.mts'
 import { isActivityPubInboxDeliveryRequest } from './activitypub-inbox-rate-limit.mts'
 import { buildEdgeRateLimitKey, type EdgeBucket } from '@vouchington/rate-limit/edge'
@@ -40,7 +41,7 @@ const buildIdentityRateLimitKey = (
   ip: string,
 ): string => {
   const area = API_ROUTE_RE.test(pathname) ? 'api' : 'web'
-  return buildEdgeRateLimitKey(tier, area, methodClass, ip)
+  return buildEdgeRateLimitKey(tier, area, methodClass, getRateLimitIp(ip))
 }
 
 export function getIdentityRateLimitBuckets(input: IdentityRateLimitInput): EdgeBucket[] {
