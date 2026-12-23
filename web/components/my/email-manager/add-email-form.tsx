@@ -61,7 +61,6 @@ export function AddEmailForm({
         </Button>
         {onCancel && (
           <Button
-            data-pw='add-email-form-cancel'
             type='button'
             variant='outline'
             onClick={onCancel}
