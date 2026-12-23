@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import type { ReactNode } from 'react'
 import { captureException } from '@sentry/nextjs'
 import { ApiError } from '@vouchington/api-client'
@@ -36,10 +37,6 @@ vi.mock(import('@/lib/api/server'), () => ({
 vi.mock(import('@/lib/api/server/hostnames'), () => ({ getHostnames: vi.fn<VitestLooseMock>() }))
 // These load code on demand, and no failed section renders them.
 vi.mock(import('@/components/tags/manage-tags-dialog'), () => ({ ManageTagsDialog: () => <div /> }))
-vi.mock(import('@/lib/i18n/get-translations'), () => ({
-  getTranslations: (async () => (key: string) =>
-    key) as unknown as typeof import('@/lib/i18n/get-translations').getTranslations,
-}))
 
 const topic = makeTopic({ topic_type: 'rss_feed' })
 
