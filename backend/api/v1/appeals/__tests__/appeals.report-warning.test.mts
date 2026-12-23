@@ -7,6 +7,7 @@ import {
   insertTestPost,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
+import { expectStaffAppealContract } from '../../../../test-helpers/staff-appeal-contract.mts'
 import { createModerationAppeal } from '@services/moderation-appeals/create'
 import { parseCreateModerationAppealInput } from '@services/moderation-appeals/parse'
 import type { PrivateUser } from '@services/users/types'
@@ -88,6 +89,13 @@ describe('moderation appeals: appellant of a warning', () => {
     const approved = await request.post(`${url}/approval`).expect(200)
     const delivered = await request.post(`${url}/delivery`).expect(200)
     const resolved = await request.post(`${url}/resolution`).send({ action }).expect(200)
+    const route = '/api/v1/appeals/:id'
+    expectStaffAppealContract('GET', '/api/v1/appeals', list.body)
+    expectStaffAppealContract('GET', route, detail.body)
+    expectStaffAppealContract('PATCH', route, drafted.body)
+    expectStaffAppealContract('POST', `${route}/approval`, approved.body)
+    expectStaffAppealContract('POST', `${route}/delivery`, delivered.body)
+    expectStaffAppealContract('POST', `${route}/resolution`, resolved.body)
     const row: AppealBody = list.body.appeals.find((appeal: AppealBody) => appeal.id === appealId)
     const reads: AppealBody[] = [detail, primary, drafted, approved, delivered, resolved].map(
       response => response.body.appeal,
