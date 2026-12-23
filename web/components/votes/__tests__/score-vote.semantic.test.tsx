@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { ApiError } from '@vouchington/api-client'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ScoreVote } from '../score-vote'
 import { VoteStoreProvider } from '@/lib/votes/vote-store-provider'
@@ -89,6 +89,30 @@ describe('ScoreVote semantic control', () => {
     renderSentiment({ presentation: 'group' })
     expect(screen.getByRole('radiogroup', { name: 'Vote' })).toBeInTheDocument()
     expect(getVoteChoice('vote', 'vouch')).toHaveAttribute('role', 'radio')
+  })
+
+  it('moves with the arrow keys and votes only with Space', async () => {
+    const submitVote = vi
+      .fn<(id: string, choice: SentimentChoice) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    renderSentiment({ presentation: 'group', submitVote })
+    act(() => getVoteChoice('vote', 'like').focus())
+
+    for (const [from, to] of [
+      ['like', 'neutral'],
+      ['neutral', 'dislike'],
+    ] as const) {
+      fireEvent.keyDown(getVoteChoice('vote', from), { key: 'ArrowDown' })
+      await waitFor(() => expect(getVoteChoice('vote', to)).toHaveFocus())
+      fireEvent.keyUp(getVoteChoice('vote', to), { key: 'ArrowDown' })
+    }
+    expect(submitVote).not.toHaveBeenCalled()
+
+    // The browser turns Space on the focused choice into a click.
+    fireEvent.keyDown(getVoteChoice('vote', 'dislike'), { key: ' ' })
+    fireEvent.click(getVoteChoice('vote', 'dislike'))
+    await waitFor(() => expect(submitVote).toHaveBeenCalledWith('election-1', 'dislike'))
+    expect(submitVote).toHaveBeenCalledOnce()
   })
 
   it('keeps binary policies compact and sends only their semantic choice', async () => {

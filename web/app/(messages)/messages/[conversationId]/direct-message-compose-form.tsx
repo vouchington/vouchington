@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { sendDirectMessage } from '@/lib/api/client/messages'
@@ -20,6 +20,7 @@ export function DirectMessageComposeForm({
   const t = useTranslations()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   async function handleSend() {
     const trimmed = text.trim()
@@ -36,6 +37,8 @@ export function DirectMessageComposeForm({
     setMessages(prev => [...prev, optimistic])
     setText('')
     setSending(true)
+    // An empty form disables the Send button, which would drop the keyboard focus.
+    inputRef.current?.focus()
     try {
       const result = await sendDirectMessage(conversationId, trimmed)
       setMessages(prev =>
@@ -53,6 +56,7 @@ export function DirectMessageComposeForm({
       )
     } catch (err) {
       setMessages(prev => prev.filter(message => message.id !== optimistic.id))
+      setText(text)
       onError(err, {
         fallback: t('extracted.conversationid.conversationPageClient.failedToSendMessage_66b8e077'),
       })
@@ -70,11 +74,12 @@ export function DirectMessageComposeForm({
       }}
     >
       <Textarea
+        ref={inputRef}
         aria-label={t('extracted.conversationid.conversationPageClient.directMessage_cd3e1605')}
         placeholder={t('extracted.conversationid.conversationPageClient.writeAMessage_dc9f3f9f')}
         value={text}
         onChange={event => setText(event.target.value)}
-        disabled={sending}
+        readOnly={sending}
         data-pw='dm-compose-input'
       />
       <Button

@@ -143,7 +143,7 @@ describe('ModmailThreadClient — actions and error handling', () => {
     })
   })
 
-  it('calls onError when sendModmailMessage fails', async () => {
+  it('reports a failed message and puts its text back', async () => {
     const err = new Error('send error')
     mockSendModmailMessage.mockRejectedValueOnce(err)
 
@@ -167,6 +167,8 @@ describe('ModmailThreadClient — actions and error handling', () => {
     await waitFor(() => {
       expect(mockOnError).toHaveBeenCalledWith(err, { fallback: 'Failed to send message' })
     })
+    expect(textarea).toHaveValue('Hello!')
+    expect(textarea).toHaveFocus()
   })
 
   it('calls onError when resolveModmailThread fails', async () => {

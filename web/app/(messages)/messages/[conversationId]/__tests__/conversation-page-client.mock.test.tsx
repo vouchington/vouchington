@@ -160,6 +160,9 @@ describe('DirectMessagePageClient', () => {
     await waitFor(() => {
       expect(mockSendDirectMessage).toHaveBeenCalledWith('conv-1', 'Hello!')
     })
+    expect(textarea).toHaveFocus()
+    await waitFor(() => expect(textarea).not.toHaveAttribute('readonly'))
+    expect(textarea).toHaveValue('')
   })
 
   it('shows load more button when initialHasMore is true', () => {
@@ -234,7 +237,7 @@ describe('DirectMessagePageClient', () => {
     })
   })
 
-  it('calls onError when sendDirectMessage fails and removes optimistic message', async () => {
+  it('reports a failed message and puts its text back', async () => {
     const err = new Error('send error')
     mockSendDirectMessage.mockRejectedValueOnce(err)
 
@@ -258,5 +261,7 @@ describe('DirectMessagePageClient', () => {
     await waitFor(() => {
       expect(mockOnError).toHaveBeenCalledWith(err, { fallback: 'Failed to send message' })
     })
+    expect(textarea).toHaveValue('Test message')
+    expect(textarea).toHaveFocus()
   })
 })

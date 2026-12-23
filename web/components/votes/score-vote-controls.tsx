@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -34,6 +35,8 @@ interface ChoiceGroupProps {
   vote: ScoreVoteState
 }
 
+const ARROW_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
+
 export interface CompactVoteProps extends ChoiceGroupProps {
   className?: string
   hideDownCount?: boolean
@@ -41,6 +44,7 @@ export interface CompactVoteProps extends ChoiceGroupProps {
 
 export function ChoiceGroup({ choices, dataPw, disabled, vote }: ChoiceGroupProps) {
   const t = useTranslations()
+  const movesWithArrow = useRef(false)
   return (
     <div
       className='space-y-2'
@@ -51,7 +55,20 @@ export function ChoiceGroup({ choices, dataPw, disabled, vote }: ChoiceGroupProp
       <RadioGroup
         aria-label={t('extracted.votes.semanticVote.vote')}
         value={typeof vote.currentVote === 'string' ? vote.currentVote : ''}
-        onValueChange={value => vote.handleVote(value as ElectionVoteChoice)}
+        // A choice is saved at once. Radio groups also choose while the arrow keys move through them,
+        // which would cast a vote for every choice on the way. Arrows only move here; Space votes.
+        onKeyDownCapture={event => {
+          movesWithArrow.current = ARROW_KEYS.includes(event.key)
+        }}
+        onKeyUpCapture={() => {
+          movesWithArrow.current = false
+        }}
+        onPointerDownCapture={() => {
+          movesWithArrow.current = false
+        }}
+        onValueChange={value => {
+          if (!movesWithArrow.current) void vote.handleVote(value as ElectionVoteChoice)
+        }}
         className='flex flex-wrap gap-2'
       >
         {choices.map(choice => (
