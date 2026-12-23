@@ -30,7 +30,7 @@ describe('registered record_user_moderation warning option', () => {
       'record_user_moderation',
       {
         option: 'warning',
-        arguments: { userId: target.id, reason: 'Fixture warning', reportId, resolveReport: true },
+        arguments: { reason: 'Fixture warning', reportId, resolveReport: true },
       },
       { ...admin, membership_plan: null },
       ['moderation:read', 'moderation:write'],
@@ -53,7 +53,7 @@ describe('registered record_user_moderation warning option', () => {
     expect(await readAdminWorkflowTraining(admin.id)).toEqual([])
   })
 
-  it('refuses a report owned by a different target without a warning or any other effects', async () => {
+  it('refuses a user ID sent with a report without a warning or any other effects', async () => {
     const { admin, reportId } = await fixture()
     const other = await createTestUser()
     const before = await readStaffActionTarget('report', reportId)

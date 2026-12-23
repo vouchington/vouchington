@@ -22,7 +22,7 @@ import type {
   SavedRepliesResponseBody,
   SavedReply,
 } from '@/test-helpers/saved-replies-fixture-types'
-import type { CommunityIssueUserWarningResponse } from '@/lib/api/client/warnings'
+import type { IssueUserWarningResponse } from '@/lib/api/client/warnings'
 import {
   defineWebApiFixture,
   type WebApiFixtureDeclaration,
@@ -136,7 +136,7 @@ export const COMMUNITY_AUTOMATION_DECLARATIONS = [
         { title: 'Greeting', body: 'Thanks for writing in.' },
       ),
   ),
-  defineWebApiFixture<CommunityIssueUserWarningResponse>()(
+  defineWebApiFixture<IssueUserWarningResponse>()(
     'web.communities.warning.create.default',
     communitiesWarningCreateDefault,
     context =>

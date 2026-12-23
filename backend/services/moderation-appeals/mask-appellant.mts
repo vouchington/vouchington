@@ -1,4 +1,5 @@
 import { canViewAnonymousAuthor } from '@services/users/can-view-anonymous-author'
+import { isAdminUser } from '@services/users/authorization'
 import type { PrivateUser } from '@services/users/types'
 import type { ModerationActorSummary } from './types.mts'
 
@@ -33,4 +34,15 @@ export function maskAnonymousAppellant<T extends AppellantFields>(
       ? { staff_context: { ...appeal.staff_context, appellant: null } }
       : {}),
   } as unknown as T
+}
+
+/**
+ * A warning issued through a report shares that report's case, so the case on a warning appeal
+ * would name the reported post's author. Only administrators see it.
+ */
+export function maskWarningAppealCase<
+  T extends { case_id: string | null; user_warning_id: string | null },
+>(appeal: T, viewer?: AppealViewer): T {
+  if (appeal.user_warning_id === null || viewer === 'system') return appeal
+  return viewer && isAdminUser(viewer) ? appeal : { ...appeal, case_id: null }
 }

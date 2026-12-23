@@ -14,6 +14,7 @@ import type { PrivateUser } from '@voucha/types/entities/user'
 import { openOrGetOpenCase, findOpenCaseForEntity } from '@services/moderation-cases'
 import { createModerationAppeal } from './create.mts'
 import { parseCreateModerationAppealInput } from './parse.mts'
+import { getModerationAppealByIdFromPrimary } from './get.mts'
 
 describe('resolveAppealTarget — warning reopenCase branches', () => {
   let staff: PrivateUser
@@ -61,7 +62,9 @@ describe('resolveAppealTarget — warning reopenCase branches', () => {
     })
     const { appeal } = await createModerationAppeal(appellant, WEB_PROVENANCE, input)
 
-    expect(appeal.case_id).toBe(caseB)
+    // A warning appeal's case is withheld from everyone but administrators and system work.
+    const stored = await getModerationAppealByIdFromPrimary(appeal.id, { viewer: 'system' })
+    expect(stored?.case_id).toBe(caseB)
   })
 })
 

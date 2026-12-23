@@ -14,9 +14,16 @@ import {
   APPEAL_SUMMARY_JOINS,
   APPEAL_SUMMARY_SELECT,
 } from './get-query.mts'
-import { maskAnonymousAppellant, type AppealViewer } from './mask-appellant.mts'
+import {
+  maskAnonymousAppellant,
+  maskWarningAppealCase,
+  type AppealViewer,
+} from './mask-appellant.mts'
 
-/** `viewer` decides who sees the appellant of an anonymous post's appeal; hidden when omitted. */
+/**
+ * `viewer` decides who sees an anonymous post's appellant and a warning appeal's case; both are
+ * hidden when it is omitted.
+ */
 export type ModerationAppealReadOptions = QueryOptions & { viewer?: AppealViewer }
 
 function addIsOverdue<T extends { status: ModerationAppealStatus; created_at: Date }>(
@@ -67,7 +74,8 @@ async function queryModerationAppealById(
     { ...options, readOnly: defaultReadOnly },
   )
   const row = rows[0]
-  return row ? addIsOverdue(maskAnonymousAppellant(row, viewer), now) : null
+  if (!row) return null
+  return addIsOverdue(maskWarningAppealCase(maskAnonymousAppellant(row, viewer), viewer), now)
 }
 
 export async function getModerationAppealAfterMutation(

@@ -2,14 +2,16 @@ import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { loadCommunityForModerator, getCommunityOrThrow } from '@services/communities'
-import { isModerationStaff } from '@services/users'
-import { parseCreateUserWarningInput, createUserWarning } from '@services/user-warnings'
+import { isAdminUser, isModerationStaff } from '@services/users'
+import {
+  parseCreateUserWarningInput,
+  createUserWarning,
+  resolveWarningTarget,
+  maskIssuedUserWarning,
+} from '@services/user-warnings'
 import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 import { assertActorNotModeratorOfReport } from '@services/moderation-reports/resolution-context'
-import {
-  getModerationReportTargetUserId,
-  isModerationReportInCommunityScope,
-} from '@services/moderation-reports'
+import { isModerationReportInCommunityScope } from '@services/moderation-reports'
 
 // POST /api/v1/communities/:idOrSlug/warnings — issue a community-scoped warning
 app.route('/api/v1/communities/:idOrSlug/warnings').post(async (ctx: Context) => {
@@ -26,7 +28,7 @@ app.route('/api/v1/communities/:idOrSlug/warnings').post(async (ctx: Context) =>
     path: ctx.params,
     body,
   })
-  const input = parseCreateUserWarningInput({
+  const request = parseCreateUserWarningInput({
     userId: body.userId,
     reason: body.reason,
     publicMessage: body.publicMessage,
@@ -35,15 +37,11 @@ app.route('/api/v1/communities/:idOrSlug/warnings').post(async (ctx: Context) =>
     resolveReport: body.resolveReport,
   })
 
-  // If a report is linked, validate community scope and derive the target user regardless of resolveReport.
+  // A linked report names the target and must belong to this community.
+  const input = await resolveWarningTarget(request)
   if (input.reportId) {
-    const targetUserId = await getModerationReportTargetUserId(input.reportId)
-    ctx.assert(targetUserId !== null, 404, 'Report not found')
     const inScope = await isModerationReportInCommunityScope(input.reportId, community.id)
     ctx.assert(inScope, 403, 'Report is not within this community')
-    // Derive userId from the report — do not validate caller-supplied userId to avoid
-    // exposing an oracle for deanonymizing anonymous post authors.
-    input.userId = targetUserId
     await assertActorNotModeratorOfReport(input.reportId, community.id, restrictedActorId)
   }
 
@@ -64,9 +62,10 @@ app.route('/api/v1/communities/:idOrSlug/warnings').post(async (ctx: Context) =>
     })
   }
 
-  // Omit user_id and case_id from the response — community moderators must not learn the
-  // identity of anonymous post authors or the internal case reference.
-  const { user_id: _uid, case_id: _cid, ...warningForResponse } = warning
+  // Community moderators also never get the internal case reference or the warned user's ID.
+  const masked = maskIssuedUserWarning(warning, currentUser)
   ctx.setStatus(201)
-  ctx.json({ warning: warningForResponse })
+  ctx.json({
+    warning: isAdminUser(currentUser) ? masked : { ...masked, user_id: null, case_id: null },
+  })
 })

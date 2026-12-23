@@ -100,17 +100,13 @@ describe('admin warnings routes', () => {
       const response = await request
         .post('/api/v1/admin/warnings')
         .send({
-          userId: postOwner.id,
           reason: 'Spam content',
           reportId,
           resolveReport: true,
         })
         .expect(201)
 
-      expect(response.body.warning).toMatchObject({
-        user_id: postOwner.id,
-        report_id: reportId,
-      })
+      expect(response.body.warning).toMatchObject({ user_id: null, report_id: null })
     })
 
     it('returns 422 when communityId + reportId are given but report is not in that community', async () => {
@@ -136,7 +132,6 @@ describe('admin warnings routes', () => {
       await request
         .post('/api/v1/admin/warnings')
         .send({
-          userId: postOwner.id,
           reason: 'Scope mismatch test',
           communityId: unrelatedCommunityId,
           reportId,
@@ -166,18 +161,13 @@ describe('admin warnings routes', () => {
       const response = await request
         .post('/api/v1/admin/warnings')
         .send({
-          userId: postOwner.id,
           reason: 'Scope match test',
           communityId: community.id,
           reportId,
         })
         .expect(201)
 
-      expect(response.body.warning).toMatchObject({
-        user_id: postOwner.id,
-        community_id: community.id,
-        report_id: reportId,
-      })
+      expect(response.body.warning).toMatchObject({ community_id: community.id, report_id: null })
     })
   })
 

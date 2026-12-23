@@ -100,8 +100,9 @@ describe('POST /api/v1/communities/:idOrSlug/warnings', () => {
       reason: 'Spam in community',
       public_message: 'Please read the community rules.',
       report_id: null,
+      user_id: null,
+      case_id: null,
     })
-    expect(response.body.warning.user_id).toBeUndefined()
     expect(response.body.warning.id).toBeDefined()
   })
 
@@ -124,7 +125,6 @@ describe('POST /api/v1/communities/:idOrSlug/warnings', () => {
     const response = await request
       .post(`/api/v1/communities/${community.slug}/warnings`)
       .send({
-        userId: targetUser.id,
         reason: 'Spam post',
         reportId,
         resolveReport: true,
@@ -133,8 +133,8 @@ describe('POST /api/v1/communities/:idOrSlug/warnings', () => {
 
     expect(response.body.warning).toMatchObject({
       community_id: community.id,
-      report_id: reportId,
+      report_id: null,
+      user_id: null,
     })
-    expect(response.body.warning.user_id).toBeUndefined()
   })
 })

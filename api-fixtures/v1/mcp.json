@@ -21225,7 +21225,7 @@
                           "$ref": "#/$defs/S4"
                         }
                       },
-                      "required": ["community", "userId", "reason"],
+                      "required": ["community", "reason"],
                       "additionalProperties": false
                     }
                   ]
@@ -21539,6 +21539,9 @@
                     "warning": {
                       "additionalProperties": false,
                       "properties": {
+                        "case_id": {
+                          "$ref": "#/$defs/S2"
+                        },
                         "community_id": {
                           "$ref": "#/$defs/S2"
                         },
@@ -21565,9 +21568,13 @@
                         },
                         "revoked_by_id": {
                           "$ref": "#/$defs/S2"
+                        },
+                        "user_id": {
+                          "$ref": "#/$defs/S2"
                         }
                       },
                       "required": [
+                        "case_id",
                         "community_id",
                         "created_at",
                         "id",
@@ -21576,7 +21583,8 @@
                         "reason",
                         "report_id",
                         "revoked_at",
-                        "revoked_by_id"
+                        "revoked_by_id",
+                        "user_id"
                       ],
                       "type": "object"
                     }
@@ -32889,7 +32897,7 @@
           "tool": {
             "name": "record_user_moderation",
             "title": "Record User Moderation",
-            "description": "warning: Issue a warning after checking any linked report belongs to the target user and community.\nnote: Add an audited moderator note to a user.",
+            "description": "warning: Issue a warning to a user (userId) or to the target of a report (reportId). Send exactly one.\nnote: Add an audited moderator note to a user.",
             "inputSchema": {
               "type": "object",
               "$defs": {
@@ -32938,7 +32946,7 @@
                           "type": "boolean"
                         }
                       },
-                      "required": ["userId", "reason"],
+                      "required": ["reason"],
                       "additionalProperties": false
                     },
                     {
@@ -32974,7 +32982,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "case_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "community_id": {
                           "$ref": "#/$defs/S1"
@@ -33004,7 +33012,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "user_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         }
                       },
                       "required": [
@@ -34598,7 +34606,7 @@
                               "$ref": "#/$defs/S3"
                             },
                             "case_id": {
-                              "type": "string"
+                              "$ref": "#/$defs/S3"
                             },
                             "community_ban_id": {
                               "$ref": "#/$defs/S3"
@@ -36083,7 +36091,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "case_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "community_ban_id": {
                           "$ref": "#/$defs/S1"
@@ -36850,7 +36858,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "case_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "community_ban_id": {
                           "$ref": "#/$defs/S1"
@@ -37617,7 +37625,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "case_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "community_ban_id": {
                           "$ref": "#/$defs/S1"
@@ -38479,7 +38487,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "case_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "community_ban_id": {
                           "$ref": "#/$defs/S1"

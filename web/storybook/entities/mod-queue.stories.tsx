@@ -170,7 +170,6 @@ export const WarnButtonStory: Story = {
       description='Warn action button in the community mod queue report card.'
     >
       <ModQueueWarnButton
-        userId='user-1'
         communitySlug='credit-cards'
         reportId='report-1'
       />

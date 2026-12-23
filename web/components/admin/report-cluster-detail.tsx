@@ -14,7 +14,7 @@ import { getUserLabel } from '@/lib/users/user-helpers'
 import { ReportRowWarnButton } from './report-row-warn-button'
 import { judgementLabel, judgementVariant } from './report-judgement-format'
 import type { AdminModerationReport } from './reports-client-types'
-import { isOrdinaryPendingReport } from './report-action-eligibility'
+import { isOrdinaryPendingReport, isWarnableReportTarget } from './report-action-eligibility'
 import { ReportProofRequest } from './report-proof-request'
 import { ReportBanEvasionActions } from './report-ban-evasion-actions'
 
@@ -137,9 +137,8 @@ export function ReportDetail({
         <UserModNotesControl
           targetUserId={report.entity_type === 'user' ? report.entity_id : null}
         />
-        {isOrdinaryPendingReport(report) && report.target_user_id ? (
+        {isOrdinaryPendingReport(report) && isWarnableReportTarget(report) ? (
           <ReportRowWarnButton
-            userId={report.target_user_id}
             reportId={report.id}
             disabled={disabled}
             onIssued={onWarn}

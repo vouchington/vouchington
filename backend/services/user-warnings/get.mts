@@ -1,7 +1,9 @@
 import { read } from '@data-stores/psql'
 import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/pagination'
 import sql from 'sql-template-strings'
+import type { PrivateUser } from '@services/users/types'
 import type { UserWarning } from './config.mts'
+import { maskListedUserWarning } from './mask.mts'
 
 const DEFAULT_LIMIT = 25
 const MAX_LIMIT = 100
@@ -84,8 +86,15 @@ export async function listReceivedUserWarnings(
   }
 }
 
+/** `viewer` decides who sees each warning's report; withheld when omitted. */
 export async function listIssuedUserWarnings(
-  options: { userId?: string; communityId?: string; limit?: number; after?: string | null } = {},
+  options: {
+    userId?: string
+    communityId?: string
+    limit?: number
+    after?: string | null
+    viewer?: PrivateUser | null
+  } = {},
 ): Promise<UserWarningPage> {
   const limit = Math.floor(Math.max(1, Math.min(options.limit ?? DEFAULT_LIMIT, MAX_LIMIT)))
   const scope = getIssuedUserWarningsCursorScope(options)
@@ -127,7 +136,9 @@ export async function listIssuedUserWarnings(
 
   const { rows } = await read<UserWarningListItem>(query)
   const hasNextPage = rows.length > limit
-  const warnings = hasNextPage ? rows.slice(0, limit) : rows
+  const warnings = (hasNextPage ? rows.slice(0, limit) : rows).map(warning =>
+    maskListedUserWarning(warning, options.viewer),
+  )
 
   return {
     warnings,

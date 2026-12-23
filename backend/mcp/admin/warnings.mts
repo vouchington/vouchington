@@ -11,7 +11,7 @@ import { communityReferenceSchema, userReferenceSchema } from '../entity-referen
 import { adminRouteOutputSchema } from './output-schema.mts'
 
 type WarningArgs = {
-  userId: string
+  userId?: string
   reason: string
   publicMessage?: string
   communityId?: string
@@ -27,8 +27,11 @@ export const adminWarningTools = [
     parameters: adminInput({ ...PAGE_INPUT, userId: userReferenceSchema }, ['userId']),
     outputSchema: adminRouteOutputSchema({ method: 'GET', path: '/api/v1/admin/warnings' }),
     annotations: { readOnlyHint: true, openWorldHint: false },
-    run: async (_user, args) => {
-      const { warnings, hasNextPage, startCursor, endCursor } = await listIssuedUserWarnings(args)
+    run: async (user, args) => {
+      const { warnings, hasNextPage, startCursor, endCursor } = await listIssuedUserWarnings({
+        ...args,
+        viewer: user,
+      })
       return {
         warnings,
         page_info: { has_next_page: hasNextPage, start_cursor: startCursor, end_cursor: endCursor },
@@ -38,7 +41,7 @@ export const adminWarningTools = [
   createAdminTool<WarningArgs>({
     name: 'issue_user_warning',
     description:
-      'Issue a warning after checking any linked report belongs to the target user and community.',
+      'Issue a warning to a user (userId) or to the target of a report (reportId). Send exactly one.',
     scope: 'moderation:write',
     api: { method: 'POST', path: '/api/v1/admin/warnings' },
     parameters: adminInput(
@@ -50,7 +53,7 @@ export const adminWarningTools = [
         reportId: UUID_INPUT,
         resolveReport: { type: 'boolean' },
       },
-      ['userId', 'reason'],
+      ['reason'],
     ),
     outputSchema: adminRouteOutputSchema({ method: 'POST', path: '/api/v1/admin/warnings' }),
     annotations: {
@@ -60,7 +63,7 @@ export const adminWarningTools = [
       openWorldHint: false,
     },
     run: async (user, args) => ({
-      warning: await issueUserWarning(user.id, parseCreateUserWarningInput(args), 'agent'),
+      warning: await issueUserWarning(user, parseCreateUserWarningInput(args), 'agent'),
     }),
   }),
 ]

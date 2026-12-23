@@ -278,14 +278,14 @@ describe('ModQueueReports', () => {
     expect(onResolve).toHaveBeenCalledWith(report, 'dismissed')
   })
 
-  it('renders warn button when target_user_id is present', () => {
+  it('offers a warning when the author is withheld', () => {
     const { container } = render(
       <ModQueueReports
         communitySlug='my-community'
         loading={null}
         onResolve={vi.fn<VitestLooseMock>()}
         onSelectionToggle={vi.fn<VitestLooseMock>()}
-        reports={[makeReport({ target_user_id: 'user-1' })]}
+        reports={[makeReport({ target_user_id: null })]}
         selectedIds={new Set()}
       />,
     )

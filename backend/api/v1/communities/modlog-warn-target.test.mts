@@ -50,7 +50,7 @@ describe('community modlog: target of a warning', () => {
         })
         await request
           .post(`/api/v1/communities/${communityId}/warnings`)
-          .send({ reportId, reason: 'Broke a rule', userId: reporter.id })
+          .send({ reportId, reason: 'Broke a rule' })
           .expect(201)
         return reportId
       }),

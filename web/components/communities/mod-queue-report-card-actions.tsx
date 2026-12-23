@@ -47,7 +47,6 @@ export function ModQueueReportCardActions({
     handleSendModmail,
     sendingModmail,
   } = reportActions
-  const targetUserId = report.target_user_id ?? null
   const isBanEvasion = Boolean(report.community_ban_evasion)
   const claim = report.claim ?? null
   const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
@@ -91,15 +90,13 @@ export function ModQueueReportCardActions({
               onConfirm={() => onRemove(report)}
             />
           ) : null}
-          {targetUserId ? (
-            <ModQueueWarnButton
-              userId={targetUserId}
-              communitySlug={communitySlug}
-              reportId={report.id}
-              disabled={bulkDisabled || loading === report.id}
-              onIssued={() => onWarn?.(report.id)}
-            />
-          ) : null}
+          {/* The server finds the person to warn: their id is withheld for an anonymous post. */}
+          <ModQueueWarnButton
+            communitySlug={communitySlug}
+            reportId={report.id}
+            disabled={bulkDisabled || loading === report.id}
+            onIssued={() => onWarn?.(report.id)}
+          />
           {isClaimedByMe ? (
             <Button
               size='sm'

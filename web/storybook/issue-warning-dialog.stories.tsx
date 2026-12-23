@@ -18,7 +18,6 @@ export const Default: Story = {
 
 export const WithReport: Story = {
   args: {
-    userId: 'user-1',
     reportId: 'report-1',
   },
 }

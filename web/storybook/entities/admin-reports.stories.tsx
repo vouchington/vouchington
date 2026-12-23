@@ -191,10 +191,7 @@ export const WarnButton: Story = {
       title='Report Row Warn Button'
       description='Warn button rendered in a report action context.'
     >
-      <ReportRowWarnButton
-        userId='user-1'
-        reportId='report-1'
-      />
+      <ReportRowWarnButton reportId='report-1' />
     </EntityStoryFrame>
   ),
 }
