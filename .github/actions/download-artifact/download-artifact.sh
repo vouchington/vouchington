@@ -19,7 +19,7 @@ archive_attempts="${CI_DOWNLOAD_ATTEMPTS:-5}"
 archive_timeout="${ARTIFACT_ARCHIVE_TIMEOUT_SECONDS:-120}"
 list_request_timeout="${ARTIFACT_LIST_TIMEOUT_SECONDS:-30}"
 if [[ "$resume" == 'true' ]]; then
-  archive_attempts=3
+  archive_attempts="${CI_DOWNLOAD_ATTEMPTS:-3}"
   archive_timeout=150
   list_request_timeout="${ARTIFACT_LIST_TIMEOUT_SECONDS:-15}"
 fi

@@ -35,6 +35,8 @@ runs:
         # A slow download is cut off after 20 seconds. Continue it instead of starting over.
         ARTIFACT_RESUME: 'true'
         ARTIFACT_RUN_ID: ${{ github.run_id }}
+        # Resuming defaults to three attempts, too few for a short run of GitHub 503s (#7377).
+        CI_DOWNLOAD_ATTEMPTS: '5'
         GH_TOKEN: ${{ github.token }}
       run: |
         timeout -k 5s 55s bash .github/actions/download-artifact/download-artifact.sh
