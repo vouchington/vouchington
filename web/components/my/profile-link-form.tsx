@@ -7,16 +7,20 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ProfileLink, ProfileLinkType } from '@/types/user'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { PROFILE_LINK_TEXT_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { ProfileLinkTypeSelect } from './profile-link-type-select'
+
+export interface ProfileLinkFormData {
+  link_type: ProfileLinkType
+  url?: string
+  /** Null removes the text. A field left out keeps its old value. */
+  handle?: string | null
+  name: string | null
+}
 
 interface Props {
   link?: ProfileLink
-  onSubmit: (data: {
-    link_type: ProfileLinkType
-    url?: string
-    handle?: string
-    name?: string
-  }) => Promise<void>
+  onSubmit: (data: ProfileLinkFormData) => Promise<void>
   onCancel: () => void
   loading: boolean
 }
@@ -69,6 +73,7 @@ function ProfileLinkFormUI({
             id='link-url'
             name='url'
             type='url'
+            required
             value={url}
             onChange={e => setUrl(e.target.value)}
             placeholder={t('extracted.my.profileLinkForm.httpsExampleCom_100680ad')}
@@ -85,6 +90,7 @@ function ProfileLinkFormUI({
           <Input
             id='link-handle'
             name='handle'
+            maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
             value={handle}
             onChange={e => setHandle(e.target.value)}
             placeholder={t('extracted.my.profileLinkForm.yourusername_deeb7b6f')}
@@ -101,6 +107,7 @@ function ProfileLinkFormUI({
         <Input
           id='link-name'
           name='name'
+          maxLength={PROFILE_LINK_TEXT_MAX_LENGTH}
           value={name}
           onChange={e => setName(e.target.value)}
           placeholder={t('extracted.my.profileLinkForm.myWebsite_ef977d09')}
@@ -146,8 +153,8 @@ export function ProfileLinkForm({ link, onSubmit, onCancel, loading }: Props) {
     try {
       await onSubmit({
         link_type: linkType,
-        ...(linkType === 'url' ? { url: url || undefined } : { handle: handle || undefined }),
-        name: name || undefined,
+        ...(linkType === 'url' ? { url: url || undefined } : { handle: handle.trim() || null }),
+        name: name.trim() || null,
       })
     } catch (err) {
       onError(err, {

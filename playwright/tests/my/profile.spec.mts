@@ -37,7 +37,7 @@ test.describe('My Profile', () => {
     })
   })
 
-  test('shows profile link add, row and edit controls', async ({ page }) => {
+  test('adds a profile link and edits its label', async ({ page }) => {
     await withCleanUser(page)
     await navigateTo(page, '/my/profile')
 
@@ -52,6 +52,12 @@ test.describe('My Profile', () => {
     await expect(page.getByTestId('profile-link-row-move-down')).toBeAttached()
     await expect(page.getByTestId('profile-link-row-delete')).toBeVisible()
     await page.getByTestId('profile-link-row-edit').click()
-    await expect(page.getByTestId('profile-link-form-submit')).toBeVisible()
+    const label = page.getByLabel('Label (optional)', { exact: true })
+    await expect(label).toBeEnabled()
+    await label.pressSequentially('My edited label')
+    await page.getByTestId('profile-link-form-submit').click()
+
+    await expect(page.getByText('My edited label', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('profile-link-form-submit')).toBeHidden()
   })
 })

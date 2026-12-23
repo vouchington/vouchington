@@ -42,7 +42,7 @@ describe('ProfileLinkForm keyboard submit', () => {
       expect(onSubmit).toHaveBeenCalledWith({
         link_type: 'url',
         url: 'https://example.com',
-        name: undefined,
+        name: null,
       })
     })
   })
@@ -81,5 +81,29 @@ describe('ProfileLinkForm keyboard submit', () => {
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith('Failed to save link')
     })
+  })
+
+  it('stops the label at the length the server accepts', () => {
+    render(
+      <ProfileLinkForm
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        loading={false}
+      />,
+    )
+
+    expect(screen.getByLabelText('Label (optional)')).toHaveAttribute('maxlength', '255')
+  })
+
+  it('does not let a web link be saved without its address', () => {
+    render(
+      <ProfileLinkForm
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        loading={false}
+      />,
+    )
+
+    expect(screen.getByLabelText('URL')).toBeRequired()
   })
 })

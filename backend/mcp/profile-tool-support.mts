@@ -1,4 +1,5 @@
 import { nullable, objectSchema, successSchema } from '@vouchington/mcp-server/schema'
+import { PROFILE_LINK_TEXT_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { componentPropertySchema, componentSchema } from './route-response-schema.mts'
 
 export type ProfileLinkToolFields = {
@@ -23,12 +24,12 @@ export const PROFILE_LINK_FIELD_PARAMETERS = {
       'An http or https URL without a fragment. Required for a url link; null clears it on a platform link.',
   },
   handle: {
-    anyOf: [{ type: 'null' }, { type: 'string', maxLength: 255 }],
+    anyOf: [{ type: 'null' }, { type: 'string', maxLength: PROFILE_LINK_TEXT_MAX_LENGTH }],
     description:
       'The account handle on a platform link: letters, numbers, underscores and hyphens only. Null clears it.',
   },
   name: {
-    anyOf: [{ type: 'null' }, { type: 'string', maxLength: 255 }],
+    anyOf: [{ type: 'null' }, { type: 'string', maxLength: PROFILE_LINK_TEXT_MAX_LENGTH }],
     description: 'A label shown for the link, or null for none.',
   },
 }

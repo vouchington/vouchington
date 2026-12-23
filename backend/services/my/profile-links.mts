@@ -13,6 +13,7 @@ import { runSequentially } from '@modules/utils/run-sequentially'
 import { getUserProfileLinksMax } from '@services/user-product-limits'
 import {
   assertProfileLinkType,
+  normalizeProfileLinkText,
   validateProfileLinkFields,
   validateProfileUrl,
   type CreateProfileLinkInput,
@@ -31,14 +32,17 @@ async function resolveUrlId(
 ): Promise<string | null> {
   if (!url || typeof url !== 'string') return null
   const result = await addUrl(userId, url)
-  return result?.id ?? null
+  // addUrl stores no private or local host. Without this the link would be saved with no address.
+  assert(result, 400, 'url must be a public web address')
+  return result.id
 }
 export async function createProfileLink(
   userId: string,
   input: CreateProfileLinkInput,
 ): Promise<ProfileLink> {
+  const { handle, name } = normalizeProfileLinkText(input)
   assertProfileLinkType(input.link_type)
-  validateProfileLinkFields(input.link_type, input.url, input.handle)
+  validateProfileLinkFields(input.link_type, input.url, handle)
   const maxProfileLinks = getUserProfileLinksMax()
   const urlId = await resolveUrlId(userId, input.url)
   // Atomic INSERT: compute next sort_order and enforce per-user limit in one query.
@@ -60,8 +64,8 @@ export async function createProfileLink(
       ${input.link_type}::user_profile_link_types,
       COALESCE(MAX(sort_order), -1) + 1,
       ${urlId},
-      ${input.handle ?? null},
-      ${input.name ?? null},
+      ${handle ?? null},
+      ${name ?? null},
       NULL
     FROM user_profile_links
     WHERE user_id = ${userId}
@@ -100,12 +104,13 @@ export async function updateProfileLink(
   linkId: string,
   input: UpdateProfileLinkInput,
 ): Promise<ProfileLink> {
+  const { handle, name } = normalizeProfileLinkText(input)
   if (typeof input.url === 'string' && input.url.length > 0) {
     validateProfileUrl(input.url)
   }
-  if (typeof input.handle === 'string' && input.handle.length > 0) {
+  if (handle) {
     assert(
-      /^[a-zA-Z0-9_-]+$/.test(input.handle),
+      /^[a-zA-Z0-9_-]+$/.test(handle),
       400,
       'handle must only contain letters, numbers, underscores, and hyphens',
     )
@@ -133,20 +138,22 @@ export async function updateProfileLink(
     UPDATE user_profile_links
     SET
       url_id = CASE WHEN ${urlId !== undefined} THEN ${urlId ?? null} ELSE url_id END,
-      handle = CASE WHEN ${input.handle !== undefined} THEN ${input.handle ?? null} ELSE handle END,
-      name = CASE WHEN ${input.name !== undefined} THEN ${input.name ?? null} ELSE name END,
+      handle = CASE WHEN ${handle !== undefined} THEN ${handle ?? null} ELSE handle END,
+      name = CASE WHEN ${name !== undefined} THEN ${name ?? null} ELSE name END,
       image_id = CASE WHEN ${input.image_id !== undefined} THEN ${input.image_id ?? null} ELSE image_id END
     WHERE id = ${linkId} AND user_id = ${userId}
     RETURNING id, user_id, link_type, sort_order, url_id, handle, name, image_id, created_at, updated_at
   `)
   assert(rows.length > 0, 404, 'Profile link not found')
   const row = rows[0] as Omit<ProfileLink, 'url' | 'image_placement'>
+  const clearsUrl = input.url !== undefined && !input.url
+  assert(!clearsUrl || row.link_type !== 'url', 400, 'url is required for link_type url')
   await transaction.commit()
   await invalidate.profile_links(userId)
   void enqueueReconcileMediaDeliveryRegistry()
   // For partial updates without url field, fetch the existing url from database
   if (input.url === undefined) {
-    const { rows: urlRows } = await read<{ url: string }>(sql`/* updateProfileLink */
+    const { rows: urlRows } = await read<{ url: string }>(sql`/* updateProfileLink:existingUrl */
       SELECT u.url
       FROM urls u
       WHERE u.id = ${row.url_id}

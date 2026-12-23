@@ -1,5 +1,6 @@
 import assert from 'http-assert'
 import { isHttpUrlWithoutFragment } from '@modules/utils'
+import { PROFILE_LINK_TEXT_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 
 export type ProfileLinkType =
   | 'url'
@@ -52,6 +53,24 @@ export function validateProfileLinkFields(
       'handle must only contain letters, numbers, underscores, and hyphens',
     )
   }
+}
+
+type ProfileLinkText = Pick<UpdateProfileLinkInput, 'handle' | 'name'>
+
+/** Drops the spaces around a link's label and handle, and refuses text the columns cannot hold. */
+export function normalizeProfileLinkText(input: ProfileLinkText): ProfileLinkText {
+  const normalized: ProfileLinkText = {}
+  for (const field of ['handle', 'name'] as const) {
+    if (input[field] === undefined) continue
+    const text = input[field]?.trim() ?? ''
+    assert(
+      Array.from(text).length <= PROFILE_LINK_TEXT_MAX_LENGTH,
+      422,
+      `${field} must be ${PROFILE_LINK_TEXT_MAX_LENGTH} characters or fewer`,
+    )
+    normalized[field] = text || null
+  }
+  return normalized
 }
 
 export function validateProfileUrl(url: string): void {
