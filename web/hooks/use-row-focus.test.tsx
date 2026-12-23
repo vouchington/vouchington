@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { useRowFocus } from './use-row-focus'
 
-/** Two rows that switch like the ones on the cards page. `busy` stands for a request in progress. */
+/** Three rows that switch like the ones on the cards page. `busy` stands for a request in progress. */
 function Rows() {
-  const [ids, setIds] = useState(['a', 'b'])
+  const [ids, setIds] = useState(['a', 'b', 'c'])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -125,10 +125,16 @@ describe('useRowFocus', () => {
     expect(screen.getByRole('button', { name: 'Edit b' })).toHaveFocus()
   })
 
-  it('moves to the fallback when the row is gone', () => {
+  it('moves to the next row after a removal, then the previous one, then the fallback', () => {
     render(<Rows />)
     press('Remove b')
     press('Confirm b')
+    expect(screen.getByRole('button', { name: 'Edit c' })).toHaveFocus()
+    press('Remove c')
+    press('Confirm c')
+    expect(screen.getByRole('button', { name: 'Edit a' })).toHaveFocus()
+    press('Remove a')
+    press('Confirm a')
     expect(screen.getByText('Add one')).toHaveFocus()
   })
 })
