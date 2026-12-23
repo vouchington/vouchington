@@ -5,6 +5,7 @@ import {
   recordModerationTrainingFeedback,
   type ModerationTrainingEvidence,
 } from '@services/moderation-training'
+import type { PrivateUser } from '@services/users/types'
 import { rejectUnresolvableAppeal } from './assert-delivered.mts'
 import type { ModerationAppeal } from './config.mts'
 import { getModerationAppealAfterMutation } from './get.mts'
@@ -52,6 +53,7 @@ export async function finalizeDeliveredModerationAppeal(
   appealId: string,
   resolution: DeliveredAppealResolution,
   trainingEvidence: ModerationTrainingEvidence,
+  viewer?: PrivateUser | null,
 ): Promise<ModerationAppealResponse> {
   const now = new Date()
   let afterCommit: (() => Promise<void>) | undefined
@@ -104,7 +106,7 @@ export async function finalizeDeliveredModerationAppeal(
       { query },
     )
     afterCommit = () => maybeResolveCase(row.case_id, staffUserId)
-    return getModerationAppealAfterMutation(appealId, { query })
+    return getModerationAppealAfterMutation(appealId, { query, viewer })
   })
   await afterCommit?.()
   return response

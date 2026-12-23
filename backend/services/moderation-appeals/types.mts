@@ -48,12 +48,14 @@ export type ModerationAppealTargetContext =
       community: { id: string; name: string } | null
     }
 
-export type ModerationAppealResponse = ModerationAppeal & {
+export type ModerationAppealResponse = Omit<ModerationAppeal, 'appellant_user_id'> & {
+  /** Null on an appeal over an anonymous post, unless the viewer is its author or an administrator. */
+  appellant_user_id: string | null
   /** Status of the exact requested run; null when no run row exists for the current request token. */
   ai_draft_requested_run_status: AppealResolutionRunStatus | null
   target_context?: ModerationAppealTargetContext | null
   staff_context?: {
-    appellant: ModerationActorSummary
+    appellant: ModerationActorSummary | null
     original_decision: OriginalModerationDecision
   }
 }
@@ -64,7 +66,7 @@ export type ModerationAppealResponse = ModerationAppeal & {
  * was sent.
  */
 export type ModerationAppealSummary = Pick<
-  ModerationAppeal,
+  ModerationAppealResponse,
   | 'id'
   | 'appellant_user_id'
   | 'user_warning_id'
@@ -85,7 +87,7 @@ export type ModerationAppealSummary = Pick<
   | 'updated_at'
 > & {
   target_context: ModerationAppealTargetContext | null
-  appellant: ModerationActorSummary
+  appellant: ModerationActorSummary | null
   has_ai_draft: boolean
   has_draft: boolean
 }

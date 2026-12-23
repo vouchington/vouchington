@@ -14,6 +14,10 @@ import {
   APPEAL_SUMMARY_JOINS,
   APPEAL_SUMMARY_SELECT,
 } from './get-query.mts'
+import { maskAnonymousAppellant, type AppealViewer } from './mask-appellant.mts'
+
+/** `viewer` decides who sees the appellant of an anonymous post's appeal; hidden when omitted. */
+export type ModerationAppealReadOptions = QueryOptions & { viewer?: AppealViewer }
 
 function addIsOverdue<T extends { status: ModerationAppealStatus; created_at: Date }>(
   appeal: T,
@@ -26,24 +30,26 @@ function addIsOverdue<T extends { status: ModerationAppealStatus; created_at: Da
 
 export async function getModerationAppealById(
   id: string,
+  viewer?: AppealViewer,
   now: Date = new Date(),
 ): Promise<ModerationAppealResponse | null> {
-  return queryModerationAppealById(id, undefined, true, now)
+  return queryModerationAppealById(id, undefined, true, viewer, now)
 }
 
 /** Reads from the primary, or through `options.query` to see the caller's own uncommitted rows. */
 export async function getModerationAppealByIdFromPrimary(
   id: string,
-  options?: QueryOptions,
+  { viewer, ...options }: ModerationAppealReadOptions = {},
   now: Date = new Date(),
 ): Promise<ModerationAppealResponse | null> {
-  return queryModerationAppealById(id, options, false, now)
+  return queryModerationAppealById(id, options, false, viewer, now)
 }
 
 async function queryModerationAppealById(
   id: string,
   options: QueryOptions | undefined,
   defaultReadOnly: boolean,
+  viewer: AppealViewer | undefined,
   now: Date,
 ): Promise<ModerationAppealResponse | null> {
   const statement = sql``
@@ -61,12 +67,12 @@ async function queryModerationAppealById(
     { ...options, readOnly: defaultReadOnly },
   )
   const row = rows[0]
-  return row ? addIsOverdue(row, now) : null
+  return row ? addIsOverdue(maskAnonymousAppellant(row, viewer), now) : null
 }
 
 export async function getModerationAppealAfterMutation(
   id: string,
-  options?: QueryOptions,
+  options?: ModerationAppealReadOptions,
   now: Date = new Date(),
 ): Promise<ModerationAppealResponse> {
   const appeal = await getModerationAppealByIdFromPrimary(id, options, now)
@@ -79,6 +85,7 @@ export type ListModerationAppealsOptions = {
   limit?: number
   beforeId?: string | null
   appellantUserId?: string | null
+  viewer?: AppealViewer
   now?: Date
 }
 
@@ -90,6 +97,7 @@ export async function listModerationAppeals(
     limit = 25,
     beforeId,
     appellantUserId,
+    viewer,
     now = new Date(),
   } = options
   const fetchLimit = limit + 1
@@ -123,7 +131,9 @@ export async function listModerationAppeals(
   query.append(order).append(sql` LIMIT ${fetchLimit}`)
 
   const { rows } = await read(query, options)
-  const appeals = (rows as ModerationAppealSummary[]).map(appeal => addIsOverdue(appeal, now))
+  const appeals = (rows as ModerationAppealSummary[]).map(appeal =>
+    addIsOverdue(maskAnonymousAppellant(appeal, viewer), now),
+  )
   const hasNextPage = appeals.length > limit
   return { appeals: appeals.slice(0, limit), hasNextPage }
 }

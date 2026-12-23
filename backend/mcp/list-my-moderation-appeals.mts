@@ -52,6 +52,7 @@ const tool: MergedToolSource<Args, Result> = {
     const page = await findPageOrNull(args.after, () =>
       listModerationAppealPage({
         appellantUserId: user.id,
+        viewer: user,
         status: args.status ?? 'pending',
         limit: clampToolLimit(args.limit, PAGE_LIMIT.default, PAGE_LIMIT.max),
         after: args.after,

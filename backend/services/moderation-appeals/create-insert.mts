@@ -32,7 +32,7 @@ export async function insertModerationAppeal(
     registerPostCommitAction(query, async () => enqueueAppealResolutionAsync(appeal.id, runId))
   }
   return {
-    appeal: await getModerationAppealAfterMutation(appeal.id, { query }),
+    appeal: await getModerationAppealAfterMutation(appeal.id, { query, viewer: currentUser }),
     isDuplicate: !inserted,
   }
 }
@@ -43,7 +43,7 @@ async function insertOrFindOpenAppeal(
   provenance: ContentProvenance,
   appealReason: string,
   target: AppealTargetContext,
-): Promise<(ModerationAppeal & { inserted: boolean }) | undefined> {
+): Promise<(Pick<ModerationAppeal, 'id'> & { inserted: boolean }) | undefined> {
   const { rows } = await query<ModerationAppeal & { inserted: boolean }>(
     insertStatement(currentUser, provenance, appealReason, target),
   )
@@ -144,7 +144,7 @@ async function findOpenAppeal(
   query: TransactionQuery,
   appellantId: string,
   { userWarningId, communityBanId, postId, userSuspensionId, postRemovalKind }: AppealTargetContext,
-): Promise<ModerationAppeal | null> {
+): Promise<Pick<ModerationAppeal, 'id'> | null> {
   const duplicateQuery = sql`/* createModerationAppeal:conflict */
         SELECT id FROM moderation_appeals
         WHERE appellant_user_id = ${appellantId}

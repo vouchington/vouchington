@@ -54,6 +54,7 @@ export const APPEAL_SELECT = sql`
   ma.approved_at, ma.approved_by_id, ma.sent_at, ma.resolved_at, ma.resolved_by_id,
   ma.resolution_action, ma.lifecycle_revision_token AS latest_lifecycle_change_id, ma.updated_at,
   uuid_extract_timestamp(ma.id) AS created_at,
+  p.is_anonymous AS post_is_anonymous,
 `.append(APPEAL_TARGET_CONTEXT).append(sql`,
   jsonb_build_object(
     'appellant', jsonb_build_object(
@@ -114,6 +115,7 @@ export const APPEAL_SUMMARY_SELECT = sql`
   (ma.public_response IS NOT NULL) AS has_draft,
   ma.approved_at, ma.sent_at, ma.resolved_at, ma.resolution_action, ma.updated_at,
   uuid_extract_timestamp(ma.id) AS created_at,
+  p.is_anonymous AS post_is_anonymous,
   jsonb_build_object(
     'id', ma.appellant_user_id,
     'username', appellant.username,

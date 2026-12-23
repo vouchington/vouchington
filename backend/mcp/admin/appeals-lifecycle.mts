@@ -26,10 +26,15 @@ export const adminAppealsLifecycleTools = [
     },
     run: async (user, args) => {
       return {
-        appeal: await updateModerationAppealDraft(user.id, args.id, {
-          publicResponse: args.public_response,
-          internalNotes: args.internal_notes,
-        }),
+        appeal: await updateModerationAppealDraft(
+          user.id,
+          args.id,
+          {
+            publicResponse: args.public_response,
+            internalNotes: args.internal_notes,
+          },
+          user,
+        ),
       }
     },
   }),
@@ -50,7 +55,7 @@ export const adminAppealsLifecycleTools = [
       openWorldHint: false,
     },
     run: async (user, args) => {
-      return { appeal: await approveModerationAppeal(user.id, args.id) }
+      return { appeal: await approveModerationAppeal(user.id, args.id, user) }
     },
   }),
   createAdminTool<{ id: string }>({
@@ -70,7 +75,7 @@ export const adminAppealsLifecycleTools = [
       openWorldHint: false,
     },
     run: async (user, args) => {
-      return { appeal: await sendApprovedModerationAppealResolution(user.id, args.id) }
+      return { appeal: await sendApprovedModerationAppealResolution(user.id, args.id, user) }
     },
   }),
   createAdminTool<{ id: string }>({

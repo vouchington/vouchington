@@ -2,6 +2,7 @@ import type { ModerationAppealResponse } from './types.mts'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
+import type { PrivateUser } from '@services/users/types'
 import type { ModerationAppeal } from './config.mts'
 import { getModerationAppealAfterMutation } from './get.mts'
 
@@ -19,6 +20,7 @@ type ApprovedAppeal = Pick<
 export async function approveModerationAppeal(
   staffUserId: string,
   appealId: string,
+  viewer?: PrivateUser | null,
 ): Promise<ModerationAppealResponse> {
   const now = new Date()
   const { rows } = await write<ApprovedAppeal>(sql`/* approveModerationAppeal */
@@ -57,5 +59,5 @@ export async function approveModerationAppeal(
     SELECT * FROM updated
   `)
   assert(rows[0], 404, 'Appeal not found, already sent, or has no public response to approve')
-  return getModerationAppealAfterMutation(appealId)
+  return getModerationAppealAfterMutation(appealId, { viewer })
 }

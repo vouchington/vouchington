@@ -35,6 +35,7 @@
     "@services/post-clearance": "workspace:^",
     "@services/post-publication": "workspace:^",
     "@services/user-warnings": "workspace:^",
+    "@services/users": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
     "http-assert": "^1.5.0",

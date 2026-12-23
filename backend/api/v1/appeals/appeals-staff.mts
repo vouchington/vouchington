@@ -34,10 +34,12 @@ app.route('/api/v1/appeals/:id').patch(async (ctx: Context) => {
   const body = await parseJsonBody<UpdateAppealDraftRequest>(ctx)
   validateRequestContract(ctx, 'PATCH:/api/v1/appeals/:id', { body, path: ctx.params })
 
-  const appeal = await updateModerationAppealDraft(currentUser.id, id, {
-    publicResponse: body.public_response,
-    internalNotes: body.internal_notes,
-  })
+  const appeal = await updateModerationAppealDraft(
+    currentUser.id,
+    id,
+    { publicResponse: body.public_response, internalNotes: body.internal_notes },
+    currentUser,
+  )
 
   ctx.json(apiResponse('PATCH:/api/v1/appeals/:id#staff', { appeal }))
 })
@@ -52,7 +54,7 @@ app.route('/api/v1/appeals/:id/approval').post(async (ctx: Context) => {
   const id = validateUUIDParam(ctx, 'id')
   validateRequestContract(ctx, 'POST:/api/v1/appeals/:id/approval', { path: ctx.params })
 
-  const appeal = await approveModerationAppeal(currentUser.id, id)
+  const appeal = await approveModerationAppeal(currentUser.id, id, currentUser)
 
   ctx.setStatus(200)
   ctx.json(apiResponse('POST:/api/v1/appeals/:id/approval#staff', { appeal }))
@@ -68,7 +70,7 @@ app.route('/api/v1/appeals/:id/delivery').post(async (ctx: Context) => {
   const id = validateUUIDParam(ctx, 'id')
   validateRequestContract(ctx, 'POST:/api/v1/appeals/:id/delivery', { path: ctx.params })
 
-  const appeal = await sendApprovedModerationAppealResolution(currentUser.id, id)
+  const appeal = await sendApprovedModerationAppealResolution(currentUser.id, id, currentUser)
 
   ctx.setStatus(200)
   ctx.json(apiResponse('POST:/api/v1/appeals/:id/delivery#staff', { appeal }))
@@ -87,11 +89,11 @@ app.route('/api/v1/appeals/:id/resolution').post(async (ctx: Context) => {
   const { action } = body
   let appeal
   if (action === 'accept') {
-    appeal = await resolveModerationAppealAccept(currentUser, id, 'staff_or_user')
+    appeal = await resolveModerationAppealAccept(currentUser, id, 'staff_or_user', currentUser)
   } else if (action === 'reduce') {
-    appeal = await resolveModerationAppealReduce(currentUser.id, id, 'staff_or_user')
+    appeal = await resolveModerationAppealReduce(currentUser.id, id, 'staff_or_user', currentUser)
   } else {
-    appeal = await dismissModerationAppeal(currentUser.id, id, 'staff_or_user')
+    appeal = await dismissModerationAppeal(currentUser.id, id, 'staff_or_user', currentUser)
   }
   ctx.setStatus(200)
   ctx.json(apiResponse('POST:/api/v1/appeals/:id/resolution#staff', { appeal }))

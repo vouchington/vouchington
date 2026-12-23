@@ -33,7 +33,7 @@ const tool: MergedToolSource<Args, Result> = {
   },
   function: currentUser => async args => {
     const user = await requirePrivateToolUser(currentUser)
-    const appeal = await getModerationAppealByIdFromPrimary(args.appeal_id)
+    const appeal = await getModerationAppealByIdFromPrimary(args.appeal_id, { viewer: user })
     assert(appeal, 404, 'Appeal not found')
     assert(appeal.appellant_user_id === user.id, 403, 'Forbidden')
     assert(isModerationAppealVisibleToAppellant(appeal), 404, 'Appeal not found')
