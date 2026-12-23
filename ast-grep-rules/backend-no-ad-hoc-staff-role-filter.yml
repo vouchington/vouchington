@@ -25,11 +25,27 @@ rule:
       kind: arguments
       inside:
         kind: call_expression
+        # Only a filter over a role list. The nodes give the structure; the regexes see names only.
         has:
           field: function
-          # Only a filter over a role array: a name ending in `roles`, possibly called, defaulted,
-          # asserted, spread or split across lines.
-          regex: '[Rr]oles(\([^()]*\))?(\s*(\?\?|\|\|)\s*\[\]|,\s*\.\.\.[\w.]+|[\s!)\]])*\??\.\s*filter$'
+          kind: member_expression
+          all:
+            - has:
+                field: property
+                regex: '^filter$'
+            - has:
+                field: object
+                any:
+                  - matches: role-list-name
+                  - has:
+                      stopBy: end
+                      matches: role-list-name
+utils:
+  role-list-name:
+    any:
+      - kind: identifier
+      - kind: property_identifier
+    regex: '[Rr]oles$|^roleSlugs$|ROLES$'
 examples:
   - code: |
       const roles = owner.roles.filter(role => role !== 'administrator')
@@ -74,6 +90,26 @@ examples:
     file: 'backend/api/mcp-helpers.mts'
   - code: |
       const kept = getStaffRoles(user).filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = (user.roles as Role[]).filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = (user.roles ?? EMPTY_ROLES).filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = user.roles.slice().filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = roleSlugs.filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = STAFF_ROLES.filter(role => role !== 'administrator')
     isValid: false
     file: 'backend/api/mcp-helpers.mts'
   - code: |

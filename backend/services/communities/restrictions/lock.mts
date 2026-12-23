@@ -7,7 +7,7 @@ import type { PrivateUser } from '@services/users/types'
 import { lockCommunityWithViewer } from '../load-with-viewer.mts'
 import { currentUserCanModerateCommunity } from '../authorization.mts'
 
-/** Serialize active restriction-set changes with delegated community contribution decisions. */
+/** Recheck, on the transaction, that the actor may still change restrictions. Takes no lock. */
 export async function lockCommunityRestrictionWrites(
   query: TransactionQuery,
   communityId: string,

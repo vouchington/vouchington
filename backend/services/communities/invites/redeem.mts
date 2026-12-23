@@ -86,6 +86,7 @@ async function redeemInviteCodeOn(
   }>(
     sql`/* redeemInviteCode:accept */
     WITH ban AS MATERIALIZED (`.append(selectActiveBanIssuer(found.community_id, currentUserId))
+      // ast-grep-ignore: backend-no-stored-role-read -- reads the inviter's role, not the requester's
       .append(sql`), accepted AS (
       UPDATE community_invites
       SET accepted_at = CURRENT_TIMESTAMP,

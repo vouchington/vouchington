@@ -77,6 +77,7 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   'user_phone_numbers',
   'user_profile_links',
   'user_referral_program_links',
+  // ast-grep-ignore: backend-no-stored-role-read -- names the table in the schema growth registry
   'user_roles',
   'user_totp_authenticators',
   'verified_identities',

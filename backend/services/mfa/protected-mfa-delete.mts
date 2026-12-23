@@ -24,6 +24,7 @@ async function assertStaffKeepsMfa(
   }
   const status = await getUserMfaStatus(userId, { query })
   if (status.passkeysCount + status.totpCount > 1) return
+  // ast-grep-ignore: backend-no-stored-role-read -- only keeps a staff account from removing its last factor
   const { rows } = await query(sql`/* staffMfaRequired */
     SELECT 1 FROM user_roles r JOIN user_role_types t ON t.id = r.role_type_id
     WHERE r.user_id = ${userId} AND t.slug = ANY(${MFA_REQUIRED_ROLES}::text[]) LIMIT 1

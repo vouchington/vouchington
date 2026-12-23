@@ -72,6 +72,7 @@ export async function getConversationNotificationContext(
         AND u2.deleted_at IS NULL`,
       )
     }
+    // ast-grep-ignore: backend-no-stored-role-read -- chooses notification recipients; no session takes part
     modQuery.append(sql`
       UNION
       SELECT cp.user_id

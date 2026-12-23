@@ -47,6 +47,7 @@ export async function createTopicRevision(
   const {
     rows: [row],
   } = await write<TopicRevision>(
+    // ast-grep-ignore: backend-no-stored-role-read -- records the editor's roles in revision history
     sql`/* createTopicRevision */
     WITH inserted_revision AS (
       INSERT INTO topic_revisions (

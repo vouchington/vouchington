@@ -143,6 +143,7 @@ export async function syncImageSurfacePlacement(
     activated = true
   }
   if (activated) {
+    // ast-grep-ignore: backend-no-stored-role-read -- records history about the account that bound the media
     await query(sql`/* syncImageSurfacePlacement:activation */
       INSERT INTO image_surface_placement_activations (
         placement_id, surface_kind, placement_revision, bound_by_id,

@@ -50,6 +50,7 @@ export async function getAdminUserIdsFromEntities(
 
 // Fill from the primary so a replica cannot repopulate an evicted role after a grant or deletion.
 const getAdminFlags = caches.markdown_admin.cacheGetByAnyBatch(async (validUserIds: string[]) => {
+  // ast-grep-ignore: backend-no-stored-role-read -- describes the content author, not the requester
   const { rows } = await write<{ user_id: string }>(sql`/* getAdminUserIdsByIds */
     SELECT user_roles.user_id
     FROM user_roles

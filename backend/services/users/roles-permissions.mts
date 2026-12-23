@@ -37,6 +37,7 @@ async function grantUserRole(userId: string, role: string) {
     const status = await getUserMfaStatus(userId, { query })
     assert(status.hasMfa, 403, 'This role requires two-factor sign-in')
   }
+  // ast-grep-ignore: backend-no-stored-role-read -- grants a role to the target account
   const { rowCount } = await query(sql`/* addUserRole */
     WITH user_role AS (
       SELECT id FROM user_role_types WHERE slug = ${role}

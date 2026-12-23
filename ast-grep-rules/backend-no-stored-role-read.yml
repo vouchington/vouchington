@@ -4,8 +4,8 @@ severity: error
 message: >-
   A stored role says nothing about the session's second factor. Decide from the request's
   currentUser.roles; after re-reading an actor, apply withAuthenticatedRoles from
-  @services/users. A read that cannot grant a requester authority is listed with its reason
-  in ast-grep-rules/backend-no-stored-role-read.yml.
+  @services/users. For a read that cannot grant a requester authority, put
+  `// ast-grep-ignore: backend-no-stored-role-read -- <why>` on the line before the statement.
 files:
   - backend/**/*.mts
   - backend/**/*.ts
@@ -13,32 +13,10 @@ ignores:
   - '**/*.test.mts'
   - '**/*.test.ts'
   - '**/__tests__/**'
+  # Test fixtures write and assert stored roles. No request or session exists there.
   - backend/test-helpers/**
+  # Operator commands and EXPLAIN scenarios, run with direct database access and never by a request.
   - backend/scripts/**
-  # Schema, seeds and the view that loads the roles a session is then filtered from.
-  - backend/data-stores/psql/**
-  # Writes roles, or only restricts, protects or excludes their holders.
-  - backend/services/users/roles-permissions.mts
-  - backend/services/mfa/protected-mfa-delete.mts
-  - backend/services/api-keys/lifetime.mts
-  - backend/services/autotagger/agent/candidates.mts
-  - backend/services/communities/bans/lift.mts
-  # Filtered or paired with a factor check before the role is used.
-  - backend/services/mcp-tools/admission-user.mts
-  - backend/services/oauth-authorization-server/resource-authorization.mts
-  # A queued eval job rechecks the account. Admission of a global set already required the session's role.
-  - backend/services/evals/authorization.mts
-  # Describes another account, or records history; the subject is not the requester.
-  - backend/services/attribution/click-log.mts
-  - backend/services/markdown/admin-users.mts
-  - backend/services/communities/invites/redeem.mts
-  - backend/services/media-delivery-safety/surface-placement-sync.mts
-  - backend/services/topic-revisions/index.mts
-  - backend/services/topics/merge-aliases-snapshot.mts
-  # Chooses notification recipients or an account-level vote weight; no session takes part.
-  - backend/services/notifications/create-critical-moderation-alert-notification.mts
-  - backend/services/notifications/get-conversation-notification-context.mts
-  - backend/services/vote-weight/gather-factors.mts
 rule:
   any:
     - kind: template_string
@@ -59,5 +37,5 @@ examples:
     file: 'backend/services/moderation-appeals/resolve.mts'
   - code: |
       const query = sql`SELECT 1 FROM user_roles`
-    isValid: true
+    isValid: false
     file: 'backend/services/users/roles-permissions.mts'

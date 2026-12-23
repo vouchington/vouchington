@@ -24,6 +24,7 @@ export async function mayUserAuthorizeOAuthResource(
   }
   if (requiredRoles === null) return true
   const result = await query<{ allowed: boolean }>(
+    // ast-grep-ignore: backend-no-stored-role-read -- paired with a second-factor check before the role counts
     `/* mayUserAuthorizeOAuthResource */ SELECT EXISTS (
        SELECT 1
        FROM user_roles

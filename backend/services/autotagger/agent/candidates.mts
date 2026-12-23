@@ -43,6 +43,7 @@ export async function captureAutotaggerAgentCandidateTopicIds(
     objectType: 'topic',
     predicate: 'category',
   })
+  // ast-grep-ignore: backend-no-stored-role-read -- reads the content author's role to size a background job, not a requester's
   const statement = sql`/* captureAutotaggerAgentCandidateTopics */
     WITH paid_followed AS (
       SELECT DISTINCT follow.object_id AS topic_id
