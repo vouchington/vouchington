@@ -1,4 +1,6 @@
+import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
+import { CONFLICT } from '@modules/on-error/error-codes'
 import { reviveClassifierRunRequests } from '@services/classifier-run-revival'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { recordPostPublicationChange } from '@services/post-publication'
@@ -61,14 +63,20 @@ export async function applyAutomodReinstate(
       })
     }
   } else {
+    // Only platform staff or an appeal reverses a staff decision or a proof-deadline removal. A
+    // decision committed after target_post read the post changes clearance_version, so the update
+    // matches nothing and the whole request is rolled back.
     const reinstateResult = await query<{
       input_sha256: Buffer | null
+      reinstated: boolean
     }>(sql`/* recordAutomodActionFeedback:reinstatePostClearance */
           WITH target_post AS (
-            SELECT id
+            SELECT id, clearance_version
             FROM posts
             WHERE id = ${context.post_id}
               AND (in_review_at IS NOT NULL OR rejected_at IS NOT NULL)
+              AND clearance_is_platform_override IS FALSE
+              AND clearance_public_reason_code IS DISTINCT FROM 'proof_deadline_expired'
           ),
           inserted_change AS (
             INSERT INTO post_clearance_changes (post_id, change_type, changed_by_id, metadata)
@@ -79,7 +87,8 @@ export async function applyAutomodReinstate(
               ${JSON.stringify({ source_key: input.sourceKey, moderation_training: true })}::jsonb
             FROM target_post
             RETURNING id, post_id, created_at, changed_by_id
-          )
+          ),
+          reinstated_post AS (
           UPDATE posts
           SET clearance_version = posts.clearance_version + 1,
               clearance_changed_at = inserted_change.created_at,
@@ -90,14 +99,23 @@ export async function applyAutomodReinstate(
               rejected_at = NULL,
               in_review_at = NULL,
               updated_by_id = ${input.actorUserId}
-          FROM inserted_change
+          FROM inserted_change, target_post
           WHERE posts.id = inserted_change.post_id
-          RETURNING posts.llm_moderation_content_sha256 AS input_sha256
+            AND posts.id = target_post.id
+            AND posts.clearance_version = target_post.clearance_version
+          RETURNING posts.id, posts.llm_moderation_content_sha256 AS input_sha256
+          )
+          SELECT reinstated_post.input_sha256, reinstated_post.id IS NOT NULL AS reinstated
+          FROM inserted_change
+          LEFT JOIN reinstated_post ON TRUE
         `)
-    if ((reinstateResult.rowCount ?? 0) === 0) {
+    const reinstated = reinstateResult.rows[0]
+    if (!reinstated) {
       appliedAction = false
     } else {
-      const inputSha256 = reinstateResult.rows[0]?.input_sha256
+      if (!reinstated.reinstated)
+        throw createCodedError(409, 'Automod action state changed', CONFLICT)
+      const inputSha256 = reinstated.input_sha256
       if (inputSha256)
         await reviveClassifierRunRequests(query, {
           subject: { postId: context.post_id, rssFeedItemId: null },

@@ -1,4 +1,6 @@
+import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
+import { CONFLICT } from '@modules/on-error/error-codes'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { recordPostPublicationChange } from '@services/post-publication'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
@@ -16,8 +18,19 @@ export async function applyAutomodKeepRemoved(
   context: AutomodFeedbackContext,
   _parsed: ParsedAutomodSource,
 ): Promise<void> {
-  const rejectResult = await query(sql`/* recordAutomodActionFeedback:rejectInReviewPost */
-        WITH inserted_change AS (
+  // A community moderator must not replace a staff hold. A decision committed after target_post
+  // read the post changes clearance_version, so the whole request is rolled back.
+  const rejectResult = await query<{
+    rejected: boolean
+  }>(sql`/* recordAutomodActionFeedback:rejectInReviewPost */
+        WITH target_post AS (
+          SELECT id, clearance_version, llm_moderation_content_sha256
+          FROM posts
+          WHERE id = ${context.post_id}
+            AND in_review_at IS NOT NULL
+            AND clearance_is_platform_override IS FALSE
+        ),
+        inserted_change AS (
           INSERT INTO post_clearance_changes (
             post_id,
             change_type,
@@ -26,7 +39,7 @@ export async function applyAutomodKeepRemoved(
             moderation_transparency_categories
           )
           SELECT
-            ${context.post_id},
+            p.id,
             'reject',
             ${input.actorUserId},
             ${JSON.stringify({ source_key: input.sourceKey, moderation_training: true })}::jsonb,
@@ -44,11 +57,10 @@ export async function applyAutomodKeepRemoved(
                 AND version.content_sha256 = p.llm_moderation_content_sha256
                 AND version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
             ), '{}'::moderation_transparency_categories[])
-          FROM posts p
-          WHERE p.id = ${context.post_id}
-            AND p.in_review_at IS NOT NULL
+          FROM target_post p
           RETURNING id, post_id, created_at, changed_by_id
-        )
+        ),
+        rejected_post AS (
         UPDATE posts
         SET clearance_version = posts.clearance_version + 1,
               clearance_changed_at = inserted_change.created_at,
@@ -59,10 +71,19 @@ export async function applyAutomodKeepRemoved(
             rejected_at = inserted_change.created_at,
             in_review_at = NULL,
             updated_by_id = ${input.actorUserId}
-        FROM inserted_change
+        FROM inserted_change, target_post
         WHERE posts.id = inserted_change.post_id
+          AND posts.id = target_post.id
+          AND posts.clearance_version = target_post.clearance_version
+        RETURNING posts.id
+        )
+        SELECT rejected_post.id IS NOT NULL AS rejected
+        FROM inserted_change
+        LEFT JOIN rejected_post ON TRUE
       `)
-  if ((rejectResult.rowCount ?? 0) > 0) {
+  const rejected = rejectResult.rows[0]
+  if (rejected) {
+    if (!rejected.rejected) throw createCodedError(409, 'Automod action state changed', CONFLICT)
     await recordPostPublicationChange(query, {
       scope: { type: 'post', postId: context.post_id },
       reason: 'post_clearance_changed',

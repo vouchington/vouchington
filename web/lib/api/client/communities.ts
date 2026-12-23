@@ -106,7 +106,8 @@ export function approvePost(
   })
 }
 
-// Platform staff decisions need a stable reason code; community moderators send none.
+// Platform staff decisions need a stable reason code. Community moderators send none when they
+// approve or reject; unpublishing always sends one.
 export const STAFF_APPROVED_REASON_CODE = 'staff_approved'
 export const STAFF_REJECTED_REASON_CODE = 'staff_rejected'
 export function rejectPost(

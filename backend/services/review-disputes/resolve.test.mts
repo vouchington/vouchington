@@ -7,7 +7,9 @@ import {
   insertTestTopic,
   insertTestPost,
   insertTestPostReview,
+  deleteTestPost,
   getPostClearanceStatus,
+  getTestCurrentPostClearance,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import { createTopicClaim } from '@services/topic-claims/create'
@@ -69,6 +71,16 @@ describe('resolve review disputes', () => {
     return dispute
   }
 
+  it('resolveReviewDisputeRemove resolves a dispute whose review was deleted', async () => {
+    const postId = await makeReviewPost()
+    const dispute = await openDispute(postId, crypto.randomUUID())
+    await deleteTestPost(postId)
+
+    await expect(
+      resolveReviewDisputeRemove(staff.id, dispute.id, 'staff_or_user'),
+    ).resolves.toMatchObject({ status: 'resolved', resolution_action: 'remove' })
+  })
+
   it('resolveReviewDisputeRemove sets status=resolved and resolution_action=remove', async () => {
     const postId = await makeReviewPost()
     const dispute = await openDispute(postId, crypto.randomUUID())
@@ -78,6 +90,12 @@ describe('resolve review disputes', () => {
     expect(resolved.resolution_action).toBe('remove')
     expect(resolved.resolved_at).not.toBeNull()
     expect(resolved.resolved_by_id).toBe(staff.id)
+    // The staff mark is what stops community automod feedback from reinstating the review.
+    expect(await getTestCurrentPostClearance(postId)).toMatchObject({
+      clearance_status: 'rejected',
+      clearance_is_platform_override: true,
+      clearance_reason: 'review_dispute_upheld',
+    })
     // The disputed review must actually be taken down (clearance rejected)
     expect(await getPostClearanceStatus(postId)).toBe('rejected')
   })

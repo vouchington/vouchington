@@ -1,6 +1,8 @@
 import { beginTransaction, write } from '@data-stores/psql'
+import { createCodedError } from '@vouchington/sentry'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
+import { CONFLICT } from '@modules/on-error/error-codes'
 import type { PrivateUser } from '@services/users/types'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { recordModeratorAction } from '@services/moderator-actions'
@@ -150,7 +152,7 @@ export async function rejectPublication(
     { query },
   )
   // Another moderator or a platform override can decide the post after the read above.
-  assert(rows[0], 409, 'Community post review changed concurrently')
+  if (!rows[0]) throw createCodedError(409, 'Community post review changed concurrently', CONFLICT)
   const removed = rows[0].removed
   await recordPublicationReviewChange(query, {
     communityId,
