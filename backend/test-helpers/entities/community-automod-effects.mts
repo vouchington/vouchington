@@ -75,21 +75,21 @@ export async function holdTestCommunityPost(input: {
 }
 
 /**
- * Commits a hold only after `write` has queued behind it on the review row, so `write` passed its
- * own checks before the hold. Returns what `write` threw.
+ * Commits a hold only after `racingWrite` has queued behind it on the review row, so it passed its
+ * own checks before the hold. Returns what it threw.
  */
 export async function holdTestCommunityPostUnder(
   input: Parameters<typeof holdTestCommunityPost>[0],
   marker: string,
-  write: () => Promise<unknown>,
+  racingWrite: () => Promise<unknown>,
 ): Promise<unknown> {
   const moderationSystemUserId = await getModerationSystemUserId()
   await using holder = await beginTransaction()
   await holdPostForAutomodFlag(holder, { ...input, moderationSystemUserId })
-  const outcome = write().catch((err: unknown) => err)
+  const outcome = racingWrite().catch((err: unknown) => err)
   await waitForBlockedTestWriters(holder, marker, 1)
   await holder.commit()
-  return outcome
+  return await outcome
 }
 
 /** Deletes the post's finished classifier runs through the retention cleanup, as age would. */
