@@ -156,6 +156,21 @@ describe('leaving', () => {
     expect(await listRecipientInboxPage(member.id, null, 10)).toEqual([])
   })
 
+  it('still sends the deletion of a post that was waiting when its author left', async () => {
+    const captured = stubActivityPubSocketForTest()
+    const { member, postId, create } = await publishedScene()
+    await deliverActivity(create)
+    await setTestPostReview(postId, 'rejected')
+    await distribute(postId)
+    const deletion = (await queuedDeliveries(member.id)).find(
+      data => data.activityType === 'Delete',
+    )!
+    await updateUserFields(member.id, { is_fediverse_federation_enabled: false })
+
+    expect(await deliverActivity(deletion)).toEqual({ delivered: true })
+    expect(JSON.parse(captured.at(-1)!.body)).toMatchObject({ type: 'Delete' })
+  })
+
   it('does not erase a member who opted in again before the job ran', async () => {
     const captured = stubActivityPubSocketForTest()
     const { member, follower } = await publishedScene()

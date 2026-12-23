@@ -11,7 +11,10 @@ CREATE TABLE IF NOT EXISTS activitypub_post_publications (
   distributed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
+) PARTITION BY RANGE (post_id);
+
+CREATE TABLE IF NOT EXISTS activitypub_post_publications_default
+  PARTITION OF activitypub_post_publications DEFAULT;
 
 CREATE OR REPLACE TRIGGER trigger_activitypub_post_publications_updated_at
 BEFORE UPDATE ON activitypub_post_publications
