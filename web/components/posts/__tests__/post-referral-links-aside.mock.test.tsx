@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import React from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render } from '@testing-library/react'

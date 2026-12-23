@@ -48,10 +48,12 @@ export async function renderAuthGatedStreaming<T>({
       ) : (
         <Suspense
           fallback={
-            loadingFallback ?? (
+            loadingFallback === undefined ? (
               <div className='text-sm text-muted-foreground'>
                 {t('extracted.feed.manageCategoriesMenuItem.loading_47d2a515')}
               </div>
+            ) : (
+              loadingFallback
             )
           }
         >
