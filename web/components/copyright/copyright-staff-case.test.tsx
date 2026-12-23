@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyright'
 import { makeBusyUsStaffCase } from '@/test-helpers/api-responses/copyright-staff-case'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
-import { CopyrightStaffQueue } from './copyright-staff-queue'
+import { CopyrightStaffCase } from './copyright-staff-case'
 
-describe('CopyrightStaffQueue landmarks', () => {
+describe('CopyrightStaffCase', () => {
   it('adds no landmark per case, because each case would repeat the same names', () => {
     const territorial: CopyrightStaffQueueItem['territorial'] = {
       notifier: { name: 'Mara Example', email: 'mara@example.test' },
@@ -29,16 +29,21 @@ describe('CopyrightStaffQueue landmarks', () => {
       complaint_count: 0,
       dispute_settlement_count: 0,
     }
+    const cases = ['1', '2'].flatMap(id => [
+      makeCopyrightStaffQueueItem({ id: `eu-${id}`, jurisdiction: 'eu_dsa', territorial }),
+      { ...makeBusyUsStaffCase(), id: `us-${id}` },
+    ])
     render(
-      <CopyrightStaffQueue
-        data={{
-          copyright_notices: ['1', '2'].flatMap(id => [
-            makeCopyrightStaffQueueItem({ id: `eu-${id}`, jurisdiction: 'eu_dsa', territorial }),
-            { ...makeBusyUsStaffCase(), id: `us-${id}` },
-          ]),
-          page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-        }}
-      />,
+      cases.map(notice => (
+        <CopyrightStaffCase
+          key={notice.id}
+          notice={notice}
+          pending={false}
+          rationale=''
+          submit={() => {}}
+          submitRecovery={() => {}}
+        />
+      )),
     )
     expect(screen.getAllByRole('group', { name: 'Current decision' })).toHaveLength(2)
     expect(screen.queryAllByRole('region')).toHaveLength(0)
