@@ -19,12 +19,14 @@ const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 try {
   const ctx = await buildSharedContext(repoRoot)
   if (!ctx.isInsideGitRepo) throw new Error(`Expected a git worktree at ${repoRoot}`)
-  const schema = await generatePostgresCatalog(noMistakesCatalogOptions)
+  const [schema, declaredConfig] = await Promise.all([
+    generatePostgresCatalog(noMistakesCatalogOptions),
+    resolveConfig({ root: repoRoot, view: 'declared' }),
+  ])
   await writeNoMistakesCatalog({
     catalog: schema,
     root: fileURLToPath(new URL('../backend/data-stores/psql/schema-snapshot/', import.meta.url)),
   })
-  const declaredConfig = await resolveConfig({ root: repoRoot, view: 'declared' })
   const errors = [
     ...topicMergeForeignKeyFailures(schema),
     ...checkViewRequiredPredicates(schema, declaredConfig),
