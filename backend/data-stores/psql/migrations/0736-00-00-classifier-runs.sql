@@ -164,6 +164,7 @@ CREATE TABLE IF NOT EXISTS classifier_run_requests (
   post_id UUID REFERENCES retained_post_identities (id) ON DELETE RESTRICT,
   rss_feed_item_id UUID REFERENCES retained_rss_feed_item_identities (id) ON DELETE RESTRICT,
   input_sha256 BYTEA NOT NULL CHECK (OCTET_LENGTH(input_sha256) = 32),
+  input_review_version TEXT,
   run_identity_id UUID REFERENCES classifier_run_identities (id) ON DELETE SET NULL,
   cursor_community_prompt_activated_at TIMESTAMPTZ,
   cursor_community_prompt_id UUID,
@@ -197,6 +198,7 @@ CREATE TABLE IF NOT EXISTS classifier_run_request_matches (
   request_id UUID NOT NULL REFERENCES classifier_run_requests (id) ON DELETE CASCADE,
   community_agent_prompt_id UUID NOT NULL REFERENCES community_agent_prompts (id) ON DELETE CASCADE,
   traversal BIGINT NOT NULL,
+  rule_text_sha256 BYTEA NOT NULL CHECK (OCTET_LENGTH(rule_text_sha256) = 32),
   CONSTRAINT pk_classifier_run_request_matches PRIMARY KEY (request_id, community_agent_prompt_id)
 );
 CREATE INDEX IF NOT EXISTS idx_classifier_run_request_matches__prompt
@@ -206,6 +208,10 @@ COMMENT ON TABLE classifier_run_request_matches IS
 COMMENT ON COLUMN classifier_run_request_matches.request_id IS 'Request owning the moderation traversal.';
 COMMENT ON COLUMN classifier_run_request_matches.community_agent_prompt_id IS 'Rule whose action is read on completion.';
 COMMENT ON COLUMN classifier_run_request_matches.traversal IS 'Request traversal that last flagged this rule.';
+COMMENT ON COLUMN classifier_run_request_matches.rule_text_sha256 IS
+  'SHA-256 of the rule text that flagged the post. A match acts only while the rule keeps that text.';
+COMMENT ON COLUMN classifier_run_requests.input_review_version IS
+  'Post review version (content digest and link) when this community moderation request was armed. A waiting post is approved or removed only while it keeps this version.';
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_classifier_run_requests__identity_post
   ON classifier_run_requests (classifier_id, post_id, input_sha256)

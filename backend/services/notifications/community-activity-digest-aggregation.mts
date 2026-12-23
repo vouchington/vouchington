@@ -71,7 +71,8 @@ export async function aggregateCommunityActivityDigestBatch(input: {
       SELECT r.community_id, count(*)::int AS pending
       FROM community_post_reviews r JOIN posts p ON p.id = r.post_id AND p.deleted_at IS NULL
       JOIN community_ids c ON c.community_id = r.community_id
-      WHERE r.approved_at IS NULL AND r.rejected_at IS NULL GROUP BY r.community_id
+      WHERE r.approved_at IS NULL AND r.rejected_at IS NULL AND r.unpublished_at IS NULL
+      GROUP BY r.community_id
     ), applications AS (
       SELECT a.community_id, count(*)::int AS pending FROM community_applications a
       JOIN community_ids c ON c.community_id = a.community_id

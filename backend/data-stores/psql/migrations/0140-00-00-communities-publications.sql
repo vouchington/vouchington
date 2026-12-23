@@ -24,10 +24,10 @@ DO $$ BEGIN
   END IF;
 END $$;
 
--- What a community rule does when the classifier flags a post. Each rule
--- uses all three values; a post's recorded automod action is hold or unpublish.
+-- What a community rule does when the classifier flags a post. A rule may use any
+-- value; a post's recorded automod action is approve, hold or unpublish.
 DO $$ BEGIN
-  CREATE TYPE community_automod_actions AS ENUM ('record_only', 'hold', 'unpublish');
+  CREATE TYPE community_automod_actions AS ENUM ('record_only', 'approve', 'hold', 'unpublish');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -455,7 +455,7 @@ CREATE TABLE IF NOT EXISTS community_post_reviews (
     (automod_action IS NULL AND automod_flagged_at IS NULL AND automod_flagged_content_sha256 IS NULL)
     OR
     (
-      automod_action IN ('hold', 'unpublish')
+      automod_action IN ('approve', 'hold', 'unpublish')
       AND automod_flagged_at IS NOT NULL
       AND octet_length(automod_flagged_content_sha256) = 32
     )
@@ -490,7 +490,7 @@ CREATE INDEX IF NOT EXISTS idx_comm_post_reviews__pending
 -- Community moderation queue order follows review creation time, then post ID.
 CREATE INDEX IF NOT EXISTS idx_comm_post_reviews__queue_pending
   ON community_post_reviews (community_id, created_at DESC, post_id DESC)
-  WHERE approved_at IS NULL AND rejected_at IS NULL;
+  WHERE approved_at IS NULL AND rejected_at IS NULL AND unpublished_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_comm_post_reviews__approved_visible
   ON community_post_reviews (community_id, approved_at DESC, post_id DESC)
@@ -522,11 +522,11 @@ COMMENT ON COLUMN community_post_reviews.unpublished_at IS 'When the post was re
 COMMENT ON COLUMN community_post_reviews.unpublished_by_id IS 'User who removed the post from the community.';
 COMMENT ON COLUMN community_post_reviews.escalated_at IS 'When a moderator escalated this pending post review for senior-mod attention. NULL means not escalated.';
 COMMENT ON COLUMN community_post_reviews.escalated_by_id IS 'The moderator who escalated this pending post review.';
-COMMENT ON COLUMN community_post_reviews.automod_action IS 'What the community moderation classifier did when it last acted on this post: hold (returned to the approval queue) or unpublish (removed). NULL means it never acted. record_only flags are projected to agent_moderations only and never stored here.';
+COMMENT ON COLUMN community_post_reviews.automod_action IS 'What the community moderation classifier did when it last acted on this post: approve (a waiting post was published by a rule), hold (returned to the approval queue) or unpublish (removed). NULL means it never acted. record_only flags are projected to agent_moderations only and never stored here.';
 COMMENT ON COLUMN community_post_reviews.automod_community_agent_prompt_id IS 'Rule that supplied the recorded action. Soft deletion preserves attribution for moderator feedback.';
 COMMENT ON COLUMN community_post_reviews.automod_flagged_at IS 'When the classifier flag in automod_action was written.';
 COMMENT ON COLUMN community_post_reviews.automod_flagged_content_sha256 IS 'The post llm_moderation_content_sha256 the action was computed for. A held post that a moderator approves is not classified or held again while the post keeps this digest.';
-COMMENT ON COLUMN community_post_reviews.reviewed_content_sha256 IS 'The post llm_moderation_content_sha256 a community moderator approved, or an accepted appeal or automod feedback reinstated. An automod rule cannot hold the post while it keeps this digest. Removal rules still apply to it, except that held text a moderator approved is not classified again until it changes. NULL after automatic approval and once automod holds the post.';
+COMMENT ON COLUMN community_post_reviews.reviewed_content_sha256 IS 'The post llm_moderation_content_sha256 a community moderator or platform staff approved (staff also by restore), or an accepted appeal or automod feedback reinstated. An automod rule cannot hold the post while it keeps this digest. Removal rules still apply to a published post with it, except that held text a moderator approved is not classified again until it changes. A waiting post with it is not classified. NULL after automatic or rule approval and once automod holds the post.';
 COMMENT ON COLUMN community_post_reviews.platform_override_at IS 'When platform moderation staff last overrode the community publication projection; while present community moderators cannot replace it.';
 COMMENT ON COLUMN community_post_reviews.platform_override_by_id IS 'Platform administrator or site moderator who applied the currently controlling override.';
 COMMENT ON COLUMN community_post_reviews.platform_override_action IS 'The currently controlling platform publication action.';
@@ -756,7 +756,7 @@ DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION fn_project_deleted_user_prompt_slot_counts();
 
 COMMENT ON TABLE community_agent_prompts IS 'Extension table linking agent prompts to communities, with slot allocation and activation lifecycle.';
-COMMENT ON COLUMN community_agent_prompts.automod_action IS 'Action for a matching rule at traversal completion. Unpublish takes precedence over hold, and hold over record only. Action edits do not trigger classification.';
+COMMENT ON COLUMN community_agent_prompts.automod_action IS 'Action for a matching rule at traversal completion. Unpublish takes precedence over hold, hold over approve, and approve over record only. Approve applies only to a post waiting for approval. Action edits do not trigger classification.';
 COMMENT ON COLUMN community_agent_prompts.community_id IS 'The community this agent prompt belongs to.';
 COMMENT ON COLUMN community_agent_prompts.is_slot_allocated IS 'Whether this prompt has been allocated a slot for active use.';
 COMMENT ON COLUMN community_agent_prompts.activated_at IS 'When the prompt was activated for community use. Mutually exclusive with deactivated_at.';

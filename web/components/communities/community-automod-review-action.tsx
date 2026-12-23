@@ -38,6 +38,7 @@ export function CommunityAutomodReviewAction({
 }: CommunityAutomodReviewActionProps) {
   const t = useTranslations()
   const isHeld = action.current_state === 'held'
+  const isApproved = action.current_state === 'approved'
   return (
     <article className='grid gap-3 border-b p-4 last:border-b-0 md:grid-cols-[1fr_auto]'>
       <div className='min-w-0 space-y-2'>
@@ -82,6 +83,13 @@ export function CommunityAutomodReviewAction({
                 lingua_rs_detected_language: action.lingua_rs_detected_language,
               }}
             />
+          ) : null}
+          {action.rule_text ? (
+            <p className='truncate text-sm text-muted-foreground'>
+              {t('extracted.communities.communityAutomodReviewAction.ruleText_51d8a6c3', {
+                text: action.rule_text,
+              })}
+            </p>
           ) : null}
         </div>
         <div className='flex flex-wrap gap-1'>
@@ -149,6 +157,35 @@ export function CommunityAutomodReviewAction({
             >
               <CheckCircle2 className='size-4' />
               {t('extracted.communities.communityAutomodReviewAction.correctHold_d17f4a09')}
+            </Button>
+          </>
+        ) : isApproved ? (
+          <>
+            <p className='text-sm text-muted-foreground'>
+              {t(
+                'extracted.communities.communityAutomodReviewAction.removeItFromThePostPage_90e2b7d4',
+              )}
+            </p>
+            <Button
+              type='button'
+              className='w-full justify-start'
+              disabled={disabled}
+              onClick={() => onSubmit('wrong_approval')}
+              data-pw='automod-wrong-approval-button'
+            >
+              <RotateCcw className='size-4' />
+              {t('extracted.communities.communityAutomodReviewAction.wrongApproval_7b34e1a8')}
+            </Button>
+            <Button
+              type='button'
+              variant='outline'
+              className='w-full justify-start'
+              disabled={disabled}
+              onClick={() => onSubmit('correct_approval')}
+              data-pw='automod-correct-approval-button'
+            >
+              <CheckCircle2 className='size-4' />
+              {t('extracted.communities.communityAutomodReviewAction.correctApproval_e5a90c26')}
             </Button>
           </>
         ) : (

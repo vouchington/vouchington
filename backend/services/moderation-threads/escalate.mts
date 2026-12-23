@@ -55,6 +55,7 @@ export async function escalateModerationQueueItem(
           AND community_id = ${communityId}
           AND approved_at IS NULL
           AND rejected_at IS NULL
+          AND unpublished_at IS NULL
           AND escalated_at IS NULL
       `)
       if (!rowCount) {

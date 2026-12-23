@@ -2,7 +2,7 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 
 /** The action shares its statement's timestamp with any `unpublished_at` it sets. */
 export function automodFlagAssignments(
-  action: 'hold' | 'unpublish',
+  action: 'approve' | 'hold' | 'unpublish',
   contentSha256: Buffer,
   ruleId: string,
 ): SQLStatement {

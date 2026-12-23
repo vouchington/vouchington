@@ -8,7 +8,7 @@ export type CommunityVisibility = 'public' | 'private'
 export type CommunityMemberRosterVisibility = 'public' | 'users' | 'members' | 'moderators'
 export type CommunityMemberRole = 'owner' | 'moderator' | 'member'
 /** What a community's AI moderation prompts do to a published post that one of them flags. */
-export type CommunityAutomodAction = 'record_only' | 'hold' | 'unpublish'
+export type CommunityAutomodAction = 'record_only' | 'approve' | 'hold' | 'unpublish'
 export type CommunityListType = 'follow' | 'mute'
 export type CommunityRestrictionType =
   | 'require_post_approval'
@@ -124,7 +124,7 @@ export type CommunityPostReview = {
   platform_override_action: 'approve' | 'reject' | 'unpublish' | 'restore' | null
   platform_override_reason_code: string | null
   platform_override_private_note: string | null
-  automod_action: 'hold' | 'unpublish' | null
+  automod_action: 'approve' | 'hold' | 'unpublish' | null
   automod_flagged_at: Date | null
   automod_flagged_content_sha256: Buffer | null
 }

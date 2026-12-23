@@ -12,13 +12,14 @@ export async function getAutomodFeedbackContext(
   post_id: string
   agent_moderation_id: string | null
   input_sha256: Buffer | null
-  /** The post is waiting for approval because of this rule; only a label applies here. */
-  is_held?: boolean
+  /** The rule held or approved the post; only a label applies here. */
+  is_label_only?: boolean
 } | null> {
   if (sourceType === 'agent_moderation' || sourceType === 'community_prompt') {
     const { rows } = await query(sql`/* getAutomodFeedbackContext:agent */
       SELECT am.post_id, am.id AS agent_moderation_id, am.input_sha256,
-        (${sourceType} = 'community_prompt' AND cpr.automod_action = 'hold') IS TRUE AS is_held
+        (${sourceType} = 'community_prompt' AND cpr.automod_action IN ('hold', 'approve'))
+          IS TRUE AS is_label_only
       FROM agent_moderations am
       JOIN posts p ON p.id = am.post_id
       LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
@@ -36,6 +37,8 @@ export async function getAutomodFeedbackContext(
               (cpr.automod_action = 'unpublish' AND cpr.unpublished_at = cpr.automod_flagged_at)
               OR (cpr.automod_action = 'hold' AND cpr.approved_at IS NULL
                 AND cpr.rejected_at IS NULL AND cpr.unpublished_at IS NULL)
+              OR (cpr.automod_action = 'approve' AND cpr.approved_at = cpr.automod_flagged_at
+                AND cpr.unpublished_at IS NULL)
             )
             AND cpr.automod_flagged_content_sha256 = p.llm_moderation_content_sha256
             AND am.prompt_id = cpr.automod_community_agent_prompt_id
@@ -52,7 +55,7 @@ export async function getAutomodFeedbackContext(
     `)
     return (
       (rows[0] as
-        | { post_id: string; agent_moderation_id: string; input_sha256: Buffer; is_held: boolean }
+        | { post_id: string; agent_moderation_id: string; input_sha256: Buffer; is_label_only: boolean }
         | undefined) ?? null
     )
   }

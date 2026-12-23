@@ -76,7 +76,7 @@ function clearanceRejectionSelect(mode: ClearanceFeedbackMode) {
         'rejected'::text AS current_state,
         `
     .append(clearanceFeedbackLabel(mode))
-    .append(sql` AS feedback_label`)
+    .append(sql` AS feedback_label, NULL::text AS rule_text`)
 }
 
 function clearanceRejectionFrom(
@@ -145,7 +145,7 @@ function spamDetectionSelect(mode: ClearanceFeedbackMode) {
         'rejected'::text AS current_state,
         `
     .append(clearanceFeedbackLabel(mode))
-    .append(sql` AS feedback_label`)
+    .append(sql` AS feedback_label, NULL::text AS rule_text`)
 }
 
 function spamDetectionFrom(communityId: string, windowHours: number, mode: ClearanceFeedbackMode) {

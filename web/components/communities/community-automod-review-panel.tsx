@@ -42,7 +42,9 @@ export function CommunityAutomodReviewPanel({
   async function submit(action: CommunityAutomodAction, pendingAction: PendingAutomodReviewAction) {
     if (pendingKey || isRefreshing) return
     const outcome =
-      pendingAction === 'reinstate' || pendingAction === 'wrong_hold'
+      pendingAction === 'reinstate' ||
+      pendingAction === 'wrong_hold' ||
+      pendingAction === 'wrong_approval'
         ? 'false_positive'
         : 'true_positive'
     setPendingKey(action.source_key)
@@ -50,9 +52,9 @@ export function CommunityAutomodReviewPanel({
       const result = await recordCommunityAutomodFeedback(communitySlug, action.source_key, {
         outcome,
         action:
-          pendingAction === 'wrong_hold' || pendingAction === 'correct_hold'
-            ? 'label_only'
-            : pendingAction,
+          pendingAction === 'reinstate' || pendingAction === 'keep_removed'
+            ? pendingAction
+            : 'label_only',
         reason_code: reasonByKey[action.source_key] ?? null,
         note: noteByKey[action.source_key]?.trim() || null,
       })

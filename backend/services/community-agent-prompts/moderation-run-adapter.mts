@@ -60,6 +60,8 @@ export function createCommunityModerationRunAdapter(): CommunityModerationRunAda
         inputSha256: input.inputSha256,
         nextCursor: input.resolved.configuration.nextCursor,
         decisionBatchId: input.decisionBatchId,
+        prompts: input.resolved.configuration.prompts,
+        resultsRetired: input.decisionBatchId === null && input.resolved.remote !== null,
       })
       if (requestId) {
         await applyCommunityModerationAction(query, {
@@ -68,6 +70,7 @@ export function createCommunityModerationRunAdapter(): CommunityModerationRunAda
           postId: input.subject.postId,
           inputSha256: input.inputSha256,
           actorId: input.resolved.configuration.actorId,
+          allowApprove: true,
         })
       }
     },

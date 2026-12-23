@@ -48,9 +48,9 @@ export async function recordAutomodActionFeedback(input: RecordAutomodActionFeed
   )
   assert(context, 409, 'Automod action state changed')
   assert(
-    !context.is_held || input.action === 'label_only',
+    !context.is_label_only || input.action === 'label_only',
     422,
-    'Approve or reject a held post in the approval queue',
+    'A held or approved post takes a label only',
   )
   assert(
     !(await hasExistingAutomodFeedback({

@@ -6,6 +6,7 @@ import { getModerationSystemUserId } from '@services/users/system-users'
 import type { CommunityPostReview } from '../types.mts'
 import { recordPostPublicationChange } from '@services/post-publication'
 import { automodFlagAssignments } from './automod-flag-assignments.mts'
+import { reviewVersionSql } from './get.mts'
 
 /**
  * Three-state result for agent-driven content removal:
@@ -53,10 +54,14 @@ export async function unpublishPostAsAgent(
  * classifier run's completion transaction), which owns the commit and every post-commit effect.
  * It also records the flag on the review row, for the digest the classifier ran on, so the
  * unpublish stays attributable to automod. A post under platform override is never touched.
+ *
+ * It also removes a post waiting for approval, which then leaves the approval queue. There it
+ * needs the version that was checked, link included, and spares text a person approved or
+ * reinstated and a post a moderator escalated.
  */
 export async function unpublishPostForAutomodFlag(
   query: TransactionQuery,
-  input: AutomodWithdrawalInput,
+  input: AutomodWithdrawalInput & { reviewVersion: string | null },
 ): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
   const flagAssignments = automodFlagAssignments('unpublish', input.contentSha256, input.ruleId)
   return unpublishInTransaction(query, input, flagAssignments)
@@ -69,6 +74,8 @@ async function unpublishInTransaction(
     postId: string
     moderationSystemUserId: string
     contentSha256?: Buffer
+    /** Set only by the classifier, the one caller that may remove a waiting post. */
+    reviewVersion?: string | null
   },
   flagAssignments: SQLStatement = sql``,
 ): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
@@ -83,10 +90,21 @@ async function unpublishInTransaction(
         sql`
       WHERE community_id = ${communityId}
         AND post_id = ${postId}
-        AND approved_at IS NOT NULL
         AND rejected_at IS NULL
         AND unpublished_at IS NULL
         AND platform_override_at IS NULL
+        AND (approved_at IS NOT NULL OR (
+          escalated_at IS NULL
+          AND reviewed_content_sha256 IS DISTINCT FROM ${input.contentSha256 ?? null}
+          AND EXISTS (
+            SELECT 1 FROM posts post
+            WHERE post.id = ${postId} AND `,
+      )
+      .append(reviewVersionSql('post'))
+      .append(
+        sql` = ${input.reviewVersion ?? null}
+          )
+        ))
         AND (${input.contentSha256 ?? null}::bytea IS NULL OR EXISTS (
           SELECT 1 FROM posts post
           WHERE post.id = ${postId} AND post.deleted_at IS NULL

@@ -123,6 +123,7 @@ export async function rejectPublication(
     409,
     'Community post review has already been reviewed',
   )
+  assert(!publication.unpublished_at, 409, 'Community post has been unpublished')
 
   await using query = await beginTransaction()
   // A held post was public, so rejecting it is a removal: the row is written as published and then
@@ -145,6 +146,7 @@ export async function rejectPublication(
         AND post_id = ${postId}
         AND approved_at IS NULL
         AND rejected_at IS NULL
+        AND unpublished_at IS NULL
         AND platform_override_at IS NULL
       RETURNING rejected_at IS NULL AS removed`,
     { query },
