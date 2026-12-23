@@ -1,3 +1,4 @@
+import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { RateLimiter } from '@data-stores/valkey-rate-limiter'
@@ -81,7 +82,7 @@ app.route('/api/v1/attribution/referrer').post(async (ctx: Context) => {
 
   const sessionData = await ctx.getSessionTokenData()
 
-  const rateLimitIds = [sessionData.sid, ctx.ip].filter(
+  const rateLimitIds = [sessionData.sid, ctx.ip && getRateLimitIp(ctx.ip)].filter(
     (id): id is string => typeof id === 'string',
   )
   // Atomically add and check: threshold 11 because we add before checking,

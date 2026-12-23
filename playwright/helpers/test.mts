@@ -148,7 +148,9 @@ export async function clientIpFixture(
   testInfo: TestInfo,
 ) {
   clientIpCounter += 1
-  const clientIp = `2001:db8:${testInfo.workerIndex.toString(16)}:${testInfo.retry.toString(16)}::${clientIpCounter.toString(16)}`
+  // The limiter counts an IPv6 /64 as one address, so the unique part is in the first 64 bits.
+  // A retry runs in a new worker, which has its own index.
+  const clientIp = `2001:db8:${testInfo.workerIndex.toString(16)}:${clientIpCounter.toString(16)}::1`
   const workerOrigin = new URL(baseURL ?? 'http://localhost').origin
   await context.route(
     url => url.origin === workerOrigin && url.pathname.startsWith('/api/v1/auth/'),

@@ -1,3 +1,4 @@
+import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import type { DeviceClass } from '@ts-shared/session-jwt'
 import type { RateLimitIdentities } from './types.mts'
 
@@ -52,11 +53,12 @@ export async function resolveRateLimitIdentities(
 export function getRateLimitKeyDimensions(
   identities: RateLimitIdentities,
 ): Record<string, string | undefined> {
+  const ip = identities.ip && getRateLimitIp(identities.ip)
   if (identities.apiKeyId) {
-    return { ip: identities.ip, apikey: identities.apiKeyId }
+    return { ip, apikey: identities.apiKeyId }
   }
   return {
-    ip: identities.ip,
+    ip,
     did: identities.deviceId,
     sid: identities.sessionId,
     uid: identities.userId,

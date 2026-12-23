@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RateLimiter } from 'valkyries/rate-limiter'
+import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import {
@@ -37,6 +38,7 @@ describe('ActivityPub inbox sender rate limit', () => {
     const ipParts = randomUUID().replaceAll('-', '').slice(8).match(/.{4}/g)
     if (!ipParts) throw new Error('Expected UUID address material')
     const sourceIp = `2001:db8:${ipParts.join(':')}`
+    const network = getRateLimitIp(sourceIp)
     const originalAddAndCheck = RateLimiter.prototype.addAndCheck
     const addAndCheck = vi.spyOn(RateLimiter.prototype, 'addAndCheck').mockImplementation(function (
       this: RateLimiter,
@@ -44,7 +46,7 @@ describe('ActivityPub inbox sender rate limit', () => {
       threshold,
       ttlSeconds,
     ) {
-      if (this.prefix === 'activitypub-inbox-attempt-ip' && ids.length === 1 && ids[0] === sourceIp)
+      if (this.prefix === 'activitypub-inbox-attempt-ip' && ids.length === 1 && ids[0] === network)
         return Promise.reject(error)
       return originalAddAndCheck.call(this, ids, threshold, ttlSeconds)
     })
@@ -59,6 +61,20 @@ describe('ActivityPub inbox sender rate limit', () => {
     } finally {
       addAndCheck.mockRestore()
     }
+  })
+
+  it('counts attempts from one IPv6 /64 network together', async () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(routeRateLimitConfig, {
+        activitypub_inbox_attempt_max_requests: 1,
+        activitypub_inbox_attempt_window_seconds: 60,
+      }),
+    )
+    const [first, second] = randomUUID().split('-')[0]!.match(/.{4}/g)!
+    const network = `2001:db8:${first}:${second}`
+
+    expect(await recordActivityPubInboxAttempt(`${network}::1`)).toBe(false)
+    expect(await recordActivityPubInboxAttempt(`${network}::2`)).toBe(true)
   })
 
   it('accepts the configured number of deliveries and rejects the next one', async () => {

@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
   getElectionVoteChoiceScore,
+  getElectionVoteRateLimitKeys,
   isElectionVoteChoice,
   toElectionVoteChoice,
 } from './vote-route-utils.mts'
+
+describe('getElectionVoteRateLimitKeys', () => {
+  it('counts an IPv6 address as its /64 network', () => {
+    expect(getElectionVoteRateLimitKeys('user', '2001:db8:1:2::1', null)).toEqual([
+      'uid:user',
+      'ip:2001:db8:1:2::/64',
+    ])
+  })
+})
 
 describe('semantic election vote policies', () => {
   it('maps every sentiment choice to its weighted score', () => {

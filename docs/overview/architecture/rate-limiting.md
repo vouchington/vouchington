@@ -26,6 +26,10 @@ flowchart TD
     Check -- no --> Allowed
 ```
 
+Every layer that counts by IP counts an IPv6 address as its `/64` network
+([`getRateLimitIp`](../../../ts-shared/utils/rate-limit-ip.mts)), because one IPv6 subscriber controls
+at least that many addresses. A new limiter must do the same.
+
 ## Contents
 
 - <a id="layer-1-cloudflare-worker-edge"></a>[Layer 1: Cloudflare Worker (Edge)](../infrastructure/cloudflare-worker/reference-rate-limiting.md)

@@ -5,6 +5,7 @@ import {
   registerScript,
 } from '@data-stores/valkey-rate-limiter'
 import { retrySaturationError } from 'valkyries'
+import { getRateLimitIp } from '@ts-shared/utils/rate-limit-ip'
 import onError from '@modules/on-error'
 import {
   getActivityPubInboxAttemptMaxRequests,
@@ -29,7 +30,7 @@ const activityPubInboxSenderAddOnceScript = registerScript(
 export async function recordActivityPubInboxAttempt(sourceIp: string): Promise<boolean> {
   try {
     const { limited } = await activityPubInboxAttemptRateLimiter.addAndCheck(
-      [sourceIp],
+      [getRateLimitIp(sourceIp)],
       getActivityPubInboxAttemptMaxRequests() + 1,
       getActivityPubInboxAttemptWindowSeconds(),
     )
