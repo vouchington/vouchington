@@ -28,7 +28,7 @@
       - {
           file: backend/services/data-retention/cleanup-auth-sessions.mts,
           callee: 'cleanupPage',
-          line: 54,
+          line: 57,
         }
       # One sorted, deduplicated provider page (at most 200 IDs) commits in
       # friend_mutation_batch_size chunks (max 256).
