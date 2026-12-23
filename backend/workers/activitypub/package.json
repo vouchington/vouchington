@@ -28,6 +28,7 @@
     "@queues/background": "workspace:^",
     "@services/activitypub-delivery": "workspace:^",
     "@services/ap-inbox-activities": "workspace:^",
+    "@services/fediverse-instances": "workspace:^",
     "@vouchington/queue-errors": "^0.2.1",
     "glide-mq": "^0.20.0"
   },
