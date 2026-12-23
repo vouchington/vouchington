@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityModerationReport } from '@/types/api-responses'
 
@@ -21,6 +22,7 @@ vi.mock(import('@/lib/api/client/community-ban-evasion'), () => ({
 
 vi.mock(import('@/lib/on-error'), () => ({
   default: mockOnError,
+  onSuccess: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(
@@ -49,9 +51,24 @@ function makeReport(overrides?: Partial<CommunityModerationReport>): CommunityMo
   } as CommunityModerationReport
 }
 
+function renderReports(props: Partial<ComponentProps<typeof ModQueueReports>> = {}) {
+  return render(
+    <ModQueueReports
+      communitySlug='my-community'
+      loading={null}
+      onResolve={vi.fn<VitestLooseMock>()}
+      onSelectionToggle={vi.fn<VitestLooseMock>()}
+      reports={[makeReport()]}
+      selectedIds={new Set()}
+      {...props}
+    />,
+  )
+}
+
 describe('ModQueueReports', () => {
   afterEach(() => {
     vi.resetAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('renders report cards with a Send Message button for site staff', () => {
@@ -71,16 +88,7 @@ describe('ModQueueReports', () => {
   })
 
   it('hides the Send Message button for non-staff', () => {
-    render(
-      <ModQueueReports
-        communitySlug='my-community'
-        loading={null}
-        onResolve={vi.fn<VitestLooseMock>()}
-        onSelectionToggle={vi.fn<VitestLooseMock>()}
-        reports={[makeReport()]}
-        selectedIds={new Set()}
-      />,
-    )
+    renderReports()
 
     expect(screen.queryByRole('button', { name: /send message/i })).not.toBeInTheDocument()
   })
@@ -247,16 +255,7 @@ describe('ModQueueReports', () => {
   it('calls onResolve with reviewed when Reviewed button is clicked', () => {
     const onResolve = vi.fn<VitestLooseMock>()
     const report = makeReport()
-    render(
-      <ModQueueReports
-        communitySlug='my-community'
-        loading={null}
-        onResolve={onResolve}
-        onSelectionToggle={vi.fn<VitestLooseMock>()}
-        reports={[report]}
-        selectedIds={new Set()}
-      />,
-    )
+    renderReports({ onResolve, reports: [report] })
     fireEvent.click(screen.getByRole('button', { name: /reviewed/i }))
     expect(onResolve).toHaveBeenCalledWith(report, 'reviewed')
   })
@@ -264,31 +263,33 @@ describe('ModQueueReports', () => {
   it('calls onResolve with dismissed when Dismiss button is clicked', () => {
     const onResolve = vi.fn<VitestLooseMock>()
     const report = makeReport()
-    render(
-      <ModQueueReports
-        communitySlug='my-community'
-        loading={null}
-        onResolve={onResolve}
-        onSelectionToggle={vi.fn<VitestLooseMock>()}
-        reports={[report]}
-        selectedIds={new Set()}
-      />,
-    )
+    renderReports({ onResolve, reports: [report] })
     fireEvent.click(screen.getByRole('button', { name: /dismiss/i }))
     expect(onResolve).toHaveBeenCalledWith(report, 'dismissed')
   })
 
-  it('offers a warning when the author is withheld', () => {
-    const { container } = render(
-      <ModQueueReports
-        communitySlug='my-community'
-        loading={null}
-        onResolve={vi.fn<VitestLooseMock>()}
-        onSelectionToggle={vi.fn<VitestLooseMock>()}
-        reports={[makeReport({ target_user_id: null })]}
-        selectedIds={new Set()}
-      />,
+  it('offers a warning when the author is withheld', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => Response.json({ warning: {} }))
+    vi.stubGlobal('fetch', fetchMock)
+    const onWarn = vi.fn<VitestLooseMock>()
+    const { container } = renderReports({
+      onWarn,
+      reports: [makeReport({ target_user_id: null })],
+    })
+
+    fireEvent.click(container.querySelector('[data-pw="mod-queue-warn-button"]')!)
+    fireEvent.change(screen.getByPlaceholderText(/internal reason/i), {
+      target: { value: 'Posting spam' },
+    })
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: /issue warning/i }),
     )
-    expect(container.querySelector('[data-pw="mod-queue-warn-button"]')).not.toBeNull()
+
+    await waitFor(() => expect(onWarn).toHaveBeenCalledWith('report-1'))
+    const [url, init] = fetchMock.mock.calls.at(-1)!
+    expect(url as string).toContain('/api/v1/communities/my-community/warnings')
+    const body = JSON.parse(init!.body as string)
+    expect(body).toMatchObject({ reason: 'Posting spam', reportId: 'report-1' })
+    expect(body).not.toHaveProperty('userId')
   })
 })
