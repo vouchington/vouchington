@@ -180,23 +180,3 @@ export async function turnOffTestCommunityClassifiers() {
   await moderatorEvalsConfig.waitForInitialization()
   onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
 }
-
-/** The community's recent automod actions, as its moderators list them. */
-export async function readTestRecentAutomodActions(communityId: string) {
-  return (await searchRecentAutomodActions(communityId)).actions
-}
-
-/** A moderator's reinstate of one recent action, as automod feedback submits it. */
-export function submitTestAutomodReinstate(
-  communityId: string,
-  actorUserId: string,
-  sourceKey: string,
-) {
-  return recordAutomodActionFeedback({
-    communityId,
-    actorUserId,
-    sourceKey,
-    outcome: 'false_positive',
-    action: 'reinstate',
-  })
-}

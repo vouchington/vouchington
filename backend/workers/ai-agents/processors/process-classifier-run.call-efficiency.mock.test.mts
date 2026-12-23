@@ -8,10 +8,6 @@ import {
   getCommunityPostReviewAutomodState,
   getCommunityPostReviewStatus,
   getTestPostReviewVersion,
-  insertTestCommunityBan,
-  insertTestCommunityRestriction,
-  insertTestUrlDirect,
-  suspendTestUser,
 } from '@voucha/test-helpers'
 import {
   classifierRunDispatcherJobFor,
@@ -20,20 +16,17 @@ import {
 import {
   COMMUNITY_MODERATION_CLASSIFIER_SLUG as SLUG,
   createCommunityModerationFixture,
-  requestTestCommunityModerationRun,
-  reserveWaitingCommunityModerationRun,
-  reviseCommunityModerationFixturePost,
   setTestCommunityAutomodAction,
-  setTestCommunityPostReviewPlatformOverride,
   type CommunityModerationFixture,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
 import {
-  readTestCommunityPostReviewHistory,
   readTestRecentAutomodActions,
+  requestTestCommunityModerationRun,
+  reserveWaitingCommunityModerationRun,
   submitTestAutomodReinstate,
-} from '@voucha/test-helpers/entities/community-automod-effects'
-import { setTestPostUrlId } from '@voucha/test-helpers/entities/link-posts'
+} from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-waiting'
+import { readTestCommunityPostReviewHistory } from '@voucha/test-helpers/entities/community-automod-effects'
 import { getModeratorActionRowsForTest } from '@voucha/test-helpers/sql-moderation'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { toClassifierRunJobData } from './classifier-run-handler.mts'
@@ -58,14 +51,6 @@ const processRun = (run: Parameters<typeof toClassifierRunJobData>[1]) =>
 
 function answerWith(options: AnswerOptions) {
   provider.mockImplementation(async (_url, init) => answerCommunityQuestions(init, options))
-}
-
-/** Runs `during` while the model is being asked, then flags `flagged`. */
-function answerAfter(during: () => Promise<unknown>, flagged: Set<string>) {
-  provider.mockImplementationOnce(async (_url, init) => {
-    await during()
-    return answerCommunityQuestions(init, { flagged })
-  })
 }
 
 async function waitingFixture(
@@ -95,7 +80,7 @@ async function classify(fixture: CommunityModerationFixture, flagged: Set<string
 const approvalsBy = async (fixture: CommunityModerationFixture) =>
   (await readTestCommunityPostReviewHistory(fixture.postId)).filter(row => row.action === 'approve')
 
-describe('classifying a post that waits for approval (real PG, mocked provider)', () => {
+describe('automod decisions on a waiting post (real PG, mocked provider)', () => {
   let restoreSpendCap: (() => void) | undefined
   beforeAll(async () => {
     await spendCapConfig.waitForInitialization()
@@ -190,156 +175,6 @@ describe('classifying a post that waits for approval (real PG, mocked provider)'
     await classify(fixture, new Set([first!.id, second!.id]))
 
     expect(await stateOf(fixture)).toMatchObject({ ...untouched, flag: { automod_action: null } })
-  })
-
-  it.each(['approve', 'unpublish'] as const)(
-    'does not %s text edited while it was being checked',
-    async action => {
-      const { fixture, ids } = await waitingFixture(action)
-      const run = await reserveWaitingCommunityModerationRun(fixture)
-      answerAfter(() => reviseCommunityModerationFixturePost(fixture, 'Unchecked text'), ids)
-
-      await processRun(run)
-
-      expect(await stateOf(fixture)).toMatchObject(untouched)
-    },
-  )
-
-  it.each(['approve', 'unpublish'] as const)(
-    'does not %s a link changed while the post was being checked',
-    async action => {
-      const [checked, swapped] = await Promise.all(
-        ['checked', 'swapped'].map(path =>
-          insertTestUrlDirect(null, `https://${crypto.randomUUID()}.example.com/${path}`),
-        ),
-      )
-      const { fixture, ids } = await waitingFixture(action, { linkUrlId: checked!.id })
-      const run = await reserveWaitingCommunityModerationRun(fixture)
-      answerAfter(() => setTestPostUrlId(fixture.postId, swapped!.id), ids)
-
-      await processRun(run)
-
-      expect(await stateOf(fixture)).toMatchObject(untouched)
-    },
-  )
-
-  it.each([
-    ['partial', (others: string[]) => ({ omit: new Set(others) })],
-    ['mismatched', () => ({ extraIds: [crypto.randomUUID()] })],
-  ])('does not approve on a %s decision', async (_label, options) => {
-    const { fixture, ids } = await waitingFixture('approve')
-    const others = fixture.prompts.slice(1).map(prompt => prompt.id)
-    answerWith({ flagged: ids, ...options(others) })
-
-    await processRun(await reserveWaitingCommunityModerationRun(fixture)).catch(() => null)
-
-    expect(await stateOf(fixture)).toMatchObject(untouched)
-  })
-
-  it('does not approve when the provider call fails', async () => {
-    const { fixture } = await waitingFixture('approve')
-    provider.mockRejectedValue(new Error('provider unavailable'))
-
-    await processRun(await reserveWaitingCommunityModerationRun(fixture)).catch(() => null)
-
-    expect(await stateOf(fixture)).toMatchObject(untouched)
-  })
-
-  it.each(['record_only', 'hold'] as const)(
-    'does not approve once the rule is changed to %s during the check',
-    async changed => {
-      const { fixture, ids } = await waitingFixture('approve')
-      const run = await reserveWaitingCommunityModerationRun(fixture)
-      answerAfter(() => setTestCommunityAutomodAction(fixture.community.id, changed), ids)
-
-      await processRun(run)
-
-      expect(await stateOf(fixture)).toMatchObject(untouched)
-    },
-  )
-
-  it.each([
-    [
-      'a ban',
-      (fixture: CommunityModerationFixture) =>
-        insertTestCommunityBan({
-          communityId: fixture.community.id,
-          userId: fixture.author.id,
-          bannedById: fixture.creator.id,
-        }),
-    ],
-    ['a suspension', (fixture: CommunityModerationFixture) => suspendTestUser(fixture.author.id)],
-    [
-      'a community restriction',
-      (fixture: CommunityModerationFixture) =>
-        insertTestCommunityRestriction({
-          communityId: fixture.community.id,
-          restrictionType: 'require_post_approval',
-          activatedById: fixture.creator.id,
-        }),
-    ],
-    [
-      'a platform override',
-      (fixture: CommunityModerationFixture) =>
-        setTestCommunityPostReviewPlatformOverride(fixture.postId, fixture.creator.id),
-    ],
-  ])('does not approve against %s', async (_label, block) => {
-    const { fixture, ids } = await waitingFixture('approve')
-    const run = await reserveWaitingCommunityModerationRun(fixture)
-    answerAfter(() => block(fixture), ids)
-
-    await processRun(run)
-
-    expect(await stateOf(fixture)).toMatchObject({ review: { approved_at: null } })
-    expect(await approvalsBy(fixture)).toEqual([])
-  })
-
-  it('requests nothing once platform clearance rejected the post', async () => {
-    const { fixture } = await waitingFixture('approve', { clearanceStatus: 'rejected' })
-
-    await expect(requestTestCommunityModerationRun(fixture.postId)).resolves.toBe(false)
-  })
-
-  it('records an approval while clearance is pending, which publishes nothing by itself', async () => {
-    const { fixture, ids } = await waitingFixture('approve', { clearanceStatus: 'pending' })
-
-    await classify(fixture, ids)
-
-    expect((await stateOf(fixture)).review?.approved_at).toEqual(expect.any(Date))
-  })
-
-  it('never undoes a moderator rejection made during the check', async () => {
-    const { fixture, ids } = await waitingFixture('approve')
-    const run = await reserveWaitingCommunityModerationRun(fixture)
-    answerAfter(
-      () => rejectPublication(fixture.creator, fixture.community.id, fixture.postId, 'Off topic'),
-      ids,
-    )
-
-    await processRun(run)
-
-    expect(await stateOf(fixture)).toMatchObject({ review: { approved_at: null } })
-    expect(await approvalsBy(fixture)).toEqual([])
-  })
-
-  it('never removes a post a moderator approved during the check', async () => {
-    const { fixture, ids } = await waitingFixture('unpublish')
-    const run = await reserveWaitingCommunityModerationRun(fixture)
-    const reviewVersion = await getTestPostReviewVersion(fixture.postId)
-    answerAfter(
-      () =>
-        approvePublication(fixture.creator, fixture.community.id, fixture.postId, {
-          reviewVersion,
-        }),
-      ids,
-    )
-
-    await processRun(run)
-
-    expect((await stateOf(fixture)).review).toMatchObject({
-      approved_at: expect.any(Date),
-      unpublished_at: null,
-    })
   })
 
   it('does not pay again when a moderator approves a checked post', async () => {

@@ -14,7 +14,7 @@ import {
   setPostLLMModerationContentSha256,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
-import { setTestCommunityPostReviewPlatformOverride } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
+import { setTestCommunityPostReviewPlatformOverride } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-waiting'
 import {
   countTestWithdrawalModeratorActions,
   readTestCommunityPostReviewHistory,

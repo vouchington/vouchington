@@ -24,6 +24,7 @@
     "backend/services/communities/update-transaction.mts",
     "backend/services/communities/publications/add.mts",
     "backend/services/communities/publications/agent-moderate.mts",
+    "backend/services/communities/publications/automod-waiting-decisions.mts",
     "backend/services/communities/publications/moderate.mts",
     "backend/services/communities/publications/platform-override.mts",
     "backend/services/communities/publications/unpublish.mts",

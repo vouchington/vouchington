@@ -34,8 +34,8 @@ import {
   requestCommunityModerationFixtureRun,
   reserveCommunityModerationFixtureRun,
   setTestCommunityAutomodAction,
-  setTestCommunityPostReviewPlatformOverride,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
+import { setTestCommunityPostReviewPlatformOverride } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-waiting'
 import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
 import {
   getClassifierRunFacts,

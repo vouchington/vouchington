@@ -2,6 +2,7 @@ import { registerPostCommitAction, write, type TransactionQuery } from '@data-st
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import { recordModeratorAction } from '@services/moderator-actions'
 import sql from 'sql-template-strings'
+import { recordWithdrawalEffects } from './agent-moderate.mts'
 import { automodFlagAssignments } from './automod-flag-assignments.mts'
 import { reviewVersionSql } from './get.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
@@ -108,5 +109,59 @@ export async function approvePostForAutomodRule(
   registerPostCommitAction(query, async () => {
     await enqueueRefreshTopHashtags()
   })
+  return true
+}
+
+/**
+ * The community moderation classifier's removal of a post waiting for approval, run inside the
+ * classifier run's completion transaction. The post leaves the approval queue and stays in
+ * moderation history. It needs the version that was checked, link included, and spares text a
+ * person approved or reinstated, and a post that a moderator escalated or a platform override
+ * covers.
+ */
+export async function removeWaitingPostForAutomodRule(
+  query: TransactionQuery,
+  input: {
+    communityId: string
+    postId: string
+    contentSha256: Buffer
+    reviewVersion: string
+    ruleId: string
+    moderationSystemUserId: string
+  },
+): Promise<boolean> {
+  const { communityId, postId, moderationSystemUserId } = input
+  const { rowCount } = await write(
+    sql`/* removeWaitingPostForAutomodRule */
+      UPDATE community_post_reviews review
+      SET unpublished_at = CURRENT_TIMESTAMP,
+          unpublished_by_id = ${moderationSystemUserId}`
+      .append(automodFlagAssignments('unpublish', input.contentSha256, input.ruleId))
+      .append(
+        sql`
+      WHERE review.community_id = ${communityId}
+        AND review.post_id = ${postId}
+        AND review.approved_at IS NULL
+        AND review.rejected_at IS NULL
+        AND review.unpublished_at IS NULL
+        AND review.platform_override_at IS NULL
+        AND review.escalated_at IS NULL
+        AND review.reviewed_content_sha256 IS DISTINCT FROM ${input.contentSha256}
+        AND EXISTS (
+          SELECT 1 FROM posts post
+          WHERE post.id = ${postId} AND post.deleted_at IS NULL
+            AND post.llm_moderation_content_sha256 = ${input.contentSha256}
+            AND `,
+      )
+      .append(reviewVersionSql('post'))
+      .append(
+        sql` = ${input.reviewVersion}
+        )
+      `,
+      ),
+    { query },
+  )
+  if ((rowCount ?? 0) === 0) return false
+  await recordWithdrawalEffects(query, input, 'unpublish')
   return true
 }

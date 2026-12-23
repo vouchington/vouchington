@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import type { CommunityAutomodAction } from '@voucha/types'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import sql from 'sql-template-strings'
@@ -12,7 +12,6 @@ import {
   SLOT_LIMITS_BY_PLAN,
 } from '../../../../services/community-agent-prompts/index.mts'
 import { turnOffCommunityClassifierGating } from './community-moderation-gating-off.mts'
-import { requestCommunityModerationRun } from '../../../../services/communities/publications/moderation-run.mts'
 import { createPostModerationContent } from '../../../../services/posts/content.mts'
 import { getPostByAny } from '../../../../services/posts/get.mts'
 import type { Post } from '../../../../services/posts/types.mts'
@@ -147,32 +146,6 @@ export async function reserveCommunityModerationFixtureRun(
   return reserved.run
 }
 
-/** The request a submission, approval or edit writes, in its own committed transaction. */
-export async function requestTestCommunityModerationRun(
-  postId: string,
-  intent?: Parameters<typeof requestCommunityModerationRun>[2],
-): Promise<boolean> {
-  await using query = await beginTransaction()
-  const requested = await requestCommunityModerationRun(query, postId, intent)
-  await query.commit()
-  return requested
-}
-
-/** The request a submission or edit of a waiting post writes, then the reservation. */
-export async function reserveWaitingCommunityModerationRun(
-  fixture: Pick<CommunityModerationFixture, 'postId' | 'subject'>,
-) {
-  if (!(await requestTestCommunityModerationRun(fixture.postId))) {
-    throw new Error('the waiting post was not requested')
-  }
-  const reserved = await reserveClassifierRun(
-    createCommunityModerationRunAdapter(),
-    fixture.subject,
-  )
-  if (reserved.kind !== 'reserved') throw new Error(`Expected a reservation, got ${reserved.kind}`)
-  return reserved.run
-}
-
 /** Edits the post text and moves its moderation digest, as the content-changed pipeline does. */
 export async function reviseCommunityModerationFixturePost(
   fixture: CommunityModerationFixture,
@@ -205,19 +178,6 @@ export async function blankTestCommunityPostText(postId: string): Promise<void> 
   await write(sql`/* blankTestCommunityPostText */
     UPDATE posts SET title = '', markdown = '', ai_summary_markdown = 'An automatic summary'
     WHERE id = ${postId}
-  `)
-}
-
-/** Puts the post's publication under platform control, which community automod never overrides. */
-export async function setTestCommunityPostReviewPlatformOverride(
-  postId: string,
-  overriddenById: string,
-): Promise<void> {
-  await write(sql`/* setTestCommunityPostReviewPlatformOverride */
-    UPDATE community_post_reviews
-    SET platform_override_at = now(), platform_override_by_id = ${overriddenById},
-      platform_override_action = 'approve'
-    WHERE post_id = ${postId}
   `)
 }
 

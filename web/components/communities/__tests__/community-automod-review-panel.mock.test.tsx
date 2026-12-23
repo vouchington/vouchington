@@ -77,7 +77,9 @@ describe('CommunityAutomodReviewPanel', () => {
 
     expect(document.querySelector('section[aria-label="Automod review"]')).not.toBeNull()
     expect(document.body.textContent).toContain('Review this post')
-    expect(document.body.textContent).toContain('1 of 2 recent automod removals, holds and approvals')
+    expect(document.body.textContent).toContain(
+      '1 of 2 recent automod removals, holds and approvals',
+    )
   })
 
   it('records false-positive feedback when a moderator reinstates a post', async () => {
