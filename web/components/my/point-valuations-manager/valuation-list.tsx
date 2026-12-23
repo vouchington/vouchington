@@ -46,6 +46,7 @@ export function ValuationList({
       {valuations.map(valuation => (
         <li
           key={valuation.id}
+          data-focus-row={valuation.id}
           className='rounded-md border p-3 sm:p-4'
         >
           {editingId === valuation.id ? (

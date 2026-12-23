@@ -30,6 +30,8 @@ export function AddCardForm({
       <p
         className='text-sm font-medium'
         data-pw='cards-add-form-heading'
+        data-focus-fallback
+        tabIndex={-1}
       >
         {t('extracted.cardsManager.addCardForm.addACard_be8f51d2')}
       </p>

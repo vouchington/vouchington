@@ -75,6 +75,14 @@ test.describe('My Spending Categories', () => {
     await expect(page.getByTestId('category-summary-cancel')).toBeVisible()
   })
 
+  test('the keyboard focus follows a row into its form and back', async ({ page }) => {
+    const edit = page.getByTestId('spending-category-edit-button').first()
+    await edit.press('Enter')
+    await expect(page.getByTestId('spending-category-edit-amount-input')).toBeFocused()
+    await page.getByTestId('category-list-cancel').press('Enter')
+    await expect(edit).toBeFocused()
+  })
+
   test('responsive layout on mobile', async ({ page }) => {
     await useIphoneSeViewport(page)
     await navigateTo(page, '/my/spending-categories')

@@ -52,6 +52,8 @@ export function CategoryList({
       {categories.map(category => (
         <li
           key={category.id}
+          // A read-only row has nothing to focus.
+          data-focus-row={category.can_manage === false ? undefined : category.id}
           className='rounded-md border p-3 sm:p-4'
         >
           {editingId === category.id && category.can_manage !== false ? (

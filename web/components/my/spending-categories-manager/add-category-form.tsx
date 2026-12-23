@@ -59,6 +59,8 @@ export function AddCategoryForm({
       <p
         className='text-sm font-medium'
         data-pw='spending-categories-add-form-heading'
+        data-focus-fallback
+        tabIndex={-1}
       >
         {t('extracted.spendingCategoriesManager.addCategoryForm.addASpendingCategory_0214ba9e')}
       </p>

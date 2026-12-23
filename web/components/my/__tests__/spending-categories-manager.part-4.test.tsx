@@ -1,4 +1,5 @@
 import {
+  initialCategories,
   makeInitialData,
   mockCreate,
   mockDelete,
@@ -78,5 +79,27 @@ describe('SpendingCategoriesManager Integration Flow', () => {
       expect.any(Error),
       expect.objectContaining({ fallback: 'Please select a spending category' }),
     )
+  })
+
+  it('skips a read-only entry when it moves the focus after a removal', async () => {
+    const category = initialCategories[0]!
+    const shared = {
+      ...category,
+      id: 'shared',
+      owner_type: 'household' as const,
+      can_manage: false,
+    }
+    render(
+      <SpendingCategoriesManager
+        initialSpendingCategories={[category, shared, { ...category, id: 'last' }]}
+      />,
+    )
+    fireEvent.click(screen.getAllByRole('button', { name: /Remove/i })[0]!)
+    const confirm = screen.getByRole('button', { name: /Confirm/i })
+    confirm.focus()
+    await act(async () => {
+      fireEvent.click(confirm)
+    })
+    expect(screen.getByRole('button', { name: /Edit/i })).toHaveFocus()
   })
 })

@@ -51,6 +51,8 @@ export function AddValuationForm({
       <p
         className='text-sm font-medium'
         data-pw='point-valuations-add-form-heading'
+        data-focus-fallback
+        tabIndex={-1}
       >
         {t('extracted.pointValuationsManager.addValuationForm.addAPointValuation_29ced576')}
       </p>

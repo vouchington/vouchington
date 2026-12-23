@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { AddCategoryForm } from './spending-categories-manager/add-category-form'
 import { CategoryListPagination } from './spending-categories-manager/category-list-pagination'
 import {
@@ -30,9 +31,14 @@ export function SpendingCategoriesManager({
     setDeletedIds,
     setUpserts,
   })
+  const rowFocus = useRowFocus({
+    editingId: management.editingId,
+    confirmingId: management.confirmingDeleteId,
+  })
   const handleStartEdit = management.startEdit
   return (
     <div
+      ref={rowFocus}
       className='space-y-4'
       data-pw='spending-categories-manager'
     >
