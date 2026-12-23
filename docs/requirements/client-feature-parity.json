@@ -2410,7 +2410,7 @@
           ]
         },
         "swift": {
-          "status": "partial",
+          "status": "full",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeDynamicConfigSurface.swift"
           ],
@@ -2418,11 +2418,13 @@
             "swift-clients/ui/Tests/VouchaUITests/NativeDynamicConfigSurfaceTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/DynamicConfigViewModelTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/DynamicConfigConditionalSaveTests.swift",
-            "swift-clients/core/Tests/VouchaCoreTests/DynamicConfigDraftStateTests.swift"
+            "swift-clients/core/Tests/VouchaCoreTests/DynamicConfigDraftStateTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/DynamicConfigRelatedConflictTests.swift",
+            "swift-clients/core/Tests/VouchaCoreTests/DynamicConfigConflictFailureTests.swift"
           ]
         },
         "dotnet": {
-          "status": "partial",
+          "status": "full",
           "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/DynamicConfigPage.xaml"],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.App.Tests/DynamicConfigPageTests.cs",
@@ -2430,10 +2432,6 @@
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Engineering/DynamicConfigConditionalSaveTests.cs"
           ]
         }
-      },
-      "gap": {
-        "summary": "Swift and .NET save conditionally and keep refused drafts, but a conflict shows only the saved field's current value, not the related settings the web lists.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/978"
       }
     },
     {
@@ -3483,7 +3481,7 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET still review the removed automod flags. Hold and its reason in the approval queue are pending on both clients. Both choose an action for each rule, but .NET has no simulation results screen to show it.",
+        "summary": "Swift and .NET still review the removed automod flags. Hold and its reason in the approval queue are pending on both clients. Both choose an action for each rule, but .NET cannot run a rule simulation and neither app lists the posts a simulation would flag (https://github.com/vouchington/vouchington-clients/issues/1005).",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1001"
       }
     },

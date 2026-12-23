@@ -44,10 +44,9 @@ HTTP 500 with `DYNAMIC_CONFIG_SAVED_WITHOUT_HISTORY` means the setting changed b
 insert failed. Web warns the admin and reloads the setting without replaying the write.
 Swift and .NET send `expected` for the saved field. A refused draft stays until its conflict is
 resolved, and a save without history publishes only the saved feature flag until the reload
-succeeds. A conflict shows the saved field's current value but not the related settings
-(`pending: true`,
-[vouchington-clients#978](https://github.com/vouchington/vouchington-clients/issues/978)). Both apps
-use the web's texts for the conflict, the stored value and the missing history entry
+succeeds. A conflict shows the saved field's current value and every related setting the server
+returned ([vouchington-clients#999](https://github.com/vouchington/vouchington-clients/pull/999)).
+Both apps use the web's texts for the conflict, the stored value and the missing history entry
 ([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)).
 The MCP update tool and embedding calibration remain unconditional.
 
@@ -104,8 +103,10 @@ analytics counts flags by source. Web uses the rule editor.
 Swift and .NET show each rule's action, set it on create and edit, and leave the text out of an edit
 when `can_edit_text` is false
 ([vouchington-clients#987](https://github.com/vouchington/vouchington-clients/pull/987)). Both show
-the action on recent actions. Swift also shows it in simulation results; .NET has no simulation
-results screen.
+the action on recent actions.
+Swift can run a rule simulation and shows a summary with the rule's action. .NET cannot start one or
+show its results, and neither app lists the posts that would be flagged (`pending: true`,
+[vouchington-clients#1005](https://github.com/vouchington/vouchington-clients/issues/1005)).
 
 The `review_queue` action is now `hold`: the post returns to the approval queue and is hidden until a
 moderator decides. The `automod_flag` queue source, the flag dismissal endpoint and the
@@ -1054,10 +1055,10 @@ behavioral coverage must exercise successful changes, missing proofs, and revoke
 The invite list returns a `users` map with each recipient's `id` and `username`.
 Web links the username and shows Deleted user for a missing account.
 Swift and .NET do the same, with the web's Unknown user and Declined texts
-([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)). .NET still
-shows the pending, accepted and revoked statuses as untranslated lowercase English words
-(`pending: true`,
-[vouchington-clients#979](https://github.com/vouchington/vouchington-clients/issues/979)).
+([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)). .NET uses
+the web's Pending, Accepted and Revoked texts too
+([vouchington-clients#998](https://github.com/vouchington/vouchington-clients/pull/998)); Swift
+shows those statuses with its own texts.
 
 ## Private community applications
 
@@ -1252,7 +1253,7 @@ and [native empty-page handling](https://github.com/vouchington/vouchington-clie
 
 ## Community ban moderation
 
-Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim. The Lifted and Expired labels in ban history are pending on both apps (`pending: true`, [clients #1002](https://github.com/vouchington/vouchington-clients/issues/1002)).
+Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim. .NET labels each ban Active, Lifted or Expired ([clients #1003](https://github.com/vouchington/vouchington-clients/pull/1003)). Swift shows no state yet (`pending: true`, [clients #1002](https://github.com/vouchington/vouchington-clients/issues/1002)).
 
 ## Unified post writes
 

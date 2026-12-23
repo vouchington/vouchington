@@ -105876,7 +105876,6 @@
       "method": "PATCH",
       "migratedFrom": ["backend/api/v1/dynamic-config/__tests__/dynamic-config.test.mts"],
       "path": "/api/v1/dynamic-config/namespaces/vote-weight-config",
-      "pending": true,
       "requestBody": {
         "config": {
           "threshold_30_days_ms": 1296000000
