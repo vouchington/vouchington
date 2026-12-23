@@ -32,7 +32,8 @@ export async function searchPendingPosts(
   const { limit, cursorId } = resolveCommunityIdCursorPage(options)
 
   const query = sql`/* searchPendingPosts */
-    SELECT hydrated.*, cpr.escalated_at, cpr.escalated_by_id,
+    SELECT hydrated.*, cpr.escalated_at,
+      encode(live_post.llm_moderation_content_sha256, 'hex') AS content_sha256,
       `.append(AUTOMOD_HOLD_COLUMN).append(sql`
     FROM community_post_reviews cpr
     INNER JOIN posts live_post ON live_post.id = cpr.post_id
@@ -50,14 +51,14 @@ export async function searchPendingPosts(
   const { rows } = await read<
     PostViewRow & {
       escalated_at: Date | null
-      escalated_by_id: string | null
+      content_sha256: string
       automod_hold: CommunityAutomodHold | null
     }
   >(query, options)
   const hasNextPage = rows.length > limit
-  const results = rows
-    .slice(0, limit)
-    .map(row => ({ ...postFromView(row), automod_hold: row.automod_hold }))
+  // The routes return these rows as the posts, not cached ones: the text a moderator reads and the
+  // digest they approve it by come from one statement.
+  const results = rows.slice(0, limit).map(row => postFromView(row))
   const endId = results.at(-1)?.id
 
   return {

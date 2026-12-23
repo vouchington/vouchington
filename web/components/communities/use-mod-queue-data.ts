@@ -4,6 +4,7 @@ import { useMemo, useReducer, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { pageHasContinuation } from '@vouchington/api-client'
+import { getPaginatedPage } from '@/lib/api/client'
 import {
   getCommunityPendingModerationReportsClient,
   type ModerationReportSortParam,
@@ -36,8 +37,19 @@ export function useModQueueData({
   const router = useRouter()
   const { refresh } = router
   const endpoint = `/api/v1/communities/${encodeURIComponent(communitySlug)}/posts/pending`
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(data, endpoint, {})
+  const {
+    pages,
+    hasNextPage,
+    endCursor,
+    loadMore,
+    loadingMore,
+    fetchError,
+    clearError,
+    resetKey,
+    refreshLoadedPages,
+  } = usePaginatedList(data, endpoint, {})
+  const refreshPendingPosts = () =>
+    refreshLoadedPages(() => getPaginatedPage<CommunityPostsResponseBody>(endpoint, {}))
   const results = mergePageResultsById(pages)
   const postsById = mergeRecords(pages, page => page.posts)
   const [state, dispatch] = useReducer(modQueueReducer, initialModQueueState)
@@ -124,6 +136,7 @@ export function useModQueueData({
     pendingReports,
     posts,
     refresh,
+    refreshPendingPosts,
     reportPagination,
     reports,
     reportsById,

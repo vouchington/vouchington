@@ -216,7 +216,9 @@ describe('ModQueue bulk actions', () => {
     expect(screen.getByText('2 items selected')).toBeVisible()
     fireEvent.mouseDown(screen.getByRole('tab', { name: /posts/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
-    await waitFor(() => expect(mockApprovePost).toHaveBeenCalledWith('credit-cards', 'post-1'))
+    await waitFor(() =>
+      expect(mockApprovePost).toHaveBeenCalledWith('credit-cards', 'post-1', undefined, undefined),
+    )
     expect(screen.getByText('1 item selected')).toBeVisible()
     fireEvent.mouseDown(screen.getByRole('tab', { name: /reports/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Reviewed' }))

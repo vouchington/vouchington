@@ -95,8 +95,8 @@ export function communityModerationRequestEligibility(): SQLStatement {
  * commits or rolls back with the publication change that made the post eligible. The shared
  * dispatcher is enqueued only after that transaction commits; the durable request is what the
  * sweep recovers from if the enqueue is lost. Returns false, writing nothing, when the post is not
- * currently eligible. An 'edit' first applies a stored verdict on the edited text, and then
- * requests nothing.
+ * currently eligible. An 'edit' first applies a stored verdict on the edited text. It requests
+ * nothing only when one applies, and otherwise requests the run as usual.
  */
 export async function requestCommunityModerationRun(
   query: TransactionQuery,

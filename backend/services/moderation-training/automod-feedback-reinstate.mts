@@ -29,17 +29,26 @@ export async function applyAutomodReinstate(
   if (hasOtherActiveSignals) {
     appliedAction = false
   } else if (parsed.sourceType === 'community_prompt') {
+    // Only the removal this rule made: it shares its timestamp with the automod flag, while any
+    // later removal by a person writes a new one.
     const reinstateResult = await query(sql`/* recordAutomodActionFeedback:reinstateCommunityPost */
           UPDATE community_post_reviews
           SET unpublished_at = NULL,
               unpublished_by_id = NULL,
-              reviewed_content_sha256 = (
-                SELECT llm_moderation_content_sha256 FROM posts WHERE id = ${context.post_id}
-              )
+              reviewed_content_sha256 = automod_flagged_content_sha256
           WHERE community_id = ${input.communityId}
             AND post_id = ${context.post_id}
-            AND unpublished_at IS NOT NULL
-            AND unpublished_by_id IS NULL
+            AND automod_action = 'unpublish'
+            AND unpublished_at = automod_flagged_at
+            AND automod_community_agent_prompt_id = (
+              SELECT prompt_id FROM agent_moderations WHERE id = ${context.agent_moderation_id}
+            )
+            AND platform_override_at IS NULL
+            AND EXISTS (
+              SELECT 1 FROM posts post
+              WHERE post.id = ${context.post_id} AND post.deleted_at IS NULL
+                AND post.llm_moderation_content_sha256 = automod_flagged_content_sha256
+            )
         `)
     if ((reinstateResult.rowCount ?? 0) === 0) {
       appliedAction = false

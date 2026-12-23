@@ -38,7 +38,7 @@ export function ModQueuePostCard({
   currentUserId: string | null
   loading: string | null
   onActiveChange: (key: string) => void
-  onApprove: (postId: string) => void
+  onApprove: (post: PendingPost) => void
   onCancelReject: () => void
   onRejectStart: (postId: string) => void
   onRejectSubmit: (postId: string) => void

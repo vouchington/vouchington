@@ -31,6 +31,11 @@ export const moderateCommunityPost: CommunityModerationHandler = async (user, ar
     422,
     'private_note must be a string',
   )
+  assert(
+    args.content_sha256 === undefined || typeof args.content_sha256 === 'string',
+    422,
+    'content_sha256 must be a string',
+  )
 
   const status = args.status
   if (isModerationStaff(user)) {
@@ -41,9 +46,13 @@ export const moderateCommunityPost: CommunityModerationHandler = async (user, ar
       action,
       reasonCode: args.reason_code,
       privateNote: args.private_note,
+      contentSha256: args.content_sha256,
     })
   } else if (status === 'approved') {
-    await approvePublication(user, community.id, postId, { trainingEvidence: 'agent' })
+    await approvePublication(user, community.id, postId, {
+      contentSha256: args.content_sha256,
+      trainingEvidence: 'agent',
+    })
   } else if (status === 'rejected') {
     await rejectPublication(user, community.id, postId, args.reason as string | undefined, {
       trainingEvidence: 'agent',

@@ -33,6 +33,7 @@ import { buildLinkEmbedsSidecar } from '../../post-link-embeds.mts'
 import { isAdminUser } from '@services/users'
 import { indexById } from '@modules/utils'
 import type { TimeRange } from '@voucha/types/feed'
+import type { Post } from '@services/posts'
 import {
   communityPageQuery,
   communityPageQueryInput,
@@ -169,9 +170,8 @@ app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context
   )
 
   const searchResults = postIds.map(id => ({ __entity_type: 'post' as const, id }))
-  const pendingRawPostsPromise = getPostByAnyCachedBatch(postIds).then(posts =>
-    labelAndMaskPosts(posts, currentUser),
-  )
+  // Read with the digest the moderator approves by, never from the post cache.
+  const pendingRawPostsPromise = labelAndMaskPosts(result.results as Post[], currentUser)
   const embedAccess = isAdminUser(currentUser) ? 'administrator' : 'public'
 
   const output: Record<string, unknown> = {

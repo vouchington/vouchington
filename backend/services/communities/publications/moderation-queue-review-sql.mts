@@ -73,6 +73,7 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
       rp.is_anonymous AS target_is_anonymous,
       `)
     .append(AUTOMOD_HOLD_COLUMN).append(`,
+      encode(rp.llm_moderation_content_sha256, 'hex') AS content_sha256,
       'community_review'::text AS queue_source
     FROM community_post_reviews cpr
     JOIN posts rp ON rp.id = cpr.post_id

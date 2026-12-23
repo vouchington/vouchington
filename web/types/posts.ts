@@ -1,5 +1,6 @@
 import type { AccountType } from '@ts-shared/utils/account-type'
 import type { Topic } from './topics'
+import type { PendingPostQueueFields } from './pending-post-queue-fields'
 /**
  * Post types for frontend rendering.
  *
@@ -57,7 +58,7 @@ export interface AuthorAside {
   is_following: boolean
 }
 
-export interface Post extends ExperienceSeriesPostFields {
+export interface Post extends ExperienceSeriesPostFields, PendingPostQueueFields {
   id: string
   post_type: PostType
   title: string
@@ -171,10 +172,6 @@ export interface Post extends ExperienceSeriesPostFields {
   can_delete?: boolean
   can_unpublish_from_community?: boolean
   can_lock?: boolean
-  /** Present on pending-post mod-queue responses: claim, escalation time and automod hold */
-  claim?: import('./api-responses/moderation-queue-claim').ModerationQueueClaim | null
-  escalated_at?: string | null
-  automod_hold?: import('./community-automod-hold').CommunityAutomodHold | null
 }
 
 // API response search result — differs from internal backend search result

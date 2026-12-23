@@ -20,7 +20,7 @@ interface ModQueuePostsProps {
   currentUserId?: string | null
   loading: string | null
   onActiveChange: (key: string) => void
-  onApprove: (postId: string) => void
+  onApprove: (post: CommunityPostsResponseBody['posts'][string]) => void
   onCancelReject: () => void
   onClaimToggle?: (postId: string) => void
   onEscalateToggle?: (postId: string, escalated: boolean) => void

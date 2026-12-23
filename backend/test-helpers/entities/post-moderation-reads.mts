@@ -42,6 +42,13 @@ export async function getPostLLMModerationContentSha256(postId: string): Promise
   return rows[0]?.llm_moderation_content_sha256 ?? null
 }
 
+/** The post version a moderator would send back with an approval. */
+export async function getPostContentSha256Hex(postId: string): Promise<string> {
+  const sha256 = await getPostLLMModerationContentSha256(postId)
+  if (!sha256) throw new Error(`No post ${postId}`)
+  return sha256.toString('hex')
+}
+
 export async function getPostSpamDetectionState(postId: string): Promise<{
   spam_detection_flagged: boolean | null
   spam_detection_created_at: Date | null
@@ -135,4 +142,14 @@ export async function getTestPostModerationRetentionState(input: {
     attempts: attempts.rows.map(row => row.id),
     dispositions: dispositions.rows,
   }
+}
+
+/** The text the community publication records as reviewed, as hex, or null when none is. */
+export async function getPostReviewedContentSha256Hex(postId: string): Promise<string | null> {
+  const { rows } = await read<{ sha256: string | null }>(
+    sql`/* getPostReviewedContentSha256Hex */
+      SELECT encode(reviewed_content_sha256, 'hex') AS sha256
+      FROM community_post_reviews WHERE post_id = ${postId} LIMIT 1`,
+  )
+  return rows[0]?.sha256 ?? null
 }

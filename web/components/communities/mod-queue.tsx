@@ -52,6 +52,7 @@ export function ModQueue({
     dispatch: queue.dispatch,
     isStaff,
     refresh: queue.refresh,
+    refreshPendingPosts: queue.refreshPendingPosts,
     rejectionReason: queue.state.rejectionReason,
     startTransition: queue.startTransition,
   })
@@ -71,7 +72,7 @@ export function ModQueue({
     ...queue.posts.map(post => ({
       key: `post:${post.id}`,
       tab: post.escalated_at ? ('escalated' as const) : ('posts' as const),
-      onApprove: () => actions.handleApprove(post.id),
+      onApprove: () => actions.handleApprove(post),
       onRemove: () => actions.handleRejectImmediate(post.id),
     })),
   ]

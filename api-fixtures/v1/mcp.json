@@ -19586,6 +19586,9 @@
                               }
                             ]
                           },
+                          "content_sha256": {
+                            "type": "string"
+                          },
                           "is_flagged_by_openai_omni_moderation": {
                             "anyOf": [
                               {
@@ -19628,6 +19631,7 @@
                           "claim",
                           "escalated_at",
                           "automod_hold",
+                          "content_sha256",
                           "is_flagged_by_openai_omni_moderation",
                           "created_by",
                           "updated_by"
@@ -21846,6 +21850,10 @@
                         },
                         "postId": {
                           "$ref": "#/$defs/S2"
+                        },
+                        "content_sha256": {
+                          "type": "string",
+                          "description": "Required to approve; copy from the post."
                         },
                         "private_note": {
                           "type": "string"

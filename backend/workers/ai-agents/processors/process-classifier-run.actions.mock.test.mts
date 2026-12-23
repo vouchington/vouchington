@@ -5,9 +5,13 @@ import { spendCapConfig } from '@services/ai-usage'
 import { createCommunityPostReview } from '@services/communities/publications/add'
 import { approvePublication } from '@services/communities/publications/moderate'
 import { requestCommunityModerationRunForPost } from '@services/communities/publications/moderation-run'
+import { unpublishPost } from '@services/communities/publications/unpublish'
 import {
   getCommunityPostReviewAutomodState,
+  createTestUser,
   getCommunityPostReviewStatus,
+  getPostContentSha256Hex,
+  getPostReviewedContentSha256Hex,
   insertTestPost,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
@@ -23,6 +27,7 @@ import {
 import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
 import {
   countTestWithdrawalModeratorActions,
+  readTestAutomodReinstate,
   readTestCommunityPostReviewHistory,
   reinstateTestRemovedPost,
   retireTestPostClassifierRuns,
@@ -84,8 +89,10 @@ describe('community automod after a moderator approval (real PG, mocked provider
     return fixture
   }
 
-  const approve = ({ creator, community, postId }: CommunityModerationFixture) =>
-    approvePublication(creator, community.id, postId)
+  const approve = async ({ creator, community, postId }: CommunityModerationFixture) =>
+    approvePublication(creator, community.id, postId, {
+      contentSha256: await getPostContentSha256Hex(postId),
+    })
 
   async function classify({ subject }: Pick<CommunityModerationFixture, 'subject'>) {
     const reserved = await handler.reserve(subject)
@@ -168,6 +175,40 @@ describe('community automod after a moderator approval (real PG, mocked provider
     await requestCommunityModerationRunForPost(fixture.postId, 'edit')
 
     expect(await statusOf(fixture)).toMatchObject({ unpublished_at: null })
+  })
+
+  it('records the text platform staff approved, and keeps it published', async () => {
+    const fixture = await waitingFixture('hold')
+    const staff = await createTestUser({ extraRoles: ['moderator'] })
+
+    await approve({ ...fixture, creator: staff })
+    await classify(fixture)
+
+    expect(await getPostReviewedContentSha256Hex(fixture.postId)).toBe(
+      await getPostContentSha256Hex(fixture.postId),
+    )
+    expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
+    expect(await countTestWithdrawalModeratorActions(fixture.postId, 'hold')).toBe(0)
+  })
+
+  it('does not let automod feedback reverse a removal a person made', async () => {
+    const fixture = await createCommunityModerationFixture({ automodAction: 'unpublish' })
+    provider.mockImplementation(async (_url, init) =>
+      answerCommunityQuestions(init, { flagged: new Set([fixture.prompts[0]!.id]) }),
+    )
+    await processRun(await reserveCommunityModerationFixtureRun(fixture))
+    const { community, creator, postId } = fixture
+    const reinstate = await readTestAutomodReinstate(community.id, creator.id)
+    await expect(reinstate.submit()).resolves.toMatchObject({ applied_action: true })
+
+    await unpublishPost(creator, community.id, postId)
+
+    await expect(reinstate.applyAsRead()).resolves.toBe(false)
+    await expect(reinstate.submit()).rejects.toMatchObject({ status: 404 })
+    expect(await statusOf(fixture)).toMatchObject({
+      unpublished_at: expect.any(Date),
+      unpublished_by_id: creator.id,
+    })
   })
 
   /** A is held, then each later edit is approved by a moderator, or held in the case of C. */

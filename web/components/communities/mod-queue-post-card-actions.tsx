@@ -27,7 +27,7 @@ export function ModQueuePostCardActions({
   bulkDisabled: boolean
   currentUserId: string | null
   loading: string | null
-  onApprove: (postId: string) => void
+  onApprove: (post: PendingPost) => void
   onCancelReject: () => void
   onRejectStart: (postId: string) => void
   onRejectSubmit: (postId: string) => void
@@ -86,7 +86,7 @@ export function ModQueuePostCardActions({
         size='sm'
         loading={loading === post.id}
         disabled={bulkDisabled || loading === post.id}
-        onClick={() => onApprove(post.id)}
+        onClick={() => onApprove(post)}
         data-pw='mod-queue-approve'
       >
         {loading === post.id

@@ -6,6 +6,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPost,
+  getPostContentSha256Hex,
 } from '@voucha/test-helpers'
 import {
   getTestPublicationReviewChanges,
@@ -110,6 +111,7 @@ describe('platform publication overrides', () => {
       action: 'approve',
       reasonCode: 'appeal_upheld',
       privateNote: 'Reviewed platform policy context',
+      contentSha256: await getPostContentSha256Hex(postId),
     })
 
     await expect(unpublishPost(owner, community.id, postId)).rejects.toMatchObject({ status: 403 })
@@ -180,7 +182,9 @@ describe('platform publication overrides', () => {
     const rejectPostId = await insertPost(true)
     const unpublishPostId = await insertPost(false)
 
-    await approvePublication(siteModerator, community.id, approvePostId)
+    await approvePublication(siteModerator, community.id, approvePostId, {
+      contentSha256: await getPostContentSha256Hex(approvePostId),
+    })
     await rejectPublication(siteModerator, community.id, rejectPostId, 'Private staff context')
     await unpublishPost(siteModerator, community.id, unpublishPostId)
 

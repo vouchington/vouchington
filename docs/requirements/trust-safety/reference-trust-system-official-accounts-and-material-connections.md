@@ -23,7 +23,7 @@ Staff or other affiliated people may use separate non-role personal accounts for
 | Personal referral-link endorsement                | ❌ Blocked                   | Endorsement          |
 | Official Vouchington referral link (admin-only)   | ✅ Allowed                   | Platform             |
 | Admin moderation vote                             | ✅ Allowed                   | Internal tooling     |
-| Moderation classifier: review queue or unpublish  | ✅ Allowed                   | Moderation           |
+| Moderation classifier: hold or unpublish          | ✅ Allowed                   | Moderation           |
 | Following / commenting / reporting                | ✅ Not restricted            | Social               |
 
 The community moderation classifier holds a flagged post for moderator approval or unpublishes it, according to the strongest matching rule's `automod_action` (`record_only`, `hold` or `unpublish`); it writes no relation or vote. Tagging stays under the entity-relations row above.

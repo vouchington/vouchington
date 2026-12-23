@@ -8,7 +8,8 @@ import {
   listCommunityPendingModerationReports,
 } from '@services/moderation-claims'
 import { labelAndMaskPosts } from '@services/content-provenance'
-import { getPostByAnyCachedBatch, getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
+import { getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
+import type { Post } from '@services/posts'
 import { getUrlEmbedsByUrlIds } from '@services/rss-feed-items/get-url-embed'
 import { isAdminUser, isModerationStaff } from '@services/users'
 import { buildReportPageInfo } from '@services/moderation-reports'
@@ -62,7 +63,8 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
       ),
     )
     const posts = await Promise.all(
-      (await labelAndMaskPosts(await getPostByAnyCachedBatch(ids), null)).map(sanitizePendingPost),
+      // Read with the digest the moderator approves by, never from the post cache.
+      (await labelAndMaskPosts(result.results as unknown as Post[], null)).map(sanitizePendingPost),
     )
     const byId = indexById(posts)
     for (const [id, post] of Object.entries(byId)) {

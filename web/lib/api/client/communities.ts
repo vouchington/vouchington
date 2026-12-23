@@ -91,10 +91,23 @@ export function rejectApplication(
     reason: rejectionReason,
   })
 }
-export function approvePost(idOrSlug: string, postId: string): Promise<void> {
-  return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, { status: 'approved' })
+
+// The approval names the version the moderator saw, and fails with 409 once the post has changed.
+export function approvePost(
+  idOrSlug: string,
+  postId: string,
+  contentSha256: string | undefined,
+  reasonCode?: string,
+): Promise<void> {
+  return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
+    status: 'approved',
+    content_sha256: contentSha256,
+    ...(reasonCode ? { reason_code: reasonCode } : {}),
+  })
 }
-// Platform staff rejects need a stable reason code; community moderators send none.
+
+// Platform staff decisions need a stable reason code; community moderators send none.
+export const STAFF_APPROVED_REASON_CODE = 'staff_approved'
 export const STAFF_REJECTED_REASON_CODE = 'staff_rejected'
 export function rejectPost(
   idOrSlug: string,

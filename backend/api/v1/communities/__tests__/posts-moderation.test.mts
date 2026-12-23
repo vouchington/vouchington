@@ -5,6 +5,7 @@ import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
+  getPostContentSha256Hex,
 } from '@voucha/test-helpers'
 import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
 
@@ -39,7 +40,7 @@ describe('community post moderation routes', () => {
       .expect(204)
     await request
       .patch(`/api/v1/communities/${community.slug}/posts/${unpublished.id}`)
-      .send({ status: 'approved' })
+      .send({ status: 'approved', content_sha256: await getPostContentSha256Hex(unpublished.id) })
       .expect(204)
     await request
       .patch(`/api/v1/communities/${community.slug}/posts/${unpublished.id}`)

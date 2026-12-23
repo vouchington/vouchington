@@ -48686,6 +48686,7 @@
       "body": {
         "additionalProperties": false,
         "properties": {
+          "content_sha256": {},
           "private_note": {},
           "reason": {},
           "reason_code": {},

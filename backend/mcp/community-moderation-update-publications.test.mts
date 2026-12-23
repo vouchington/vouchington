@@ -4,6 +4,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPost,
+  getPostContentSha256Hex,
 } from '@voucha/test-helpers'
 import {
   insertTestCommunityPostReview,
@@ -11,7 +12,11 @@ import {
 } from '@voucha/test-helpers/entities/community-post-reviews'
 import { readAdminWorkflowTraining } from '@voucha/test-helpers/admin-workflow-fixtures'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
-import { callStructuredMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
+import {
+  callStructuredMcpTool,
+  expectMcpToolFunctionThrows,
+  optionArgs,
+} from '@voucha/test-helpers/mcp-tool-contract'
 import { getPublicationReview } from '@services/communities/publications/access'
 
 const scopes = ['community-moderation:read', 'community-moderation:write'] as const
@@ -61,6 +66,20 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
       }
       expect(await readAdminWorkflowTraining(moderator.id)).toEqual([])
 
+      if (status === 'approved') {
+        await expectMcpToolFunctionThrows(
+          moderator,
+          'update_community_moderation',
+          optionArgs('moderate_post', {
+            community: community.slug,
+            postId,
+            status,
+            content_sha256: 'a'.repeat(64),
+          }),
+          { status: 409, code: 'COMMUNITY_POST_CONTENT_CHANGED' },
+        )
+      }
+
       const result = await callStructuredMcpTool(
         moderator,
         'update_community_moderation',
@@ -68,6 +87,9 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
           community: community.slug,
           postId,
           status,
+          ...(status === 'approved'
+            ? { content_sha256: await getPostContentSha256Hex(postId) }
+            : {}),
         }),
         scopes,
       )
@@ -102,6 +124,18 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
       postId,
       submittedById: author.id,
     })
+    await expectMcpToolFunctionThrows(
+      moderator,
+      'update_community_moderation',
+      optionArgs('moderate_post', {
+        community: community.slug,
+        postId,
+        status: 'approved',
+        reason_code: 'staff_approved',
+        content_sha256: 'a'.repeat(64),
+      }),
+      { status: 409, code: 'COMMUNITY_POST_CONTENT_CHANGED' },
+    )
 
     await callStructuredMcpTool(
       moderator,
@@ -111,6 +145,7 @@ describe('community moderation MCP publication decisions — real PostgreSQL and
         postId,
         status: 'approved',
         reason_code: 'staff_approved',
+        content_sha256: await getPostContentSha256Hex(postId),
       }),
       scopes,
     )

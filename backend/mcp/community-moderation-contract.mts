@@ -73,6 +73,10 @@ const bodyFieldOverrides: Record<
   },
   moderate_post: {
     properties: {
+      content_sha256: {
+        type: 'string',
+        description: 'Required to approve; copy from the post.',
+      },
       private_note: { type: 'string' },
       reason: { type: 'string' },
       reason_code: { type: 'string' },

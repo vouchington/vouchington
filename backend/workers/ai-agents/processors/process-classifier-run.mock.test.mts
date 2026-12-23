@@ -22,6 +22,7 @@ import { updateCommunityAgentPrompt } from '@services/community-agent-prompts/up
 import {
   getCommunityPostReviewAutomodState,
   getCommunityPostReviewStatus,
+  getPostContentSha256Hex,
 } from '@voucha/test-helpers'
 import {
   classifierRunDispatcherJobFor,
@@ -115,7 +116,9 @@ describe('processClassifierRun holding a community post (real PG, mocked provide
   it('publishes on approval without a second classification, rearm or hold', async () => {
     const { fixture, run } = await heldFixture()
 
-    await approvePublication(fixture.creator, fixture.community.id, fixture.postId)
+    await approvePublication(fixture.creator, fixture.community.id, fixture.postId, {
+      contentSha256: await getPostContentSha256Hex(fixture.postId),
+    })
 
     await expect(processRun(run)).resolves.toEqual({ kind: 'replay' })
     await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(false)
@@ -132,7 +135,9 @@ describe('processClassifierRun holding a community post (real PG, mocked provide
 
   it('classifies and can hold again once an approved post is edited', async () => {
     const { fixture } = await heldFixture()
-    await approvePublication(fixture.creator, fixture.community.id, fixture.postId)
+    await approvePublication(fixture.creator, fixture.community.id, fixture.postId, {
+      contentSha256: await getPostContentSha256Hex(fixture.postId),
+    })
     await reviseCommunityModerationFixturePost(fixture, 'Different text under the same rules.')
 
     await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(true)

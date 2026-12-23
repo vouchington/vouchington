@@ -46,30 +46,29 @@ export async function unpublishPost(
           unpublished_by_id = ${currentUser.id}
       WHERE community_id = ${communityId}
         AND post_id = ${postId}
+        AND approved_at IS NOT NULL
+        AND rejected_at IS NULL
         AND unpublished_at IS NULL
         AND platform_override_at IS NULL`,
     { query },
   )
-  const changed = (rowCount ?? 0) > 0
-  if (changed) {
-    await recordPublicationReviewChange(query, {
-      communityId,
-      postId,
-      actorUserId: currentUser.id,
-      action: 'unpublish',
-    })
-    await recordCommunityPublicationChange(query, communityId, postId)
-  }
+  // Automod can hold the post, or another moderator remove it, after the read above.
+  assert((rowCount ?? 0) > 0, 409, 'Community post review changed concurrently')
+  await recordPublicationReviewChange(query, {
+    communityId,
+    postId,
+    actorUserId: currentUser.id,
+    action: 'unpublish',
+  })
+  await recordCommunityPublicationChange(query, communityId, postId)
   await query.commit()
 
-  if (changed) {
-    await recordPublicationUnpublishedFeedback({
-      actorUserId: currentUser.id,
-      communityId,
-      postId,
-      trainingEvidence: evidenceOptions.trainingEvidence ?? 'staff_or_user',
-    })
-    await recordModeratorAction(currentUser.id, { actionType: 'remove', communityId, postId })
-    void enqueueRefreshTopHashtags()
-  }
+  await recordPublicationUnpublishedFeedback({
+    actorUserId: currentUser.id,
+    communityId,
+    postId,
+    trainingEvidence: evidenceOptions.trainingEvidence ?? 'staff_or_user',
+  })
+  await recordModeratorAction(currentUser.id, { actionType: 'remove', communityId, postId })
+  void enqueueRefreshTopHashtags()
 }

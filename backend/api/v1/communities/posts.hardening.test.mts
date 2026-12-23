@@ -78,10 +78,16 @@ describe('community posts automod holds', () => {
       rule_text: 'No advertising',
     })
 
+    const stale = await moderator
+      .patch(`${feed}/${postId}`)
+      .set('Content-Type', 'application/json')
+      .send({ status: 'approved', content_sha256: 'a'.repeat(64) })
+      .expect(409)
+    expect(stale.body.code).toBe('COMMUNITY_POST_CONTENT_CHANGED')
     await moderator
       .patch(`${feed}/${postId}`)
       .set('Content-Type', 'application/json')
-      .send({ status: 'approved' })
+      .send({ status: 'approved', content_sha256: pending.body.posts[postId].content_sha256 })
       .expect(204)
     expect(await listedIds(outsider, feed)).toContain(postId)
     await outsider.get(`/api/v1/posts/${postId}`).expect(200)

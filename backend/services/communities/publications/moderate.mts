@@ -16,6 +16,7 @@ import { assertNotBanned } from '../bans/get.mts'
 import { overridePublication } from './platform-override.mts'
 import { requestCommunityModerationRun } from './moderation-run.mts'
 import { recordPublicationReviewChange } from './review-change.mts'
+import { createApprovalConflictError, parseApprovalContentSha256 } from './approval-content.mts'
 
 export { assertModeratorAccess } from './access.mts'
 export { unpublishPost } from './unpublish.mts'
@@ -26,16 +27,18 @@ export async function approvePublication(
   currentUser: PrivateUser,
   communityId: string,
   postId: string,
-  evidenceOptions: PublicationTrainingOptions = {},
+  options: PublicationTrainingOptions & { contentSha256: string | undefined },
 ): Promise<void> {
   const access = await assertPublicationModeratorAccess(currentUser, communityId)
   if (access.isPlatformModerator) {
     await overridePublication(currentUser, communityId, postId, {
       action: 'approve',
       reasonCode: 'staff_approved',
+      contentSha256: options.contentSha256,
     })
     return
   }
+  const contentSha256 = parseApprovalContentSha256(options.contentSha256)
 
   const publication = await assertCommunityPublicationCanChange(communityId, postId)
   assert(
@@ -46,9 +49,8 @@ export async function approvePublication(
   assert(!publication.unpublished_at, 422, 'Community post has been unpublished')
 
   await using query = await beginTransaction()
-  const options = { query }
   if (publication.submitted_by_id) {
-    await assertNotBanned(communityId, publication.submitted_by_id, options)
+    await assertNotBanned(communityId, publication.submitted_by_id, { query })
   }
   const { rowCount } = await write(
     sql`/* approvePublication */
@@ -56,42 +58,42 @@ export async function approvePublication(
       SET reviewed_at = CURRENT_TIMESTAMP,
           reviewed_by_id = ${currentUser.id},
           approved_at = CURRENT_TIMESTAMP,
-          reviewed_content_sha256 = (
-            SELECT llm_moderation_content_sha256 FROM posts WHERE id = ${postId}
-          )
+          reviewed_content_sha256 = ${contentSha256}
       WHERE community_id = ${communityId}
         AND post_id = ${postId}
         AND approved_at IS NULL
         AND rejected_at IS NULL
-        AND platform_override_at IS NULL`,
-    options,
+        AND unpublished_at IS NULL
+        AND platform_override_at IS NULL
+        AND EXISTS (
+          SELECT 1 FROM posts post
+          WHERE post.id = ${postId} AND post.deleted_at IS NULL
+            AND post.llm_moderation_content_sha256 = ${contentSha256}
+        )`,
+    { query },
   )
-  const changed = (rowCount ?? 0) > 0
-  if (changed) {
-    await Promise.all([
-      recordPublicationReviewChange(query, {
-        communityId,
-        postId,
-        actorUserId: currentUser.id,
-        action: 'approve',
-      }),
-      recordCommunityPublicationChange(query, communityId, postId),
-    ])
-    await requestCommunityModerationRun(query, postId)
-  }
-  await query.commit()
-
-  if (changed) {
-    await recordPublicationApprovedFeedback({
-      actorUserId: currentUser.id,
+  if ((rowCount ?? 0) === 0) throw await createApprovalConflictError(query, postId, contentSha256)
+  await Promise.all([
+    recordPublicationReviewChange(query, {
       communityId,
       postId,
-      communityTrusted: Boolean(access.community.trusted_at),
-      trainingEvidence: evidenceOptions.trainingEvidence ?? 'staff_or_user',
-    })
-    await recordModeratorAction(currentUser.id, { actionType: 'approve', communityId, postId })
-    void enqueueRefreshTopHashtags()
-  }
+      actorUserId: currentUser.id,
+      action: 'approve',
+    }),
+    recordCommunityPublicationChange(query, communityId, postId),
+  ])
+  await requestCommunityModerationRun(query, postId)
+  await query.commit()
+
+  await recordPublicationApprovedFeedback({
+    actorUserId: currentUser.id,
+    communityId,
+    postId,
+    communityTrusted: Boolean(access.community.trusted_at),
+    trainingEvidence: options.trainingEvidence ?? 'staff_or_user',
+  })
+  await recordModeratorAction(currentUser.id, { actionType: 'approve', communityId, postId })
+  void enqueueRefreshTopHashtags()
 }
 
 export async function rejectPublication(

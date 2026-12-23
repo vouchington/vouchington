@@ -144,7 +144,12 @@ describe('ModQueue', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull())
-    expect(mockApprovePost).toHaveBeenCalledWith('credit-cards', 'post-1')
+    expect(mockApprovePost).toHaveBeenCalledWith(
+      'credit-cards',
+      'post-1',
+      'b'.repeat(64),
+      undefined,
+    )
     expect(mockNav.refresh).toHaveBeenCalledOnce()
   })
 
@@ -213,6 +218,7 @@ function makePaginatedListState(data: CommunityPostsResponseBody) {
     hasNextPage: false,
     endCursor: null,
     loadMore: vi.fn<() => void>(),
+    refreshLoadedPages: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     fetchError: null,
     clearError: vi.fn<() => void>(),
   }
@@ -233,6 +239,7 @@ function makePostsResponse(): CommunityPostsResponseBody {
     title: 'Pending post',
     markdown: 'Please review this.',
     created_at: '2026-05-31T00:00:00.000Z',
+    content_sha256: 'b'.repeat(64),
   } as CommunityPostsResponseBody['posts'][string]
 
   return {

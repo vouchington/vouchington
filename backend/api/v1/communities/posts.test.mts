@@ -6,6 +6,7 @@ import {
   insertTestCommunityMember,
   createRandomString,
   createTestMembership,
+  getPostContentSha256Hex,
 } from '@voucha/test-helpers'
 import { isUuidv7 as isUUIDv7 } from '@vouchington/session-jwt'
 import { bookmarkEntity } from '@services/bookmarks/upsert'
@@ -186,7 +187,7 @@ describe('Community Posts Routes', () => {
       await request
         .patch(`/api/v1/communities/${community.slug}/posts/${postId}`)
         .set('Content-Type', 'application/json')
-        .send({ status: 'approved' })
+        .send({ status: 'approved', content_sha256: await getPostContentSha256Hex(postId) })
         .expect(204)
     })
 
@@ -220,6 +221,7 @@ describe('Community Posts Routes', () => {
         .send({
           status: 'approved',
           reason_code: 'staff_reviewed',
+          content_sha256: await getPostContentSha256Hex(postId),
           private_note: 'Platform policy review complete ',
         })
         .expect(204)

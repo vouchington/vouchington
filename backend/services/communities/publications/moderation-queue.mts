@@ -24,6 +24,8 @@ type CommunityQueueEntryFields = {
   target_is_anonymous: boolean
   /** Why automod held a post waiting for approval; null for every other entry. */
   automod_hold: CommunityAutomodHold | null
+  /** The post version a waiting entry shows, sent back to approve it; null for every other entry. */
+  content_sha256: string | null
 }
 
 export type CommunityModerationQueueEntry =
@@ -123,6 +125,7 @@ export async function searchCommunityModerationQueue(
     target_is_restricted: row.target_is_restricted,
     target_is_anonymous: row.target_is_anonymous,
     automod_hold: row.automod_hold,
+    content_sha256: row.content_sha256,
   }))
   const withJudgements = await attachJudgements(labelled, options)
   const contextTier = viewerTier === 'moderator' ? 'staff' : 'public'

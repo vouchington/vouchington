@@ -10,6 +10,7 @@ import {
   insertTestPendingCommunityPostReview,
   insertTestPost,
   WEB_PROVENANCE,
+  getPostContentSha256Hex,
 } from '@voucha/test-helpers'
 import { createRandomString } from '@voucha/test-helpers/data'
 import { joinCommunity } from '../../members/join.mts'
@@ -201,7 +202,11 @@ describe('community ban enforcement', () => {
       })
       await removeTestCommunityMember(community.id, user!.id)
 
-      await expect(approvePublication(owner!, community.id, postId)).rejects.toMatchObject({
+      await expect(
+        approvePublication(owner!, community.id, postId, {
+          contentSha256: await getPostContentSha256Hex(postId),
+        }),
+      ).rejects.toMatchObject({
         status: 403,
         code: 'COMMUNITY_BANNED',
       })
