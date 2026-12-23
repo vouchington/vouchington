@@ -21,8 +21,8 @@ import {
 } from './mask-appellant.mts'
 
 /**
- * `viewer` decides who sees an anonymous post's appellant and a warning appeal's case; both are
- * hidden when it is omitted.
+ * `viewer` decides who sees a warning appeal's case, and who sees the appellant over an anonymous
+ * post or a warning from a report; both are hidden when it is omitted.
  */
 export type ModerationAppealReadOptions = QueryOptions & { viewer?: AppealViewer }
 

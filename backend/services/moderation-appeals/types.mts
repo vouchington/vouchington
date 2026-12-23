@@ -51,7 +51,10 @@ export type ModerationAppealTargetContext =
 export type ModerationAppealResponse = Omit<ModerationAppeal, 'case_id' | 'appellant_user_id'> & {
   /** Null on a warning appeal unless the viewer is an administrator. */
   case_id: string | null
-  /** Null on an appeal over an anonymous post, unless the viewer is its author or an administrator. */
+  /**
+   * Null over an anonymous post or a warning from a report, unless the viewer is the appellant or
+   * an administrator.
+   */
   appellant_user_id: string | null
   /** Status of the exact requested run; null when no run row exists for the current request token. */
   ai_draft_requested_run_status: AppealResolutionRunStatus | null
