@@ -8,7 +8,8 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface AddEmailFormProps {
   loading: boolean
   newEmail: string
-  onCancel: () => void
+  /** Only for a dialog. A form on a settings page has no Cancel button. */
+  onCancel?: () => void
   onRequestVerification: (event: React.SubmitEvent<HTMLFormElement>) => void
   setNewEmail: (email: string) => void
 }
@@ -55,14 +56,16 @@ export function AddEmailForm({
             ? t('extracted.emailManager.addEmailForm.sending_286a3af7')
             : t('extracted.emailManager.addEmailForm.sendVerificationCode_19e86d2b')}
         </Button>
-        <Button
-          data-pw='add-email-form-cancel'
-          type='button'
-          variant='outline'
-          onClick={onCancel}
-        >
-          {t('extracted.emailManager.addEmailForm.cancel_19766ed6')}
-        </Button>
+        {onCancel && (
+          <Button
+            data-pw='add-email-form-cancel'
+            type='button'
+            variant='outline'
+            onClick={onCancel}
+          >
+            {t('extracted.emailManager.addEmailForm.cancel_19766ed6')}
+          </Button>
+        )}
       </div>
     </form>
   )

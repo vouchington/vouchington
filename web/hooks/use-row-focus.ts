@@ -1,12 +1,7 @@
 'use client'
 
 import { useEffect, useRef, type RefObject } from 'react'
-
-const FIELD = 'input:not(:disabled), textarea:not(:disabled), button:not(:disabled)'
-// Never the button that confirms a removal: one more Enter would remove a row nobody chose.
-const BUTTON = 'button:not(:disabled):not([data-focus-confirm])'
-const CONFIRM = '[data-focus-confirm]'
-const RETURN = '[data-focus-return]:not(:disabled)'
+import { BUTTON, CONFIRM, FIELD, findTarget, followOutsideButton } from './row-focus-target'
 
 export interface RowTarget {
   rowId: string
@@ -30,6 +25,9 @@ interface RowState {
  * row to return to, for rows whose first button does something at once, such as moving the row. On the
  * row itself, with a `tabIndex` of -1, the focus always goes to the row and never to one of its
  * buttons, for rows where every button does something at once.
+ *
+ * A button outside the rows, such as Load more or Retry, can disappear once it has done its work. The
+ * focus then goes to the first new row, or else to the fallback.
  */
 export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   editingId,
@@ -40,6 +38,7 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   const previous = useRef<RowState>({ editingId, confirmingId, acting })
   const order = useRef<string[]>([])
   const wanted = useRef<RowTarget | null>(null)
+  const outside = useRef<Element | null>(null)
 
   // Runs after every render, because the row's buttons are disabled until its request has settled.
   useEffect(() => {
@@ -54,6 +53,9 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
       row => row.dataset.focusRow ?? '',
     )
     order.current = rows
+    if (!wanted.current) {
+      outside.current = followOutsideButton(container.current, outside.current, rowsBefore)
+    }
     // The row can go before its request has ended, and `rowsBefore` knows its place only now.
     // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- only the rendered rows tell that the row is gone
     if (acting && rowsBefore.includes(acting.rowId) && !rows.includes(acting.rowId))
@@ -78,15 +80,6 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   })
 
   return container
-}
-
-function findTarget(row: HTMLElement, selector: string) {
-  if (row.matches(RETURN)) return row
-  return (
-    (selector === BUTTON && row.querySelector<HTMLElement>(RETURN)) ||
-    row.querySelector<HTMLElement>(selector) ||
-    row.querySelector<HTMLElement>(BUTTON)
-  )
 }
 
 /** Where the focus belongs after the rows changed from one state to the next. */

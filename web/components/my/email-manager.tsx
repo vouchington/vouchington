@@ -5,7 +5,6 @@ import { useFreshAuthentication } from './use-fresh-authentication'
 import { MfaReauthDialog } from './mfa-reauth-dialog'
 import { toast } from 'sonner'
 import onError, { onSuccess } from '@/lib/on-error'
-import { Button } from '@/components/ui/button'
 import { requestMyEmailAddressVerification, verifyMyEmailAddress } from '@/lib/api/client'
 import type { EmailAddress } from '@/types/user'
 import type { ListResponse } from '@/types/api-responses'
@@ -23,7 +22,7 @@ interface Props {
   initialData: ListResponse<EmailAddress>
 }
 
-type Step = 'list' | 'add' | 'verify'
+type Step = 'add' | 'verify'
 
 export function EmailManager({ initialData }: Props) {
   const t = useTranslations()
@@ -31,7 +30,7 @@ export function EmailManager({ initialData }: Props) {
   const { emails, pagination, resetToFirstPage, removeEmail, restoreEmail } =
     useEmailAddressPagination(initialData)
   const handleLoadMore = pagination.loadMore
-  const [step, setStep] = useState<Step>('list')
+  const [step, setStep] = useState<Step>('add')
   const [pendingEmail, setPendingEmail] = useState('')
   const [newEmail, setNewEmail] = useState('')
   const [token, setToken] = useState('')
@@ -75,7 +74,7 @@ export function EmailManager({ initialData }: Props) {
       const data = await verifyMyEmailAddress(pendingEmail, value, reAuthToken)
       resetToFirstPage?.(data)
       restoreEmail(pendingEmail)
-      setStep('list')
+      setStep('add')
       setNewEmail('')
       setToken('')
       setPendingEmail('')
@@ -131,24 +130,10 @@ export function EmailManager({ initialData }: Props) {
 
       <div ref={formFocus}>
         <div data-focus-row={step}>
-          {step === 'list' && (
-            <Button
-              data-pw='email-manager-add-email-address'
-              variant='outline'
-              onClick={() => setStep('add')}
-            >
-              {t('extracted.my.emailManager.addEmailAddress_b4ddcc80')}
-            </Button>
-          )}
-
           {step === 'add' && (
             <AddEmailForm
               loading={busy}
               newEmail={newEmail}
-              onCancel={() => {
-                setStep('list')
-                setNewEmail('')
-              }}
               onRequestVerification={handleRequestVerification}
               setNewEmail={setNewEmail}
             />
@@ -161,7 +146,7 @@ export function EmailManager({ initialData }: Props) {
               submitting={submitting}
               token={token}
               onCancel={() => {
-                setStep('list')
+                setStep('add')
                 setToken('')
                 setPendingEmail('')
               }}

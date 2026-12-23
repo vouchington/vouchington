@@ -17,6 +17,8 @@ interface ImageUploadButtonProps {
   'data-pw'?: string
   multiple?: boolean
   maxFiles?: number
+  /** Marks the button for `useRowFocus` as the place for the focus when no row is left. */
+  'data-focus-fallback'?: boolean
 }
 
 export function ImageUploadButton({
@@ -28,6 +30,7 @@ export function ImageUploadButton({
   'data-pw': dataPw = 'image-upload-button',
   multiple = false,
   maxFiles,
+  'data-focus-fallback': isFocusFallback,
 }: ImageUploadButtonProps) {
   const t = useTranslations()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -49,6 +52,7 @@ export function ImageUploadButton({
         onClick={() => fileInputRef.current?.click()}
         loading={uploading}
         disabled={disabled || uploading}
+        data-focus-fallback={isFocusFallback}
         {...(dataPw && { 'data-pw': `${dataPw}-trigger` })}
       >
         {uploading ? uploadingLabel : (label ?? t('shared.imageUpload.upload'))}

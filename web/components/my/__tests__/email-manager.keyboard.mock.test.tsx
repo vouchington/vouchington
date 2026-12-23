@@ -46,7 +46,6 @@ describe('EmailManager keyboard submit (add-email create form)', () => {
         }}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     const input = screen.getByLabelText('New email address') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'tests+new@voucha.ai' } })
     await expectInputEnterSubmits({ input, onSubmit: mockRequestVerification, awaitSubmit: true })

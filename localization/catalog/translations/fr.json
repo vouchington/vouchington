@@ -3168,7 +3168,6 @@
 {"id":"copy.extracted.my.connectedAppsManager.accessRevoked_42849e0b","value":"Accès révoqué"},
 {"id":"copy.extracted.my.connectedAppsManager.failedToRevokeAccess_d461cbfc","value":"Impossible de révoquer l'accès"},
 {"id":"copy.extracted.my.connectedAppsManager.noAppsHaveAccessToYour_64aaf35e","value":"Aucune application n'a accès à votre compte."},
-{"id":"copy.extracted.my.emailManager.addEmailAddress_b4ddcc80","value":"Ajouter une adresse email"},
 {"id":"copy.extracted.my.emailManager.emailAddresses_33f2b751","value":"Adresses email"},
 {"id":"copy.extracted.my.emailManager.emailRemoved_89fcd2a8","value":"Email supprimé"},
 {"id":"copy.extracted.my.emailManager.emailVerified_bdfb1e4f","value":"Email vérifié"},

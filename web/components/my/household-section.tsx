@@ -112,6 +112,7 @@ export function HouseholdSectionView({
                   className='flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between'
                   data-pw='household-member-row'
                   data-focus-row={requestKey}
+                  tabIndex={-1}
                 >
                   <div>
                     <p
