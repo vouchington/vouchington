@@ -1,7 +1,6 @@
 'use client'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import {
   fetchCommunityAgentPromptHistory,
@@ -126,23 +125,7 @@ export function CommunityAgentPromptHistory({
             ))}
           </div>
         )}
-        {currentCursor && !loadMoreError ? (
-          <div className='mt-4'>
-            <Button
-              variant='outline'
-              size='touchSm'
-              onClick={handleLoadMore}
-              disabled={isLoading}
-              data-pw='community-agent-prompt-history-load-more'
-            >
-              {isLoading
-                ? t('extracted.communities.communityAgentPromptHistory.loading_ba3bbbe1')
-                : t('extracted.communities.communityAgentPromptHistory.loadMore_ac8991ef')}
-            </Button>
-          </div>
-        ) : null}
         <PaginatedListFooter
-          mode='retry-only'
           fetchError={loadMoreError}
           canLoadMore={currentCursor !== null}
           loadingMore={isLoading}

@@ -116,15 +116,13 @@ export function FollowerSendPicker({
         search={searchFollowers}
         results={followers}
         footer={
-          canLoadMore ? (
-            <PaginatedListFooter
-              fetchError={loadMoreError}
-              canLoadMore={canLoadMore}
-              loadingMore={isLoadingMore}
-              clearError={() => setLoadMoreError(null)}
-              loadMore={loadMoreFollowers}
-            />
-          ) : null
+          <PaginatedListFooter
+            fetchError={loadMoreError}
+            canLoadMore={canLoadMore}
+            loadingMore={isLoadingMore}
+            clearError={() => setLoadMoreError(null)}
+            loadMore={loadMoreFollowers}
+          />
         }
         getKey={follower => follower.id}
         renderItem={follower => (

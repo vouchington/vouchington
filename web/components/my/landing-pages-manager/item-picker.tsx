@@ -1,5 +1,6 @@
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
 import { CandidatePagination } from './candidate-pagination'
 import type { LandingPageItem } from '@/types/landing-pages'
@@ -148,13 +149,13 @@ export function LandingPageItemEditor({
             setSelectedGroupReferralIds={setSelectedGroupReferralIds}
           />
         ) : null}
-        {hasNextPage && addType !== 'link' ? (
+        <ListContinuation isShown={hasNextPage && addType !== 'link'}>
           <CandidatePagination
             loading={loadingCandidates}
             error={candidatesError}
             onLoadMore={onLoadMore}
           />
-        ) : null}
+        </ListContinuation>
         {exceedsLimit ? (
           <output className='block text-xs text-muted-foreground'>
             {t('extracted.landingPagesManager.itemPicker.itemLimitReached', { limit: itemLimit })}

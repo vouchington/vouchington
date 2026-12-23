@@ -1034,7 +1034,7 @@
       "error",
       {
         "scrollHelper": "scrollToLoadMore",
-        "sentinelTestIds": ["/infinite-scroll-sentinel/"]
+        "sentinelTestIds": ["/paginated-list-continuation/"]
       }
     ],
     "no-mistakes/playwright-no-hoisted-unique-token": [

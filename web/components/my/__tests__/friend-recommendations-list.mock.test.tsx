@@ -36,7 +36,7 @@ vi.mock(import('@/lib/api/client/bookmarks'), () => ({
 }))
 
 vi.mock(import('@/components/shared/paginated-list-footer'), () => ({
-  PaginatedListFooter: () => null,
+  PaginatedListFooter: () => <div />,
 }))
 
 import { usePaginatedList } from '@/hooks/use-paginated-list'

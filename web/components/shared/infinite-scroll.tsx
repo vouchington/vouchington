@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { pageHasContinuation } from '@vouchington/api-client'
-import { ListContinuation } from './list-continuation'
 import { PaginatedListFooter } from './paginated-list-footer'
 import { useConsecutiveEmptyPages } from './use-consecutive-empty-pages'
 
@@ -180,19 +179,15 @@ export function InfiniteScroll({
           ? emptyState
           : null
         : children}
-      <ListContinuation
-        isShown={canContinue || fetchError !== null}
+      <PaginatedListFooter
+        fetchError={fetchError}
         sentinelRef={observerRef}
-      >
-        <PaginatedListFooter
-          fetchError={fetchError}
-          canLoadMore={canContinue || Boolean(fetchError)}
-          loadingMore={loadingMore}
-          clearError={clearError}
-          loadMore={() => requestLoad(true)}
-          mode={canContinue ? 'continuation' : 'retry-only'}
-        />
-      </ListContinuation>
+        canLoadMore={canContinue || Boolean(fetchError)}
+        loadingMore={loadingMore}
+        clearError={clearError}
+        loadMore={() => requestLoad(true)}
+        mode={canContinue ? 'continuation' : 'retry-only'}
+      />
     </>
   )
 }

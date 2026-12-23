@@ -7555,6 +7555,7 @@
 {"id":"copy.shared.membershipGrantPaidConflict","value":"Este usuário tem uma assinatura paga. Tente novamente quando ela terminar."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Aguarde o término da concessão {id} ou revogue-a antes de emitir outra."},
 {"id":"copy.shared.membershipRefundLimit","value":"Esta cobrança atingiu o limite local de reembolsos. Revise a cobrança com o suporte antes de tomar outra medida."},
+{"id":"copy.shared.messagesStart","value":"Não há mensagens mais antigas"},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Comunidade excluída"},
 {"id":"copy.shared.moderation.deletedContent","value":"Conteúdo excluído"},
 {"id":"copy.shared.moderation.privateContent","value":"Conteúdo privado"},

@@ -12,7 +12,7 @@ vi.mock(import('@/hooks/use-paginated-list'), () => ({
 }))
 
 vi.mock(import('@/components/shared/paginated-list-footer'), () => ({
-  PaginatedListFooter: () => null,
+  PaginatedListFooter: () => <div />,
 }))
 
 vi.mock(import('@/components/web-search/web-search-result-item'), () => ({

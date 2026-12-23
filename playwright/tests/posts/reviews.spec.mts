@@ -152,7 +152,7 @@ test.describe('Reviews Page', () => {
         value: '1m',
       })
 
-      await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
+      await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)
 
       // Set up waitForRequest BEFORE scrolling so the promise captures the request
@@ -162,7 +162,7 @@ test.describe('Reviews Page', () => {
       const paginationRequestPromise = page.waitForRequest(
         req => req.url().includes('/api/v1/posts') && req.url().includes('after='),
       )
-      await scrollToLoadMore(page)
+      await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
       const paginationRequest = await paginationRequestPromise
 
       const url = paginationRequest.url()
@@ -182,7 +182,7 @@ test.describe('Reviews Page', () => {
         value: '1m',
       })
 
-      await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
+      await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)
 
       // Capture the initial post count
@@ -197,7 +197,7 @@ test.describe('Reviews Page', () => {
       )
 
       // Scroll to the bottom to trigger infinite scroll
-      await scrollToLoadMore(page)
+      await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
       await nextPageResponse
 
       // Posts that were visible before should still be visible (not replaced) — the

@@ -243,7 +243,7 @@ test.describe('Modmail inbox pagination', () => {
     await expect(inboxItems).toHaveCount(50)
     await expect(continuation.getByRole('button')).toBeVisible()
     // Reaching the end loads the next page, so the button can disappear before a click lands.
-    await scrollToLoadMore(page)
+    await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
     await expect(inboxItems).toHaveCount(51)
     await expect(continuation).toHaveCount(0)
   })

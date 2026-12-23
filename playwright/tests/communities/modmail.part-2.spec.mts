@@ -65,7 +65,9 @@ test.describe('Modmail thread pagination', () => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation/modmail/${threadId}`)
 
-    const loadMore = page.getByTestId('modmail-thread-load-more')
+    const loadMore = page
+      .getByTestId('modmail-thread-view')
+      .getByTestId('paginated-list-footer-load-more')
     await expect(loadMore).toBeVisible()
     await loadMore.click()
     await expect(loadMore).toBeHidden()

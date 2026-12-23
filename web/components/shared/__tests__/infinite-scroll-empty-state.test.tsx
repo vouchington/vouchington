@@ -63,7 +63,7 @@ describe('InfiniteScroll empty state', () => {
     act(() => intersect())
 
     expect(screen.queryByText('Nothing here')).toBeNull()
-    expect(container.querySelector('[data-pw="infinite-scroll-sentinel"]')).not.toBeNull()
+    expect(container.querySelector('[data-pw="paginated-list-continuation"]')).not.toBeNull()
     expect(onLoadMore).toHaveBeenCalledTimes(1)
   })
 
@@ -71,7 +71,7 @@ describe('InfiniteScroll empty state', () => {
     const { container } = renderList({ itemCount: 0, hasNextPage: false, endCursor: null })
 
     expect(screen.getByText('Nothing here')).toBeInTheDocument()
-    expect(container.querySelector('[data-pw="infinite-scroll-sentinel"]')).toBeNull()
+    expect(container.querySelector('[data-pw="paginated-list-continuation"]')).toBeNull()
   })
 
   it('shows the empty state when a next page has no cursor to request it with', () => {
@@ -109,6 +109,6 @@ describe('InfiniteScroll empty state', () => {
     expect(screen.getByText('Row')).toBeInTheDocument()
     expect(screen.queryByText('Nothing here')).toBeNull()
     expect(onLoadMore).not.toHaveBeenCalled()
-    expect(container.querySelector('[data-pw="infinite-scroll-sentinel"]')).not.toBeNull()
+    expect(container.querySelector('[data-pw="paginated-list-continuation"]')).not.toBeNull()
   })
 })

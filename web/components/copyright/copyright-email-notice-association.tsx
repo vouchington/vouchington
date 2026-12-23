@@ -1,5 +1,6 @@
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { useRef, useState } from 'react'
 import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -69,7 +70,7 @@ export function CopyrightEmailNoticeAssociation({
         renderItem={notice => <span>{label(notice, t)}</span>}
         results={results}
         footer={
-          after ? (
+          <ListContinuation isShown={after !== null}>
             <Button
               disabled={loadingMore}
               onClick={loadMore}
@@ -78,7 +79,7 @@ export function CopyrightEmailNoticeAssociation({
             >
               Load more notices
             </Button>
-          ) : null
+          </ListContinuation>
         }
         search={async (query, signal) => {
           const page = await searchCopyrightNoticeAssociationTargets(

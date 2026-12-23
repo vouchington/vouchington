@@ -57,6 +57,15 @@ describe('InfiniteScroll keyboard focus after the last page', () => {
     expect(screen.getByText('End of list')).toHaveFocus()
   })
 
+  it('still counts a button that lost the focus while it was disabled', () => {
+    loadLastPage(button => {
+      act(() => button.focus())
+      act(() => button.blur())
+    })
+
+    expect(screen.getByText('End of list')).toHaveFocus()
+  })
+
   it.each([
     ['never used the button', () => undefined],
     [

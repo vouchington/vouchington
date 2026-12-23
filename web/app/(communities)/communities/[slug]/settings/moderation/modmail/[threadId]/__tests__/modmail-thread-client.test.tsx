@@ -140,7 +140,7 @@ describe('ModmailThreadClient', () => {
         isMod
       />,
     )
-    expect(container.querySelector('[data-pw="modmail-thread-load-more"]')).not.toBeNull()
+    expect(container.querySelector('[data-pw="paginated-list-footer-load-more"]')).not.toBeNull()
   })
 
   it('calls getModmailMessagesClient on load more click', async () => {
@@ -161,7 +161,7 @@ describe('ModmailThreadClient', () => {
     )
 
     const loadMoreBtn = container.querySelector(
-      '[data-pw="modmail-thread-load-more"]',
+      '[data-pw="paginated-list-footer-load-more"]',
     ) as HTMLButtonElement
     fireEvent.click(loadMoreBtn)
 

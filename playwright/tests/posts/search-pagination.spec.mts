@@ -47,7 +47,6 @@ test.describe('Post search and pagination', () => {
       await selectNewSort(page)
 
       await expect(page.getByTestId('post-card-root').first()).toBeVisible()
-      await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
       await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
       const button = page.getByTestId('paginated-list-footer-load-more')
       await expect(button).toBeVisible()
@@ -83,7 +82,7 @@ test.describe('Post search and pagination', () => {
       // deadline before the sentinel intersects. Leave the last few cards for
       // the real wheel gestures, with the wait armed before either movement.
       await cards.nth(Math.max(0, initialCards - 4)).scrollIntoViewIfNeeded()
-      await scrollToLoadMore(page)
+      await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
       await nextPageResponse
       const card = cards.nth(initialCards)
       await expect(card).toBeVisible()

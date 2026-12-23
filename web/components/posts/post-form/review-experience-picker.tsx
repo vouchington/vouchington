@@ -1,5 +1,6 @@
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import { Button } from '@/components/ui/button'
@@ -108,7 +109,7 @@ export function ReviewExperiencePicker({
           {t('extracted.posts.reviewLinkedExperiences.empty')}
         </p>
       )}
-      {after !== null && (
+      <ListContinuation isShown={after !== null}>
         <Button
           type='button'
           variant='outline'
@@ -121,7 +122,7 @@ export function ReviewExperiencePicker({
               ? t('extracted.posts.reviewLinkedExperiences.choose')
               : t('extracted.shared.paginatedListFooter.loadMore_ac8991ef')}
         </Button>
-      )}
+      </ListContinuation>
     </fieldset>
   )
 }

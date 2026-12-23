@@ -61,7 +61,7 @@ test('continues an empty inbox automatically and pauses after five empty pages',
   const loadMore = inbox.getByRole('button', { name: 'Load more', exact: true })
   await expect(loadMore).toBeEnabled()
   await expect(emptyState).toBeHidden()
-  const sentinel = inbox.getByTestId('infinite-scroll-sentinel')
+  const sentinel = inbox.getByTestId('paginated-list-continuation')
   // Let the browser process the visible sentinel after the last automatic page renders.
   await sentinel.evaluate(
     element =>

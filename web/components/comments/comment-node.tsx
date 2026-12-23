@@ -2,6 +2,7 @@
 // oxlint-disable react-doctor/no-derived-useState -- initial state from props is intentional
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
@@ -194,7 +195,7 @@ export function CommentNode({
               </div>
             )}
 
-            {moreRepliesIds?.has(localPost.id) && (
+            <ListContinuation isShown={moreRepliesIds?.has(localPost.id) ?? false}>
               <Button
                 type='button'
                 variant='ghost'
@@ -203,7 +204,7 @@ export function CommentNode({
               >
                 {t('extracted.comments.commentNode.loadMore_ac8991ef')}
               </Button>
-            )}
+            </ListContinuation>
           </>
         )}
       </div>

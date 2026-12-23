@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import {
   getModmailMessagesClient,
@@ -91,24 +90,7 @@ export function ModmailThreadClient({
         onResolved={setThread}
       />
 
-      {hasMore && !loadMoreError ? (
-        <div className='flex justify-center'>
-          <Button
-            variant='outline'
-            size='sm'
-            disabled={loadingMore}
-            loading={loadingMore}
-            data-pw='modmail-thread-load-more'
-            onClick={() => {
-              void handleLoadMore()
-            }}
-          >
-            {t('extracted.threadid.modmailThreadClient.loadOlderMessages_f17671d8')}
-          </Button>
-        </div>
-      ) : null}
       <PaginatedListFooter
-        mode='retry-only'
         fetchError={loadMoreError}
         canLoadMore={hasMore}
         loadingMore={loadingMore}
@@ -116,6 +98,8 @@ export function ModmailThreadClient({
         loadMore={() => {
           void handleLoadMore()
         }}
+        loadMoreLabel={t('extracted.threadid.modmailThreadClient.loadOlderMessages_f17671d8')}
+        endLabel={t('shared.messagesStart')}
       />
 
       <ModmailMessageList messages={messages} />

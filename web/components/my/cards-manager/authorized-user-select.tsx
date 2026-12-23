@@ -1,4 +1,5 @@
 'use client'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import type { Dispatch, SetStateAction } from 'react'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -73,7 +74,7 @@ export function AuthorizedUserSelect({
           ))}
         </SelectContent>
       </Select>
-      {canLoadMore ? (
+      <ListContinuation isShown={canLoadMore}>
         <Button
           type='button'
           size='sm'
@@ -87,7 +88,7 @@ export function AuthorizedUserSelect({
             ? t('extracted.shared.paginatedListFooter.retry_942087cc')
             : t('extracted.my.referralLinksManager.loadMore_ac8991ef')}
         </Button>
-      ) : null}
+      </ListContinuation>
     </div>
   )
 }

@@ -46,6 +46,18 @@ describe('HouseholdManager keyboard focus', () => {
     )
   })
 
+  it('leaves the focus alone after a click elsewhere while creating one', async () => {
+    const created = Promise.withResolvers<Awaited<ReturnType<typeof createHousehold>>>()
+    vi.mocked(createHousehold).mockReturnValue(created.promise)
+    renderManager(false)
+
+    await press('Create household')
+    fireEvent.pointerDown(document.body)
+    await act(async () => created.resolve({ household: makeSection().household }))
+
+    expect(screen.getByRole('heading', { name: 'Your household' })).not.toHaveFocus()
+  })
+
   it.each([
     ['the first shared household', ['shared-1', 'shared-2'], 'Shared household 1'],
     ['the end of the list without any', [], 'End of list'],

@@ -1,5 +1,6 @@
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NewsItemCard } from '@/components/feed/news-item-card'
@@ -122,7 +123,7 @@ export function NewsItemClusterRelatedItems({
             </div>
           )
         })}
-        {hasMoreStoryItems && onLoadStoryMore && (
+        <ListContinuation isShown={Boolean(hasMoreStoryItems && onLoadStoryMore)}>
           <div className='border-t border-border/50 px-4 py-2'>
             {storyLoadError && (
               <p
@@ -147,7 +148,7 @@ export function NewsItemClusterRelatedItems({
                   : t('extracted.news.newsItemClusterRelatedItems.loadMore')}
             </Button>
           </div>
-        )}
+        </ListContinuation>
       </div>
     </div>
   )

@@ -99,7 +99,8 @@ function renderThread(overrides: Partial<React.ComponentProps<typeof ModmailThre
 
 describe('ModmailThreadClient pagination', () => {
   registerPaginationClientTests({
-    loadMoreButton: container => container.querySelector('[data-pw="modmail-thread-load-more"]'),
+    loadMoreButton: container =>
+      container.querySelector('[data-pw="paginated-list-footer-load-more"]'),
     fetchPage: mockGetModmailMessagesClient,
     onError: mockOnError,
     renderInitial: renderThread,

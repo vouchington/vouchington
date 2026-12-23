@@ -140,7 +140,7 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
     const cards = page.getByTestId('news-item-card')
     await expect(cards.first()).toBeVisible()
     // Sentinel being present confirms has_next_page=true (30 items > FEED_PAGE_LIMIT)
-    await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
+    await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
     // requestIdleCallback fires after all pending microtasks and RAF callbacks
     await waitForBelowFoldHydration(page)
 
@@ -154,13 +154,13 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
     expect(initialCount).toBeLessThan(ITEM_COUNT)
 
     const nextPageResponse = waitForFollowRssFeedsNextPage(page)
-    await scrollToLoadMore(page)
+    await scrollToLoadMore(page, { sentinelTestId: 'paginated-list-continuation' })
     await nextPageResponse
 
     expect(paginatedRequests).toHaveLength(1)
     await expect(cards.nth(initialCount)).toBeVisible()
     await expect(cards).toHaveCount(ITEM_COUNT)
-    await expect(page.getByTestId('infinite-scroll-sentinel')).toBeHidden()
+    await expect(page.getByTestId('paginated-list-continuation')).toBeHidden()
   })
 
   test('clicking Load more fetches page 2 after initial load stays on page 1', async ({ page }) => {
@@ -171,7 +171,7 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
 
     const cards = page.getByTestId('news-item-card')
     await expect(cards.first()).toBeVisible()
-    await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
+    await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
     await waitForBelowFoldHydration(page)
 
     expect(
