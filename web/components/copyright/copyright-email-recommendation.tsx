@@ -16,7 +16,7 @@ export function CopyrightEmailRecommendation({
     >
       <h3 className='font-medium'>Agent recommendation</h3>
       {recommendation ? (
-        <pre className='overflow-auto rounded border p-3 text-xs'>
+        <pre className='whitespace-pre-wrap rounded border p-3 text-xs [overflow-wrap:anywhere]'>
           {JSON.stringify(recommendation, null, 2)}
         </pre>
       ) : (
