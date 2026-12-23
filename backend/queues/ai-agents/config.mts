@@ -10,10 +10,13 @@ export const aiAgentsQueueMaxValues = {
   tokens_per_minute: 3_000_000,
 }
 // The queue calls several providers under one pair of limits, so the pacing defaults stay well
-// below that quota. Evals and previews use the same project quota without going through the queue.
+// below that quota. A fresh classifier run takes two job starts (dispatcher, then run) for one
+// model call, so 200 jobs a minute is about 100 calls a minute, or 144,000 over a full day, under
+// the 150,000 daily quota. This is a sustained-rate estimate, not an enforced daily limit: retries
+// and recovery re-enqueues take one start per call, and evals and previews share the same quota.
 const aiAgentsQueueDefaults = {
   background_response_recovery_concurrency: 2,
-  jobs_per_minute: 300,
+  jobs_per_minute: 200,
   tokens_per_minute: 500_000,
 }
 export const aiAgentsQueueConfig = new DynamicConfig({

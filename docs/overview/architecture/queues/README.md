@@ -175,8 +175,14 @@ The `ai_agents` queue has one jobs-per-minute and one tokens-per-minute limit, s
 classifier run job can call whichever provider its prompt revision names, so the limits are not
 split by provider. Their ceilings are Google's
 [paid Tier 1 quota](https://ai.google.dev/gemini-api/docs/rate-limits) for Gemini Decision 2,
-which the live classifiers call. The limit counts job starts, not provider requests, and does not
-enforce a daily provider quota; raising it speeds up every provider's jobs in the queue.
+which the live classifiers call. The limit counts job starts, not provider requests, and raising
+it speeds up every provider's jobs in the queue.
+
+The default of 200 jobs a minute comes from the daily quota of 150,000 requests. A fresh classifier
+run takes two job starts, its dispatcher and then the run, for one model call, so the default is
+about 100 calls a minute, or 144,000 over a full day. This is a sustained-rate estimate, not an
+enforced daily limit: a retry or a recovery re-enqueue takes one start for its call, and evals and
+rule previews share the same quota without going through the queue.
 
 ## Vote aggregation recovery
 
