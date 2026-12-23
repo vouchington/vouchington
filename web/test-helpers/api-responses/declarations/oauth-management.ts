@@ -42,7 +42,7 @@ export const OAUTH_MANAGEMENT_DECLARATIONS = [
         'mcp',
         scopes,
         undefined,
-        '00000000-0000-7000-8000-000000000702',
+        'fresh-auth-fixture',
       ),
   ),
   defineWebApiFixture<{ api_key: ApiKey; raw_key: string }>()(
@@ -51,7 +51,7 @@ export const OAUTH_MANAGEMENT_DECLARATIONS = [
     context =>
       context.client.apiKeys.rotateApiKey(
         '00000000-0000-7000-8000-000000000701',
-        '00000000-0000-7000-8000-000000000702',
+        'fresh-auth-fixture',
       ),
   ),
   defineWebApiFixture<ListResponse<OAuthGrant>>()(
