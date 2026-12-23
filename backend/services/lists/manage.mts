@@ -36,10 +36,11 @@ export async function getManageableList(
   return list as ManageableList
 }
 
+/** PostgreSQL and the MCP schema both count an emoji as one character, unlike `length`. */
 export function assertValidListName(name: string): void {
   assert(name.length > 0, 422, 'name must be a non-empty string')
   assert(
-    name.length <= LIST_NAME_MAX_LENGTH,
+    Array.from(name).length <= LIST_NAME_MAX_LENGTH,
     422,
     `name must be ${LIST_NAME_MAX_LENGTH} characters or less`,
   )
@@ -47,7 +48,7 @@ export function assertValidListName(name: string): void {
 
 function assertValidListDescription(description: string | null | undefined): void {
   assert(
-    (description ?? '').length <= LIST_DESCRIPTION_MAX_LENGTH,
+    Array.from(description ?? '').length <= LIST_DESCRIPTION_MAX_LENGTH,
     422,
     `description must be ${LIST_DESCRIPTION_MAX_LENGTH} characters or less`,
   )

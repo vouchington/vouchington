@@ -65,6 +65,23 @@ describe('ListFormDialog', () => {
     })
   })
 
+  it('returns the focus to the button that opened it', async () => {
+    render(<button type='button'>New list</button>)
+    const opener = screen.getByRole('button', { name: 'New list' })
+    opener.focus()
+    const { unmount } = render(
+      <ListFormDialog
+        onClose={vi.fn<VitestLooseMock>()}
+        onSaved={vi.fn<VitestLooseMock>()}
+      />,
+    )
+    expect(opener).not.toHaveFocus()
+
+    unmount()
+
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+
   it('starts an edit from the saved values and clears an emptied description', async () => {
     updateList.mockResolvedValue({ list })
     const saved = renderDialog(list)

@@ -28,8 +28,13 @@ test.describe('Managing a list', () => {
 
     await page.getByTestId('list-edit').click()
     await page.getByTestId('list-form-name').fill(`${name} again`)
+    await page.getByTestId('list-form-description').fill('First line\nSecond line')
     await page.getByTestId('list-form-submit').click()
     await expect(page.getByTestId('list-name')).toHaveText(`${name} again`)
+    // The visible text, where a browser shows a collapsed line break as a space.
+    await expect
+      .poll(() => page.getByTestId('list-description').innerText())
+      .toBe('First line\nSecond line')
     await expect(sidebar.getByRole('link', { name: `${name} again` })).toBeVisible()
 
     await page.getByTestId('list-delete').click()
@@ -83,10 +88,11 @@ test.describe('Creating a list from a news item', () => {
     await page.getByTestId('rss-feed-item-modal-more-actions-button').click()
     await page.getByTestId('add-to-list-menu-item').click()
     await page.getByTestId('quick-create-list-name').fill(`PW Quick ${suffix}`)
-    await page.getByTestId('quick-create-list-submit').click()
+    await page.getByTestId('quick-create-list-submit').press('Enter')
 
     await expect(
       page.getByTestId('add-to-list-checklist').getByRole('checkbox', { name: suffix }),
     ).toBeChecked()
+    await expect(page.getByTestId('quick-create-list-submit')).toBeFocused()
   })
 })

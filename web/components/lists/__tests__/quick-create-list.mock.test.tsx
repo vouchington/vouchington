@@ -1,6 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DropdownMenu, DropdownMenuContent } from '@/components/ui/dropdown-menu'
+import { BusyButtonFocus } from '@/lib/focus/busy-button-focus'
 import { renderMenuItem } from '@/test-helpers/render-menu-item'
 
 const { addListPost, createList, refresh } = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ vi.mock(import('@/lib/on-error'), () => ({
 import { onSuccess } from '@/lib/on-error'
 import { AddToListMenuItem } from '../add-to-list-menu-item'
 
-async function createFavourites() {
+async function createFavourites(beforePress?: (button: HTMLElement) => void, name = 'Favourites') {
   renderMenuItem(
     <DropdownMenu open>
       <DropdownMenuContent>
@@ -45,9 +46,11 @@ async function createFavourites() {
   )
   fireEvent.click(screen.getByRole('menuitem', { name: 'Add to List' }))
   fireEvent.change(await screen.findByRole('textbox', { name: 'New list name' }), {
-    target: { value: 'Favourites' },
+    target: { value: name },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Create and add' }))
+  const button = screen.getByRole('button', { name: 'Create and add' })
+  beforePress?.(button)
+  fireEvent.click(button)
 }
 
 describe('creating a list from the "Add to list" dialog', () => {
@@ -69,6 +72,31 @@ describe('creating a list from the "Add to list" dialog', () => {
     await screen.findByRole('checkbox', { name: 'Favourites', checked: true })
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('gives the focus back to the button after a list is created by keyboard', async () => {
+    render(<BusyButtonFocus />)
+    const pending = Promise.withResolvers<unknown>()
+    createList.mockReturnValue(pending.promise)
+    await createFavourites(button => {
+      button.focus()
+      fireEvent.keyDown(button, { key: 'Enter' })
+    })
+    const button = screen.getByRole('button', { name: 'Create and add' })
+    expect(button).toBeDisabled()
+    // A browser drops the focus from a disabled button. jsdom does not.
+    button.blur()
+
+    pending.resolve({ list: { id: 'list-1', name: 'Favourites' } })
+
+    await waitFor(() => expect(button).toHaveFocus())
+    expect(screen.getByRole('textbox', { name: 'New list name' })).toHaveValue('')
+  })
+
+  it.each(['', '   '])('does not create a list named "%s"', async name => {
+    await createFavourites(undefined, name)
+
+    expect(createList).not.toHaveBeenCalled()
   })
 
   it('adds the open item to the new list and drops the saved pages', async () => {
