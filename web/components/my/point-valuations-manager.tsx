@@ -3,6 +3,7 @@
 
 import { useRef, useState } from 'react'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import {
@@ -43,6 +44,7 @@ export function PointValuationsManager({
   const valuations = mergePointValuationPages(pagination.pages, upserts, deletedIds)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
+  const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const activeMutationsRef = useRef(new Set<string>())
   const [newProgramId, setNewProgramId] = useState<string | null>(null)
@@ -149,6 +151,7 @@ export function PointValuationsManager({
   }
   return (
     <div
+      ref={rowFocus}
       className='space-y-4'
       data-pw='point-valuations-manager'
     >

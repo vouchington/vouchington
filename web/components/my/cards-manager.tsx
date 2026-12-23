@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { createMyCard, deleteMyCard, updateMyCard } from '@/lib/api/client'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
@@ -31,6 +32,7 @@ export function CardsManager({ initialData }: Props) {
   const cards = mergeCardPages(pages, { upserts, deletedIds })
   const [editingId, setEditingId] = useState<string | null>(null)
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
+  const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const addingRef = useRef(false)
   const [newCardId, setNewCardId] = useState<string | null>(null)
@@ -123,6 +125,7 @@ export function CardsManager({ initialData }: Props) {
 
   return (
     <div
+      ref={rowFocus}
       className='space-y-4'
       data-pw='cards-manager'
     >
@@ -140,6 +143,7 @@ export function CardsManager({ initialData }: Props) {
           {cards.map(card => (
             <li
               key={card.id}
+              data-focus-row={card.id}
               className='rounded-md border p-3 sm:p-4'
             >
               {editingId === card.id ? (

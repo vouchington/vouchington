@@ -34,6 +34,8 @@ export function AddStatusForm({
       <p
         className='text-sm font-medium'
         data-pw='rewards-status-add-heading'
+        data-focus-fallback
+        tabIndex={-1}
       >
         {t(
           'extracted.rewardsProgramStatusesManager.addStatusForm.addARewardsProgramStatus_77e8d1de',

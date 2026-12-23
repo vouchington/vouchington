@@ -44,6 +44,7 @@ export function StatusList({
       {statuses.map(status => (
         <li
           key={status.id}
+          data-focus-row={status.id}
           className='rounded-md border p-3 sm:p-4'
         >
           {editingId === status.id ? (

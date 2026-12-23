@@ -52,6 +52,7 @@ export function CategoryList({
       {categories.map(category => (
         <li
           key={category.id}
+          data-focus-row={category.id}
           className='rounded-md border p-3 sm:p-4'
         >
           {editingId === category.id && category.can_manage !== false ? (

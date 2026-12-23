@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import {
@@ -33,6 +34,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
   const statuses = mergeRewardsProgramStatusPages(pagination.pages, upserts, deletedIds)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
+  const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
 
   const [newStatusId, setNewStatusId] = useState<string | null>(null)
@@ -151,6 +153,7 @@ export function RewardsProgramStatusesManager({ initialPage }: Props) {
   const handleLoadMore = pagination.loadMore
   return (
     <div
+      ref={rowFocus}
       className='space-y-4'
       data-pw='rewards-program-statuses-manager'
     >
