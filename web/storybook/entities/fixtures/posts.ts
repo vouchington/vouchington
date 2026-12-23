@@ -57,7 +57,10 @@ export const posts = postTitles.map(([post_type, title], index) => ({
   structured_data:
     post_type === 'experience'
       ? {
+          attempt: 'apply',
           result: 'approved',
+          application_date: '2026-10-01',
+          occurred_precision: 'month',
           currency: 'usd',
           credit_score_range: '700-749',
           credit_limit: { amount: 1_200_000, currency: 'usd' },

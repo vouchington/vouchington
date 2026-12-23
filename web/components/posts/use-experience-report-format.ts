@@ -45,7 +45,6 @@ export function useExperienceReportFormat({
   const sameSavedTopic =
     tags.length > 0 && (savedData?.topic_ids as string[] | undefined)?.[0] === tags[0]
   const savedTemplateKey = toBuiltInExperienceTemplateKey(savedExperience?.experience_template_key)
-  const sameSavedReport = sameSavedTopic && savedTemplateKey === templateKey
   const retainedTemplateKey =
     sameSavedTopic && savedTemplateKey !== topicTemplateKey ? savedTemplateKey : null
 
@@ -98,8 +97,6 @@ export function useExperienceReportFormat({
     retainedTemplateKey,
     showFreeFormNotice:
       templateDropped && tags.length > 0 && !topicTemplateKey && !retainedTemplateKey,
-    hideAttempt: sameSavedReport && savedData?.attempt == null,
-    hideDate: sameSavedReport && savedData?.application_date == null,
     changeReportFormat,
     handlePrimaryTopicChange,
     clearDrafts: () => formatDrafts.current.clear(),

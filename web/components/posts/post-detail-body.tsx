@@ -28,7 +28,6 @@ export function PostDetailBody({
   labels: {
     untitled: string
     underReview: string
-    experience: { creditCard: string; bankAccount: string }
   }
   isOwner: boolean
   isAdmin: boolean
@@ -48,9 +47,8 @@ export function PostDetailBody({
       {/* Experience details */}
       {post.post_type === 'experience' && (!isRejected || isStaffViewer) && (
         <ExperienceDetail
-          vertical={(post.experience_template_key ?? null) as ExperienceTemplateKey | null}
+          templateKey={(post.experience_template_key ?? null) as ExperienceTemplateKey | null}
           structuredData={post.structured_data}
-          labels={labels.experience}
         />
       )}
 

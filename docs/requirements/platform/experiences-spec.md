@@ -12,7 +12,6 @@ Each template defines its attempts, outcomes, and optional fields. A day is the 
 precision. Authors can select a month if they do not remember the day. A month is stored as the
 first day with month precision. Topic summaries exclude pending outcomes. The five new verticals
 start with their initial fields. Revisit optional fields after authors have posted real reports.
-Edits preserve unknown migrated dates and attempts without prompting the author to fill them.
 
 If two topics have different experience templates, the admin chooses which template the merged
 topic offers, including no template when one topic has none. A merge between topics with the same

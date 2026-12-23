@@ -1,8 +1,8 @@
 /**
  * Allowed values shared by experience features.
  *
- * The web formats experience details with these options. Backend search, financial profile
- * validation, MCP input schemas and the money JSON schemas also read them.
+ * Backend search, financial profile validation, MCP input schemas and the money JSON schemas read
+ * them.
  *
  * Templates, attempts and outcomes are defined in `templates.mts` and `financial-templates.mts`.
  */
@@ -45,42 +45,3 @@ export const SUPPORTED_CURRENCIES: SelectOption[] = CURRENCIES.map(currency => (
   value: currency.code,
   label: currency.code.toUpperCase(),
 }))
-
-// ---------------------------------------------------------------------------
-// Credit card
-// ---------------------------------------------------------------------------
-
-export const CREDIT_CARD_RESULTS: SelectOption[] = [
-  { value: 'approved', label: 'Approved' },
-  { value: 'denied', label: 'Denied' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'counter_offer', label: 'Counter Offer' },
-  { value: 'retention_offer', label: 'Retention Offer' },
-  { value: 'sign_up_bonus', label: 'Sign-Up Bonus' },
-  { value: 'offer', label: 'Offer' },
-]
-
-export const APPLICATION_METHODS: SelectOption[] = [
-  { value: 'online', label: 'Online' },
-  { value: 'in_branch', label: 'In Branch' },
-  { value: 'phone', label: 'Phone' },
-  { value: 'pre_approved', label: 'Pre-Approved' },
-]
-
-// ---------------------------------------------------------------------------
-// Bank account
-// ---------------------------------------------------------------------------
-
-export const BANK_ACCOUNT_RESULTS: SelectOption[] = [
-  { value: 'approved', label: 'Approved' },
-  { value: 'denied', label: 'Denied' },
-  { value: 'sign_up_bonus', label: 'Sign-Up Bonus' },
-  { value: 'offer', label: 'Offer' },
-]
-
-export const BANK_ACCOUNT_TYPES: SelectOption[] = [
-  { value: 'checking', label: 'Checking' },
-  { value: 'savings', label: 'Savings' },
-  { value: 'cd', label: 'CD (Certificate of Deposit)' },
-  { value: 'money_market', label: 'Money Market' },
-]

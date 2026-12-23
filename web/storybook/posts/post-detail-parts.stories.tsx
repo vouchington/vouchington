@@ -30,10 +30,6 @@ const labels = {
     mutual: 'Mutual',
   },
   ratingAriaLabel: (name: string, rating: number) => `${name}: ${rating} out of 5 stars`,
-  experience: {
-    creditCard: 'Credit card experience',
-    bankAccount: 'Bank account experience',
-  },
 }
 
 export const Discussion: Story = {

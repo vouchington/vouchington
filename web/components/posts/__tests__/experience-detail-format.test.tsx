@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import { ExperienceDetail } from '../experience-detail'
 import { formatMoneyRange } from '../experience-detail-format'
@@ -8,7 +10,7 @@ describe('experience detail money formatting', () => {
   it('renders a structured bank experience with its localized result and display fields', () => {
     render(
       <ExperienceDetail
-        vertical='bank_account'
+        templateKey='bank_account'
         structuredData={{
           attempt: 'apply',
           result: 'approved',
@@ -24,7 +26,6 @@ describe('experience detail money formatting', () => {
             maximum: { amount: 6_500_000, currency: 'usd' },
           },
         }}
-        labels={{ creditCard: 'Credit card', bankAccount: 'Bank account' }}
       />,
     )
 
@@ -41,13 +42,12 @@ describe('experience detail money formatting', () => {
   it('renders a free-form outcome and month precision without a template', () => {
     render(
       <ExperienceDetail
-        vertical={null}
+        templateKey={null}
         structuredData={{
           outcome_text: 'Found a new trail',
           application_date: '2026-11-01',
           occurred_precision: 'month',
         }}
-        labels={{ creditCard: 'Credit card', bankAccount: 'Bank account' }}
       />,
     )
 
@@ -57,15 +57,16 @@ describe('experience detail money formatting', () => {
   })
 
   it('formats a single monetary value with the active UI locale', () => {
+    mergeMessages('es', esMessages)
     render(
       <UiLocaleProvider uiLocale='es'>
         <ExperienceDetail
-          vertical='credit_card'
+          templateKey='credit_card'
           structuredData={{
+            attempt: 'apply',
             result: 'approved',
             credit_limit: { amount: 3500, currency: 'usd' },
           }}
-          labels={{ creditCard: 'Credit card', bankAccount: 'Bank account' }}
         />
       </UiLocaleProvider>,
     )

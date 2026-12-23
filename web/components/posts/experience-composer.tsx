@@ -146,8 +146,6 @@ export function ExperienceComposer({
             outcomeTextMaxLength={140}
             translate={key => t(key)}
             errors={errors}
-            hideAttempt={format.hideAttempt}
-            hideDate={format.hideDate}
             onChange={next => {
               clearErrors()
               onChange({

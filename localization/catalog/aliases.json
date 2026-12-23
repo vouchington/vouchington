@@ -8721,8 +8721,6 @@
 {"alias":"extracted.posts.experienceCreditCardProfileFields.hardInquiriesLast12MonthsOptional_9bb273f9","consumer":"web","copyId":"copy.extracted.posts.experienceCreditCardProfileFields.hardInquiriesLast12MonthsOptional_9bb273f9"},
 {"alias":"extracted.posts.experienceCreditCardProfileFields.totalCreditLimitAllCardsOptional_51fab3b9","consumer":"web","copyId":"copy.extracted.posts.experienceCreditCardProfileFields.totalCreditLimitAllCardsOptional_51fab3b9"},
 {"alias":"extracted.posts.experienceCreditCardProfileFields.yearsOfCreditHistoryOptional_95e9ef36","consumer":"web","copyId":"copy.extracted.posts.experienceCreditCardProfileFields.yearsOfCreditHistoryOptional_95e9ef36"},
-{"alias":"extracted.posts.experienceDetail.bankAccountExperience_06847f5e","consumer":"web","copyId":"copy.extracted.posts.experienceDetail.bankAccountExperience_06847f5e"},
-{"alias":"extracted.posts.experienceDetail.creditCardExperience_7ab2e7d7","consumer":"web","copyId":"copy.extracted.posts.experienceDetail.creditCardExperience_7ab2e7d7"},
 {"alias":"extracted.posts.experienceFields.bankAccount_c6f645d8","consumer":"web","copyId":"copy.extracted.posts.experienceFields.bankAccount_c6f645d8"},
 {"alias":"extracted.posts.experienceFields.category_1539ace7","consumer":"web","copyId":"copy.extracted.posts.experienceFields.category_1539ace7"},
 {"alias":"extracted.posts.experienceFields.creditCard_9f629f57","consumer":"web","copyId":"copy.extracted.posts.experienceFields.creditCard_9f629f57"},

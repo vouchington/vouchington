@@ -52,7 +52,6 @@ export function validateExperienceSubmission(
   templateKey: string | null | undefined,
   value: unknown,
   topicIdsMaxItems: number,
-  previous?: SavedExperienceFields,
 ): string[] {
   assert(
     value !== null && typeof value === 'object' && !Array.isArray(value),
@@ -65,10 +64,7 @@ export function validateExperienceSubmission(
   if (!validate(data)) throw structuredDataSchemaError(validate.errors)
   const topicIds = data.topic_ids as string[]
   assert(topicIds.length <= topicIdsMaxItems, 422, 'Too many experience topics')
-  const sameReport = previous?.topic_ids?.[0] === topicIds[0]
-  if (data.application_date === undefined && !(sameReport && previous.application_date == null)) {
-    throw missingRequiredField('application_date')
-  }
+  if (data.application_date === undefined) throw missingRequiredField('application_date')
   if (data.occurred_precision === 'month') {
     assert(
       typeof data.application_date === 'string' && data.application_date.endsWith('-01'),
@@ -79,11 +75,9 @@ export function validateExperienceSubmission(
   if (templateKey) {
     const template = EXPERIENCE_TEMPLATES[templateKey as BuiltInExperienceTemplateKey]
     const attempt = template.attempts.find(item => item.id === data.attempt)
-    const keepsUnknownAttempt =
-      sameReport && previous.attempt == null && previous.result === data.result
-    if (data.attempt === undefined && !keepsUnknownAttempt) throw missingRequiredField('attempt')
+    if (data.attempt === undefined) throw missingRequiredField('attempt')
     assert(
-      data.attempt === undefined || attempt?.outcomes.some(outcome => outcome.id === data.result),
+      attempt?.outcomes.some(outcome => outcome.id === data.result),
       422,
       'Outcome is invalid for this attempt',
     )
@@ -103,13 +97,6 @@ export function validateExperienceSubmission(
     }
   }
   return topicIds
-}
-
-export type SavedExperienceFields = {
-  topic_ids?: string[]
-  application_date?: string | null
-  attempt?: string | null
-  result?: string | null
 }
 
 function missingRequiredField(field: 'application_date' | 'attempt') {

@@ -13,7 +13,6 @@ export interface PostDetailLabels {
   ratingAriaLabel: (name: string, rating: number) => string
   postedBy: (authorName: string) => string
   metadataSeparator: string
-  experience: { creditCard: string; bankAccount: string }
 }
 
 export function getPostDetailLabels(
@@ -41,9 +40,5 @@ export function getPostDetailLabels(
     postedBy: authorName =>
       t('extracted.posts.postDetailMetadata.postedByAuthorname_425d3980', { authorName }),
     metadataSeparator: t('extracted.posts.postDetailMetadata.text_4f8865ab'),
-    experience: {
-      creditCard: t('extracted.posts.experienceDetail.creditCardExperience_7ab2e7d7'),
-      bankAccount: t('extracted.posts.experienceDetail.bankAccountExperience_06847f5e'),
-    },
   }
 }
