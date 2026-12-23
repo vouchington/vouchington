@@ -2,10 +2,8 @@ import type { PrivateUser } from '@services/users/types'
 import type { Post } from '@voucha/types/entities/post'
 import { getCommunityPostReview } from './get.mts'
 
-export const COMMUNITY_REVIEW_STATES = ['pending_approval', 'automod_held'] as const
-
 /** Why only its author and the community's moderators see a post. Never names the rule. */
-export type CommunityReviewState = (typeof COMMUNITY_REVIEW_STATES)[number]
+export type CommunityReviewState = 'pending_approval' | 'automod_held'
 
 /** The state of the viewer's own unpublished community post, or null for anything else. */
 export async function getAuthorCommunityReviewState(

@@ -5964,10 +5964,6 @@
                             "type": "object"
                           },
                           "type": "array"
-                        },
-                        "community_review_state": {
-                          "type": "string",
-                          "enum": ["pending_approval", "automod_held"]
                         }
                       },
                       "required": ["success", "post"],

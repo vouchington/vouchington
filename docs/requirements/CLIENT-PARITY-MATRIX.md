@@ -1469,6 +1469,6 @@ web page, so neither app sends it.
 
 The author of a community post that waits for approval or is held by automod can now read, edit and
 delete it through `GET`, `PATCH` and `DELETE /api/v1/posts/:idOrSlug` and the matching MCP tools.
-The response carries an optional `community_review_state` (`pending_approval` or `automod_held`),
-set only for that author. Web shows the state and hides voting, saving, subscribing and comments,
+The REST read carries an optional `community_review_state` (`pending_approval` or `automod_held`),
+set only for that author. The MCP read does not report it. Web shows the state and hides voting, saving, subscribing and comments,
 which the API still refuses. Swift and .NET adoption is pending (`pending: true`).

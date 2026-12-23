@@ -2,11 +2,6 @@ import type { MergedToolSource } from './create-merged-tool.mts'
 import { postReferenceSchema } from './entity-reference-schema.mts'
 import type { BasicUser } from '@services/users/types'
 import { resolveReadableThread } from './mcp-post-access.mts'
-import {
-  COMMUNITY_REVIEW_STATES,
-  getAuthorCommunityReviewState,
-  type CommunityReviewState,
-} from '@services/communities/publications/author-review-state'
 import { mcpPostSchema, toMcpPosts, type McpPost } from './mcp-post-output.mts'
 import type { Post } from '@services/posts/types'
 import { outcomeSchema } from '@vouchington/mcp-server/schema'
@@ -34,12 +29,7 @@ const detailsSchema = {
 }
 
 type ToolResult =
-  | {
-      success: true
-      post: DetailedPost
-      review_linked_experiences?: ReviewLinkedExperience[]
-      community_review_state?: CommunityReviewState
-    }
+  | { success: true; post: DetailedPost; review_linked_experiences?: ReviewLinkedExperience[] }
   | { success: false; error: string }
 
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
@@ -65,9 +55,8 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       {
         post: detailsSchema,
         review_linked_experiences: componentSchema('ReviewLinkedExperiences'),
-        community_review_state: { type: 'string', enum: [...COMMUNITY_REVIEW_STATES] },
       },
-      ['review_linked_experiences', 'community_review_state'],
+      ['review_linked_experiences'],
     ),
   },
   function:
@@ -77,12 +66,11 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
         includeOwnUnapprovedCommunityPost: true,
       })
       if (!thread) return { success: false, error: 'Post not found' }
-      const [posts, linkedExperiences, communityReviewState] = await Promise.all([
+      const [posts, linkedExperiences] = await Promise.all([
         toMcpPosts([thread.post], { details: true, viewer: thread.viewer }),
         getReviewLinkedExperiences(thread.viewer ?? null, thread.post).then(
           experiences => experiences && Promise.all(experiences.map(sanitizeLinkedExperience)),
         ),
-        getAuthorCommunityReviewState(thread.viewer, thread.post),
       ])
       const post = posts[0]!
       return {
@@ -95,7 +83,6 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
           structured_data: post.placeholder_state ? null : (thread.post.structured_data ?? null),
         },
         ...(linkedExperiences && { review_linked_experiences: linkedExperiences }),
-        ...(communityReviewState && { community_review_state: communityReviewState }),
       }
     },
 }

@@ -16,10 +16,7 @@ async function paying(user: PrivateUser) {
   return { ...user, membership_plan: 'plus' as const }
 }
 
-describe.each([
-  ['waiting', 'pending_approval'],
-  ['held', 'automod_held'],
-] as const)('MCP tools on a %s community post', (state, reviewState) => {
+describe.each(['waiting', 'held'] as const)('MCP tools on a %s community post', state => {
   it('let its author read, edit and delete it, and nobody else', async () => {
     const fixture = await createUnpublishedPostCommunity()
     const [author, member] = await Promise.all([paying(fixture.author), paying(fixture.member)])
@@ -34,7 +31,7 @@ describe.each([
     await callRejectedMcpTool(member, 'delete_post', { id: postId }, SCOPES)
 
     const read = await callStructuredMcpTool(author, 'read_posts', details(postId), SCOPES)
-    expect(read).toMatchObject({ success: true, community_review_state: reviewState })
+    expect(read).toMatchObject({ success: true, post: { id: postId } })
     expect(JSON.stringify(read)).not.toContain(HELD_RULE_TEXT)
     await callRejectedMcpTool(
       author,
