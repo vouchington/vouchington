@@ -92,6 +92,22 @@ describe('connectBlueskyAccountToUser', () => {
     expect((await getBlueskyLinkedAccountForUser(owner.id))?.bluesky_did).toBe(did)
   })
 
+  it('rejects an older sign-in after a newer one claimed the same account', async () => {
+    const user = await createTestUserDirect()
+    const did = fakeDid()
+    await seedLinkedAccountRow(did, user.id)
+    const olderAuthorizationId = v7()
+    await ensureTestBlueskyLinkAuthorization({
+      authorizationId: olderAuthorizationId,
+      userId: user.id,
+    })
+
+    await expect(
+      connectBlueskyAccountToUser(user.id, did, { linkAuthorizationId: olderAuthorizationId }),
+    ).rejects.toThrow(/claimed by another sign-in/)
+    expect(await getBlueskyLinkedAccountForUser(user.id)).toBeNull()
+  })
+
   it('throws 409 when the user already has a different Bluesky account linked', async () => {
     const user = await createTestUserDirect()
     const firstDid = fakeDid()

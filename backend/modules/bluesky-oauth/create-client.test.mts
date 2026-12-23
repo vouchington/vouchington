@@ -73,6 +73,14 @@ describe('createBlueskyOAuthClient', () => {
     expect([...(client.keyset?.list({ usage: 'sign' }) ?? [])].map(key => key.kid)).toEqual(['new'])
   })
 
+  it('keeps no session from an earlier sign-in', async () => {
+    vi.stubEnv('SITE_ORIGIN', 'https://example.voucha.ai')
+    const { createBlueskyOAuthClient } = await import('./create-client.mts')
+    const client = await createBlueskyOAuthClient(inMemoryStateStore())
+
+    await expect(client.restore('did:plc:ewvi7nxzyoun6zhxrhs64oiz')).rejects.toThrow(/session/i)
+  })
+
   it('stops reading an oversized discovery response from the server the member named', async () => {
     vi.stubEnv('SITE_ORIGIN', 'https://example.voucha.ai')
     const { apiEgressProxyTransport } = await import('@modules/api-egress-proxy')
