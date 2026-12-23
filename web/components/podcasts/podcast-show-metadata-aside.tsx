@@ -22,7 +22,8 @@ export function PodcastShowMetadataAside({ t, feed }: PodcastShowMetadataAsidePr
   const show = feed.podcast_show
   if (!show && !feed.categories?.length) return null
 
-  const title = feed.title?.trim() || getTopicDisplayName(feed.topic, { feedType: feed.feed_type })
+  const title =
+    feed.title?.trim() || getTopicDisplayName(feed.topic, t, { feedType: feed.feed_type })
   const coverArtUrl = show?.cover_art_url ?? null
   const author = show?.itunes_author ?? null
   const isExplicit = show?.is_explicit ?? false

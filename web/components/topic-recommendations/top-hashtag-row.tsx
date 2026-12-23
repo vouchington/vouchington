@@ -40,7 +40,7 @@ export function TopHashtagRow({
               href={topicHref(linkedTopic)}
               className='text-sm underline hover:no-underline'
             >
-              {getTopicDisplayName(linkedTopic)}
+              {getTopicDisplayName(linkedTopic, t)}
             </Link>
           ) : null}
           {isAdmin ? (

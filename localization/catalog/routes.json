@@ -88095,5 +88095,10 @@
 {"alias":"shared.rateLimit.retryAfter","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.rateLimit.retryLater","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.rateLimit.wait","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.sourceKind.newsSource","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.sourceKind.podcast","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.sourceKind.untitled","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.sourceKind.video","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.sourceKind.youtubeChannel","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.timeAgo.relativeDuration","consumer":"web","pattern":"web.chrome"}
 ]

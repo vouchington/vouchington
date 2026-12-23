@@ -38,7 +38,7 @@ export function PodcastListItem({
   refreshOnUnfollow,
 }: PodcastListItemProps) {
   const t = useTranslations()
-  const title = getRssFeedDisplayTitle(feed)
+  const title = getRssFeedDisplayTitle(feed, t)
   const show = feed.podcast_show
   const coverArtUrl = show?.cover_art_url ?? null
   const author = show?.itunes_author ?? null

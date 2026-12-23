@@ -8,7 +8,7 @@
 - Push custom analytics events only after the shared cookie-consent gate passes; `pushEvent` does
   not check consent.
 - Never display raw `topic.name` for RSS-feed topics: stored names contain identity URLs. UI uses
-  `getTopicDisplayName(topic, { feedType? })`/`getTopicDisplayTitle(topic)`; SEO title/JSON-LD use
+  `getTopicDisplayName(topic, t, { feedType? })`/`getTopicDisplayTitle(topic)`; SEO title/JSON-LD use
   the URL-stripped, kind-free `getTopicDisplayTitle`. Identity/input surfaces (autocomplete keys,
   settings defaults, merge confirmation) keep raw names.
 

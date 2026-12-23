@@ -1,3 +1,5 @@
+import type { MessageKey, Translator } from '@ts-shared/ui-messages'
+
 function parseSourceTopicName(name: string): { title: string; url: string | null } {
   // Match terminated URL: "Title (https://...)" or "(https://...)" — greedy .* captures URLs with parens
   const terminatedMatch = /^(.*?)\s*\((https?:\/\/.*)\)\s*$/.exec(name)
@@ -12,13 +14,13 @@ function parseSourceTopicName(name: string): { title: string; url: string | null
   return { title: name, url: null }
 }
 
-function getSourceKindLabel({
+function getSourceKindKey({
   url,
   feedType,
 }: {
   url: string | null
   feedType?: 'article' | 'podcast' | 'video' | 'mixed'
-}): string {
+}): MessageKey {
   if (url) {
     try {
       const { hostname } = new URL(url)
@@ -27,31 +29,34 @@ function getSourceKindLabel({
         hostname.endsWith('.youtube.com') ||
         hostname === 'youtu.be'
       ) {
-        return 'YouTube Channel'
+        return 'shared.sourceKind.youtubeChannel'
       }
     } catch {
       // invalid URL, fall through
     }
   }
-  if (feedType === 'podcast') return 'Podcast'
-  if (feedType === 'video') return 'Video'
-  return 'News Source'
+  if (feedType === 'podcast') return 'shared.sourceKind.podcast'
+  if (feedType === 'video') return 'shared.sourceKind.video'
+  return 'shared.sourceKind.newsSource'
 }
 
 export function getTopicDisplayName(
   topic: { name: string; topic_type: string },
+  t: Translator,
   options?: { feedType?: 'article' | 'podcast' | 'video' | 'mixed' },
 ): string {
   if (topic.topic_type !== 'rss_feed') return topic.name
   const { title, url } = parseSourceTopicName(topic.name)
-  const label = getSourceKindLabel({ url, feedType: options?.feedType })
+  const label = t(getSourceKindKey({ url, feedType: options?.feedType }))
   return title ? `${title} (${label})` : `(${label})`
 }
 
+/** The name without its address or kind. A source without a title is called by its host. */
 export function getTopicDisplayTitle(topic: { name: string; topic_type: string }): string {
   if (topic.topic_type !== 'rss_feed') return topic.name
-  const { title } = parseSourceTopicName(topic.name)
-  return title || getTopicDisplayName(topic)
+  const { title, url } = parseSourceTopicName(topic.name)
+  if (title || !url) return title
+  return URL.canParse(url) ? new URL(url).hostname : url.replace(/^https?:\/\//, '')
 }
 
 interface RssFeedDisplayProps {
@@ -68,11 +73,16 @@ interface RssFeedDisplayProps {
  * Uses the home_page_url host (or feed URL host as fallback) for YouTube detection, so
  * YouTube feeds show "(YouTube Channel)" regardless of feed_type.
  */
-export function getRssFeedDisplayTitle(feed: RssFeedDisplayProps): string {
-  const base = feed.title?.trim() || parseSourceTopicName(feed.topic.name).title || 'Untitled'
-  const label = getSourceKindLabel({
-    url: feed.home_page_url?.url ?? feed.rss_feed_url.url,
-    feedType: feed.feed_type,
-  })
+export function getRssFeedDisplayTitle(feed: RssFeedDisplayProps, t: Translator): string {
+  const base =
+    feed.title?.trim() ||
+    parseSourceTopicName(feed.topic.name).title ||
+    t('shared.sourceKind.untitled')
+  const label = t(
+    getSourceKindKey({
+      url: feed.home_page_url?.url ?? feed.rss_feed_url.url,
+      feedType: feed.feed_type,
+    }),
+  )
   return `${base} (${label})`
 }

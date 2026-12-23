@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { catalogTreeForLocale } from '@ts-shared/ui-messages/load-catalog-json'
 import {
   makeCommunitiesSearchResponse,
   makeCommunity,
@@ -14,6 +16,8 @@ import {
   projectTrendingTopics,
 } from '../homepage-view-models'
 
+const t = createTranslator('en', catalogTreeForLocale('en'))
+
 describe('homepage view models', () => {
   it('projects trending feeds and topics to canonical display-only items', () => {
     const topic = makeTopic({
@@ -25,7 +29,7 @@ describe('homepage view models', () => {
     const feeds = {
       results: [{ id: 'feed-1', title: 'Planet Money', feed_type: 'podcast', topic }],
     } as unknown as RssFeedsListResponseBody
-    expect(projectTrendingFeeds(feeds)).toEqual([
+    expect(projectTrendingFeeds(feeds, t)).toEqual([
       {
         id: 'feed-1',
         title: 'Planet Money',
@@ -73,7 +77,7 @@ describe('homepage view models', () => {
   })
 
   it('preserves successful empty responses as empty arrays', () => {
-    expect(projectTrendingFeeds({ results: [] })).toEqual([])
+    expect(projectTrendingFeeds({ results: [] }, t)).toEqual([])
     expect(
       projectTrendingTopics({
         results: [],
@@ -104,7 +108,7 @@ describe('homepage view models', () => {
   })
 
   it('preserves null responses and caps community and referral previews at five items', () => {
-    expect(projectTrendingFeeds(null)).toBeNull()
+    expect(projectTrendingFeeds(null, t)).toBeNull()
     expect(projectTrendingTopics(null)).toBeNull()
     expect(projectTopCommunities(null)).toBeNull()
     expect(projectTopReferralPrograms(null)).toBeNull()
