@@ -30,6 +30,7 @@ const suites: Record<string, Suite> = {
   'ci-tools': { isolate: true, timeoutMs: 5_000 },
   'dev-tools': { isolate: true, timeoutMs: 5_000 },
   'i18n-route-bounds': { isolate: true, timeoutMs: 5_000 },
+  'cloudflare-worker-mocks': { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
