@@ -1,5 +1,5 @@
 import { freezeCommunityRevisions } from './community-revisions.mts'
-import { caseRuleRows, freezeCommunityRuleQuestions } from './community-rule-questions.mts'
+import { caseRuleColumns, freezeCommunityRuleQuestions } from './community-rule-questions.mts'
 import { freezeClassifierCandidates } from './case-candidates.mts'
 import { insertEvalSet } from './sets.mts'
 import { caseSource, type DirectSource } from './case-source.mts'
@@ -135,6 +135,7 @@ async function insertCase(
   },
 ) {
   const { maxCases } = getEvalConfig()
+  const { ruleIds, ruleQuestions } = caseRuleColumns(set.community_id, candidates)
   // Best-effort admission. Concurrent additions can each see room under the same limit.
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteOwnAccount and deleteUserAsStaff.
   const statement = sql`/* addEvalCase */
@@ -160,9 +161,16 @@ async function insertCase(
       AND (SELECT count(*) FROM (SELECT 1 FROM eval_cases
         WHERE eval_set_id = ${input.evalSetId} AND archived_at IS NULL LIMIT ${maxCases}) existing) < ${maxCases}
     RETURNING id
-  )`)
-  statement.append(caseRuleRows(set.community_id, candidates))
-  statement.append(' SELECT id FROM added')
+  ), ruled AS (
+    INSERT INTO eval_case_community_rules (eval_case_id, community_agent_prompt_id, rule_question)
+    SELECT DISTINCT added.id, rule.id, frozen.rule_question
+    FROM added
+      CROSS JOIN unnest(${ruleIds}::uuid[], ${ruleQuestions}::community_rule_questions[])
+        AS frozen(rule_id, rule_question)
+      JOIN community_agent_prompts rule
+        ON rule.id = frozen.rule_id AND rule.community_id = ${set.community_id}
+  )
+  SELECT id FROM added`)
   const { rows } = await query<{ id: string }>(statement)
   assert(rows[0], 409, 'Source unavailable for this set or case limit reached')
   const caseId = rows[0].id
