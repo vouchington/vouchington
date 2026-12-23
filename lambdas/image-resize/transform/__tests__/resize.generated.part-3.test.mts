@@ -12,8 +12,6 @@ describe('transformImage', () => {
       const errTransform = await transformImage(invalidBuffer, {
         width: 50,
         quality: 75,
-        lossless: false,
-        progressive: false,
         format: 'jpeg',
       }).catch((err: unknown) => err)
       expect(errTransform).toBeInstanceOf(TransformError)

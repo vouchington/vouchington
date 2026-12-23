@@ -16,8 +16,6 @@ describe('transformImage limits and orientation', () => {
     const result = await transformImage(oriented, {
       width: 40,
       quality: 75,
-      lossless: false,
-      progressive: false,
       format: 'jpeg',
     })
     const metadata = await sharp(result).metadata()
@@ -41,8 +39,6 @@ describe('transformImage limits and orientation', () => {
     const error = await transformImage(huge, {
       width: 100,
       quality: 75,
-      lossless: false,
-      progressive: false,
       format: 'jpeg',
     }).catch((err: unknown) => err)
 

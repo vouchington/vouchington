@@ -15,7 +15,6 @@ describe('handler.generated', () => {
     },
     widths: [100, 200, 400, 800],
     qualities: [75, 85, 95],
-    maxHeight: 2400,
   }
 
   const mockSideloadConfig: SideloadConfig = {
@@ -25,7 +24,6 @@ describe('handler.generated', () => {
     },
     widths: [100, 200, 400, 800],
     qualities: [75, 85, 95],
-    maxHeight: 2400,
   }
 
   function createMockEvent(

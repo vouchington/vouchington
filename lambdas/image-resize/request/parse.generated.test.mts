@@ -23,16 +23,7 @@ describe('parseRequest', () => {
     expect(result.key).toBe('00000000-0000-7000-8000-000000000002')
     expect(result.width).toBe(800)
     expect(result.quality).toBe(75)
-    expect(result.lossless).toBe(false)
-    expect(result.progressive).toBe(false)
     expect(result.format).toBeUndefined()
-  })
-
-  it('should parse optional height', () => {
-    const event = createMockEvent({ key: 'test.jpg', w: '800', h: '600' })
-    const result = parseRequest(event)
-
-    expect(result.height).toBe(600)
   })
 
   it('should parse quality parameter', () => {
@@ -40,34 +31,6 @@ describe('parseRequest', () => {
     const result = parseRequest(event)
 
     expect(result.quality).toBe(90)
-  })
-
-  it('should parse lossless parameter (1)', () => {
-    const event = createMockEvent({ key: 'test.jpg', w: '800', l: '1' })
-    const result = parseRequest(event)
-
-    expect(result.lossless).toBe(true)
-  })
-
-  it('should parse lossless parameter (true)', () => {
-    const event = createMockEvent({ key: 'test.jpg', w: '800', l: 'true' })
-    const result = parseRequest(event)
-
-    expect(result.lossless).toBe(true)
-  })
-
-  it('should parse progressive parameter (1)', () => {
-    const event = createMockEvent({ key: 'test.jpg', w: '800', p: '1' })
-    const result = parseRequest(event)
-
-    expect(result.progressive).toBe(true)
-  })
-
-  it('should parse progressive parameter (true)', () => {
-    const event = createMockEvent({ key: 'test.jpg', w: '800', p: 'true' })
-    const result = parseRequest(event)
-
-    expect(result.progressive).toBe(true)
   })
 
   it('should parse format parameter', () => {
@@ -117,27 +80,6 @@ describe('parseRequest', () => {
 
     expect(() => parseRequest(event)).toThrow(RequestParseError)
     expect(() => parseRequest(event)).toThrow('Invalid width')
-  })
-
-  it('should throw error for invalid height (non-numeric)', () => {
-    const event = createMockEvent({ key: 'test.jpg', w: '800', h: 'invalid' })
-
-    expect(() => parseRequest(event)).toThrow(RequestParseError)
-    expect(() => parseRequest(event)).toThrow('Invalid height')
-  })
-
-  it('should throw error for invalid height (zero)', () => {
-    const event = createMockEvent({ key: 'test.jpg', w: '800', h: '0' })
-
-    expect(() => parseRequest(event)).toThrow(RequestParseError)
-    expect(() => parseRequest(event)).toThrow('Invalid height')
-  })
-
-  it('should throw error for invalid height (negative)', () => {
-    const event = createMockEvent({ key: 'test.jpg', w: '800', h: '-100' })
-
-    expect(() => parseRequest(event)).toThrow(RequestParseError)
-    expect(() => parseRequest(event)).toThrow('Invalid height')
   })
 
   it('should throw error for invalid quality (below range)', () => {

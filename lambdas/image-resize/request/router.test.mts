@@ -43,10 +43,7 @@ describe('parseRouterRequest', () => {
         {
           key: 'image.jpg',
           w: '1200',
-          h: '800',
           q: '90',
-          l: '1',
-          p: '1',
           f: 'webp',
         },
       )
@@ -57,10 +54,7 @@ describe('parseRouterRequest', () => {
       const s3Result2 = result as Extract<typeof result, { type: 's3' }>
       expect(s3Result2.key).toBe('00000000-0000-7000-8000-000000000002')
       expect(s3Result2.width).toBe(1200)
-      expect(s3Result2.height).toBe(800)
       expect(s3Result2.quality).toBe(90)
-      expect(s3Result2.lossless).toBe(true)
-      expect(s3Result2.progressive).toBe(true)
       expect(s3Result2.format).toBe('webp')
     })
   })
@@ -114,10 +108,7 @@ describe('parseRouterRequest', () => {
         { base64url },
         {
           w: '1200',
-          h: '800',
           q: '90',
-          l: '1',
-          p: '1',
           f: 'avif',
         },
       )
@@ -128,10 +119,7 @@ describe('parseRouterRequest', () => {
       const sideloadResult3 = result as Extract<typeof result, { type: 'sideload' }>
       expect(sideloadResult3.url).toBe(url)
       expect(sideloadResult3.width).toBe(1200)
-      expect(sideloadResult3.height).toBe(800)
       expect(sideloadResult3.quality).toBe(90)
-      expect(sideloadResult3.lossless).toBe(true)
-      expect(sideloadResult3.progressive).toBe(true)
       expect(sideloadResult3.format).toBe('avif')
     })
 

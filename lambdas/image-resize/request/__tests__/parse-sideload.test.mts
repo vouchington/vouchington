@@ -31,8 +31,6 @@ describe('parseSideloadRequest', () => {
     expect(result.url).toBe(url)
     expect(result.width).toBe(800)
     expect(result.quality).toBe(75) // default
-    expect(result.lossless).toBe(false) // default
-    expect(result.progressive).toBe(false) // default
   })
 
   it('should parse all query parameters', () => {
@@ -40,10 +38,7 @@ describe('parseSideloadRequest', () => {
     const base64url = toBase64Url(url)
     const event = createMockEvent(base64url, {
       w: '1200',
-      h: '800',
       q: '90',
-      l: '1',
-      p: '1',
       f: 'webp',
     })
 
@@ -51,10 +46,7 @@ describe('parseSideloadRequest', () => {
 
     expect(result.url).toBe(url)
     expect(result.width).toBe(1200)
-    expect(result.height).toBe(800)
     expect(result.quality).toBe(90)
-    expect(result.lossless).toBe(true)
-    expect(result.progressive).toBe(true)
     expect(result.format).toBe('webp')
   })
 
@@ -149,15 +141,6 @@ describe('parseSideloadRequest', () => {
     expect(() => parseSideloadRequest(event)).toThrow('Invalid width')
   })
 
-  it('should throw on invalid height', () => {
-    const url = 'https://example.com/image.jpg'
-    const base64url = toBase64Url(url)
-    const event = createMockEvent(base64url, { w: '800', h: 'invalid' })
-
-    expect(() => parseSideloadRequest(event)).toThrow(RequestParseError)
-    expect(() => parseSideloadRequest(event)).toThrow('Invalid height')
-  })
-
   it('should throw on invalid quality', () => {
     const url = 'https://example.com/image.jpg'
     const base64url = toBase64Url(url)
@@ -194,25 +177,5 @@ describe('parseSideloadRequest', () => {
     const result = parseSideloadRequest(event)
 
     expect(result.url).toBe(url)
-  })
-
-  it('should parse lossless as true for "true" value', () => {
-    const url = 'https://example.com/image.jpg'
-    const base64url = toBase64Url(url)
-    const event = createMockEvent(base64url, { w: '800', l: 'true' })
-
-    const result = parseSideloadRequest(event)
-
-    expect(result.lossless).toBe(true)
-  })
-
-  it('should parse progressive as true for "true" value', () => {
-    const url = 'https://example.com/image.jpg'
-    const base64url = toBase64Url(url)
-    const event = createMockEvent(base64url, { w: '800', p: 'true' })
-
-    const result = parseSideloadRequest(event)
-
-    expect(result.progressive).toBe(true)
   })
 })

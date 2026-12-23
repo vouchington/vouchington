@@ -2,12 +2,7 @@ import type { APIGatewayProxyResult } from 'aws-lambda'
 import { captureException } from '@lambdas/shared/sentry'
 import type { OutputFormat, SideloadConfig } from './config.mts'
 import { S3OperationError } from './errors.mts'
-import {
-  buildFileResponse,
-  buildResponse,
-  buildErrorResponse,
-  FORMAT_TO_CONTENT_TYPE,
-} from './response/index.mts'
+import { buildFileResponse, buildResponse, FORMAT_TO_CONTENT_TYPE } from './response/index.mts'
 import { type FetchedImage, type ImageBody, isTempImageFile } from './temp-file.mts'
 import {
   createS3Client as defaultCreateS3Client,
@@ -15,16 +10,6 @@ import {
   putImageToCache as defaultPutImageToCache,
 } from './s3/index.mts'
 import { transformImage as defaultTransformImage, transformImageFile } from './transform/index.mts'
-
-export interface ImageRequestParams {
-  width: number
-  height?: number
-  quality: number
-  lossless: boolean
-  progressive: boolean
-  format?: OutputFormat
-  acceptHeader?: string
-}
 
 export interface ImageRequestDependencies {
   createS3Client: typeof defaultCreateS3Client
@@ -49,7 +34,6 @@ export const defaultImageRequestDependencies: ImageRequestDependencies = {
 }
 
 export async function processImageRequest(
-  requestParams: ImageRequestParams,
   config: SideloadConfig,
   format: OutputFormat,
   width: number,
@@ -58,10 +42,6 @@ export async function processImageRequest(
   fetchOrigin: () => Promise<FetchedImage>,
   dependencies: ImageRequestDependencies = defaultImageRequestDependencies,
 ): Promise<APIGatewayProxyResult> {
-  if (requestParams.height && requestParams.height > config.maxHeight) {
-    return buildErrorResponse(400, `Height exceeds maximum allowed: ${config.maxHeight}`)
-  }
-
   const cacheClient = dependencies.createS3Client(config.s3_bucket_cache)
 
   try {
@@ -92,10 +72,7 @@ export async function processImageRequest(
   try {
     transformed = await dependencies.transformImage(originBody, {
       width,
-      ...(requestParams.height === undefined ? {} : { height: requestParams.height }),
       quality,
-      lossless: requestParams.lossless,
-      progressive: requestParams.progressive,
       format,
     })
 

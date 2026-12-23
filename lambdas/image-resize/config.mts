@@ -1,13 +1,10 @@
-export const CACHE_VERSION = 'v3'
+export const CACHE_VERSION = 'v4'
 
 export const OUTPUT_FORMATS = ['jpeg', 'png', 'webp', 'avif'] as const
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number]
 
 export const DEFAULT_FORMAT: OutputFormat = 'jpeg'
 export const DEFAULT_QUALITY = 75
-export const DEFAULT_LOSSLESS = false
-export const DEFAULT_PROGRESSIVE = false
-export const DEFAULT_MAX_HEIGHT = 2400
 
 // HTTP fetch timeout for sideload requests (30 seconds)
 export const HTTP_FETCH_TIMEOUT = 30000
@@ -34,14 +31,12 @@ export interface EnvironmentConfig {
   s3_bucket_cache: S3BucketConfig
   widths: number[]
   qualities: number[]
-  maxHeight: number
 }
 
 export interface SideloadConfig {
   s3_bucket_cache: S3BucketConfig
   widths: number[]
   qualities: number[]
-  maxHeight: number
 }
 
 export function getSourceBucket(): string {
