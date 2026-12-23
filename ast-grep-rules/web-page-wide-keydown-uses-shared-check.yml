@@ -19,6 +19,8 @@ ignores:
   - 'web/components/topic-recommendations/use-topic-recommendation-navigation.ts'
   # Not a shortcut: sends queued events before the page changes.
   - 'web/lib/api/client/events.ts'
+  # Not a shortcut: notes that the keyboard was used last, to know whether to restore the focus.
+  - 'web/lib/focus/busy-button-focus.tsx'
 rule:
   any:
     - pattern: window.addEventListener('keydown', $$$)
