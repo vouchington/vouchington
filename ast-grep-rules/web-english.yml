@@ -105,11 +105,19 @@ utils:
                     kind: call_expression,
                     has: { field: function, regex: '^(super|console\.\w+)$' },
                   }
+  # `count === 1 ? 'reply' : 'replies'` and `count === 1 ? '' : 's'` only work in English.
+  plural:
+    kind: string
+    regex: '[A-Za-z]'
+    inside:
+      kind: ternary_expression
+      has: { field: condition, regex: '([!=]==?|>|<=) ?1$' }
 rule:
   all:
     - any:
         - kind: jsx_text
         - matches: sentence
+        - matches: plural
         - all:
             - any:
                 - kind: string
@@ -353,3 +361,18 @@ examples:
   - file: web/lib/labels.ts
     code: 'const option = new Option("All topics")'
     isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = `${n} post${n === 1 ? "" : "s"}`'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = `${n} ${n !== 1 ? "replies" : "reply"}`'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = n > 1 ? "posts" : "post"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = n === 1 ? t("shared.one") : t("shared.many")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const label = kind === "a" ? "one" : "many"'
+    isValid: true

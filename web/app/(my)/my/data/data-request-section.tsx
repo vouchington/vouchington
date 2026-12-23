@@ -70,7 +70,7 @@ function AccountDataRequestSection({ userId, initialRequest, initialLoadError }:
             {t('extracted.data.dataRequestSection.downloadExport_0e113d10')}
           </TextLink>
           <span className='text-sm text-muted-foreground'>
-            Expires in {expiresIn} day{expiresIn !== 1 ? 's' : ''}
+            {t('shared.counts.expiresInDays', { count: expiresIn })}
           </span>
         </div>
       ) : request?.status === 'expired' ||

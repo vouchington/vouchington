@@ -9,9 +9,17 @@ import { fetchUrls } from '@/lib/api/client/urls'
 import { URL_QUERY_MIN_LENGTH } from '@/lib/api/url-query-min-length'
 import { EntityAutocomplete } from '@/components/shared/entity-autocomplete'
 import { PostContentText } from '@/components/posts/post-content-text'
-import { communityListItemTypeCatalog } from '@voucha/types/entities/community-list-item-type'
 import type { CommunityListItemType } from '@voucha/types/entities/community'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import type { MessageKey } from '@ts-shared/ui-messages'
+
+const searchLabels = {
+  topic: 'shared.communityList.searchTopics',
+  rss_feed: 'shared.communityList.searchSources',
+  post: 'shared.communityList.searchPosts',
+  url_hostname: 'shared.communityList.searchDomains',
+  url: 'shared.communityList.searchUrls',
+} satisfies Record<CommunityListItemType, MessageKey>
 
 type SearchResult = {
   id: string
@@ -99,14 +107,7 @@ export function CommunityListAutocomplete({ itemType, onSelect, disabled }: Prop
   const untitledPost = t('extracted.commandSearch.resultGroups.untitledPost_2e2fc1fc')
   const search = async (q: string, signal: AbortSignal) =>
     searchByItemType(itemType, q, signal, untitledPost)
-  const { searchLabel } = communityListItemTypeCatalog[itemType]
-
-  const placeholder = t(
-    'extracted.communities.communityListAutocomplete.searchSearchlabel_d09fcc01',
-    {
-      searchLabel,
-    },
-  )
+  const placeholder = t(searchLabels[itemType])
 
   return (
     <EntityAutocomplete
@@ -115,9 +116,7 @@ export function CommunityListAutocomplete({ itemType, onSelect, disabled }: Prop
       getItemValue={(item: SearchResult) => item.id}
       placeholder={placeholder}
       ariaLabel={placeholder}
-      emptyText={t('extracted.communities.communityListAutocomplete.noSearchlabelFound_05f5249d', {
-        searchLabel,
-      })}
+      emptyText={t('extracted.components.commandSearch.noResultsFound_7ecdbfee')}
       disabled={disabled}
       clearResultsOnSelect
       dataPw={{

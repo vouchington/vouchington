@@ -58,7 +58,7 @@ export function StarRating({
             checked={star === rating}
             onChange={() => onChange(star)}
             onKeyDown={e => handleKeyDown(e, star)}
-            aria-label={`${star} star${star !== 1 ? 's' : ''}`}
+            aria-label={t('shared.countLabel.format', { count: star, unit: 'star' })}
             className='peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0'
             tabIndex={star === selected ? 0 : -1}
             // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data

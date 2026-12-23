@@ -167,7 +167,7 @@ describe('AddCommunityListItemForm', () => {
     )
     fireEvent.click(screen.getByTestId('select-item'))
     await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith('Topic added to list')
+      expect(toast.success).toHaveBeenCalledWith('Added to the list')
     })
   })
 
@@ -245,7 +245,7 @@ describe('AddCommunityListItemForm', () => {
     )
     fireEvent.click(screen.getByTestId('select-item'))
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Failed to add Topic')
+      expect(toast.error).toHaveBeenCalledWith('Could not add this to the list')
     })
   })
 })

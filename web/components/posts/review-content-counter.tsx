@@ -34,11 +34,11 @@ export function ReviewContentCounter({
       </span>
       {' · '}
       <span className={wordOk ? '' : 'font-medium text-destructive'}>
-        {wordCount} {wordCount === 1 ? 'word' : 'words'}
+        {t('shared.countLabel.format', { count: wordCount, unit: 'word' })}
       </span>
       {' · '}
       <span className={sentenceOk ? '' : 'font-medium text-destructive'}>
-        {sentenceCount} {sentenceCount === 1 ? 'sentence' : 'sentences'}
+        {t('shared.countLabel.format', { count: sentenceCount, unit: 'sentence' })}
       </span>{' '}
       <span>
         {t(

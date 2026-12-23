@@ -1,3 +1,4 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import type { UserModNote, UserModerationContext } from '@/types/api-responses'
 
 export type PanelState =
@@ -21,12 +22,14 @@ export function panelReducer(state: PanelState, action: PanelAction): PanelState
   return state
 }
 
-export function fmtAge(ms: number): string {
-  const d = Math.floor(ms / 86_400_000)
-  if (d < 1) return 'less than a day'
-  if (d < 30) return `${d} day${d === 1 ? '' : 's'}`
-  const y = Math.floor(d / 365)
-  if (y >= 1) return `${y} year${y === 1 ? '' : 's'}`
-  const m = Math.floor(d / 30)
-  return `${m} month${m === 1 ? '' : 's'}`
+export function fmtAge(ms: number, uiLocale: string, t: Translator): string {
+  const days = Math.floor(ms / 86_400_000)
+  if (days < 1) return t('shared.lessThanADay')
+  const [value, unit] =
+    days < 30
+      ? [days, 'day']
+      : days < 365
+        ? [Math.floor(days / 30), 'month']
+        : [Math.floor(days / 365), 'year']
+  return new Intl.NumberFormat(uiLocale, { style: 'unit', unit, unitDisplay: 'long' }).format(value)
 }

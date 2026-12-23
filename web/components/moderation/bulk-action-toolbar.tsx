@@ -44,7 +44,7 @@ export function BulkActionToolbar({
           className='mr-auto text-sm font-medium'
           data-pw='moderation-selected-count'
         >
-          {selectedCount} item{selectedCount === 1 ? '' : 's'} selected
+          {t('shared.counts.selected', { count: selectedCount })}
         </p>
         <Button
           size='sm'
@@ -110,8 +110,9 @@ export function BulkActionToolbar({
       {action ? (
         <div className='mt-3 space-y-3 rounded-md border bg-muted/30 p-3'>
           <p className='text-sm'>
-            Confirm {action === 'dismiss' ? 'dismissal' : 'removal'} for {selectedCount} selected
-            item{selectedCount === 1 ? '' : 's'}.
+            {action === 'dismiss'
+              ? t('shared.counts.confirmDismissal', { count: selectedCount })
+              : t('shared.counts.confirmRemoval', { count: selectedCount })}
           </p>
           {action === 'remove' && showRemoveReason ? (
             <Textarea
