@@ -101,25 +101,20 @@ describe('Trivy install under its step deadline', () => {
   })
 })
 
-// Runs the script under `timeout`, as its step does, and signals `timeout` once the script waits.
+// The step's `timeout` signals the script's process group, so the test signals the group itself:
+// the exit status of a signalled `timeout` differs between GNU coreutils and uutils.
 async function terminateWhileWaiting(script: string, root: string, env: Record<string, string>) {
-  const args = [
-    '-k',
-    '5s',
-    '60',
-    '/bin/bash',
-    join(backend, script),
-    'fixture-image',
-    'never logged',
-  ]
-  const child = spawn('timeout', args, { env: environment(root, env) })
+  const child = spawn('/bin/bash', [join(backend, script), 'fixture-image', 'never logged'], {
+    detached: true,
+    env: environment(root, env),
+  })
   let output = ''
   let signalled = false
   const read = (chunk: Buffer) => {
     output += chunk.toString()
     if (signalled || !output.includes('WAITING')) return
     signalled = true
-    child.kill('SIGTERM')
+    spawnSync('kill', ['-s', 'TERM', '--', `-${child.pid}`])
   }
   child.stdout.on('data', read)
   child.stderr.on('data', read)
