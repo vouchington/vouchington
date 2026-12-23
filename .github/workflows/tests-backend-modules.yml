@@ -70,7 +70,7 @@ jobs:
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
           source ci/test-plan/vitest-args.sh
-          run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --passWithNoTests --project backend/data-stores/analytics --project backend/services/analytics --project backend-no-data-mocks --project backend-test-helpers --project backend-contract-artifacts --project backend-email-templates
+          run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --passWithNoTests --project backend/data-stores/analytics --project backend/services/analytics --project backend-no-data-mocks --project backend-test-helpers --project backend-contract-artifacts
         timeout-minutes: 4
       - name: Upload backend-modules JUnit report
         if: ${{ !cancelled() }}
@@ -90,11 +90,21 @@ jobs:
           CI_TEST_SELECTION: ${{ inputs.test_selection }}
           GIT_COMMIT: ${{ github.sha }}
           IMAGE_ORIGIN: http://127.0.0.1:3100
-          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun' || '' }}
+          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/backend-modules' || '' }}
         run: |
           source ci/test-plan/vitest-args.sh
           run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts backend-modules --junit backend-modules-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
         timeout-minutes: 4
+      - name: Run backend-email-templates tests under bun test
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        shell: bash
+        env:
+          CI_TEST_SELECTION: ${{ inputs.test_selection }}
+          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/backend-email-templates' || '' }}
+        run: |
+          source ci/test-plan/vitest-args.sh
+          run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts backend-email-templates --junit backend-email-templates-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
+        timeout-minutes: 2
       - name: Upload backend-modules bun test JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -103,7 +113,9 @@ jobs:
         with:
           overwrite: true
           name: backend-modules-bun-junit
-          path: backend-modules-bun-test-report.junit.xml
+          path: |
+            backend-modules-bun-test-report.junit.xml
+            backend-email-templates-bun-test-report.junit.xml
           retention-days: 7
           if-no-files-found: warn
       - name: Preserve full backend-modules LCOV

@@ -3,8 +3,9 @@ if [ -f coverage/lcov.info ]; then
   mkdir -p coverage-full
   cp coverage/lcov.info coverage-full/lcov.info
 fi
-# backend-modules runs under bun test, which writes its own LCOV; append it to the Vitest one.
-if [ -f coverage-bun/lcov.info ]; then
+# Projects that run under bun test write one LCOV each; append them to the Vitest one.
+for lcov in coverage-bun/*/lcov.info; do
+  [ -f "$lcov" ] || continue
   mkdir -p coverage-full
-  cat coverage-bun/lcov.info >>coverage-full/lcov.info
-fi
+  cat "$lcov" >>coverage-full/lcov.info
+done

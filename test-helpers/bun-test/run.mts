@@ -18,6 +18,7 @@ type Suite = {
 const suites: Record<string, Suite> = {
   'backend-modules': { isolate: false, timeoutMs: 5_000 },
   'ts-shared': { isolate: false, timeoutMs: 5_000 },
+  'backend-email-templates': { isolate: false, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
@@ -40,19 +41,34 @@ type BunGlob = {
   scan(options: { cwd: string; dot: boolean }): AsyncIterable<string>
 }
 const { Glob } = (globalThis as unknown as { Bun: { Glob: new (pattern: string) => BunGlob } }).Bun
-type ProjectTest = { name?: string; include?: string[]; exclude?: string[]; dir?: string }
+type ProjectTest = {
+  name?: string
+  include?: string[]
+  exclude?: string[]
+  dir?: string
+  setupFiles?: string[]
+  globalSetup?: string | string[]
+  environment?: string
+}
 const { default: config } = (await import('../../vitest.config.mts')) as {
   default: { test?: { projects?: (string | { test?: ProjectTest })[] } }
 }
 const projectTest = config.test?.projects
   ?.map(entry => (typeof entry === 'string' ? undefined : entry.test))
   .find(test => test?.name === project)
-if (!projectTest?.include || projectTest.dir) {
+if (!projectTest?.include || projectTest.dir || projectTest.globalSetup) {
+  // bun test has no globalSetup/provide(); a project that uses them needs its own design first.
   console.error(
-    `${project}: no include list, or a dir run.mts does not handle, in vitest.config.mts`,
+    `${project}: no include list, or a dir or globalSetup run.mts does not handle, in vitest.config.mts`,
   )
   process.exit(2)
 }
+// The project's setupFiles run as preloads after the shared one, in the config's order. The
+// root setupFiles (the fake-timer guard) are already in preload.mts.
+const setupFiles = (projectTest.setupFiles ?? []).map(
+  file => `./${relative(root, resolve(root, file))}`,
+)
+const environment = projectTest.environment ?? 'node'
 const excludes = (projectTest.exclude ?? []).map(pattern => new Glob(pattern))
 const found = new Set<string>()
 for (const pattern of projectTest.include) {
@@ -82,6 +98,8 @@ const args = [
   'test',
   '--preload',
   './test-helpers/bun-test/preload.mts',
+  ...setupFiles.flatMap(file => ['--preload', file]),
+  ...(environment === 'node' ? [] : [`--environment=${environment}`]),
   `--timeout=${suite.timeoutMs}`,
   ...(process.env.VITEST_MAX_WORKERS
     ? [`--parallel=${process.env.VITEST_MAX_WORKERS}`]
