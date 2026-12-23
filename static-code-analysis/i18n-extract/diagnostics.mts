@@ -1,5 +1,5 @@
 /** Opt-in `--diagnostics` reporting for route-selector-map.mts. Stderr-only: never touches stdout
- * or either generated artifact, so `--check` byte-identity is unaffected whether or not it's on. */
+ * or the generated `routes.json`, so `--check` byte-identity is unaffected whether or not it's on. */
 
 export type I18nDiagnosticsCollector = {
   phase(label: string, durationMs: number): void

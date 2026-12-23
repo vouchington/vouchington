@@ -1,8 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { serializeCatalogTable } from '@vouchington/localization'
 import { loadCatalogDirectory } from '@vouchington/localization-compiler'
-import { format, type FormatConfig } from 'oxfmt'
 import type { AnalysisBudgetOptions } from './analysis-budget.mts'
 import {
   createDiagnosticsCollector,
@@ -13,6 +13,7 @@ import { globalChromeFiles } from './global-chrome-files.mts'
 import {
   assembleRouteAliasMap,
   assertCatalogAliases,
+  routeMembershipRows,
   type RouteAliasMap,
   type RouteAliasSource,
 } from './route-alias-map-assembly.mts'
@@ -21,7 +22,6 @@ import {
   initialClosureFiles,
   reportsById,
 } from './route-graph-analysis.mts'
-import { renderSource } from './route-selector-output.mts'
 import { assertScannableWebAliases } from './route-source-scan.mts'
 import { discoverRoutes } from './route-tree.mts'
 import { dependencyResult, scanDependencyResult } from './route-usage.mts'
@@ -29,9 +29,7 @@ import { assertResolvedImports } from './unresolved-imports.mts'
 
 const ROOT = path.join(import.meta.dirname, '../..')
 const APP_ROOT = 'web/app'
-const GENERATED = path.join(ROOT, 'web/lib/i18n/route-selectors.generated.mts')
 const ROUTES = path.join(ROOT, 'localization/catalog/routes.json')
-const FORMAT = JSON.parse(readFileSync(path.join(ROOT, '.oxfmtrc.json'), 'utf8')) as FormatConfig
 const NAVBAR = 'web/components/navbar.tsx'
 
 export {
@@ -94,65 +92,37 @@ export async function computeRouteAliasMap(
   return assembleRouteAliasMap(knownAliases, routeAliases, globalAliases)
 }
 
-export async function renderRouteAliasArtifacts(
+export async function renderRouteMembership(
   repoRoot: string = ROOT,
   appRoot: string = APP_ROOT,
-  generatedPath: string = GENERATED,
   diagnostics?: I18nDiagnosticsCollector,
-): Promise<{ source: string; membership: string }> {
+): Promise<string> {
   const { catalog } = await loadCatalogDirectory(path.join(repoRoot, 'localization/catalog'))
   const aliases = new Set<string>()
   for (const row of catalog.aliases) if (row.consumer === 'web') aliases.add(row.alias)
   assertScannableWebAliases(aliases)
   const result = await computeRouteAliasMap(aliases, repoRoot, appRoot, {}, diagnostics)
-  const formatted = await format(
-    generatedPath,
-    renderSource(result.chromeSelector, result.routes),
-    FORMAT,
-  )
-  if (formatted.errors.length > 0)
-    throw new Error(`oxfmt failed: ${formatted.errors.map(error => error.message).join(', ')}`)
-  const membership = serializeCatalogTable([
-    ...(result.chrome.length === 0
-      ? [{ consumer: 'web', pattern: 'web.chrome' }]
-      : result.chrome.map(alias => ({ consumer: 'web', pattern: 'web.chrome', alias }))),
-    ...result.routes.flatMap(route =>
-      route.aliases.length === 0
-        ? [{ consumer: 'web', pattern: route.pattern }]
-        : route.aliases.map(alias => ({ consumer: 'web', pattern: route.pattern, alias })),
-    ),
-  ])
-  return { source: formatted.code, membership }
+  return serializeCatalogTable(routeMembershipRows(result.chrome, result.routes))
 }
 
-export async function writeRouteAliasArtifacts(
+export async function writeRouteMembership(
   check = false,
   diagnosticsEnabled = false,
 ): Promise<void> {
   const diagnostics = diagnosticsEnabled ? createDiagnosticsCollector() : undefined
   const totalStart = performance.now()
-  const rendered = await renderRouteAliasArtifacts(
-    ROOT,
-    APP_ROOT,
-    GENERATED,
-    diagnostics?.collector,
-  )
-  for (const [file, content] of [
-    [GENERATED, rendered.source],
-    [ROUTES, rendered.membership],
-  ] as const) {
-    if (check) {
-      if (readFileSync(file, 'utf8') !== content) throw new Error(`${file} is stale; regenerate it`)
-    } else writeFileSync(file, content)
-  }
+  const membership = await renderRouteMembership(ROOT, APP_ROOT, diagnostics?.collector)
+  if (!check) writeFileSync(ROUTES, membership)
+  else if (readFileSync(ROUTES, 'utf8') !== membership)
+    throw new Error(`${ROUTES} is stale; regenerate it`)
   diagnostics?.collector.phase('total', performance.now() - totalStart)
   if (diagnostics) writeDiagnostics(diagnostics.summary())
 }
 
 if (import.meta.main) {
-  await writeRouteAliasArtifacts(
-    process.argv.includes('--check'),
-    process.argv.includes('--diagnostics'),
-  )
-  console.log('Web route selectors and catalog membership are up to date.')
+  const check = process.argv.includes('--check')
+  await writeRouteMembership(check, process.argv.includes('--diagnostics'))
+  // A running dev server or test watcher then picks up the new ids without a restart.
+  if (!check) execFileSync(process.execPath, [path.join(ROOT, 'web/generate-route-selectors.mts')])
+  console.log('Web route catalog membership is up to date.')
 }

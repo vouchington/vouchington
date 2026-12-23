@@ -9,7 +9,7 @@ import {
   loadCatalogDirectory,
   openLocalizationDatabase,
 } from '@vouchington/localization-compiler'
-import { ROUTE_SELECTORS, WEB_CHROME_SELECTOR } from '../web/lib/i18n/route-selectors.generated.mts'
+import { readRouteSelectors } from '../web/route-selectors.mts'
 import {
   verifyRouteBounds,
   type RouteBoundsEntry,
@@ -73,8 +73,8 @@ export async function runRouteLocalizationCommand(args: string[]) {
   const { catalog } = await loadCatalogDirectory(
     resolve(values.catalog ?? join(root, 'localization/catalog')),
   )
-  let routes: readonly RouteBoundsEntry[] = ROUTE_SELECTORS
-  let chromeSelector = WEB_CHROME_SELECTOR
+  let { routes, chromeSelector }: { routes: readonly RouteBoundsEntry[]; chromeSelector: string } =
+    readRouteSelectors()
   if (values.selectors) {
     const input: unknown = JSON.parse(await readFile(resolve(values.selectors), 'utf8'))
     assert.ok(input && typeof input === 'object' && 'routes' in input && 'chromeSelector' in input)

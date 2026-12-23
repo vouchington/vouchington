@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { catalogRevision, loadCatalogDirectory } from '@vouchington/localization-compiler'
 import { isHealthy, waitFor } from 'vouchington-tooling/integration-test-helpers'
-import { WEB_CHROME_SELECTOR } from '../../web/lib/i18n/route-selectors.generated.mts'
+import { readRouteSelectors } from '../../web/route-selectors.mts'
 import {
   isLocalizationSsrRevisionDiagnosticEnabled,
   maybeAssertSsrLocalizationRevision,
@@ -24,7 +24,7 @@ export function backendLocalizationUrl(port = requiredEnvironment('PORT')): stri
   const url = new URL(`http://localhost:${port}/api/v1/localization`)
   url.searchParams.set('consumer', 'web')
   url.searchParams.set('locales', 'en')
-  url.searchParams.set('selectors', WEB_CHROME_SELECTOR)
+  url.searchParams.set('selectors', readRouteSelectors().chromeSelector)
   return url.toString()
 }
 

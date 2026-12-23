@@ -55,6 +55,7 @@ storybook:
   - 'cloudflare-worker/src/basic-auth-credentials.mts'
   - 'cloudflare-worker/src/storybook-pages-auth.mts'
   - 'cloudflare-worker/src/timing-safe-credential-match.mts'
+  - 'localization/catalog/routes.json'
   - 'web/**'
   - 'vitest.config.mts'
   - 'test-helpers/vitest-config/environment.mts'

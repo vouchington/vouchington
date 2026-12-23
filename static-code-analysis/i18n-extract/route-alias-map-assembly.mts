@@ -1,8 +1,5 @@
-import {
-  DEFAULT_LOCALIZATION_BOUNDS,
-  chromeSelectorId,
-  routeSelectorId,
-} from '@vouchington/localization'
+import { DEFAULT_LOCALIZATION_BOUNDS } from '@vouchington/localization'
+import { routeSelectorsFrom, type RouteMembershipRow } from '../../web/route-selectors.mts'
 
 interface RouteAliasEntry {
   readonly pattern: string
@@ -30,6 +27,18 @@ export function assertCatalogAliases(
   throw new Error(`Quoted alias literals are not web catalog aliases: ${unknown.join(', ')}`)
 }
 
+/** The rows of `routes.json`. A pattern without message keys keeps one row without an alias. */
+export function routeMembershipRows(
+  chrome: readonly string[],
+  routes: readonly Pick<RouteAliasEntry, 'pattern' | 'aliases'>[],
+): RouteMembershipRow[] {
+  return [{ pattern: 'web.chrome', aliases: chrome }, ...routes].flatMap(({ pattern, aliases }) =>
+    aliases.length === 0
+      ? [{ consumer: 'web', pattern }]
+      : aliases.map(alias => ({ consumer: 'web', pattern, alias })),
+  )
+}
+
 /** Builds selector membership after route and global aliases have been discovered. */
 export function assembleRouteAliasMap(
   knownAliases: ReadonlySet<string>,
@@ -46,18 +55,19 @@ export function assembleRouteAliasMap(
   }
   for (const alias of globalAliases) if (knownAliases.has(alias)) chrome.add(alias)
   const chromeAliases = [...chrome].toSorted()
-  const chromeSelector = chromeSelectorId(chromeAliases)
-  const routes = matchedRouteAliases.map(route => ({
+  const memberships = matchedRouteAliases.map(route => ({
     pattern: route.pattern,
     aliases: [...route.aliases].filter(alias => !chrome.has(alias)).toSorted(),
-    selectorId: routeSelectorId(
-      route.pattern,
-      [...route.aliases].filter(alias => !chrome.has(alias)).toSorted(),
-    ),
+  }))
+  // The web build derives the shipped ids with the same function, so the check below covers them.
+  const selectors = routeSelectorsFrom(routeMembershipRows(chromeAliases, memberships))
+  const routes = memberships.map((route, index) => ({
+    ...route,
+    selectorId: selectors.routes[index]!.selectorId,
   }))
   if (new Set(routes.map(route => route.selectorId)).size !== routes.length)
     throw new Error('Route selector hash collision')
   if (routes.length === 0) throw new Error('No web routes found')
   if (DEFAULT_LOCALIZATION_BOUNDS.maxSelectors < 2) throw new Error('Two web selectors required')
-  return { chrome: chromeAliases, chromeSelector, routes }
+  return { chrome: chromeAliases, chromeSelector: selectors.chromeSelector, routes }
 }

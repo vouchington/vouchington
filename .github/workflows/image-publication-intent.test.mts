@@ -83,6 +83,8 @@ describe('image publication intent', () => {
     ['pnpm-lock.yaml', true, true],
     ['backend/services/example.mts', true, false],
     ['localization/catalog/en.json', true, false],
+    // The web build derives its route selectors from this file; both images must ship together.
+    ['localization/catalog/routes.json', true, true],
     ['backend/scripts/build/compile-backend-binaries.mts', true, false],
     ['backend/scripts/build/compile-runtime-files.mts', true, false],
     ['web/app/page.tsx', false, true],

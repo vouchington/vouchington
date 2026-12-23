@@ -1,5 +1,6 @@
 import './backend/test-helpers/s3-test-environment.mts'
 import './backend/test-helpers/localization-test-environment.mts'
+import './web/generate-route-selectors.mts'
 import { vitestCiReporterOptions } from './test-helpers/vitest-ci-reporter-options.mts'
 import { defineConfig } from 'vitest/config'
 import { ciOutputFile, ciReporters } from '@vouchington/vitest/diagnostics'
