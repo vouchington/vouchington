@@ -42,12 +42,15 @@ test.describe('/my/notifications page', () => {
     const inboxOpenButton = page.getByTestId('inbox-open-button')
     await expect(inboxOpenButton).toBeVisible()
     await expect(inboxOpenButton).toBeEnabled()
-    await inboxOpenButton.click()
+    await inboxOpenButton.press('Enter')
 
     const viewAllButton = page.getByTestId('inbox-view-all-button')
     await expect(viewAllButton).toBeVisible()
-    await expect(viewAllButton).toBeEnabled()
-    await viewAllButton.click()
+    await expect(page.getByRole('dialog', { name: 'Inbox' })).toBeVisible()
+    // The focus starts on the first control, and Shift+Tab wraps to the last one.
+    await page.keyboard.press('Shift+Tab')
+    await expect(viewAllButton).toBeFocused()
+    await page.keyboard.press('Enter')
 
     await expect(page).toHaveURL('/my/notifications')
     const reloadedItem = page.getByTestId('notification-item-follow')

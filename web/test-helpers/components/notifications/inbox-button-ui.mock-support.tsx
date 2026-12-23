@@ -2,18 +2,15 @@ import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 
 vi.mock(
-  import('@/components/ui/dropdown-menu'),
+  import('@/components/ui/popover'),
   () =>
     ({
-      DropdownMenu: ({ children, open }: { children: ReactNode; open?: boolean }) =>
-        open ? <div>{children}</div> : <div data-dropdown-closed>{children}</div>,
-      DropdownMenuTrigger: ({ children }: { children: ReactNode; asChild?: boolean }) => (
+      Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+      PopoverTrigger: ({ children }: { children: ReactNode; asChild?: boolean }) => (
         <div>{children}</div>
       ),
-      DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-      DropdownMenuLabel: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-      DropdownMenuSeparator: () => <hr />,
-    }) as unknown as typeof import('@/components/ui/dropdown-menu'),
+      PopoverContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    }) as unknown as typeof import('@/components/ui/popover'),
 )
 
 vi.mock(

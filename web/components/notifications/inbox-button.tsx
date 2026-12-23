@@ -2,15 +2,11 @@
 
 import { Bell, CheckCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { useId } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Notification } from '@/types/api-responses'
 import type { NotificationListNotification } from './notification-list'
@@ -21,6 +17,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 export function InboxButton({ userId }: { userId: string }) {
   const t = useTranslations()
   const { push } = useRouter()
+  const titleId = useId()
   const inbox = useInboxButton(userId)
   const { unread_count: count, unread_count_capped: capped } = inbox.summary
   const unreadBadge = count > 0 ? `${count}${capped ? '+' : ''}` : null
@@ -36,12 +33,14 @@ export function InboxButton({ userId }: { userId: string }) {
   return (
     <TooltipProvider delayDuration={0}>
       <Tooltip>
-        <DropdownMenu
+        {/* Not a menu: a menu cancels Tab, so the buttons in it could not be reached. */}
+        <Popover
+          modal
           open={inbox.open}
           onOpenChange={inbox.handleOpenChange}
         >
           <TooltipTrigger asChild>
-            <DropdownMenuTrigger asChild>
+            <PopoverTrigger asChild>
               <Button
                 variant='ghost'
                 size='icon'
@@ -56,16 +55,20 @@ export function InboxButton({ userId }: { userId: string }) {
                   </span>
                 )}
               </Button>
-            </DropdownMenuTrigger>
+            </PopoverTrigger>
           </TooltipTrigger>
-          <DropdownMenuContent
+          <PopoverContent
+            aria-labelledby={titleId}
             align='end'
             className='w-[360px] p-0'
           >
             <div className='flex items-center justify-between px-3 py-2'>
-              <DropdownMenuLabel className='p-0'>
+              <p
+                id={titleId}
+                className='text-sm font-semibold'
+              >
                 {t('extracted.notifications.inboxButton.inbox_94835ea2')}
-              </DropdownMenuLabel>
+              </p>
               <Button
                 data-pw='inbox-button-mark-all-as-read'
                 type='button'
@@ -79,7 +82,7 @@ export function InboxButton({ userId }: { userId: string }) {
                 {t('extracted.notifications.inboxButton.markAllAsRead_d7592650')}
               </Button>
             </div>
-            <DropdownMenuSeparator className='m-0' />
+            <Separator />
             <ScrollArea className='max-h-[420px]'>
               {inbox.loading ? (
                 <div className='px-3 py-6 text-sm text-muted-foreground'>
@@ -99,7 +102,10 @@ export function InboxButton({ userId }: { userId: string }) {
                       key={notification.id}
                       notification={notification as NotificationListNotification}
                       hydration={inbox.summary}
-                      onOpen={n => inbox.handleClickNotification(n as Notification)}
+                      onOpen={async n => {
+                        inbox.setOpen(false)
+                        await inbox.handleClickNotification(n as Notification)
+                      }}
                       onDelete={inbox.handleDeleteNotification}
                       compact
                     />
@@ -107,7 +113,7 @@ export function InboxButton({ userId }: { userId: string }) {
                 })
               )}
             </ScrollArea>
-            <DropdownMenuSeparator className='m-0' />
+            <Separator />
             <div className='p-2'>
               <Button
                 type='button'
@@ -122,8 +128,8 @@ export function InboxButton({ userId }: { userId: string }) {
                 {t('extracted.notifications.inboxButton.viewAllNotifications_13af64d6')}
               </Button>
             </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </PopoverContent>
+        </Popover>
         <TooltipContent>{t('extracted.notifications.inboxButton.inbox_94835ea2')}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
