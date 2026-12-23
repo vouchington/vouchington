@@ -906,15 +906,14 @@ COMMENT ON COLUMN retailer_topics.topic_id IS 'The topic representing this retai
 
 DO $$ BEGIN
   CREATE TYPE fediverse_integration_statuses AS ENUM (
-  'pending',
-  'approved',
+  'allowed',
   'blocked'
 );
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 -- NodeInfo-derived classification for topics of type fediverse_instance. `integration_status`
--- is declared here but trigger-maintained from an append-only allowlist-decision history table
+-- is declared here but trigger-maintained from an append-only decision history table
 -- added by a later migration (see docs/overview/architecture/fediverse-federation.md) — do not
 -- write to it directly.
 CREATE TABLE IF NOT EXISTS fediverse_instance_topics (
@@ -928,7 +927,7 @@ CREATE TABLE IF NOT EXISTS fediverse_instance_topics (
   is_open_for_registrations BOOLEAN,
   nodeinfo_raw JSONB,
 
-  integration_status fediverse_integration_statuses NOT NULL DEFAULT 'pending',
+  integration_status fediverse_integration_statuses NOT NULL DEFAULT 'allowed',
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -939,7 +938,7 @@ BEFORE UPDATE ON fediverse_instance_topics
 FOR EACH ROW
 EXECUTE FUNCTION fn_update_updated_at();
 
-COMMENT ON TABLE fediverse_instance_topics IS 'Extension table for topics of type fediverse_instance. NodeInfo-derived classification plus admin allowlist state for a federated server.';
+COMMENT ON TABLE fediverse_instance_topics IS 'Extension table for topics of type fediverse_instance. NodeInfo-derived classification plus the admin block state for a federated server.';
 COMMENT ON COLUMN fediverse_instance_topics.topic_id IS 'The topic that is a fediverse instance (PK, 1:1 with topics).';
 COMMENT ON COLUMN fediverse_instance_topics.software IS 'NodeInfo software.name (e.g. mastodon, lemmy, peertube). NULL until classified.';
 COMMENT ON COLUMN fediverse_instance_topics.protocol IS 'Primary federation protocol reported by NodeInfo (e.g. activitypub). NULL until classified.';
@@ -948,7 +947,7 @@ COMMENT ON COLUMN fediverse_instance_topics.total_users IS 'NodeInfo usage.users
 COMMENT ON COLUMN fediverse_instance_topics.monthly_active_users IS 'NodeInfo usage.users.activeMonth. NULL until classified or unreported.';
 COMMENT ON COLUMN fediverse_instance_topics.is_open_for_registrations IS 'NodeInfo openRegistrations flag. NULL until classified.';
 COMMENT ON COLUMN fediverse_instance_topics.nodeinfo_raw IS 'Full NodeInfo 2.0 document as fetched, for fields not individually modeled.';
-COMMENT ON COLUMN fediverse_instance_topics.integration_status IS 'Admin allowlist decision (pending, approved, blocked). Trigger-maintained from an append-only decision history table.';
+COMMENT ON COLUMN fediverse_instance_topics.integration_status IS 'Whether an admin blocked this server and its subdomains from exchanging ActivityPub messages with Voucha (allowed, blocked). Trigger-maintained from an append-only decision history table.';
 
 -- Only one active (non-deleted, non-merged) fediverse_instance topic per hostname.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_topics__fediverse_instance__hostname_id
@@ -970,13 +969,13 @@ CREATE TABLE IF NOT EXISTS fediverse_instance_integration_changes (
 );
 CREATE INDEX IF NOT EXISTS idx_fediverse_instance_integration_changes__topic_id__id
   ON fediverse_instance_integration_changes (topic_id, id DESC);
-COMMENT ON TABLE fediverse_instance_integration_changes IS 'Append-only audit log of admin allowlist decisions for fediverse_instance topics. Current state is the latest row per topic_id.
+COMMENT ON TABLE fediverse_instance_integration_changes IS 'Append-only audit log of admin decisions to block or allow a server, one per change to a fediverse_instance topic. Current state is the latest row per topic_id.
 Retention window: A change is deleted once a newer change for the same topic has existed for 12 calendar months. The latest change per topic never expires.
 Retention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), fediverse_instance_integration_changes pass';
-COMMENT ON COLUMN fediverse_instance_integration_changes.topic_id IS 'The fediverse_instance topic whose admin allowlist state changed.';
-COMMENT ON COLUMN fediverse_instance_integration_changes.change_type IS 'The allowlist decision (pending, approved, blocked) after this change.';
-COMMENT ON COLUMN fediverse_instance_integration_changes.changed_by_id IS 'Admin user who made this allowlist decision.';
-COMMENT ON COLUMN fediverse_instance_integration_changes.reason IS 'Optional human-readable reason for the allowlist decision.';
+COMMENT ON COLUMN fediverse_instance_integration_changes.topic_id IS 'The fediverse_instance topic whose block state changed.';
+COMMENT ON COLUMN fediverse_instance_integration_changes.change_type IS 'The decision (allowed, blocked) after this change.';
+COMMENT ON COLUMN fediverse_instance_integration_changes.changed_by_id IS 'Admin user who made this decision.';
+COMMENT ON COLUMN fediverse_instance_integration_changes.reason IS 'Optional human-readable reason for the decision.';
 
 -- Keep fediverse_instance_topics.integration_status in sync with the latest
 -- fediverse_instance_integration_changes row. Reads the MAX-id row rather than

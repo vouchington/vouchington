@@ -23,8 +23,7 @@ CREATE TABLE IF NOT EXISTS remote_actors (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   deleted_at TIMESTAMPTZ,
-  deleted_by_id UUID REFERENCES users ON DELETE SET NULL,
-  hostname_id UUID REFERENCES url_hostnames ON DELETE SET NULL
+  deleted_by_id UUID REFERENCES users ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_remote_actors__deleted_by_id
@@ -36,7 +35,6 @@ FOR EACH ROW
 EXECUTE FUNCTION fn_update_updated_at();
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_remote_actors__key_id ON remote_actors (key_id) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_remote_actors__hostname_id ON remote_actors (hostname_id) WHERE hostname_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_remote_actors__cache_retention
   ON remote_actors (fetched_at, id) WHERE deleted_at IS NULL;
 DO $$ BEGIN
@@ -70,9 +68,8 @@ COMMENT ON COLUMN operational_tombstone_retention_cursors.updated_at IS 'Most re
 COMMENT ON TABLE remote_actors IS 'Federation-state row for a remote ActivityPub actor. Holds only what is needed to verify inbound HTTP Signatures and deliver outbound activities — never remote profile/content data.';
 COMMENT ON COLUMN remote_actors.key_id IS 'The keyId URI from the remote actor''s public key document, used to match the keyId parameter on inbound HTTP Signatures.';
 COMMENT ON COLUMN remote_actors.public_key_pem IS 'PEM-encoded RSA public key fetched from the remote actor document, used to verify inbound HTTP Signatures.';
-COMMENT ON COLUMN remote_actors.inbox_url IS 'The remote actor''s inbox URL for outbound deliveries addressed to this actor specifically.';
-COMMENT ON COLUMN remote_actors.shared_inbox_url IS 'The remote actor''s shared inbox URL, when advertised, for batched outbound deliveries to the same remote instance.';
+COMMENT ON COLUMN remote_actors.inbox_url IS 'The remote actor''s inbox URL for outbound deliveries addressed to this actor specifically. Always on the host of the actor URI.';
+COMMENT ON COLUMN remote_actors.shared_inbox_url IS 'The remote actor''s shared inbox URL, when advertised on the host of the actor URI, for batched outbound deliveries to the same remote instance.';
 COMMENT ON COLUMN remote_actors.fetched_at IS 'When this actor document (and its public key) was last fetched from the remote instance.';
 COMMENT ON COLUMN remote_actors.deleted_at IS 'When this remote actor was removed (e.g. instance blocked or actor deleted upstream). NULL while active.';
 COMMENT ON COLUMN remote_actors.deleted_by_id IS 'Staff user who removed this remote actor, when removal was a manual moderation action. NULL for automated removals.';
-COMMENT ON COLUMN remote_actors.hostname_id IS 'url_hostnames row for this actor''s home instance, resolved from actor_uri when that hostname already has a directory entry (see @services/fediverse-instances). NULL when the instance has never been added to the directory — a lookup only, never creates a url_hostnames row, so unknown remote hosts are not enrolled as crawlable.';

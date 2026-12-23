@@ -10,7 +10,7 @@ import type { FediverseIntegrationStatus } from '@services/fediverse-instances/i
 import { parseBooleanish } from '@ts-shared/utils/query'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 
-const INTEGRATION_STATUSES = ['pending', 'approved', 'blocked'] as const
+const INTEGRATION_STATUSES = ['allowed', 'blocked'] as const
 
 export type FediverseInstancesQuery = {
   q?: unknown

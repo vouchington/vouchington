@@ -45,7 +45,7 @@ describe('getFediverseInstanceAttributes', () => {
     expect(attributes).toMatchObject({
       software: 'mastodon',
       is_open_for_registrations: true,
-      integration_status: 'pending',
+      integration_status: 'allowed',
     })
   })
 })

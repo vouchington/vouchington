@@ -32,9 +32,9 @@ vi.hoisted(() => {
 function signedDelivery(actorUri: string, keyId: string, privateKeyPem: string, hostname: string) {
   const body = JSON.stringify({
     id: `${actorUri}/activities/${randomSuffix()}`,
-    type: 'Create',
+    type: 'Follow',
     actor: actorUri,
-    object: { type: 'Note', content: 'backlog admission' },
+    object: 'https://example.invalid/not-a-user',
   })
   const signed = signInboxRequest(body, keyId, privateKeyPem)
   const delivery = createActivityPubInboxDeliveryJob({

@@ -1,7 +1,7 @@
 import { validateUrl, UnsafeUrlError } from 'ssrf-guard/node'
 import { cancelResponseBody, fetchWithTimeout } from '@modules/utils/http'
 import { readResponseBody } from '@modules/utils/http-body'
-import { assertPublicKeyPem } from '@modules/http-signatures'
+import { assertPublicKeyPem, buildGetSignatureHeaders } from '@modules/http-signatures'
 import createHttpError from 'http-errors'
 import {
   isDnsResolutionAvailabilityError,
@@ -37,9 +37,13 @@ export class RemoteActorDocumentInvalidError extends Error {
   }
 }
 
+export type RemoteActorLookupSigner = { keyId: string; privateKeyPem: string }
+
 export type FetchRemoteActorDocumentDeps = {
   fetchWithTimeout: typeof fetchWithTimeout
   validateUrl: typeof validateUrl
+  /** The local account to look the actor up as. Resolved only when a request is really sent. */
+  getSigner?: () => Promise<RemoteActorLookupSigner | undefined>
 }
 
 const defaultDeps: FetchRemoteActorDocumentDeps = {
@@ -50,11 +54,15 @@ const defaultDeps: FetchRemoteActorDocumentDeps = {
 // Fetches and parses a remote ActivityPub actor document by its URI. SSRF-guarded: the hostname
 // is resolved and validated against private/loopback ranges before any request, and the
 // connection is pinned to the validated addresses (no TOCTOU window between check and fetch).
+// Servers in authorized-fetch ("secure") mode answer 401 to an unsigned lookup, so it is signed when
+// a local account can be named. Our own actor documents are readable unsigned, so the two servers
+// cannot wait on each other's key.
 /* no-mistakes: integration=activitypub */
 export async function fetchRemoteActorDocument(
   actorUri: string,
-  deps: FetchRemoteActorDocumentDeps = defaultDeps,
+  overrides: Partial<FetchRemoteActorDocumentDeps> = {},
 ): Promise<RemoteActorDocument> {
+  const deps = { ...defaultDeps, ...overrides }
   let resolvedAddresses
   try {
     resolvedAddresses = await deps.validateUrl(actorUri)
@@ -71,12 +79,16 @@ export async function fetchRemoteActorDocument(
     throw err
   }
 
+  const signer = await deps.getSigner?.()
+  const signatureHeaders =
+    signer && buildGetSignatureHeaders(actorUri, signer.keyId, signer.privateKeyPem)
+
   let response: Response
   let responseSignal: AbortSignal
   try {
     ;({ response, responseSignal } = await deps.fetchWithTimeout({
       url: actorUri,
-      headers: { Accept: ACTIVITY_JSON_ACCEPT },
+      headers: { Accept: ACTIVITY_JSON_ACCEPT, ...signatureHeaders },
       requestTimeoutMs: FETCH_TIMEOUT_MS,
       responseTimeoutMs: FETCH_TIMEOUT_MS,
       resolvedAddresses,

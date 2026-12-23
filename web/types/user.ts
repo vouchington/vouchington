@@ -1,4 +1,5 @@
 import type { AccountType } from '@ts-shared/utils/account-type'
+import type { BlueskyAccountInfo } from './bluesky-account'
 export type { MfaStatus, TotpAuthenticator } from './mfa'
 
 export type UserPrivacyAudience = 'everyone' | 'users' | 'followers' | 'mutual_followers' | 'nobody'
@@ -31,15 +32,6 @@ export interface ImagePlacementTuple {
   placement_id: string
   placement_revision: number
   image_id: string
-}
-export interface BlueskyAccountInfo {
-  did: string
-  handle: string | null
-}
-/** Shown on public profiles, and only with a handle Bluesky verified. */
-export interface PublicBlueskyAccount {
-  did: string
-  handle: string
 }
 export interface User {
   id: string
@@ -91,6 +83,7 @@ export interface User {
   moderation_email_days_of_week?: number[] | null
   moderation_email_time_of_day?: string | null
   moderation_email_timezone?: string | null
+  is_fediverse_federation_enabled?: boolean
   processing_restricted_at?: string | null
   /** The session holds a site role it cannot use until it has a verified second factor. */
   staff_mfa_required?: boolean
@@ -126,6 +119,7 @@ export type UpdateUserBody = Pick<
   | 'moderation_email_days_of_week'
   | 'moderation_email_time_of_day'
   | 'moderation_email_timezone'
+  | 'is_fediverse_federation_enabled'
   | 'country'
   | 'ui_locale'
 > & {

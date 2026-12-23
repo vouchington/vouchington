@@ -6,26 +6,27 @@ import { insertTestTopic } from './topics/core.mts'
 import { insertTestUrlHostname } from './url-hostnames/mutations.mts'
 import { createTestUserDirect } from './users-direct.mts'
 
-export async function insertApprovedTestFediverseInstance(hostname: string): Promise<void> {
+export async function insertTestFediverseInstance(
+  hostname: string,
+  integrationStatus?: 'allowed' | 'blocked',
+): Promise<string> {
   const [user, hostnameId] = await Promise.all([
     createTestUserDirect(),
     insertTestUrlHostname({ hostname }),
   ])
-  if (!user) throw new Error('Failed to create user for approved test Fediverse instance')
-
   const suffix = randomUUID()
   const topicId = await insertTestTopic({
-    name: `Approved Fediverse Instance ${suffix}`,
-    slug: `approved-fediverse-instance-${suffix}`,
+    name: `Fediverse Instance ${suffix}`,
+    slug: `fediverse-instance-${suffix}`,
     createdById: user.id,
     topicType: 'fediverse_instance',
     hostnameId,
   })
   await insertTestFediverseInstanceExtension({ topicId, software: 'mastodon' })
-  await insertTestFediverseInstanceIntegrationChange({
-    topicId,
-    integrationStatus: 'approved',
-  })
+  if (integrationStatus) {
+    await insertTestFediverseInstanceIntegrationChange({ topicId, integrationStatus })
+  }
+  return topicId
 }
 
 export async function insertTestFediverseInstanceExtension(data: {

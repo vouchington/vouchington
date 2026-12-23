@@ -19,7 +19,7 @@ import { currentUserCanModifyFediverseInstanceIntegrationStatus } from '@service
 import { assertNotSuspended } from '@services/users'
 
 type FediverseIntegrationChangeRequest = {
-  integration_status: 'pending' | 'approved' | 'blocked'
+  integration_status: 'allowed' | 'blocked'
   reason?: string | null
 }
 

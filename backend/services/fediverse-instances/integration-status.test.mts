@@ -34,18 +34,18 @@ describe('integration-status', () => {
 
     const result = await setIntegrationStatusAsAdmin(admin, {
       topicId,
-      integrationStatus: 'approved',
-      reason: 'looks legit',
+      integrationStatus: 'blocked',
+      reason: 'spam',
     })
     expect(result).toBe('updated')
 
     const status = await getTestFediverseInstanceIntegrationStatus(topicId)
-    expect(status).toBe('approved')
+    expect(status).toBe('blocked')
 
     const latest = await getTestFediverseInstanceIntegrationChange(topicId)
-    expect(latest?.integration_status).toBe('approved')
+    expect(latest?.integration_status).toBe('blocked')
     expect(latest?.changed_by_id).toBe(admin.id)
-    expect(latest?.reason).toBe('looks legit')
+    expect(latest?.reason).toBe('spam')
   })
 
   it('setIntegrationStatusAsAdmin no-ops when the requested status already matches the latest row', async () => {
@@ -63,11 +63,11 @@ describe('integration-status', () => {
     const topicId = await createTestInstanceTopic('forbidden')
 
     await expect(
-      setIntegrationStatusAsAdmin(member, { topicId, integrationStatus: 'approved' }),
+      setIntegrationStatusAsAdmin(member, { topicId, integrationStatus: 'blocked' }),
     ).rejects.toMatchObject({ status: 403 })
 
     const status = await getTestFediverseInstanceIntegrationStatus(topicId)
-    expect(status).toBe('pending')
+    expect(status).toBe('allowed')
   })
 
   it('rejects a reason longer than 1000 characters', async () => {
@@ -76,13 +76,13 @@ describe('integration-status', () => {
     await expect(
       setIntegrationStatusAsAdmin(admin, {
         topicId,
-        integrationStatus: 'approved',
+        integrationStatus: 'blocked',
         reason: 'x'.repeat(1001),
       }),
     ).rejects.toMatchObject({ status: 400 })
 
     const status = await getTestFediverseInstanceIntegrationStatus(topicId)
-    expect(status).toBe('pending')
+    expect(status).toBe('allowed')
   })
 
   it('updates status when called with an existing transaction query', async () => {
@@ -90,14 +90,14 @@ describe('integration-status', () => {
     await using transaction = await beginTransaction()
     const result = await setIntegrationStatusAsAdmin(
       admin,
-      { topicId, integrationStatus: 'approved' },
+      { topicId, integrationStatus: 'blocked' },
       { query: transaction },
     )
     await transaction.commit()
     expect(result).toBe('updated')
 
     const status = await getTestFediverseInstanceIntegrationStatus(topicId)
-    expect(status).toBe('approved')
+    expect(status).toBe('blocked')
   })
 
   it('trigger reads the highest-id row rather than trusting the just-inserted row (out-of-order commit defense)', async () => {
@@ -108,20 +108,20 @@ describe('integration-status', () => {
     // UUIDv7 id) committing to the database FIRST.
     await insertTestFediverseInstanceIntegrationChange({
       topicId,
-      integrationStatus: 'approved',
+      integrationStatus: 'blocked',
       createdAt: new Date(now.getTime() + 60_000),
     })
 
     // A transaction that logically happened earlier (earlier timestamp, lower UUIDv7
     // id) commits SECOND — its AFTER INSERT trigger fires last, but must not blindly
-    // trust NEW.integration_status ('blocked'); it must re-read the MAX(id) row.
+    // trust NEW.integration_status ('allowed'); it must re-read the MAX(id) row.
     await insertTestFediverseInstanceIntegrationChange({
       topicId,
-      integrationStatus: 'blocked',
+      integrationStatus: 'allowed',
       createdAt: now,
     })
 
     const status = await getTestFediverseInstanceIntegrationStatus(topicId)
-    expect(status).toBe('approved')
+    expect(status).toBe('blocked')
   })
 })

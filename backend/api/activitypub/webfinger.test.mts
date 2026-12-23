@@ -52,6 +52,16 @@ describe('GET /.well-known/webfinger', () => {
       .expect(404)
   })
 
+  it('answers with the username when the request names the user id', async () => {
+    const user = await createFederatedUser()
+    const response = await createRequest()
+      .get('/.well-known/webfinger')
+      .query({ resource: `acct:${user.id}@${ourHostname}` })
+      .expect(200)
+
+    expect(response.body.subject).toBe(getWebfingerAcct(user.username!))
+  })
+
   it('resolves a federation-enabled user to their actor URI', async () => {
     const user = await createFederatedUser()
     const request = createRequest()

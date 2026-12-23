@@ -1,4 +1,5 @@
-import type { BlueskyAccountInfo, OAuthAccountInfo } from './user'
+import type { BlueskyAccountInfo } from './bluesky-account'
+import type { OAuthAccountInfo } from './user'
 import type { PageInfo } from '@voucha/types/pagination'
 import type { CurrencyCode, Money, MoneyRange, ScaledMoney } from '@ts-shared/money'
 

@@ -1,6 +1,5 @@
 export * from './integration-status.mts'
 export * from './create-instance.mts'
 export * from './get-attributes.mts'
-export * from './is-hostname-approved.mts'
-export * from './list-approved-instance-hostnames.mts'
 export * from './public-attributes.mts'
+export * from './is-server-blocked.mts'

@@ -131,7 +131,7 @@ describe('getFediverseSearch', () => {
           monthly_active_users: 340,
           is_open_for_registrations: true,
           nodeinfo_raw: { secret: true },
-          integration_status: 'approved',
+          integration_status: 'allowed',
         },
       },
     })
@@ -159,7 +159,7 @@ describe('getFediverseSearch', () => {
       fediverse_instance: {
         software: 'mastodon',
         nodeinfo_raw: { secret: true },
-        integration_status: 'approved',
+        integration_status: 'allowed',
       },
     }
     mockGet.mockResolvedValueOnce(detailResponse)

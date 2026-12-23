@@ -3,6 +3,7 @@ import app from '../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { setAnonymousPublicCacheHeaders, validateUUIDParam } from '../response-helpers.mts'
 import { getUserDisplayName, isFederationEnabledForUser } from '@services/users'
+import { getSiteUrl } from '@modules/utils'
 import { getOrCreateActorKeyPair } from '@services/ap-actor-keys'
 import {
   AP_CONTEXT,
@@ -16,13 +17,14 @@ import {
 
 // Actor documents are fetched anonymously by remote fediverse servers — no Vouchington session
 // applies, so this route intentionally skips response-helpers.mts's session-auth preamble.
-// Actor identity is UUID-only (`/ap/users/:userId`); `username` never appears here — see
-// webfinger.mts, the one place it is allowed to appear, as the `acct:` alias.
+// The id is UUID-only because a username can change. `preferredUsername` carries the username:
+// servers join it to our hostname to show the @name@domain address, and Mastodon rejects an actor
+// without it.
 app.route('/ap/users/:userId').get(async (ctx: Context) => {
   const userId = validateUUIDParam(ctx, 'userId')
 
   const user = await getUserPublicByAnyCached(userId)
-  ctx.assert(user, 404, 'Not Found')
+  ctx.assert(user?.username, 404, 'Not Found')
   ctx.assert(await isFederationEnabledForUser(userId), 404, 'Not Found')
 
   const keyPair = await getOrCreateActorKeyPair(userId)
@@ -35,7 +37,10 @@ app.route('/ap/users/:userId').get(async (ctx: Context) => {
         '@context': AP_CONTEXT,
         id: actorUri,
         type: 'Person',
+        preferredUsername: user.username,
         name: getUserDisplayName(user),
+        url: getSiteUrl(`/user/${user.username}`),
+        manuallyApprovesFollowers: false,
         // Shared inbox is the only inbox this app implements (Phase C2) — outbox/followers/
         // following are advertised per the Person vocabulary's required shape, but the
         // corresponding collection endpoints are not yet built (Phase C4+).

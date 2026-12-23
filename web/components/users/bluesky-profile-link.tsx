@@ -2,7 +2,7 @@ import { BadgeCheck } from 'lucide-react'
 import { ExternalLink } from '@/components/ui/external-link'
 import { blueskyProfileUrl } from '@/lib/bluesky/urls'
 import type { useTranslations } from '@/lib/i18n/use-translations'
-import type { PublicBlueskyAccount } from '@/types/user'
+import type { PublicBlueskyAccount } from '@/types/bluesky-account'
 
 interface BlueskyProfileLinkProps {
   account: PublicBlueskyAccount

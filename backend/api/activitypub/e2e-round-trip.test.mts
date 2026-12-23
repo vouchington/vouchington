@@ -9,13 +9,7 @@ import {
 } from '@services/ap-inbox-activities'
 import type { ActivityPubInboxDeliveryJob } from '@queues/activitypub/types'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestUserDirect,
-  insertTestFediverseInstanceExtension,
-  insertTestFediverseInstanceIntegrationChange,
-  insertTestTopic,
-  insertTestUrlHostname,
-} from '@voucha/test-helpers'
+import { createTestUserDirect } from '@voucha/test-helpers'
 import { updateUserFields } from '@services/users'
 import { getOrFetchRemoteActorByKeyId } from '@services/remote-actors'
 import { getEntityRelations } from '@services/entity-relations'
@@ -36,21 +30,6 @@ function makeJsonResponse(body: unknown, status = 200): Response {
     },
   })
   return new Response(stream, { status })
-}
-
-async function approveFediverseInstance(hostname: string): Promise<void> {
-  const user = await createTestUserDirect()
-  const hostnameId = await insertTestUrlHostname({ hostname })
-  const suffix = randomSuffix()
-  const topicId = await insertTestTopic({
-    name: `E2E Round Trip Instance ${suffix}`,
-    slug: `e2e-round-trip-instance-${suffix}`,
-    createdById: user.id,
-    topicType: 'fediverse_instance',
-    hostnameId,
-  })
-  await insertTestFediverseInstanceExtension({ topicId, software: 'mastodon' })
-  await insertTestFediverseInstanceIntegrationChange({ topicId, integrationStatus: 'approved' })
 }
 
 async function createFederatedUser() {
@@ -111,7 +90,6 @@ async function deliverSignedActivity(
 describe('ActivityPub inbound round trip (Phase C6)', () => {
   it('a remote actor discovers a Vouchington user via NodeInfo -> WebFinger -> actor document, then follows through the signature-verified inbox', async () => {
     const hostname = `e2e-remote-${randomSuffix()}.example`
-    await approveFediverseInstance(hostname)
     const targetUser = await createFederatedUser()
     const request = createRequest()
 

@@ -26,6 +26,24 @@ export function buildSignatureHeaders(
   })
 }
 
+/** Signs a GET. It has no body, so no digest is signed or sent. */
+export function buildGetSignatureHeaders(
+  url: string,
+  keyId: string,
+  privateKeyPem: string,
+): Pick<SignatureHeaders, 'signature' | 'date'> {
+  const { signature, date } = buildPlatformSignatureHeaders({
+    method: 'GET',
+    url,
+    body: '',
+    keyId,
+    privateKeyPem,
+    signedHeaders: ['(request-target)', 'host', 'date'],
+    algorithm: 'rsa-sha256',
+  })
+  return { signature, date }
+}
+
 export function withSignatureHeaders(
   headers: Record<string, string>,
   signatureHeaders: SignatureHeaders,

@@ -7,7 +7,7 @@ import {
 } from '@voucha/test-helpers'
 import type { ActivityPubInboxDeliveryJob } from '@queues/activitypub/types'
 import {
-  createApprovedRemoteActor,
+  createCachedRemoteActor,
   createSignedDelivery,
 } from '@voucha/test-helpers/activitypub-inbox-signed-delivery'
 
@@ -22,7 +22,7 @@ function jobCallbacks() {
 
 describe('ActivityPub inbox envelope processor', () => {
   it('processes a signed envelope and a duplicate domain activity without failure', async () => {
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     const activityId = `${actor.actorUri}/activities/${randomUUID()}`
     const first = await createSignedDelivery(actor, { activityId })
     const firstCallbacks = jobCallbacks()
@@ -37,7 +37,7 @@ describe('ActivityPub inbox envelope processor', () => {
   })
 
   it('completes a terminal actor mismatch without checkpointing sender admission', async () => {
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     const delivery = await createSignedDelivery(actor, {
       claimedActorUri: `https://forged-${randomUUID()}.example/users/mallory`,
     })
@@ -48,7 +48,7 @@ describe('ActivityPub inbox envelope processor', () => {
   })
 
   it('completes an invalid signature without checkpointing sender admission', async () => {
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     const delivery = await createSignedDelivery(actor, { corruptSignature: true })
     const callbacks = jobCallbacks()
 
@@ -57,7 +57,7 @@ describe('ActivityPub inbox envelope processor', () => {
   })
 
   it('verifies a queued signature against its original receipt time after a delayed attempt', async () => {
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     const delivery = await createSignedDelivery(actor)
     const callbacks = jobCallbacks()
     // The signature expires after an hour, while the cached actor also expires after an hour.
@@ -75,7 +75,7 @@ describe('ActivityPub inbox envelope processor', () => {
   })
 
   it('rejects a checkpoint after the verified signing actor is deleted', async () => {
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     const delivery = await createSignedDelivery(actor)
     await softDeleteRemoteActorForInboxTest(actor.remoteActorId!)
     const callbacks = jobCallbacks()

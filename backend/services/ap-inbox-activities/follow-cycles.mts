@@ -1,5 +1,6 @@
 import { assertRemoteActivityHost } from '@modules/activitypub-uris'
 import { write, withTransactionOptions, type QueryOptions } from '@data-stores/psql'
+import { evictOwnerMetricsAfterWrite } from '@services/entity-relations/owner-metrics-eviction'
 import sql from 'sql-template-strings'
 import { matchesConfirmedRemoteFollowActivityIdentity } from './follow-activity-identity.mts'
 
@@ -136,6 +137,29 @@ export async function retireRemoteFollowCycle(
   const run = options.query ?? write
   await run(sql`/* retireRemoteFollowCycle */ UPDATE activitypub_remote_follow_activities
     SET undone_at = clock_timestamp() WHERE id = ${cycleId}::uuid AND undone_at IS NULL`)
+}
+
+/** Ends every follow of a remote account that no longer exists, cycles first like a single Undo. */
+export async function endRemoteActorFollows(
+  remoteActorId: string,
+  options: QueryOptions,
+): Promise<void> {
+  await withTransactionOptions(options, async run => {
+    await run(sql`/* endRemoteActorFollowCycles */ UPDATE activitypub_remote_follow_activities
+      SET undone_at = clock_timestamp()
+      WHERE remote_actor_identity_id = ${remoteActorId} AND undone_at IS NULL`)
+    const { rows } = await run<{
+      object_id: string
+    }>(sql`/* endRemoteActorFollows */ UPDATE relation__remote_actor__follow__user
+      SET deleted_at = NOW(), deleted_by_id = NULL
+      WHERE subject_id = ${remoteActorId} AND deleted_at IS NULL
+      RETURNING object_id`)
+    await evictOwnerMetricsAfterWrite(
+      run,
+      'relation__remote_actor__follow__user',
+      rows.map(row => row.object_id),
+    )
+  })
 }
 
 export async function isCurrentRemoteFollowCycle(

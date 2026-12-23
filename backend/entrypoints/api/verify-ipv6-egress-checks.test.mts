@@ -1,24 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { mergeReferencedTopicsForTest } from '@voucha/test-helpers/merge-topic-lifecycle'
 import { reportSection } from './verify-ipv6-egress-checks.mts'
-import {
-  createTestUserDirect,
-  insertApprovedTestFediverseInstance,
-  insertTestFediverseInstanceExtension,
-  insertTestFediverseInstanceIntegrationChange,
-  insertTestTopic,
-  insertTestUrlHostname,
-  softDeleteTopic,
-} from '@voucha/test-helpers'
 import {
   closeScopedDynamicConfigContext,
   overrideDynamicConfigFieldsForTest,
 } from '@voucha/test-helpers/dynamic-config'
 import { apiEgressProxyConfig } from '@services/api-egress-proxy'
-import {
-  reportApiEgressProxyConfig,
-  reportApprovedFediverseInstanceHosts,
-} from './verify-ipv6-egress-vpc-evidence.mts'
+import { reportApiEgressProxyConfig } from './verify-ipv6-egress-vpc-evidence.mts'
 
 const ENABLED_API_EGRESS_PROXY_FIELDS = {
   stripe_enabled: true,
@@ -30,8 +17,6 @@ const ENABLED_API_EGRESS_PROXY_FIELDS = {
   fediverse_search_enabled: true,
   gemini_embeddings_enabled: true,
 }
-
-const randomSuffix = () => Math.random().toString(36).slice(2, 10)
 
 function readLoggedPayload(spy: ReturnType<typeof vi.spyOn>): {
   kind: string
@@ -110,104 +95,6 @@ describe('API egress proxy configuration evidence', () => {
         'API egress proxy routes are disabled: github_oauth_enabled',
       )
       expect(readLoggedPayload(log)).toEqual({ kind: 'api-egress-proxy-config', fields })
-    } finally {
-      log.mockRestore()
-    }
-  })
-})
-
-describe('approved Fediverse instance host evidence', () => {
-  it('includes an approved hostname and reports the exact count', async () => {
-    const hostname = `verify-ipv6-approved-${randomSuffix()}.example.com`
-    await insertApprovedTestFediverseInstance(hostname)
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-    try {
-      await reportApprovedFediverseInstanceHosts()
-      const payload = readLoggedPayload(log)
-      expect(payload.kind).toBe('approved-fediverse-instance-hosts')
-      expect(payload.hosts).toContain(hostname)
-      expect(payload.count).toBe((payload.hosts as string[]).length)
-    } finally {
-      log.mockRestore()
-    }
-  })
-
-  it('excludes a pending hostname', async () => {
-    const user = await createTestUserDirect()
-    const suffix = randomSuffix()
-    const hostname = `verify-ipv6-pending-${suffix}.example.com`
-    const hostnameId = await insertTestUrlHostname({ hostname })
-    const topicId = await insertTestTopic({
-      name: `Pending Fediverse Instance ${suffix}`,
-      slug: `verify-ipv6-pending-${suffix}`,
-      createdById: user.id,
-      topicType: 'fediverse_instance',
-      hostnameId,
-    })
-    await insertTestFediverseInstanceExtension({ topicId })
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-    try {
-      await reportApprovedFediverseInstanceHosts()
-      expect(readLoggedPayload(log).hosts).not.toContain(hostname)
-    } finally {
-      log.mockRestore()
-    }
-  })
-
-  it('excludes a soft-deleted formerly-approved hostname', async () => {
-    const user = await createTestUserDirect()
-    const suffix = randomSuffix()
-    const hostname = `verify-ipv6-deleted-${suffix}.example.com`
-    const hostnameId = await insertTestUrlHostname({ hostname })
-    const topicId = await insertTestTopic({
-      name: `Deleted Fediverse Instance ${suffix}`,
-      slug: `verify-ipv6-deleted-${suffix}`,
-      createdById: user.id,
-      topicType: 'fediverse_instance',
-      hostnameId,
-    })
-    await insertTestFediverseInstanceExtension({ topicId })
-    await insertTestFediverseInstanceIntegrationChange({ topicId, integrationStatus: 'approved' })
-    await softDeleteTopic(topicId, user.id)
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-    try {
-      await reportApprovedFediverseInstanceHosts()
-      expect(readLoggedPayload(log).hosts).not.toContain(hostname)
-    } finally {
-      log.mockRestore()
-    }
-  })
-
-  it('reports the destination hostname when an approved instance facet moves', async () => {
-    const user = await createTestUserDirect()
-    const suffix = randomSuffix()
-    const hostname = `verify-ipv6-merged-${suffix}.example.com`
-    const hostnameId = await insertTestUrlHostname({ hostname })
-    const topicId = await insertTestTopic({
-      name: `Merged Fediverse Instance ${suffix}`,
-      slug: `verify-ipv6-merged-${suffix}`,
-      createdById: user.id,
-      topicType: 'fediverse_instance',
-      hostnameId,
-    })
-    await insertTestFediverseInstanceExtension({ topicId })
-    await insertTestFediverseInstanceIntegrationChange({ topicId, integrationStatus: 'approved' })
-    const destinationHostname = `verify-ipv6-dest-${suffix}.example.com`
-    const destinationHostnameId = await insertTestUrlHostname({ hostname: destinationHostname })
-    const destinationId = await insertTestTopic({
-      name: `Merge destination ${suffix}`,
-      slug: `verify-ipv6-merge-dest-${suffix}`,
-      createdById: user.id,
-      topicType: 'fediverse_instance',
-      hostnameId: destinationHostnameId,
-    })
-    await mergeReferencedTopicsForTest(topicId, destinationId)
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-    try {
-      await reportApprovedFediverseInstanceHosts()
-      const hosts = readLoggedPayload(log).hosts
-      expect(hosts).not.toContain(hostname)
-      expect(hosts).toContain(destinationHostname)
     } finally {
       log.mockRestore()
     }

@@ -248,32 +248,32 @@ describe('get-ids (filters)', () => {
   it('filters by fediverse_instance_integration_status', async () => {
     const marker = `FediverseStatus${Date.now()}${Math.random().toString(36).slice(2)}`
 
-    const approvedTopic = await insertTestTopic({
-      name: `${marker} Approved`,
-      slug: `topic-approved-${Date.now()}-${Math.random()}`,
+    const blockedTopic = await insertTestTopic({
+      name: `${marker} Blocked`,
+      slug: `topic-blocked-${Date.now()}-${Math.random()}`,
       createdById: user.id,
       topicType: 'fediverse_instance',
     })
-    await insertTestFediverseInstanceExtension({ topicId: approvedTopic })
+    await insertTestFediverseInstanceExtension({ topicId: blockedTopic })
     await insertTestFediverseInstanceIntegrationChange({
-      topicId: approvedTopic,
-      integrationStatus: 'approved',
+      topicId: blockedTopic,
+      integrationStatus: 'blocked',
     })
 
-    const pendingTopic = await insertTestTopic({
-      name: `${marker} Pending`,
-      slug: `topic-pending-${Date.now()}-${Math.random()}`,
+    const allowedTopic = await insertTestTopic({
+      name: `${marker} Allowed`,
+      slug: `topic-allowed-${Date.now()}-${Math.random()}`,
       createdById: user.id,
       topicType: 'fediverse_instance',
     })
-    await insertTestFediverseInstanceExtension({ topicId: pendingTopic })
+    await insertTestFediverseInstanceExtension({ topicId: allowedTopic })
 
     const results = await getTopicIds({
-      fediverse_instance_integration_status: 'approved',
+      fediverse_instance_integration_status: 'blocked',
       text_search_query: marker,
     })
-    expect(results.results.some(r => r.id === approvedTopic)).toBe(true)
-    expect(results.results.some(r => r.id === pendingTopic)).toBe(false)
+    expect(results.results.some(r => r.id === blockedTopic)).toBe(true)
+    expect(results.results.some(r => r.id === allowedTopic)).toBe(false)
   })
 
   it('returns HTTP 400 for malformed similar_rss_feed_item_id', async () => {

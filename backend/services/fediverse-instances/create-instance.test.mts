@@ -238,7 +238,7 @@ describe('createInstanceFromHostname', () => {
       monthly_active_users: null,
       is_open_for_registrations: null,
       nodeinfo_raw: null,
-      integration_status: 'pending',
+      integration_status: 'allowed',
     })
   })
 })

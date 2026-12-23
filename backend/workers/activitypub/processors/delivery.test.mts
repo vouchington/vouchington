@@ -4,7 +4,7 @@ import { Worker } from 'glide-mq'
 import { UnrecoverableError } from '@vouchington/queue-errors'
 import { getActorKeyId, getActorUri } from '@modules/activitypub-uris'
 import { getOrCreateActorKeyPair } from '@services/ap-actor-keys'
-import { createTestUserDirect } from '@voucha/test-helpers'
+import { createTestUserDirect, insertTestFediverseInstance } from '@voucha/test-helpers'
 import { createFederatedUser } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
 import {
   isCapturedActivityPubRequestSigned,
@@ -43,6 +43,19 @@ describe('deliverActivity', () => {
     expect(captured).toEqual([])
   })
 
+  it('sends nothing to a server that was blocked after the job was enqueued', async () => {
+    const captured = stubActivityPubSocketForTest()
+    const { accept } = await acceptScene()
+    const hostname = `blocked-${randomUUID()}.example`
+    await insertTestFediverseInstance(hostname, 'blocked')
+
+    expect(await deliverActivity({ ...accept, inboxUrl: `https://${hostname}/inbox` })).toEqual({
+      delivered: false,
+      reason: 'server-blocked',
+    })
+    expect(captured).toEqual([])
+  })
+
   it('drops the job without throwing when the sender has no actor keypair', async () => {
     const captured = stubActivityPubSocketForTest()
     const { accept } = await acceptScene({ withKeypair: false })
@@ -61,7 +74,8 @@ describe('deliverActivity', () => {
     try {
       expect(await routing.run(() => deliverActivity(accept))).toEqual({ delivered: true })
       expect(routing.primaryAcquisitions()).toBe(2)
-      expect(routing.replicaAcquisitions()).toBe(0)
+      // Only the server block check may lag: a late block costs one more delivery.
+      expect(routing.replicaAcquisitions()).toBe(1)
     } finally {
       await routing.close()
     }

@@ -37,9 +37,9 @@ function inboxRequestDigest(
 function makeBody(actorUri: string) {
   return JSON.stringify({
     id: `${actorUri}/activities/${randomSuffix()}`,
-    type: 'Create',
+    type: 'Follow',
     actor: actorUri,
-    object: { type: 'Note', content: 'queued' },
+    object: 'https://example.invalid/not-a-user',
   })
 }
 

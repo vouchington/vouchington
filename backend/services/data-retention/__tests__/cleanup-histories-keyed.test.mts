@@ -181,7 +181,7 @@ describe('bounded per-key history retention', () => {
     expect(await readRemainingHistoryIds('rss_feed_setting_changes', ids)).toEqual(ids.slice(2))
   })
 
-  it('keeps the latest fediverse allowlist decision after flapping', async () => {
+  it('keeps the latest fediverse server decision after flapping', async () => {
     const ownedIds = await reserveHistoryRetentionFixtureIds(
       'fediverse_instance_integration_changes',
     )
@@ -197,7 +197,7 @@ describe('bounded per-key history retention', () => {
     const ids = [
       await insertTestFediverseInstanceIntegrationChange({
         topicId: topic.id,
-        integrationStatus: 'approved',
+        integrationStatus: 'allowed',
         createdAt: base,
       }),
       await insertTestFediverseInstanceIntegrationChange({
@@ -207,7 +207,7 @@ describe('bounded per-key history retention', () => {
       }),
       await insertTestFediverseInstanceIntegrationChange({
         topicId: topic.id,
-        integrationStatus: 'approved',
+        integrationStatus: 'allowed',
         createdAt: new Date(base.getTime() + 2),
       }),
     ]

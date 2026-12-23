@@ -96,11 +96,11 @@ describe('POST /api/v1/fediverse/instances/:id/integration-changes', () => {
 
     await request
       .post(`/api/v1/fediverse/instances/${topicId}/integration-changes`)
-      .send({ integration_status: 'approved' })
+      .send({ integration_status: 'blocked' })
       .expect(403)
 
     const status = await getTestFediverseInstanceIntegrationStatus(topicId)
-    expect(status).toBe('pending')
+    expect(status).toBe('allowed')
   })
 
   it('updates the status for an administrator', async () => {
@@ -110,13 +110,25 @@ describe('POST /api/v1/fediverse/instances/:id/integration-changes', () => {
 
     const response = await request
       .post(`/api/v1/fediverse/instances/${topicId}/integration-changes`)
-      .send({ integration_status: 'approved', reason: 'looks legit' })
+      .send({ integration_status: 'blocked', reason: 'spam' })
       .expect(200)
 
-    expect(response.body.integration_status).toBe('approved')
+    expect(response.body.integration_status).toBe('blocked')
 
     const status = await getTestFediverseInstanceIntegrationStatus(topicId)
-    expect(status).toBe('approved')
+    expect(status).toBe('blocked')
+  })
+
+  it('lets an administrator unblock a server', async () => {
+    const topicId = await createTestInstanceTopic('route-unblock')
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const url = `/api/v1/fediverse/instances/${topicId}/integration-changes`
+
+    await request.post(url).send({ integration_status: 'blocked' }).expect(200)
+    await request.post(url).send({ integration_status: 'allowed' }).expect(200)
+
+    expect(await getTestFediverseInstanceIntegrationStatus(topicId)).toBe('allowed')
   })
 
   it('returns 422 for an invalid integration_status value', async () => {

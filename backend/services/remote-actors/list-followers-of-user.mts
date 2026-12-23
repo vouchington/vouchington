@@ -7,8 +7,9 @@ export type RemoteFollowerInboxRow = {
 }
 
 // Returns one strict keyset page of follower candidates. Eligibility is deliberately resolved only
-// after the bounded candidate list: deleted and blocked candidates have a null inbox but remain in
-// the page so callers can commit their cursor and cannot stall behind an ineligible follower.
+// after the bounded candidate list: a deleted candidate has a null inbox but remains in
+// the page so callers can commit their cursor and cannot stall behind it. Delivery itself refuses a
+// blocked server.
 export async function listRemoteFollowerInboxPage(
   userId: string,
   afterRemoteActorId: string | null,
@@ -27,27 +28,14 @@ export async function listRemoteFollowerInboxPage(
       LIMIT ${limit}
     )
     SELECT candidate.subject_id AS remote_actor_id,
-      CASE WHEN ra.id IS NULL OR blocked_instance.topic_id IS NOT NULL THEN NULL
-        ELSE COALESCE(ra.shared_inbox_url, ra.inbox_url)
-      END AS inbox_url
+      COALESCE(ra.shared_inbox_url, ra.inbox_url) AS inbox_url
     FROM candidate_followers candidate
     LEFT JOIN LATERAL (
-      SELECT ra.id, ra.hostname_id, ra.inbox_url, ra.shared_inbox_url
+      SELECT ra.inbox_url, ra.shared_inbox_url
       FROM remote_actors ra
       WHERE ra.id = candidate.subject_id AND ra.deleted_at IS NULL
       LIMIT 1
     ) ra ON true
-    LEFT JOIN LATERAL (
-      SELECT instance_topic.id AS topic_id
-      FROM topics instance_topic
-      JOIN fediverse_instance_topics tfi ON tfi.topic_id = instance_topic.id
-      WHERE instance_topic.hostname_id = ra.hostname_id
-        AND instance_topic.topic_type = 'fediverse_instance'
-        AND instance_topic.deleted_at IS NULL
-        AND instance_topic.merged_into_topic_id IS NULL
-        AND tfi.integration_status = 'blocked'
-      LIMIT 1
-    ) blocked_instance ON true
     ORDER BY candidate.subject_id
   `)
   const select = (execute: QueryExecutor) =>

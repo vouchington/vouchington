@@ -13,12 +13,14 @@ import {
   resolveUndoTargetUserId,
 } from './dispatch-targets.mts'
 import {
+  endRemoteActorFollows,
   isCurrentRemoteFollowCycle,
   markRemoteFollowUndone,
   reserveRemoteFollowCycle,
   readRemoteFollowCyclePointer,
   retireRemoteFollowCycle,
 } from './follow-cycles.mts'
+import { isRemoteAccountDeletion } from './supported-activities.mts'
 
 export type InboundPostCommitAction = {
   type: 'send-follow-accept'
@@ -33,10 +35,9 @@ const FOLLOW_RELATION = {
   predicate: 'follow',
 } as const
 
-// Maps inbound Follow and Undo(Follow) onto the remote_actor -> user -> follow entity relation with
-// `origin: 'remote'`, so an inbound follow never causes an outbound one. Every other activity type
-// (Like, Create, Announce, ...) is an intentional silent no-op: recordInboxActivity has already
-// durably logged the activity before dispatch runs, so an unsupported type must not fail the request.
+// Maps inbound Follow, Undo(Follow) and account deletion onto the remote_actor -> user -> follow
+// entity relation with `origin: 'remote'`, so an inbound follow never causes an outbound one. The
+// inbox drops every other type before it is queued.
 export async function dispatchInboundActivity(
   remoteActor: RemoteActorRow,
   activity: InboundActivity,
@@ -50,6 +51,10 @@ export async function dispatchInboundActivity(
   }
   if (activity.type === 'Follow') {
     return recoverDuplicateFollow(remoteActor, activity, options)
+  }
+  if (isRemoteAccountDeletion(activity)) {
+    await endRemoteActorFollows(remoteActor.id, options)
+    return undefined
   }
   if (activity.type !== 'Undo') return undefined
 

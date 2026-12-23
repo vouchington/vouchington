@@ -20,7 +20,7 @@ app.route('/.well-known/webfinger').get(async (ctx: Context) => {
   ctx.assert(parsed.hostname === ourHostname, 404, 'Not Found')
 
   const user = await getUserPublicByIdOrSlugCached(parsed.username)
-  ctx.assert(user, 404, 'Not Found')
+  ctx.assert(user?.username, 404, 'Not Found')
   ctx.assert(await isFederationEnabledForUser(user.id), 404, 'Not Found')
 
   const actorUri = getActorUri(user.id)
@@ -28,7 +28,7 @@ app.route('/.well-known/webfinger').get(async (ctx: Context) => {
   ctx.response.buffer(
     Buffer.from(
       JSON.stringify({
-        subject: getWebfingerAcct(parsed.username),
+        subject: getWebfingerAcct(user.username),
         aliases: [actorUri],
         links: [{ rel: 'self', type: 'application/activity+json', href: actorUri }],
       }),

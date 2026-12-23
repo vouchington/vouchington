@@ -14,12 +14,14 @@ import {
 import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
 import { background } from '@queues/background/queues'
 import onError from '@modules/on-error'
-import { isFediverseInstanceApprovedByHostname } from '@services/fediverse-instances'
+import { isFediverseServerBlocked } from '@services/fediverse-instances'
 import { extractSignatureKeyId, verifyDigest, verifySignature } from '@modules/http-signatures'
 import { getExpectedHost } from '@modules/api-utils'
 import {
   ACTIVITYPUB_INBOX_MAX_RAW_BODY_BYTES,
   createActivityPubInboxDeliveryJob,
+  isRemoteAccountDeletion,
+  isSupportedInboundActivity,
   parseInboundActivity,
 } from '@services/ap-inbox-activities'
 import {
@@ -35,6 +37,11 @@ import {
   recordActivityPubInboxAttempt,
   recordActivityPubInboxSenderDelivery,
 } from '@services/route-rate-limits'
+import {
+  acknowledgeActivityPubDelivery,
+  rejectBackedUpActivityPubDelivery,
+  rejectRateLimitedActivityPubDelivery,
+} from './inbox-responses.mts'
 
 // Server-to-server deliveries use HTTP Signatures, so this route skips session authentication.
 app.route('/ap/inbox').post(async (ctx: Context) => {
@@ -64,10 +71,8 @@ app.route('/ap/inbox').post(async (ctx: Context) => {
     return
   }
 
-  // Server allowlist gate runs before the (network) remote-actor fetch below, so a request from a
-  // non-approved instance never reaches the SSRF-guarded fetch at all.
-  const isApproved = await isFediverseInstanceApprovedByHostname(senderHostname)
-  ctx.assert(isApproved, 403, 'Instance not approved')
+  // Runs before the body is read, so a blocked server costs one indexed lookup.
+  ctx.assert(!(await isFediverseServerBlocked(senderHostname)), 403, 'Server is blocked')
 
   if (await isActivityPubInboxSenderRateLimited(senderHostname)) {
     rejectRateLimitedActivityPubDelivery(ctx, getActivityPubInboxWindowSeconds())
@@ -86,11 +91,22 @@ app.route('/ap/inbox').post(async (ctx: Context) => {
   )
   ctx.assert(!Number.isNaN(new Date(dateHeader).getTime()), 401, 'Invalid date header')
   const activity = parseInboundActivity(rawBody)
+  if (!isSupportedInboundActivity(activity)) {
+    acknowledgeActivityPubDelivery(ctx)
+    return
+  }
   // Only fresh cached keys can be verified before admission. Stale or unknown actors are
   // fetched by the I/O worker so rotated keys are checked against the current actor document.
   const cachedActor = await getRemoteActorByKeyId(keyId)
+  const isAccountDeletion = isRemoteAccountDeletion(activity)
+  // Servers announce deleted accounts to every server. One we never stored has nothing to remove.
+  if (isAccountDeletion && !cachedActor) {
+    acknowledgeActivityPubDelivery(ctx)
+    return
+  }
   let verifiedRemoteActorId: string | undefined
-  if (cachedActor && isRemoteActorFresh(cachedActor)) {
+  // A deleted account's document is gone, so its last known key is the only one left to check.
+  if (cachedActor && (isAccountDeletion || isRemoteActorFresh(cachedActor))) {
     const verification = verifySignature(
       ctx.req.method ?? 'POST',
       ctx.req.url ?? '/ap/inbox',
@@ -168,8 +184,7 @@ app.route('/ap/inbox').post(async (ctx: Context) => {
     }
     throw err
   }
-  ctx.setStatus(202)
-  ctx.json({ received: true })
+  acknowledgeActivityPubDelivery(ctx)
 })
 
 function headerValue(header: string | string[] | undefined): string | undefined {
@@ -182,14 +197,4 @@ function parseHostname(uri: string): string | undefined {
   } catch {
     return undefined
   }
-}
-
-function rejectRateLimitedActivityPubDelivery(ctx: Context, retryAfterSeconds: number): never {
-  ctx.set('Retry-After', String(retryAfterSeconds))
-  ctx.throw(429, 'Too Many Requests')
-}
-
-function rejectBackedUpActivityPubDelivery(ctx: Context): never {
-  ctx.set('Retry-After', '60')
-  ctx.throw(503, 'Inbox temporarily unavailable')
 }

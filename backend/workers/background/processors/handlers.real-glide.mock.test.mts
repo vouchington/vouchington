@@ -81,7 +81,7 @@ describe('createInstanceFromHostname — queued NodeInfo classification', () => 
         software: null,
         protocol: null,
         nodeinfo_raw: null,
-        integration_status: 'pending',
+        integration_status: 'allowed',
       })
 
       const admitted = await admission.promise
@@ -124,7 +124,7 @@ describe('createInstanceFromHostname — queued NodeInfo classification', () => 
         monthly_active_users: 250,
         is_open_for_registrations: true,
         nodeinfo_raw: NODEINFO_DOCUMENT,
-        integration_status: 'pending',
+        integration_status: 'allowed',
       })
     } finally {
       releaseNodeInfo.resolve()
