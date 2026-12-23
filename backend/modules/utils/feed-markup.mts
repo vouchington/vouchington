@@ -1,6 +1,8 @@
 import { Tokenizer } from 'htmlparser2'
 
-function ignoreToken(): void {}
+function ignoreToken(): undefined {
+  return undefined
+}
 
 // Tokenize without building a tree. Callers decode entities after selecting fields.
 export function* readFeedMarkup(
