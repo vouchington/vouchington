@@ -177,7 +177,7 @@ describe('Discoverable Passkey Sign-In Routes', () => {
 
     it('returns 400 when no options were requested (challenge missing)', async () => {
       const req = await createAnonymousRequest()
-      // Send a response without requesting options first — no challenge in Valkey
+      // Send a response without requesting options first — no stored challenge
       const res = await req
         .post('/api/v1/auth/passkeys/authentication/verify')
         .send({ response: { id: 'fake-cred-id' } })

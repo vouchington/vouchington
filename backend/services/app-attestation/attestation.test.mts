@@ -100,7 +100,7 @@ describe('verifyAndStoreAttestation', () => {
     const challengeKey = testChallengeKey('replay')
     await storeAppAttestChallenge('attestation', challengeKey, 'unused-decoy-challenge')
 
-    // First call consumes the challenge via Valkey GETDEL before any crypto runs, so its
+    // First call deletes the challenge's row before any crypto runs, so its
     // own outcome (a 401 from the garbage attestation below) is irrelevant here.
     await verifyAndStoreAttestation({
       challengeKey,

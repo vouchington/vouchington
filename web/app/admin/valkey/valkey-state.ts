@@ -48,7 +48,7 @@ export const FLUSH_CONCERN_METADATA: Record<
   },
   sessions: {
     description:
-      'Logs out every signed-in user and invalidates all in-flight passkey, MFA, and OAuth challenges. This cannot be undone.',
+      'Logs out every signed-in user. Sign-ins in progress can still finish. This cannot be undone.',
     requiresForce: true,
   },
   queues: {
