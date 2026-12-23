@@ -35,8 +35,7 @@ export function IntentSwitcher({ variant }: { variant: 'navbar' | 'sidebar' }) {
   })
 
   // Resolve active intent only within the user's visible (authorized) intents.
-  // useResolvedIntent() may return null for chrome-only routes — keep null
-  // so those pages don't falsely highlight an unrelated intent in the trigger.
+  // A section the user may not see, such as a role-gated one, highlights nothing in the trigger.
   const activeIntentId = useResolvedIntent(pathname, !isAuthenticated)
   const activeIntent =
     activeIntentId != null ? (visibleIntents.find(i => i.id === activeIntentId) ?? null) : null

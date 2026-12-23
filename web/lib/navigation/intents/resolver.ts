@@ -1,4 +1,5 @@
-import { EXACT_ROUTE_SECTIONS, ROUTE_SECTIONS, SIGNED_OUT_DEFAULT_ROUTES } from './route-sections'
+import { getIntentById } from './intent-landing'
+import { EXACT_ROUTE_SECTIONS, ROUTE_SECTIONS } from './route-sections'
 import type { NavIntentId } from './types'
 
 /** The sidebar shown on pages that have no section. */
@@ -15,8 +16,10 @@ export function findRouteEntry(pathname: string): string | undefined {
   return undefined
 }
 
+/** A signed-out visitor gets the default in place of a section that needs an account. */
 export function getActiveIntent(pathname: string, signedOut = false): NavIntentId | null {
   const entry = findRouteEntry(pathname)
-  if (!entry || (signedOut && SIGNED_OUT_DEFAULT_ROUTES.has(entry))) return DEFAULT_SECTION
-  return EXACT_ROUTE_SECTIONS.get(entry) ?? ROUTE_SECTIONS.get(entry) ?? DEFAULT_SECTION
+  if (!entry) return DEFAULT_SECTION
+  const section = EXACT_ROUTE_SECTIONS.get(entry) ?? ROUTE_SECTIONS.get(entry) ?? DEFAULT_SECTION
+  return signedOut && getIntentById(section)?.requiresAuth ? DEFAULT_SECTION : section
 }
