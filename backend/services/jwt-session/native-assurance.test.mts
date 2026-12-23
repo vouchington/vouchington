@@ -8,6 +8,7 @@ import {
   addTestUserRole,
   insertTestTotpAuthenticator,
 } from '@voucha/test-helpers'
+import { createDbscTestSession } from '@voucha/test-helpers/dbsc-session'
 import { createDeviceAndSessionTokens } from './create.mts'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { mintAuthenticatedDeviceAuthority } from './device-authority-mint.mts'
@@ -67,6 +68,56 @@ describe('original MFA across verified native authority changes', () => {
     await expect(upgrade(original.deviceToken.payload.did)).rejects.toMatchObject({
       code: 'SESSION_RELOGIN_REQUIRED',
     })
+  })
+
+  it('refuses to turn a device-bound browser session into an unbound native one', async () => {
+    const fixture = await createDbscTestSession()
+    const bound = await fixture.register()
+
+    await expect(
+      upgradeVerifiedNativeSession({
+        deviceToken: bound.dt,
+        uid: fixture.user.id,
+        did: bound.did,
+        sid: bound.sid,
+        fetchUser: (uid, query) => getTestPrivateUserById(uid, { query }),
+      }),
+    ).rejects.toMatchObject({ code: 'SESSION_RELOGIN_REQUIRED' })
+
+    const active = await listActiveUserSessions(fixture.user.id, bound.sid)
+    expect(active.results.map(session => session.id)).toEqual([bound.sid])
+  })
+
+  it('refuses the upgrade when a replayed renewal registers the browser key mid-upgrade', async () => {
+    const fixture = await createDbscTestSession()
+    const { deviceToken, sessionToken } = fixture.tokens
+    const identity = {
+      uid: fixture.user.id,
+      did: deviceToken.payload.did,
+      sid: sessionToken.payload.sid,
+    }
+    const proof = await fixture.authorizeRegistration()
+    const rotated = await rotateAuthenticatedDeviceToken({
+      ...identity,
+      deviceToken: deviceToken.token,
+    })
+
+    await expect(
+      upgradeVerifiedNativeSession({
+        ...identity,
+        deviceToken: rotated,
+        fetchUser: async (uid, query) => {
+          // A replay binds the key and leaves the current token digest as it was.
+          const replayed = await rotateAuthenticatedDeviceToken({
+            ...identity,
+            deviceToken: deviceToken.token,
+            dbscProof: proof,
+          })
+          expect(replayed).toBe(rotated)
+          return getTestPrivateUserById(uid, { query })
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'SESSION_RELOGIN_REQUIRED' })
   })
 
   it.each(['logout', 'rotation'] as const)(
