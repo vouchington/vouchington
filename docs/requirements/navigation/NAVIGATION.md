@@ -18,4 +18,4 @@ page without an entry, on an entry without a page, and on a sidebar link that op
 - A section that depends on data is listed there with the function that resolves it, and the server
   resolves it before it renders the sidebar.
 - A section that needs an account is not forced on a public page: signed-out visitors keep the default
-  sidebar there.
+  sidebar there. The section's `requiresAuth` decides, so no page list is kept for this.

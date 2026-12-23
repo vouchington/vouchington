@@ -19,8 +19,7 @@ export const NavIntentContext = createContext<NavIntentContextValue | null>(null
 /**
  * Returns the resolved nav intent for the given pathname.
  * When a SetNavIntent child has registered an override for this pathname (or its parent path), uses that.
- * Falls back to getActiveIntent() (pathname-only resolver).
- * Preserves null for /messages (chrome routes).
+ * Falls back to getActiveIntent(), which reads the pathname and `signedOut`.
  */
 export function useResolvedIntent(pathname: string, signedOut = false): NavIntentId | null {
   const ctx = use(NavIntentContext)

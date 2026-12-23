@@ -174,6 +174,3 @@ export const ROUTE_SECTION_ENTRIES: ReadonlyArray<readonly [string, NavIntentId 
 export const ROUTE_SECTIONS: ReadonlyMap<string, NavIntentId | null> = new Map(
   ROUTE_SECTION_ENTRIES,
 )
-
-/** Pages open to signed-out visitors, in a section that needs an account. They get the default. */
-export const SIGNED_OUT_DEFAULT_ROUTES: ReadonlySet<string> = new Set(['/copyright', '/plans'])

@@ -3,12 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { NAV_INTENTS } from '../../intents'
 import { findRouteEntry, getActiveIntent } from '../resolver'
-import {
-  EXACT_ROUTE_SECTIONS,
-  ROUTE_SECTIONS,
-  ROUTE_SECTION_ENTRIES,
-  SIGNED_OUT_DEFAULT_ROUTES,
-} from '../route-sections'
+import { EXACT_ROUTE_SECTIONS, ROUTE_SECTIONS, ROUTE_SECTION_ENTRIES } from '../route-sections'
 
 // Route groups such as `(my)` are folders that are not part of the URL.
 const routes = readdirSync(join(import.meta.dirname, '../../../../app'), {
@@ -70,10 +65,19 @@ describe('route sections', () => {
     ])
   })
 
-  it('gives signed-out visitors the default sidebar only on the listed pages', () => {
-    expect(getActiveIntent('/plans')).toBe('settings')
+  it('gives signed-out visitors no section that needs an account, on any page', () => {
+    const needsAccount = new Set(
+      NAV_INTENTS.filter(intent => intent.requiresAuth).map(intent => intent.id),
+    )
+
+    expect(
+      routes.filter(route => {
+        const section = getActiveIntent(route)!
+        return getActiveIntent(route, true) !== (needsAccount.has(section) ? 'news' : section)
+      }),
+    ).toEqual([])
     expect(getActiveIntent('/plans', true)).toBe('news')
-    expect(getActiveIntent('/topics', true)).toBe('topics')
-    expect([...SIGNED_OUT_DEFAULT_ROUTES].filter(path => !ROUTE_SECTIONS.has(path))).toEqual([])
+    expect(getActiveIntent('/list/[id]', true)).toBe('news')
+    expect(getActiveIntent('/user/[idOrUsername]', true)).toBe('news')
   })
 })
