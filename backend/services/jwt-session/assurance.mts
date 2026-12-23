@@ -1,4 +1,5 @@
 import { isOptionalMfaVerifiedAt } from '@ts-shared/session-jwt'
+import { withoutMfaRequiredRoles } from '@modules/utils/mfa-required-roles'
 import type { SessionClientBinding } from './types.mts'
 import {
   sessionReloginRequired,
@@ -29,7 +30,7 @@ export function filterSessionRoles(
   mfaVerifiedAt?: number,
 ): readonly string[] {
   const verified = mfaVerifiedAt !== undefined && isOptionalMfaVerifiedAt(mfaVerifiedAt)
-  return roles.filter(role => role !== 'administrator' || verified)
+  return verified ? [...roles] : withoutMfaRequiredRoles(roles)
 }
 
 /** Distinguish an issued low-assurance credential from an unissued durable result reservation. */

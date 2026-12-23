@@ -2,7 +2,8 @@ import type { AccountChangeSession } from './active-account-session.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import createHttpError from 'http-errors'
-import { ADMINISTRATOR_MFA_REQUIRED } from '@modules/on-error/error-codes'
+import { STAFF_MFA_REQUIRED } from '@modules/on-error/error-codes'
+import { MFA_REQUIRED_ROLES } from '@modules/utils/mfa-required-roles'
 import { getUserMfaStatus } from './status.mts'
 import { withReauthenticatedAccountChange } from './account-change.mts'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
@@ -10,7 +11,7 @@ import { deletePasskey } from '@services/passkeys'
 import { deleteTotpAuthenticator } from '@services/totp'
 import { enqueueRecalculateUserVoteWeightBestEffort } from '@queues/vote-aggregation/enqueues/vote-weight'
 
-async function assertAdministratorKeepsMfa(
+async function assertStaffKeepsMfa(
   userId: string,
   query: TransactionQuery,
   pendingTotpId?: string,
@@ -23,13 +24,13 @@ async function assertAdministratorKeepsMfa(
   }
   const status = await getUserMfaStatus(userId, { query })
   if (status.passkeysCount + status.totpCount > 1) return
-  const { rows } = await query(sql`/* administratorMfaRequired */
+  const { rows } = await query(sql`/* staffMfaRequired */
     SELECT 1 FROM user_roles r JOIN user_role_types t ON t.id = r.role_type_id
-    WHERE r.user_id = ${userId} AND t.slug = 'administrator' LIMIT 1
+    WHERE r.user_id = ${userId} AND t.slug = ANY(${MFA_REQUIRED_ROLES}::text[]) LIMIT 1
   `)
   if (rows.length > 0) {
-    throw createHttpError(403, 'Administrators must keep an MFA method', {
-      code: ADMINISTRATOR_MFA_REQUIRED,
+    throw createHttpError(403, 'Administrators and moderators must keep an MFA method', {
+      code: STAFF_MFA_REQUIRED,
     })
   }
 }
@@ -46,7 +47,7 @@ export async function deletePasskeyWithMfaProtection(
       session,
       reAuthToken,
       async query => {
-        await assertAdministratorKeepsMfa(userId, query)
+        await assertStaffKeepsMfa(userId, query)
         await deletePasskey(userId, passkeyId, query)
       },
       { serializable: true },
@@ -68,7 +69,7 @@ export async function deleteTotpAuthenticatorWithMfaProtection(
       session,
       reAuthToken,
       async query => {
-        await assertAdministratorKeepsMfa(userId, query, authenticatorId)
+        await assertStaffKeepsMfa(userId, query, authenticatorId)
         await deleteTotpAuthenticator(userId, authenticatorId, query)
       },
       { serializable: true },

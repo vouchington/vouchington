@@ -89831,5 +89831,8 @@
 {"alias":"shared.sourceKind.untitled","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.sourceKind.video","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.sourceKind.youtubeChannel","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.staffMfaBanner.body","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.staffMfaBanner.link","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.staffMfaBanner.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.timeAgo.relativeDuration","consumer":"web","pattern":"web.chrome"}
 ]

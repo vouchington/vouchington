@@ -46,12 +46,20 @@ export async function getEnrichedSessionClaims(
   }
 }
 
-/** Request caches carry the same original proof as the strictly paired signed credentials. */
+/**
+ * Request caches carry the same original proof as the strictly paired signed credentials.
+ * `staff_mfa_required` tells clients that the account holds a role this session cannot use.
+ */
 export function getSessionAuthorizedUser(
   user: PrivateUser,
   assurance: { mfaVerifiedAt?: number },
 ): PrivateUser {
-  return { ...user, roles: filterSessionRoles(user.roles, assurance.mfaVerifiedAt) }
+  const roles = filterSessionRoles(user.roles, assurance.mfaVerifiedAt)
+  return {
+    ...user,
+    roles,
+    ...(roles.length < user.roles.length && { staff_mfa_required: true }),
+  }
 }
 
 /** Acting-user responses describe exactly the authority of the newly issued signed access token. */
@@ -60,8 +68,8 @@ export function getSessionResponseUser(
   session: Pick<SessionTokenPayload, 'uid' | 'rol' | 'mfa_at'>,
 ): PrivateUser {
   if (session.uid !== user.id) throw sessionReloginRequired()
-  return getSessionAuthorizedUser(
-    { ...user, roles: session.rol ?? [] },
-    { mfaVerifiedAt: session.mfa_at },
-  )
+  return {
+    ...getSessionAuthorizedUser(user, { mfaVerifiedAt: session.mfa_at }),
+    roles: filterSessionRoles(session.rol ?? [], session.mfa_at),
+  }
 }

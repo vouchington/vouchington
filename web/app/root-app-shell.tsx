@@ -6,6 +6,7 @@ import { AppSidebar } from '@/components/app-sidebar'
 import { SidebarSiteFooter } from '@/components/sidebar-site-footer'
 import { HydrationMarker } from '@/components/hydration-marker'
 import { Navbar } from '@/components/navbar'
+import { StaffMfaBanner } from '@/components/auth/staff-mfa-banner'
 import { SuspensionBanner } from '@/components/moderation/notices/suspension-banner'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
@@ -113,6 +114,9 @@ export function RootAppShell({
                                               <PodcastPlayerProvider>
                                                 <Navbar profileMenuUser={profileMenuUser} />
                                                 <SuspensionBanner notice={suspensionNotice} />
+                                                <StaffMfaBanner
+                                                  required={currentUser?.staff_mfa_required === true}
+                                                />
                                                 <LocalizedRouteBoundary
                                                   initialCatalog={uiMessages}
                                                   initialLocale={uiLocale}
