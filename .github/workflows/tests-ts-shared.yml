@@ -39,13 +39,21 @@ jobs:
         with:
           install-filters: '@ts-shared/*...'
           deadline-seconds: '45'
+      - name: Install Bun
+        # ts-shared runs under bun test (test-helpers/bun-test/run.mts). Bun installs outside pnpm;
+        # .mise.toml holds the same pin for local runs.
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          bun-version: 1.5.0
+          no-cache: true
       - name: Run ts-shared tests
+        shell: bash
         env:
-          VITEST_CI_REPORTERS: run
           VITEST_JUNIT_OUTPUT_FILE: ts-shared-test-report.junit.xml
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
-          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project ts-shared
+          bun --no-env-file test-helpers/bun-test/run.mts ts-shared
         timeout-minutes: 2
       - name: Upload ts-shared JUnit report
         if: ${{ !cancelled() }}
