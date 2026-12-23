@@ -3,6 +3,7 @@ import { getEntityRelations } from '@/lib/api/server'
 import { PostRelatedUrlsAsideContent } from './post-related-urls-aside-content'
 import { PostRelatedUrlsAsideStreaming } from './post-related-urls-aside-streaming'
 import { renderAuthGatedStreaming } from './render-auth-gated-streaming'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import type { Post } from '@/types/posts'
 import { POST_RELATED_URL_SUMMARY_SEARCH_PARAMS } from './tag-relation-configs'
 
@@ -11,7 +12,7 @@ interface PostRelatedUrlsAsideProps {
 }
 
 export async function PostRelatedUrlsAside({ post }: PostRelatedUrlsAsideProps) {
-  const currentUser = await getCurrentUser()
+  const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
   const responsePromise = getEntityRelations('post', post.id, 'related', 'url', {
     searchParams: POST_RELATED_URL_SUMMARY_SEARCH_PARAMS,
   })
@@ -32,6 +33,7 @@ export async function PostRelatedUrlsAside({ post }: PostRelatedUrlsAsideProps) 
         <PostRelatedUrlsAsideContent
           post={post}
           relations={relations}
+          t={t}
           showManageButton={false}
           showVoting={false}
         />

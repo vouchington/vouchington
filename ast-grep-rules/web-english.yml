@@ -27,6 +27,9 @@ ignores:
   - '**/web/components/evals/{embedding-calibration,embedding-curve,stale-pairs}.tsx'
   - '**/web/components/urls/trigger-url-crawl-button.tsx'
   - '**/web/components/topics/settings/**'
+  - '**/web/lib/api/client/embedding-calibration.ts'
+  # Site name, description and share images for search engines and link previews.
+  - '**/web/lib/seo/**'
   # These hooks serve only the restricted source and domain settings tabs.
   - '**/web/components/topics/manage-source/use-manage-source-{actions,page}.ts'
 utils:
@@ -79,10 +82,28 @@ utils:
             inside:
               kind: call_expression
               has: { field: function, regex: '^onError$' }
+  # A capitalized word followed by another word reads as a sentence or a title, so it is
+  # caught wherever it is written: a constant, a default value, a returned string.
+  # Errors that are thrown or logged are for developers.
+  sentence:
+    all:
+      - any:
+          - kind: string
+            regex: "^.[A-Z][a-z'’]+ [A-Za-z0-9]+.*[A-Za-z0-9.!?…:].$"
+          - kind: template_string
+            regex: "^.[A-Z][a-z'’]+:? [A-Za-z$]+"
+      - not:
+          any:
+            - inside: { kind: throw_statement, stopBy: end }
+            - inside: { kind: arguments, inside: { kind: new_expression } }
+            - inside:
+                kind: arguments
+                inside: { kind: call_expression, has: { field: function, regex: '^(super|console\.\w+)$' } }
 rule:
   all:
     - any:
         - kind: jsx_text
+        - matches: sentence
         - all:
             - any:
                 - kind: string
@@ -115,6 +136,10 @@ rule:
                 stopBy: end
                 kind: function_declaration
                 has: { field: name, regex: '^useTopicRecommendationActions$' }
+          # Structured data for search engines, which index the English page.
+          - inside:
+              kind: pair
+              has: { field: key, regex: '^(collectionDescription|listName)$' }
           # Catalog aliases, paths, instrumentation IDs and keyboard/time symbols.
           - regex: '^["''`](common|copyright|evals|extracted|moderation|nav|notifications|settings|shared)\.'
           - regex: '^["''`](/|https?://|(global-)?error-page-)'
@@ -275,3 +300,33 @@ examples:
   - file: web/components/topic-recommendations/topic-recommendation-form-submit.ts
     code: 'onSuccess("Recommendation updated")'
     isValid: false
+  - file: web/lib/labels.ts
+    code: 'export const REASONS = ["Too strict"]'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'function label(kind) { return kind === "a" ? "Community ban" : t("other") }'
+    isValid: false
+  - file: web/components/example.tsx
+    code: 'function Empty({ heading = "No results found" }) { return heading }'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const label = `Shared household ${index}`'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'throw new Error("Session cleanup failed")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const failure = new TypeError("Session cleanup failed")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'console.error("Session cleanup failed")'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const status = "in_review"'
+    isValid: true
+  - file: web/lib/labels.ts
+    code: 'const label = t("shared.household.yours")'
+    isValid: true
+  - file: web/app/channels/page.tsx
+    code: 'const config = { collectionDescription: "Discover video channels on Voucha." }'
+    isValid: true

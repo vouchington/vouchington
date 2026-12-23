@@ -8,6 +8,7 @@ import { pollImageUntilUploaded } from './image-upload-wait'
 export { ImageBlockedError, ImageProcessingTimeoutError } from './image-upload-errors'
 export { POLL_INTERVAL_MS, POLL_MAX_ERRORS, POLL_TIMEOUT_MS } from './image-upload-polling'
 export { pollImageUntilUploaded } from './image-upload-wait'
+// ast-grep-ignore: web-english -- error text for logs; the uploader shows its own message
 const CROSS_USER_DEDUP_MESSAGE = 'Image upload matched an image that is not available to this user'
 
 type UploadPhase = 'uploading' | 'processing'

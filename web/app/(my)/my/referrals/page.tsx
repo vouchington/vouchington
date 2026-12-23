@@ -5,7 +5,7 @@ import { getMyReferralClicks } from '@/lib/api/server'
 import { ReferralClicksPage } from '@/components/my/referral-clicks-page'
 
 export const generateMetadata = translatedNoIndexMetadata(
-  'extracted.memberships.benefitCatalog.groupReferrals_0c11c1a3',
+  'extracted.my.referralClicksPage.referrals_76ffc344',
 )
 
 export default async function MyReferralsPage() {

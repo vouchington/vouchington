@@ -3,6 +3,7 @@ import { getEntityRelations } from '@/lib/api/server'
 import { PostRelatedTopicsAsideContent } from './post-related-topics-aside-content'
 import { PostRelatedTopicsAsideStreaming } from './post-related-topics-aside-streaming'
 import { renderAuthGatedStreaming } from './render-auth-gated-streaming'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import type { Post } from '@/types/posts'
 import { pageHasContinuation } from '@vouchington/api-client'
 import { TAG_ASIDE_SEARCH_PARAMS } from './tag-relation-configs'
@@ -12,7 +13,7 @@ interface PostRelatedTopicsAsideProps {
 }
 
 export async function PostRelatedTopicsAside({ post }: PostRelatedTopicsAsideProps) {
-  const currentUser = await getCurrentUser()
+  const [currentUser, t] = await Promise.all([getCurrentUser(), getTranslations()])
   const responsePromise = getEntityRelations('post', post.id, 'category', 'topic', {
     searchParams: TAG_ASIDE_SEARCH_PARAMS,
   })
@@ -33,6 +34,7 @@ export async function PostRelatedTopicsAside({ post }: PostRelatedTopicsAsidePro
         <PostRelatedTopicsAsideContent
           post={post}
           relations={relations}
+          t={t}
           showManageButton={false}
           showVoting={false}
           response={response}

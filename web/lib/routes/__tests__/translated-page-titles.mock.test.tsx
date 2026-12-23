@@ -1,0 +1,70 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getTranslations } from '@/lib/i18n/get-translations'
+import { getCommunity } from '@/lib/api/server'
+import { createPostEditPage } from '../post-edit-factories'
+import { generateMetadata as communityListMetadata } from '@/app/(communities)/communities/[slug]/lists/[itemType]/page'
+import { generateMetadata as modmailMetadata } from '@/app/(messages)/messages/modmail/[communitySlug]/[threadId]/page'
+import { generateMetadata as sessionRenewalMetadata } from '@/app/session-renewal/page'
+import { generateMetadata as referralsMetadata } from '@/app/(my)/my/referrals/page'
+
+vi.mock(import('@/lib/i18n/get-translations'), () => ({
+  getTranslations: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(import('@/lib/api/server'), { spy: true })
+vi.mock(
+  import('@/components/posts/edit-post-page'),
+  () =>
+    ({
+      EditPostPage: ({ title }: { title: string }) => <h1>{title}</h1>,
+    }) as unknown as typeof import('@/components/posts/edit-post-page'),
+)
+
+describe('page titles in Spanish', () => {
+  beforeEach(() => {
+    vi.mocked(getTranslations).mockResolvedValue(createTranslator('es', esMessages))
+  })
+
+  it.each([
+    ['review', 'Editar reseña'],
+    ['discussion', 'Editar discusión'],
+    ['experience', 'Editar experiencia'],
+    ['article', 'Editar artículo'],
+    ['blog_post', 'Editar entrada de blog'],
+  ] as const)('gives the %s edit page the same title and heading', async (postType, title) => {
+    const { default: EditPage, generateMetadata } = createPostEditPage(postType, postType)
+
+    render(await EditPage({ params: Promise.resolve({ id: 'post-1' }) }))
+
+    expect(screen.getByRole('heading')).toHaveTextContent(title)
+    expect((await generateMetadata()).title).toBe(title)
+  })
+
+  it.each([
+    ['topics', 'Temas: lista de Rewards'],
+    ['feeds', 'Fuentes: lista de Rewards'],
+    ['posts', 'Publicaciones: lista de Rewards'],
+    ['domains', 'Dominios: lista de Rewards'],
+    ['urls', 'URL: lista de Rewards'],
+  ])('names the community list of %s', async (itemType, title) => {
+    vi.mocked(getCommunity).mockResolvedValue({ community: { name: 'Rewards' } } as never)
+
+    const metadata = await communityListMetadata({
+      params: Promise.resolve({ slug: 'rewards', itemType }),
+    })
+
+    expect(metadata.title).toBe(title)
+  })
+
+  it('titles modmail, session renewal and referrals', async () => {
+    const modmail = await modmailMetadata({
+      params: Promise.resolve({ communitySlug: 'rewards', threadId: 'thread-1' }),
+    })
+
+    expect(modmail.title).toBe('Modmail: rewards')
+    expect((await sessionRenewalMetadata()).title).toBe('Iniciar sesión')
+    expect((await referralsMetadata()).title).toBe('Referidos')
+  })
+})

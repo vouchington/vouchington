@@ -30,7 +30,7 @@ export default async function NewsSourcesPage({
     routeKey: 'news-sources',
     sourceKind: 'news',
     listTestId: 'news-sources-list',
-    breadcrumb: { kind: 'literal', name: 'News Sources' },
+    breadcrumbKey: 'extracted.shared.browsePageHeader.newsSources_238ad263',
     emptyTitleKey: 'extracted.newsSources.page.noNewsSourcesFound_21938829',
     emptySearchKey: 'extracted.newsSources.page.noNewsSourcesMatchYourSearch_d354bc36',
     emptyDefaultKey: 'extracted.newsSources.page.noNewsSourcesHaveBeenAdded_f3ce03b4',

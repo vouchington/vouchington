@@ -8,7 +8,9 @@ const MISREPRESENTATION = {
 
 const ADVICE = {
   notice:
+    // ast-grep-ignore: web-english -- legal warning, kept in English like the policy text around it
     'Check whether the use could be fair use before you file, and talk to a lawyer if you are unsure.',
+  // ast-grep-ignore: web-english -- legal warning, kept in English like the policy text around it
   counter_notice: 'Talk to a lawyer if you are unsure.',
 } as const
 

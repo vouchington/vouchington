@@ -30,7 +30,7 @@ export default async function ChannelsPage({
     routeKey: 'channels',
     sourceKind: 'video',
     listTestId: 'channels-list',
-    breadcrumb: { kind: 'literal', name: 'Channels' },
+    breadcrumbKey: 'extracted.lib.bookmarkRouteConfigDataMedia.channels_4c8906cf',
     emptyTitleKey: 'extracted.channels.page.noChannelsFound_86350898',
     emptySearchKey: 'extracted.channels.page.noChannelsMatchYourSearchTry_c640eb88',
     emptyDefaultKey: 'extracted.channels.page.noVideoChannelsHaveBeenAdded_19eb06b1',

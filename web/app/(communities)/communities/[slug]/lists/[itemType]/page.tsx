@@ -18,6 +18,7 @@ import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { communityListItemTypeCatalog } from '@voucha/types/entities/community-list-item-type'
 import type { CommunityListPageData } from '@/types/api-responses/community-list-pages'
 import type { CommunityListItemType } from '@voucha/types/entities/community'
+import type { MessageKey } from '@ts-shared/ui-messages'
 import type { Metadata } from 'next'
 
 interface PageProps {
@@ -26,7 +27,6 @@ interface PageProps {
 
 interface ItemTypeConfig {
   apiType: CommunityListItemType
-  label: string
   endpoint: (slug: string) => string
 }
 
@@ -37,11 +37,18 @@ const itemTypeConfigs: Record<string, ItemTypeConfig> = Object.fromEntries(
   ]),
 )
 
+const listTitles = {
+  topic: 'shared.pageTitle.communityListTopics',
+  rss_feed: 'shared.pageTitle.communityListSources',
+  post: 'shared.pageTitle.communityListPosts',
+  url_hostname: 'shared.pageTitle.communityListDomains',
+  url: 'shared.pageTitle.communityListUrls',
+} satisfies Record<CommunityListItemType, MessageKey>
+
 function buildItemTypeConfig(apiType: CommunityListItemType): ItemTypeConfig {
   const config = communityListItemTypeCatalog[apiType]
   return {
     apiType,
-    label: config.labelPlural,
     endpoint: slug => `/api/v1/communities/${slug}/list-items/${config.apiPathSegment}`,
   }
 }
@@ -73,9 +80,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug, itemType } = await params
   const config = itemTypeConfigs[itemType]
   if (!Object.hasOwn(itemTypeConfigs, itemType) || !config) return {}
-  const data = await getCommunity(slug)
+  const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
   if (!data) return {}
-  return createNoIndexMetadata(`${config.label}: ${data.community.name} List`)
+  return createNoIndexMetadata(t(listTitles[config.apiType], { community: data.community.name }))
 }
 
 export default async function CommunityListItemTypePage({ params }: PageProps) {

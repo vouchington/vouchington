@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react'
 import { PostRelatedTopicsAsideContent } from '../post-related-topics-aside-content'
 import type { Post } from '@/types/posts'
 import type { EntityRelation } from '@/lib/api/entity-relations'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+
+const t = createTranslator('en', await loadJsonMessages('en'))
 const { mockManageTagsDialog } = vi.hoisted(() => ({
   mockManageTagsDialog: vi.fn<VitestLooseMock>(),
 }))
@@ -57,6 +61,7 @@ describe('PostRelatedTopicsAsideContent', () => {
   it('renders "Categories" heading (not "Related Topics")', () => {
     render(
       <PostRelatedTopicsAsideContent
+        t={t}
         post={mockPost}
         relations={[mockRelation]}
         showManageButton={false}
@@ -69,6 +74,7 @@ describe('PostRelatedTopicsAsideContent', () => {
   it('wires the manage dialog to /tags/topic when showManageButton is true', () => {
     render(
       <PostRelatedTopicsAsideContent
+        t={t}
         post={mockPost}
         relations={[mockRelation]}
         showManageButton

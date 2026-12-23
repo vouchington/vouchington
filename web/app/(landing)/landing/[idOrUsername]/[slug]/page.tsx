@@ -34,6 +34,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = `${data.landing_page.title} (@${data.user.username})`
   const description =
     data.landing_page.subtitle ||
+    // ast-grep-ignore: web-english -- description for search engines, which index the English page
     createExcerpt(data.user.markdown || `Landing page for ${data.user.username}`)
 
   const createMetadata = data.is_search_indexable ? createPageMetadata : createUnlistedPageMetadata
