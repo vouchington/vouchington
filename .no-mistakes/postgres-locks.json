@@ -210,6 +210,7 @@
 {"file":"backend/services/images/get.mts","key":"34feda61fb751b1c0aacc54313caa84f#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"3508b2292c2e42d7da8f3281c7be6e83#1","file":"backend/services/copyright-notices/dsa-statement-submission-claims.mts","category":"for-update"}
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-cycle-ledger.mts","key":"3555cdb53defbd0bd22c7cde31c6ef6e#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/embeddings-batch/entities/images.mts","key":"357898a826f0ebacafefac98db204d93#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/individuals-households/households/shared-membership-previews.mts","key":"3593c6421249a65c76c069181269faa9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts","key":"35a77e1d31eb9edd632d7df8c24e0e51#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/submissions.mts","key":"35c513ccf943dbb045fd2d5c2f0d760b#1","reason":"executor SQL could not be resolved","count":1}
@@ -921,6 +922,7 @@
 {"file":"backend/services/moderation-cases/get.mts","key":"cee61745e14b090f2a1f15d6af2bade2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/google/process-verification.mts","key":"cf1a2b9d04bee978b2d52db000dce426#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/google/verification-persistence.mts","key":"cf6591fdde7d4fb33e3e1b730694df09#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/embeddings-batch/entities/images.mts","key":"d025335c6c48d3fc2db06d6dc39fc0a7#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"d065f8416167cb922c94e12fff6374ea#1","file":"backend/services/data-retention/cleanup-hacker-news.mts","category":"skip-locked"}
 {"file":"backend/services/topics/ratings.mts","key":"d0b2ff54d5e436782e9d448725c93589#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/passkeys/delete.mts","key":"d0c181c509df920ab9e68f08766f0406#1","reason":"executor SQL could not be resolved","count":1}
