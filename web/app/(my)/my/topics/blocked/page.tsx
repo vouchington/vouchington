@@ -1,3 +1,4 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
@@ -11,7 +12,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyTopicsBlockedPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
   return (
     <div
       className='space-y-6'
@@ -21,8 +22,8 @@ export default async function MyTopicsBlockedPage() {
       <UserTopicRelationRoute
         idOrUsername={currentUser.id}
         listType='blocked'
-        emptyTitle='No blocked topics'
-        emptyDescription='You have not blocked any topics yet.'
+        emptyTitle={t('shared.emptyList.blockedTopics')}
+        emptyDescription={t('shared.emptyList.blockedTopicsHint')}
         relationAction={USER_RELATION_ACTIONS.topic.blocked}
       />
     </div>

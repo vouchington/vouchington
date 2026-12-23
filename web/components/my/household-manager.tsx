@@ -118,7 +118,7 @@ export function HouseholdManager({
           className='space-y-3'
           data-pw='household-create-section'
         >
-          <p className='text-sm text-muted-foreground'>You do not have a household yet.</p>
+          <p className='text-sm text-muted-foreground'>{t('shared.household.none')}</p>
           <Button
             onClick={() => {
               void handleCreate()
@@ -127,7 +127,9 @@ export function HouseholdManager({
             disabled={creating}
             data-pw='household-create'
           >
-            {creating ? 'Creating...' : 'Create household'}
+            {creating
+              ? t('extracted.communities.createCommunityForm.creating_def70944')
+              : t('shared.household.create')}
           </Button>
         </section>
       )}

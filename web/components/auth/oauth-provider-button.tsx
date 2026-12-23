@@ -55,7 +55,9 @@ export function ProviderButton({
     }
   }
 
-  const buttonLabel = isSubmitting ? 'Connecting...' : `Continue with ${label}`
+  const buttonLabel = isSubmitting
+    ? t('shared.oauthButton.connecting')
+    : t('shared.oauthButton.continueWith', { provider: label })
 
   return (
     <Button

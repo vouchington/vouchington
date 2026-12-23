@@ -1,3 +1,4 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
 import { updateTopic } from '@/lib/api/client/topics'
 import type { TopicEditState } from './topic-edit-model'
@@ -18,22 +19,33 @@ export function useTopicImageActions({
   id: string
   state: TopicEditState
 }) {
-  const updateImage = async (
-    field: 'hero_image_id' | 'logo_image_id',
-    imageId: string | null,
-    verb = 'updated',
-  ) => {
+  const t = useTranslations()
+  const updateImage = async (field: 'hero_image_id' | 'logo_image_id', imageId: string | null) => {
     const savingField = field === 'logo_image_id' ? 'logoSaving' : 'heroSaving'
     dispatch({ [savingField]: true })
     try {
       const { topic: updated } = await updateTopic(id, { [field]: imageId })
       dispatch({ topic: { ...state.topic!, ...updated } })
-      onSuccess(`${field === 'logo_image_id' ? 'Logo' : 'Hero image'} ${verb}`)
+      if (field === 'logo_image_id') {
+        onSuccess(
+          imageId === null
+            ? t('shared.topicImage.logoRemoved')
+            : t('shared.topicImage.logoUpdated'),
+        )
+      } else {
+        onSuccess(
+          imageId === null
+            ? t('shared.topicImage.heroRemoved')
+            : t('shared.topicImage.heroUpdated'),
+        )
+      }
     } catch (err) {
-      const action = imageId === null ? 'remove' : 'update'
       onError(err, {
-        fallback: `Failed to ${action} image`,
-        displayMessageByCode: { [IMAGE_PLACEMENT_LIMIT_REACHED]: IMAGE_PLACEMENT_LIMIT_MESSAGE },
+        fallback:
+          imageId === null
+            ? t('shared.topicImage.removeFailed')
+            : t('shared.topicImage.updateFailed'),
+        displayMessageByCode: { [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE) },
         tags: { form: 'admin-topic-images' },
       })
     } finally {
@@ -42,9 +54,9 @@ export function useTopicImageActions({
   }
 
   return {
-    handleHeroRemoved: () => updateImage('hero_image_id', null, 'removed'),
+    handleHeroRemoved: () => updateImage('hero_image_id', null),
     handleHeroUploaded: (imageId: string) => updateImage('hero_image_id', imageId),
-    handleLogoRemoved: () => updateImage('logo_image_id', null, 'removed'),
+    handleLogoRemoved: () => updateImage('logo_image_id', null),
     handleLogoUploaded: (imageId: string) => updateImage('logo_image_id', imageId),
   }
 }

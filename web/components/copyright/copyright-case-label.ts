@@ -7,18 +7,8 @@ const JURISDICTION_LABEL_KEYS: Record<string, MessageKey> = {
   us_dmca: 'copyright.jurisdiction.us_dmca',
 }
 
-const JURISDICTION_FALLBACK_LABELS: Record<string, string> = {
-  eu_dsa: 'EU DSA',
-  other: 'Other',
-  uk: 'UK',
-  us_dmca: 'US DMCA',
-}
-
-export function copyrightJurisdictionLabel(jurisdiction: string, t?: Translator): string {
-  if (t) {
-    return t(JURISDICTION_LABEL_KEYS[jurisdiction] ?? 'copyright.jurisdiction.other')
-  }
-  return JURISDICTION_FALLBACK_LABELS[jurisdiction] ?? 'Other'
+export function copyrightJurisdictionLabel(jurisdiction: string, t: Translator): string {
+  return t(JURISDICTION_LABEL_KEYS[jurisdiction] ?? 'copyright.jurisdiction.other')
 }
 
 export function copyrightCaseLabel(
@@ -27,10 +17,9 @@ export function copyrightCaseLabel(
     received_at: string
     claimant: { display_name: string | null } | null
   },
-  t?: Translator,
+  t: Translator,
 ): string {
   const claimant =
-    notice.claimant?.display_name?.trim() ||
-    (t ? t('copyright.caseLabel.claimantUnavailable') : 'Claimant unavailable')
+    notice.claimant?.display_name?.trim() || t('copyright.caseLabel.claimantUnavailable')
   return `${copyrightJurisdictionLabel(notice.jurisdiction, t)} · ${notice.received_at.slice(0, 10)} · ${claimant}`
 }

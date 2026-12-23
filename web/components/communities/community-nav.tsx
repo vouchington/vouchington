@@ -89,7 +89,7 @@ export function CommunityNav({
 
   return (
     <EntityMenubarNav
-      ariaLabel='Community navigation'
+      ariaLabel={t('shared.navigation.community')}
       items={items}
       preserveScrollOnNavigation
     />

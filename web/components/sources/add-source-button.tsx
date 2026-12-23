@@ -9,11 +9,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useAuth } from '@/lib/auth/context'
 import { AddSourceForm } from './add-source-form'
 import { ADD_SOURCE_CONTENT, type AddSourceKind } from './add-source-content'
 
 export function AddSourceButton({ kind }: { kind: AddSourceKind }) {
+  const t = useTranslations()
   const { currentUser } = useAuth()
   const [open, setOpen] = useState(false)
 
@@ -29,7 +31,7 @@ export function AddSourceButton({ kind }: { kind: AddSourceKind }) {
         onClick={() => setOpen(true)}
         data-pw='add-source-button'
       >
-        {content.buttonLabel}
+        {t(content.buttonLabel)}
       </Button>
       <Dialog
         open={open}
@@ -37,8 +39,8 @@ export function AddSourceButton({ kind }: { kind: AddSourceKind }) {
       >
         <DialogContent className='sm:max-w-md'>
           <DialogHeader>
-            <DialogTitle data-pw='add-source-dialog-title'>{content.dialogTitle}</DialogTitle>
-            <DialogDescription>{content.dialogDescription}</DialogDescription>
+            <DialogTitle data-pw='add-source-dialog-title'>{t(content.dialogTitle)}</DialogTitle>
+            <DialogDescription>{t(content.dialogDescription)}</DialogDescription>
           </DialogHeader>
           <AddSourceForm
             kind={kind}

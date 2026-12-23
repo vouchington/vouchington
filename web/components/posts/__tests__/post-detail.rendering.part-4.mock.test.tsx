@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { render, screen } from '@testing-library/react'
 
-import { PostDetailView as PostDetail } from '../post-detail-view'
+import { PostDetailInEnglish as PostDetail } from '@/test-helpers/components/posts/post-detail-in-english'
 
 import type { Post } from '@/types/posts'
 

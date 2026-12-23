@@ -3,14 +3,6 @@ import { createTranslator } from '@ts-shared/ui-messages'
 import { copyrightCaseLabel, copyrightJurisdictionLabel } from './copyright-case-label'
 
 describe('copyrightJurisdictionLabel', () => {
-  it('maps every canonical jurisdiction and falls back cleanly without leaking raw codes', () => {
-    expect(copyrightJurisdictionLabel('us_dmca')).toBe('US DMCA')
-    expect(copyrightJurisdictionLabel('eu_dsa')).toBe('EU DSA')
-    expect(copyrightJurisdictionLabel('uk')).toBe('UK')
-    expect(copyrightJurisdictionLabel('other')).toBe('Other')
-    expect(copyrightJurisdictionLabel('unexpected_jurisdiction')).toBe('Other')
-  })
-
   it('uses the provided translator for localized labels and fallback', () => {
     const t = createTranslator('es', {
       copyright: {

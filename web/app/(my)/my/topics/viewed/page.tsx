@@ -1,3 +1,4 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getUserTopicsCollection } from '@/lib/api/server'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
@@ -11,7 +12,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyTopicsViewedPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
   const topicsData = await getUserTopicsCollection(currentUser.id, 'viewed')
   return (
     <div
@@ -22,8 +23,8 @@ export default async function MyTopicsViewedPage() {
       <PaginatedUserTopicList
         initialData={topicsData!}
         endpoint={`/api/v1/users/${encodeURIComponent(currentUser.id)}/topics/viewed`}
-        emptyTitle='No recently viewed topics'
-        emptyDescription='You have not viewed any topics recently.'
+        emptyTitle={t('shared.emptyList.viewedTopics')}
+        emptyDescription={t('shared.emptyList.viewedTopicsHint')}
       />
     </div>
   )

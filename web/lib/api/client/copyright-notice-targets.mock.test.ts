@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import { ApiError } from '@vouchington/api-client'
 import { CopyrightTargetLookupError } from './copyright-target-lookup-error'
 import {
@@ -24,6 +26,8 @@ const image = (image_id: string) => ({
   image_id,
 })
 
+const t = createTranslator('en', await loadJsonMessages('en'))
+
 describe('resolveCopyrightNoticeTargets', () => {
   beforeEach(() => {
     mockGet.mockReset()
@@ -35,6 +39,7 @@ describe('resolveCopyrightNoticeTargets', () => {
     })
     const failure = await resolveCopyrightNoticeTargets(
       'https://voucha.ai/discussion/missing',
+      t,
     ).catch((err: unknown) => err)
     expect(failure).toBeInstanceOf(CopyrightTargetLookupError)
     expect(failure).toMatchObject({ reason: 'not-found' })
@@ -45,9 +50,10 @@ describe('resolveCopyrightNoticeTargets', () => {
     mockGet.mockImplementation(async () => {
       throw outage
     })
-    const failure = await resolveCopyrightNoticeTargets('https://voucha.ai/discussion/any').catch(
-      (err: unknown) => err,
-    )
+    const failure = await resolveCopyrightNoticeTargets(
+      'https://voucha.ai/discussion/any',
+      t,
+    ).catch((err: unknown) => err)
     expect(failure).toBe(outage)
   })
 
@@ -63,7 +69,7 @@ describe('resolveCopyrightNoticeTargets', () => {
         },
       ],
     })
-    const targets = await resolveCopyrightNoticeTargets('https://voucha.ai/user/alice')
+    const targets = await resolveCopyrightNoticeTargets('https://voucha.ai/user/alice', t)
     expect(mockGet).toHaveBeenCalledWith('/api/v1/users/alice')
     expect(targets).toEqual([
       expect.objectContaining({
@@ -91,7 +97,7 @@ describe('resolveCopyrightNoticeTargets', () => {
         hero: image('same-image'),
       }),
     )
-    const targets = await resolveCopyrightNoticeTargets('https://voucha.ai/topic/cameras')
+    const targets = await resolveCopyrightNoticeTargets('https://voucha.ai/topic/cameras', t)
     expect(mockGet).toHaveBeenCalledWith('/api/v1/topics/cameras')
     expect(targets.map(target => target.surface)).toEqual(['topic-logo-image', 'topic-hero-image'])
     expect(new Set(targets.map(copyrightNoticeTargetKey)).size).toBe(2)
@@ -105,7 +111,10 @@ describe('resolveCopyrightNoticeTargets', () => {
         banner: image('banner'),
       }),
     )
-    const targets = await resolveCopyrightNoticeTargets('https://voucha.ai/communities/photo-club')
+    const targets = await resolveCopyrightNoticeTargets(
+      'https://voucha.ai/communities/photo-club',
+      t,
+    )
     expect(mockGet).toHaveBeenCalledWith('/api/v1/communities/photo-club')
     expect(targets.map(target => target.surface)).toEqual([
       'community-profile-image',
@@ -118,7 +127,7 @@ describe('resolveCopyrightNoticeTargets', () => {
       images: [{ image_id: 'image-1', order_index: 0, caption: 'Photo' }],
     })
     await expect(
-      resolveCopyrightNoticeTargets('https://voucha.ai/discussion/photo'),
+      resolveCopyrightNoticeTargets('https://voucha.ai/discussion/photo', t),
     ).resolves.toEqual([
       {
         surface: 'post-image',
@@ -130,13 +139,13 @@ describe('resolveCopyrightNoticeTargets', () => {
       },
     ])
     await expect(
-      resolveCopyrightNoticeTargets('https://voucha.ai/unrelated/photo'),
+      resolveCopyrightNoticeTargets('https://voucha.ai/unrelated/photo', t),
     ).rejects.toThrow('supported Voucha page')
     mockGet.mockResolvedValue({
       user: { id: 'user-1', profile_image_placement: null },
       profile_links: [],
     })
-    await expect(resolveCopyrightNoticeTargets('https://voucha.ai/user/alice')).rejects.toThrow(
+    await expect(resolveCopyrightNoticeTargets('https://voucha.ai/user/alice', t)).rejects.toThrow(
       'available images',
     )
   })
@@ -149,9 +158,9 @@ describe('resolveCopyrightNoticeTargets', () => {
         hero: null,
       }),
     )
-    await expect(resolveCopyrightNoticeTargets('https://voucha.ai/topic/cameras')).rejects.toThrow(
-      'This topic URL is unavailable.',
-    )
+    await expect(
+      resolveCopyrightNoticeTargets('https://voucha.ai/topic/cameras', t),
+    ).rejects.toThrow('This topic URL is unavailable.')
   })
 
   it.each([

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { UserViewedRssFeedRoute } from '@/components/users/user-relation-route-pages'
 import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 
@@ -16,12 +17,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function UserViewedRssFeedsPage({ params }: PageProps) {
-  const { idOrUsername } = await params
+  const [t, { idOrUsername }] = await Promise.all([getTranslations(), params])
   return (
     <UserViewedRssFeedRoute
       idOrUsername={idOrUsername}
-      emptyTitle='No recently viewed feeds'
-      emptyDescription='There are no recently viewed feeds to show.'
+      emptyTitle={t('extracted.users.userRssFeedRoute.noRecentlyViewedFeeds_a76ac15f')}
+      emptyDescription={t(
+        'extracted.users.userRssFeedRoute.thereAreNoRecentlyViewedFeeds_722a13c8',
+      )}
     />
   )
 }

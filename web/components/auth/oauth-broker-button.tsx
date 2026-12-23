@@ -94,7 +94,9 @@ export function OAuthBrokerButton({
           <ProviderIcon provider={provider} />
         </span>
       )}
-      {loading ? 'Connecting...' : `Continue with ${label}`}
+      {loading
+        ? t('shared.oauthButton.connecting')
+        : t('shared.oauthButton.continueWith', { provider: label })}
     </Button>
   )
 }

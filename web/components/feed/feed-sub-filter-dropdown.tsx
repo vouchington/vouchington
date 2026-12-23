@@ -23,7 +23,7 @@ export function FeedSubFilterDropdown({
           ? t(activeSubFilter.label)
           : t('extracted.feed.feedSubFilterDropdown.following_344b4271')
       }
-      ariaLabel='Select feed filter'
+      ariaLabel={t('shared.navigation.feedFilter')}
       items={subFilters.map(config => ({
         label: t(config.label),
         href: config.path,

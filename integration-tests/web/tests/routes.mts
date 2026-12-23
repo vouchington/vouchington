@@ -146,9 +146,10 @@ describe('web route tests', () => {
       const { status, shell, remainder } = await readFollowersStream(client)
       expect(status).toBe(200)
       expect(shell).toMatch(/<h1[^>]*>Followers<\/h1>/)
-      const description = 'This user does not have any followers yet.'
-      expect(shell).not.toContain(description)
-      expect(remainder).toContain(description)
+      // The page's translation data also holds this sentence, so match the rendered paragraph.
+      const emptyList = /<p[^>]*>This user does not have any followers yet\.<\/p>/
+      expect(shell).not.toMatch(emptyList)
+      expect(remainder).toMatch(emptyList)
     })
 
     it('commits a 404 before streaming a hidden following list', async () => {

@@ -17,7 +17,7 @@ import { render, screen } from '@testing-library/react'
 import { PostDetailWithViewer } from '../post-detail-with-viewer'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { catalogTreeForLocale } from '@ts-shared/ui-messages/load-catalog-json'
-import { PostDetailView as PostDetail } from '../post-detail-view'
+import { PostDetailInEnglish as PostDetail } from '@/test-helpers/components/posts/post-detail-in-english'
 
 import type { Post } from '@/types/posts'
 

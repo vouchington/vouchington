@@ -14,11 +14,11 @@ import { useIsMac } from '@/hooks/use-is-mac'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function KeyboardShortcutsDialog({
-  description = 'Quick access to common actions.',
+  description,
   open,
   onOpenChange,
   shortcuts = KEYBOARD_SHORTCUTS,
-  title = 'Keyboard Shortcuts',
+  title,
   viewAllLink = true,
 }: {
   description?: string
@@ -40,8 +40,12 @@ export function KeyboardShortcutsDialog({
     >
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle data-pw='keyboard-shortcuts-title'>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogTitle data-pw='keyboard-shortcuts-title'>
+            {title ?? t('extracted.navigation.derivePageShortcuts.keyboardShortcuts_59cdaa26')}
+          </DialogTitle>
+          <DialogDescription>
+            {description ?? t('shared.navigation.shortcutsHint')}
+          </DialogDescription>
         </DialogHeader>
 
         <div className='space-y-4'>

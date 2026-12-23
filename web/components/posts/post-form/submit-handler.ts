@@ -137,7 +137,7 @@ export function usePostFormSubmit({
         POST_TITLE_TOO_LONG: t('shared.postTitleLimit'),
         STRUCTURED_DATA_FIELD_REQUIRED: t('shared.experienceForm.submitInvalid'),
         STRUCTURED_DATA_INVALID: t('shared.experienceForm.submitInvalid'),
-        [IMAGE_PLACEMENT_LIMIT_REACHED]: IMAGE_PLACEMENT_LIMIT_MESSAGE,
+        [IMAGE_PLACEMENT_LIMIT_REACHED]: t(IMAGE_PLACEMENT_LIMIT_MESSAGE),
         POST_IMAGE_LIMIT_REACHED: t('shared.postImageLimit'),
         POST_CATEGORY_LIMIT_REACHED: t('shared.postCategoryLimit'),
         ...getContributionLimitDisplayMessages(t, uiLocale, err, 'post'),

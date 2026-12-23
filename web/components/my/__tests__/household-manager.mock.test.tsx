@@ -15,10 +15,6 @@ const { mockCreate, mockGetHouseholds, mockGetMemberships, mockRemove, toastMock
   }),
 )
 
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => key,
-}))
-
 vi.mock(import('sonner'), async importOriginal => {
   const actual = await importOriginal()
   return {
@@ -194,7 +190,9 @@ describe('HouseholdManager rendering and mutations', () => {
     )
     render(<HouseholdManager initialSections={[]} />)
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create household' })))
-    expect(toastMock.error).toHaveBeenCalledWith('settings.householdLimits.individualCreateLimit')
+    expect(toastMock.error).toHaveBeenCalledWith(
+      "You can't create a household because you belong to too many households.",
+    )
   })
 
   it('cancels and confirms member removal', async () => {

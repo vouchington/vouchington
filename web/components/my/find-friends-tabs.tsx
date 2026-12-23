@@ -26,7 +26,7 @@ export function FindFriendsTabs() {
 
   return (
     <EntityMenubarNav
-      ariaLabel='Find friends navigation'
+      ariaLabel={t('shared.navigation.findFriends')}
       items={TABS.map(tab => {
         const active =
           tab.href === '/my/friend-recommendations'

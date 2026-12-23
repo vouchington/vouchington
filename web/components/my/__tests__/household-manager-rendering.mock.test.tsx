@@ -1,9 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => key,
-}))
 vi.mock(import('@/lib/api/client'), () => ({
   createHousehold: vi.fn<VitestLooseMock>(),
   getHouseholdsClient: vi.fn<VitestLooseMock>(),

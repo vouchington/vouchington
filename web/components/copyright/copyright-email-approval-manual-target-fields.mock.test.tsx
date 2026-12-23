@@ -174,7 +174,9 @@ describe('CopyrightEmailApprovalManualTargetFields', () => {
     expect(screen.queryByLabelText('Hosted use URL')).not.toBeInTheDocument()
     await screen.findByRole('button', { name: 'Find hosted material' })
     fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
-    await waitFor(() => expect(resolvedTargets).toHaveBeenCalledWith(ownerUrl))
+    await waitFor(() =>
+      expect(resolvedTargets).toHaveBeenCalledWith(ownerUrl, expect.any(Function)),
+    )
     fireEvent.click(await screen.findByRole('checkbox', { name: /Harbour image/ }))
     expect(latest.current.targets[0]).toMatchObject({
       post_id: 'post-2',

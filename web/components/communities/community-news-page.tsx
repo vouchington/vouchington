@@ -1,3 +1,4 @@
+import type { MessageKey } from '@ts-shared/ui-messages'
 import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
@@ -17,7 +18,7 @@ import type { NewsFeedType } from '@/lib/feed-route-configs'
 
 interface CommunityNewsFilter {
   feedType: Extract<NewsFeedType, 'any' | 'follow_rss_feeds' | 'follow_topics'>
-  label: string
+  label: MessageKey
   segment?: string
 }
 
@@ -28,18 +29,18 @@ interface CommunityNewsPageProps {
 }
 
 const COMMUNITY_NEWS_FILTERS: CommunityNewsFilter[] = [
-  { feedType: 'any', label: 'All' },
-  { feedType: 'follow_rss_feeds', label: 'Sources', segment: 'sources' },
-  { feedType: 'follow_topics', label: 'Topics', segment: 'topics' },
+  { feedType: 'any', label: 'extracted.components.commandSearchData.all_a52ace42' },
+  {
+    feedType: 'follow_rss_feeds',
+    label: 'extracted.communities.communityNav.sources_caf85b08',
+    segment: 'sources',
+  },
+  {
+    feedType: 'follow_topics',
+    label: 'extracted.commandSearch.resultGroups.topics_e22820fc',
+    segment: 'topics',
+  },
 ]
-
-const communityNewsEmptyState = (
-  <EmptyState
-    icon='inbox'
-    title='No news yet'
-    description='Add topics or feeds to this community list to show news here.'
-  />
-)
 
 export async function CommunityNewsPage({ filter, params, searchParams }: CommunityNewsPageProps) {
   const { slug } = await params
@@ -92,12 +93,16 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
       <RecentlyViewedAside />
       <div className='flex flex-wrap items-center gap-2'>
         <LinkSelectDropdown
-          label={filter.label}
-          ariaLabel='Select community news filter'
+          label={t(filter.label)}
+          ariaLabel={t('shared.navigation.communityNewsFilter')}
           items={COMMUNITY_NEWS_FILTERS.map(item => {
             const href = item.segment ? `${basePath}/${item.segment}` : basePath
             const finalHref = q ? `${href}?q=${encodeURIComponent(q)}` : href
-            return { label: item.label, href: finalHref, active: item.feedType === filter.feedType }
+            return {
+              label: t(item.label),
+              href: finalHref,
+              active: item.feedType === filter.feedType,
+            }
           })}
         />
         <NewsFilters />
@@ -116,7 +121,13 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
             data={projectMediaListing(newsData)}
             nextPageEndpoint={`/api/v1/communities/${encodeURIComponent(community.slug)}/news`}
             nextPageParams={nextPageParams}
-            emptyState={communityNewsEmptyState}
+            emptyState={
+              <EmptyState
+                icon='inbox'
+                title={t('shared.communityNews.empty')}
+                description={t('shared.communityNews.emptyHint')}
+              />
+            }
             communityDiscussionTarget={communityDiscussionTarget}
           >
             {modal}

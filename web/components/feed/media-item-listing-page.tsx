@@ -163,7 +163,7 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
             <>
               <ListSearchError
                 t={t}
-                message={searchError ?? 'Search failed'}
+                message={searchError ?? t('extracted.shared.listSearchError.searchFailed_01ee45e5')}
               />
               {modal}
             </>

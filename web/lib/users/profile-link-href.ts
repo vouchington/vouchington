@@ -41,7 +41,7 @@ export function getProfileLinkLabel(link: {
   handle?: string | null
   url?: string | null
 }): string {
-  return link.name || link.handle || link.url || 'Profile link'
+  return link.name || link.handle || (link.url ?? '')
 }
 
 export function resolveProfileLinkUrls(links: ProfileLink[]): string[] {

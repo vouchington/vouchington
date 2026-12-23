@@ -1,5 +1,6 @@
 'use client'
 
+import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -70,7 +71,7 @@ export function useImageUploadButton({
       files = files.slice(0, maxFiles)
     }
 
-    const validFiles = validateSelectedFiles(files, selectedCount)
+    const validFiles = validateSelectedFiles(files, selectedCount, t)
     if (validFiles.length === 0) return
 
     setUploading(true)
@@ -87,7 +88,7 @@ export function useImageUploadButton({
   }
 
   async function handleSingleFile(file: File) {
-    const validationError = validateImageFile(file)
+    const validationError = validateImageFile(file, t)
     if (validationError) {
       toast.error(validationError)
       return
@@ -169,10 +170,10 @@ export function useImageUploadButton({
   }
 }
 
-function validateSelectedFiles(files: File[], selectedCount: number) {
+function validateSelectedFiles(files: File[], selectedCount: number, t: Translator) {
   const validFiles: File[] = []
   for (const file of files) {
-    const validationError = validateImageFile(file)
+    const validationError = validateImageFile(file, t)
     if (validationError) {
       toast.error(selectedCount > 1 ? `${file.name}: ${validationError}` : validationError)
     } else {

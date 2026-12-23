@@ -133,6 +133,7 @@ describe('CopyrightNoticeForm', () => {
     await waitFor(() => {
       expect(mockResolveTargets).toHaveBeenCalledWith(
         'https://voucha.ai/discussion/hosted-material',
+        expect.any(Function),
       )
     })
     fireEvent.click(await screen.findByLabelText('Hosted image 2: Image 2'))

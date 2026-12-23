@@ -15,7 +15,8 @@ import { Textarea } from '@/components/ui/textarea'
 import type { CommunityRestrictionType } from '@/types/api-responses'
 import {
   DURATION_OPTIONS,
-  RESTRICTION_OPTIONS,
+  formatRestrictionType,
+  RESTRICTION_TYPES,
   type DurationValue,
   type RaidModeState,
 } from './community-raid-mode-state'
@@ -45,23 +46,23 @@ export function CommunityRaidModeForm({
       className='space-y-4 rounded-md border p-4'
     >
       <div className='grid gap-3 sm:grid-cols-2'>
-        {RESTRICTION_OPTIONS.map(option => (
+        {RESTRICTION_TYPES.map(type => (
           <div
-            key={option.type}
+            key={type}
             className='flex items-center gap-2'
           >
             <Checkbox
-              id={`raid-mode-${option.type}`}
-              checked={state.selectedTypes.has(option.type)}
+              id={`raid-mode-${type}`}
+              checked={state.selectedTypes.has(type)}
               onCheckedChange={(checked: boolean | 'indeterminate') =>
-                onToggle(option.type, checked === true)
+                onToggle(type, checked === true)
               }
             />
             <Label
-              htmlFor={`raid-mode-${option.type}`}
+              htmlFor={`raid-mode-${type}`}
               className='cursor-pointer font-normal'
             >
-              {option.label}
+              {formatRestrictionType(type, t)}
             </Label>
           </div>
         ))}
@@ -85,7 +86,7 @@ export function CommunityRaidModeForm({
                   key={option.value}
                   value={option.value}
                 >
-                  {option.label}
+                  {t(option.label)}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -51,7 +51,7 @@ export default async function CopyrightNoticesPage({
               className='font-medium underline'
               href={`/copyright/notices/${notice.id}`}
             >
-              {copyrightCaseLabel(notice)}
+              {copyrightCaseLabel(notice, t)}
             </Link>
             <p className='text-sm text-muted-foreground'>
               {notice.target_count} affected placement{notice.target_count === 1 ? '' : 's'}.

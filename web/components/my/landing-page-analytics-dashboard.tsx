@@ -39,15 +39,15 @@ export function LandingPageAnalyticsDashboard({ analytics, items }: Props) {
 
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
         <StatCard
-          label='Unique Visitors (30 days)'
+          label={t('shared.landingAnalytics.visitors30Days')}
           value={formatNumber(analytics.unique_visitors, uiLocale)}
         />
         <StatCard
-          label='Total Visits'
+          label={t('shared.landingAnalytics.totalVisits')}
           value={formatNumber(analytics.total_visits, uiLocale)}
         />
         <StatCard
-          label='Click-Through Rate'
+          label={t('shared.landingAnalytics.clickRate')}
           value={`${ctrPercent}%`}
         />
       </div>

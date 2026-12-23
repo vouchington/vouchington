@@ -1,4 +1,5 @@
 import { streamRelationList } from '@/components/users/relation-first-page'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { bookmarkRouteConfigData } from '@/lib/bookmark-route-config-data'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
@@ -12,7 +13,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyUsersSubscribedPostsPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
   return (
     <div
       className='space-y-6'
@@ -23,8 +24,8 @@ export default async function MyUsersSubscribedPostsPage() {
         <UserUserRelationRoute
           idOrUsername={currentUser.id}
           listType='subscribed-posts'
-          emptyTitle='No user post subscriptions'
-          emptyDescription='You are not subscribed to any users for new posts yet.'
+          emptyTitle={t('shared.emptyList.subscribedUsers')}
+          emptyDescription={t('shared.emptyList.subscribedUsersHint')}
           relationAction={USER_RELATION_ACTIONS.user.subscribedPosts}
         />,
       )}

@@ -1,6 +1,7 @@
 import { streamRelationList } from '@/components/users/relation-first-page'
 export const dynamic = 'force-dynamic'
 
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { UserUserRelationRoute } from '@/components/users/user-relation-route-pages'
@@ -11,7 +12,7 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function FindFriendsDismissedPage() {
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
   return (
     <div
       className='space-y-6'
@@ -21,8 +22,8 @@ export default async function FindFriendsDismissedPage() {
         <UserUserRelationRoute
           idOrUsername={currentUser.id}
           listType='dismissed-recommendations'
-          emptyTitle='No dismissed user recommendations'
-          emptyDescription='You have not dismissed any user recommendations yet.'
+          emptyTitle={t('shared.emptyList.dismissedUsers')}
+          emptyDescription={t('shared.emptyList.dismissedUsersHint')}
           relationAction={USER_RELATION_ACTIONS.user.dismissed}
         />,
       )}

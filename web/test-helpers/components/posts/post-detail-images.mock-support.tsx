@@ -3,7 +3,7 @@ import { vi } from 'vitest'
 
 import { Button } from '@/components/ui/button'
 import type { Post } from '@/types/posts'
-import { PostDetailView } from '@/components/posts/post-detail-view'
+import { PostDetailInEnglish } from './post-detail-in-english'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 
 const mockUseEmblaCarousel = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -150,5 +150,5 @@ export function setUpPostDetailImagesTest() {
 }
 
 export async function loadPostDetail() {
-  return PostDetailView
+  return PostDetailInEnglish
 }

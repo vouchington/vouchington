@@ -58,7 +58,7 @@ export function CopyrightNoticeTargetPicker({
     setResolving(true)
     setLookupFailure(null)
     try {
-      const resolved = await resolveCopyrightNoticeTargets(requestedUrl)
+      const resolved = await resolveCopyrightNoticeTargets(requestedUrl, t)
       if (request !== resolutionRequest.current) return
       const postChoices = postImagesOnly ? copyrightStaffPostImageChoices(resolved) : resolved
       const choices = postChoices.filter(item => !surface || item.surface === surface)

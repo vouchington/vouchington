@@ -1,11 +1,10 @@
 import { PostModerationState, type PinState } from './post-moderation-state'
-import { humanizePostType } from '@ts-shared/utils/format'
+import type { PostDetailLabels } from './post-detail-labels'
 import { Card } from '@/components/ui/card'
 import { ProofVerifiedBadge } from './proof-verified-badge'
 import type { Post, PostElection, PostCommunity } from '@/types/posts'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { PostDetailActions } from './post-detail-actions'
-import type { PostDetailBadgeLabels } from './post-detail-badges'
 import { PostDetailMetadata } from './post-detail-metadata'
 import type { PostResponseBody } from '@/types/api-responses'
 import { PostDetailBody } from './post-detail-body'
@@ -25,15 +24,7 @@ export interface PostDetailViewProps {
   isOwner?: boolean
   isAdmin?: boolean
   currentUserId?: string | null
-  labels?: {
-    untitled: string
-    underReview: string
-    badges: PostDetailBadgeLabels
-    ratingAriaLabel: (name: string, rating: number) => string
-    postedBy: (authorName: string) => string
-    metadataSeparator: string
-    experience: { creditCard: string; bankAccount: string }
-  }
+  labels: PostDetailLabels
   /** True when the viewer is an administrator or moderator — enables the sensitive-media blur gate. */
   isModerator?: boolean
   community?: PostCommunity | null
@@ -42,25 +33,6 @@ export interface PostDetailViewProps {
   pinState?: Promise<PinState>
   linkEmbed?: PostResponseBody['link_embed']
   hideProofControls?: boolean
-}
-
-function defaultPostDetailLabels(post: Post): NonNullable<PostDetailViewProps['labels']> {
-  return {
-    untitled: humanizePostType(post.post_type),
-    underReview: 'Under review',
-    badges: {
-      postType: humanizePostType(post.post_type),
-      private: 'Private',
-      locked: 'Locked',
-      followers: 'Followers',
-      signedIn: 'Signed In',
-      mutual: 'Mutual',
-    },
-    ratingAriaLabel: (name, rating) => `${name}: ${rating} out of 5 stars`,
-    postedBy: authorName => `Posted by ${authorName}`,
-    metadataSeparator: '•',
-    experience: { creditCard: 'Credit card experience', bankAccount: 'Bank account experience' },
-  }
 }
 
 export function PostDetailView({
@@ -82,12 +54,12 @@ export function PostDetailView({
   linkEmbed,
   hideProofControls = false,
   currentUserId = null,
-  labels = defaultPostDetailLabels(post),
+  labels,
 }: PostDetailViewProps) {
   const authorName =
     post.created_by?.display_account?.name ||
     post.created_by?.username ||
-    (post.is_anonymous ? 'Anonymous' : 'Unknown')
+    (post.is_anonymous ? labels.anonymous : labels.unknownAuthor)
   const canDiscussInCommunity =
     !post.community_id &&
     post.post_type !== 'comment' &&

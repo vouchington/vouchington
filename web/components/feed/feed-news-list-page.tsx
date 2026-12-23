@@ -62,7 +62,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
   const request = loadItems()
   observeSectionRequest(request, 'feed/feed-news-list')
   const [t, hnConfig] = await Promise.all([translations, configPromise])
-  const emptyState = getMediaFeedEmptyState(config.feedType, config.category)
+  const emptyState = getMediaFeedEmptyState(config.feedType, config.category, t)
 
   const modal = (
     <RssFeedItemModal
@@ -103,7 +103,9 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
               <>
                 <ListSearchError
                   t={t}
-                  message={searchError ?? 'Search failed'}
+                  message={
+                    searchError ?? t('extracted.shared.listSearchError.searchFailed_01ee45e5')
+                  }
                 />
                 {modal}
               </>

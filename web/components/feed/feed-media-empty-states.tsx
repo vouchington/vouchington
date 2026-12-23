@@ -3,6 +3,7 @@
  * Uses a data table to stay within the 200-line limit.
  */
 import type { ReactNode } from 'react'
+import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 import Link from 'next/link'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Button } from '@/components/ui/button'
@@ -21,9 +22,9 @@ type Category = MediaFeedRouteConfig['category']
 type FeedType = MediaFeedRouteConfig['feedType']
 
 interface EmptyStateSpec {
-  title: string
-  description: string
-  actions: { label: string; href: string }[]
+  title: MessageKey
+  description: MessageKey
+  actions: { label: MessageKey; href: string }[]
 }
 
 const EMPTY_STATES: Partial<Record<FeedType, Partial<Record<Category, EmptyStateSpec>>>> & {
@@ -31,89 +32,113 @@ const EMPTY_STATES: Partial<Record<FeedType, Partial<Record<Category, EmptyState
 } = {
   follow_rss_feeds: {
     podcasts: {
-      title: 'No podcast episodes yet',
-      description: 'Follow podcasts to see episodes here',
-      actions: [{ label: 'Browse Podcasts', href: '/podcasts' }],
+      title: 'shared.feedEmpty.noEpisodes',
+      description: 'shared.feedEmpty.followPodcasts',
+      actions: [{ label: 'shared.feedEmpty.browsePodcasts', href: '/podcasts' }],
     },
     videos: {
-      title: 'No videos yet',
-      description: 'Follow channels to see videos here',
-      actions: [{ label: 'Browse Channels', href: '/channels' }],
+      title: 'shared.feedEmpty.noVideos',
+      description: 'shared.feedEmpty.followChannels',
+      actions: [{ label: 'shared.feedEmpty.browseChannels', href: '/channels' }],
     },
     news: {
-      title: 'No articles yet',
-      description: 'Follow news sources to see articles here',
-      actions: [{ label: 'Browse Sources', href: '/sources' }],
+      title: 'shared.feedEmpty.noArticles',
+      description: 'shared.feedEmpty.followSources',
+      actions: [{ label: 'shared.feedEmpty.browseSources', href: '/sources' }],
     },
   },
   follow_users: {
     podcasts: {
-      title: 'No shared podcast episodes yet',
-      description: 'Follow people to see podcast episodes they share',
-      actions: [{ label: 'Find Friends', href: '/my/friend-recommendations' }],
+      title: 'shared.feedEmpty.noSharedEpisodes',
+      description: 'shared.feedEmpty.followPeopleEpisodes',
+      actions: [
+        {
+          label: 'extracted.feed.feedPostListPage.findFriends_d4864039',
+          href: '/my/friend-recommendations',
+        },
+      ],
     },
     videos: {
-      title: 'No shared videos yet',
-      description: 'Follow people to see videos they share',
-      actions: [{ label: 'Find Friends', href: '/my/friend-recommendations' }],
+      title: 'shared.feedEmpty.noSharedVideos',
+      description: 'shared.feedEmpty.followPeopleVideos',
+      actions: [
+        {
+          label: 'extracted.feed.feedPostListPage.findFriends_d4864039',
+          href: '/my/friend-recommendations',
+        },
+      ],
     },
     news: {
-      title: 'No shared articles yet',
-      description: 'Follow people to see articles they share',
-      actions: [{ label: 'Find Friends', href: '/my/friend-recommendations' }],
+      title: 'shared.feedEmpty.noSharedArticles',
+      description: 'shared.feedEmpty.followPeopleArticles',
+      actions: [
+        {
+          label: 'extracted.feed.feedPostListPage.findFriends_d4864039',
+          href: '/my/friend-recommendations',
+        },
+      ],
     },
   },
   follow_topics: {
     podcasts: {
-      title: 'No podcast episodes yet',
-      description: 'Follow some topics to see related podcast episodes here',
-      actions: [{ label: 'Browse Topics', href: '/topics' }],
+      title: 'shared.feedEmpty.noEpisodes',
+      description: 'shared.feedEmpty.topicEpisodes',
+      actions: [
+        { label: 'extracted.feed.feedPostListPage.browseTopics_58b290ad', href: '/topics' },
+      ],
     },
     videos: {
-      title: 'No videos yet',
-      description: 'Follow some topics to see related videos here',
-      actions: [{ label: 'Browse Topics', href: '/topics' }],
+      title: 'shared.feedEmpty.noVideos',
+      description: 'shared.feedEmpty.topicVideos',
+      actions: [
+        { label: 'extracted.feed.feedPostListPage.browseTopics_58b290ad', href: '/topics' },
+      ],
     },
     news: {
-      title: 'No news yet',
-      description: 'Follow some topics to see related news here',
-      actions: [{ label: 'Browse Topics', href: '/topics' }],
+      title: 'shared.communityNews.empty',
+      description: 'shared.feedEmpty.topicNews',
+      actions: [
+        { label: 'extracted.feed.feedPostListPage.browseTopics_58b290ad', href: '/topics' },
+      ],
     },
   },
   any: {
     podcasts: {
-      title: 'Your podcast feed is empty',
-      description: 'Follow topics and podcasts to see episodes here',
+      title: 'shared.feedEmpty.podcasts',
+      description: 'shared.feedEmpty.podcastsHint',
       actions: [
-        { label: 'Browse Podcasts', href: '/podcasts' },
-        { label: 'Browse Topics', href: '/topics' },
+        { label: 'shared.feedEmpty.browsePodcasts', href: '/podcasts' },
+        { label: 'extracted.feed.feedPostListPage.browseTopics_58b290ad', href: '/topics' },
       ],
     },
     videos: {
-      title: 'Your video feed is empty',
-      description: 'Follow topics and channels to see videos here',
+      title: 'shared.feedEmpty.videos',
+      description: 'shared.feedEmpty.videosHint',
       actions: [
-        { label: 'Browse Channels', href: '/channels' },
-        { label: 'Browse Topics', href: '/topics' },
+        { label: 'shared.feedEmpty.browseChannels', href: '/channels' },
+        { label: 'extracted.feed.feedPostListPage.browseTopics_58b290ad', href: '/topics' },
       ],
     },
     news: {
-      title: 'Your news feed is empty',
-      description: 'Follow topics and sources to see articles here',
+      title: 'shared.feedEmpty.news',
+      description: 'shared.feedEmpty.newsHint',
       actions: [
-        { label: 'Browse Sources', href: '/sources' },
-        { label: 'Browse Topics', href: '/topics' },
+        { label: 'shared.feedEmpty.browseSources', href: '/sources' },
+        { label: 'extracted.feed.feedPostListPage.browseTopics_58b290ad', href: '/topics' },
       ],
     },
   },
 }
 
-function renderEmptyState({ title, description, actions }: EmptyStateSpec): ReactNode {
+function renderEmptyState(
+  { title, description, actions }: EmptyStateSpec,
+  t: Translator,
+): ReactNode {
   return (
     <EmptyState
       icon='inbox'
-      title={title}
-      description={description}
+      title={t(title)}
+      description={t(description)}
     >
       <div className='flex gap-2'>
         {actions.map(({ label, href }) => (
@@ -128,7 +153,7 @@ function renderEmptyState({ title, description, actions }: EmptyStateSpec): Reac
               href={href}
               prefetch={false}
             >
-              {label}
+              {t(label)}
             </Link>
           </Button>
         ))}
@@ -137,8 +162,12 @@ function renderEmptyState({ title, description, actions }: EmptyStateSpec): Reac
   )
 }
 
-export function getMediaFeedEmptyState(feedType: FeedType, category: Category): ReactNode {
+export function getMediaFeedEmptyState(
+  feedType: FeedType,
+  category: Category,
+  t: Translator,
+): ReactNode {
   const byCategory = EMPTY_STATES[feedType] ?? EMPTY_STATES.any
   const spec = byCategory[category] ?? EMPTY_STATES.any[category]
-  return renderEmptyState(spec)
+  return renderEmptyState(spec, t)
 }

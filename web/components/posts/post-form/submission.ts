@@ -76,7 +76,7 @@ export async function submitPost(input: SubmitPostInput, t: Translator): Promise
     caption: img.caption.trim(),
   }))
   const result = input.isEdit
-    ? await updateExistingPost(input, uploadedImages, t('shared.postImageUpdateLimit'))
+    ? await updateExistingPost(input, uploadedImages, t)
     : await createNewPost(input, uploadedImages)
 
   if (input.postType === 'experience' && input.saveToProfile) {
@@ -92,7 +92,7 @@ export async function submitPost(input: SubmitPostInput, t: Translator): Promise
 async function updateExistingPost(
   input: SubmitPostInput,
   uploadedImages: Parameters<typeof setPostImages>[1],
-  postImageLimitMessage?: string,
+  t: Translator,
 ): Promise<SubmitPostResult> {
   const post = input.post!
   const categories = serializeDiscussionCategories(input.discussionCategories)
@@ -121,7 +121,7 @@ async function updateExistingPost(
     }
   }
   await syncImages(saved, post, uploadedImages).catch((err: unknown) => {
-    toast.error(getPostImageUpdateFailureMessage(err, postImageLimitMessage))
+    toast.error(getPostImageUpdateFailureMessage(err, t, t('shared.postImageUpdateLimit')))
   })
   return { post: saved }
 }

@@ -6,6 +6,7 @@ import {
   RelationManagementAction,
   type RelationManagementActionConfig,
 } from '@/components/users/relation-management-action'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ViewRssFeed } from '@/types/rss-feeds'
 import type { FollowButton as FollowButtonComponent } from '@/components/shared/follow-button'
 
@@ -32,6 +33,7 @@ export function RssFeedActionSlot({
   isFollowingTopic,
   refreshOnUnfollow = false,
 }: RssFeedActionSlotProps) {
+  const t = useTranslations()
   const router = useRouter()
 
   if (action.kind === 'relation') {
@@ -51,8 +53,8 @@ export function RssFeedActionSlot({
         entityType='rss_feed'
         entityId={feed.id}
         isFollowing={isFollowing}
-        inactiveLabel='Follow Source'
-        activeLabel='Following Source'
+        inactiveLabel={t('extracted.topics.topicDetailHeader.followSource_b91a62b0')}
+        activeLabel={t('extracted.topics.topicDetailHeader.followingSource_61443d49')}
         data-pw='source-list-follow-source-button'
         onChange={refreshOnUnfollow ? (active: boolean) => !active && router.refresh() : undefined}
       />
@@ -60,8 +62,8 @@ export function RssFeedActionSlot({
         entityType='topic'
         entityId={feed.topic.id}
         isFollowing={isFollowingTopic}
-        inactiveLabel='Follow Topic'
-        activeLabel='Following Topic'
+        inactiveLabel={t('extracted.topics.topicDetailHeader.followTopic_afc9d3f8')}
+        activeLabel={t('extracted.topics.topicDetailHeader.followingTopic_e101254e')}
         data-pw='source-list-follow-topic-button'
       />
     </>

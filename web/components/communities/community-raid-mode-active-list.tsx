@@ -46,9 +46,9 @@ export function CommunityRaidModeActiveList({
           data-pw='community-raid-mode-active-row'
         >
           <div>
-            <p className='font-medium'>{formatRestrictionType(restriction.restriction_type)}</p>
+            <p className='font-medium'>{formatRestrictionType(restriction.restriction_type, t)}</p>
             <p className='text-muted-foreground'>
-              {formatRestrictionExpiry(restriction.expires_at)}
+              {formatRestrictionExpiry(restriction.expires_at, t)}
             </p>
             {restriction.reason && (
               <p className='text-muted-foreground'>

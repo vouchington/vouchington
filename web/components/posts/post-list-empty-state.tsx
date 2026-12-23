@@ -1,66 +1,92 @@
 import Link from 'next/link'
+import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Button } from '@/components/ui/button'
 import type { PostRouteConfig } from '@/lib/route-configs'
 
-const createRoutes: Partial<Record<string, string>> = {
-  reviews: '/reviews/create',
-  discussions: '/discussions/create',
-  experiences: '/experiences/create',
+interface CreatableTexts {
+  href: string
+  empty: MessageKey
+  beFirst: MessageKey
+  signInToShare: MessageKey
+  create: MessageKey
+}
+
+const creatable: Partial<Record<string, CreatableTexts>> = {
+  reviews: {
+    href: '/reviews/create',
+    empty: 'shared.emptyPosts.noReviews',
+    beFirst: 'shared.emptyPosts.firstReview',
+    signInToShare: 'shared.emptyPosts.signInReview',
+    create: 'shared.emptyPosts.createReview',
+  },
+  discussions: {
+    href: '/discussions/create',
+    empty: 'shared.emptyPosts.noDiscussions',
+    beFirst: 'shared.emptyPosts.firstDiscussion',
+    signInToShare: 'shared.emptyPosts.signInDiscussion',
+    create: 'shared.emptyPosts.createDiscussion',
+  },
+  experiences: {
+    href: '/experiences/create',
+    empty: 'shared.emptyPosts.noExperiences',
+    beFirst: 'shared.emptyPosts.firstExperience',
+    signInToShare: 'shared.emptyPosts.signInExperience',
+    create: 'shared.emptyPosts.createExperience',
+  },
 }
 
 export function PostListEmptyState({
   config,
   isAuthenticated,
   hasSearch,
+  t,
 }: {
   config: PostRouteConfig
   isAuthenticated: boolean
   hasSearch: boolean
+  t: Translator
 }) {
   if (hasSearch) {
     return (
       <EmptyState
-        title='No results found'
-        description='Try adjusting your search or filters'
+        title={t('extracted.webSearch.webSearchListClient.noResultsFound_7d7e3605')}
+        description={t('extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2')}
         icon='search'
       />
     )
   }
 
-  const path = createRoutes[config.pluralPath]
-  const singularLabel = config.singularPath.replace(/-/g, ' ')
-
-  if (path && isAuthenticated) {
+  const texts = creatable[config.pluralPath]
+  if (!texts) {
     return (
       <EmptyState
-        title={`No ${config.pluralPath.replace(/-/g, ' ')} yet`}
-        description={`Be the first to share a ${singularLabel}.`}
-        icon='pen-line'
-      >
+        title={t('extracted.posts.postList.noPostsFound_3d0c20ef')}
+        description={t('extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2')}
+      />
+    )
+  }
+
+  return (
+    <EmptyState
+      title={t(texts.empty)}
+      description={t(isAuthenticated ? texts.beFirst : texts.signInToShare)}
+      icon='pen-line'
+    >
+      {isAuthenticated ? (
         <Button
           asChild
           size='sm'
         >
           <Link
             data-pw='post-list-page-create'
-            href={path}
+            href={texts.href}
             prefetch={false}
           >
-            Create {singularLabel}
+            {t(texts.create)}
           </Link>
         </Button>
-      </EmptyState>
-    )
-  }
-
-  if (path) {
-    return (
-      <EmptyState
-        title={`No ${config.pluralPath.replace(/-/g, ' ')} yet`}
-        description={`Sign in to share a ${singularLabel}.`}
-        icon='pen-line'
-      >
+      ) : (
         <Button
           asChild
           size='sm'
@@ -71,17 +97,10 @@ export function PostListEmptyState({
             href='/login'
             prefetch={false}
           >
-            Sign in
+            {t('extracted.comments.commentSignInPrompt.signIn_bfd402b2')}
           </Link>
         </Button>
-      </EmptyState>
-    )
-  }
-
-  return (
-    <EmptyState
-      title={`No ${config.pluralPath.replace(/-/g, ' ')} found`}
-      description='Try adjusting your search or filters'
-    />
+      )}
+    </EmptyState>
   )
 }
