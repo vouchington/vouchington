@@ -45,3 +45,35 @@ for (const [title, path, toggleTestId] of [
     expect(await searchSubmit.boundingBox()).toStrictEqual(submitBefore)
   })
 }
+
+// The same paint can happen inside the Hacker News group, after its checkbox and before its label.
+for (const [title, path, width] of [
+  ['signed-in /news filters keep their place before the Hacker News label arrives', '/news', 390],
+  ['signed-in /posts filters keep their place before the Hacker News label arrives', '/posts', 390],
+  [
+    'signed-in wide /posts filters keep their place before the Hacker News label arrives',
+    '/posts',
+    1280,
+  ],
+] as const) {
+  test(title, async ({ page }) => {
+    await withCleanUser(page)
+    await page.setViewportSize({ width, height: 844 })
+    await navigateTo(page, path)
+    const checkbox = page.getByTestId('hacker-news-filter')
+    const searchInput = page.getByTestId('list-filters-search-input')
+    const label = checkbox.locator('..').getByTestId('label')
+    await expect(checkbox).toBeEnabled()
+    const checkboxBefore = await checkbox.boundingBox()
+    const inputBefore = await searchInput.boundingBox()
+
+    await checkbox.evaluate(element => {
+      // Drop everything after the checkbox in its group, as if it was never parsed.
+      while (element.nextSibling) element.nextSibling.remove()
+    })
+
+    await expect(label).toHaveCount(0)
+    expect(await checkbox.boundingBox()).toStrictEqual(checkboxBefore)
+    expect(await searchInput.boundingBox()).toStrictEqual(inputBefore)
+  })
+}
