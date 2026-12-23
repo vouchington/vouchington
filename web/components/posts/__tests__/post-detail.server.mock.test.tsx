@@ -17,9 +17,9 @@ vi.mock(import('../post-detail-view'), () => ({
       data-admin={String(props.isAdmin)}
       data-moderator={String(props.isModerator)}
       data-hide-proof-controls={String(props.hideProofControls)}
-      data-private-label={String(props.labels?.badges.private)}
-      data-rating-label={props.labels?.ratingAriaLabel('Sample topic', 4)}
-      data-byline-label={props.labels?.postedBy('Sample author')}
+      data-private-label={props.labels.badges.private}
+      data-rating-label={props.labels.ratingAriaLabel('Sample topic', 4)}
+      data-byline-label={props.labels.postedBy('Sample author')}
     />
   ),
 }))
