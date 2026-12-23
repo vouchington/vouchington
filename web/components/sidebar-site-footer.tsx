@@ -3,37 +3,23 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { footerContentLinks, footerSiteLinks } from './footer-links'
+import { getFooterContentLinks, getFooterSiteLinks, type FooterLink } from './footer-links'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-function FooterLinks({
-  links,
-}: {
-  links: readonly { label: string; href?: string | null; dataPw?: string }[]
-}) {
+function FooterLinks({ links }: { links: readonly FooterLink[] }) {
   return (
     <>
-      {links.map(link =>
-        link.href ? (
-          <Link
-            key={link.label}
-            href={link.href}
-            prefetch={false}
-            className='inline-flex min-h-6 items-center px-1 hover:text-foreground max-md:min-h-11'
-            data-pw={link.dataPw}
-          >
-            {link.label}
-          </Link>
-        ) : (
-          <span
-            key={link.label}
-            className='inline-flex min-h-6 cursor-default items-center px-1 max-md:min-h-11'
-            aria-disabled='true'
-          >
-            {link.label}
-          </span>
-        ),
-      )}
+      {links.map(link => (
+        <Link
+          key={link.href}
+          href={link.href}
+          prefetch={false}
+          className='inline-flex min-h-6 items-center px-1 hover:text-foreground max-md:min-h-11'
+          data-pw={link.dataPw}
+        >
+          {link.label}
+        </Link>
+      ))}
     </>
   )
 }
@@ -55,19 +41,10 @@ export function SidebarSiteFooter() {
       className='space-y-1 px-2 py-1 text-xs text-muted-foreground [&:not(:has(>[data-slot=copyright]:not(:empty)))]:hidden'
     >
       <div className='flex flex-wrap gap-x-3 gap-y-1'>
-        <FooterLinks links={footerSiteLinks} />
+        <FooterLinks links={getFooterSiteLinks(t)} />
       </div>
       <div className='flex flex-wrap gap-x-3 gap-y-1'>
-        <FooterLinks
-          links={[
-            {
-              label: t('shared.articleLanding.index.title'),
-              href: '/explore',
-              dataPw: 'footer-content-link-explore',
-            },
-            ...footerContentLinks,
-          ]}
-        />
+        <FooterLinks links={getFooterContentLinks(t)} />
       </div>
       <div
         data-slot='copyright'

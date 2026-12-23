@@ -265,23 +265,6 @@ web/components/evals/curve.tsx · precision
 web/components/evals/curve.tsx · precision
 web/components/evals/curve.tsx · recall
 web/components/evals/curve.tsx · recall
-web/components/footer-links.ts 'About'
-web/components/footer-links.ts 'Blog Posts'
-web/components/footer-links.ts 'Community Guidelines'
-web/components/footer-links.ts 'Cookies'
-web/components/footer-links.ts 'Copyright'
-web/components/footer-links.ts 'Designated Agent'
-web/components/footer-links.ts 'Discussions'
-web/components/footer-links.ts 'Domains'
-web/components/footer-links.ts 'Experiences'
-web/components/footer-links.ts 'Plans'
-web/components/footer-links.ts 'Privacy'
-web/components/footer-links.ts 'Repeat Infringer Policy'
-web/components/footer-links.ts 'Reviews'
-web/components/footer-links.ts 'Shortcuts'
-web/components/footer-links.ts 'Stories'
-web/components/footer-links.ts 'Support'
-web/components/footer-links.ts 'Terms'
 web/components/memberships/checkout-button.tsx 'Loading...'
 web/components/memberships/checkout-button.tsx `Subscribe to ${planName}`
 web/components/moderation/bulk-action-toolbar.tsx 'dismissal'
