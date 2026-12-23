@@ -19,7 +19,6 @@ export const storybookBrowserOptimizeDeps = [
   '@ts-shared/utils > @vouchington/utils/collections',
   '@ts-shared/utils > @vouchington/utils/cookies',
   '@ts-shared/utils > @vouchington/utils/dates',
-  '@ts-shared/utils > @vouchington/utils/fetch-ports',
   '@ts-shared/utils > @vouchington/utils/format',
   '@ts-shared/utils > @vouchington/utils/gtin',
   '@ts-shared/utils > @vouchington/utils/hashtags',

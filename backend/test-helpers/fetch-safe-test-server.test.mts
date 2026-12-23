@@ -1,6 +1,7 @@
 import http from 'node:http'
 import { describe, expect, it } from 'vitest'
-import { createFetchSafeTestServer, isFetchForbiddenTestPort } from './fetch-safe-test-server.mts'
+import { isFetchForbiddenPort } from '@vouchington/utils/fetch-ports'
+import { createFetchSafeTestServer } from './fetch-safe-test-server.mts'
 
 function getResponseText(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -25,7 +26,7 @@ describe('createFetchSafeTestServer', () => {
 
     try {
       expect(server.port).toBeGreaterThan(0)
-      expect(isFetchForbiddenTestPort(server.port)).toBe(false)
+      expect(isFetchForbiddenPort(server.port)).toBe(false)
       await expect(getResponseText(server.url('/health'))).resolves.toBe('ok')
     } finally {
       await server.close()
@@ -46,12 +47,6 @@ describe('createFetchSafeTestServer', () => {
     } finally {
       await server.close()
     }
-  })
-
-  it('tracks ports that Fetch rejects before opening a socket', () => {
-    expect(isFetchForbiddenTestPort(6667)).toBe(true)
-    expect(isFetchForbiddenTestPort(10080)).toBe(true)
-    expect(isFetchForbiddenTestPort(49152)).toBe(false)
   })
 
   it('fails instead of spinning forever when bind attempts are exhausted', async () => {
