@@ -1,7 +1,7 @@
 import { GENERATED_FINITE_VALUES } from '../finite-values/index.mts'
 
-/* v8 ignore start -- loaded by path by the fixed migration runner; verified by db:migrate and schema-finite-enums.test.mts (backend-postgres-schema runs without --coverage). */
-/** Loaded by path by the fixed migration runner; current bootstrap enum definitions. */
+/* v8 ignore start -- run by the fixed migration runner (FIXED_MIGRATION_MODULES); verified by db:migrate and schema-finite-enums.test.mts (backend-postgres-schema runs without --coverage). */
+/** Run by the fixed migration runner; current bootstrap enum definitions. */
 export default function createFiniteValueTypes(): string {
   return Object.entries(GENERATED_FINITE_VALUES)
     .map(([name, values]) => {

@@ -65,7 +65,6 @@ type BunBuild = (config: {
     autoloadDotenv?: boolean
     autoloadBunfig?: boolean
     aot?: boolean
-    aotAllowCodeFromDisk?: boolean
   }
 }) => Promise<BunBuildResult>
 
@@ -109,11 +108,7 @@ async function compileBackendBinaries(outDir: string): Promise<void> {
   const workDir = mkdtempSync(join(tmpdir(), 'voucha-compile-'))
   try {
     const stagingRoot = join(workDir, EMBEDDED_ROOT_NAME)
-    await stageRuntimeFiles(stagingRoot, async (entry, outdir) => {
-      const [output] = (await build({ entrypoints: [entry], outdir })).outputs
-      if (!output) throw new Error(`bun build produced no output for ${entry}`)
-      return output.path
-    })
+    stageRuntimeFiles(stagingRoot)
     mkdirSync(outDir, { recursive: true })
     copySharedLibraries(outDir)
     for (const binary of BACKEND_BINARIES) {
@@ -129,9 +124,6 @@ async function compileBackendBinaries(outDir: string): Promise<void> {
           autoloadDotenv: false,
           autoloadBunfig: false,
           aot: binary.aot,
-          // The staged TypeScript migrations are imported by path from the embedded files at run
-          // time, which `aot` refuses unless code outside the compiled program may load.
-          aotAllowCodeFromDisk: binary.aot,
         },
       })
       assertClosureExcludes(outfile, result, binary.excludes)
