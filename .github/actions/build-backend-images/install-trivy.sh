@@ -18,12 +18,16 @@ ARCHIVE="trivy_${TRIVY_VERSION}_${os}-${arch}.tar.gz"
 TRIVY_ARCHIVE="${RUNNER_TEMP:-/tmp}/${ARCHIVE}"
 source "$GITHUB_WORKSPACE/ci/curl-to.sh"
 CHECKSUMS="${RUNNER_TEMP:-/tmp}/trivy_${TRIVY_VERSION}_checksums.txt"
-ci_download_to "${BASE_URL}/trivy_${TRIVY_VERSION}_checksums.txt" "$CHECKSUMS"
+# The action gives this script 30 s, so cap each attempt: one stalled download, the 5 s backoff and
+# a full retry then still fit. The 50 MB archive needs only 5 MB/s to finish inside the cap.
+ATTEMPT_SECONDS=10
+ci_download_to "${BASE_URL}/trivy_${TRIVY_VERSION}_checksums.txt" "$CHECKSUMS" --max-time "$ATTEMPT_SECONDS"
 EXPECTED=$(grep "${ARCHIVE}" "$CHECKSUMS" | awk '{print $1}')
 # Two attempts in total (#6992): ci_download_to retries a transport failure, a 5xx, 408, 429 and a
 # checksum mismatch (deleting the archive first), fails at once on any other 4xx, and names the
 # expected checksum and each attempt's actual if the last attempt still mismatches.
-CI_DOWNLOAD_EXPECTED_SHA256="$EXPECTED" ci_download_to "${BASE_URL}/${ARCHIVE}" "$TRIVY_ARCHIVE"
+CI_DOWNLOAD_EXPECTED_SHA256="$EXPECTED" ci_download_to "${BASE_URL}/${ARCHIVE}" "$TRIVY_ARCHIVE" \
+  --max-time "$ATTEMPT_SECONDS"
 if command -v sha256sum >/dev/null 2>&1; then
   echo "${EXPECTED}  $TRIVY_ARCHIVE" | sha256sum -c -
 else

@@ -4,7 +4,10 @@ set -euo pipefail
 IMAGE="$IMAGE_REPOSITORY/worker-cpu:$IMAGE_TAG"
 WORKER_CONTAINER="voucha-worker-cpu-$$"
 
+source "$GITHUB_ACTION_PATH/smoke-termination-logs.sh"
+
 cleanup() {
+  print_logs_if_terminated "$WORKER_CONTAINER"
   # NODE_ENV=test registers no signal handlers, so `docker stop` only waits out its grace period.
   docker rm -f "$WORKER_CONTAINER" 2>/dev/null || true
 }

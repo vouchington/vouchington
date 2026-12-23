@@ -130,14 +130,14 @@ runs:
       if: ${{ inputs.phase == 'smoke' }}
       shell: bash
       env:
-        DEADLINE_SECONDS: '30'
+        DEADLINE_SECONDS: '20'
       run: timeout -k 5s "$DEADLINE_SECONDS" ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
     - name: Run API smoke test
       if: ${{ inputs.phase == 'smoke' }}
       id: api_smoke
       shell: bash
       env:
-        DEADLINE_SECONDS: '70'
+        DEADLINE_SECONDS: '75'
         IMAGE_TAG: ${{ env.SHA_TAG }}
       run: 'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/api-smoke.sh"'
 
@@ -145,7 +145,7 @@ runs:
       if: ${{ inputs.phase == 'smoke' && !cancelled() }}
       shell: bash
       env:
-        DEADLINE_SECONDS: '30'
+        DEADLINE_SECONDS: '35'
         IMAGE_TAG: ${{ env.SHA_TAG }}
       run: 'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/worker-cpu-smoke.sh"'
 
@@ -153,7 +153,7 @@ runs:
       if: ${{ inputs.phase == 'smoke' && !cancelled() && steps.images.outputs.worker_io_automation_enabled == 'true' }}
       shell: bash
       env:
-        DEADLINE_SECONDS: '30'
+        DEADLINE_SECONDS: '35'
         IMAGE_TAG: ${{ env.SHA_TAG }}
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
       run: 'timeout -k 5s "$DEADLINE_SECONDS" "$GITHUB_ACTION_PATH/worker-io-smoke.sh"'

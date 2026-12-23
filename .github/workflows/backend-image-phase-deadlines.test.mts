@@ -24,19 +24,22 @@ const caller = parse(readFileSync('.github/workflows/publish-backend-images.yml'
 }
 
 describe.each(['smoke', 'scan'])('backend image %s phase deadlines', phase => {
-  // The install guard only tests that a binary exists.
+  // Every run step is bounded unless it is limited to another phase or named here: one reads a
+  // checked-in flag, the other only tests that a binary exists.
+  const exempt = ['Set backend image set', 'Trivy install guard']
   const bounded = action.runs.steps.filter(
     step =>
       step.run &&
-      step.if?.includes(`inputs.phase == '${phase}'`) &&
-      step.name !== 'Trivy install guard',
+      !exempt.includes(step.name ?? '') &&
+      (!step.if?.includes('inputs.phase ==') || step.if.includes(`inputs.phase == '${phase}'`)),
   )
 
   it('bounds every script by its declared deadline', () => {
     expect(bounded.length).toBeGreaterThan(0)
     const unbounded = bounded.filter(
       step =>
-        !step.run?.includes('"$DEADLINE_SECONDS"') || !(Number(step.env?.DEADLINE_SECONDS) > 0),
+        !/^timeout -k \d+s "\$DEADLINE_SECONDS" /.test(step.run ?? '') ||
+        !(Number(step.env?.DEADLINE_SECONDS) > 0),
     )
     expect(unbounded.map(step => step.name)).toEqual([])
   })
