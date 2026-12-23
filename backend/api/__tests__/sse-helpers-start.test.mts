@@ -192,7 +192,7 @@ describe('startSSE', () => {
     const ctx = makeCtx()
     startSSE(ctx)
     expect(ctx.setType).toHaveBeenCalledWith('text/event-stream')
-    expect(ctx.set).toHaveBeenCalledWith('Cache-Control', 'no-cache')
+    expect(ctx.set).toHaveBeenCalledWith('Cache-Control', 'private, no-store')
     expect(ctx.set).toHaveBeenCalledWith('Connection', 'keep-alive')
     expect(ctx.set).toHaveBeenCalledWith('X-Accel-Buffering', 'no')
   })

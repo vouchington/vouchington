@@ -61,7 +61,7 @@ describe('index', () => {
               try {
                 expect(res.status).toBe(200)
                 expect(res.headers['content-type']).toMatch(/text\/event-stream/)
-                expect(res.headers['cache-control']).toContain('no-cache')
+                expect(res.headers['cache-control']).toBe('private, no-store')
                 expect(res.headers['x-accel-buffering']).toBe('no')
                 settled = true
                 // Prevent the IncomingMessage response stream from emitting an uncaught

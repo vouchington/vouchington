@@ -8,6 +8,7 @@ import {
   DEFAULT_SSE_CYCLE_DURATION_MS,
   SSE_CYCLE_EXPIRED,
 } from '@modules/sse-lifecycle'
+import { setPrivateNoStoreCacheHeaders } from './cache-headers.mts'
 
 export { DEFAULT_SSE_CYCLE_DURATION_MS, MAX_SSE_CYCLE_DURATION_MS } from '@modules/sse-lifecycle'
 
@@ -88,7 +89,7 @@ export function startSSE(ctx: Context, options: { cycleDurationMs?: number } = {
   assertSseCycleDuration(cycleDurationMs)
 
   ctx.setType('text/event-stream')
-  ctx.set('Cache-Control', 'no-cache')
+  setPrivateNoStoreCacheHeaders(ctx)
   ctx.set('Connection', 'keep-alive')
   ctx.set('X-Accel-Buffering', 'no')
 

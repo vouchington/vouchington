@@ -33,6 +33,7 @@ export function queryString(ctx: Context, name: string): string {
 }
 
 export function setOAuthResponseHeaders(ctx: Context): void {
+  // ast-grep-ignore: backend-no-raw-public-cache-control -- @vouchington/oauth-server owns these protocol headers, and their Cache-Control is no-store
   for (const [name, value] of Object.entries(OAUTH_RESPONSE_HEADERS)) ctx.set(name, value)
 }
 
@@ -45,6 +46,7 @@ export function redirect(ctx: Context, location: string): void {
 export function sendOAuthError(ctx: Context, error: OAuthProtocolError): void {
   const response = buildOAuthErrorResponse(error)
   ctx.setStatus(response.status)
+  // ast-grep-ignore: backend-no-raw-public-cache-control -- OAuth error headers from @vouchington/oauth-server start from its no-store set
   for (const [name, value] of Object.entries(response.headers)) ctx.set(name, value)
   ctx.json(response.body)
 }
