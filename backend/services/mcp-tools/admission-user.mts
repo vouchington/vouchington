@@ -31,7 +31,7 @@ export async function getMcpAdmissionUser(
   options: QueryOptions = {},
 ): Promise<McpAdmissionUser | null> {
   const { rows } = await write<McpAdmissionUser>(
-    // ast-grep-ignore: backend-no-stored-role-read -- the loaded roles are filtered for the session before use
+    // ast-grep-ignore: backend-no-stored-role-read -- admin and legal tokens require a second-factor grant; other audiences drop staff roles
     `/* getMcpAdmissionUser */
     SELECT u.id, u.username, embedded.account_type, u.profile_image_id,
       (SELECT COALESCE(ARRAY_AGG(role_type.slug), ARRAY[]::text[])

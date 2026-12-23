@@ -45,7 +45,7 @@ utils:
     any:
       - kind: identifier
       - kind: property_identifier
-    regex: '[Rr]oles$|^roleSlugs$|ROLES$'
+    regex: '[Rr]oles$|[Rr]oleSlugs$|ROLES$|ROLE_SLUGS$'
 examples:
   - code: |
       const roles = owner.roles.filter(role => role !== 'administrator')
@@ -110,6 +110,14 @@ examples:
     file: 'backend/api/mcp-helpers.mts'
   - code: |
       const kept = STAFF_ROLES.filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = STAFF_ROLE_SLUGS.filter(role => role !== 'administrator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = userRoleSlugs.filter(role => role !== 'administrator')
     isValid: false
     file: 'backend/api/mcp-helpers.mts'
   - code: |
