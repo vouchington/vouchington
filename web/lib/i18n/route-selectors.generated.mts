@@ -98,7 +98,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/copyright/email-review", selectorId: "web.route.a91927c365a20a7f.cade73bec2bc5667", hasMembership: true },
   { pattern: "/copyright/eu-notices/new", selectorId: "web.route.254195e6cea3c51f.7e2fbce4dd8e3ee8", hasMembership: true },
   { pattern: "/copyright/notices", selectorId: "web.route.82d0bf07c3aa49e5.1788223e23b40eed", hasMembership: true },
-  { pattern: "/copyright/notices/[id]", selectorId: "web.route.ce896f0462e5bd7d.7f3f7d10cd15df61", hasMembership: true },
+  { pattern: "/copyright/notices/[id]", selectorId: "web.route.ce896f0462e5bd7d.35eaed38a52817b7", hasMembership: true },
   { pattern: "/copyright/notices/[id]/appeal", selectorId: "web.route.14f2acedc20361a5.6332506945b75c09", hasMembership: true },
   { pattern: "/copyright/notices/[id]/complaint", selectorId: "web.route.863bfcf21f1a6d0f.b0cb5742910cbf32", hasMembership: true },
   { pattern: "/copyright/notices/[id]/counter-notice", selectorId: "web.route.d3ec16e74db8658d.f40ec7416e316ce9", hasMembership: true },

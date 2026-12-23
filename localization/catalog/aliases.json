@@ -10333,6 +10333,7 @@
 {"alias":"shared.copyrightTimeline.appealReviewed","consumer":"web","copyId":"copy.native.copyrightNotices.eventAppealReviewed"},
 {"alias":"shared.copyrightTimeline.counterNoticeReceived","consumer":"web","copyId":"copy.native.copyrightNotices.eventCounterNoticeReceived"},
 {"alias":"shared.copyrightTimeline.counterNoticeReviewed","consumer":"web","copyId":"copy.native.copyrightNotices.eventCounterNoticeReviewed"},
+{"alias":"shared.copyrightTimeline.noticeReceived","consumer":"web","copyId":"copy.native.copyrightNotices.eventNoticeReceived"},
 {"alias":"shared.copyrightTimeline.restored","consumer":"web","copyId":"copy.native.copyrightNotices.eventMaterialRestored"},
 {"alias":"shared.copyrightTimeline.restricted","consumer":"web","copyId":"copy.native.copyrightNotices.eventProvisionalRestriction"},
 {"alias":"shared.copyrightTimeline.withdrawalReceived","consumer":"web","copyId":"copy.native.copyrightNotices.eventWithdrawalReceived"},

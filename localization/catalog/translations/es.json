@@ -3481,7 +3481,7 @@
 {"id":"copy.extracted.posts.postFormSections.removeTopic_c3527616","value":"Eliminar tema"},
 {"id":"copy.extracted.posts.postFormSections.topicIndex_f447ddc0","value":"tema {index}"},
 {"id":"copy.extracted.posts.postFormSections.topicsRatings_1c2001fe","value":"Temas y Calificaciones"},
-{"id":"copy.extracted.posts.postList.noPostsFound_3d0c20ef","value":"No se encontraron artículos"},
+{"id":"copy.extracted.posts.postList.noPostsFound_3d0c20ef","value":"No se encontraron publicaciones"},
 {"id":"copy.extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2","value":"Intenta ajustar tu búsqueda o filtros"},
 {"id":"copy.extracted.posts.postLockButton.allowNewRepliesToThisThread_030b2453","value":"Permitir nuevas respuestas a este hilo"},
 {"id":"copy.extracted.posts.postLockButton.failedToLockThreadPleaseTry_005f2152","value":"No se pudo bloquear el hilo. Por favor, intenta de nuevo."},

@@ -38,6 +38,7 @@ describe('PostListEmptyState', () => {
   })
 
   it('suggests other filters when a search finds nothing or the type has no form', () => {
+    const suggestion = t('extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2')
     const { rerender } = render(
       <PostListEmptyState
         config={postRouteConfigs.reviews}
@@ -49,6 +50,7 @@ describe('PostListEmptyState', () => {
     expect(
       screen.getByText(t('extracted.webSearch.webSearchListClient.noResultsFound_7d7e3605')),
     ).toBeInTheDocument()
+    expect(screen.getByText(suggestion)).toBeInTheDocument()
     rerender(
       <PostListEmptyState
         config={postRouteConfigs.articles}
@@ -60,5 +62,6 @@ describe('PostListEmptyState', () => {
     expect(
       screen.getByText(t('extracted.posts.postList.noPostsFound_3d0c20ef')),
     ).toBeInTheDocument()
+    expect(screen.getByText(suggestion)).toBeInTheDocument()
   })
 })

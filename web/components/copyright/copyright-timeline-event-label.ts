@@ -6,7 +6,7 @@ import type { MessageKey, Translator } from '@ts-shared/ui-messages'
  * they keep the plain event name.
  */
 const caseFacingEventLabels = {
-  notice_received: 'extracted.actions.noticeReceived_06fd1990',
+  notice_received: 'shared.copyrightTimeline.noticeReceived',
   provisional_restriction_imposed: 'shared.copyrightTimeline.restricted',
   placement_withheld: 'shared.copyrightTimeline.withheld',
   placement_restored: 'shared.copyrightTimeline.restored',

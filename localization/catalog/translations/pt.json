@@ -3481,7 +3481,7 @@
 {"id":"copy.extracted.posts.postFormSections.removeTopic_c3527616","value":"Remover tópico"},
 {"id":"copy.extracted.posts.postFormSections.topicIndex_f447ddc0","value":"tópico {index}"},
 {"id":"copy.extracted.posts.postFormSections.topicsRatings_1c2001fe","value":"Tópicos e Avaliações"},
-{"id":"copy.extracted.posts.postList.noPostsFound_3d0c20ef","value":"Nenhum artigo encontrado"},
+{"id":"copy.extracted.posts.postList.noPostsFound_3d0c20ef","value":"Nenhuma publicação encontrada"},
 {"id":"copy.extracted.posts.postList.tryAdjustingYourSearchOrFilters_54f7b4c2","value":"Tente ajustar sua pesquisa ou filtros"},
 {"id":"copy.extracted.posts.postLockButton.allowNewRepliesToThisThread_030b2453","value":"Permitir novas respostas a este tópico"},
 {"id":"copy.extracted.posts.postLockButton.failedToLockThreadPleaseTry_005f2152","value":"Falha ao bloquear o tópico. Por favor, tente novamente."},
