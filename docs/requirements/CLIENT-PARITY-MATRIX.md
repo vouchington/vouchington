@@ -32,6 +32,7 @@ Web shows a banner on every page that links to sign-in settings. Removing the la
 role fails with `STAFF_MFA_REQUIRED`, which replaces `ADMINISTRATOR_MFA_REQUIRED`. Swift and .NET
 adoption of the field, the banner, the renamed code and the
 `shared.signInMethodRemoval.staffMfa` copy is pending (`pending: true` for both).
+[vouchington-clients#1022](https://github.com/vouchington/vouchington-clients/issues/1022) tracks it.
 
 ## Community modmail names
 
