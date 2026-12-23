@@ -1158,14 +1158,6 @@
     "no-mistakes/postgres-no-pool-query-while-holding-client": "off",
     "no-mistakes/no-unbounded-drain-loop": "off",
     "no-mistakes/postgres-no-unbounded-query-fanout": "off",
-    "vouchington/serial-cursor-drains": [
-      "error",
-      {
-        "include": [],
-        "includeFiles": ["backend/services/account-data-requests/export.mts"],
-        "functions": ["writeBookmarksCsv", "writeEntityRelationsCsv"]
-      }
-    ],
     "vouchington/banned-member-read": [
       "error",
       {
@@ -1244,6 +1236,18 @@
     "__filename": "readonly"
   },
   "overrides": [
+    {
+      // Each cursor drain holds a PostgreSQL client, so these two start one drain at a time.
+      "files": ["**/backend/services/account-data-requests/export.mts"],
+      "rules": {
+        "no-mistakes/no-eager-promise-fanout": [
+          "error",
+          {
+            "functions": ["writeBookmarksCsv", "writeEntityRelationsCsv"]
+          }
+        ]
+      }
+    },
     {
       // The four nested configs enforce the same MTS policy in their own overrides.
       "files": ["**/backend/**/*.mts"],
