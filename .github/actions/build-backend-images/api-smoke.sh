@@ -143,8 +143,9 @@ if [ "$STATUS" = 0 ] || [ "$STATUS" = 124 ] || [ "$STATUS" = 137 ] || ! grep -qF
 fi
 echo "✓ an unknown command exited $STATUS without serving"
 
-# Every run above uses NODE_ENV=test, which skips the signal handlers and the deployed-only
-# boot guards. Boot the way a deployed task does and require a clean exit on docker stop.
+# The serving runs above use NODE_ENV=test, which skips the signal handlers and the deployed-only
+# boot guards (schema reset and migrate use staging, but do not serve). Boot the way a deployed
+# task does and require a clean exit on docker stop.
 DEPLOYED_PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
 "$GITHUB_ACTION_PATH/deployed-boot-smoke.sh" "$IMAGE" "API Server: serving" \
   -e PORT="$DEPLOYED_PORT" -e DATABASE_URL="$RESET_DATABASE_URL"
