@@ -1,6 +1,5 @@
 import type { Context } from '@jongleberry/api-server'
 import { getTopicByAnyCached } from '@services/entity-fetch'
-import { getValidationInfoForReferralProgram } from '@services/referral-program-link-validations'
 import { currentUserCanUpdateTopic } from '@services/topics/authorization'
 import { assertNotSuspended } from '@services/users'
 import { setPublicCacheHeaders } from '../../../cache-headers.mts'
@@ -11,8 +10,9 @@ import {
   validateRequestContract,
 } from '../../../response-helpers.mts'
 import {
-  getRewardsProgramAttributes,
-  getRewardsProgramStatusAttributes,
+  getReferralProgramValidationInfoCached,
+  getRewardsProgramAttributesCached,
+  getRewardsProgramStatusAttributesCached,
   getTopicByAny,
   updateReferralProgramAttributes,
   updateRewardsProgramAttributes,
@@ -28,7 +28,7 @@ app
     })
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
     if (!topic) ctx.throw(404, 'Topic not found')
-    const attributes = await getRewardsProgramAttributes(topic)
+    const attributes = await getRewardsProgramAttributesCached(topic)
     if (!attributes) ctx.throw(404, 'Rewards program attributes not found')
     setPublicCacheHeaders(ctx)
     ctx.json({ rewards_program_attributes: attributes })
@@ -69,7 +69,7 @@ app
     })
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
     if (!topic) ctx.throw(404, 'Topic not found')
-    const attributes = await getRewardsProgramStatusAttributes(topic)
+    const attributes = await getRewardsProgramStatusAttributesCached(topic)
     if (!attributes) ctx.throw(404, 'Rewards program status attributes not found')
     setPublicCacheHeaders(ctx)
     ctx.json({ rewards_program_status_attributes: attributes })
@@ -138,7 +138,7 @@ app.route('/api/v1/topics/:idOrSlug/referral-program/validation-info').get(async
   const referralProgramId =
     topic.topic_type === 'referral_program' ? topic.id : topic.referral_program_id
   if (!referralProgramId) ctx.throw(404, 'Topic is not linked to a referral program')
-  const info = await getValidationInfoForReferralProgram(referralProgramId)
+  const info = await getReferralProgramValidationInfoCached(referralProgramId)
   if (!info) ctx.throw(404, 'No validation info found')
   setPublicCacheHeaders(ctx)
   ctx.json({ validation_info: info })

@@ -5,6 +5,7 @@ import { currentUserCanUpdateTopic } from '@services/topics/authorization'
 import { validateUUID } from '@modules/utils'
 import { withTransactionOptions } from '@data-stores/psql'
 import { getReferralLinkValidationRule } from './get.mts'
+import { evictReferralRuleSet } from '../evict.mts'
 
 export async function deleteReferralLinkValidationRule(
   currentUser: PrivateUser | null,
@@ -26,4 +27,5 @@ export async function deleteReferralLinkValidationRule(
         WHERE id = ${ruleId}
       `),
   )
+  await evictReferralRuleSet(validationId)
 }

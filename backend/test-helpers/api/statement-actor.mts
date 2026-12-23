@@ -32,13 +32,21 @@ export async function clearInvalidationMarkers(userKeys: Iterable<string>) {
   ].flatMap(cache => ids.map(key => `cache:${cache.prefix}:invalidation:{${key}}`))
   await caches.users_private.getClient().del(markers)
 }
-/** Fixtures write curated rows, whose eviction would otherwise refuse the measured refill. */
-async function clearCuratedAsideMarkers() {
-  const { prefix } = caches.curated_aside_items
-  const markers = ['topic', 'source', 'community'].map(
-    type => `cache:${prefix}:invalidation:{${type}}`,
-  )
+/** Lifts the refill block that a write leaves on an entry. */
+export async function clearEntryMarkers(cache: { prefix: string }, entryKeys: string[]) {
+  const markers = entryKeys.map(key => `cache:${cache.prefix}:invalidation:{${key}}`)
   await caches.users_private.getClient().del(markers)
+}
+/**
+ * Fixtures and other suites write rows behind these entries, whose eviction would otherwise refuse
+ * the measured refill.
+ */
+async function clearSharedEntryMarkers() {
+  await Promise.all([
+    clearEntryMarkers(caches.curated_aside_items, ['topic', 'source', 'community']),
+    clearEntryMarkers(caches.copyright_jurisdiction_availability, ['all']),
+    clearEntryMarkers(caches.referral_link_validation_list, ['all']),
+  ])
 }
 // Drain the fixture keys together, including users created by individual cases.
 async function clearFixtureMarkers() {
@@ -56,7 +64,7 @@ export async function checkBudget(
   budget: { cold: number; warm: number },
   send: (id: string) => Promise<unknown>,
 ) {
-  await Promise.all([clearFixtureMarkers(), clearCuratedAsideMarkers()])
+  await Promise.all([clearFixtureMarkers(), clearSharedEntryMarkers()])
   if (!testCacheReads) throw new Error('Test only')
   let cold
   testCacheReads.setBypass(true)

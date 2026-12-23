@@ -35,18 +35,7 @@ export async function getReferralLinkValidationRule(
   return rows[0] ?? null
 }
 
-export async function getReferralLinkValidationRules(
-  validationId: string,
-  options?: QueryOptions & {
-    limit?: number
-    after?: string
-  },
-): Promise<{
-  results: ReferralLinkValidationRule[]
-  page_info: PageInfo
-}> {
-  validateUUID(validationId)
-
+export function parseRulesPageOptions(options?: { limit?: number; after?: string }) {
   const limit = options?.limit ?? 50
   const after = options?.after
 
@@ -63,6 +52,40 @@ export async function getReferralLinkValidationRules(
     )
     cursorId = cursor.id
   }
+  return { limit, cursorId }
+}
+
+/** `rows` is an id-ordered page with up to one row past `limit`. */
+export function toRulesPage(
+  rows: ReferralLinkValidationRule[],
+  limit: number,
+): { results: ReferralLinkValidationRule[]; page_info: PageInfo } {
+  const hasNextPage = rows.length > limit
+  const results = rows.slice(0, limit)
+  return {
+    results,
+    page_info: {
+      has_next_page: hasNextPage,
+      end_cursor:
+        hasNextPage && results.length > 0 ? encodeCursor({ id: results.at(-1)!.id }) : null,
+      start_cursor: results.length > 0 ? encodeCursor({ id: results[0]!.id }) : null,
+    },
+  }
+}
+
+export async function getReferralLinkValidationRules(
+  validationId: string,
+  options?: QueryOptions & {
+    limit?: number
+    after?: string
+  },
+): Promise<{
+  results: ReferralLinkValidationRule[]
+  page_info: PageInfo
+}> {
+  validateUUID(validationId)
+
+  const { limit, cursorId } = parseRulesPageOptions(options)
 
   const { limit: _limit, after: _after, ...queryOptions } = options ?? {}
 
@@ -94,20 +117,5 @@ export async function getReferralLinkValidationRules(
 
   const { rows } = await read<ReferralLinkValidationRule>(query, queryOptions)
 
-  const hasNextPage = rows.length > limit
-  const results: typeof rows = []
-  const itemCount = Math.min(rows.length, limit)
-  for (let i = 0; i < itemCount; i++) {
-    results.push(rows[i]!)
-  }
-
-  return {
-    results,
-    page_info: {
-      has_next_page: hasNextPage,
-      end_cursor:
-        hasNextPage && results.length > 0 ? encodeCursor({ id: results.at(-1)!.id }) : null,
-      start_cursor: results.length > 0 ? encodeCursor({ id: results[0].id }) : null,
-    },
-  }
+  return toRulesPage(rows, limit)
 }

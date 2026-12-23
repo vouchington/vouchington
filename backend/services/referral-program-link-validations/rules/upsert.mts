@@ -1,6 +1,7 @@
 import { read, withTransactionOptions } from '@data-stores/psql'
 import { assertReferralLinkValidationRuleCapacity } from '@services/topics/referral-link-validation-limits'
 import sql from 'sql-template-strings'
+import { evictReferralRuleSet } from '../evict.mts'
 import type { ReferralLinkValidationRule } from './types.mts'
 
 export async function upsertReferralLinkValidationRule(
@@ -39,7 +40,7 @@ export async function upsertReferralLinkValidationRule(
 
   const exampleUrls = data.example_urls ?? null
 
-  return withTransactionOptions({}, async query => {
+  const rule = await withTransactionOptions({}, async query => {
     await assertReferralLinkValidationRuleCapacity(validationId, query)
     const { rows } =
       await query<ReferralLinkValidationRule>(sql`/* upsertReferralLinkValidationRule:insert */
@@ -69,4 +70,6 @@ export async function upsertReferralLinkValidationRule(
     `)
     return rows[0]
   })
+  await evictReferralRuleSet(validationId)
+  return rule
 }

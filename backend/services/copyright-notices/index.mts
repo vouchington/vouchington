@@ -103,7 +103,7 @@ export {
 } from './retention-receipt-preservation.mts'
 export {
   currentUserCanApproveCopyrightJurisdictionPolicy,
-  getCopyrightJurisdictionAvailability,
+  getCopyrightJurisdictionAvailabilityCached,
   recordCopyrightJurisdictionPolicyApproval,
   withdrawCopyrightJurisdictionPolicyApproval,
 } from './jurisdiction-policy.mts'

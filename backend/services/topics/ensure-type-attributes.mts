@@ -1,4 +1,5 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import type { Topic } from '@voucha/types/entities/topic'
 import sql from 'sql-template-strings'
 
@@ -19,4 +20,6 @@ export async function ensureTopicTypeAttributes(
     await query(sql`/* ensureTopicTypeAttributes */
       INSERT INTO rewards_program_status_topics (topic_id) VALUES (${topicId})
       ON CONFLICT (topic_id) DO NOTHING`)
+  if (topicType === 'rewards_program' || topicType === 'rewards_program_status')
+    registerPostCommitAction(query, () => invalidate.topic_attributes(topicId))
 }

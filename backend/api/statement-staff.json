@@ -438,7 +438,7 @@
   },
   "GET /api/v1/copyright-jurisdiction-availability": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/copyright-notices": {
@@ -541,7 +541,7 @@
   },
   "GET /api/v1/currencies": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/disputes": {
@@ -1139,17 +1139,17 @@
   },
   "GET /api/v1/referral-link-validations": {
     "cold": 1,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "global": "Shared collection with no ownership filter, page contents may vary" }
   },
   "GET /api/v1/referral-link-validations/:idOrSlug": {
     "cold": 1,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/referral-link-validations/:validationId/rules": {
     "cold": 1,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture validationId path parameter" }
   },
   "GET /api/v1/referral-links": {
@@ -1293,7 +1293,7 @@
   },
   "GET /api/v1/topics/:idOrSlug/card": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/claims": {
@@ -1317,7 +1317,7 @@
   },
   "GET /api/v1/topics/:idOrSlug/referral-program/validation-info": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/relation-previews": {
@@ -1327,27 +1327,27 @@
   },
   "GET /api/v1/topics/:idOrSlug/retailer": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/retailer/countries": {
-    "cold": 3,
-    "warm": 2,
+    "cold": 2,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/rewards-program": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/rewards-program-status": {
     "cold": 2,
-    "warm": 2,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/spending-category": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:referralProgramId/referral-program/validations": {

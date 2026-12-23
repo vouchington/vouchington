@@ -8,11 +8,11 @@ import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-deliver
 import { createHostedImagePost } from '@voucha/test-helpers/services/copyright-notices/hosted-post-audience'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { readTestCopyrightStatementIntents } from '@voucha/test-helpers/copyright-statement-notices'
+import { getCopyrightJurisdictionAvailability } from './jurisdiction-policy.mts'
 import {
   acknowledgeEuCopyrightNotice,
   acknowledgeUkCopyrightNotice,
   processCopyrightActionIntent,
-  getCopyrightJurisdictionAvailability,
   receiveEuCopyrightNotice,
   receiveUkCopyrightNotice,
   recordEuCopyrightAcknowledgmentFailure,

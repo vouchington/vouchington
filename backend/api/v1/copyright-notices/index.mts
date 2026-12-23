@@ -2,7 +2,7 @@ import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
   copyrightAcceptedNoticeCursorScope,
-  getCopyrightJurisdictionAvailability,
+  getCopyrightJurisdictionAvailabilityCached,
   getCopyrightParticipantNoticeDetail,
   getCopyrightPublicNoticeDetail,
   isCopyrightIntakeEnabled,
@@ -124,7 +124,7 @@ app.route('/api/v1/copyright-jurisdiction-availability').get(async (ctx: Context
   ctx.json(
     apiResponse('GET:/api/v1/copyright-jurisdiction-availability', {
       copyright_jurisdiction_availability: {
-        ...(await getCopyrightJurisdictionAvailability()),
+        ...(await getCopyrightJurisdictionAvailabilityCached()),
         us_dmca: isCopyrightIntakeEnabled(),
       },
     }),

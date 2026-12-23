@@ -15,4 +15,29 @@ export const referenceCaches = {
     ttlSeconds: CACHE_TTLS_SECONDS.countries,
     staleRefresh: false,
   }),
+  // Only migrations write currencies, so the TTL is its only refresh.
+  currencies: new ValkeyCache({
+    prefix: 'currencies',
+    ttlSeconds: CACHE_TTLS_SECONDS.currencies,
+    staleRefresh: false,
+  }),
+  // Which territories have an active copyright policy approval.
+  copyright_jurisdiction_availability: new ValkeyCache({
+    prefix: 'copyright_jurisdiction_availability',
+    ttlSeconds: CACHE_TTLS_SECONDS.copyright_jurisdiction_availability,
+    staleRefresh: false,
+  }),
+  // A rule set and its first rules by rule set id (see
+  // @services/referral-program-link-validations/cached).
+  referral_link_validations: new ValkeyCache({
+    prefix: 'referral_link_validations',
+    ttlSeconds: CACHE_TTLS_SECONDS.referral_link_validations,
+    staleRefresh: false,
+  }),
+  // The first page of rule sets by slug, without a search.
+  referral_link_validation_list: new ValkeyCache({
+    prefix: 'referral_link_validation_list',
+    ttlSeconds: CACHE_TTLS_SECONDS.referral_link_validation_list,
+    staleRefresh: false,
+  }),
 }

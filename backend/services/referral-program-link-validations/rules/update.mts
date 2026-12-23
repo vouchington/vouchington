@@ -7,6 +7,7 @@ import { validateOptionalString } from '@services/topics/validation'
 import { getReferralLinkValidationRule } from './get.mts'
 import type { ReferralLinkValidationRule } from './types.mts'
 import { withTransactionOptions } from '@data-stores/psql'
+import { evictReferralRuleSet } from '../evict.mts'
 
 export async function updateReferralLinkValidationRule(
   currentUser: PrivateUser | null,
@@ -118,8 +119,10 @@ export async function updateReferralLinkValidationRule(
     sql` WHERE id = ${ruleId} RETURNING id, referral_program_link_validation_rule_set_id AS referral_program_link_validation_id, hostname, pathname, is_referral_link_url, is_invalid_referral_link_url, user_error_text, example_urls, created_at, updated_at`,
   )
 
-  return withTransactionOptions({}, async transactionQuery => {
+  const rule = await withTransactionOptions({}, async transactionQuery => {
     const { rows } = await transactionQuery<ReferralLinkValidationRule>(query)
     return rows[0] ?? null
   })
+  await evictReferralRuleSet(validationId)
+  return rule
 }

@@ -23,4 +23,11 @@ export const topicPageCaches = {
     ttlSeconds: CACHE_TTLS_SECONDS.topic_content_updates,
     staleRefresh: false,
   }),
+  // A topic's card, retailer, rewards, status and spending rows, and a referral program's
+  // validation info (see @services/topics/attributes-cached).
+  topic_attributes: new ValkeyCache({
+    prefix: 'topic_attributes',
+    ttlSeconds: CACHE_TTLS_SECONDS.topic_attributes,
+    staleRefresh: false,
+  }),
 }

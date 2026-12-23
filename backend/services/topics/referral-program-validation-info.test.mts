@@ -9,10 +9,10 @@ import {
   insertReferralProgramValidationRuleWithExamplesForTest,
   insertTestTopic,
 } from '@voucha/test-helpers'
-import { getValidationInfoForReferralProgram } from './get-validation-info-for-program.mts'
+import { getReferralProgramValidationInfoCached } from './attributes-cached.mts'
 import type { PrivateUser } from '@services/users/types'
 
-describe('getValidationInfoForReferralProgram', () => {
+describe('getReferralProgramValidationInfoCached', () => {
   let user: PrivateUser
   let userId: string
 
@@ -32,7 +32,7 @@ describe('getValidationInfoForReferralProgram', () => {
     })
     await enableReferralProgramByTopicId(referralProgramId)
 
-    const result = await getValidationInfoForReferralProgram(referralProgramId)
+    const result = await getReferralProgramValidationInfoCached(referralProgramId)
     assert.equal(result, null)
   })
 
@@ -68,7 +68,7 @@ describe('getValidationInfoForReferralProgram', () => {
       exampleUrls: ['https://bank.com/ref/you'],
     })
 
-    const result = await getValidationInfoForReferralProgram(referralProgramId)
+    const result = await getReferralProgramValidationInfoCached(referralProgramId)
     assert.ok(result !== null)
     assert.equal(result.user_help_text, 'Find your link in Account settings')
     assert.ok(Array.isArray(result.example_urls))
@@ -102,7 +102,7 @@ describe('getValidationInfoForReferralProgram', () => {
       exampleUrls: ['https://blocked.com/ref/you'],
     })
 
-    const result = await getValidationInfoForReferralProgram(referralProgramId)
+    const result = await getReferralProgramValidationInfoCached(referralProgramId)
     assert.equal(result, null)
   })
 
@@ -131,7 +131,7 @@ describe('getValidationInfoForReferralProgram', () => {
       isReferralLinkUrl: true,
     })
 
-    const result = await getValidationInfoForReferralProgram(referralProgramId)
+    const result = await getReferralProgramValidationInfoCached(referralProgramId)
     assert.equal(result, null)
   })
 })

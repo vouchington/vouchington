@@ -2,8 +2,8 @@ import type { Context } from '@jongleberry/api-server'
 import './financial-topic-routes-programs.mts'
 import { getTopicByAnyCached } from '@services/entity-fetch'
 import {
-  getCardAttributes,
-  getSpendingCategoryAttributes,
+  getCardAttributesCached,
+  getSpendingCategoryAttributesCached,
   getTopicByAny,
   replaceSpendingCategoryAttributes,
   updateCardAttributes,
@@ -27,7 +27,7 @@ app
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
     if (!topic) ctx.throw(404, 'Topic not found')
 
-    const cardAttributes = await getCardAttributes(topic)
+    const cardAttributes = await getCardAttributesCached(topic)
     if (!cardAttributes) ctx.throw(404, 'Card attributes not found')
     setPublicCacheHeaders(ctx)
     ctx.json({ card_attributes: cardAttributes })
@@ -62,7 +62,7 @@ app
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
     if (!topic) ctx.throw(404, 'Topic not found')
 
-    const attributes = await getSpendingCategoryAttributes(topic)
+    const attributes = await getSpendingCategoryAttributesCached(topic)
     if (!attributes) ctx.throw(404, 'Spending category attributes not found')
     setPublicCacheHeaders(ctx)
     ctx.json({ spending_category_attributes: attributes })

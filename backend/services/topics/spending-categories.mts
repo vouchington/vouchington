@@ -1,6 +1,7 @@
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { beginTransaction, registerPostCommitAction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
+import { invalidate } from '@services/entity-cache/invalidate'
 import type { PrivateUser } from '@services/users/types'
 import type { Topic } from './types.mts'
 import { validateOptionalBoolean } from './validation.mts'
@@ -10,20 +11,6 @@ import { upsertTopicAttributes, type TopicAttributeRowMap } from './upsert-attri
 type SpendingCategoryAttributes = {
   is_foreign_transaction?: boolean
   default_spending_frequency?: 'monthly' | 'annually'
-}
-
-export async function getSpendingCategoryAttributes(
-  topic: Topic,
-): Promise<SpendingCategoryAttributes | null> {
-  const { rows } = await read(sql`/* getSpendingCategoryAttributes */
-    SELECT
-      is_foreign_transaction,
-      default_spending_frequency
-    FROM spending_category_topics
-    WHERE topic_id = ${topic.id}
-    LIMIT 1
-  `)
-  return rows[0] ?? null
 }
 
 export async function updateSpendingCategoryAttributes(
@@ -102,6 +89,7 @@ export async function replaceSpendingCategoryAttributes(
   `,
     { query },
   )
+  registerPostCommitAction(query, () => invalidate.topic_attributes(topic.id))
   await query.commit()
   return rows[0] ?? null
 }

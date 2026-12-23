@@ -1,4 +1,10 @@
-import { read, withTransactionOptions, type QueryOptions } from '@data-stores/psql'
+import {
+  read,
+  registerPostCommitAction,
+  withTransactionOptions,
+  type QueryOptions,
+} from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { validateUUID } from '@modules/utils'
@@ -46,11 +52,7 @@ export async function enableReferralProgram(
     columns.push('company_topic_id')
     values.push(companyId ?? null)
   }
-  await withTransactionOptions({}, query =>
-    upsertTopicAttributes('referral_program_topics', topicId, columns, values, {
-      query,
-    }),
-  )
+  await upsertTopicAttributes('referral_program_topics', topicId, columns, values)
 }
 
 export async function linkValidationToReferralProgram(
@@ -70,6 +72,9 @@ export async function linkValidationToReferralProgram(
         ON CONFLICT DO NOTHING
       `)
   })
+  const evict = () => invalidate.topic_attributes(referralProgramId)
+  if (options?.query) registerPostCommitAction(options.query, evict)
+  else await evict()
 }
 
 export async function unlinkValidationFromReferralProgram(
@@ -89,6 +94,7 @@ export async function unlinkValidationFromReferralProgram(
           AND referral_program_link_validation_rule_set_id = ${validationId}
       `),
   )
+  await invalidate.topic_attributes(referralProgramId)
 }
 
 export async function updateReferralProgramAttributes(
@@ -129,7 +135,5 @@ export async function updateReferralProgramAttributes(
     values.push(attributes.disabled_at ?? null)
   }
 
-  return withTransactionOptions({}, query =>
-    upsertTopicAttributes('referral_program_topics', topic.id, columns, values, { query }),
-  )
+  return upsertTopicAttributes('referral_program_topics', topic.id, columns, values)
 }

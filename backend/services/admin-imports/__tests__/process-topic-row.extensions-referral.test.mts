@@ -6,8 +6,10 @@ import {
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
-import { getSpendingCategoryAttributes } from '@services/topics/spending-categories'
-import { getRetailerAttributes } from '@services/topics/retailers'
+import {
+  getRetailerAttributesCached,
+  getSpendingCategoryAttributesCached,
+} from '@services/topics/attributes-cached'
 import { getTopicParentsPage } from '@services/topics/hierarchy'
 import { getReferralProgramAttributes } from '@services/topics/referral-programs'
 import { getReferralLinkValidationBySlug } from '@services/referral-program-link-validations/validations'
@@ -68,8 +70,7 @@ describe('process-topic-row (extensions and referral)', () => {
     const topicId = await processTopicRow(admin, row)
 
     const topic = await getTopicByAny(topicId)
-    const attrs = await getSpendingCategoryAttributes(topic!)
-    expect(attrs).not.toBeNull()
+    expect(await getSpendingCategoryAttributesCached(topic!)).not.toBeNull()
   })
 
   it('creates retailer extension for any topic type', async () => {
@@ -87,7 +88,7 @@ describe('process-topic-row (extensions and referral)', () => {
     expectReplicaReads(1)
 
     const topic = await getTopicByAny(topicId)
-    const attrs = await getRetailerAttributes(topic!)
+    const attrs = await getRetailerAttributesCached(topic!)
     expect(attrs).not.toBeNull()
   })
 
@@ -121,8 +122,8 @@ describe('process-topic-row (extensions and referral)', () => {
     const topicId = await processTopicRow(admin, row)
 
     const topic = await getTopicByAny(topicId)
-    const spendingAttrs = await getSpendingCategoryAttributes(topic!)
-    const retailerAttrs = await getRetailerAttributes(topic!)
+    const spendingAttrs = await getSpendingCategoryAttributesCached(topic!)
+    const retailerAttrs = await getRetailerAttributesCached(topic!)
     expect(spendingAttrs).toBeNull()
     expect(retailerAttrs).toBeNull()
   })

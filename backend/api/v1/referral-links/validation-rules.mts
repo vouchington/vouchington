@@ -8,7 +8,7 @@ import {
   validateUUIDParam,
 } from '../../response-helpers.mts'
 import {
-  getReferralLinkValidationRules,
+  getReferralLinkValidationRulesCached,
   createReferralLinkValidationRule,
   updateReferralLinkValidationRule,
   deleteReferralLinkValidationRule,
@@ -56,7 +56,7 @@ app
       query,
     })
 
-    const result = await getReferralLinkValidationRules(
+    const result = await getReferralLinkValidationRulesCached(
       validateUUIDParam(ctx, 'validationId'),
       options,
     )

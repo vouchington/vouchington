@@ -1,5 +1,6 @@
 import { getPaginationLimits } from '@services/pagination'
-import { read } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
+import { caches } from '@services/entity-cache/caches'
 import {
   decodeCursor,
   encodeCursor,
@@ -16,6 +17,16 @@ export type CurrencyPage = {
   page_info: PageInfo
 }
 
+// Only migrations write currencies, so every page is cut from one cached copy of the small table.
+const readCurrencies = caches.currencies.cacheGetByAny(async (_key: string) => {
+  const { rows } = await write<Currency>(sql`/* listCurrencies */
+    SELECT code, minor_unit_exponent
+    FROM currencies
+    ORDER BY code ASC
+  `)
+  return rows
+})
+
 export async function listCurrencies(
   options: {
     limit?: number
@@ -31,13 +42,9 @@ export async function listCurrencies(
     }
     cursorCode = cursor.name
   }
-  const query = sql`/* listCurrencies */
-    SELECT code, minor_unit_exponent
-    FROM currencies`
-  if (cursorCode) query.append(sql` WHERE code > ${cursorCode}`)
-  query.append(sql` ORDER BY code ASC LIMIT ${limit + 1}`)
-
-  const { rows } = await read<Currency>(query)
+  const all = (await readCurrencies('all'))!
+  // The enum's label order is alphabetical, so a string comparison matches the column's order.
+  const rows = cursorCode ? all.filter(currency => currency.code > cursorCode) : all
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit)
   return {

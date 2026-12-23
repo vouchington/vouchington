@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { createTestUser } from '@voucha/test-helpers'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import {
-  getSpendingCategoryAttributes,
   updateSpendingCategoryAttributes,
   replaceSpendingCategoryAttributes,
 } from './spending-categories.mts'
+import { getSpendingCategoryAttributesCached } from './attributes-cached.mts'
 import type { Topic } from './types.mts'
 
 describe('spending-categories', () => {
@@ -22,13 +22,13 @@ describe('spending-categories', () => {
       createdById: user!.id,
     })
   })
-  it('getSpendingCategoryAttributes returns null for non-existent category', async () => {
+  it('getSpendingCategoryAttributesCached returns null for non-existent category', async () => {
     const topic = {
       id: topicId!,
       topic_type: 'topic' as const,
     } as unknown as Topic
 
-    const attributes = await getSpendingCategoryAttributes(topic)
+    const attributes = await getSpendingCategoryAttributesCached(topic)
     assert.equal(attributes, null)
   })
 
@@ -48,13 +48,13 @@ describe('spending-categories', () => {
     assert.equal(attributes.default_spending_frequency, 'annually')
   })
 
-  it('getSpendingCategoryAttributes returns existing attributes', async () => {
+  it('getSpendingCategoryAttributesCached returns existing attributes', async () => {
     const topic = {
       id: topicId!,
       topic_type: 'topic' as const,
     } as unknown as Topic
 
-    const attributes = await getSpendingCategoryAttributes(topic)
+    const attributes = await getSpendingCategoryAttributesCached(topic)
 
     assert.ok(attributes)
     assert.equal(attributes.is_foreign_transaction, true)

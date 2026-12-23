@@ -21,8 +21,13 @@ export const CACHE_GROUPS = [
       'topic_elections',
       'topic_hierarchy',
       'topic_content_updates',
+      'topic_attributes',
       'curated_aside_items',
       'countries',
+      'currencies',
+      'copyright_jurisdiction_availability',
+      'referral_link_validations',
+      'referral_link_validation_list',
     ],
   },
   {

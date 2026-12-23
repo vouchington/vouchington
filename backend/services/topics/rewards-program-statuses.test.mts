@@ -2,10 +2,8 @@ import { it, beforeAll, describe } from 'vitest'
 import assert from 'node:assert/strict'
 import { createTestUser } from '@voucha/test-helpers'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
-import {
-  getRewardsProgramStatusAttributes,
-  updateRewardsProgramStatusAttributes,
-} from './rewards-program-statuses.mts'
+import { getRewardsProgramStatusAttributesCached } from './attributes-cached.mts'
+import { updateRewardsProgramStatusAttributes } from './rewards-program-statuses.mts'
 import { updateRewardsProgramAttributes } from './rewards-programs.mts'
 import type { Topic } from './types.mts'
 import type { PrivateUser } from '@services/users/types'
@@ -41,14 +39,14 @@ describe('rewards-program-statuses', () => {
       topicType: 'rewards_program_status',
     })
   })
-  it('getRewardsProgramStatusAttributes returns null for non-existent status', async () => {
+  it('getRewardsProgramStatusAttributesCached returns null for non-existent status', async () => {
     const topic = {
       id: statusId!,
       topic_type: 'rewards_program_status' as const,
       rewards_program_id: null,
     } as unknown as Topic
 
-    const attributes = await getRewardsProgramStatusAttributes(topic)
+    const attributes = await getRewardsProgramStatusAttributesCached(topic)
     assert.equal(attributes, null)
   })
 
@@ -67,14 +65,14 @@ describe('rewards-program-statuses', () => {
     assert.equal(attributes.order_index, 5)
   })
 
-  it('getRewardsProgramStatusAttributes returns existing attributes', async () => {
+  it('getRewardsProgramStatusAttributesCached returns existing attributes', async () => {
     const topic = {
       id: statusId!,
       topic_type: 'rewards_program_status' as const,
       rewards_program_id: null,
     } as unknown as Topic
 
-    const attributes = await getRewardsProgramStatusAttributes(topic)
+    const attributes = await getRewardsProgramStatusAttributesCached(topic)
 
     assert.ok(attributes)
     assert.equal(attributes.order_index, 5)
