@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { SequentialBoundaries } from '@/components/sequential-suspense'
+import { SequentialBoundaries } from '@/components/sequential-boundaries'
 import { Spinner } from '@/components/ui/spinner'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { serverApi } from '@/lib/api/server'

@@ -2,7 +2,8 @@ import { use } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { SequentialBoundaries, SequentialSuspense } from '../sequential-suspense'
+import { SequentialBoundaries } from '../sequential-boundaries'
+import { SequentialSuspense } from '../sequential-suspense'
 
 vi.mock<typeof import('@/lib/auth/get-current-user')>(
   import('@/lib/auth/get-current-user'),

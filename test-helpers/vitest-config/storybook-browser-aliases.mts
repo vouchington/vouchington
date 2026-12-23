@@ -19,6 +19,7 @@ const storybookMockAliases = {
   '@/components/tags/post-related-posts-aside': 'post-detail-asides.tsx',
   '@/components/tags/post-related-urls-aside': 'post-detail-asides.tsx',
   '@/components/seo/anonymous-structured-data-script': 'anonymous-structured-data-script.ts',
+  '@/components/sequential-suspense': 'sequential-suspense.tsx',
   '@/components/shared/follow-button': 'follow-button.tsx',
   '@/components/tags/manage-tags-tabs': 'manage-tags-tabs.tsx',
   '@/components/tags/topic-category-tags-aside': 'topic-tag-asides.tsx',

@@ -2,7 +2,7 @@ import { use } from 'react'
 import { describe, expect, it } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { SequentialAsideSuspense } from './sequential-aside-suspense'
-import { SequentialBoundaries } from '@/components/sequential-suspense'
+import { SequentialBoundaries } from '@/components/sequential-boundaries'
 
 describe('SequentialAsideSuspense', () => {
   it('shows an aside skeleton until the first aside resolves', async () => {
