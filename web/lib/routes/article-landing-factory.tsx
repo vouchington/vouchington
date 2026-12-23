@@ -53,6 +53,7 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
               {showPrimary && (
                 <Button
                   asChild
+                  className='h-auto min-h-11 whitespace-normal text-center sm:h-auto sm:min-h-8'
                   size='touch'
                 >
                   <Link
@@ -65,6 +66,7 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
               )}
               <Button
                 asChild
+                className='h-auto min-h-11 whitespace-normal text-center sm:h-auto sm:min-h-8'
                 size='touch'
                 variant={showPrimary ? 'outline' : 'default'}
               >

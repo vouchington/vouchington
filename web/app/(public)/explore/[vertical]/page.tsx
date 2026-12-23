@@ -77,6 +77,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
             {shareHref && (
               <Button
                 asChild
+                className='h-auto min-h-11 whitespace-normal text-center sm:h-auto sm:min-h-8'
                 size='touch'
               >
                 <Link
@@ -89,6 +90,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
             )}
             <Button
               asChild
+              className='h-auto min-h-11 whitespace-normal text-center sm:h-auto sm:min-h-8'
               size='touch'
               variant='outline'
             >
