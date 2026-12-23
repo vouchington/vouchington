@@ -90,6 +90,7 @@ export function TopicCard({
                 prefetch={false}
                 href={topicHref(topic)}
                 className='hover:underline'
+                data-shortcut-item=''
               >
                 {getTopicDisplayTitle(topic)}
               </Link>

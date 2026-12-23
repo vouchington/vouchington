@@ -1,3 +1,4 @@
+// oxlint-disable max-lines -- it renders itself for replies, so a split would only pass the same props through another file
 // oxlint-disable react-doctor/no-derived-useState -- initial state from props is intentional
 'use client'
 
@@ -87,6 +88,7 @@ export function CommentNode({
     <div
       className={depth > 0 ? 'border-l border-border pl-4' : ''}
       data-pw='comment-node'
+      data-shortcut-row=''
     >
       <div className='py-1'>
         <CommentNodeHeader

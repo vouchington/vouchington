@@ -50,6 +50,7 @@ export function PodcastListItem({
     <article
       className='flex gap-4 rounded-md border bg-card p-4'
       data-pw='podcast-show-card'
+      data-shortcut-row=''
     >
       <div className='shrink-0'>
         <Link
@@ -82,6 +83,7 @@ export function PodcastListItem({
           <Link
             href={showHref}
             prefetch={false}
+            data-shortcut-item=''
             className='hover:underline'
             data-pw='podcast-show-title'
           >

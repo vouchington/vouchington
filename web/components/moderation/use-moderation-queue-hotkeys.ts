@@ -3,7 +3,7 @@
 /* oxlint-disable react-you-might-not-need-an-effect/no-event-handler -- active queue state is derived during render from current items plus a keyboard-managed index; the rule false-positives on this lookup */
 
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
-import { isInputTarget } from '@/lib/keyboard-shortcuts'
+import { isSingleKeyPress } from '@/lib/single-key-shortcuts'
 
 interface ModerationQueueHotkeyItem {
   key: string
@@ -90,7 +90,7 @@ export function useModerationQueueHotkeys({
   })
 
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.metaKey || event.ctrlKey || event.altKey || isInputTarget(event)) return
+    if (!isSingleKeyPress(event)) return
 
     if (event.key === '?' && items.length > 0) {
       event.preventDefault()

@@ -12,12 +12,15 @@
 
 ## Keyboard Shortcuts
 
-All global keyboard shortcuts:
+`web/lib/keyboard-shortcuts.ts` lists every shortcut, and the help dialog shows that list. `?` opens
+the dialog, and so does a button in the search dialog.
 
-- `⌘K` / `Ctrl+K` — open search
-- `⌘/` / `Ctrl+/` — toggle sidebar
-- `⌘.` / `Ctrl+.` — open settings (signed-in users only)
-- `?` — open keyboard shortcuts help dialog (when not in an input)
+- Shortcuts without Ctrl, Cmd or Alt, including `?`, do nothing while someone types.
+- The help dialog has a switch that turns all of them off in the current browser. Speech input can
+  press single keys by accident, so WCAG 2.1.4 requires it. The search dialog's button still opens
+  the help dialog when they are off.
+- A save shortcut acts on the item that has the focus, or on the page's own item when the focus is
+  in no item. It never falls back from a focused item to another one.
 
 ## Command Input
 

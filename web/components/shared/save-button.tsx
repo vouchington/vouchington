@@ -56,6 +56,7 @@ export function SaveButton({
             onClick={handleToggle}
             disabled={isPending}
             data-pw={dataPw}
+            data-shortcut-save=''
             className={`h-auto min-h-11 min-w-11 px-1.5 py-1 ${isSaved ? 'text-orange-700 dark:text-orange-500' : 'text-muted-foreground'}`}
           >
             <Icon />

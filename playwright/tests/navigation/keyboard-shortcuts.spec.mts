@@ -1,4 +1,4 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -118,5 +118,60 @@ test.describe('Keyboard shortcuts — shortcuts dialog (?)', () => {
 
     // No shortcuts dialog should be open
     await expect(page.getByRole('dialog')).toBeHidden()
+  })
+})
+
+test.describe('Keyboard shortcuts — single keys', () => {
+  test.use({ storageState: AUTH_STATE })
+
+  test('j and k move through a list and Enter opens the item', async ({ page }) => {
+    await navigateTo(page, '/topics')
+    const titles = page.getByTestId('topic-card').locator('[data-shortcut-item]')
+
+    await page.keyboard.press('j')
+    await expect(titles.nth(0)).toBeFocused()
+    await page.keyboard.press('j')
+    await expect(titles.nth(1)).toBeFocused()
+    await expect(titles.nth(1)).toBeInViewport()
+    await page.keyboard.press('k')
+    await expect(titles.nth(0)).toBeFocused()
+
+    const name = (await titles.nth(0).innerText()).trim()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+  })
+
+  test('g then n goes to notifications and c opens the Write dialog', async ({ page }) => {
+    await navigateTo(page, '/posts')
+    await page.keyboard.press('g')
+    await page.keyboard.press('n')
+    await expect(page).toHaveURL('/my/notifications')
+
+    await page.keyboard.press('c')
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
+
+  test('the switch turns them off, and search leads back to it', async ({ page }) => {
+    await navigateTo(page, '/posts')
+    await page.keyboard.press('?')
+    const toggle = page.getByTestId('single-key-shortcuts-switch')
+    await toggle.press('Space')
+    await expect(toggle).not.toBeChecked()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+
+    await reloadPage(page)
+    await page.keyboard.press('?')
+    await page.keyboard.press('ControlOrMeta+k')
+    // Only the search dialog: the question mark did nothing.
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    // The search box runs its own Enter handling, which used to swallow Enter on every button.
+    const topicsTab = page.getByTestId('search-tab-topics')
+    await topicsTab.press('Enter')
+    await expect(topicsTab).toHaveAttribute('aria-pressed', 'true')
+    await page.getByTestId('search-open-shortcuts').press('Enter')
+    await expect(toggle).not.toBeChecked()
+    await toggle.press('Space')
+    await expect(toggle).toBeChecked()
   })
 })

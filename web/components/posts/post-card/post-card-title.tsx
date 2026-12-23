@@ -46,6 +46,7 @@ export function PostCardTitle({
           prefetch={false}
           href={getPostPath(routePath, post)}
           className='block after:absolute after:inset-0 after:z-0 after:content-[""] hover:underline'
+          data-shortcut-item=''
           data-pw='post-card-title-link'
         >
           <PostContentText
@@ -72,6 +73,7 @@ export function PostCardTitle({
         prefetch={false}
         href={getPostPath(routePath, post)}
         className='block after:absolute after:inset-0 after:z-0 after:content-[""] hover:underline'
+        data-shortcut-item=''
       >
         <PostContentText
           as='h2'

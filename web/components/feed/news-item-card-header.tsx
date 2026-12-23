@@ -59,6 +59,7 @@ export function NewsItemCardHeader({
           prefetch={false}
           className='text-base font-semibold leading-tight hover:underline'
           data-pw='news-item-title-link'
+          data-shortcut-item=''
         >
           <RssFeedItemTitle
             title={authoredTitle}

@@ -1,0 +1,36 @@
+id: web-page-wide-keydown-uses-shared-check
+language: Tsx
+severity: error
+message: 'A page-wide key listener needs a review for WCAG 2.1.4. Shortcuts without Ctrl, Cmd or Alt must call isSingleKeyPress, so the off switch covers them and they stay quiet while someone types. Then add the file to this rule.'
+files:
+  - 'web/**/*.{ts,tsx}'
+ignores:
+  - 'web/**/*.test.*'
+  # Single keys, all through isSingleKeyPress.
+  - 'web/components/evals/embedding-calibration.tsx'
+  - 'web/components/moderation/use-moderation-queue-hotkeys.ts'
+  - 'web/components/navbar/use-keyboard-shortcuts.ts'
+  - 'web/components/navbar/use-page-shortcuts.ts'
+  # Escape, arrow keys, and letters only with Ctrl, Cmd or Alt.
+  - 'web/components/command-search.tsx'
+  - 'web/components/rss-feed-items/rss-feed-item-modal-shell.tsx'
+  - 'web/components/ui/sidebar/context.tsx'
+  - 'web/lib/aside-provider.tsx'
+  - 'web/components/topic-recommendations/use-topic-recommendation-navigation.ts'
+  # Not a shortcut: sends queued events before the page changes.
+  - 'web/lib/api/client/events.ts'
+  # Not a shortcut: notes that the keyboard was used last, to know whether to restore the focus.
+  - 'web/lib/focus/busy-button-focus.tsx'
+rule:
+  any:
+    - pattern: window.addEventListener('keydown', $$$)
+    - pattern: document.addEventListener('keydown', $$$)
+examples:
+  - code: |
+      window.addEventListener('keydown', handleKeyDown)
+    isValid: false
+    file: 'web/lib/a.ts'
+  - code: |
+      input.addEventListener('keydown', handleKeyDown)
+    isValid: true
+    file: 'web/lib/a.ts'

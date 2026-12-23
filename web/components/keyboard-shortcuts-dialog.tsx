@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import Link from 'next/link'
 import {
   Dialog,
@@ -9,7 +10,13 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { KEYBOARD_SHORTCUTS, formatShortcut, type KeyboardShortcut } from '@/lib/keyboard-shortcuts'
+import {
+  setSingleKeyShortcutsEnabled,
+  useSingleKeyShortcutsEnabled,
+} from '@/lib/single-key-shortcuts'
 import { useIsMac } from '@/hooks/use-is-mac'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -30,6 +37,8 @@ export function KeyboardShortcutsDialog({
 }) {
   const t = useTranslations()
   const isMac = useIsMac()
+  const switchId = useId()
+  const singleKeysEnabled = useSingleKeyShortcutsEnabled()
 
   const categories = [...new Set(shortcuts.map(s => s.category))]
 
@@ -38,7 +47,7 @@ export function KeyboardShortcutsDialog({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent className='sm:max-w-md'>
+      <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-md'>
         <DialogHeader>
           <DialogTitle data-pw='keyboard-shortcuts-title'>
             {title ?? t('extracted.navigation.derivePageShortcuts.keyboardShortcuts_59cdaa26')}
@@ -47,6 +56,25 @@ export function KeyboardShortcutsDialog({
             {description ?? t('shared.navigation.shortcutsHint')}
           </DialogDescription>
         </DialogHeader>
+
+        <div className='flex items-start justify-between gap-4 rounded-md border p-3'>
+          <div className='space-y-1'>
+            <Label htmlFor={switchId}>{t('extracted.lib.keyboardShortcuts.singleKeyLabel')}</Label>
+            <p
+              id={`${switchId}-help`}
+              className='text-xs text-muted-foreground'
+            >
+              {t('extracted.lib.keyboardShortcuts.singleKeyHelp')}
+            </p>
+          </div>
+          <Switch
+            id={switchId}
+            aria-describedby={`${switchId}-help`}
+            checked={singleKeysEnabled}
+            onCheckedChange={setSingleKeyShortcutsEnabled}
+            data-pw='single-key-shortcuts-switch'
+          />
+        </div>
 
         <div className='space-y-4'>
           {categories.map(category => (

@@ -64,7 +64,10 @@ describe('CommentNode', () => {
       />,
     )
 
-    expect(document.querySelectorAll('[data-pw="comment-save-button"]')).toHaveLength(2)
+    const saves = [...document.querySelectorAll('[data-pw="comment-save-button"]')]
+    expect(saves).toHaveLength(2)
+    // The save shortcut finds a comment's own button through its row.
+    expect(new Set(saves.map(save => save.closest('[data-shortcut-row]'))).size).toBe(2)
   })
 
   it('renders username as a UserLink to /user/:username/comments for logged-in author', () => {

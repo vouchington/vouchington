@@ -410,10 +410,6 @@
       "max": 55
     },
     {
-      "file": "web/components/moderation/use-moderation-queue-hotkeys.ts",
-      "max": 50
-    },
-    {
       "file": "web/components/notifications/use-notification-push-actions.ts",
       "max": 50
     },

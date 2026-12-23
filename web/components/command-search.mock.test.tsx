@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { CommandSearch } from './command-search'
@@ -67,6 +67,7 @@ function renderSearch() {
     <CommandSearch
       open
       onOpenChange={vi.fn<(open: boolean) => void>()}
+      onOpenShortcuts={vi.fn<() => void>()}
       isAdmin={false}
       isAuthenticated={false}
     />,
@@ -82,6 +83,32 @@ describe('CommandSearch', () => {
   it('renders Communities tab button', () => {
     renderSearch()
     expect(screen.getByRole('button', { name: 'Communities' })).toBeInTheDocument()
+  })
+
+  it('moves between the filters with the arrow keys and wraps around', () => {
+    renderSearch()
+    const filters = within(screen.getByRole('group', { name: 'Filter by type' })).getAllByRole(
+      'button',
+    )
+    const last = filters.length - 1
+    act(() => filters[0]!.focus())
+
+    fireEvent.keyDown(filters[0]!, { key: 'ArrowRight' })
+    expect(filters[1]).toHaveFocus()
+    fireEvent.keyDown(filters[1]!, { key: 'ArrowLeft' })
+    expect(filters[0]).toHaveFocus()
+    fireEvent.keyDown(filters[0]!, { key: 'ArrowLeft' })
+    expect(filters[last]).toHaveFocus()
+    fireEvent.keyDown(filters[last]!, { key: 'ArrowRight' })
+    expect(filters[0]).toHaveFocus()
+  })
+
+  it.each(['Communities', 'Keyboard shortcuts'])('leaves Enter to the focused %s button', name => {
+    renderSearch()
+    const button = screen.getByRole('button', { name })
+    act(() => button.focus())
+    // fireEvent returns false when a handler cancelled the key, which stops the browser's click.
+    expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true)
   })
 
   describe('search effect', () => {

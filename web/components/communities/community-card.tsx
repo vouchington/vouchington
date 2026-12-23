@@ -66,6 +66,7 @@ export function CommunityCard({
             <Link
               href={communityHref(community)}
               prefetch={false}
+              data-shortcut-item=''
               className='truncate text-base font-semibold hover:underline'
               // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
               data-pw={`community-card-link-${community.slug}`}
