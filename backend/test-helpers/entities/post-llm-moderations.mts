@@ -101,33 +101,6 @@ export async function touchTestAgentModeration(moderationId: string): Promise<vo
   )
 }
 
-export async function setTestAgentModerationTransparencyCategory(
-  moderationId: string,
-  category: 'agent_moderation' | 'community_ai',
-): Promise<void> {
-  await write(
-    sql`/* setTestAgentModerationTransparencyCategory */
-    UPDATE agent_moderations
-    SET moderation_transparency_category = ${category}
-    WHERE id = ${moderationId}::uuid
-  `,
-  )
-}
-
-export async function getTestAgentModerationTransparencyStamp(
-  moderationId: string,
-): Promise<{ category: string | null; communityId: string | null } | null> {
-  const { rows } = await read<{ category: string | null; communityId: string | null }>(
-    sql`/* getTestAgentModerationTransparencyStamp */
-    SELECT moderation_transparency_category AS category,
-      moderation_transparency_community_id AS "communityId"
-    FROM agent_moderations
-    WHERE id = ${moderationId}::uuid
-  `,
-  )
-  return rows[0] ?? null
-}
-
 /**
  * Insert a test agent moderation row storing a JSONB boolean (false) as results.
  * This triggers the `!results` early-return path in extractAgentCategories (line 174).
