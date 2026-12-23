@@ -5921,7 +5921,7 @@
 {"id":"copy.native.swift.engineeringValkey.flushRecentlyViewedDescription","value":"Efface tout l’historique des éléments consultés récemment."},
 {"id":"copy.native.swift.engineeringValkey.flushSessionsDescription","value":"Efface les enregistrements en cache des déconnexions et des changements de rôle. Personne n’est déconnecté, et les sessions terminées le restent. Les changements de rôle récents peuvent prendre plus de temps à s’appliquer. Cette action est irréversible."},
 {"id":"copy.native.swift.engineeringValkey.forceFlush","value":"Forcer le vidage"},
-{"id":"copy.native.swift.engineeringValkey.forceLogoutConfirm","value":"Forcer la déconnexion de tous"},
+{"id":"copy.native.swift.engineeringValkey.forceLogoutConfirm","value":"Vider les sessions"},
 {"id":"copy.native.swift.engineeringValkey.rebuildBloomFilterConfirmationTitle","value":"Reconstruire le filtre de Bloom ?"},
 {"id":"copy.native.swift.engineeringValkey.rebuildFilterConfirmation","value":"Cette action reconstruira le filtre de Bloom {filter}."},
 {"id":"copy.native.swift.engineeringValkey.urlBlocklist","value":"Liste de blocage des URL"},
