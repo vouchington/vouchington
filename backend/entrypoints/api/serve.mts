@@ -89,16 +89,15 @@ async function handleApiRequest(req: http.IncomingMessage, res: http.ServerRespo
   apiCallback(req, res)
 }
 
-// Explicit, SSE-safe values equal to Node's own http.Server defaults
-// (docs/development/runtime-timeouts.md) — zero-behavior-change, greppable intent.
-// requestTimeout bounds only the incoming request's headers+body receipt, not response
-// duration, so it does not cut long-lived SSE responses. headersTimeout/keepAliveTimeout
-// are likewise request/connection-setup bounds. `timeout` (server.timeout, the legacy
-// socket-inactivity timeout) is intentionally left unset/disabled (0) — a positive value
-// would cut sparse-write SSE streams (data-request, imports) mid-flight.
-/* v8 ignore next 4 -- constructing the real listener is exercised only by process startup, not unit tests (see serve.test.mts's source-string assertions for value coverage). */
+// keepAliveTimeout must exceed the load balancer's idle timeout, or the server can close a
+// connection while the load balancer is sending a request on it, which returns a 502
+// (docs/development/runtime-timeouts.md). requestTimeout bounds only receipt of the request, and
+// headersTimeout does not run while a kept-alive connection is idle, so neither cuts long-lived SSE
+// responses or idle reuse. `timeout` (server.timeout, the legacy socket-inactivity timeout) stays
+// disabled: a positive value would cut sparse-write SSE streams (data-request, imports) mid-flight.
+/* v8 ignore next 4 -- constructing the real listener is exercised only by process startup, not unit tests. */
 const server = http.createServer(
-  { requestTimeout: 300_000, headersTimeout: 60_000, keepAliveTimeout: 5_000 },
+  { requestTimeout: 300_000, headersTimeout: 60_000, keepAliveTimeout: 65_000 },
   handleApiRequest,
 )
 
