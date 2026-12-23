@@ -12,6 +12,7 @@
       "entity_type": "post",
       "id": "00000000-0000-7000-8000-000000000902",
       "judgement": null,
+      "link_url": "https://example.com/held-link",
       "post_moderation_context": null,
       "queue_source": "community_review",
       "reason": null,

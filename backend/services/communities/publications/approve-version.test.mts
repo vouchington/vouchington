@@ -56,13 +56,19 @@ describe('approving the reviewed version of a link post', () => {
     const post = await pendingLinkPost()
     const { communityId, postId } = post
     const shown = (await searchPendingPosts(communityId)).results[0]!.review_version
-    const queued = await searchCommunityModerationQueue(communityId, { source: 'community_review' })
-    expect(queued.entries[0]!.review_version).toBe(shown)
+    const readQueuedEntry = async () =>
+      (await searchCommunityModerationQueue(communityId, { source: 'community_review' }))
+        .entries[0]!
+    const queued = await readQueuedEntry()
+    expect(queued.review_version).toBe(shown)
     const digest = await getPostContentSha256Hex(postId)
 
     await setTestPostUrlId(postId, await createTestUrlWithHostname())
 
     expect(await getPostContentSha256Hex(postId)).toBe(digest)
+    const relinked = await readQueuedEntry()
+    expect(relinked.link_url).not.toBe(queued.link_url)
+    expect(relinked.review_version).not.toBe(shown)
     await expect(post.approve(post[approver], shown)).rejects.toMatchObject({
       status: 409,
       code: 'COMMUNITY_POST_CONTENT_CHANGED',

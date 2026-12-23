@@ -17,6 +17,7 @@ export interface CommunityModerationQueueEntry {
   queue_source: 'report' | 'community_review'
   automod_hold: CommunityAutomodHold | null
   review_version: string | null
+  link_url: string | null
   flagged_reason?: string | null
   post_id?: string | null
   admin_action_path?: string | null

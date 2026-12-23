@@ -11,6 +11,7 @@
       "id": "queue-1",
       "is_system_generated": false,
       "judgement": null,
+      "link_url": null,
       "note": null,
       "post_moderation_context": null,
       "queue_source": "report",

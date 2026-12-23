@@ -77,6 +77,7 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
     .append(`,
       `)
     .append(reviewVersionSql('rp')).append(` AS review_version,
+      (SELECT link.url FROM urls link WHERE link.id = rp.url_id) AS link_url,
       'community_review'::text AS queue_source
     FROM community_post_reviews cpr
     JOIN posts rp ON rp.id = cpr.post_id

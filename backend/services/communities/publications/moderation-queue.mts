@@ -26,6 +26,8 @@ type CommunityQueueEntryFields = {
   automod_hold: CommunityAutomodHold | null
   /** The post version a waiting entry shows, sent back to approve it; null for every other entry. */
   review_version: string | null
+  /** Where a waiting link post points, read with `review_version`; null for every other entry. */
+  link_url: string | null
 }
 
 export type CommunityModerationQueueEntry =
@@ -126,6 +128,7 @@ export async function searchCommunityModerationQueue(
     target_is_anonymous: row.target_is_anonymous,
     automod_hold: row.automod_hold,
     review_version: row.review_version,
+    link_url: row.link_url,
   }))
   const withJudgements = await attachJudgements(labelled, options)
   const contextTier = viewerTier === 'moderator' ? 'staff' : 'public'

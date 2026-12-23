@@ -32,6 +32,7 @@ const heldEntry = {
     rule_id: '00000000-0000-7000-8000-000000000903',
     rule_text: 'No referral links',
   },
+  link_url: 'https://example.com/held-link',
 }
 
 export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
@@ -107,6 +108,7 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
           post_moderation_context: null,
           is_system_generated: false,
           automod_hold: null,
+          link_url: null,
         },
       ],
       page_info: pageInfo,

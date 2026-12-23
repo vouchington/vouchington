@@ -11180,7 +11180,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "5e5ca3395f1ee78f748cb42b84b5d4082e86c30909fed7334b9eecef8d677f58",
+      "hash": "eeb6fb7b57ac896a871780711fc300862774ef0c3d9f5a232714c5cf84306c12",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11637,6 +11637,20 @@
                             "type": "null"
                           }
                         },
+                        "link_url": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
                         "post_moderation_context": {
                           "required": true,
                           "schema": {
@@ -11955,6 +11969,20 @@
                               "required": true,
                               "schema": {
                                 "type": "null"
+                              }
+                            },
+                            "link_url": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
                               }
                             },
                             "post_moderation_context": {
@@ -12302,6 +12330,20 @@
                                 ]
                               }
                             },
+                            "link_url": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
                             "note": {
                               "required": true,
                               "schema": {
@@ -12631,6 +12673,20 @@
                               "required": true,
                               "schema": {
                                 "type": "null"
+                              }
+                            },
+                            "link_url": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
                               }
                             },
                             "post_moderation_context": {
@@ -107440,7 +107496,7 @@
       "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
       "path": "/api/v1/communities/test-community/moderation-queue",
       "responseSchema": {
-        "hash": "e1ddaa231d0fd1ee51c1d420ead7bc68a727d49d74b4422a83abd004d27227b3",
+        "hash": "272e5b4702e41c2fe3239527692c6d68648cb75e9152342f6da1a935c0d2451a",
         "key": "web.communities.moderation-queue.default"
       },
       "route": {
@@ -107468,7 +107524,7 @@
         "source": "community_review"
       },
       "responseSchema": {
-        "hash": "b455e526a8e1676f1b15226ad1fe298346ce79b731d0f43324cb32a521fef619",
+        "hash": "8fa461b9067412a3d167691b0e10166cfe02683c911453d5f3560d44d10c9ab8",
         "key": "native.communities.moderation-queue.held.default"
       },
       "route": {
