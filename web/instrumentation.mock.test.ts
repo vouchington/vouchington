@@ -4,6 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const serverConfigMock = vi.fn<VitestLooseMock>()
 const edgeConfigMock = vi.fn<VitestLooseMock>()
 vi.mock(import('./instrumentation'), async importActual => importActual())
+const drainMock = vi.fn<VitestLooseMock>()
+vi.mock(import('./drain-connections-on-server-close'), () => ({
+  drainConnectionsOnServerClose: drainMock,
+}))
 vi.mock(import('./sentry.server.config'), () => {
   serverConfigMock()
   return {}
@@ -25,6 +29,7 @@ describe('register', () => {
     vi.resetModules()
     serverConfigMock.mockClear()
     edgeConfigMock.mockClear()
+    drainMock.mockClear()
   })
 
   afterEach(() => {
@@ -39,6 +44,7 @@ describe('register', () => {
     process.env.NEXT_RUNTIME = 'nodejs'
     await registerInstrumentation()
     expect(serverConfigMock).toHaveBeenCalledOnce()
+    expect(drainMock).toHaveBeenCalledOnce()
     expect(edgeConfigMock).not.toHaveBeenCalled()
   })
 
@@ -47,5 +53,6 @@ describe('register', () => {
     await registerInstrumentation()
     expect(edgeConfigMock).toHaveBeenCalledOnce()
     expect(serverConfigMock).not.toHaveBeenCalled()
+    expect(drainMock).not.toHaveBeenCalled()
   })
 })
