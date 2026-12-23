@@ -88,10 +88,11 @@ test.describe('Creating a list from a news item', () => {
     await page.getByTestId('rss-feed-item-modal-more-actions-button').click()
     await page.getByTestId('add-to-list-menu-item').click()
     await page.getByTestId('quick-create-list-name').fill(`PW Quick ${suffix}`)
-    await page.getByTestId('quick-create-list-submit').click()
+    await page.getByTestId('quick-create-list-submit').press('Enter')
 
     await expect(
       page.getByTestId('add-to-list-checklist').getByRole('checkbox', { name: suffix }),
     ).toBeChecked()
+    await expect(page.getByTestId('quick-create-list-submit')).toBeFocused()
   })
 })
