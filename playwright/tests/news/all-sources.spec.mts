@@ -9,6 +9,32 @@ import {
 } from '../../helpers/rss-article-fixture.mts'
 
 test.describe('All News Sources page', () => {
+  test('wraps a long source name on a 320px screen', async ({ page }) => {
+    const suffix = randomSuffix()
+    const sourceTitle = `LongSourceName${'WithoutAnySpaces'.repeat(4)}${suffix}`
+    const topic = await insertTestTopic(sourceTitle, `pw-long-source-${suffix}`, 'rss_feed')
+    const feedId = await insertListedTestRssFeed({
+      topicId: topic.id,
+      title: sourceTitle,
+      feedType: 'article',
+    })
+
+    try {
+      await page.setViewportSize({ width: 320, height: 800 })
+      await navigateTo(page, '/news-sources')
+      const name = page.getByRole('link', { name: sourceTitle, exact: true })
+      await expect(name).toBeVisible()
+      const right = await name.evaluate(link => link.getBoundingClientRect().right)
+      expect(right).toBeLessThanOrEqual(320)
+    } finally {
+      await cleanupTestRssFeedFixture({
+        feedId,
+        topicId: topic.id,
+        errorContext: 'long source name cleanup failed',
+      })
+    }
+  })
+
   test('signed-in user can follow source and topic, verify on /my/news-sources, and unfollow', async ({
     page,
   }) => {

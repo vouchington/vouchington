@@ -37,7 +37,7 @@ export function SourceListItem({
   return (
     <article
       data-pw='source-list-item'
-      className='rounded-md border bg-card p-4'
+      className='wrap-anywhere rounded-md border bg-card p-4'
     >
       <div>
         <h2 className='text-xl font-semibold'>
