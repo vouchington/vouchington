@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createRandomString } from '@voucha/test-helpers'
+import { insertTestList } from '@voucha/test-helpers/entities/lists'
+import { primeValkeyCache } from '@voucha/test-helpers/prime-valkey-cache'
+import { caches } from '@services/entity-cache/caches'
 import type { PrivateUser } from '@services/users/types'
 
 describe('GET /api/v1/lists/:id', () => {
@@ -205,5 +208,25 @@ describe('DELETE /api/v1/lists/:id', () => {
     const id = r.body.list.id
     await request.delete(`/api/v1/lists/${id}`).expect(204)
     await request.delete(`/api/v1/lists/${id}`).expect(404)
+  })
+})
+
+describe('GET /api/v1/lists/:id with cached provenance', () => {
+  it('does not serve a private list to others once its provenance is cached', async () => {
+    const owner = await createTestUser()
+    const list = await insertTestList({
+      ownerUserId: owner.id,
+      name: 'Hidden',
+      visibility: 'private',
+    })
+    const asOwner = createRequest()
+    await asOwner.authenticateAs(owner)
+    const asStranger = createRequest()
+    await asStranger.authenticateAs(await createTestUser())
+    const path = `/api/v1/lists/${list.id}`
+    await primeValkeyCache(caches.list_provenance, list.id, () => asOwner.get(path).expect(200))
+
+    await createRequest().get(path).expect(404)
+    await asStranger.get(path).expect(404)
   })
 })

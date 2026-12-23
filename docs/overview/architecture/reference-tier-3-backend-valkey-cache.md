@@ -90,6 +90,16 @@ program links without evicting, so these entries and `topic_attributes` pick the
 `copyright_jurisdiction_availability` holds which territories have an active policy approval.
 Recording and withdrawing an approval evict it after commit.
 
+`GET /api/v1/fediverse/instances` and `/instances/:id` share `fediverse_instances` by topic UUID
+across viewers. It holds only the public NodeInfo columns, filled from the primary, so an allowlist
+decision changes nothing in it. Classification and topic merges evict it after commit. The inbound
+ActivityPub allowlist check reads PostgreSQL, never this entry.
+
+`list_provenance` holds a list's creation channel and OAuth client id by list UUID. No statement
+updates them, so the entry only expires, and a route reads it after it has checked that the viewer
+may see the list. The list row itself is not cached: it holds visibility, so its eviction would have
+to succeed, and list edits, removals and account erasure would fail when Valkey is down.
+
 Profile and post detail pages share `profile_links` by user UUID across viewers. A primary query
 fills each miss with the user's links and their URLs. Creating, editing, deleting and reordering a
 link, and purging the account, evict the entry after commit. Image placements stay out of the entry

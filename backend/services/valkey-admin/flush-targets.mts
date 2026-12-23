@@ -22,6 +22,7 @@ export const CACHE_GROUPS = [
       'topic_hierarchy',
       'topic_content_updates',
       'topic_attributes',
+      'fediverse_instances',
       'curated_aside_items',
       'countries',
       'currencies',
@@ -70,6 +71,7 @@ export const CACHE_GROUPS = [
       'topic_provenance',
       'community_provenance',
       'rss_feed_provenance',
+      'list_provenance',
     ],
   },
   {

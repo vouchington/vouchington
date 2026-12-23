@@ -37,8 +37,7 @@ app
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
-    // The list came from the primary, so its provenance does too: a replica may not have it yet.
-    const [labelled] = await attachListProvenance([list], currentUser, { readOnly: false })
+    const [labelled] = await attachListProvenance([list], currentUser)
 
     ctx.setType('json')
     await ctx.pipeline(streamJsonObject({ list: labelled }))

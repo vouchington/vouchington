@@ -24,6 +24,8 @@ export const CACHE_TTLS_SECONDS = {
   topic_hierarchy: ONE_HOUR_IN_SECONDS,
   topic_content_updates: ONE_HOUR_IN_SECONDS,
   topic_attributes: ONE_HOUR_IN_SECONDS,
+  fediverse_instances: ONE_HOUR_IN_SECONDS,
+  list_provenance: ONE_HOUR_IN_SECONDS,
   topic_elections: FIVE_MINUTES_IN_SECONDS,
   posts: ONE_HOUR_IN_SECONDS,
   post_hacker_news_urls: ONE_HOUR_IN_SECONDS,

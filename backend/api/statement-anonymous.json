@@ -187,14 +187,12 @@
   },
   "GET /api/v1/fediverse/instances": {
     "cold": 7,
-    "warm": 1,
-    "reason": "Uncached reads via getFediverseInstanceAttributesByIdBatch",
+    "warm": 0,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
   },
   "GET /api/v1/fediverse/instances/:id": {
     "cold": 4,
-    "warm": 1,
-    "reason": "Uncached reads via getFediverseInstanceAttributes",
+    "warm": 0,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/fediverse/search": {
@@ -228,8 +226,8 @@
   },
   "GET /api/v1/lists/:id": {
     "cold": 2,
-    "warm": 2,
-    "reason": "Uncached reads via fetchListById, getListProvenanceFacts",
+    "warm": 1,
+    "reason": "Uncached reads via fetchListById",
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/lists/:id/items": {

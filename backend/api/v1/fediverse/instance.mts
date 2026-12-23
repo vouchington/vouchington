@@ -12,31 +12,11 @@ import {
 } from '../../response-helpers.mts'
 import { getTopicByAnyCached } from '@services/entity-fetch'
 import {
-  getFediverseInstanceAttributes,
+  getPublicFediverseInstanceAttributesCachedBatch,
   setIntegrationStatusAsAdmin,
-  type FediverseInstanceAttributes,
 } from '@services/fediverse-instances'
 import { currentUserCanModifyFediverseInstanceIntegrationStatus } from '@services/fediverse-instances/authorization'
 import { assertNotSuspended } from '@services/users'
-
-type PublicFediverseInstanceAttributes = Omit<
-  FediverseInstanceAttributes,
-  'nodeinfo_raw' | 'integration_status'
->
-
-function toPublicFediverseInstanceAttributes(
-  attributes: FediverseInstanceAttributes | null,
-): PublicFediverseInstanceAttributes | null {
-  if (!attributes) return null
-  return {
-    software: attributes.software,
-    protocol: attributes.protocol,
-    nodeinfo_software_version: attributes.nodeinfo_software_version,
-    total_users: attributes.total_users,
-    monthly_active_users: attributes.monthly_active_users,
-    is_open_for_registrations: attributes.is_open_for_registrations,
-  }
-}
 
 type FediverseIntegrationChangeRequest = {
   integration_status: 'pending' | 'approved' | 'blocked'
@@ -55,9 +35,9 @@ app.route('/api/v1/fediverse/instances/:id').get(async (ctx: Context) => {
 
   setAnonymousPublicCacheHeaders(ctx, currentUser)
 
-  const [[labeledTopic], fediverseInstance, elections] = await Promise.all([
+  const [[labeledTopic], [fediverseInstance], elections] = await Promise.all([
     attachTopicProvenance([topic], currentUser),
-    getFediverseInstanceAttributes(topic.id),
+    getPublicFediverseInstanceAttributesCachedBatch([topic.id]),
     getCachedElectionGroups({
       topic: [topic.id],
       hostname: topic.hostname?.id ? [topic.hostname.id] : [],
@@ -66,7 +46,7 @@ app.route('/api/v1/fediverse/instances/:id').get(async (ctx: Context) => {
 
   ctx.json({
     topic: labeledTopic,
-    fediverse_instance: toPublicFediverseInstanceAttributes(fediverseInstance),
+    fediverse_instance: fediverseInstance ?? null,
     topic_election: elections.topic[0] ?? null,
     hostname_election: elections.hostname[0] ?? null,
   })

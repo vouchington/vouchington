@@ -629,12 +629,12 @@
   },
   "GET /api/v1/fediverse/instances": {
     "cold": 10,
-    "warm": 4,
+    "warm": 3,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
   },
   "GET /api/v1/fediverse/instances/:id": {
     "cold": 5,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/fediverse/search": {
@@ -745,12 +745,12 @@
   },
   "GET /api/v1/lists": {
     "cold": 3,
-    "warm": 2,
+    "warm": 1,
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
   "GET /api/v1/lists/:id": {
     "cold": 3,
-    "warm": 2,
+    "warm": 1,
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/lists/:id/items": {

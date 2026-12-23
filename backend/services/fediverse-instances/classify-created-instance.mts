@@ -56,5 +56,7 @@ export async function classifyCreatedFediverseInstance(
       AND t.merged_into_topic_id IS NULL
     RETURNING fi.topic_id
   `)
-  if (updated.rows.length > 0) await invalidate.topics(topicId)
+  if (updated.rows.length === 0) return
+  await invalidate.topics(topicId)
+  await invalidate.fediverse_instances(topicId)
 }

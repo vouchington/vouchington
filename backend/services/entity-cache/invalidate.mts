@@ -17,6 +17,7 @@ import onError from '@modules/on-error'
 import type { EntityRelationElectionCacheKey } from './entity-relation-election-key.mts'
 import { createPostCacheInvalidator } from './post-invalidation.mts'
 import { smallReferenceInvalidators } from './reference-invalidators.mts'
+import { detailReadInvalidators } from './detail-read-invalidators.mts'
 
 /** Strict post-commit observers retain raw failures; best-effort callers use the same operation. */
 export const startPostCacheInvalidation = createPostCacheInvalidator(deleteFromCachesInChunks)
@@ -45,6 +46,7 @@ export const invalidate = {
     await deleteFromCachesInChunks([{ cache: caches.topic_content_updates, keys: topicIds }])
   }),
   ...smallReferenceInvalidators,
+  ...detailReadInvalidators,
   // Election identity is the concrete relation table plus id; a bare UUID could evict another
   // relation family's cached election, so callers pass relation-table-qualified keys.
   entity_relation_elections: wrap(async (...keys: EntityRelationElectionCacheKey[]) => {
