@@ -1,0 +1,29 @@
+id: web-no-raw-tab-role
+language: Tsx
+severity: error
+message: 'Use Tabs from @/components/ui/tabs. A hand-written tab role has no arrow keys and no labelled panel.'
+files:
+  - 'web/**/*.tsx'
+ignores:
+  # Stands in for Tabs itself in unit tests.
+  - 'web/test-helpers/app/curated-asides/tabs.mock-support.tsx'
+rule:
+  kind: jsx_attribute
+  regex: '^role\s*=\s*\{?\s*[''"`](tab|tablist|tabpanel)[''"`]'
+examples:
+  - code: |
+      <button role='tab' aria-selected={isActive}>Past</button>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <div role={'tablist'} />
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <TabsTrigger value='past'>Past</TabsTrigger>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <table role='table' />
+    isValid: true
+    file: 'web/components/a.tsx'
