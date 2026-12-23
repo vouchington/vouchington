@@ -187,7 +187,7 @@ describe('C8 community actions applied in the completion transaction (real PG, m
 
   it.each([
     ['partial', (_flaggedId: string, others: string[]) => ({ omit: new Set(others) })],
-    ['mismatched', (flaggedId: string) => ({ extraIds: [`${flaggedId.slice(0, -1)}0`] })],
+    ['mismatched', () => ({ extraIds: [crypto.randomUUID()] })],
   ])('takes no action and projects nothing on a %s decision', async (_label, options) => {
     const { fixture, flaggedId } = await flaggedFixture('unpublish')
     const others = fixture.prompts.slice(1).map(prompt => prompt.id)
