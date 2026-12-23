@@ -22,7 +22,10 @@ export async function completeWebBlueskyAccountLinkDurably(input: {
   }
   if (authorization.user_id !== input.currentUserId) {
     await rejectBlueskyLinkAuthorization(authorization.id, authorization.user_id)
-    throw createHttpError(403, 'This Bluesky sign-in was started from a different Vouchington session')
+    throw createHttpError(
+      403,
+      'This Bluesky sign-in was started from a different Vouchington session',
+    )
   }
 
   const did = await getClaimedBlueskyDid(input.params, authorization)

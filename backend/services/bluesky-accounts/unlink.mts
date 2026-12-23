@@ -4,7 +4,7 @@ import { enqueueOnUserUpdatedBestEffort } from '@queues/entity-listeners/enqueue
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 
-// Voucha holds no Bluesky credential, so unlinking only removes the link. The authorization is
+// Vouchington holds no Bluesky credential, so unlinking only removes the link. The authorization is
 // updated first, the same lock order that attaching uses.
 export async function unlinkBlueskyAccount(userId: string, query: TransactionQuery): Promise<void> {
   const {

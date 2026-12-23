@@ -26,7 +26,7 @@ page says which layer owns what.
   boundary prevents a response that has delivered headers from holding a worker indefinitely.
 - **Bluesky OAuth is a confidential client.** Token requests are signed with a private key only the
   app holds, and the public key set is embedded in the served client metadata, so no other client
-  can redeem a sign-in issued to Voucha. Voucha asks for identity only and revokes the tokens as soon
+  can redeem a sign-in issued to Vouchington. Vouchington asks for identity only and revokes the tokens as soon
   as it knows which account signed in.
 - **Images ship Bun standalone executables, not a `node_modules` tree.** The image build compiles
   each entrypoint with `bun build --compile`, which embeds the module graph, the native addons, and

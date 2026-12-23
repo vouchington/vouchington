@@ -180,7 +180,7 @@ app.route('/api/v1/auth/bluesky/link-completions').post(async (ctx: Context) => 
   ctx.setStatus(204)
 })
 
-// DELETE /api/v1/auth/bluesky/link - removes the link. Voucha holds no Bluesky credential, so
+// DELETE /api/v1/auth/bluesky/link - removes the link. Vouchington holds no Bluesky credential, so
 // nothing has to be undone at Bluesky.
 app.route('/api/v1/auth/bluesky/link').delete(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'DELETE:/api/v1/auth/bluesky/link')
