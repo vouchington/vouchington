@@ -82,6 +82,13 @@ Per-attempt pass, fail and error outcomes remain with the run without the source
 Threshold calibration is unavailable when the run has lost a planned case.
 Removing the set deletes its cases immediately.
 
+A case captured from a story, by story ID or through a story post, records that story. It holds the
+story title and its article headlines and summaries, so deleting the story applies the same rules as
+deleting a source post or RSS item. A case captured through a story post also follows the post.
+Retention follows the story, not each frozen article: deleting one article while its story stays
+does not change the case. The other candidates frozen in a story clustering case are treated the
+same way, and only the incoming item is tracked. Hand-written custom cases have no source.
+
 ### Deletion Cascade
 
 1. The request transaction creates the audit and lifecycle records, sets `deleted_at`, clears the

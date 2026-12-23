@@ -27,6 +27,7 @@ describe('administrator case forms', () => {
     ['story_choice', 'rss', 'abc', ['story:abc']],
     ['story_post', 'story', '', []],
     ['topics', 'post', 'a, b', ['a', 'b']],
+    ['topics', 'post', '', []],
   ] as const)(
     'adds a %s case from %s with answer %s',
     async (grader, kind, answer, expectedLabels) => {
@@ -48,6 +49,11 @@ describe('administrator case forms', () => {
       )
     },
   )
+
+  it('says that leaving the expected topics blank means no topic should be chosen', async () => {
+    const dialog = await openForm('topics')
+    expect(dialog.getByLabelText(/blank if no topic should be chosen/)).toBeVisible()
+  })
 
   it.each(['story_post', 'story_choice', 'topics'] as const)(
     'submits a custom %s fixture after removing an extra candidate',

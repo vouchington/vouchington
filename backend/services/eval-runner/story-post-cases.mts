@@ -18,6 +18,7 @@ export const captureStoryPost: StoryPostCapture = async source => {
   assert(story, 409, 'Story unavailable')
   assert(summaries.length > 0, 409, 'Story has no source articles to freeze')
   return {
+    storyId,
     title: story.title ?? 'Untitled',
     publishedAt: story.published_at?.toISOString() ?? '',
     articles: summaries.map((item, i) => ({

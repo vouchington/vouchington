@@ -139,9 +139,9 @@ export async function listEvalAttempts(
      SELECT arm.prompt_version_id, a.eval_case_id, a.attempt_number, a.candidate_scores,
        arm.is_production_equivalent,
        a.has_passed AS passed, a.cost_microunits::text, a.error_kind,
-       CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL
+       CASE WHEN COALESCE(c.source_deleted_at, LEAST(p.deleted_at, i.deleted_at, story.deleted_at)) IS NULL
          THEN a.raw_output ELSE to_jsonb('[source deleted]'::text) END AS raw_output,
-       CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL
+       CASE WHEN COALESCE(c.source_deleted_at, LEAST(p.deleted_at, i.deleted_at, story.deleted_at)) IS NULL
          THEN a.grader_detail ELSE to_jsonb('[source deleted]'::text) END AS grader_detail
      FROM eval_runs r
      JOIN eval_run_arms arm ON arm.eval_run_id = r.id AND arm.eval_set_id = r.eval_set_id
@@ -149,6 +149,7 @@ export async function listEvalAttempts(
      JOIN eval_cases c ON c.eval_set_id = a.eval_set_id AND c.id = a.eval_case_id
      LEFT JOIN posts p ON p.id = c.source_post_id
      LEFT JOIN rss_feed_items i ON i.id = c.source_rss_feed_item_id
+     LEFT JOIN stories story ON story.id=c.source_story_id
      WHERE r.eval_set_id = $1 AND r.id = $2 AND r.retirement_started_at IS NULL
        AND arm.prompt_version_id = $3
        AND a.eval_case_id = $4 AND a.attempt_number < $5::bigint

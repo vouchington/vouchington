@@ -135,7 +135,7 @@ async function insertCase(
   statement.append(caseSource(source))
   statement.append(sql`)
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
-      source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, is_revision_case, has_candidates, candidate_snapshot)
+      source_rss_feed_item_id, source_story_id, expected_labels, priority, is_required, added_by_id, is_revision_case, has_candidates, candidate_snapshot)
     SELECT ${input.evalSetId}, `)
   if (storyCapture && input.source.kind === 'post') {
     statement.append(
@@ -145,7 +145,7 @@ async function insertCase(
     statement.append(sql`jsonb_build_object('title', title, 'body', body) || context`)
   }
   statement.append(sql`,
-      visibility, post_id, item_id, ${input.expectedLabels}, ${input.priority}, ${input.required},
+      visibility, post_id, item_id, ${storyCapture?.storyId ?? null}::uuid, ${input.expectedLabels}, ${input.priority}, ${input.required},
       ${currentUserId}, ${isRevisionCase}, ${candidates.length > 0}, ${JSON.stringify(candidates)}::jsonb
     FROM source CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
     WHERE (${set.community_id}::uuid IS NULL OR visibility = 'custom'

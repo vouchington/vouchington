@@ -17,6 +17,7 @@ describe('Evaluation results', () => {
         }}
         detail={{
           labels: {},
+          topicNames: {},
           versions: {},
           score: { pilot: false, verdict: 'undecided', arms: [], targets: [], gap: null },
           failures: ['provider · HTTP 429 · rate_limit_exceeded'],
@@ -38,6 +39,7 @@ describe('Evaluation results', () => {
         }}
         detail={{
           labels: {},
+          topicNames: { '0190b6a2-7c3e-7d4a-9f21-5b8e4c1d2a90': 'News' },
           versions: { a: '2026-01-01' },
           failures: [],
           score: {
@@ -50,7 +52,9 @@ describe('Evaluation results', () => {
                 promptVersionId: 'a',
                 rates: null,
                 cases: [],
-                topics: [{ topic: 'news', precision: 0.5, recall: null }],
+                topics: [
+                  { topic: '0190b6a2-7c3e-7d4a-9f21-5b8e4c1d2a90', precision: 0.5, recall: null },
+                ],
                 rubric: [
                   { source: 'judge', rule: 'accuracy', passed: 2, total: 3, critical: true },
                   { source: 'deterministic', rule: 'length', passed: 3, total: 3, critical: false },
@@ -61,7 +65,7 @@ describe('Evaluation results', () => {
         }}
       />,
     )
-    expect(screen.getByText(/news · Precision 50.0% · Recall —/)).toBeVisible()
+    expect(screen.getByText(/News · Precision 50.0% · Recall —/)).toBeVisible()
     expect(screen.getByText(/Judge · accuracy · 2\/3/)).toBeVisible()
     expect(screen.getByText(/Automatic check · length · 3\/3/)).toBeVisible()
   })

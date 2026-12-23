@@ -1,4 +1,5 @@
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
+import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
 import {
   firstSanitizableRssTextField,
   firstVisibleRssTextField,
@@ -15,6 +16,8 @@ const captionTrimCharacters =
 export type DirectSource =
   | { kind: 'custom'; title: string; body: string; publishedAt?: string; feedTitle?: string }
   | { kind: 'post'; id: string }
+
+type StorySource = { kind: 'story'; id: string; title: string; body: string }
 
 export async function loadRssInput(
   id: string,
@@ -51,7 +54,9 @@ export async function loadRssInput(
 
 // Project classifier inputs explicitly. In particular, never serialize a post, RSS payload,
 // candidate object or user-supplied snapshot wholesale.
-export function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInput>>) {
+export function caseSource(
+  source: DirectSource | StorySource | Awaited<ReturnType<typeof loadRssInput>>,
+) {
   if (source.kind === 'custom') {
     return sql`SELECT ${source.title}::text, ${source.body}::text, 'custom'::eval_source_visibilities,
       NULL::uuid, NULL::uuid, NULL::uuid,
@@ -59,6 +64,19 @@ export function caseSource(source: DirectSource | Awaited<ReturnType<typeof load
         'published_at', ${source.publishedAt ?? null}::text,
         'rss_feed_title', ${source.feedTitle ?? null}::text
       ))`
+  }
+  if (source.kind === 'story') {
+    // Recheck that the story is still live. Like a story post, it is public only while one of
+    // its articles has a discoverable source.
+    return sql`SELECT ${source.title}::text, ${source.body}::text,
+      CASE WHEN EXISTS (
+        SELECT 1 FROM rss_feed_items story_item
+        WHERE story_item.story_id = s.id AND story_item.deleted_at IS NULL AND `.append(
+      itemHasDiscoverableSourceSql('story_item.id'),
+    ).append(sql`
+      ) THEN 'public' ELSE 'restricted' END::eval_source_visibilities,
+      NULL::uuid, NULL::uuid, NULL::uuid, '{}'::jsonb
+      FROM stories s WHERE s.id = ${source.id} AND s.deleted_at IS NULL`)
   }
   if (source.kind === 'rss') {
     // Insert the captured inputs together and recheck that the source is still live.

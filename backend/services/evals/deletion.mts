@@ -28,18 +28,22 @@ export async function repairEvalCaseSources(query: QueryExecutor = write) {
      WITH position AS (
        SELECT cursor_case_id FROM eval_case_repair_cursors WHERE is_singleton
      ), page AS (
-       SELECT id, source_post_id, source_rss_feed_item_id FROM eval_cases
+       SELECT id, source_post_id, source_rss_feed_item_id, source_story_id FROM eval_cases
        WHERE source_deleted_at IS NULL AND source_visibility <> 'custom'
          AND id < COALESCE((SELECT cursor_case_id FROM position), 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)
        ORDER BY id DESC LIMIT $1
      ), repaired AS (
-       UPDATE eval_cases c SET source_deleted_at = COALESCE(p.deleted_at, i.deleted_at, CURRENT_TIMESTAMP)
+       UPDATE eval_cases c SET source_deleted_at =
+         COALESCE(LEAST(p.deleted_at, i.deleted_at, s.deleted_at), CURRENT_TIMESTAMP)
        FROM page
        LEFT JOIN posts p ON p.id = page.source_post_id
        LEFT JOIN rss_feed_items i ON i.id = page.source_rss_feed_item_id
+       LEFT JOIN stories s ON s.id = page.source_story_id
        WHERE c.id = page.id AND c.source_deleted_at IS NULL
-         AND (p.id IS NULL OR p.deleted_at IS NOT NULL)
-         AND (i.id IS NULL OR i.deleted_at IS NOT NULL)
+         -- A case can record a story post and its story. Losing either one starts retention.
+         AND ((page.source_post_id IS NOT NULL AND (p.id IS NULL OR p.deleted_at IS NOT NULL))
+           OR (page.source_rss_feed_item_id IS NOT NULL AND (i.id IS NULL OR i.deleted_at IS NOT NULL))
+           OR (page.source_story_id IS NOT NULL AND (s.id IS NULL OR s.deleted_at IS NOT NULL)))
      )
      UPDATE eval_case_repair_cursors
      SET cursor_case_id = (SELECT (array_agg(id ORDER BY id DESC))[$1] FROM page)

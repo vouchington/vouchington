@@ -4,6 +4,7 @@ import { assertValidCandidateKeys } from './candidate-keys.mts'
 const MAX_STORY_ARTICLES = 50
 
 export type StoryPostCaptureResult = {
+  storyId: string
   title: string
   publishedAt: string
   articles: Array<{ key: string; title: string; body: string }>

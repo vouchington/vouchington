@@ -382,7 +382,7 @@
 {"id":"copy.evals.expectedMatch","value":"Coincidencia esperada"},
 {"id":"copy.evals.expectedSecondMatch","value":"Segunda coincidencia esperada"},
 {"id":"copy.evals.expectedStory","value":"ID de noticia o clave esperada (none si no coincide, en blanco para la actual)"},
-{"id":"copy.evals.expectedTopics","value":"IDs de temas esperados (separados por comas)"},
+{"id":"copy.evals.expectedTopics","value":"IDs de temas esperados (separados por comas, en blanco si no debe elegirse ningún tema)"},
 {"id":"copy.evals.feedItemId","value":"ID del elemento del canal"},
 {"id":"copy.evals.fullRun","value":"Ejecución completa"},
 {"id":"copy.evals.globalOff","value":"Las evaluaciones globales están desactivadas."},

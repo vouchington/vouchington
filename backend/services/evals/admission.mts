@@ -93,8 +93,9 @@ async function admitEvalRun(
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
      LEFT JOIN posts p ON p.id = c.source_post_id
      LEFT JOIN rss_feed_items item ON item.id = c.source_rss_feed_item_id
+     LEFT JOIN stories story ON story.id=c.source_story_id
      WHERE c.eval_set_id = $1 AND c.archived_at IS NULL AND s.archived_at IS NULL
-       AND (COALESCE(c.source_deleted_at, p.deleted_at, item.deleted_at, 'infinity'::timestamptz)
+       AND (COALESCE(c.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at), 'infinity'::timestamptz)
             > CURRENT_TIMESTAMP - INTERVAL '90 days')
        AND (s.grader_kind = 'classifier' OR (s.grader_kind IN ('topics', 'story_choice', 'story_post') AND s.community_id IS NULL))
        AND ($2::uuid IS NULL OR c.id = $2)

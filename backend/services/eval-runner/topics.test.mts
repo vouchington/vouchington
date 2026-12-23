@@ -4,6 +4,7 @@ import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { createEvalSet } from '@services/evals/sets'
 import { listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
 import { updateEvalCaseExpectedLabels } from '@services/evals/case-labels'
+import { evalRunDetail } from '@services/evals/results'
 import { autotaggerPaidLimitsConfig } from '@services/autotagger/limits-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
@@ -122,6 +123,8 @@ describe('topic sets', () => {
     expect(results).toMatchObject([
       { passed: false, grader_detail: { unexpected: ['d'], forbidden: ['d'], missing: [] } },
     ])
+    const detail = await evalRunDetail(await loadEvalJobActor(id), evalSetId, run!.id)
+    expect(detail.topicNames).toEqual({ a: 'A', b: 'B', c: 'C', d: 'D', e: 'E' })
     await updateEvalCaseExpectedLabels(await loadEvalJobActor(id), evalSetId, caseId, ['b'])
     await expect(
       updateEvalCaseExpectedLabels(await loadEvalJobActor(id), evalSetId, caseId, ['c']),

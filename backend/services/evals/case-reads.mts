@@ -38,16 +38,17 @@ export async function listEvalCases(
          SELECT 1 FROM eval_quota_charges q WHERE q.community_id=$4 AND q.eval_case_id=e.id
          LIMIT $5::integer
        ) used) < $5::integer) AS pilot_available,
-       COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) AS source_deleted_at,
-       CASE WHEN COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) IS NULL
+       COALESCE(e.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at)) AS source_deleted_at,
+       CASE WHEN COALESCE(e.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at)) IS NULL
          THEN e.input_snapshot
          ELSE jsonb_build_object('title', '[source deleted]', 'body', '[source deleted]')
        END AS input_snapshot,
-       CASE WHEN COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) IS NULL
+       CASE WHEN COALESCE(e.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at)) IS NULL
          THEN e.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot
      FROM eval_cases e
      LEFT JOIN posts p ON p.id = e.source_post_id
      LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
+     LEFT JOIN stories story ON story.id=e.source_story_id
      WHERE e.eval_set_id = $1 AND e.archived_at IS NULL AND e.id < $2
      ORDER BY e.id DESC LIMIT $3`,
     [
@@ -89,9 +90,10 @@ async function readCasePages(
        FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
        LEFT JOIN posts p ON p.id = e.source_post_id
        LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
+       LEFT JOIN stories story ON story.id=e.source_story_id
        WHERE e.eval_set_id = $1 AND e.id = ANY($2::uuid[]) AND e.id >= $3
          AND ($4 = 'platform' OR e.source_visibility IN ('public', 'custom'))
-         AND ($7::boolean OR COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at, 'infinity'::timestamptz)
+         AND ($7::boolean OR COALESCE(e.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at), 'infinity'::timestamptz)
               > CURRENT_TIMESTAMP - INTERVAL '90 days')
          AND ($7::boolean OR CASE WHEN s.community_id IS NULL THEN $5::boolean ELSE $6::boolean END)
        ORDER BY e.id LIMIT $8`,
