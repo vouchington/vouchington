@@ -64,8 +64,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const { t, user, headersList, uiLocale, globalFeatureFlags, contentLimits, alwaysApprove } =
-    await loadRootLayoutData()
+  const {
+    t,
+    user,
+    headersList,
+    uiLocale,
+    globalFeatureFlags,
+    contentLimits,
+    alwaysApprove,
+    navIntentOverride,
+  } = await loadRootLayoutData()
   const nonce = headersList.get('x-nonce') ?? undefined
   const runtimePublicConfig = getServerRuntimePublicConfig(process.env, {
     allowTurnstileTestKey: process.env.ALLOW_TURNSTILE_TEST_KEY === 'true',
@@ -173,6 +181,7 @@ export default async function RootLayout({
           isStandaloneLandingPage={isStandaloneLandingPage}
           catalogPathname={safePathname}
           mainContent={mainContent}
+          navIntentOverride={navIntentOverride}
           runtimePublicConfig={runtimePublicConfig}
           uiLocale={uiLocale}
           uiMessages={uiMessages}
