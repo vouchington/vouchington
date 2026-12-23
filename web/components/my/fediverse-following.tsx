@@ -23,10 +23,10 @@ export function FediverseFollowing({ user }: Props) {
   const t = useTranslations()
   const featureFlags = useFeatureFlags()
   const { settings, pending, save } = useSettingsEdits(user, { [FIELD]: user[FIELD] ?? false })
-  if (featureFlags.fediverse !== true) return null
-
   const isEnabled = settings[FIELD] ?? false
   const isSaving = pending.has(FIELD)
+  // The flag stops new opt-ins. Someone already sharing with other servers can always turn it off.
+  if (featureFlags.fediverse !== true && !isEnabled && !isSaving) return null
 
   async function handleChange(enabled: boolean) {
     try {

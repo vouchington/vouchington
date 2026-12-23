@@ -37,6 +37,19 @@ describe('FediverseFollowing', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('can still be turned off while the fediverse flag is off', async () => {
+    mocks.fediverseEnabled.mockReturnValue(false)
+    render(<FediverseFollowing user={{ ...alice, is_fediverse_federation_enabled: true }} />)
+
+    fireEvent.click(screen.getByRole('switch'))
+
+    await waitFor(() => expect(mocks.onSuccess).toHaveBeenCalledOnce())
+    expect(mocks.updateMyUser).toHaveBeenCalledExactlyOnceWith('user-1', {
+      is_fediverse_federation_enabled: false,
+    })
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
   it('is off by default, shows the address, and saves the opt-in', async () => {
     render(<FediverseFollowing user={alice} />)
     const toggle = screen.getByRole('switch')
