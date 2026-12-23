@@ -204,10 +204,12 @@
 {"file":"backend/services/bluesky-accounts/session-store.mts","key":"34366bad3273668c5da47e347dc082a8#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/hacker-news-flags.mts","key":"34599bcc1fd0db05aa5763d6e459196a#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal/process-collision-work.mts","key":"345ad8c2cec149f7416e0d6dcbf924a4#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/individuals-households/household-invitations/decision.mts","key":"348750e5c1aec685d494cafde1096206#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"34fc4c5541043faf92c83c2648d3ebe5#1","file":"backend/services/rss-feeds/update.mts","category":"for-update"}
 {"file":"backend/services/images/get.mts","key":"34feda61fb751b1c0aacc54313caa84f#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"3508b2292c2e42d7da8f3281c7be6e83#1","file":"backend/services/copyright-notices/dsa-statement-submission-claims.mts","category":"for-update"}
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-cycle-ledger.mts","key":"3555cdb53defbd0bd22c7cde31c6ef6e#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/individuals-households/households/shared-membership-previews.mts","key":"3593c6421249a65c76c069181269faa9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts","key":"35a77e1d31eb9edd632d7df8c24e0e51#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/submissions.mts","key":"35c513ccf943dbb045fd2d5c2f0d760b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth/authorization-completion-transaction.mts","key":"35ebc617a9cfba2c077b32751c938db7#1","reason":"executor SQL could not be resolved","count":1}
@@ -216,6 +218,7 @@
 {"key":"36846295a70e6dc7277ec5df90d990fb#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-update"}
 {"key":"36e3074b6794ec8413d488c15aae2b59#1","file":"backend/services/contribution-gating/admission.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/eu-reporting-counts.mts","key":"370205df6712ac22fd0efc2ec52dc0cd#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/individuals-households/households/household-lists.mts","key":"3738523fbdaaeac8a82dc4cb869026df#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-correspondence-admission.mts","key":"37605975ae49c693d98fea7c1cddfcd4#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restrictions.mts","key":"37741c2700981c997a0ac23e1102e7ae#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/apple/process-verification.mts","key":"37d77ea343974ce53366b2fbddcd30ce#1","reason":"executor SQL could not be resolved","count":1}
@@ -353,6 +356,7 @@
 {"key":"580b16d5b256ffb44b86da70f9e19b35#1","file":"backend/services/review-disputes/create-dispute-draft.mts","category":"for-update"}
 {"file":"backend/services/review-disputes/get.mts","key":"584b657698de41557d3a13daa78524f0#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/fediverse-instances/integration-status.mts","key":"58574a7dc6c90e9e13371494384477f4#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/experiences/profile-record.mts","key":"585d8f8db14e3c844b31483d9b45ae0d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/mentioned.mts","key":"58ce8dd2394e0fc12102f83318685bf7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/publications/pinned.mts","key":"58ff617537e295ba8530afc30bf2ad85#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/publications/pinned.mts","key":"58ff617537e295ba8530afc30bf2ad85#2","reason":"executor SQL could not be resolved","count":1}
@@ -376,6 +380,7 @@
 {"file":"backend/services/stripe/membership-sync/detect-ineligible-purchase.mts","key":"5c2811a85150182066479ef230d17273#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/query.mts","key":"5c3ddceba6ad27fb848974f8ad4d3042#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/individuals-households/individuals/individuals.mts","key":"5c41c9503405e1ee5b0b70415e679f16#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/experiences/subjects.mts","key":"5c52328e6b2b6c61a8fd9836d815fb7d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/delete-phase-transaction.mts","key":"5c5b1aa1a790a83c25afd26b373b3442#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/delete-phase-transaction.mts","key":"5c5b1aa1a790a83c25afd26b373b3442#2","reason":"executor SQL could not be resolved","count":1}
 {"key":"5c8e6a9a4628db0fbb8ca54f57001780#1","file":"backend/services/topics/merge-preflight.mts","category":"for-update"}
@@ -528,6 +533,7 @@
 {"file":"backend/services/posts/proof-expiry.mts","key":"817b4ea04e5ed8f73a7426754c87cdec#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/stripe/membership-sync/detect-ineligible-purchase.mts","key":"81c44a1ecbecb829d9bac79d6a4a7fcb#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-correspondence-admission.mts","key":"81fea20793fb939275c9dcfb5b49c988#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/individuals-households/households/households.mts","key":"8272970d3859da4dce8696221497d2ef#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-import-batches.mts","key":"82a0f5c5f4b4d4e1c3dc22632f6a1681#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restoration.mts","key":"82a486ad07d968aed89cf9afe8a5055c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-legal-records.mts","key":"82c1f9e821afb09ccf9da1665712d35b#1","reason":"executor SQL could not be resolved","count":1}
@@ -565,6 +571,7 @@
 {"file":"backend/services/lists/items.mts","key":"8aec04eeeb7af4fbe1e577eec1e8077f#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"8af2100f8b3a61b45442f79b04c78fec#1","file":"backend/services/media-delivery-safety/delivery-registry-reconciliation.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/form-reviews-recovery.mts","key":"8b5aa09b7d7ff98fd4755fdc1b27e6c7#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/user-financial-profiles/get.mts","key":"8b9dbe4741b434b733b8b876ee8c3685#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderator-actions/search.mts","key":"8bd231347609e96809450e465e7b87b8#1","reason":"executor SQL alternatives are incomplete","count":1}
 {"file":"backend/services/experiences/insights.mts","key":"8bf0328d6b403a84627fd4c6b309a52e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/form-intakes.mts","key":"8c1e94f4ad9d328dfeadecd077ff15f7#1","reason":"executor SQL could not be resolved","count":1}
@@ -805,6 +812,7 @@
 {"file":"backend/services/entity-relations/relation-limit-states.mts","key":"b7572bd76fd9150632ab0eb6041c25e1#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restriction-lifts.mts","key":"b77e6a63d712043339653f3f0391ffff#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/alias-transaction.mts","key":"b780388b3f017b3074115aa4a12de518#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/user-financial-profiles/upsert.mts","key":"b79bfedf4c17838b91b1021d4e4c7be6#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"b7a671abd1dc31ca1cfd1990762d3872#1","file":"backend/services/bluesky-accounts/native-user-state.mts","category":"for-update"}
 {"file":"backend/services/posts/search/get-facets.mts","key":"b7c59de07c11121d6061235c918140a7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/search/get-facets.mts","key":"b7c59de07c11121d6061235c918140a7#2","reason":"executor SQL could not be resolved","count":1}
@@ -1062,6 +1070,7 @@
 {"file":"backend/services/feeds/rss-feed-items/story-member-pages.mts","key":"f2549953ebfbecaaec3efbd35d5f2d17#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/crawls/hostname-dispatch-candidates.mts","key":"f27e3a6785ce500421a0cd6e61460e7c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/hostname-link.mts","key":"f3042d55fc830190e88e8326e47da9cb#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/experiences/subjects.mts","key":"f331161a46130108eee333690b620536#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/check-block-mute.mts","key":"f343ed044fc2f27df842cc35f2044b99#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/check-block-mute.mts","key":"f343ed044fc2f27df842cc35f2044b99#2","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/check-block-mute.mts","key":"f343ed044fc2f27df842cc35f2044b99#3","reason":"executor SQL could not be resolved","count":1}

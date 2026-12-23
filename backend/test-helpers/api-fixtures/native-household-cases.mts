@@ -1,4 +1,5 @@
 import type { ApiFixtureCase } from './types.mts'
+import { accountlessMemberships } from './native-household-accountless-members.mts'
 import {
   terminalPageInfo,
   type HouseholdFixture,
@@ -29,6 +30,7 @@ const sharedHousehold: HouseholdFixture = {
 }
 const membership: MembershipFixture = {
   id: '00000000-0000-7000-8000-000000000201',
+  financial_access_granted: false,
   household_id: householdId,
   relationship: 'spouse',
   updated_at: '2026-07-02T00:00:00Z',
@@ -137,33 +139,7 @@ export const nativeHouseholdApiFixtureCases: ApiFixtureCase[] = [
     auth: 'fixture-user',
     status: 200,
     body: {
-      results: [
-        membership,
-        {
-          id: '00000000-0000-7000-8000-000000000202',
-          household_id: householdId,
-          relationship: ' ',
-          updated_at: '2026-07-01T00:00:00Z',
-          individual: {
-            id: '00000000-0000-7000-8000-000000000302',
-            user_id: null,
-            username: null,
-            updated_at: '2026-07-01T00:00:00Z',
-          },
-        },
-        {
-          id: '00000000-0000-7000-8000-000000000203',
-          household_id: householdId,
-          relationship: null,
-          updated_at: '2026-06-30T00:00:00Z',
-          individual: {
-            id: '00000000-0000-7000-8000-000000000303',
-            user_id: null,
-            username: null,
-            updated_at: '2026-06-30T00:00:00Z',
-          },
-        },
-      ],
+      results: [membership, ...accountlessMemberships(householdId)],
       page_info: terminalPageInfo(membership, membershipScope),
     },
     consumers: [...consumers],

@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS household_members (
 
   relationship TEXT CHECK (relationship IS NULL OR char_length(relationship) <= 64), -- e.g. husband, wife, child, etc.
 
+  -- set and cleared only by the member; a value on any membership in the owner's households gives access
+  financial_access_granted_at TIMESTAMPTZ,
+
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -77,6 +80,7 @@ COMMENT ON TABLE household_members IS 'Join table linking individuals to househo
 COMMENT ON COLUMN household_members.household_id IS 'The household this membership belongs to.';
 COMMENT ON COLUMN household_members.individual_id IS 'The individual who is a member of the household.';
 COMMENT ON COLUMN household_members.relationship IS 'Relationship to the household owner (e.g. husband, wife, child).';
+COMMENT ON COLUMN household_members.financial_access_granted_at IS 'When the member allowed the household owner to read and change their financial profile; null means not allowed.';
 
 CREATE TABLE IF NOT EXISTS individual_cards (
   -- an individual can have more than one of the same type of card

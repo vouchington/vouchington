@@ -31,6 +31,7 @@ const invitationPage = {
 }
 const membership = {
   id: membershipId,
+  financial_access_granted: false,
   household_id: householdId,
   relationship: 'partner',
   updated_at: '2026-07-02T00:00:00Z',

@@ -8,6 +8,7 @@ import { getOrCreateIndividual } from '../individuals/individuals.mts'
 import type { HouseholdMembershipRow, HouseholdRow } from '../types.mts'
 import { readHouseholdMemberManageAccess } from '../authorization.mts'
 import {
+  membershipFinancialAccessSql,
   membershipIndividualSql,
   membershipUpdatedAtSql,
 } from './household-membership-page-row.mts'
@@ -111,7 +112,9 @@ export async function addHouseholdMembership(
   query.append(membershipUpdatedAtSql('hm'))
   query.append(sql` AS updated_at, `)
   query.append(membershipIndividualSql('i', 'u'))
-  query.append(sql` AS individual
+  query.append(sql` AS individual, `)
+  query.append(membershipFinancialAccessSql(currentUser.id))
+  query.append(sql`
     FROM household_members hm
     LEFT JOIN individuals i ON i.id = hm.individual_id
     LEFT JOIN users u ON u.individual_id = i.id

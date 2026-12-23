@@ -210,7 +210,12 @@ describe('CreateExperiencePage', () => {
       contribution_status: { allowed: true },
       admission: { allowed: true },
     })
-    const subject = { individual_id: 'member-1', name: 'Casey', is_self: false }
+    const subject = {
+      individual_id: 'member-1',
+      name: 'Casey',
+      is_self: false,
+      awaiting_financial_access: true,
+    }
     const profile = { credit_score_range: '740-799' }
     mockGetPost.mockResolvedValueOnce({
       post: { id: 'anchor-1', can_add_experience_follow_up: true, is_anonymous: true },
@@ -218,15 +223,19 @@ describe('CreateExperiencePage', () => {
     })
     mockGetMyFinancialProfile.mockResolvedValueOnce({ financial_profile: profile })
 
+    mockGetMyExperienceSubjects.mockClear()
+
     render(
       await CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'anchor-1' }) }),
     )
 
     expect(mockGetMyFinancialProfile).toHaveBeenCalledWith({ subjectIndividualId: 'member-1' })
+    // The subject itself says whether they let the author into their financial profile.
     expect(mockGetMyExperienceSubjects).not.toHaveBeenCalled()
     expect(mockPostForm).toHaveBeenCalledWith(
       expect.objectContaining({
         experienceProfileSubject: subject,
+        experienceSubjectOptions: undefined,
         experienceFollowUp: { id: 'anchor-1', isAnonymous: true },
         userFinancialProfile: profile,
       }),

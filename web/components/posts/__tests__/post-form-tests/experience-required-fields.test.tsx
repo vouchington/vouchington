@@ -18,6 +18,8 @@ import { PostForm } from '../../post-form'
 const cardTopic = { id: 'card-1', name: 'Test Card', vertical: 'credit_card' as const }
 const profile = { currency: 'usd', credit_score_range: '740-799' } as FinancialProfile
 
+const onlyCasey = [{ individual_id: 'member-1', name: 'Casey', awaiting_financial_access: false }]
+
 function fillContent() {
   fireEvent.change(screen.getByPlaceholderText('Write your post...'), {
     target: { value: 'Applied last week' },
@@ -71,7 +73,7 @@ describe('PostForm experience required fields', () => {
         postType='experience'
         initialExperienceTopic={cardTopic}
         currentUserId='author-1'
-        experienceSubjectOptions={[{ individual_id: 'member-1', name: 'Casey' }]}
+        experienceSubjectOptions={onlyCasey}
       />,
     )
     fireEvent.change(screen.getByLabelText(/optional proof/i), {
@@ -108,9 +110,9 @@ describe('PostForm experience required fields', () => {
         initialExperienceTopic={cardTopic}
         currentUserId='author-1'
         experienceSubjectOptions={[
-          { individual_id: 'member-1', name: relationship },
-          { individual_id: 'member-2', name: relationship },
-          { individual_id: 'member-3', name: 'Casey' },
+          { individual_id: 'member-1', name: relationship, awaiting_financial_access: false },
+          { individual_id: 'member-2', name: relationship, awaiting_financial_access: false },
+          { individual_id: 'member-3', name: 'Casey', awaiting_financial_access: false },
         ]}
       />,
     )
@@ -179,7 +181,7 @@ describe('PostForm experience required fields', () => {
         postType='experience'
         initialExperienceTopic={cardTopic}
         currentUserId='author-1'
-        experienceSubjectOptions={[{ individual_id: 'member-1', name: 'Casey' }]}
+        experienceSubjectOptions={onlyCasey}
       />,
     )
 

@@ -6,6 +6,7 @@
   },
   "results": [
     {
+      "financial_access_granted": false,
       "household_id": "00000000-0000-7000-8000-000000000101",
       "id": "00000000-0000-7000-8000-000000000201",
       "individual": {
@@ -18,6 +19,7 @@
       "updated_at": "2026-07-02T00:00:00Z"
     },
     {
+      "financial_access_granted": null,
       "household_id": "00000000-0000-7000-8000-000000000101",
       "id": "00000000-0000-7000-8000-000000000202",
       "individual": {
@@ -30,6 +32,7 @@
       "updated_at": "2026-07-01T00:00:00Z"
     },
     {
+      "financial_access_granted": null,
       "household_id": "00000000-0000-7000-8000-000000000101",
       "id": "00000000-0000-7000-8000-000000000203",
       "individual": {

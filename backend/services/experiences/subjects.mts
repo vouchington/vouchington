@@ -1,4 +1,5 @@
 import { write, type TransactionQuery } from '@data-stores/psql'
+import { grantedFinancialMembershipSql } from '@services/individuals-households/financial-access'
 import { getOrCreateIndividual } from '@services/individuals-households/individuals/individuals'
 import { householdLimitsMaxValues } from '@services/individuals-households/household-limits-config'
 import type { PrivateUser } from '@services/users/types'
@@ -8,24 +9,33 @@ import sql from 'sql-template-strings'
 
 export type ExperienceSubject = { individualId: string; membershipId: string | null }
 type SubjectLabel = { individual_id: string; name: string | null }
+/** `awaiting_financial_access` is true for a member with an account who has not allowed access. */
+type SubjectOption = SubjectLabel & { awaiting_financial_access: boolean }
 
 const maxSubjects =
   householdLimitsMaxValues.max_households_per_user *
   householdLimitsMaxValues.max_members_per_household
 
-export async function listExperienceSubjects(currentUser: PrivateUser): Promise<SubjectLabel[]> {
-  const { rows } = await write<SubjectLabel>(sql`/* listExperienceSubjects */
+export async function listExperienceSubjects(currentUser: PrivateUser): Promise<SubjectOption[]> {
+  const statement = sql`/* listExperienceSubjects */
     SELECT member.individual_id,
-      COALESCE(subject.username, MIN(NULLIF(TRIM(member.relationship), ''))) AS name
+      COALESCE(subject.username, MIN(NULLIF(TRIM(member.relationship), ''))) AS name,
+      subject.id IS NOT NULL AND subject.deleted_at IS NULL AND NOT EXISTS (`.append(
+    grantedFinancialMembershipSql({
+      ownerUserId: sql`${currentUser.id}`,
+      subjectIndividualId: sql`member.individual_id`,
+    }),
+  ).append(sql`) AS awaiting_financial_access
     FROM users author
     JOIN households household ON household.owner_user_id = author.id
     JOIN household_members member ON member.household_id = household.id
     LEFT JOIN users subject ON subject.individual_id = member.individual_id
     WHERE author.id = ${currentUser.id}
       AND member.individual_id IS DISTINCT FROM author.individual_id
-    GROUP BY member.individual_id, subject.username
+    GROUP BY member.individual_id, subject.id, subject.username, subject.deleted_at
     ORDER BY name ASC NULLS LAST, member.individual_id ASC
     LIMIT ${maxSubjects}`)
+  const { rows } = await write<SubjectOption>(statement)
   return rows
 }
 
@@ -65,11 +75,18 @@ export async function getPrivateExperienceSubject(
     return undefined
   const {
     rows: [subject],
-  } = await write<SubjectLabel & { is_self: boolean }>(
+  } = await write<SubjectOption & { is_self: boolean }>(
     sql`/* getPrivateExperienceSubject */
       SELECT experience.subject_individual_id AS individual_id,
         COALESCE(subject.username, NULLIF(TRIM(member.relationship), '')) AS name,
-        experience.subject_household_member_id IS NULL AS is_self
+        experience.subject_household_member_id IS NULL AS is_self,
+        experience.subject_household_member_id IS NOT NULL
+          AND subject.id IS NOT NULL AND subject.deleted_at IS NULL AND NOT EXISTS (`.append(
+      grantedFinancialMembershipSql({
+        ownerUserId: sql`post.created_by_id`,
+        subjectIndividualId: sql`experience.subject_individual_id`,
+      }),
+    ).append(sql`) AS awaiting_financial_access
       FROM experiences experience
       JOIN posts post ON post.id = experience.post_id
       LEFT JOIN users subject ON subject.individual_id = experience.subject_individual_id
@@ -77,7 +94,7 @@ export async function getPrivateExperienceSubject(
       WHERE experience.post_id = ${post.id}
         AND experience.subject_individual_id IS NOT NULL
         AND (post.created_by_id = ${currentUser.id} OR ${currentUser.roles.includes('administrator')})
-      LIMIT 1`,
+      LIMIT 1`),
   )
   return subject ?? null
 }

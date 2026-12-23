@@ -54,7 +54,7 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
           .catch(() => ({ data: null, failed: true }))
       }),
       followUpId
-        ? null
+        ? undefined
         : getMyExperienceSubjects()
             .then(page => page.results)
             .catch(() => []),
@@ -108,7 +108,7 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
             initialFinancialProfileLoadFailed={profileResult.failed}
             currentUserId={user.id}
             currentUserName={user.username ?? undefined}
-            experienceSubjectOptions={subjectsData ?? undefined}
+            experienceSubjectOptions={subjectsData}
             experienceProfileSubject={followUpData?.experience_subject}
             initialExperienceTopic={initialExperienceTopic}
             initialExperienceTemplateKey={initialExperienceTemplateKey}

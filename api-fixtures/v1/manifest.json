@@ -30800,7 +30800,7 @@
     },
     "GET:/api/v1/households/:id/memberships": {
       "bodyKind": "content",
-      "hash": "daade691d459e881da78fb55d4fc0b9ee9fdf8f42aeb70e38051567ae8e54f80",
+      "hash": "7b5aafab0adda6f3350aaaf245f5a2a0fdd88d471dca599113be3fbe9de234a6",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -30864,6 +30864,20 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
+                    "financial_access_granted": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      }
+                    },
                     "household_id": {
                       "required": true,
                       "schema": {
@@ -95232,7 +95246,7 @@
     },
     "POST:/api/v1/my/household-invitations/:invitationId/acceptance": {
       "bodyKind": "content",
-      "hash": "e7e5668e889039056a4720976597d604301c3d3368c470b91f78bfa95f56b7a7",
+      "hash": "579d5e6c67a3345516859c140e2b4db531c5b7cea9c4dde4f5491a4f5ddaf16a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -95288,6 +95302,20 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "financial_access_granted": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  },
                   "household_id": {
                     "required": true,
                     "schema": {
@@ -105210,7 +105238,7 @@
       ],
       "path": "/api/v1/households/00000000-0000-7000-8000-000000000101/memberships",
       "responseSchema": {
-        "hash": "8bc6e15c7c39d2b52b0c8645b6f86768672077d1f8eeab07aba013cc72680b8d",
+        "hash": "9b8fbc522449a2d7ea34dd5ab252184af61316dca4ccbde8d35979085da9e136",
         "key": "native.household-memberships.single"
       },
       "route": {
@@ -105237,7 +105265,7 @@
       ],
       "path": "/api/v1/households/00000000-0000-7000-8000-000000000101/memberships",
       "responseSchema": {
-        "hash": "3fac36691ea371ed377527f7655ae5a13d794c97774238171470dac62d861140",
+        "hash": "19af49d7a4363c874bc0754843db5c67951db03b2760a9050f5c648e0ac3bdb8",
         "key": "native.household-memberships.multiple"
       },
       "route": {
@@ -105413,7 +105441,7 @@
       "path": "/api/v1/my/household-invitations/00000000-0000-7000-8000-000000000401/acceptance",
       "requestBody": {},
       "responseSchema": {
-        "hash": "6ad6995da8868d9763ef4b77794c926ed2fe215eb6359ea9cf0b540cc11abaaf",
+        "hash": "8cdbc54e8a5bd23e7d6ea739c7afa822dde6687b679925a418185e1d406e2d64",
         "key": "web.household-invitations.accept"
       },
       "route": {
@@ -105553,7 +105581,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "9aab9b71ab760bd2bfdbc7b4756c496f927d64e02d5267e742bb19594308323a",
+        "hash": "c5112071a0972adaf7e1d895e0da55fcf9852691b082805be2ca3ff650438c02",
         "key": "native.household-memberships.page-1"
       },
       "route": {
@@ -105584,7 +105612,7 @@
         "limit": "1"
       },
       "responseSchema": {
-        "hash": "f89eb8670adc372b61b83e4ed346b407c0fbedbee921059cc96e17fa8a2ecd22",
+        "hash": "e965b622a92a21c930b2e3703c7b761f7d6c571f21b9a5218f7a6e6ff56a0319",
         "key": "native.household-memberships.page-2"
       },
       "route": {

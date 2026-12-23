@@ -1,8 +1,10 @@
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { grantedFinancialMembershipSql } from '@services/individuals-households/financial-access'
 import type { UserFinancialProfile } from './types.mts'
 import type { UserFinancialProfileInput } from './validate.mts'
 import { toUserFinancialProfile, type UserFinancialProfileRow } from './get.mts'
+import { financialProfileUpdates } from './profile-updates.mts'
 import assert from 'http-assert'
 import type { CurrencyCode } from '@ts-shared/money'
 
@@ -17,7 +19,7 @@ export async function upsertUserFinancialProfile(
     return await upsertProfile(userId, input, experiencePostId)
   } catch (err) {
     const pgError = err as { code?: string }
-    if (pgError.code === '40001')
+    if (pgError.code === '40001' || pgError.code === '55P03')
       assert(
         false,
         409,
@@ -28,6 +30,28 @@ export async function upsertUserFinancialProfile(
       assert(false, 422, 'financial profile money is outside the supported range')
     throw err
   }
+}
+
+function experienceSubjectStatement(userId: string, experiencePostId: string) {
+  // lock-reason: a member's withdrawal or removal committing before this save does; upsert vs
+  // setHouseholdFinancialAccess and removeHouseholdMembership
+  return sql`/* upsertUserFinancialProfile:getExperienceSubject */
+    SELECT experience.subject_individual_id AS individual_id
+    FROM experiences experience
+    JOIN posts post ON post.id = experience.post_id
+    JOIN users author ON author.id = post.created_by_id
+    WHERE experience.post_id = ${experiencePostId}
+      AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
+      AND experience.template_key IN ('credit_card', 'bank_account')
+      AND (
+        experience.subject_individual_id = author.individual_id OR EXISTS (`
+    .append(
+      grantedFinancialMembershipSql({
+        ownerUserId: sql`${userId}`,
+        subjectIndividualId: sql`experience.subject_individual_id`,
+      }),
+    )
+    .append(sql` FOR SHARE OF granting_member NOWAIT))`)
 }
 
 async function upsertProfile(
@@ -48,27 +72,9 @@ async function upsertProfile(
         JOIN individuals i ON i.id = u.individual_id
         WHERE u.id = ${userId}
       `)
-      : await transactionQuery<{
-          individual_id: string
-        }>(sql`/* upsertUserFinancialProfile:getExperienceSubject */
-        SELECT experience.subject_individual_id AS individual_id
-        FROM experiences experience
-        JOIN posts post ON post.id = experience.post_id
-        WHERE experience.post_id = ${experiencePostId}
-          AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
-          AND experience.subject_individual_id IS NOT NULL
-          AND experience.template_key IN ('credit_card', 'bank_account')
-          AND (
-            experience.subject_household_member_id IS NULL OR EXISTS (
-              SELECT 1 FROM household_members member
-              JOIN households household ON household.id = member.household_id
-              JOIN users subject ON subject.individual_id = member.individual_id
-              WHERE member.id = experience.subject_household_member_id
-                AND member.individual_id = experience.subject_individual_id
-                AND household.owner_user_id = ${userId} AND subject.deleted_at IS NULL
-            )
-          )
-      `)
+      : await transactionQuery<{ individual_id: string }>(
+          experienceSubjectStatement(userId, experiencePostId),
+        )
   const individualId = ownerResult.rows[0]?.individual_id
   assert(
     individualId,
@@ -102,28 +108,7 @@ async function upsertProfile(
     'all financial profile money must use the profile currency',
   )
 
-  // Build UPDATE SET clause only for fields that were explicitly provided (not undefined).
-  // This allows null to clear a field while omitting a key preserves the existing value.
-  const updates: ReturnType<typeof sql>[] = []
-  if (input.credit_score_range !== undefined)
-    updates.push(sql`credit_score_range = ${input.credit_score_range}`)
-  if (input.stated_income_range !== undefined) {
-    updates.push(
-      sql`stated_income_minimum_minor_units = ${input.stated_income_range?.minimum.amount ?? null}`,
-    )
-    updates.push(
-      sql`stated_income_maximum_minor_units = ${input.stated_income_range?.maximum?.amount ?? null}`,
-    )
-  }
-  if (input.total_credit_limit !== undefined)
-    updates.push(sql`total_credit_limit_minor_units = ${input.total_credit_limit?.amount ?? null}`)
-  if (input.currency !== undefined) updates.push(sql`currency_code = ${input.currency}`)
-  if (input.years_of_credit_history !== undefined)
-    updates.push(sql`years_of_credit_history = ${input.years_of_credit_history}`)
-  if (input.hard_inquiries_12m !== undefined)
-    updates.push(sql`hard_inquiries_12m = ${input.hard_inquiries_12m}`)
-  if (input.cards_opened_24m !== undefined)
-    updates.push(sql`cards_opened_24m = ${input.cards_opened_24m}`)
+  const updates = financialProfileUpdates(input)
 
   const statement = sql`/* upsertUserFinancialProfile */
     INSERT INTO individual_financial_profiles (

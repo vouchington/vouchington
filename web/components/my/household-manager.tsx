@@ -48,6 +48,7 @@ export function HouseholdManager({
   const [sharedPage, setSharedPage] = useState(initialSharedPage)
   const [sharedLoadError, setSharedLoadError] = useState(initialSharedLoadError)
   const [retryingShared, setRetryingShared] = useState(false)
+  const [accessByOwner, setAccessByOwner] = useState<Record<string, boolean>>({})
   const [creating, setCreating] = useState(false)
   const createInFlight = useRef(false)
   const sharedRetryVersion = useRef(0)
@@ -137,6 +138,15 @@ export function HouseholdManager({
         <HouseholdSectionController
           key={section.household.id}
           initialSection={section}
+          financialAccess={
+            section.isOwner ? undefined : accessByOwner[section.household.owner_user_id]
+          }
+          onFinancialAccessChange={granted =>
+            setAccessByOwner(current => ({
+              ...current,
+              [section.household.owner_user_id]: granted,
+            }))
+          }
           sharedCount={sharedSections.length}
           sharedIndex={sections.slice(0, index + 1).filter(item => !item.isOwner).length}
         />

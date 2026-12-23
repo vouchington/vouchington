@@ -58,7 +58,11 @@ export interface FinancialProfileResponseBody {
 }
 
 export interface MyExperienceSubjectsResponseBody {
-  results: Array<{ individual_id: string; name: string | null }>
+  results: Array<{
+    individual_id: string
+    name: string | null
+    awaiting_financial_access: boolean
+  }>
   page_info: PageInfo
 }
 

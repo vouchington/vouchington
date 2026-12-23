@@ -35,6 +35,7 @@ function renderInSpanish(section = makeSection()) {
     <UiLocaleProvider uiLocale='es'>
       <HouseholdSectionController
         initialSection={section}
+        onFinancialAccessChange={() => undefined}
         sharedCount={0}
         sharedIndex={0}
       />

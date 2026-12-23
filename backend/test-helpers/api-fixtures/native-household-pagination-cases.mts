@@ -20,6 +20,7 @@ export type HouseholdFixture = {
 
 export type MembershipFixture = {
   id: string
+  financial_access_granted: boolean | null
   household_id: string
   relationship: string | null
   updated_at: string
@@ -48,6 +49,7 @@ const secondSharedHousehold: HouseholdFixture = {
 }
 const membership: MembershipFixture = {
   id: '00000000-0000-7000-8000-000000000201',
+  financial_access_granted: false,
   household_id: householdId,
   relationship: 'spouse',
   updated_at: '2026-07-02T00:00:00Z',

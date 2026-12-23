@@ -876,6 +876,16 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "financial_access_granted": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "boolean"
+                              }
+                            ]
+                          },
                           "household_id": {
                             "type": "string"
                           },
@@ -909,6 +919,7 @@
                           }
                         },
                         "required": [
+                          "financial_access_granted",
                           "household_id",
                           "id",
                           "individual",
@@ -1326,6 +1337,16 @@
                     "membership": {
                       "additionalProperties": false,
                       "properties": {
+                        "financial_access_granted": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
+                        },
                         "household_id": {
                           "type": "string"
                         },
@@ -1359,6 +1380,7 @@
                         }
                       },
                       "required": [
+                        "financial_access_granted",
                         "household_id",
                         "id",
                         "individual",

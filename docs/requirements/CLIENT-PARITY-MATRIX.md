@@ -1211,6 +1211,15 @@ For approved card applications, web offers a separate unchecked option to add th
 rewards-program status. After publishing, web uses
 `PUT /api/v1/my/experience-profile-records/:postId` to save it for the report's subject.
 
+The owner reads or changes a member's financial profile only after that member allows it.
+`PUT` and `DELETE /api/v1/households/:id/financial-access` grant and withdraw the caller's own
+consent to that owner; withdrawing clears it in every household they share, so a client updates the
+other rows too. Household memberships carry `financial_access_granted` (null when it does not apply to the
+viewer). Experience subjects, and a post's `experience_subject`, carry `awaiting_financial_access`; while it is true, web neither
+prefills nor offers to save that member's profile. Swift and .NET controls, states, and the
+`settings.householdFinancialAccess.*` copy are pending native claims, tracked in
+[vouchington-clients#1036](https://github.com/vouchington/vouchington-clients/issues/1036).
+
 Web supports the household chooser and profile sync. Swift and .NET adoption is pending. Released
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its
 existing author-subject behavior.

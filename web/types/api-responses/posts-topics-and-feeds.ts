@@ -69,6 +69,7 @@ export interface PostResponseBody {
     individual_id: string
     name: string | null
     is_self: boolean
+    awaiting_financial_access: boolean
   } | null
   html: string
   author_aside?: AuthorAside | null

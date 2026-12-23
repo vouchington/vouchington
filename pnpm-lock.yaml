@@ -12710,6 +12710,9 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
+      '@services/individuals-households':
+        specifier: workspace:^
+        version: link:../individuals-households
       '@ts-shared/experiences':
         specifier: workspace:^
         version: link:../../../ts-shared/experiences

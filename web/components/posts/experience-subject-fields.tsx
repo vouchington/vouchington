@@ -12,6 +12,7 @@ import {
 import type { MyExperienceSubjectsResponseBody, PostResponseBody } from '@/types/api-responses'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { isAwaitingFinancialAccess } from './financial-access'
 
 type Props = {
   currentUserId?: string
@@ -98,6 +99,14 @@ export function ExperienceSubjectFields({
           {t('shared.experienceTemplate.form.subject')}:{' '}
           {profileSubject.name ?? (profileSubject.is_self ? selfLabel : fallbackLabel)}
         </p>
+      )}
+      {canManageProfile && isAwaitingFinancialAccess(subjectOptions, activeSubjectId) && (
+        <output
+          className='block text-sm text-muted-foreground'
+          data-pw='experience-subject-no-financial-access'
+        >
+          {t('settings.householdFinancialAccess.experienceNotAllowed')}
+        </output>
       )}
       {profileLoading && (
         <output className='block text-sm text-muted-foreground'>

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRowFocus } from '@/hooks/use-row-focus'
+import { HouseholdFinancialAccess } from './household-financial-access'
 import type { HouseholdMembership, HouseholdSection } from '@/types/my'
 
 interface Props {
@@ -11,6 +12,9 @@ interface Props {
   onCancelRemove: () => void
   onConfirmRemove: (section: HouseholdSection, membership: HouseholdMembership) => void
   onRequestRemove: (requestKey: string) => void
+  /** The member's own latest choice for this owner; it replaces the loaded state. */
+  financialAccess?: boolean
+  onFinancialAccessChange: (granted: boolean) => void
   onRetry: () => void
   pagination: Omit<ComponentProps<typeof InfiniteScroll>, 'children' | 'itemCount' | 'emptyState'>
   retrying: boolean
@@ -26,6 +30,8 @@ function memberName(membership: HouseholdMembership, t: Translator) {
 
 export function HouseholdSectionView({
   confirmingKey,
+  financialAccess,
+  onFinancialAccessChange,
   onCancelRemove,
   onConfirmRemove,
   onRequestRemove,
@@ -118,6 +124,14 @@ export function HouseholdSectionView({
                       <span className='rounded bg-secondary px-1.5 py-0.5 text-xs'>
                         {membership.relationship.trim()}
                       </span>
+                    )}
+                    {membership.financial_access_granted !== null && (
+                      <HouseholdFinancialAccess
+                        householdId={section.household.id}
+                        isOwner={section.isOwner}
+                        granted={financialAccess ?? membership.financial_access_granted}
+                        onChange={onFinancialAccessChange}
+                      />
                     )}
                   </div>
                   {section.isOwner &&

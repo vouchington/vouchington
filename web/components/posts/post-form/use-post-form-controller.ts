@@ -24,9 +24,10 @@ export function usePostFormController(props: PostFormProps) {
     initialFinancialProfileLoadFailed = false,
     currentUserId,
     currentUserName,
-    experienceSubjectOptions,
     canManageExperienceProfile,
     experienceProfileSubject,
+    // A fixed subject carries its own access state, so its pages do not load the options.
+    experienceSubjectOptions = experienceProfileSubject ? [experienceProfileSubject] : undefined,
     isAdmin = false,
     initialReviewTopic,
     initialReviewExperiences,
@@ -89,6 +90,7 @@ export function usePostFormController(props: PostFormProps) {
     setStructuredData,
     setSaveToProfile,
     onSubjectChange: () => setProofFile(null),
+    subjectOptions: experienceSubjectOptions,
   })
   const slugRef = useRef(post?.slug ?? '')
   const initialSlugRef = useRef(post?.slug ?? '')
@@ -190,6 +192,6 @@ export function usePostFormController(props: PostFormProps) {
     experienceSubjectOptions,
     experienceProfileSubject,
     canManageExperienceProfile: canManageProfile,
-    canSaveExperienceProfile,
+    canSaveExperienceProfile: canSaveExperienceProfile && !experienceProfile.awaitingAccess,
   }
 }

@@ -101,6 +101,27 @@ settings page does not satisfy the route.
 - Relationship editing, ownership transfer, household deletion, and member self-removal remain
   outside the current scope.
 
+#### Member financial access
+
+Owning a household gives no access to a member's financial data. A member with their own account
+decides whether the owner may see and change their financial profile and add
+approved cards or rewards statuses from experiences. Only the member can allow it, or take it back,
+which applies at once. A new membership, including a re-added one, starts without access, and so
+did every membership that existed before this rule.
+
+- The member's row in a shared household says whether the owner has access and holds the control.
+  The owner's member list shows the same state without a control. Other members see neither.
+- Consent is to the owner. When a member shares several households with the same owner, allowing or
+  removing access in one of them counts for all, and every one shows the same state.
+- A refused owner gets the same answer whether or not a profile exists.
+- A suspended member can still remove access.
+- People without an account of their own have no control here; their profiles are not reachable
+  through household ownership.
+- Every query that reaches another person's financial data takes its condition from
+  [`financial-access.mts`](../../../backend/services/individuals-households/financial-access.mts).
+  An ast-grep rule rejects a separate ownership test in a file that names a financial table. It
+  does not see a test and a query kept in different files.
+
 ### Spending Categories
 
 - `/my/spending-categories` lists, creates, edits, and removes personal and household spending

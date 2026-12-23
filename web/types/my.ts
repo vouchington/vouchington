@@ -105,6 +105,8 @@ export interface HouseholdMembership {
   relationship: string | null
   individual: HouseholdIndividual
   updated_at: string
+  /** Null when the viewer is neither owner nor member, or there is nothing to allow. */
+  financial_access_granted: boolean | null
 }
 
 export interface HouseholdSection {

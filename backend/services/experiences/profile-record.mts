@@ -1,4 +1,5 @@
 import { beginTransaction } from '@data-stores/psql'
+import { grantedFinancialMembershipSql } from '@services/individuals-households/financial-access'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 
@@ -10,6 +11,44 @@ type ApprovedTopic = {
   latest_application_date: string
 }
 
+function approvedTopicStatement(userId: string, postId: string) {
+  // lock-reason: a member's withdrawal or removal committing before this save does; profile record
+  // vs setHouseholdFinancialAccess and removeHouseholdMembership
+  return sql`/* addApprovedExperienceToProfile:target */
+    SELECT subject.individual_id, topic.id AS topic_id,
+      experience.occurred_on::text AS earliest_application_date,
+      CASE WHEN experience.occurred_precision = 'month'
+        THEN (experience.occurred_on + INTERVAL '1 month' - INTERVAL '1 day')::date::text
+        ELSE experience.occurred_on::text END AS latest_application_date,
+      CASE WHEN topic.topic_type = 'card' THEN 'card' ELSE 'rewards_program_status' END AS topic_type
+    FROM experiences experience
+    JOIN posts post ON post.id = experience.post_id
+    JOIN users subject ON subject.individual_id = experience.subject_individual_id
+    JOIN post_experience_topics primary_topic
+      ON primary_topic.post_id = experience.post_id AND primary_topic.order_index = 0
+    JOIN topics topic ON topic.id = primary_topic.topic_id
+    WHERE experience.post_id = ${postId}
+      AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
+      AND subject.deleted_at IS NULL
+      AND experience.template_key = 'credit_card'
+      AND experience.attempt_key = 'apply' AND experience.outcome = 'approved'
+      AND experience.occurred_on IS NOT NULL
+      AND (
+        topic.topic_type = 'card' OR EXISTS (
+          SELECT 1 FROM rewards_program_status_topics status WHERE status.topic_id = topic.id
+        )
+      )
+      AND topic.deleted_at IS NULL AND topic.merged_into_topic_id IS NULL
+      AND (
+        subject.id = ${userId} OR EXISTS (`.append(
+    grantedFinancialMembershipSql({
+      ownerUserId: sql`${userId}`,
+      subjectIndividualId: sql`subject.individual_id`,
+    }),
+  ).append(sql` FOR SHARE OF granting_member NOWAIT))
+    LIMIT 1`)
+}
+
 export async function addApprovedExperienceToProfile(
   userId: string,
   postId: string,
@@ -18,40 +57,7 @@ export async function addApprovedExperienceToProfile(
     await using query = await beginTransaction({ serializable: true })
     const {
       rows: [target],
-    } = await query<ApprovedTopic>(sql`/* addApprovedExperienceToProfile:target */
-      SELECT subject.individual_id, topic.id AS topic_id,
-        experience.occurred_on::text AS earliest_application_date,
-        CASE WHEN experience.occurred_precision = 'month'
-          THEN (experience.occurred_on + INTERVAL '1 month' - INTERVAL '1 day')::date::text
-          ELSE experience.occurred_on::text END AS latest_application_date,
-        CASE WHEN topic.topic_type = 'card' THEN 'card' ELSE 'rewards_program_status' END AS topic_type
-      FROM experiences experience
-      JOIN posts post ON post.id = experience.post_id
-      JOIN users subject ON subject.individual_id = experience.subject_individual_id
-      JOIN post_experience_topics primary_topic
-        ON primary_topic.post_id = experience.post_id AND primary_topic.order_index = 0
-      JOIN topics topic ON topic.id = primary_topic.topic_id
-      WHERE experience.post_id = ${postId}
-        AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
-        AND subject.deleted_at IS NULL
-        AND experience.template_key = 'credit_card'
-        AND experience.attempt_key = 'apply' AND experience.outcome = 'approved'
-        AND experience.occurred_on IS NOT NULL
-        AND (
-          topic.topic_type = 'card' OR EXISTS (
-            SELECT 1 FROM rewards_program_status_topics status WHERE status.topic_id = topic.id
-          )
-        )
-        AND topic.deleted_at IS NULL AND topic.merged_into_topic_id IS NULL
-        AND (
-          subject.id = ${userId} OR EXISTS (
-            SELECT 1 FROM household_members member
-            JOIN households household ON household.id = member.household_id
-            WHERE member.id = experience.subject_household_member_id
-              AND member.individual_id = subject.individual_id AND household.owner_user_id = ${userId}
-          )
-        )
-      LIMIT 1`)
+    } = await query<ApprovedTopic>(approvedTopicStatement(userId, postId))
     assert(target, 404, 'Approved card experience not found')
 
     if (target.topic_type === 'card') {
@@ -85,7 +91,7 @@ export async function addApprovedExperienceToProfile(
     }
     await query.commit()
   } catch (err) {
-    if (err instanceof Error && 'code' in err && err.code === '40001') {
+    if (err instanceof Error && 'code' in err && (err.code === '40001' || err.code === '55P03')) {
       assert(false, 409, 'The experience subject is changing. Try again.')
     }
     throw err

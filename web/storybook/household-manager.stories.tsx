@@ -19,6 +19,7 @@ const owner: HouseholdSection = {
       household_id: 'household-owned',
       relationship: 'spouse',
       updated_at: '2026-07-02',
+      financial_access_granted: false,
       individual: {
         id: 'individual-1',
         user_id: 'user-2',
@@ -39,6 +40,7 @@ const shared: HouseholdSection = {
       id: 'membership-2',
       household_id: 'household-shared',
       relationship: null,
+      financial_access_granted: null,
       individual: {
         id: '00000000-0000-7000-8000-000000000099',
         user_id: null,
@@ -122,6 +124,35 @@ export const SharedHouseholdRetry: Story = {
   },
 }
 
+/** The owner sees who has allowed access; the member sees their own control. */
+export const FinancialAccess: Story = {
+  args: {
+    initialOwnedSection: {
+      ...owner,
+      memberships: [
+        owner.memberships[0]!,
+        {
+          ...owner.memberships[0]!,
+          id: 'membership-allowed',
+          relationship: 'child',
+          financial_access_granted: true,
+          individual: { ...owner.memberships[0]!.individual, id: 'individual-3', username: 'sam' },
+        },
+      ],
+    },
+    initialSharedPage: sharedPage(
+      { ...shared, memberships: [{ ...shared.memberships[0]!, financial_access_granted: false }] },
+      {
+        ...shared,
+        household: { ...shared.household, id: 'household-shared-allowed' },
+        memberships: [{ ...shared.memberships[0]!, financial_access_granted: true }],
+      },
+    ),
+    ownedProbeSucceeded: true,
+    sharedLoadError: false,
+  },
+}
+
 export const OwnedSectionConfirmation: Story = {
   args: {
     initialOwnedSection: null,
@@ -135,6 +166,7 @@ export const OwnedSectionConfirmation: Story = {
       pagination={{ hasNextPage: false, endCursor: null, onLoadMore: fn(async () => false) }}
       onCancelRemove={fn()}
       onConfirmRemove={fn()}
+      onFinancialAccessChange={fn()}
       onRequestRemove={fn()}
       onRetry={fn()}
       retrying={false}
