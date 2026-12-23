@@ -19,6 +19,7 @@ import {
   insertTestModeratorAction,
   deleteTestModeratorActions,
 } from '@voucha/test-helpers/entities/moderator-actions'
+import { insertTestModeratorWorkloadDailyTotal } from '@voucha/test-helpers/reporting-daily-rollups'
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import { beforeEach, beforeAll, onTestFinished, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -157,8 +158,14 @@ describe.each([
     }
     if (workload) {
       // Keep the global leaderboard populated even when no other tests have run.
-      const action = await insertTestModeratorAction({ actorId, actionType: 'approve' })
-      onTestFinished(() => deleteTestModeratorActions([action.id]))
+      // Use a completed day: today's actions leave the leaderboard when midnight UTC passes.
+      await insertTestModeratorWorkloadDailyTotal({
+        day: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+        communityId: null,
+        actorUserId: actorId,
+        actionType: 'approve',
+        count: 1,
+      })
     }
     async function get(id: string) {
       const close = registerEmailQueueBudget(url, actorId)
