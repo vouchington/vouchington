@@ -153,8 +153,8 @@ describe.each(sections.filter(entry => entry.signedOut))(
       vi.mocked(getCurrentUser).mockResolvedValue(null)
     })
 
-    it('is left out and reported', async () => {
-      const failure = new ApiError('unavailable', 500)
+    it.each([401, 403, 404, 500])('is left out and reported for an API %i', async status => {
+      const failure = new ApiError('unavailable', status)
       failWith(read, failure)
 
       await expect(section()).resolves.toBeNull()

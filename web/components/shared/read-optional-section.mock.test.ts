@@ -18,6 +18,15 @@ describe('readOptionalSection', () => {
     })
   })
 
+  it('reports a failure that is not from the API once and returns null', async () => {
+    const failure = new Error('offline')
+
+    await expect(readOptionalSection(Promise.reject(failure), 'aside')).resolves.toBeNull()
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
+      tags: { context: 'aside' },
+    })
+  })
+
   it('propagates a Next routing signal without reporting it', async () => {
     const request = Promise.resolve().then(() => notFound())
 

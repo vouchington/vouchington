@@ -27,7 +27,8 @@ For signed-in viewers, await the shell and a single main entity such as a post o
   `renderStreamedSection` (`@/components/shared/stream-section`) for a section fed by one request.
   Do not put a bare `<Suspense>` above an async Server Component a signed-out visitor can reach.
 - A section the page can do without catches and reports its own read, while the main content keeps
-  failing the page. A sidebar section uses `renderOptionalSection`
-  (`@/components/shared/stream-section`): a signed-in viewer gets an inline error and a signed-out
-  response, which has no boundary to hold a failure, leaves the section out.
+  failing the page. With `renderOptionalSection` (`@/components/shared/stream-section`) a signed-in
+  viewer gets an inline error and a signed-out response, which has no boundary to hold a failure,
+  leaves the section out. The community roster and topic sources sidebars show the inline error to
+  every viewer.
 - Use `SequentialSuspense` (`@/components/sequential-suspense`) for jank-free stacking of multiple async RSC children. Prefer `SequentialAsideSuspense` for aside columns.

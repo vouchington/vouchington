@@ -35,6 +35,8 @@ export function renderUserAsides(
     ? UserTagsAside({ userId, canManageUserTags: asides.canManageUserTags })
     : null
   if (tags) observeSectionRequest(tags, 'user-tags')
+  const communities = PopularCommunitiesAside()
+  observeSectionRequest(communities, 'user-popular-communities')
   const error = sectionError(t)
 
   return (
@@ -72,7 +74,11 @@ export function renderUserAsides(
           render={content => content}
         />
       )}
-      <PopularCommunitiesAside />
+      <RequestSection
+        request={communities}
+        error={error}
+        render={content => content}
+      />
     </SequentialAsideSuspense>
   )
 }
