@@ -21,5 +21,5 @@ entries across Worker versions.
 
 [`getCacheDispatchUrl`](../../../../cloudflare-worker/src/cache-dispatch-url.mts) removes query
 parameters the response does not depend on, so they cannot split the cache. Fixed documents keep none,
-and `/rss/*` keeps only the parameters its handlers read: add a new RSS parameter there too, or it
-never reaches the backend. Other routes drop only marketing and RSC parameters.
+and `/rss/*` keeps only the parameters its handlers read: add a new RSS parameter there too, or
+cached requests reach the backend without it. Other routes drop only marketing and RSC parameters.

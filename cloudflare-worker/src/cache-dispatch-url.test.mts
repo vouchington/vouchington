@@ -24,6 +24,9 @@ describe('getCacheDispatchUrl', () => {
       '/rss/posts?after=c&apikey=k&post_type=review&topics=a&user=u',
     ],
     ['/RSS/News/?x=1&topics=a', '/RSS/News/?topics=a'],
+    ['/rss/%6eews?x=1&topics=a', '/rss/%6eews?topics=a'],
+    ['/rss/%70osts?x=1&user=u&after=c', '/rss/%70osts?after=c&user=u'],
+    ['/rss/%ff?x=1', '/rss/%ff'],
     ['/rss/unknown?x=1', '/rss/unknown'],
   ])('keeps only the parameters the feed reads: %s', (path, expected) => {
     expect(dispatch(path)).toBe(expected)

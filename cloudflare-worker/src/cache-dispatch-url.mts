@@ -11,10 +11,22 @@ const RSS_PARAMS_BY_PATH: ReadonlyMap<string, readonly string[]> = new Map([
 /** Documents that read no parameter. The Worker answers robots.txt, llms.txt and its own files inline. */
 const FIXED_DOCUMENT_PATHS = new Set(['/.well-known/nodeinfo', '/favicon.ico', '/nodeinfo/2.0'])
 
+/** The backend router decodes the path before it matches, so `/rss/%6eews` is `/rss/news`. */
+const decodePath = (pathname: string): string => {
+  try {
+    return decodeURI(pathname)
+  } catch {
+    // The backend answers a malformed path with an error, whatever its parameters.
+    return pathname
+  }
+}
+
 /** The parameters a route reads, or null when the route does not have a fixed list. */
 const getKnownParams = (pathname: string): readonly string[] | null => {
   if (RSS_ROUTE_RE.test(pathname)) {
-    return RSS_PARAMS_BY_PATH.get(pathname.toLowerCase().replace(/\/$/, '')) ?? NO_PARAMS
+    return (
+      RSS_PARAMS_BY_PATH.get(decodePath(pathname).toLowerCase().replace(/\/$/, '')) ?? NO_PARAMS
+    )
   }
   return FIXED_DOCUMENT_PATHS.has(pathname) ? NO_PARAMS : null
 }
