@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, it, expect } from 'vitest'
 import {
   getEntityRelationMetadataOrThrow,
@@ -9,6 +10,29 @@ import {
   createRemoteActorFixture,
   createFederatedUser,
 } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
+import { recordInboxActivity } from './record-activity.mts'
+import { recordAndDispatchInboundActivity } from './record-and-dispatch.mts'
+
+describe('recordAndDispatchInboundActivity activity id host', () => {
+  it("refuses another host's activity id and leaves it free for its owner", async () => {
+    const remoteActor = await createRemoteActorFixture()
+    const victimActivityId = `https://victim-${randomUUID()}.example/activities/1`
+
+    await expect(
+      recordAndDispatchInboundActivity(remoteActor, {
+        id: victimActivityId,
+        type: 'Create',
+        actor: remoteActor.actor_uri,
+        object: { type: 'Note' },
+        signedAt: new Date(),
+      }),
+    ).rejects.toMatchObject({ status: 400 })
+
+    expect(
+      await recordInboxActivity(victimActivityId, 'Create', 'https://victim.example/users/a'),
+    ).toBe(true)
+  })
+})
 
 // Round-9 review fix: the sequential test in record-and-dispatch.test.mts (round-7) passes whether
 // or not recoverDuplicateFollow's write is actually guarded — a separate read-then-check happens

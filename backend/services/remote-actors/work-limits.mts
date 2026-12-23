@@ -21,6 +21,15 @@ export const remoteActorsWorkConfig = new DynamicConfig({
   defaultFields,
 })
 
+/**
+ * Deliveries whose signature is not checked yet may fill only half of the backlog, so forged ones
+ * cannot keep out deliveries from actors whose key we hold.
+ */
+export function getInboundBacklogCap(isVerified: boolean): number {
+  const cap = getRemoteActorsWorkLimit('inbound_backlog_cap')
+  return isVerified ? cap : Math.max(1, Math.floor(cap / 2))
+}
+
 export function getRemoteActorsWorkLimit(field: keyof typeof defaultFields): number {
   return getBoundedPositiveIntegerField(remoteActorsWorkConfig, field, {
     defaultValue: defaultFields[field],

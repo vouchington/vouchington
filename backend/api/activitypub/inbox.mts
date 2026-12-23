@@ -2,7 +2,7 @@ import app from '../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { getRemoteActorByKeyId, isRemoteActorFresh } from '@services/remote-actors'
 import {
-  getRemoteActorsWorkLimit,
+  getInboundBacklogCap,
   remoteActorsWorkMaxValues,
 } from '@services/remote-actors/work-limits'
 import {
@@ -143,7 +143,7 @@ app.route('/ap/inbox').post(async (ctx: Context) => {
     reserved = await reserveActivityPubInboxDelivery(
       BACKGROUND_QUEUE_NAME,
       jobId,
-      getRemoteActorsWorkLimit('inbound_backlog_cap'),
+      getInboundBacklogCap(verifiedRemoteActorId !== undefined),
       ttlMs,
       remoteActorsWorkMaxValues.inbound_backlog_cap,
     )

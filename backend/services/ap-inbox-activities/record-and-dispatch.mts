@@ -1,3 +1,4 @@
+import { assertRemoteActivityHost } from '@modules/activitypub-uris'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { recordInboxActivity } from './record-activity.mts'
 import {
@@ -44,6 +45,8 @@ export async function recordAndDispatchInboundActivityInTransaction(
   remoteActor: RemoteActorRow,
   activity: InboundActivity & { signedAt: Date },
 ) {
+  // The replay ledger keeps the first use of an id, so another host's id would block its real owner.
+  assertRemoteActivityHost(activity.id, remoteActor.actor_uri)
   const rejectionFloor = await readActivityPubReplayFloor(query)
   if (rejectionFloor && activity.signedAt <= rejectionFloor) {
     throw createHttpError(401, 'Activity signature date is retired')
