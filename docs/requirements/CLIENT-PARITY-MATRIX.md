@@ -146,8 +146,7 @@ reloads the queue. The web queue card shows a link post's destination. A recent-
 that applied nothing (`applied_action: false`) says so. Swift and .NET send `review_version`, say when
 the post changed, read the list again after a 409 and show a waiting link post's destination
 ([vouchington-clients#1052](https://github.com/vouchington/vouchington-clients/pull/1052)). Both read the destination from
-the pending posts list, because the queue carries no link
-([vouchington-clients#1055](https://github.com/vouchington/vouchington-clients/issues/1055)). Swift also says
+the pending posts list. Swift also says
 when a reinstate applied nothing. .NET has no reinstate action, so it does not claim that copy.
 A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
 changed. Both apps show their general failure text for it. The `native.communities.postAlreadyDecided`
@@ -158,6 +157,13 @@ Moderation queue entries also carry `link_url`: the destination of a waiting lin
 `review_version`, and `null` for every other entry. Swift and .NET adoption in place of reading the
 pending posts list is pending
 ([vouchington-clients#1055](https://github.com/vouchington/vouchington-clients/issues/1055)).
+
+When platform staff reject a post, the text they type is sent as `private_note`, which the author
+does not see. Web labels the field that way for staff. Swift and .NET send the same field under their
+general reason label, and must show the private note label when a staff member rejects a post
+(`pending: true`,
+[vouchington-clients#1064](https://github.com/vouchington/vouchington-clients/issues/1064)). .NET uses
+the same box for warnings, where the label must not show.
 
 A rule can also `approve`. It settles only posts waiting for approval, which are now classified
 when submitted and edited. Recent actions gain `current_state: approved`, `automod_action: approve`
