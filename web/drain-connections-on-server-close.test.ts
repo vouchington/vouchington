@@ -2,8 +2,7 @@
 import { once } from 'node:events'
 import { createServer, Server, type ServerResponse } from 'node:http'
 import { connect, type AddressInfo } from 'node:net'
-import { setTimeout as delay } from 'node:timers/promises'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { drainConnectionsOnServerClose } from './drain-connections-on-server-close'
 
@@ -53,10 +52,16 @@ describe('drainConnectionsOnServerClose', () => {
     })
     const client = open(server, request)
     const response = await started.promise
+    const swept = Promise.withResolvers<void>()
+    let sweeps = 0
+    vi.spyOn(server, 'closeIdleConnections').mockImplementation(() => {
+      Server.prototype.closeIdleConnections.call(server)
+      if (++sweeps === 3) swept.resolve()
+    })
 
     const closed = close(server)
-    // Longer than several sweeps: an active response must survive them.
-    await delay(50)
+    // An active response must survive the sweeps.
+    await swept.promise
     response.end('last')
 
     await closed
