@@ -18,7 +18,7 @@ import { initiateOwnershipTransfer } from '../../ownership-transfer.mts'
 import { banUserFromCommunity } from '../create.mts'
 import { getActiveCommunityBan } from '../get.mts'
 
-// Nobody here has a membership to kick, so the two bans can only meet on their moderation cases.
+// The target starts with no membership to kick; only the role-change cases below add one.
 async function banFixture() {
   const [owner, target] = await Promise.all([createTestUser(), createTestUser()])
   const community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
