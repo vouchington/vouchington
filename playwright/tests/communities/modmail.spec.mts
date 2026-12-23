@@ -1,7 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue, scrollToLoadMore } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -242,7 +242,8 @@ test.describe('Modmail inbox pagination', () => {
     const continuation = inbox.getByTestId('paginated-list-continuation')
     await expect(inboxItems).toHaveCount(50)
     await expect(continuation.getByRole('button')).toBeVisible()
-    await continuation.getByRole('button').click()
+    // Reaching the end loads the next page, so the button can disappear before a click lands.
+    await scrollToLoadMore(page)
     await expect(inboxItems).toHaveCount(51)
     await expect(continuation).toHaveCount(0)
   })
