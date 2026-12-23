@@ -29,7 +29,8 @@ Reinstate and keep removed on an automod recent action never replace a platform 
 decision, including a review dispute removal, and reinstate never reverses a proof-deadline removal.
 Reinstate also leaves a post alone when the latest OpenAI check of its current content rejected it
 for sexual content involving minors, through any recent action including a community rule removal.
-The feedback is still saved. Staff reverse all of these through post clearance.
+The feedback is still saved. Staff reverse all of these through post clearance. A community removal is separate: to publish a post
+that also has one, staff restore it in the community as well.
 
 ## Post proof
 

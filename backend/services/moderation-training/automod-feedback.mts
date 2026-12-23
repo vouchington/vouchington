@@ -93,7 +93,7 @@ export async function recordAutomodActionFeedback(input: RecordAutomodActionFeed
   if (input.action === 'reinstate') {
     appliedAction = await applyAutomodReinstate(query, input, context, parsed)
   } else if (input.action === 'keep_removed' && parsed.sourceType !== 'community_prompt') {
-    await applyAutomodKeepRemoved(query, input, context, parsed)
+    appliedAction = await applyAutomodKeepRemoved(query, input, context, parsed)
   }
 
   const feedback = Object.assign(trainingFeedback, { applied_action: appliedAction })

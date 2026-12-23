@@ -114,7 +114,7 @@ describe('automod feedback on a platform staff decision', () => {
     await setPostClearanceStatus(post.postId, 'in_review', post.staff.id, {}, {}, STAFF_DECISION)
     const held = await getTestCurrentPostClearance(post.postId)
 
-    await recordAutomodActionFeedback({
+    const result = await recordAutomodActionFeedback({
       communityId: post.community.id,
       sourceKey: post.sourceKey,
       actorUserId: post.owner.id,
@@ -122,6 +122,7 @@ describe('automod feedback on a platform staff decision', () => {
       action: 'keep_removed',
     })
 
+    expect(result).toMatchObject({ applied_action: false })
     expect(await getTestCurrentPostClearance(post.postId)).toEqual(held)
   })
 

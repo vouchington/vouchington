@@ -17,11 +17,14 @@ export async function applyAutomodKeepRemoved(
   input: RecordAutomodActionFeedbackInput,
   context: AutomodFeedbackContext,
   _parsed: ParsedAutomodSource,
-): Promise<void> {
-  // A community moderator must not replace a staff hold. A decision committed after target_post
-  // read the post changes clearance_version, so the whole request is rolled back.
+): Promise<boolean> {
+  // A community moderator must not replace a staff hold, so the label is then saved unapplied. A
+  // decision committed after target_post read the post changes clearance_version, so the whole
+  // request is rolled back.
   const rejectResult = await query<{
+    attempted: boolean
     rejected: boolean
+    staff_held: boolean
   }>(sql`/* recordAutomodActionFeedback:rejectInReviewPost */
         WITH target_post AS (
           SELECT id, clearance_version, llm_moderation_content_sha256
@@ -77,13 +80,21 @@ export async function applyAutomodKeepRemoved(
           AND posts.clearance_version = target_post.clearance_version
         RETURNING posts.id
         )
-        SELECT rejected_post.id IS NOT NULL AS rejected
-        FROM inserted_change
+        SELECT inserted_change.id IS NOT NULL AS attempted,
+          rejected_post.id IS NOT NULL AS rejected,
+          EXISTS (
+            SELECT 1 FROM posts
+            WHERE id = ${context.post_id}
+              AND in_review_at IS NOT NULL
+              AND clearance_is_platform_override IS TRUE
+          ) AS staff_held
+        FROM (SELECT 1) AS request
+        LEFT JOIN inserted_change ON TRUE
         LEFT JOIN rejected_post ON TRUE
       `)
-  const rejected = rejectResult.rows[0]
-  if (rejected) {
-    if (!rejected.rejected) throw createCodedError(409, 'Automod action state changed', CONFLICT)
+  const result = rejectResult.rows[0]!
+  if (result.attempted) {
+    if (!result.rejected) throw createCodedError(409, 'Automod action state changed', CONFLICT)
     await recordPostPublicationChange(query, {
       scope: { type: 'post', postId: context.post_id },
       reason: 'post_clearance_changed',
@@ -101,4 +112,5 @@ export async function applyAutomodKeepRemoved(
       { query },
     )
   }
+  return !result.staff_held
 }
