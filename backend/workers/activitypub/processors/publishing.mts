@@ -8,6 +8,7 @@ import {
   markPostPublicationDistributed,
   removeRecipientInboxBatch,
   syncPostPublication,
+  type DepartedMember,
   type PostActivityType,
 } from '@services/activitypub-delivery'
 import { endRemoteFollowsOfMember } from '@services/ap-inbox-activities/end-member-follows'
@@ -153,15 +154,17 @@ export async function recoverDistributionsPage(
     return recoveryPage(data, rows.length, hasMore ? rows.at(-1)?.post_id : undefined)
   }
   const { rows, hasMore } = takePage(await listDepartedMembers(after, pageSize + 1), pageSize)
-  const waiting: DistributeActivityData[] = []
-  for (const member of rows) {
-    if (member.is_expired) {
-      // oxlint-disable-next-line no-await-in-loop -- one capped delete per member; the next run continues.
-      await removeRecipientInboxBatch(member.id, pageSize)
-    } else waiting.push({ kind: 'farewell', userId: member.id })
-  }
-  await enqueueDistributions(waiting)
+  const [expired, waiting] = splitDeparted(rows)
+  // Capped per page: the next hourly run removes what is left.
+  if (expired.length > 0) await removeRecipientInboxBatch(expired, pageSize)
+  await enqueueDistributions(waiting.map(userId => ({ kind: 'farewell', userId })))
   return recoveryPage(data, rows.length, hasMore ? rows.at(-1)?.id : undefined)
+}
+
+function splitDeparted(members: DepartedMember[]): [expired: string[], waiting: string[]] {
+  const groups = Map.groupBy(members, member => member.is_expired)
+  const ids = (isExpired: boolean) => (groups.get(isExpired) ?? []).map(member => member.id)
+  return [ids(true), ids(false)]
 }
 
 async function enqueueDistributions(inputs: DistributeActivityData[]): Promise<void> {

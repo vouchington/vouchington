@@ -22,7 +22,7 @@ import {
 import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
 import { deliverActivity } from './delivery.mts'
-import { distributeActivityPage, recoverDistributionsPage } from './publishing.mts'
+import { distributeActivityPage, recoverDistributionsPage, syncPost } from './publishing.mts'
 
 async function queuedDeliveries(memberId: string): Promise<DeliverActivityData[]> {
   const jobs = await readAllQueueJobs(backgroundQueue)
@@ -100,6 +100,22 @@ describe('publishing to ActivityPub servers', () => {
     expect(await queuedDeliveries(member.id)).toContainEqual(
       expect.objectContaining({ activityType: 'Delete', inboxUrl: formerServer, postId }),
     )
+  })
+})
+
+describe('syncPost', () => {
+  it('starts one distribution for a change, and none when nothing changed', async () => {
+    const member = await createPublishingMember()
+    const postId = await insertPublishablePost(member.id)
+
+    expect(await syncPost(postId)).toEqual({ activity: 'Create' })
+    expect(await syncPost(postId)).toEqual({ activity: null })
+    const distributions = (await readAllQueueJobs(backgroundQueue)).filter(
+      job =>
+        job.name === 'activitypub.distributeActivity' &&
+        (job.data as { postId?: string }).postId === postId,
+    )
+    expect(distributions).toHaveLength(1)
   })
 })
 

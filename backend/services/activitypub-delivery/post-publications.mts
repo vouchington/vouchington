@@ -36,7 +36,7 @@ export async function listPostsToSync(postIds: readonly string[]): Promise<strin
       AND author.deleted_at IS NULL
       AND publication.withdrawn_at IS NULL
       AND (publication.post_id IS NOT NULL OR (
-        post.created_at >= author.fediverse_federation_changed_at
+        post.id >= fn_min_uuidv7(author.fediverse_federation_changed_at)
         AND NOT post.is_anonymous
         AND post.post_type = ANY(${PUBLISHABLE_POST_TYPES}::post_types[])
       ))

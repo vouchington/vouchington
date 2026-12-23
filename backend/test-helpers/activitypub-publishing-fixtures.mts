@@ -62,3 +62,14 @@ export async function ageTestDeparture(memberId: string, days: number): Promise<
     WHERE id = ${memberId}
   `)
 }
+
+/** A post whose fan-out stopped an hour ago without finishing. */
+export async function insertStalledTestPublication(postId: string, userId: string) {
+  const { rows } = await write<{ activity_id: string }>(sql`/* insertStalledTestPublication */
+    INSERT INTO activitypub_post_publications
+      (post_id, user_id, activity_id, content_sha256, updated_at)
+    VALUES (${postId}, ${userId}, uuidv7(), sha256('stalled'), NOW() - INTERVAL '1 hour')
+    RETURNING activity_id
+  `)
+  return rows[0]!.activity_id
+}

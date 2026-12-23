@@ -46,12 +46,15 @@ export async function removeRecipientInbox(userId: string, inboxUrl: string): Pr
 }
 
 /** Gives up on servers that did not answer for a month. Returns how many were removed. */
-export async function removeRecipientInboxBatch(userId: string, limit: number): Promise<number> {
+export async function removeRecipientInboxBatch(
+  userIds: readonly string[],
+  limit: number,
+): Promise<number> {
   const { rowCount } = await write(sql`/* removeRecipientInboxBatch */
     DELETE FROM activitypub_recipient_inboxes
     WHERE id IN (
       SELECT id FROM activitypub_recipient_inboxes
-      WHERE user_id = ${userId} ORDER BY id LIMIT ${limit}
+      WHERE user_id = ANY(${userIds}::uuid[]) ORDER BY user_id, id LIMIT ${limit}
     )
   `)
   return rowCount ?? 0
