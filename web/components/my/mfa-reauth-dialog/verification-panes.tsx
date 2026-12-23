@@ -54,6 +54,11 @@ export function TotpVerificationPane({
   )
 }
 
+/** Outside the component, so that it stays the same function and runs only when the field appears. */
+function focusOnMount(input: HTMLInputElement | null) {
+  input?.focus()
+}
+
 interface EmailVerificationPaneProps {
   emailCode: string
   emailSent: boolean
@@ -98,8 +103,18 @@ export function EmailVerificationPane({
     )
   }
 
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    // React passes the event on to a form around the dialog, although the page keeps them apart.
+    event.stopPropagation()
+    if (!loading) handleEmailVerify(emailCode)
+  }
+
   return (
-    <div className='space-y-3'>
+    <form
+      className='space-y-3'
+      onSubmit={handleSubmit}
+    >
       <p className='text-sm text-muted-foreground'>
         {sentToEmail ? (
           <>
@@ -114,11 +129,13 @@ export function EmailVerificationPane({
         {t('extracted.emailManager.verifyEmailForm.verificationCode_3ee75029')}
       </Label>
       <InputOTP
+        ref={focusOnMount}
         maxLength={LOGIN_CODE_LENGTH}
         value={emailCode}
         aria-labelledby={labelId}
         onChange={(value: string) => setEmailCode(value.toUpperCase())}
-        disabled={loading}
+        // A disabled field would lose the focus, so a wrong code could not be typed again.
+        readOnly={loading}
         pattern={LOGIN_CODE_INPUT_PATTERN}
         inputMode='text'
         autoComplete='one-time-code'
@@ -137,7 +154,7 @@ export function EmailVerificationPane({
       <div className='flex gap-2'>
         <Button
           data-pw='verification-panes-email-verify'
-          onClick={() => handleEmailVerify(emailCode)}
+          type='submit'
           loading={loading}
           disabled={loading || !LOGIN_CODE_PATTERN.test(emailCode)}
         >
@@ -147,6 +164,7 @@ export function EmailVerificationPane({
         </Button>
         <Button
           data-pw='verification-panes-email-resend'
+          type='button'
           variant='outline'
           onClick={handleSendEmail}
           disabled={loading || resendSecondsLeft > 0}
@@ -156,6 +174,6 @@ export function EmailVerificationPane({
             : t('extracted.mfaReauthDialog.verificationPanes.resend_1f948437')}
         </Button>
       </div>
-    </div>
+    </form>
   )
 }
