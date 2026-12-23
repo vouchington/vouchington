@@ -2251,6 +2251,7 @@
 {"descriptor":null,"id":"copy.extracted.importExport.importExportManager.newsSources_238ad263"},
 {"descriptor":null,"id":"copy.extracted.importExport.importExportManager.pasteSourceUrlsOnePerLine_f2d86f1f"},
 {"descriptor":null,"id":"copy.extracted.importExport.importExportManager.pasteTopicNamesOnePerLine_b5f09ce4"},
+{"descriptor":null,"id":"copy.extracted.importExport.importExportManager.sourceType"},
 {"descriptor":null,"id":"copy.extracted.importExport.importExportManager.sourceUrlsToImport_6ccfa2d9"},
 {"descriptor":null,"id":"copy.extracted.importExport.importExportManager.technologyFinanceHealthcare_f91b4f35"},
 {"descriptor":null,"id":"copy.extracted.importExport.importExportManager.topicNamesToImport_468c96a8"},

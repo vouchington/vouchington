@@ -2251,6 +2251,7 @@
 {"id":"copy.extracted.importExport.importExportManager.newsSources_238ad263","value":"News Sources"},
 {"id":"copy.extracted.importExport.importExportManager.pasteSourceUrlsOnePerLine_f2d86f1f","value":"Paste source URLs (one per line) or upload a file."},
 {"id":"copy.extracted.importExport.importExportManager.pasteTopicNamesOnePerLine_b5f09ce4","value":"Paste topic names (one per line). Max 500 names per import."},
+{"id":"copy.extracted.importExport.importExportManager.sourceType","value":"Source type"},
 {"id":"copy.extracted.importExport.importExportManager.sourceUrlsToImport_6ccfa2d9","value":"Source URLs to import"},
 {"id":"copy.extracted.importExport.importExportManager.technologyFinanceHealthcare_f91b4f35","value":"Technology\nFinance\nHealthcare"},
 {"id":"copy.extracted.importExport.importExportManager.topicNamesToImport_468c96a8","value":"Topic names to import"},
