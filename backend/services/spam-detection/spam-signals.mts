@@ -8,8 +8,11 @@ import type { SpamSignalResult } from './types.mts'
 
 const COMPILED_SPAM_KEYWORD_PATTERNS = SPAM_KEYWORD_PATTERNS.map(p => new RegExp(p, 'i'))
 
-/** Matches markdown links [text](url) and bare https?:// URLs */
-const EXTERNAL_LINK_REGEX = /\[(?:[^\]]*)\]\((https?:\/\/[^)]+)\)|(?<![[(])(https?:\/\/\S+)/gi
+/**
+ * Matches markdown links [text](url) and bare https?:// URLs. The text stops at the next `[`, so a
+ * run of brackets is scanned once.
+ */
+const EXTERNAL_LINK_REGEX = /\[(?:[^[\]]*)\]\((https?:\/\/[^)]+)\)|(?<![[(])(https?:\/\/\S+)/gi
 
 /** Matches alpha characters */
 const ALPHA_REGEX = /[a-z]/gi

@@ -69,12 +69,10 @@ function afterPrefix(text: string, prefix: readonly number[]): string | null {
       offset += quote[0].length
       // The quote also took the indentation of the lists directly inside it, so give that back.
       const spaces = quote[0].length - quote[0].trimEnd().length
-      const nextQuote = prefix.indexOf(0, index + 1)
-      const lists = prefix.slice(index + 1, nextQuote === -1 ? undefined : nextQuote)
-      offset -= Math.min(
-        spaces,
-        lists.reduce((sum, listWidth) => sum + listWidth, 0),
-      )
+      let listIndent = 0
+      for (let next = index + 1; listIndent < spaces && prefix[next]; next++)
+        listIndent += prefix[next]!
+      offset -= Math.min(spaces, listIndent)
     }
   }
   return text.slice(offset)

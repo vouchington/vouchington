@@ -105,11 +105,11 @@ export function extractDuration(item: FeedItem): number | null {
 }
 
 /**
- * Extract the first external (http/https) `<img src>` URL from raw HTML.
+ * Return the first `<img src>` URL from raw HTML when it is http or https.
  *
  * Used as a thumbnail fallback when the feed does not supply `itunes:image`
- * or `media:thumbnail`. Only http/https URLs are returned; relative and
- * data: URLs are ignored.
+ * or `media:thumbnail`. When the first image with a `src` is relative or a
+ * data: URL, this returns null and does not look at later images.
  */
 export function extractFirstImageSrc(html: string): string | null {
   for (const attrs of readFeedMarkup(html, 'img')) {

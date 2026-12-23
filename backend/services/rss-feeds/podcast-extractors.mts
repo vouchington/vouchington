@@ -1,3 +1,4 @@
+import { replaceHtmlTags } from '@modules/utils/replace-html-tags'
 import { getRssFeedsWorkLimit } from './work-limits.mts'
 
 /**
@@ -29,8 +30,7 @@ function normalizePodcastDescription(raw: string): string | null {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&nbsp;/g, ' ')
-  const stripped = decoded
-    .replace(/<[^>]*>/g, ' ')
+  const stripped = replaceHtmlTags(decoded, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_DESCRIPTION_LENGTH)
