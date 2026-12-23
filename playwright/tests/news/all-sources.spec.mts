@@ -78,6 +78,31 @@ test.describe('All News Sources page', () => {
     }
   })
 
+  test('a long unbroken source name does not widen the page at 320px', async ({ page }) => {
+    const suffix = randomSuffix()
+    const longTitle = `PwLongSource${suffix}${'x'.repeat(80)}`
+    const topic = await insertTestTopic(longTitle, `pw-long-source-${suffix}`, 'rss_feed')
+    const feedId = await insertListedTestRssFeed({
+      topicId: topic.id,
+      title: longTitle,
+      feedType: 'article',
+    })
+
+    try {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await navigateTo(page, '/news-sources')
+
+      const sourceCard = page.getByTestId('source-list-item').filter({ hasText: longTitle })
+      await expect(sourceCard).toBeVisible()
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(320)
+    } finally {
+      // Omit topicId: the feed insert links url_hostnames.topic_id (ON DELETE RESTRICT).
+      await cleanupTestRssFeedFixture({ feedId, errorContext: 'long source name cleanup' })
+    }
+  })
+
   test('signed-out user clicking follow redirects to login', async ({ page }) => {
     await navigateTo(page, '/news-sources')
 
