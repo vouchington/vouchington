@@ -103,6 +103,18 @@ test.describe('Sidebar viewport behavior', () => {
     )
   })
 
+  test('desktop: the sidebar is a navigation, and the site footer stays the page footer', async ({
+    page,
+  }) => {
+    await page.setViewportSize(VIEWPORTS.desktop)
+    await navigateTo(page, '/')
+
+    const sidebar = page.getByRole('navigation', { name: 'Sidebar', exact: true })
+    await expect(sidebar.getByRole('link').first()).toBeVisible()
+    // A footer inside a navigation has no contentinfo role.
+    await expect(page.getByRole('contentinfo')).toBeVisible()
+  })
+
   test('desktop: navbar sidebar trigger remains available', async ({ page }) => {
     await page.setViewportSize(VIEWPORTS.desktop)
     await navigateTo(page, '/')

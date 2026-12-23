@@ -62,7 +62,7 @@ describe('Sidebar shell', () => {
   })
 
   it('takes a hidden panel out of the tab order and moves its focus to the visible toggle', () => {
-    render(
+    const { container } = render(
       <SidebarProvider>
         <SidebarTrigger />
         <Sidebar>
@@ -70,7 +70,7 @@ describe('Sidebar shell', () => {
         </Sidebar>
       </SidebarProvider>,
     )
-    const panel = screen.getByRole('navigation', { name: 'Sidebar' })
+    const panel = container.querySelector('[data-sidebar="sidebar"]')
     expect(panel).not.toHaveAttribute('inert')
     act(() => screen.getByRole('link', { name: 'News' }).focus())
 
