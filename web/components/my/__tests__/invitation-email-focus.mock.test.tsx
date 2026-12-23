@@ -104,6 +104,8 @@ describe('keyboard focus on household invitations', () => {
     )
     press('Decline')
     await waitFor(() => expect(screen.getByRole('listitem')).toHaveFocus())
+    // The row takes the focus while the page still refreshes, and its buttons are disabled until then.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Decline' })).toBeEnabled())
     press('Decline')
     await waitFor(() => expect(screen.getByText('No pending invitations.')).toHaveFocus())
   })
