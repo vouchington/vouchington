@@ -13,9 +13,11 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const data = await getCommunity(slug)
+  const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
   if (!data) return {}
-  return createNoIndexMetadata(`Pinned Posts: ${data.community.name}`)
+  return createNoIndexMetadata(
+    t('shared.pageTitle.communityPinnedPosts', { community: data.community.name }),
+  )
 }
 
 export default async function CommunityPinnedPostsPage({ params }: PageProps) {

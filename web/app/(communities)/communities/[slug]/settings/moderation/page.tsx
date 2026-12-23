@@ -18,10 +18,16 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const [currentUser, data] = await Promise.all([getCurrentUser(), getCommunity(slug)])
+  const [currentUser, data, t] = await Promise.all([
+    getCurrentUser(),
+    getCommunity(slug),
+    getTranslations(),
+  ])
   // The page 404s for everyone else; their tab title must not name the staff route.
   if (!currentUser || !data || !canViewCommunityModeration(currentUser, data.membership)) return {}
-  return createNoIndexMetadata(`Moderation: ${data.community.name}`)
+  return createNoIndexMetadata(
+    t('shared.pageTitle.communityModeration', { community: data.community.name }),
+  )
 }
 
 function canViewCommunityModeration(

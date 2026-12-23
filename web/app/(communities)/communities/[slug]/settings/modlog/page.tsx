@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation'
 import { getCommunity, getCommunityModlog } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { CommunityModlogPanel } from '@/components/communities/community-modlog-panel'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 
@@ -14,9 +15,11 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const data = await getCommunity(slug)
+  const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
   if (!data) return {}
-  return createNoIndexMetadata(`Mod Log: ${data.community.name}`)
+  return createNoIndexMetadata(
+    t('shared.pageTitle.communityModLog', { community: data.community.name }),
+  )
 }
 
 export default async function CommunityModlogPage({ params }: PageProps) {
