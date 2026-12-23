@@ -26,6 +26,7 @@ export type AuthSessionCleanupResult = {
 const RETENTION_DAYS: Record<CleanupName, number> = {
   email_address_login_tokens: 1,
   phone_number_login_tokens: 1,
+  authentication_challenges: 1,
   user_sessions: 30,
   web_push_subscriptions: 90,
 }
@@ -34,6 +35,8 @@ export const cleanupEmailAddressLoginTokens = (options: AuthSessionCleanupOption
   cleanupAuthSessionRows('email_address_login_tokens', options)
 export const cleanupPhoneNumberLoginTokens = (options: AuthSessionCleanupOptions) =>
   cleanupAuthSessionRows('phone_number_login_tokens', options)
+export const cleanupAuthenticationChallenges = (options: AuthSessionCleanupOptions) =>
+  cleanupAuthSessionRows('authentication_challenges', options)
 export const cleanupExpiredUserSessions = (options: AuthSessionCleanupOptions) =>
   cleanupAuthSessionRows('user_sessions', options)
 export const cleanupWebPushSubscriptionTombstones = (options: AuthSessionCleanupOptions) =>
@@ -119,7 +122,9 @@ async function cleanupPageInTransaction(
   }
   const sweepCutoff = cursor?.sweep_cutoff_at ?? cutoff
   const { page, deleted } =
-    name === 'email_address_login_tokens' || name === 'phone_number_login_tokens'
+    name === 'email_address_login_tokens' ||
+    name === 'phone_number_login_tokens' ||
+    name === 'authentication_challenges'
       ? await deleteExpiredLoginTokens(query, name, sweepCutoff, batchSize, cursor, lowerBoundDate)
       : await deleteProtectedAuthSessionPage(
           query,

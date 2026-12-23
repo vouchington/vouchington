@@ -17,7 +17,7 @@ sequenceDiagram
   Note over C,B: 1. Attestation (once per device key)
   C->>C: generateKey() -> keyId
   C->>B: POST /app-attestation/challenge (type=attestation)
-  B-->>C: challengeId, challenge (Valkey, short TTL)
+  B-->>C: challengeId, challenge (PostgreSQL, short expiry)
   C->>Ap: attestKey(keyId, SHA256(challenge))
   Ap-->>C: attestation statement
   C->>B: POST /app-attestation/attest (keyId, attestation, challengeId)

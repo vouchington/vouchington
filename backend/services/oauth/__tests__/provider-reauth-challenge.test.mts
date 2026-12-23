@@ -3,9 +3,8 @@ import { v7 } from 'uuid'
 import { assertProviderReAuthNonce } from '@services/oauth-accounts/reauthentication'
 import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { createTestUser } from '@voucha/test-helpers'
+import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import { insertTestOAuthAccount } from '@voucha/test-helpers/entities/oauth-accounts'
-import { observeProviderChallengeStorage } from '@voucha/test-helpers/transaction-boundary'
 import { createTestProviderReAuthIdentity } from '@voucha/test-helpers/entities/oauth-reauth'
 import {
   consumeProviderReAuthChallenge,
@@ -30,15 +29,6 @@ describe('linked provider reauthentication challenge', () => {
     ).rejects.toMatchObject({ status: 422 })
   })
 
-  it('stores the challenge with no transaction open', async () => {
-    const identity = await createTestProviderReAuthIdentity('google')
-    const openTransactions = observeProviderChallengeStorage()
-
-    await createProviderReAuthChallenge(identity)
-
-    expect(openTransactions).toEqual([false])
-  })
-
   it.each(['google', 'apple'] as const)(
     'binds a fresh signed nonce to one %s flow and consumes once',
     async provider => {
@@ -53,11 +43,12 @@ describe('linked provider reauthentication challenge', () => {
       )
       expect(() => assertProviderReAuthNonce(context, undefined)).toThrow('nonce is invalid')
       await expect(createProviderReAuthChallenge(identity)).rejects.toMatchObject({ status: 409 })
+      await using query = await beginTransaction()
       await expect(
-        consumeProviderReAuthChallenge({ ...identity, sessionId: randomUUID() }),
+        consumeProviderReAuthChallenge({ ...identity, sessionId: randomUUID() }, query),
       ).rejects.toMatchObject({ status: 401, code: 'MFA_REAUTH_REQUIRED' })
-      await expect(consumeProviderReAuthChallenge(identity)).resolves.toEqual(context)
-      await expect(consumeProviderReAuthChallenge(identity)).rejects.toMatchObject({
+      await expect(consumeProviderReAuthChallenge(identity, query)).resolves.toEqual(context)
+      await expect(consumeProviderReAuthChallenge(identity, query)).rejects.toMatchObject({
         status: 401,
         code: 'MFA_REAUTH_REQUIRED',
       })

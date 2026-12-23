@@ -19,8 +19,6 @@ const { closeScopedDynamicConfigContext, overrideDynamicConfigFieldsForTest } =
   await import('@voucha/test-helpers/dynamic-config')
 const { createTestProviderReAuthIdentity } =
   await import('@voucha/test-helpers/entities/oauth-reauth')
-const { observeProviderChallengeStorage } =
-  await import('@voucha/test-helpers/transaction-boundary')
 const { beginOAuthAuthorization } = await import('../authorization-broker.mts')
 const { readProviderReAuthChallenge } = await import('../provider-reauth-challenge.mts')
 const { oauthAuthorizationBrokerConfig } = await import('../broker-config.mts')
@@ -158,29 +156,17 @@ describe('OAuth authorization broker begin', () => {
     expect(await getTestOAuthAuthorization(existingFlowId)).toMatchObject({ status: 'pending' })
   })
 
-  it('stores the reauthentication challenge after the authorization commits', async () => {
+  it('stores the reauthentication challenge with the authorization', async () => {
     const cleanup = registerCleanup()
     const identity = await createTestProviderReAuthIdentity('microsoft')
-    const openTransactions = observeProviderChallengeStorage()
 
     const started = await beginTestReAuthentication(identity)
     cleanup.authorizationIds.push(started.flow_id)
 
-    expect(openTransactions).toEqual([false])
     expect(await getTestOAuthAuthorization(started.flow_id)).toMatchObject({ status: 'pending' })
     await expect(
       readProviderReAuthChallenge({ ...identity, flowId: started.flow_id }),
     ).resolves.toMatchObject({ flowId: started.flow_id })
-  })
-
-  it('reports a failed challenge store instead of starting reauthentication', async () => {
-    const identity = await createTestProviderReAuthIdentity('microsoft')
-    const failure = new Error('Valkey unavailable')
-    const openTransactions = observeProviderChallengeStorage(failure)
-
-    await expect(beginTestReAuthentication(identity)).rejects.toBe(failure)
-
-    expect(openTransactions).toEqual([false])
   })
 
   it('supersedes an unfinished web authentication for the same browser session', async () => {

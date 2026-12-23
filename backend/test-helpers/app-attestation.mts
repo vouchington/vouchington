@@ -1,14 +1,12 @@
 import { createHash, createSign, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { write } from '@data-stores/psql'
-import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { TimeUnit } from '@valkey/valkey-glide'
 import sql from 'sql-template-strings'
-import type {
-  AppAttestChallengeType,
-  AppAttestEnvironment,
-} from '@voucha/types/entities/app-attestation'
-import { appAttestationConfig } from '../services/app-attestation/index.mts'
+import type { AppAttestEnvironment } from '@voucha/types/entities/app-attestation'
+import {
+  appAttestationConfig,
+  storeAppAttestChallenge,
+} from '../services/app-attestation/index.mts'
 import { encodeAssertionCbor } from './app-attestation-cbor.mts'
 import {
   overrideDynamicConfigFieldsForTest,
@@ -41,25 +39,6 @@ export function useAppAttestBypassConfig(): void {
     restoreAppAttestConfig?.()
     restoreAppAttestConfig = undefined
   })
-}
-
-// Must stay in sync with backend/services/app-attestation/challenges.mts (key prefix and TTL
-// are runtime configuration, not types, so they aren't relocatable to @voucha/types).
-const TEST_APP_ATTEST_CHALLENGE_KEY_PREFIX = 'app-attest-challenge'
-const TEST_APP_ATTEST_CHALLENGE_TTL_SECONDS = 300 // 5 minutes
-
-async function storeAppAttestChallenge(
-  type: AppAttestChallengeType,
-  key: string,
-  challenge: string,
-): Promise<void> {
-  await sessionValkeyClient.set(
-    `${TEST_APP_ATTEST_CHALLENGE_KEY_PREFIX}:${type}:${key}`,
-    challenge,
-    {
-      expiry: { type: TimeUnit.Seconds, count: TEST_APP_ATTEST_CHALLENGE_TTL_SECONDS },
-    },
-  )
 }
 
 // Duplicated from backend/services/app-attestation/store.mts insertAttestationKey — a thin

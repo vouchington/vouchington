@@ -1,15 +1,17 @@
 import { assertReadableAccountSession } from '@services/mfa/active-account-session'
 import { createHash, randomBytes } from 'node:crypto'
-import { write, type QueryExecutor } from '@data-stores/psql'
-import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { getAndDelete } from '@data-stores/valkey/idempotency-key'
+import { write, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
+import {
+  addAuthenticationChallenge,
+  consumeAuthenticationChallenge,
+  readAuthenticationChallenge,
+} from '@services/authentication-challenges'
 import {
   hashProviderReAuthNonce,
   type OAuthProviderReAuthContext,
 } from '@services/oauth-accounts/reauthentication'
 import { providerTableConfigs, type OAuthProvider } from '@services/oauth-accounts'
 import { REAUTH_TTL_SECONDS } from '@services/mfa/re-auth'
-import { TimeUnit } from '@valkey/valkey-glide'
 import createHttpError from 'http-errors'
 import { MFA_REAUTH_REQUIRED } from '@modules/on-error/error-codes'
 
@@ -23,26 +25,15 @@ export type ProviderReAuthIdentity = {
 
 export type ProviderReAuthChallenge = ProviderReAuthIdentity & OAuthProviderReAuthContext
 
-type PreparedProviderReAuthChallenge = { nonce: string; challenge: ProviderReAuthChallenge }
-
+/**
+ * Checks the live session and linked account, then stores the challenge. The nonce is freshly issued
+ * by this server, independent of an SDK's cached identity token. It takes no lock, because completion
+ * checks the session and the linked account again under one.
+ */
 export async function createProviderReAuthChallenge(
   identity: ProviderReAuthIdentity,
+  query: QueryExecutor = write,
 ): Promise<{ nonce: string; expiresAt: Date }> {
-  const { nonce, challenge } = await prepareProviderReAuthChallenge(identity, write)
-  const issuedAt = Date.now()
-  await storeProviderReAuthChallenge(challenge)
-  return { nonce, expiresAt: new Date(issuedAt + REAUTH_TTL_SECONDS * 1000) }
-}
-
-/**
- * Checks the live session and linked account. The nonce is freshly issued by this server,
- * independent of an SDK's cached identity token. It takes no lock, because completion checks the
- * session and the linked account again under one. Commit before storing the challenge.
- */
-export async function prepareProviderReAuthChallenge(
-  identity: ProviderReAuthIdentity,
-  query: QueryExecutor,
-): Promise<PreparedProviderReAuthChallenge> {
   await assertReadableAccountSession(
     identity.userId,
     { sid: identity.sessionId, did: identity.deviceId },
@@ -57,38 +48,34 @@ export async function prepareProviderReAuthChallenge(
   const nonce = randomBytes(32).toString('base64url')
   const expectedNonce =
     identity.provider === 'apple' ? createHash('sha256').update(nonce).digest('hex') : nonce
-  return {
-    nonce,
-    challenge: {
-      ...identity,
-      providerUserId,
-      nonceHash: hashProviderReAuthNonce(identity.flowId, expectedNonce),
-    },
+  const challenge: ProviderReAuthChallenge = {
+    ...identity,
+    providerUserId,
+    nonceHash: hashProviderReAuthNonce(identity.flowId, expectedNonce),
   }
-}
-
-/** Completion needs the stored challenge and rechecks the session and linked account in SQL. */
-export async function storeProviderReAuthChallenge(
-  challenge: ProviderReAuthChallenge,
-): Promise<void> {
-  const stored = await sessionValkeyClient.set(challengeKey(challenge), JSON.stringify(challenge), {
-    conditionalSet: 'onlyIfDoesNotExist',
-    expiry: { type: TimeUnit.Seconds, count: REAUTH_TTL_SECONDS },
-  })
+  const issuedAt = Date.now()
+  const stored = await addAuthenticationChallenge(
+    challengeKey(identity),
+    JSON.stringify(challenge),
+    REAUTH_TTL_SECONDS,
+    { query },
+  )
   if (!stored) throw createHttpError(409, 'Provider reauthentication already started')
+  return { nonce, expiresAt: new Date(issuedAt + REAUTH_TTL_SECONDS * 1000) }
 }
 
 export async function readProviderReAuthChallenge(
   identity: ProviderReAuthIdentity,
 ): Promise<ProviderReAuthChallenge> {
-  const value = await sessionValkeyClient.get(challengeKey(identity))
-  return assertChallenge(identity, value as string | null)
+  return assertChallenge(identity, await readAuthenticationChallenge(challengeKey(identity)))
 }
 
+/** Uses up the challenge in the transaction that grants the proof, so a failed grant keeps it. */
 export async function consumeProviderReAuthChallenge(
   identity: ProviderReAuthIdentity,
+  query: TransactionQuery,
 ): Promise<ProviderReAuthChallenge> {
-  const value = await getAndDelete(challengeKey(identity), { client: sessionValkeyClient })
+  const value = await consumeAuthenticationChallenge(challengeKey(identity), { query })
   return assertChallenge(identity, value)
 }
 

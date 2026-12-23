@@ -91,11 +91,9 @@ export const SERVICE_FLUSH_TARGET_PREFIXES = {
   sessions: [
     'voucha:jwt-stale:',
     'voucha:jwt-revoked:',
-    'passkey-challenge:',
     'mfa-login-attempt:',
     'mfa-reauth:',
     'bluesky-oauth-state:',
-    'app-attest-challenge:',
     'app-attest-req-nonce:',
   ],
 } satisfies Record<ServiceFlushConcern, readonly string[]>

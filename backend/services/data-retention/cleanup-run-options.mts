@@ -72,6 +72,7 @@ export type DataRetentionCleanupOptions = {
   >
   emailAddressLoginTokens?: OptionalRetentionLimits<ExpiryCleanupOptions>
   phoneNumberLoginTokens?: OptionalRetentionLimits<ExpiryCleanupOptions>
+  authenticationChallenges?: OptionalRetentionLimits<ExpiryCleanupOptions>
   expiredUserSessions?: OptionalRetentionLimits<ExpiryCleanupOptions>
   webPushSubscriptionTombstones?: OptionalRetentionLimits<ExpiryCleanupOptions>
   oldPendingNotificationPushIntents?: OptionalRetentionLimits<{

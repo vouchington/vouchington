@@ -80,15 +80,14 @@ async function completeVerifiedSdkProviderReAuth(
   identity: SdkReAuthIdentity,
   verifiedProviderUserId: string,
 ): Promise<string> {
-  // Consumed before the transaction, so Valkey never runs under the account lock. If a check below
-  // fails, the challenge is spent and the member starts again.
-  await consumeProviderReAuthChallenge(identity)
   await using query = await beginTransaction()
+  // ast-grep-ignore: no-three-sequential-awaits -- the account lock must precede using the challenge and reading the linked account
   await lockLiveAccountSession(
     identity.userId,
     { sid: identity.sessionId, did: identity.deviceId },
     query,
   )
+  await consumeProviderReAuthChallenge(identity, query)
   const linkedSubject = await readLinkedProviderReAuthSubject(
     identity.userId,
     identity.provider,

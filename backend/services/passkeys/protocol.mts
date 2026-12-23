@@ -1,9 +1,12 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import { createStringPasskeys } from '@vouchington/auth'
+import {
+  consumeAuthenticationChallenge,
+  putAuthenticationChallenge,
+} from '@services/authentication-challenges'
 import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import onError from '@modules/on-error'
 import { createPasskey } from './create.mts'
-import { getAndDeleteChallenge, storeChallenge } from './challenges.mts'
 import { getRpId, RP_NAME } from './config.mts'
 import { getPasskeyByCredentialId, getPasskeyCredentialIdsByUserId } from './get.mts'
 import type { PublicPasskey } from './types.mts'
@@ -34,7 +37,11 @@ export function createPasskeyProtocol(options: {
     rpName: RP_NAME,
     challengeTtlSeconds: 300,
     timeoutMs: 60_000,
-    state: { put: storeChallenge, consume: getAndDeleteChallenge },
+    state: {
+      put: (key, challenge, ttlSeconds) =>
+        putAuthenticationChallenge(key, challenge, ttlSeconds, { query: options.query }),
+      consume: key => consumeAuthenticationChallenge(key, { query: options.query }),
+    },
     repository: {
       listCredentialIds: userId =>
         getPasskeyCredentialIdsByUserId(userId, {

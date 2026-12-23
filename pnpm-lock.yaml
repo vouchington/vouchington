@@ -4497,6 +4497,9 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@services/authentication-challenges':
+        specifier: workspace:^
+        version: link:../authentication-challenges
       '@valkey/valkey-glide':
         specifier: ^2.7.0
         version: 2.7.0
@@ -4618,6 +4621,19 @@ importers:
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
+      '@voucha/test-helpers':
+        specifier: workspace:^
+        version: link:../../test-helpers
+
+  backend/services/authentication-challenges:
+    dependencies:
+      '@data-stores/psql':
+        specifier: workspace:^
+        version: link:../../data-stores/psql
+      sql-template-strings:
+        specifier: ^2.2.2
+        version: 2.2.2
+    devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -6120,6 +6136,9 @@ importers:
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
+      '@services/authentication-challenges':
+        specifier: workspace:^
+        version: link:../authentication-challenges
       '@services/growth-metrics':
         specifier: workspace:^
         version: link:../growth-metrics
@@ -9307,6 +9326,9 @@ importers:
       '@queues/find-your-friends':
         specifier: workspace:^
         version: link:../../queues/find-your-friends
+      '@services/authentication-challenges':
+        specifier: workspace:^
+        version: link:../authentication-challenges
       '@services/jwt-session':
         specifier: workspace:^
         version: link:../jwt-session
@@ -9340,9 +9362,6 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../users
-      '@valkey/valkey-glide':
-        specifier: ^2.7.0
-        version: 2.7.0
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
@@ -9879,9 +9898,6 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
-      '@data-stores/valkey':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey
       '@data-stores/valkey-rate-limiter':
         specifier: workspace:^
         version: link:../../data-stores/valkey-rate-limiter
@@ -9891,6 +9907,9 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
+      '@services/authentication-challenges':
+        specifier: workspace:^
+        version: link:../authentication-challenges
       '@services/jwt-session':
         specifier: workspace:^
         version: link:../jwt-session
@@ -9903,9 +9922,6 @@ importers:
       '@simplewebauthn/server':
         specifier: ^14.2.1
         version: 14.2.1
-      '@valkey/valkey-glide':
-        specifier: ^2.7.0
-        version: 2.7.0
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types

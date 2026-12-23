@@ -1,5 +1,4 @@
 import { consumeTestAccountChangeProof } from '@voucha/test-helpers/account-change'
-import { observeProviderChallengeConsumption } from '@voucha/test-helpers/transaction-boundary'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { v7 } from 'uuid'
 import { Response, type fetch as undiciFetch } from 'undici'
@@ -139,12 +138,10 @@ describe('Microsoft nonce-bound broker confirmation', () => {
       completeBrokerProviderReAuthProof(fixture.identity.userId, fixture.request),
     ).rejects.toMatchObject({ status: 409 })
     await fixture.exchange()
-    const openTransactions = observeProviderChallengeConsumption()
     await expect(completeOAuthAuthorizationTransaction(fixture.completion)).resolves.toMatchObject({
       kind: 'reauthenticated',
     })
     const token = await completeBrokerProviderReAuthProof(fixture.identity.userId, fixture.request)
-    expect(openTransactions).toEqual([false])
     await expect(
       consumeTestAccountChangeProof(
         fixture.identity.userId,

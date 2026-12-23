@@ -28,7 +28,7 @@ export async function verifyAssertion(params: VerifyAssertionParams): Promise<As
   const challenge = await getAndDeleteAppAttestChallenge('assertion', params.challengeKey)
   assert(challenge !== null, 400, 'App Attest challenge missing or expired')
   // The challenge value itself is not included in the assertion payload —
-  // the single-use Valkey GETDEL on the challenge ID provides replay protection.
+  // deleting the challenge row on first use provides replay protection.
   // See docs/overview/architecture/app-attestation.md § Replay Defenses.
 
   const nextSignCount = await verifyAssertionSignature({

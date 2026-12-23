@@ -101,6 +101,10 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
   ],
   ['phone_number_login_tokens', 'Bounded cleanup deletes SMS login tokens older than one day.'],
   [
+    'authentication_challenges',
+    'Using a challenge deletes it; bounded cleanup deletes unused ones older than one day.',
+  ],
+  [
     'auth_session_retention_cleanup_cursors',
     'A finite cleanup-name primary key permits one durable cursor per retention family.',
   ],

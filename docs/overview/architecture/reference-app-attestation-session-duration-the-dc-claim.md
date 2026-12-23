@@ -29,9 +29,9 @@ token `did` differs from the key's stored binding. There is no current
 ## Replay Defenses
 
 - **Single-use challenge** — `storeAppAttestChallenge`/`getAndDeleteAppAttestChallenge`
-  (`backend/services/app-attestation/challenges.mts`) store the challenge in Valkey
-  (`app-attest-challenge:{type}:{key}`, short TTL) and consume it atomically with a Lua
-  `GETDEL` script, so a challenge can back at most one attestation or assertion.
+  (`backend/services/app-attestation/challenges.mts`) store the challenge in the
+  PostgreSQL `authentication_challenges` table with a short expiry and delete it on first use,
+  so a challenge can back at most one attestation or assertion.
 - **Monotonic `sign_count`** — every assertion must carry a strictly greater `sign_count` than the
   value stored for that key. This is checked twice: once inside `node-app-attest` itself, and
   again independently in `bumpAttestationSignCount` (`backend/services/app-attestation/store.mts`)

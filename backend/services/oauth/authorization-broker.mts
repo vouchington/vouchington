@@ -4,10 +4,7 @@ import {
   assertCompletionProofChallenge,
   getBrokerCallbackUri,
 } from './authorization-begin-guards.mts'
-import {
-  prepareProviderReAuthChallenge,
-  storeProviderReAuthChallenge,
-} from './provider-reauth-challenge.mts'
+import { createProviderReAuthChallenge } from './provider-reauth-challenge.mts'
 import { createHash, randomBytes } from 'node:crypto'
 import { assertFreshReAuth, REAUTH_TTL_SECONDS } from '@services/mfa/re-auth'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
@@ -85,7 +82,7 @@ export async function beginOAuthAuthorization(options: {
   }
   const reAuth =
     options.purpose === 're_auth'
-      ? await prepareProviderReAuthChallenge(
+      ? await createProviderReAuthChallenge(
           {
             userId: options.currentUserId!,
             deviceId: options.deviceId,
@@ -128,8 +125,6 @@ export async function beginOAuthAuthorization(options: {
     ],
   )
   await query.commit()
-  // If this fails the caller gets an error, and the pending row cannot complete without a challenge.
-  if (reAuth) await storeProviderReAuthChallenge(reAuth.challenge)
 
   return {
     flow_id: id,

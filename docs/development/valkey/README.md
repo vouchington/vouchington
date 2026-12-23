@@ -11,6 +11,14 @@
   cannot exhaust the cache client's inflight budget.
 - Never flush the dynamic-config group; it holds the current configuration values.
 
+## What belongs here
+
+Valkey is ephemeral, so new state goes there only when losing it costs at most a slower request, a
+repeated job, or a reset rate limit. State that a person would have to redo, or that decides whether
+they are allowed to do something, is a PostgreSQL row. Single-use sign-in and confirmation challenges use
+`@services/authentication-challenges`, which also lets the change they protect use them up in its own
+transaction, so no Valkey call runs while the account is locked.
+
 ## Worker queue
 
 GlideMQ needs Valkey/Redis server functions (`FUNCTION LOAD` / `FCALL`). AWS ElastiCache

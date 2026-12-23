@@ -5,7 +5,7 @@ import type { Candidate, Cursor } from './cleanup-auth-session-candidates.mts'
 
 export async function deleteExpiredLoginTokens(
   query: TransactionQuery,
-  name: 'email_address_login_tokens' | 'phone_number_login_tokens',
+  name: 'email_address_login_tokens' | 'phone_number_login_tokens' | 'authentication_challenges',
   sweepCutoff: Date,
   batchSize: number,
   cursor: Cursor | undefined,

@@ -4,6 +4,7 @@ import { invalidateSessionValidity } from '@data-stores/valkey/session-validity'
 export type CleanupName =
   | 'email_address_login_tokens'
   | 'phone_number_login_tokens'
+  | 'authentication_challenges'
   | 'user_sessions'
   | 'web_push_subscriptions'
 

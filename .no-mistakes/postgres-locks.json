@@ -135,6 +135,7 @@
 {"file":"backend/services/copyright-notices/case-collection-recipient-pages.mts","key":"20d40623155914ccdad004051c6bd10c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/case-collection-recipient-pages.mts","key":"20d40623155914ccdad004051c6bd10c#2","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/ap-inbox-activities/follow-cycles.mts","key":"2154692d5666c8294a9ce9ea737f4209#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/oauth/provider-reauth-sdk.mts","key":"21c8edf56d1b8ceb391e205f63a19a83#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-classifier-pages.mts","key":"220e948a29dfeb077fa59b96e284afa1#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/metrics-batch.mts","key":"2225c13ce985ae608b0a1650571c5e0b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-correspondence-rejection.mts","key":"225e4e6f6345b93bb0ce4fff555a38e7#1","reason":"executor SQL could not be resolved","count":1}
@@ -593,6 +594,7 @@
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal/claim-ledger.mts","key":"8fc5432523d2d674ffa5ac3050b8acb9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/official-referral-program-links/get.mts","key":"8ff96a0470c55dbae1a3a105c525ba3e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/action-delivery-claims.mts","key":"9042453cb488ffca79d7d9109879df83#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/oauth/provider-reauth-broker.mts","key":"906ff59b76d29e131a3273542a941b82#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth/authorization-exchange-state.mts","key":"9077671de7bc69deb7fff88e898da217#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/report-integrity/apply-penalty.mts","key":"90a248640cc01d15e3b54dbca7e60636#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"90a447a526acfeae40870c469c4f50cf#1","file":"backend/services/rss-feed-items/hacker-news-flags.mts","category":"for-no-key-update"}

@@ -46,6 +46,7 @@ describe('schema growth classification', () => {
     for (const table of [
       'email_address_login_tokens',
       'phone_number_login_tokens',
+      'authentication_challenges',
       'user_sessions',
       'web_push_subscriptions',
       'auth_session_retention_cleanup_cursors',
