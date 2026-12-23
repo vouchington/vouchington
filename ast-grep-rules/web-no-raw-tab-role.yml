@@ -5,9 +5,6 @@ severity: error
 message: 'Use Tabs from @/components/ui/tabs. A hand-written tab role has no arrow keys and no labelled panel.'
 files:
   - 'web/**/*.tsx'
-ignores:
-  # Stands in for Tabs itself in unit tests.
-  - 'web/test-helpers/app/curated-asides/tabs.mock-support.tsx'
 rule:
   kind: jsx_attribute
   regex: '^role\s*=[\s\S]*[''"`](tab|tablist|tabpanel)[''"`]'

@@ -165,16 +165,20 @@ export default function CuratedAsidesPage({ activeAsideType }: CuratedAsidesPage
             </TabsTrigger>
           ))}
         </TabsList>
-        <CuratedAsidesTabPanel
-          activeAsideType={activeAsideType}
-          items={items[activeAsideType] ?? []}
-          loading={Boolean(loading[activeAsideType])}
-          reordering={Boolean(reordering[activeAsideType])}
-          onAdd={handleAdd(activeAsideType)}
-          onDelete={id => handleDelete(activeAsideType, id)}
-          onReorder={(fromIndex, toIndex) => handleReorder(activeAsideType, fromIndex, toIndex)}
-          t={t}
-        />
+        {/* One panel per tab, so every tab controls a panel that exists. */}
+        {tabs.map(({ value }) => (
+          <CuratedAsidesTabPanel
+            key={value}
+            asideType={value}
+            items={items[value] ?? []}
+            loading={Boolean(loading[value])}
+            reordering={Boolean(reordering[value])}
+            onAdd={handleAdd(value)}
+            onDelete={id => handleDelete(value, id)}
+            onReorder={(fromIndex, toIndex) => handleReorder(value, fromIndex, toIndex)}
+            t={t}
+          />
+        ))}
       </Tabs>
     </div>
   )

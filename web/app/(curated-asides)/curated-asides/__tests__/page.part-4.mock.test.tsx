@@ -1,4 +1,3 @@
-import '@/test-helpers/app/curated-asides/tabs.mock-support'
 import type { ReactNode } from 'react'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -239,7 +238,7 @@ describe('CuratedAsidesPage route and edge coverage', () => {
     render(<CuratedAsidesPage activeAsideType='topic' />)
     await screen.findByText('Premium Travel Cards')
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Communities' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Communities' }))
 
     await waitFor(() => {
       expect(routerPushMock).toHaveBeenCalledWith('/curated-asides/communities')

@@ -7,7 +7,7 @@ import type { useTranslations } from '@/lib/i18n/use-translations'
 import type { CuratedAsideItem, CuratedAsideType } from '@/types/api-responses/curated-aside-items'
 
 interface CuratedAsidesTabPanelProps {
-  activeAsideType: CuratedAsideType
+  asideType: CuratedAsideType
   items: CuratedAsideItem[]
   loading: boolean
   reordering: boolean
@@ -18,7 +18,7 @@ interface CuratedAsidesTabPanelProps {
 }
 
 export function CuratedAsidesTabPanel({
-  activeAsideType,
+  asideType,
   items,
   loading,
   reordering,
@@ -29,12 +29,11 @@ export function CuratedAsidesTabPanel({
 }: CuratedAsidesTabPanelProps) {
   return (
     <TabsContent
-      value={activeAsideType}
+      value={asideType}
       className='mt-4'
     >
       <CuratedAsideAddForm
-        key={activeAsideType}
-        asideType={activeAsideType}
+        asideType={asideType}
         disabled={loading || reordering}
         onAdd={onAdd}
       />
