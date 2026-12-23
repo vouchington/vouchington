@@ -7,6 +7,7 @@ import {
 } from '@voucha/test-helpers/entities/oauth-reauth'
 import { getTestOAuthAccountRaw } from '@voucha/test-helpers/entities/oauth-account-raw'
 import { connectTestOAuthAccount, insertTestOAuthAccount } from '@voucha/test-helpers'
+import { observeProviderChallengeConsumption } from '@voucha/test-helpers/transaction-boundary'
 import { disconnectOAuthAccount } from '../../my/oauth-account.mts'
 import type { fetch as undiciFetch } from 'undici'
 import {
@@ -171,6 +172,7 @@ describe('provider assertion reauthentication', () => {
       const replacementSubject = `replacement-${identity.flowId}`
       await insertTestOAuthAccount(provider, replacementSubject)
       await connectTestOAuthAccount(provider, identity.userId, replacementSubject)
+      const openTransactions = observeProviderChallengeConsumption()
 
       await expect(
         completeSdkProviderReAuth(identity.userId, {
@@ -179,9 +181,10 @@ describe('provider assertion reauthentication', () => {
           credential,
         }),
       ).rejects.toMatchObject({ status: 403 })
+      expect(openTransactions).toEqual([false])
       await expect(
         readProviderReAuthChallenge({ ...identity, flowId: started.flow_id }),
-      ).resolves.toEqual(context)
+      ).rejects.toMatchObject({ status: 401 })
     })
 
     it.each(['nonce', 'subject'] as const)(

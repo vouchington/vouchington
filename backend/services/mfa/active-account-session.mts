@@ -1,7 +1,7 @@
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import { createCodedError } from '@vouchington/sentry'
 import createHttpError from 'http-errors'
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import { runWithTransaction, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
 import {
   lockOAuthAccountConnectionUser,
   assertLockedOAuthAccountConnectionUserActive,
@@ -47,11 +47,11 @@ export async function assertLiveSessionAuthority(
   assertAccountSessionAuthority(authority, currentUserId, session.did)
 }
 
-/** Checks the current user and durable session for a flow that returns an existing result. */
+/** Checks the current user and durable session without a lock, for a flow that changes neither. */
 export async function assertReadableAccountSession(
   currentUserId: string,
   session: AccountChangeSession,
-  query: TransactionQuery,
+  query: QueryExecutor,
   requireUnsuspended: boolean,
 ): Promise<void> {
   const { rows } = await query<{ active: boolean; suspended: boolean }>(

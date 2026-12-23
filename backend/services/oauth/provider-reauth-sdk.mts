@@ -11,7 +11,7 @@ import { APPLE_CLIENT_ID, APPLE_NATIVE_CLIENT_IDS, readGoogleClientId } from '@v
 import {
   consumeProviderReAuthChallenge,
   createProviderReAuthChallenge,
-  lockLinkedProviderReAuthSubject,
+  readLinkedProviderReAuthSubject,
   readProviderReAuthChallenge,
   type ProviderReAuthIdentity,
 } from './provider-reauth-challenge.mts'
@@ -80,13 +80,16 @@ async function completeVerifiedSdkProviderReAuth(
   identity: SdkReAuthIdentity,
   verifiedProviderUserId: string,
 ): Promise<string> {
+  // Consumed before the transaction, so Valkey never runs under the account lock. If a check below
+  // fails, the challenge is spent and the member starts again.
+  await consumeProviderReAuthChallenge(identity)
   await using query = await beginTransaction()
   await lockLiveAccountSession(
     identity.userId,
     { sid: identity.sessionId, did: identity.deviceId },
     query,
   )
-  const linkedSubject = await lockLinkedProviderReAuthSubject(
+  const linkedSubject = await readLinkedProviderReAuthSubject(
     identity.userId,
     identity.provider,
     query,
@@ -94,7 +97,6 @@ async function completeVerifiedSdkProviderReAuth(
   if (linkedSubject !== verifiedProviderUserId) {
     throw createHttpError(403, 'Linked provider account changed during reauthentication')
   }
-  await consumeProviderReAuthChallenge(identity)
   const token = await createReAuthToken(
     identity.userId,
     { sid: identity.sessionId, did: identity.deviceId },
