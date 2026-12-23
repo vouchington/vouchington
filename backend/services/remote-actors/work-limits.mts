@@ -22,8 +22,9 @@ export const remoteActorsWorkConfig = new DynamicConfig({
 })
 
 /**
- * Deliveries whose signature is not checked yet may fill only half of the backlog, so forged ones
- * cannot keep out deliveries from actors whose key we hold.
+ * An unchecked delivery is admitted only while the whole backlog, checked deliveries included, is
+ * under half. The other half stays free for senders whose signature was checked on arrival, which
+ * needs a recently fetched key.
  */
 export function getInboundBacklogCap(isVerified: boolean): number {
   const cap = getRemoteActorsWorkLimit('inbound_backlog_cap')
