@@ -321,8 +321,6 @@ web/components/footer-links.ts 'Shortcuts'
 web/components/footer-links.ts 'Stories'
 web/components/footer-links.ts 'Support'
 web/components/footer-links.ts 'Terms'
-web/components/memberships/billing-portal-button.tsx 'Loading...'
-web/components/memberships/billing-portal-button.tsx 'Manage Billing'
 web/components/memberships/checkout-button.tsx 'Loading...'
 web/components/memberships/checkout-button.tsx `Subscribe to ${planName}`
 web/components/moderation/bulk-action-toolbar.tsx 'dismissal'

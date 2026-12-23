@@ -101,7 +101,10 @@ export function PaidPlanCard({
       <PlanFeatureList features={features} />
       <div className='mt-auto'>
         {showBillingPortal ? (
-          <BillingPortalButton />
+          <BillingPortalButton
+            className='w-full'
+            returnPath='/plans'
+          />
         ) : isCurrent ? (
           <Button
             data-pw='paid-plan-card-current-plan'

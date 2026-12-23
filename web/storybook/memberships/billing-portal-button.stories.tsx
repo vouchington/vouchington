@@ -11,9 +11,10 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {
-  render: () => (
+  args: { className: 'w-full', returnPath: '/plans' },
+  render: args => (
     <StoryFrame width='max-w-sm'>
-      <BillingPortalButton />
+      <BillingPortalButton {...args} />
     </StoryFrame>
   ),
 }

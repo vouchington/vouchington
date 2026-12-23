@@ -6,7 +6,13 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createBillingPortalSession } from '@/lib/api/client'
 
-export function BillingPortalButton() {
+type Props = {
+  className?: string
+  /** The page the billing portal links back to. */
+  returnPath: string
+}
+
+export function BillingPortalButton({ className, returnPath }: Props) {
   const t = useTranslations()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -15,7 +21,7 @@ export function BillingPortalButton() {
     setLoading(true)
     setError(null)
     try {
-      const { portal_session } = await createBillingPortalSession('/plans')
+      const { portal_session } = await createBillingPortalSession(returnPath)
       if (!portal_session?.url) {
         setError(t('extracted.actions.billingPortalFailed_cb74c49e'))
         return
@@ -39,12 +45,14 @@ export function BillingPortalButton() {
       <Button
         data-pw='billing-portal-button-open-billing-portal'
         variant='outline'
-        className='w-full'
+        className={className}
         loading={loading}
         disabled={loading}
         onClick={openBillingPortal}
       >
-        {loading ? 'Loading...' : 'Manage Billing'}
+        {loading
+          ? t('extracted.memberships.membershipStatus.loading_47d2a515')
+          : t('extracted.memberships.membershipStatus.manageBilling_6d3a16f5')}
       </Button>
       {error && (
         <p

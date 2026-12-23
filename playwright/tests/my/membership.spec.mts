@@ -38,7 +38,7 @@ async function openBillingPortal(page: Page) {
       new URL(response.url()).pathname === '/api/v1/memberships/billing-portal-sessions' &&
       response.request().method() === 'POST',
   )
-  await page.getByTestId('membership-status-manage-billing-portal').click()
+  await page.getByTestId('billing-portal-button-open-billing-portal').click()
   return portalResponsePromise
 }
 

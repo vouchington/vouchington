@@ -42,12 +42,15 @@ const membership: SubscriptionMembership = {
   },
 }
 
+const assign = vi.fn<(url: string) => void>()
+
 describe('MembershipStatus billing portal', () => {
   beforeEach(() => {
-    Object.defineProperty(window, 'location', { configurable: true, value: { href: '' } })
+    Object.defineProperty(window, 'location', { configurable: true, value: { assign } })
   })
 
   afterEach(() => {
+    vi.clearAllMocks()
     Object.defineProperty(window, 'location', originalLocation)
   })
 
@@ -61,7 +64,17 @@ describe('MembershipStatus billing portal', () => {
     expect(mockCreateBillingPortalSession).toHaveBeenCalledExactlyOnceWith('/my/membership')
 
     session.resolve({ portal_session: { url: 'https://billing.example/session' } })
-    await waitFor(() => expect(window.location.href).toBe('https://billing.example/session'))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://billing.example/session'))
     expect(screen.getByRole('button', { name: 'Manage Billing' })).toBeEnabled()
+  })
+
+  it('says so when the portal does not open, and lets the member try again', async () => {
+    mockCreateBillingPortalSession.mockRejectedValue(new Error('offline'))
+    render(<MembershipStatus membership={membership} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Billing' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(screen.getByRole('button', { name: 'Manage Billing' })).toBeEnabled()
+    expect(assign).not.toHaveBeenCalled()
   })
 })
