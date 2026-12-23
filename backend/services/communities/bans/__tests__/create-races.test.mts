@@ -5,7 +5,13 @@ import {
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
-import { findMostRecentCaseForEntity } from '@services/moderation-cases'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
+import { readOwnPredicateLockedTables } from '@voucha/test-helpers/data-stores/psql/own-predicate-locks'
+import {
+  findMostRecentCaseForEntity,
+  maybeResolveCase,
+  openOrGetOpenCase,
+} from '@services/moderation-cases'
 import { getCommunityMember } from '../../members/get.mts'
 import { updateMemberRole } from '../../members/update-role.mts'
 import { initiateOwnershipTransfer } from '../../ownership-transfer.mts'
@@ -21,36 +27,58 @@ async function banFixture() {
 }
 
 describe('banUserFromCommunity races', () => {
-  it.for([
-    ['case insert', 'INSERT INTO moderation_cases ('],
-    ['ban insert', '/* banUserFromCommunity:insert */'],
-  ] as const)(
-    'commits when an unrelated ban commits before its %s',
-    async ([, pausedStatement], { onTestFinished }) => {
-      const [first, second] = await Promise.all([banFixture(), banFixture()])
-      let interleaved = false
-      onTestFinished(
-        interceptPostgresTransactionQueriesForTest(
-          (statement, values) =>
-            !interleaved && statement.includes(pausedStatement) && values.includes(first.target.id),
-          async () => {
-            interleaved = true
-            await banUserFromCommunity(second.owner, second.community.id, second.target.id)
-          },
-        ),
+  // Unrelated bans conflict if either one reads moderation cases before writing its own rows.
+  it.for(['no open case', 'an open case'] as const)(
+    'holds no predicate lock on moderation cases at the ban insert with %s',
+    async (state, { onTestFinished }) => {
+      const { owner, target, community } = await banFixture()
+      if (state === 'an open case') {
+        await openOrGetOpenCase({ entityType: 'user', entityId: target.id })
+      }
+      let lockedTables: string[] | undefined
+      const restore = runBeforePostgresStatementForTest(
+        '/* banUserFromCommunity:insert */',
+        async transaction => {
+          restore()
+          lockedTables = await readOwnPredicateLockedTables(transaction)
+        },
       )
+      onTestFinished(restore)
 
-      const ban = await banUserFromCommunity(first.owner, first.community.id, first.target.id)
+      await banUserFromCommunity(owner, community.id, target.id)
 
-      expect(interleaved).toBe(true)
-      const moderationCase = await findMostRecentCaseForEntity({
-        entityType: 'user',
-        entityId: first.target.id,
-      })
-      expect(moderationCase).toMatchObject({ id: ban.case_id, resolved_by_id: first.owner.id })
-      expect(moderationCase?.resolved_at).not.toBeNull()
+      // The membership reads must show up, or an empty result would prove nothing.
+      expect(lockedTables).toContain('community_members')
+      expect(lockedTables).not.toContain('moderation_cases')
     },
   )
+
+  it('joins a case that someone else resolves before the transaction starts', async ({
+    onTestFinished,
+  }) => {
+    const [{ owner, target, community }, resolver] = await Promise.all([
+      banFixture(),
+      createTestUser(),
+    ])
+    const entity = { entityType: 'user', entityId: target.id } as const
+    const caseId = await openOrGetOpenCase(entity)
+    const restore = runBeforePostgresStatementForTest(
+      '/* preferTupleSerializableLocks */',
+      async () => {
+        restore()
+        await maybeResolveCase(caseId, resolver.id)
+      },
+    )
+    onTestFinished(restore)
+
+    const ban = await banUserFromCommunity(owner, community.id, target.id)
+
+    expect(ban.case_id).toBe(caseId)
+    expect(await findMostRecentCaseForEntity(entity)).toMatchObject({
+      id: caseId,
+      resolved_by_id: resolver.id,
+    })
+  })
 
   it.for(['promotion', 'ownership transfer'] as const)(
     'commits nothing when a %s lands before the kick',
