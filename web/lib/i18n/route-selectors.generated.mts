@@ -355,7 +355,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/source/[id]/settings/merge", selectorId: "web.route.82118e9d1056f3b6.4d16888ea153f7f5", hasMembership: true },
   { pattern: "/source/[id]/settings/source", selectorId: "web.route.5293b0f1b012598b.4d16888ea153f7f5", hasMembership: true },
   { pattern: "/source/[id]/tags/[objectType]", selectorId: "web.route.7c2134c9f6737a4f.b24853368fa2c95a", hasMembership: true },
-  { pattern: "/sources", selectorId: "web.route.0fd94d750e41b760.095a09216e48aafb", hasMembership: true },
+  { pattern: "/sources", selectorId: "web.route.0fd94d750e41b760.3455eae91ab03636", hasMembership: true },
   { pattern: "/spending-categories", selectorId: "web.route.afe9341dea681ef1.a5a568d965395f8b", hasMembership: true },
   { pattern: "/stories", selectorId: "web.route.03978a9c89e64bcb.3948385dc86a0c4b", hasMembership: true },
   { pattern: "/story/[id]", selectorId: "web.route.dad9deb990ad8a17.0d29adbfe57a6cbf", hasMembership: true },

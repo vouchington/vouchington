@@ -24,7 +24,7 @@ function SubmitSourceDialog({ open, onOpenChange }: SubmitSourceDialogProps) {
       open={open}
       onOpenChange={onOpenChange}
     >
-      <DialogContent className='sm:max-w-md'>
+      <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-md'>
         <DialogHeader>
           <DialogTitle data-pw='submit-source-dialog-title'>
             {t('extracted.sources.submitSourceDialog.submitASource_0715eeda')}
