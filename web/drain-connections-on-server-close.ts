@@ -17,7 +17,11 @@ export function drainConnectionsOnServerClose({
     const result = close.call(this, callback)
     // oxlint-disable-next-line no-mistakes/restricted-api-usage -- Node and Bun emit no event when a connection becomes idle, and the sweep stops with the server or the deadline below.
     const sweep = setInterval(() => this.closeIdleConnections(), sweepIntervalMs).unref()
-    const deadline = setTimeout(() => this.closeAllConnections(), deadlineMs).unref()
+    // The close listener below cancels this, so it runs only while a connection is still open.
+    const deadline = setTimeout(() => {
+      console.warn('Server shutdown deadline reached: closing connections that are still open')
+      this.closeAllConnections()
+    }, deadlineMs).unref()
     this.once('close', () => {
       clearInterval(sweep)
       clearTimeout(deadline)
