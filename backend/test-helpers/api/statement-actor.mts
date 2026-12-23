@@ -19,19 +19,23 @@ export async function createTestUser(...args: Parameters<typeof createUser>) {
   if (user.username) keys.add(user.username.toLowerCase())
   return user
 }
+/** Lifts the 60-second refill block that a user write leaves on that user's caches. */
+export async function clearInvalidationMarkers(userKeys: Iterable<string>) {
+  const ids = [...userKeys]
+  if (!ids.length) return
+  const markers = [
+    caches.users_public,
+    caches.users_private,
+    caches.user_metrics,
+    caches.user_metrics_owner,
+    caches.markdown_admin,
+  ].flatMap(cache => ids.map(key => `cache:${cache.prefix}:invalidation:{${key}}`))
+  await caches.users_private.getClient().del(markers)
+}
 // Drain the fixture keys together, including users created by individual cases.
 async function clearFixtureMarkers() {
-  if (keys.size) {
-    const markers = [
-      caches.users_public,
-      caches.users_private,
-      caches.user_metrics,
-      caches.user_metrics_owner,
-      caches.markdown_admin,
-    ].flatMap(cache => [...keys].map(key => `cache:${cache.prefix}:invalidation:{${key}}`))
-    await caches.users_private.getClient().del(markers)
-    keys.clear()
-  }
+  await clearInvalidationMarkers(keys)
+  keys.clear()
 }
 export async function prepareStatementActor(agent: ReturnType<typeof createRequest>) {
   await clearFixtureMarkers()
