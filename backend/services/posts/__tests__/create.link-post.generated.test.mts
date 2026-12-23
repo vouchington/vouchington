@@ -95,6 +95,14 @@ describe('create.link-post.generated', () => {
     expect(post.title).toBe('Crawled Article Title')
   })
 
+  it('counts an emoji as one character when it cuts a title from crawl data', async () => {
+    const urlId = await createTestUrlWithHostname()
+    const title = `Party news ${'🎉'.repeat(300)}`
+    await insertTestCrawl({ urlId, statusCode: 200, markdown: '', title })
+    const post = await createPost(user, WEB_PROVENANCE, { post_type: 'link', url_id: urlId })
+    expect(post.title).toBe(`Party news ${'🎉'.repeat(244)}`)
+  })
+
   it('validates hashtag limits after resolving a title from crawl data', async () => {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 1 })
     try {
