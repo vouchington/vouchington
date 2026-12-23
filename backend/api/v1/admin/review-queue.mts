@@ -20,7 +20,11 @@ const parser = createPaginationParser({
  */
 app.route('/api/v1/posts/review-queue').get(async (ctx: Context) => {
   apiQuery('GET:/api/v1/posts/review-queue', parser)
-  await requireAuthAndRateLimit(ctx, isModerationStaff, 'GET:/api/v1/posts/review-queue')
+  const currentUser = await requireAuthAndRateLimit(
+    ctx,
+    isModerationStaff,
+    'GET:/api/v1/posts/review-queue',
+  )
 
   const { limit, after } = parseAndValidatePaginatedRequest(
     ctx,
@@ -31,7 +35,7 @@ app.route('/api/v1/posts/review-queue').get(async (ctx: Context) => {
   ctx.json(
     apiResponse(
       'GET:/api/v1/posts/review-queue',
-      await searchPostsForAdminReview({ limit, after }),
+      await searchPostsForAdminReview(currentUser, { limit, after }),
     ),
   )
 })
