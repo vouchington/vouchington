@@ -4,7 +4,7 @@ import { recordSpendCapBreach } from '@modules/on-error'
 import { isModelProviderError } from '@vouchington/ai/providers'
 import { isOpenAIRateLimitError } from '@vouchington/ai/openai'
 import { deferJobForOpenAIRateLimit } from '@modules/openai-utils/rate-limit'
-import { getWorkerConcurrency, parseEnvPositiveInt } from '@vouchington/utils/worker-concurrency'
+import { getWorkerConcurrency } from '@vouchington/utils/worker-concurrency'
 import { runWithJobTokenAccumulator } from '@agents/_shared'
 import { runWithBackgroundResponseJob } from '@agents/_shared/background-response-job-context'
 import { wouldStoryPostCallOpenAI } from '../processors/process-story-post.mts'
@@ -13,6 +13,8 @@ import {
   AI_AGENT_JOB_PRODUCES_SPEND,
   AI_AGENTS_QUEUE_NAME,
   CLASSIFIER_RUN_BACKOFF,
+  getAIAgentsJobsPerMinute,
+  getAIAgentsTokensPerMinute,
 } from '@queues/ai-agents/config'
 import { evaluateSpendCapBreach, SpendCapBreachError } from '@services/ai-usage'
 import { processAIAgent } from '../processors.mts'
@@ -93,9 +95,17 @@ export function createAIAgentsWorker(
     {
       dedicatedCommandClient: true,
       concurrency: getWorkerConcurrency('aiAgents', { baseline: 5 }),
-      limiter: { max: parseEnvPositiveInt('OPENAI_RPM', 60), duration: 60_000 },
+      // Getters: glide-mq reads each limit before every job, so an admin change needs no restart.
+      limiter: {
+        get max() {
+          return getAIAgentsJobsPerMinute()
+        },
+        duration: 60_000,
+      },
       tokenLimiter: {
-        maxTokens: parseEnvPositiveInt('OPENAI_TPM', 500_000),
+        get maxTokens() {
+          return getAIAgentsTokensPerMinute()
+        },
         duration: 60_000,
         scope: 'queue',
       },

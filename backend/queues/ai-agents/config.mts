@@ -2,29 +2,52 @@ import { DynamicConfig } from '@data-stores/valkey-core/dynamic-config'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 export const AI_AGENTS_QUEUE_NAME = 'ai_agents'
+// The pacing ceilings are Google's paid Tier 1 quota for Gemini Decision 2, which the live
+// classifiers call: 4,500 requests and 3,000,000 input tokens a minute for the whole project.
 export const aiAgentsQueueMaxValues = {
   background_response_recovery_concurrency: 8,
+  jobs_per_minute: 4_500,
+  tokens_per_minute: 3_000_000,
 }
+// The queue calls several providers under one pair of limits, so the pacing defaults stay well
+// below that quota. A fresh classifier run takes two job starts (dispatcher, then run) for one
+// model call, so 200 jobs a minute is about 100 calls a minute, or 144,000 over a full day, under
+// the 150,000 daily quota. This is a sustained-rate estimate, not an enforced daily limit: retries
+// and recovery re-enqueues take one start per call, and evals and previews share the same quota.
 const aiAgentsQueueDefaults = {
   background_response_recovery_concurrency: 2,
+  jobs_per_minute: 200,
+  tokens_per_minute: 500_000,
 }
 export const aiAgentsQueueConfig = new DynamicConfig({
   key: 'ai-agents-queue-config',
   fieldTypes: {
     background_response_recovery_concurrency: 'number',
+    jobs_per_minute: 'number',
+    tokens_per_minute: 'number',
   },
   defaultFields: aiAgentsQueueDefaults,
 })
 
+function getAIAgentsQueueLimit(field: keyof typeof aiAgentsQueueDefaults): number {
+  return getBoundedPositiveIntegerField(aiAgentsQueueConfig, field, {
+    defaultValue: aiAgentsQueueDefaults[field],
+    maxValue: aiAgentsQueueMaxValues[field],
+  })
+}
+
 export function getBackgroundResponseRecoveryConcurrency(): number {
-  return getBoundedPositiveIntegerField(
-    aiAgentsQueueConfig,
-    'background_response_recovery_concurrency',
-    {
-      defaultValue: aiAgentsQueueDefaults.background_response_recovery_concurrency,
-      maxValue: aiAgentsQueueMaxValues.background_response_recovery_concurrency,
-    },
-  )
+  return getAIAgentsQueueLimit('background_response_recovery_concurrency')
+}
+
+/** Job starts a minute across all workers, whichever provider each job calls. */
+export function getAIAgentsJobsPerMinute(): number {
+  return getAIAgentsQueueLimit('jobs_per_minute')
+}
+
+/** Model tokens a minute across all workers, whichever provider each job calls. */
+export function getAIAgentsTokensPerMinute(): number {
+  return getAIAgentsQueueLimit('tokens_per_minute')
 }
 
 export const AI_AGENTS_DEFAULTS = {
