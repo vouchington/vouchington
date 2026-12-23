@@ -119,11 +119,12 @@ show its results, and neither app lists the posts that would be flagged (`pendin
 
 The `review_queue` action is now `hold`: the post returns to the approval queue and is hidden until a
 moderator decides. The `automod_flag` queue source, the flag dismissal endpoint and the
-`dismiss_automod_flag` MCP option are removed. Swift and .NET claims are pending (`pending: true`)
-for the Hold copy, `automod_hold` on pending posts and moderation queue entries, the `held` recent
-action state (which accepts only `label_only` feedback) and the `hold` moderator action type, and
-both clients still have to remove their flag review views
-([vouchington-clients#1001](https://github.com/vouchington/vouchington-clients/issues/1001)).
+`dismiss_automod_flag` MCP option are removed. Swift and .NET let moderators choose Hold, show which
+waiting posts automod holds and the rule, label the `hold` moderator action type, and accept only
+`label_only` feedback on a `held` recent action
+([vouchington-clients#1011](https://github.com/vouchington/vouchington-clients/pull/1011)). .NET
+moderators pick a waiting post by title to approve or reject it. In Swift they must type its ID
+([vouchington-clients#1015](https://github.com/vouchington/vouchington-clients/issues/1015)).
 
 ## Automod and RSS filters
 

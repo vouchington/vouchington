@@ -3451,13 +3451,15 @@
         "swift": {
           "status": "partial",
           "uiEvidence": [
-            "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityAutomodWorkspaceView.swift",
+            "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityApprovalQueueView.swift",
+            "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityHeldAutomodActionControls.swift",
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityRuleActionPicker.swift",
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityDetailActionPanel.swift"
           ],
           "behaviorTests": [
-            "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodWorkspaceTests.swift",
-            "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodRenderedControlsTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/CommunityApprovalQueueTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/CommunityHeldAutomodActionTests.swift",
+            "swift-clients/core/Tests/VouchaCoreTests/CommunityAutomodHoldDecodingTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/CommunityRuleActionViewTests.swift",
             "swift-clients/core/Tests/VouchaCoreTests/CommunityRuleActionTests.swift",
             "swift-clients/core/Tests/VouchaCoreTests/ApiFixtureCoverage.CommunityAutomod.swift"
@@ -3466,23 +3468,21 @@
         "dotnet": {
           "status": "partial",
           "uiEvidence": [
-            "dotnet-clients/src/Voucha.Client.App/Pages/CommunityAutomodFlagsView.cs",
             "dotnet-clients/src/Voucha.Client.App/Pages/CommunityRuleActionView.cs",
-            "dotnet-clients/src/Voucha.Client.App/Pages/CommunitySectionPage.AutomodFlags.cs"
+            "dotnet-clients/src/Voucha.Client.App/Pages/CommunitySectionPage.AutomodHold.cs"
           ],
           "behaviorTests": [
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityAutomodFlagLifecycleTests.cs",
-            "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityAutomodFlagsViewTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityAutomodHoldTests.cs",
+            "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityHeldAutomodRowTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityRuleActionViewTests.cs",
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRuleActionTests.cs",
-            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRuleActionPickTests.cs",
-            "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityModerationPageAutomodNavigationTests.cs"
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRuleActionPickTests.cs"
           ]
         }
       },
       "gap": {
-        "summary": "Swift and .NET still review the removed automod flags. Hold and its reason in the approval queue are pending on both clients. Both choose an action for each rule, but .NET cannot run a rule simulation and neither app lists the posts a simulation would flag (https://github.com/vouchington/vouchington-clients/issues/1005).",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1001"
+        "summary": "Swift and .NET choose an action for each rule, including hold, and show which waiting posts automod holds. .NET cannot run a rule simulation, and neither app lists the posts a simulation would flag. In Swift, approving or rejecting a waiting post needs its typed ID (https://github.com/vouchington/vouchington-clients/issues/1015).",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1005"
       }
     },
     {
