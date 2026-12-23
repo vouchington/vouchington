@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { fromCaseFile } from './resolve-case-file.mts'
 import type { BackendResponseContract } from './response-contract-types.mts'
-import { buildApiFixtureSchemaLock, responseContractHash } from './schema-lock.mts'
+import { assertOneShapePerSchemaKey, responseContractHash } from './response-schema.mts'
 import type { ApiFixtureCase, ApiFixtureManifest } from './types.mts'
 import { buildApiFixtureManifest } from './write.mts'
 
@@ -23,12 +23,31 @@ describe('fixture validation with explicit response contracts', () => {
     expect(responseContractHash(schema)).not.toBe(optional)
   })
 
-  it('replaces stale checked-in hashes in both the manifest and lock', () => {
+  it('replaces stale checked-in hashes in the manifest', () => {
     const contracts = manifest.backendResponseContracts
     const [key, contract] = Object.entries(contracts)[0]!
     const stale = { ...contracts, [key]: { ...contract, hash: 'stale' } }
     expect(buildApiFixtureManifest(stale).backendResponseContracts[key]!.hash).toBe(contract.hash)
-    expect(buildApiFixtureSchemaLock(stale).backendResponseContracts[key]!.hash).toBe(contract.hash)
+  })
+
+  it('rejects two fixtures that share a schema key but not a shape', () => {
+    const shared: ApiFixtureCase = {
+      id: 'synthetic.one',
+      responseSchemaKey: 'synthetic.shared',
+      method: 'GET',
+      path: '/synthetic',
+      route: { routeTemplate: '/synthetic' },
+      auth: 'none',
+      status: 200,
+      body: { name: 'one' },
+      consumers: ['web'],
+      migratedFrom: [],
+    }
+    const other = { ...shared, id: 'synthetic.two', body: { count: 2 } }
+    const cases = fromCaseFile('synthetic-case.mts', [shared, other])
+    expect(() => assertOneShapePerSchemaKey(cases)).toThrow(
+      'Fixture response schema key "synthetic.shared" maps to multiple shapes.',
+    )
   })
 
   it('preserves pending fixture adoption metadata in serialized manifests', () => {

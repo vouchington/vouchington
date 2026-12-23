@@ -2,14 +2,11 @@ import { createHash } from 'node:crypto'
 import {
   buildFixtureSchemaLock,
   responseSchemaFor as responseSchemaForFromTooling,
-  type FixtureSchemaLock,
 } from 'vouchington-tooling/api-fixtures'
 
 import { apiFixtureCases } from './cases.mts'
-import { backendResponseContracts } from './response-contracts.mts'
 import type { BackendResponseContract } from './response-contract-types.mts'
-
-export type ApiFixtureSchemaLock = FixtureSchemaLock
+import type { ResolvedApiFixtureCase } from './types.mts'
 
 const DISCRIMINATOR_KEYS = new Set([
   '__entity_type',
@@ -33,22 +30,13 @@ export function responseContractHash(schema: BackendResponseContract['schema']):
   return createHash('sha256').update(json).digest('hex')
 }
 
-export function buildApiFixtureSchemaLock(
-  backendContracts: Record<string, BackendResponseContract> = backendResponseContracts,
-): ApiFixtureSchemaLock {
-  return buildFixtureSchemaLock({
-    cases: apiFixtureCases.map(fixtureCase => ({
-      id: fixtureCase.id,
-      responseSchemaKey: fixtureCase.responseSchemaKey,
-      body: fixtureCase.body,
-      backendResponseContractKey: fixtureCase.backendResponseContractKey,
-    })),
-    backendContracts: Object.fromEntries(
-      Object.entries(backendContracts).map(([key, contract]) => [
-        key,
-        { hash: responseContractHash(contract.schema) },
-      ]),
-    ),
+/** Fixtures that share a schema key must have the same body shape: the builder throws if not. */
+export function assertOneShapePerSchemaKey(
+  fixtureCases: readonly ResolvedApiFixtureCase[] = apiFixtureCases,
+): void {
+  buildFixtureSchemaLock({
+    cases: fixtureCases,
+    backendContracts: {},
     discriminatorKeys: DISCRIMINATOR_KEYS,
     source: {
       kind: 'generated',
