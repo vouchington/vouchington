@@ -128,6 +128,7 @@ export function RssFeedItemModalShell({
   }, [atEnd, currentItemId, effectiveNextUrl, navContext, navigateNext])
   useEffect(() => {
     const onKeyDown = createScrollNavKeyHandler({ navigatePrevious, navigateNext })
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- arrow keys only
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [navigatePrevious, navigateNext])

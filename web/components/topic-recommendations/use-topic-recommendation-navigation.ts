@@ -71,6 +71,7 @@ export function useTopicRecommendationNavigation({
   })
 
   useEffect(() => {
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- arrow keys, and letters only with Ctrl, Cmd or Alt
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])

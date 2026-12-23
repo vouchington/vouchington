@@ -138,6 +138,7 @@ export function useModerationQueueHotkeys({
   }, [activeKey])
 
   useEffect(() => {
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- single keys go through isSingleKeyPress
     window.addEventListener('keydown', handleKeyDown, true)
     return () => window.removeEventListener('keydown', handleKeyDown, true)
   }, [])

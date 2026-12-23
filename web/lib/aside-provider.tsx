@@ -18,6 +18,7 @@ export function AsideProvider({ children }: { children: ReactNode }) {
         toggleAside()
       }
     }
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- needs Ctrl or Cmd
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [toggleAside])

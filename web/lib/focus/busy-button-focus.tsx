@@ -32,6 +32,7 @@ export function BusyButtonFocus() {
     })
 
     document.addEventListener('focusin', onFocusIn)
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- not a shortcut: notes that the keyboard was used last
     document.addEventListener('keydown', onKeyDown, true)
     document.addEventListener('pointerdown', onPointerDown, true)
     observer.observe(document.body, {

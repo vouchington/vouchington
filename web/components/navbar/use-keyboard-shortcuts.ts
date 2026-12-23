@@ -39,6 +39,7 @@ export function useNavbarKeyboardShortcuts({
         onOpenSearchRef.current()
       }
     }
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- needs Ctrl or Cmd
     window.addEventListener('keydown', handleKeyDown, true)
     return () => window.removeEventListener('keydown', handleKeyDown, true)
   }, [])
@@ -52,6 +53,7 @@ export function useNavbarKeyboardShortcuts({
         pushRef.current('/my/preferences')
       }
     }
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- needs Ctrl or Cmd
     window.addEventListener('keydown', handleKeyDown, true)
     return () => window.removeEventListener('keydown', handleKeyDown, true)
   }, [])
@@ -63,6 +65,7 @@ export function useNavbarKeyboardShortcuts({
         onOpenShortcutsRef.current()
       }
     }
+    // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- single keys go through isSingleKeyPress
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])

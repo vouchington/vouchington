@@ -1,5 +1,6 @@
 /**
- * Central registry of keyboard shortcuts used throughout the app.
+ * The shortcuts in the general help dialog. Moderation queue keys are in
+ * moderation-queue-shortcuts.ts, and the staff calibration keys are with their page.
  * Provides shortcut definitions, input-target guard, and display helpers.
  */
 

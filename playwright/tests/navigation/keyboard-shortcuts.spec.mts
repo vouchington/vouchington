@@ -165,7 +165,9 @@ test.describe('Keyboard shortcuts — single keys', () => {
     await page.keyboard.press('ControlOrMeta+k')
     // Only the search dialog: the question mark did nothing.
     await expect(page.getByRole('dialog')).toHaveCount(1)
-    // The search box runs its own Enter handling, which used to swallow Enter on every button.
+    // A role query skips a help dialog hidden behind search; a test id does not.
+    await expect(toggle).toHaveCount(0)
+    // The search box has its own Enter handling; the buttons inside it must still respond to Enter.
     const topicsTab = page.getByTestId('search-tab-topics')
     await topicsTab.press('Enter')
     await expect(topicsTab).toHaveAttribute('aria-pressed', 'true')
