@@ -16,6 +16,7 @@ export async function TopicFaqPostsAside({ topic }: TopicFaqPostsAsideProps) {
   const responsePromise = getTopicRelationPreview(topic.id, 'faq')
 
   return renderAuthGatedStreaming({
+    optional: true,
     isAuthenticated: currentUser !== null,
     dataPromise: responsePromise,
     renderLoggedOut: response => {

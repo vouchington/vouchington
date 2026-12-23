@@ -1,3 +1,6 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { PodcastListRows } from '@/components/podcasts/podcast-list-skeleton'
+import { SourceListRows } from '@/components/sources/source-list-skeleton'
 import type { MessageKey } from '@ts-shared/ui-messages'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { BrowseFeedResults } from '@/components/sources/browse-feed-results'
@@ -46,27 +49,27 @@ export async function BrowseFeedPage({
   const params = await config.searchParams
   const q = typeof params.q === 'string' ? params.q : undefined
 
-  const [t, currentUser, feedsResult] = await Promise.all([
-    getTranslations(),
-    getCurrentUser(),
-    getRssFeeds({
-      searchParams: {
-        feed_type: config.feedType,
-        discoverable: true,
-        enabled: true,
-        q,
-        limit: 50,
-      },
-    }).catch((err: unknown) => {
-      const message = getListSearchErrorMessage(err)
-      if (!message) throw err
-      return { error: message }
-    }),
-  ])
-
-  const hasSearchError = isListSearchErrorResult(feedsResult)
-  const searchError = hasSearchError ? feedsResult.error : null
-  const feeds = hasSearchError ? null : feedsResult
+  const translations = getTranslations()
+  const request = getRssFeeds({
+    searchParams: {
+      feed_type: config.feedType,
+      discoverable: true,
+      enabled: true,
+      q,
+      limit: 50,
+    },
+  }).catch((err: unknown) => {
+    const message = getListSearchErrorMessage(err)
+    if (!message) throw err
+    return { error: message }
+  })
+  const viewer = getCurrentUser()
+  observeSectionRequest(request, `sources/${config.routeKey}`, viewer)
+  const [t, currentUser] = await Promise.all([translations, viewer])
+  // Structured data is for signed-out documents, which wait for the list anyway.
+  const anonymousResult = currentUser ? null : await request
+  const anonymousFeeds =
+    anonymousResult && !isListSearchErrorResult(anonymousResult) ? anonymousResult : null
   const breadcrumbName =
     config.breadcrumb.kind === 'message' ? t(config.breadcrumb.key) : config.breadcrumb.name
 
@@ -89,10 +92,10 @@ export async function BrowseFeedPage({
         {breadcrumbItems.length > 0 && (
           <AnonymousStructuredDataScript data={createBreadcrumbSchema(breadcrumbItems, t)} />
         )}
-        {feeds && (
+        {anonymousFeeds && (
           <AnonymousStructuredDataScript
             data={createItemListSchema(
-              feeds.results.slice(0, 10).map(feed => ({
+              anonymousFeeds.results.slice(0, 10).map(feed => ({
                 name: itemName(feed, config.itemTitle),
                 url: feed.home_page_url?.url ?? feed.rss_feed_url.url,
               })),
@@ -105,17 +108,25 @@ export async function BrowseFeedPage({
           <BrowsePageHeader routeKey={config.routeKey} />
           <AddSourceButton kind={config.sourceKind} />
         </div>
-        <BrowseFeedResults
-          listTestId={listTestId}
-          t={t}
-          q={q}
-          searchError={searchError}
-          feeds={feeds}
-          emptyTitleKey={config.emptyTitleKey}
-          emptySearchKey={config.emptySearchKey}
-          emptyDefaultKey={config.emptyDefaultKey}
-          includeHostnameElections={config.includeHostnameElections}
-        />
+        {await renderStreamedSection(
+          !!currentUser,
+          request,
+          t,
+          result => (
+            <BrowseFeedResults
+              listTestId={listTestId}
+              t={t}
+              q={q}
+              searchError={isListSearchErrorResult(result) ? result.error : null}
+              feeds={isListSearchErrorResult(result) ? null : result}
+              emptyTitleKey={config.emptyTitleKey}
+              emptySearchKey={config.emptySearchKey}
+              emptyDefaultKey={config.emptyDefaultKey}
+              includeHostnameElections={config.includeHostnameElections}
+            />
+          ),
+          config.feedType === 'podcast' ? <PodcastListRows /> : <SourceListRows />,
+        )}
       </div>
     </PageWithAside>
   )

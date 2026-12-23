@@ -1,7 +1,7 @@
 /* eslint-disable react-doctor/prefer-use-effect-event */
 'use client'
 
-import { Suspense, type ReactNode, useCallback, useEffect, useRef } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef } from 'react'
 import { useRssItemFocus } from './use-rss-item-focus'
 import { useRssItemNavigation } from './rss-item-navigation-context'
 import { useRssItemUrls } from './use-rss-item-urls'
@@ -33,15 +33,7 @@ interface RssFeedItemModalShellProps {
   titleUrl?: string
 }
 
-export function RssFeedItemModalShell(props: RssFeedItemModalShellProps) {
-  return (
-    <Suspense fallback={null}>
-      <RssFeedItemModalShellContent {...props} />
-    </Suspense>
-  )
-}
-
-function RssFeedItemModalShellContent({
+export function RssFeedItemModalShell({
   actions,
   children,
   closeUrl,

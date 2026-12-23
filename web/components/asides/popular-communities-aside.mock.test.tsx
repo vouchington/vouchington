@@ -1,11 +1,16 @@
 import type { ReactElement } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
+import { RequestSection } from '@/components/shared/request-section'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import {
   makeCommunitiesSearchResponse,
   makeCommunity,
 } from '@/test-helpers/api-responses/communities'
 
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: vi.fn<VitestLooseMock>() }))
 vi.mock(import('@/lib/api/server'), () => ({
   getCommunities: vi.fn<VitestLooseMock>(),
 }))
@@ -78,5 +83,27 @@ describe('PopularCommunitiesAside', () => {
     mockGetCommunities.mockResolvedValue(response)
     const result = await PopularCommunitiesAside()
     expect(result).toBeNull()
+  })
+
+  // The user profile sidebar wraps the aside in RequestSection, which owns the inline error.
+  const readInSection = () =>
+    RequestSection({
+      request: PopularCommunitiesAside(),
+      render: content => content,
+      error: 'failed',
+    })
+
+  it.each([404, 500])('shows a signed-in viewer the error UI for an API %i', async status => {
+    vi.mocked(getCurrentUser, { partial: true }).mockResolvedValue({ id: 'viewer' })
+    mockGetCommunities.mockRejectedValue(new ApiError('unavailable', status))
+
+    await expect(readInSection()).resolves.toBe('failed')
+  })
+
+  it.each([404, 500])('hides the aside from a signed-out viewer on an API %i', async status => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null)
+    mockGetCommunities.mockRejectedValue(new ApiError('unavailable', status))
+
+    await expect(readInSection()).resolves.toBeNull()
   })
 })

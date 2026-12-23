@@ -43,10 +43,9 @@ export const supplyStorybookParentRenderTree = {
 } satisfies Plugin
 
 /**
- * Storybook-only Vite aliases that stub out async Server Components (which React 19
- * cannot render client-side) and components that reach live/authenticated client APIs
- * on mount, keeping stories deterministic. Workspace-resolved aliases (e.g. `@ts-shared/*`)
- * are appended last via `workspaceAliases` so they don't shadow these overrides.
+ * Storybook-only Vite aliases that stub out async Server Components (which React 19 cannot
+ * render client-side) and components that reach live/authenticated client APIs on mount.
+ * Workspace aliases (e.g. `@ts-shared/*`) go last so they don't shadow these overrides.
  */
 export function buildStorybookAliases(workspaceAliases: Alias[]): Alias[] {
   return [
@@ -187,6 +186,7 @@ export function buildStorybookAliases(workspaceAliases: Alias[]): Alias[] {
     },
     ...(
       [
+        ['@/components/sequential-suspense', 'sequential-suspense.tsx'],
         ['@/lib/i18n/get-translations', 'get-translations.ts'],
         ['@/lib/i18n/load-server-messages', 'load-server-messages.ts'],
         ['@/lib/i18n/get-resolved-ui-locale', 'get-resolved-ui-locale.ts'],

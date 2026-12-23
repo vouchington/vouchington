@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { DomainListRows } from '@/components/domains/domain-list-skeleton'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { DomainsSearchForm } from '@/components/domains/domains-search-form'
 import { BlockHostnameQuickAdd } from '@/components/domains/block-hostname-quick-add'
@@ -61,14 +63,13 @@ export default async function DomainsPage({ searchParams }: PageProps) {
     isBooleanFilter(params.blocked) || isBooleanFilter(params.crawlable)
       ? viewer.then(user => buildFilters(params, query, isAdministrator(user)))
       : Promise.resolve(buildFilters(params, query, false))
-  const [t, currentUser, { filters, data }] = await Promise.all([
-    getTranslations(),
-    viewer,
-    filtersRequest.then(async requested => ({
-      filters: requested,
-      data: await getHostnames({ searchParams: requested }),
-    })),
-  ])
+  const translations = getTranslations()
+  const request = filtersRequest.then(async filters => ({
+    filters,
+    data: await getHostnames({ searchParams: filters }),
+  }))
+  observeSectionRequest(request, 'domains/domain-list', viewer)
+  const [t, currentUser, filters] = await Promise.all([translations, viewer, filtersRequest])
   const isAdmin = isAdministrator(currentUser)
   const { is_blocked: blocked, is_crawlable: crawlable } = filters
 
@@ -103,12 +104,20 @@ export default async function DomainsPage({ searchParams }: PageProps) {
           defaultCrawlable={crawlable}
         />
         <BlockHostnameQuickAdd isAdmin={isAdmin} />
-        <DomainsListClient
-          initialData={data}
-          isAdmin={isAdmin}
-          signedIn={!!currentUser}
-          searchParams={filters}
-        />
+        {await renderStreamedSection(
+          !!currentUser,
+          request,
+          t,
+          ({ data }) => (
+            <DomainsListClient
+              initialData={data}
+              isAdmin={isAdmin}
+              signedIn={!!currentUser}
+              searchParams={filters}
+            />
+          ),
+          <DomainListRows />,
+        )}
       </div>
     </PageWithAside>
   )

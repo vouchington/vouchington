@@ -2,6 +2,7 @@ import { use } from 'react'
 import { describe, expect, it } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { SequentialAsideSuspense } from './sequential-aside-suspense'
+import { SequentialBoundaries } from '@/components/sequential-boundaries'
 
 describe('SequentialAsideSuspense', () => {
   it('shows an aside skeleton until the first aside resolves', async () => {
@@ -11,13 +12,10 @@ describe('SequentialAsideSuspense', () => {
       return <div>Resolved aside</div>
     }
 
-    const { container } = await act(async () =>
-      render(
-        <SequentialAsideSuspense>
-          <PendingAside />
-        </SequentialAsideSuspense>,
-      ),
-    )
+    const aside = SequentialAsideSuspense({ children: <PendingAside /> })
+    const element = SequentialBoundaries(aside.props)
+
+    const { container } = await act(async () => render(element))
 
     expect(container.querySelector('[data-pw="skeleton"]')).not.toBeNull()
     expect(screen.queryByText('Resolved aside')).toBeNull()

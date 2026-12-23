@@ -2,6 +2,8 @@
  * Feed referral links list page component (Server Component)
  * Fetches referral links from followed/mutual users and renders the feed
  */
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { PostListRows } from '@/components/posts/post-list-skeleton'
 import { getReferralLinksFeed } from '@/lib/api/server/feeds'
 import { FeedTopSection } from './feed-top-section'
 import { FeedReferralLinksEmptyState } from './feed-referral-links-empty-state'
@@ -18,17 +20,15 @@ type FeedReferralLinksListPageProps = {
 export async function FeedReferralLinksListPage({ config }: FeedReferralLinksListPageProps) {
   const endpoint = `/api/v1/feeds/referral_links/${config.feedType}`
   const queryParams = { limit: FEED_PAGE_LIMIT }
-  const [t, dataResult] = await Promise.all([
-    getTranslations(),
-    getReferralLinksFeed(config.feedType, { searchParams: queryParams }).catch((err: unknown) => {
+  const request = getReferralLinksFeed(config.feedType, { searchParams: queryParams }).catch(
+    (err: unknown) => {
       const message = getListSearchErrorMessage(err)
       if (!message) throw err
       return { error: message }
-    }),
-  ])
-  const hasSearchError = isListSearchErrorResult(dataResult)
-  const searchError = hasSearchError ? dataResult.error : null
-  const data = hasSearchError ? null : dataResult
+    },
+  )
+  observeSectionRequest(request, 'feed/feed-referral-links-list')
+  const t = await getTranslations()
 
   const emptyState = (
     <FeedReferralLinksEmptyState
@@ -49,19 +49,26 @@ export async function FeedReferralLinksListPage({ config }: FeedReferralLinksLis
         filters={null}
         viewToggle={null}
       />
-      {searchError ? (
-        <ListSearchError
-          t={t}
-          message={searchError}
-        />
-      ) : data ? (
-        <ReferralLinkFeedList
-          data={data}
-          nextPageEndpoint={endpoint}
-          nextPageParams={queryParams}
-          emptyState={emptyState}
-        />
-      ) : null}
+      {await renderStreamedSection(
+        true,
+        request,
+        t,
+        dataResult =>
+          isListSearchErrorResult(dataResult) ? (
+            <ListSearchError
+              t={t}
+              message={dataResult.error}
+            />
+          ) : (
+            <ReferralLinkFeedList
+              data={dataResult}
+              nextPageEndpoint={endpoint}
+              nextPageParams={queryParams}
+              emptyState={emptyState}
+            />
+          ),
+        <PostListRows />,
+      )}
     </div>
   )
 }

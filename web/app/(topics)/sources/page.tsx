@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { SourceListRows } from '@/components/sources/source-list-skeleton'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { SourcesFilterForm } from '@/components/topics/sources-filter-form'
 import { SubmitSourceButton } from '@/components/sources/submit-source-dialog'
@@ -34,26 +36,27 @@ export default async function SourcesPage({ searchParams }: PageProps) {
   const publisherType =
     typeof params.publisher_type === 'string' ? params.publisher_type : undefined
 
-  const [t, currentUser, feedsResult] = await Promise.all([
-    getTranslations(),
-    getCurrentUser(),
-    getRssFeeds({
-      searchParams: {
-        q,
-        publisher_type: publisherType,
-        include_descendants: true,
-        enabled: true,
-        apply_mutes: true,
-      },
-    }).catch((err: unknown) => {
-      const message = getListSearchErrorMessage(err)
-      if (!message) throw err
-      return { error: message }
-    }),
-  ])
-  const hasSearchError = isListSearchErrorResult(feedsResult)
-  const searchError = hasSearchError ? feedsResult.error : null
-  const feeds = hasSearchError ? null : feedsResult
+  const translations = getTranslations()
+  const request = getRssFeeds({
+    searchParams: {
+      q,
+      publisher_type: publisherType,
+      include_descendants: true,
+      enabled: true,
+      apply_mutes: true,
+    },
+  }).catch((err: unknown) => {
+    const message = getListSearchErrorMessage(err)
+    if (!message) throw err
+    return { error: message }
+  })
+  const viewer = getCurrentUser()
+  observeSectionRequest(request, 'sources/source-list', viewer)
+  const [t, currentUser] = await Promise.all([translations, viewer])
+  // Structured data is for signed-out documents, which wait for the list anyway.
+  const anonymousResult = currentUser ? null : await request
+  const anonymousFeeds =
+    anonymousResult && !isListSearchErrorResult(anonymousResult) ? anonymousResult : null
 
   const breadcrumbItems = buildBreadcrumbsForPath('/sources', {
     isAuthenticated: !!currentUser,
@@ -74,10 +77,10 @@ export default async function SourcesPage({ searchParams }: PageProps) {
         {breadcrumbItems.length > 0 && (
           <AnonymousStructuredDataScript data={createBreadcrumbSchema(breadcrumbItems, t)} />
         )}
-        {feeds && (
+        {anonymousFeeds && (
           <AnonymousStructuredDataScript
             data={createItemListSchema(
-              feeds.results.slice(0, 10).map(feed => ({
+              anonymousFeeds.results.slice(0, 10).map(feed => ({
                 name: feed.title,
                 url: feed.home_page_url?.url ?? feed.rss_feed_url.url,
               })),
@@ -96,31 +99,42 @@ export default async function SourcesPage({ searchParams }: PageProps) {
 
         <SourcesFilterForm defaultPublisherType={publisherType} />
 
-        <div className='space-y-4'>
-          {searchError && (
-            <ListSearchError
-              t={t}
-              message={searchError}
-            />
-          )}
-          {feeds && feeds.results.length === 0 && (
-            <EmptyState
-              title={t('extracted.sources.page.noSourcesFound_183845bf')}
-              description={
-                q || publisherType
-                  ? t('extracted.sources.page.noSourcesMatchYourFiltersTry_bb4063ac')
-                  : t('extracted.sources.page.noRssSourcesHaveBeenAdded_14f0c6db')
-              }
-              icon='search'
-            />
-          )}
-          {feeds && feeds.results.length > 0 && (
-            <SourcesListClient
-              initialData={feeds}
-              searchParams={{ q, publisherType }}
-            />
-          )}
-        </div>
+        {await renderStreamedSection(
+          !!currentUser,
+          request,
+          t,
+          result => {
+            const feeds = isListSearchErrorResult(result) ? null : result
+            return (
+              <div className='space-y-4'>
+                {isListSearchErrorResult(result) && (
+                  <ListSearchError
+                    t={t}
+                    message={result.error}
+                  />
+                )}
+                {feeds && feeds.results.length === 0 && (
+                  <EmptyState
+                    title={t('extracted.sources.page.noSourcesFound_183845bf')}
+                    description={
+                      q || publisherType
+                        ? t('extracted.sources.page.noSourcesMatchYourFiltersTry_bb4063ac')
+                        : t('extracted.sources.page.noRssSourcesHaveBeenAdded_14f0c6db')
+                    }
+                    icon='search'
+                  />
+                )}
+                {feeds && feeds.results.length > 0 && (
+                  <SourcesListClient
+                    initialData={feeds}
+                    searchParams={{ q, publisherType }}
+                  />
+                )}
+              </div>
+            )
+          },
+          <SourceListRows />,
+        )}
       </div>
     </PageWithAside>
   )

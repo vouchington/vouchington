@@ -10,6 +10,8 @@ interface Props {
 
 /**
  * Wraps RSC aside children in nested Suspense boundaries for sequential loading.
+ * Without a session there is no boundary or skeleton: the response waits for every aside.
+ * For a signed-in viewer:
  *
  * - The first loading RSC aside shows a skeleton fallback, unless `showSkeleton` is false.
  * - All subsequent loading asides render nothing (fallback={null}).

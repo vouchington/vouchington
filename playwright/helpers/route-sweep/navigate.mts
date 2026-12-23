@@ -36,6 +36,14 @@ export async function navigateAndCheckServerRequests(
   const document = requireTestValue(documents.at(-1), 'Missing route sweep document')
   // Streaming server components can still issue requests after the shell commits.
   await document.finished()
+  if (persona === 'signed-out') {
+    // A boundary flushed before its content leaves a placeholder in the document, and by then
+    // the status is already 200.
+    expect(
+      (await document.text()).match(/<template id="B:|<meta[^>]+http-equiv="refresh"/g) ?? [],
+      `[${persona}] ${path}: a signed-out document must not stream; keep its Suspense boundaries behind SessionSuspense`,
+    ).toStrictEqual([])
+  }
   const id = requireTestValue(document.headers()['x-request-id'], 'Missing Worker request ID')
   expect(
     findDuplicateApiRequests(requests.take(id), KNOWN_SERVER_DUPLICATES),

@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -20,15 +20,7 @@ interface ClientSearchFormProps {
   inputClassName?: string
 }
 
-export function ClientSearchForm(props: ClientSearchFormProps) {
-  return (
-    <Suspense fallback={null}>
-      <ClientSearchFormContent {...props} />
-    </Suspense>
-  )
-}
-
-function ClientSearchFormContent({
+export function ClientSearchForm({
   searchParamName,
   defaultValue,
   placeholder,

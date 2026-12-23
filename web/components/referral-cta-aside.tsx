@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { X, UserPlus, Globe } from 'lucide-react'
 import { EntityActionIcons } from '@/components/shared/entity-action-icons'
@@ -38,14 +38,6 @@ const REFERRAL_CTAS = [
 ] as const
 
 export function ReferralCtaAside() {
-  return (
-    <Suspense fallback={null}>
-      <ReferralCtaAsideContent />
-    </Suspense>
-  )
-}
-
-function ReferralCtaAsideContent() {
   const t = useTranslations()
   const { isAuthenticated } = useAuth()
   const searchParams = useSearchParams()

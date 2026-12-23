@@ -1,3 +1,4 @@
+import { readOptionalSection } from '@/components/shared/read-optional-section'
 import { PaginatedEntityTagList } from './paginated-entity-tag-list'
 import { projectTopicTagPreview } from '@/lib/api/merge-entity-relations'
 import { getTopicRelationPreview } from '@/lib/api/server'
@@ -25,8 +26,9 @@ export async function TopicUrlTagAside({
 }: TopicUrlTagAsideProps) {
   const [t, response] = await Promise.all([
     getTranslations(),
-    getTopicRelationPreview(topic.id, predicate),
+    readOptionalSection(getTopicRelationPreview(topic.id, predicate), 'topic-url-tag'),
   ])
+  if (!response) return null
   const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
   if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 

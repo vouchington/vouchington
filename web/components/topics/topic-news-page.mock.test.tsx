@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/server-boundaries.mock-support'
 import { captureException } from '@sentry/nextjs'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { makeAsideUser } from '@/test-helpers/aside-user'

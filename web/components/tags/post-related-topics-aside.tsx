@@ -18,6 +18,7 @@ export async function PostRelatedTopicsAside({ post }: PostRelatedTopicsAsidePro
   })
 
   return renderAuthGatedStreaming({
+    optional: true,
     suspense: 'parent',
     isAuthenticated: currentUser !== null,
     dataPromise: responsePromise,

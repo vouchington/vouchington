@@ -3556,7 +3556,6 @@
 {"id":"copy.extracted.queues.scheduledJobsHeader.glideMqJobQueueManagement_4ecf9a0e","value":"glide-mq job queue management"},
 {"id":"copy.extracted.queues.scheduledJobsHeader.openGlidemqDashboard_d613ee9c","value":"Open GlideMQ Dashboard"},
 {"id":"copy.extracted.queues.scheduledJobsLoadState.errorLoadingScheduledJobs_4c9bba2c","value":"Error Loading Scheduled Jobs"},
-{"id":"copy.extracted.queues.scheduledJobsLoadState.loadingScheduledJobs_22dbad5e","value":"Loading scheduled jobs..."},
 {"id":"copy.extracted.queues.scheduledJobsTable.job_ad617a0f","value":"Job"},
 {"id":"copy.extracted.queues.scheduledJobsTable.schedule_f4830a1d","value":"Schedule"},
 {"id":"copy.extracted.queues.scheduledJobsTable.scheduledJobs_63df3f1d","value":"Scheduled Jobs"},

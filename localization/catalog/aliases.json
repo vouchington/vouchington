@@ -8919,8 +8919,6 @@
 {"alias":"extracted.queues.scheduledJobsHeader.refresh_0e916101","consumer":"web","copyId":"copy.extracted.dynamicConfig.page.refresh_0e916101"},
 {"alias":"extracted.queues.scheduledJobsHeader.refreshing_69d2daed","consumer":"web","copyId":"copy.extracted.postgresql.postgresqlHeader.refreshing_69d2daed"},
 {"alias":"extracted.queues.scheduledJobsLoadState.errorLoadingScheduledJobs_4c9bba2c","consumer":"web","copyId":"copy.extracted.queues.scheduledJobsLoadState.errorLoadingScheduledJobs_4c9bba2c"},
-{"alias":"extracted.queues.scheduledJobsLoadState.loadingScheduledJobs_22dbad5e","consumer":"web","copyId":"copy.extracted.queues.scheduledJobsLoadState.loadingScheduledJobs_22dbad5e"},
-{"alias":"extracted.queues.scheduledJobsLoadState.queues_be77db11","consumer":"web","copyId":"copy.extracted.intents.admin.queues_be77db11"},
 {"alias":"extracted.queues.scheduledJobsTable.action_64cff131","consumer":"web","copyId":"copy.extracted.modlog.page.action_64cff131"},
 {"alias":"extracted.queues.scheduledJobsTable.job_ad617a0f","consumer":"web","copyId":"copy.extracted.queues.scheduledJobsTable.job_ad617a0f"},
 {"alias":"extracted.queues.scheduledJobsTable.queue_3b2fe03e","consumer":"web","copyId":"copy.extracted.queues.backfillsTable.queue_3b2fe03e"},

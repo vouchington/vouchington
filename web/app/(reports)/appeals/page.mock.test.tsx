@@ -4,6 +4,16 @@ import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-tra
 import { describe, expect, it, vi } from 'vitest'
 import { registerAppealsDisputesPageCases } from '@/test-helpers/app/reports/appeals-disputes-page-cases'
 
+// Resolve the server section before mounting its client children in jsdom.
+vi.mock(import('@/components/shared/stream-section'), async importOriginal => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    renderStreamedSection: <T,>(...args: Parameters<typeof actual.renderStreamedSection<T>>) =>
+      actual.renderStreamedSection(false, args[1], args[2], args[3]),
+  }
+})
+
 const { mockGetModerationAppeals, mockGetCurrentUser, mockHeaders } = vi.hoisted(() => ({
   mockGetModerationAppeals: vi.fn<VitestLooseMock>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),

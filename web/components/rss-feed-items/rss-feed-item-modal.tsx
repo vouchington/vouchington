@@ -1,6 +1,6 @@
 import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
 import { parseRssItemId, RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
-import { Suspense } from 'react'
+import { SessionSuspense } from '@/components/shared/session-suspense'
 import { RssItemNavigation, RssItemRoute } from './rss-item-navigation'
 import { renderItem } from './render-rss-item'
 
@@ -46,7 +46,7 @@ export async function RssFeedItemModal({
   const content = await renderItem(initial.id, closeUrl, communityDiscussionTarget)
   if (!content) return null
   return (
-    <Suspense fallback={null}>
+    <SessionSuspense>
       <RssItemRoute>
         <RssItemNavigation
           key={initial.id}
@@ -55,6 +55,6 @@ export async function RssFeedItemModal({
           {content}
         </RssItemNavigation>
       </RssItemRoute>
-    </Suspense>
+    </SessionSuspense>
   )
 }

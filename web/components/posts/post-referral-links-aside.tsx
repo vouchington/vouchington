@@ -47,6 +47,7 @@ export async function PostReferralLinksAside({ post }: PostReferralLinksAsidePro
   const currentUser = await getCurrentUser()
 
   return renderAuthGatedStreaming({
+    optional: true,
     suspense: 'parent',
     isAuthenticated: currentUser !== null,
     dataPromise: responsePromise,

@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { SourceListRows } from '@/components/sources/source-list-skeleton'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { ClientSearchForm } from '@/components/shared/client-search-form'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -31,21 +33,18 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
   const params = await searchParams
   const query = typeof params.query === 'string' ? params.query.trim() : undefined
 
-  const [t, currentUser, searchResult] = await Promise.all([
-    getTranslations(),
-    getCurrentUser(),
+  const translations = getTranslations()
+  const request =
     query && query.length >= 3
       ? getWebSearch({ searchParams: { query } }).catch((err: unknown) => {
           const message = getListSearchErrorMessage(err)
           if (!message) throw err
           return { error: message }
         })
-      : Promise.resolve(null),
-  ])
-
-  const hasSearchError = isListSearchErrorResult(searchResult)
-  const searchError = hasSearchError ? searchResult.error : null
-  const data = hasSearchError ? null : searchResult
+      : null
+  const viewer = getCurrentUser()
+  if (request) observeSectionRequest(request, 'web-search/results', viewer)
+  const [t, currentUser] = await Promise.all([translations, viewer])
 
   const breadcrumbItems = buildBreadcrumbsForPath('/web-search', {
     isAuthenticated: !!currentUser,
@@ -78,24 +77,32 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
           label={t('extracted.webSearch.page.webSearch_d04fc7d7')}
         />
         <div className='space-y-4'>
-          {searchError && (
-            <ListSearchError
-              t={t}
-              message={searchError}
-            />
-          )}
-          {!query || query.length < 3 ? (
+          {!query || !request ? (
             <EmptyState
               icon='search'
               title={t('extracted.webSearch.page.searchTheWeb_0d3d9dd6')}
               description={t('extracted.webSearch.page.enterAtLeast3Characters_7a19c3d1')}
             />
-          ) : data ? (
-            <WebSearchListClient
-              initialData={data}
-              query={query}
-            />
-          ) : null}
+          ) : (
+            await renderStreamedSection(
+              !!currentUser,
+              request,
+              t,
+              result =>
+                isListSearchErrorResult(result) ? (
+                  <ListSearchError
+                    t={t}
+                    message={result.error}
+                  />
+                ) : (
+                  <WebSearchListClient
+                    initialData={result}
+                    query={query}
+                  />
+                ),
+              <SourceListRows />,
+            )
+          )}
         </div>
       </div>
     </PageWithAside>

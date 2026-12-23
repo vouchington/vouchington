@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
+import { readOptionalSection } from '@/components/shared/read-optional-section'
 
 interface RenderAuthGatedStreamingOptions<T> {
   isAuthenticated: boolean
@@ -10,6 +11,8 @@ interface RenderAuthGatedStreamingOptions<T> {
   loadingFallback?: ReactNode
   /** Defer to an enclosing SequentialSuspense so later sections cannot paint first. */
   suspense?: 'local' | 'parent'
+  /** A sidebar section: without a session, a failed read leaves it out instead of failing the page. */
+  optional?: boolean
 }
 
 const DEFAULT_ERROR_FALLBACK = <div className='text-sm text-destructive'>Error loading tags</div>
@@ -23,9 +26,12 @@ export async function renderAuthGatedStreaming<T>({
   errorFallback = DEFAULT_ERROR_FALLBACK,
   loadingFallback = DEFAULT_LOADING_FALLBACK,
   suspense = 'local',
+  optional = false,
 }: RenderAuthGatedStreamingOptions<T>): Promise<ReactNode> {
   if (!isAuthenticated) {
-    return renderLoggedOut(await dataPromise)
+    if (!optional) return renderLoggedOut(await dataPromise)
+    const data = await readOptionalSection(dataPromise, 'optional-section')
+    return data === null ? null : renderLoggedOut(data)
   }
 
   return (

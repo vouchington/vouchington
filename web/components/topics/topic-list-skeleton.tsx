@@ -1,24 +1,11 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
-export function TopicListSkeleton() {
-  return (
-    <div className='space-y-4'>
-      {/* Breadcrumb bar */}
-      <Skeleton className='h-5 w-48' />
-      {/* Heading and filter bar */}
-      <div className='flex items-center justify-between'>
-        <Skeleton className='h-8 w-36' />
-        <Skeleton className='h-9 w-64' />
-      </div>
-      {/* Topic cards */}
-      <TopicListRows />
-    </div>
-  )
-}
-
 export function TopicListRows() {
   return (
-    <div className='space-y-4'>
+    <div
+      className='space-y-4'
+      data-pw='topic-list-rows-skeleton'
+    >
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}

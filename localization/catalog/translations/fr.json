@@ -3550,7 +3550,6 @@
 {"id":"copy.extracted.queues.scheduledJobsHeader.glideMqJobQueueManagement_4ecf9a0e","value":"gestion de la file d'attente des tâches glide-mq"},
 {"id":"copy.extracted.queues.scheduledJobsHeader.openGlidemqDashboard_d613ee9c","value":"Ouvrir le Tableau de Bord GlideMQ"},
 {"id":"copy.extracted.queues.scheduledJobsLoadState.errorLoadingScheduledJobs_4c9bba2c","value":"Erreur lors du Chargement des Tâches Planifiées"},
-{"id":"copy.extracted.queues.scheduledJobsLoadState.loadingScheduledJobs_22dbad5e","value":"Chargement des tâches planifiées..."},
 {"id":"copy.extracted.queues.scheduledJobsTable.job_ad617a0f","value":"Travail"},
 {"id":"copy.extracted.queues.scheduledJobsTable.schedule_f4830a1d","value":"Calendrier"},
 {"id":"copy.extracted.queues.scheduledJobsTable.scheduledJobs_63df3f1d","value":"Travaux programmés"},

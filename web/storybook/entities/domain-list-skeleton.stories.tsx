@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { DomainListSkeleton } from '@/components/domains/domain-list-skeleton'
+import { DomainListRows } from '@/components/domains/domain-list-skeleton'
 import { EntityStoryFrame } from './entity-story-frame'
 
 const meta = {
@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   render: () => (
     <EntityStoryFrame title='Domain List Skeleton'>
-      <DomainListSkeleton />
+      <DomainListRows />
     </EntityStoryFrame>
   ),
 }

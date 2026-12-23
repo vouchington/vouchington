@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/server-boundaries.mock-support'
 import { renderToReadableStream } from 'react-dom/server.node'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'

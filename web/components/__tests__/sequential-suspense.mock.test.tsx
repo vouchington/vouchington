@@ -1,20 +1,51 @@
 import { use } from 'react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { SequentialBoundaries } from '../sequential-boundaries'
 import { SequentialSuspense } from '../sequential-suspense'
 
+vi.mock<typeof import('@/lib/auth/get-current-user')>(
+  import('@/lib/auth/get-current-user'),
+  () => ({
+    getCurrentUser: vi.fn<typeof getCurrentUser>(),
+  }),
+)
+
 describe('SequentialSuspense', () => {
+  beforeEach(() => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'viewer' } as never)
+  })
+
+  it('adds the boundaries for a signed-in viewer', async () => {
+    const children = <div>Section</div>
+
+    await expect(SequentialSuspense({ children })).resolves.toMatchObject({
+      type: SequentialBoundaries,
+      props: { children },
+    })
+  })
+
+  it('returns the children themselves without a session', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null)
+    const children = <div>Section</div>
+
+    await expect(SequentialSuspense({ children })).resolves.toBe(children)
+  })
+})
+
+describe('SequentialBoundaries', () => {
   it('returns null for empty children', () => {
-    const { container } = render(<SequentialSuspense>{[]}</SequentialSuspense>)
+    const { container } = render(<SequentialBoundaries>{[]}</SequentialBoundaries>)
     expect(container).toBeEmptyDOMElement()
   })
 
   it('renders synchronous children in order', () => {
     const { container } = render(
-      <SequentialSuspense>
+      <SequentialBoundaries>
         <div>First</div>
         <div>Second</div>
-      </SequentialSuspense>,
+      </SequentialBoundaries>,
     )
     expect(container).toHaveTextContent('FirstSecond')
   })
@@ -28,9 +59,9 @@ describe('SequentialSuspense', () => {
 
     const { container } = await act(async () =>
       render(
-        <SequentialSuspense>
+        <SequentialBoundaries>
           <PendingChild />
-        </SequentialSuspense>,
+        </SequentialBoundaries>,
       ),
     )
     expect(container).toBeEmptyDOMElement()
@@ -46,10 +77,10 @@ describe('SequentialSuspense', () => {
   it('filters out falsy children', () => {
     const showHidden = false as boolean
     render(
-      <SequentialSuspense>
+      <SequentialBoundaries>
         <div>Visible</div>
         {showHidden && <div>Hidden</div>}
-      </SequentialSuspense>,
+      </SequentialBoundaries>,
     )
     expect(screen.getByText('Visible')).toBeInTheDocument()
     expect(screen.queryByText('Hidden')).toBeNull()
@@ -64,9 +95,9 @@ describe('SequentialSuspense', () => {
 
     await act(async () =>
       render(
-        <SequentialSuspense fallback={<div>Loading…</div>}>
+        <SequentialBoundaries fallback={<div>Loading…</div>}>
           <PendingChild />
-        </SequentialSuspense>,
+        </SequentialBoundaries>,
       ),
     )
     expect(screen.getByText('Loading…')).toBeInTheDocument()

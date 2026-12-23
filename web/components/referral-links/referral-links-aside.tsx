@@ -19,6 +19,7 @@ export async function ReferralLinksAside({ topic }: ReferralLinksAsideProps) {
   const topicType = getTopicTypeSlug(topic.topic_type)
 
   return renderAuthGatedStreaming({
+    optional: true,
     isAuthenticated: currentUser !== null,
     dataPromise: responsePromise,
     renderLoggedOut: response => (

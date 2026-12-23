@@ -8,6 +8,16 @@ import { feedRouteConfigData } from '@/lib/feed-route-config-data'
 import { ApiError } from '@vouchington/api-client'
 import type { ReferralLinkFeedResponse } from '@/types/api-responses'
 
+// Resolve the server section before mounting its client children in jsdom.
+vi.mock(import('@/components/shared/stream-section'), async importOriginal => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    renderStreamedSection: <T,>(...args: Parameters<typeof actual.renderStreamedSection<T>>) =>
+      actual.renderStreamedSection(false, args[1], args[2], args[3]),
+  }
+})
+
 const { mockGetReferralLinksFeed } = vi.hoisted(() => ({
   mockGetReferralLinksFeed: vi.fn<VitestLooseMock>(),
 }))

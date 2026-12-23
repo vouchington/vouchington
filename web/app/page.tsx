@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-structured-data-script'
 import { TrendingFeeds } from '@/components/home/trending-feeds'
@@ -36,14 +35,6 @@ export const metadata = createPageMetadata({
   path: '/',
 })
 
-function HomePageAside() {
-  return (
-    <Suspense fallback={null}>
-      <DiscoveryAsides />
-    </Suspense>
-  )
-}
-
 export default async function Home() {
   const currentUser = await getCurrentUser()
   if (currentUser !== null) {
@@ -76,7 +67,7 @@ export default async function Home() {
 
   return (
     <PageWithAside
-      aside={HomePageAside}
+      aside={DiscoveryAsides}
       showFooter={false}
     >
       <div

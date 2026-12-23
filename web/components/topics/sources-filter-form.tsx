@@ -1,7 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
+import { useRouter } from 'next/navigation'
 import { ListFilters } from '@/components/shared/list-filters'
 import {
   Select,
@@ -19,32 +18,22 @@ interface SourcesFilterFormProps {
 
 const ALL_PUBLISHER_TYPES = '__all__'
 
-export function SourcesFilterForm(props: SourcesFilterFormProps) {
-  return (
-    <Suspense fallback={null}>
-      <SourcesFilterFormContent {...props} />
-    </Suspense>
-  )
-}
-
-function SourcesFilterFormContent({ defaultPublisherType }: SourcesFilterFormProps) {
+export function SourcesFilterForm({ defaultPublisherType }: SourcesFilterFormProps) {
   const t = useTranslations()
   const { push } = useRouter()
-  const searchParams = useSearchParams()
   const sourcesSortOptions = [
     { label: t('extracted.topics.sourcesFilterForm.new_18fdd549'), value: 'new' },
   ]
 
   function handlePublisherTypeChange(value: string) {
-    const params = new URLSearchParams(searchParams.toString())
+    const params = new URLSearchParams(window.location.search)
     if (value && value !== ALL_PUBLISHER_TYPES) params.set('publisher_type', value)
     else params.delete('publisher_type')
     params.delete('after')
     push(`?${params.toString()}`, { scroll: false })
   }
 
-  const currentPublisherType =
-    searchParams.get('publisher_type') || defaultPublisherType || ALL_PUBLISHER_TYPES
+  const currentPublisherType = defaultPublisherType || ALL_PUBLISHER_TYPES
 
   return (
     <ListFilters

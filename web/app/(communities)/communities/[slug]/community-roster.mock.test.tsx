@@ -5,8 +5,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCommunityMembers } from '@/lib/api/server'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { CommunityRoster } from './community-roster'
 import { loadStreamingRoster } from './load-community-role-members'
+
+vi.mock(import('@/lib/auth/get-current-user'), () => ({
+  getCurrentUser: vi.fn<typeof import('@/lib/auth/get-current-user').getCurrentUser>(),
+}))
 
 vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<VitestLooseMock>() }))
 vi.mock(import('@/lib/api/server'), () => ({ getCommunityMembers: vi.fn<VitestLooseMock>() }))
@@ -23,9 +28,20 @@ describe.each(['owner', 'moderator'])('community roster when the %s read fails',
     })
   })
 
-  it('propagates to the route for signed-out and non-streaming viewers', async () => {
+  it('propagates to the route for signed-in non-streaming viewers', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'viewer', roles: [] } as never)
     await expect(CommunityRoster({ slug })).rejects.toBe(failure)
     expect(captureException).not.toHaveBeenCalled()
+  })
+
+  it('shows an inline error to a signed-out viewer, whose page has no boundary', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null)
+    const html = renderToStaticMarkup(await CommunityRoster({ slug }))
+    const t = await getTranslations()
+    expect(html).toContain(t('extracted.app.error.somethingWentWrong_ab827e3f'))
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
+      tags: { context: 'community-roster' },
+    })
   })
 
   it('observes the signed-in request before rendering and shows an inline error without reporting twice', async () => {
