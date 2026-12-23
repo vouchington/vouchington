@@ -34,7 +34,6 @@ describe('retained relation cleanup cursors', () => {
         hasRelation: hasTestRetainedRelationIdentity,
         cleanup: cleanupRetainedRelationIdentities,
         cursorNames: getRetainedRelationCleanupCursors,
-        cursorRows: readRetainedRelationCleanupCursors,
       }) => {
         const fixtures: {
           table: string
@@ -141,36 +140,60 @@ describe('retained relation cleanup cursors', () => {
             ),
           ).toBe(true)
         }
-        const beforeWorker = await readRetainedRelationCleanupCursors()
-        const workerPages = await cleanupRetainedRelationIdentities(1)
-        const workerRows = await readRetainedRelationCleanupCursors()
-        expect(workerPages.map(page => page.relationTable)).toEqual(expectedNames)
-        expect(beforeWorker).toHaveLength(expectedNames.length)
-        expect(workerRows).toHaveLength(expectedNames.length)
-        const cursorId = expect.any(String)
-        for (const page of workerPages) {
-          expect(page.scanned).toBeGreaterThanOrEqual(0)
-          expect(page.scanned).toBeLessThanOrEqual(1)
-          expect(page.deleted).toBeGreaterThanOrEqual(0)
-          expect(page.deleted).toBeLessThanOrEqual(page.scanned)
-          expect(workerRows.find(row => row.entity_relation === page.relationTable)).toEqual({
-            entity_relation: page.relationTable,
-            cursor_subject_id: page.hasMore ? cursorId : null,
-            cursor_relation_id: page.hasMore ? cursorId : null,
-          })
-        }
-        expect(
-          workerRows.every(row => {
-            const prior = beforeWorker.find(item => item.entity_relation === row.entity_relation)!
-            return (
-              row.cursor_subject_id === null ||
-              prior.cursor_subject_id === null ||
-              `${row.cursor_subject_id}/${row.cursor_relation_id}` >
-                `${prior.cursor_subject_id}/${prior.cursor_relation_id}`
-            )
-          }),
-        ).toBe(true)
       },
     )
+  })
+
+  it('walks each family own keys in order from the stored cursor', async () => {
+    await withTestRetainedRelationCleanupReservation(async scope => {
+      // Every family owns a fresh subject, so only this test's rows can sit between its keys and
+      // the cursor each family is pointed at. The reservation rollback restores the cursors.
+      const nil = '00000000-0000-0000-0000-000000000000'
+      const roots = new Map<string, string>()
+      const fixtures: { table: string; subject: string; keys: [string, string, string] }[] = []
+      for (const metadata of electedRelationMetadata) {
+        const family = retainedRootFamily(metadata.subject_type)
+        let subject = roots.get(family)
+        if (!subject) {
+          subject = v7()
+          roots.set(family, subject)
+          await scope.insertRoot(family, subject)
+        }
+        const keys: [string, string, string] = [v7(), v7(), v7()]
+        fixtures.push({ table: metadata.table_name, subject, keys })
+        for (const relation of [keys[2], keys[0], keys[1]])
+          await scope.insertRelation(metadata.table_name, subject, relation)
+        await scope.setCursor(metadata.table_name, subject, nil)
+      }
+
+      for (const { table, subject, keys } of fixtures) {
+        const all = await listRetainedRelationPage(scope.query, table, [subject, nil, 3])
+        expect(all.rows).toEqual(keys.map(id => ({ subject_id: subject, id })))
+        const after = await listRetainedRelationPage(scope.query, table, [subject, keys[0], 2])
+        expect(after.rows).toEqual(keys.slice(1).map(id => ({ subject_id: subject, id })))
+      }
+
+      for (const step of [0, 1]) {
+        expect(await scope.cleanup(1)).toEqual(
+          fixtures.map(fixture => ({
+            relationTable: fixture.table,
+            scanned: 1,
+            deleted: 1,
+            hasMore: true,
+          })),
+        )
+        const cursors = await scope.cursorRows()
+        for (const { table, subject, keys } of fixtures) {
+          expect(cursors.find(row => row.entity_relation === table)).toEqual({
+            entity_relation: table,
+            cursor_subject_id: subject,
+            cursor_relation_id: keys[step],
+          })
+          const remaining: boolean[] = []
+          for (const id of keys) remaining.push(await scope.hasRelation(table, subject, id))
+          expect(remaining).toEqual(keys.map((_, index) => index > step))
+        }
+      }
+    })
   })
 })
