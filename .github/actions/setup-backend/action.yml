@@ -10,6 +10,9 @@ inputs:
   install-filters:
     description: One pnpm selector per line. Include email templates for the build below.
     default: '{./backend/**}...'
+  restore-aws-emulator:
+    description: Set to false in a job whose tests never start the AWS Emulator.
+    default: 'true'
   warm-emulator:
     description: Populate this architecture's emulator cache on a main miss from one shard.
     default: 'false'
@@ -42,7 +45,9 @@ runs:
       if: ${{ env.LINGUA_RS_SKIP_DOWNLOAD != '1' }}
       continue-on-error: true
       env:
-        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+        # The pinned cache action reads this as Number(value) * 60s for each 128 MB segment, so a
+        # fraction works: a stalled download gives up after 15s. '0' would mean its 1-hour default.
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '0.25'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules/.pnpm/lingua-rs@${{ steps.lingua-rs.outputs.version }}/node_modules/lingua-rs/lingua_rs.*.node
@@ -54,6 +59,7 @@ runs:
         VERSION: ${{ steps.lingua-rs.outputs.version }}
       run: rm -f -- node_modules/.pnpm/lingua-rs@"${VERSION:?}"/node_modules/lingua-rs/lingua_rs.*.node
     - uses: ./.github/actions/restore-aws-emulator
+      if: ${{ inputs.restore-aws-emulator == 'true' }}
       id: aws
     - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
       with:
