@@ -36,16 +36,19 @@ describe('banUserFromCommunity races', () => {
         await openOrGetOpenCase({ entityType: 'user', entityId: target.id })
       }
       let lockedTables: string[] | undefined
+      // Ending the ban here keeps an unrelated ban from failing it later in the transaction.
+      const stopAtPause = new Error('stop the ban at the pause')
       const restore = runBeforePostgresStatementForTest(
         '/* banUserFromCommunity:insert */',
         async transaction => {
           restore()
           lockedTables = await readOwnPredicateLockedTables(transaction)
+          throw stopAtPause
         },
       )
       onTestFinished(restore)
 
-      await banUserFromCommunity(owner, community.id, target.id)
+      await expect(banUserFromCommunity(owner, community.id, target.id)).rejects.toBe(stopAtPause)
 
       // The membership reads must show up, or an empty result would prove nothing.
       expect(lockedTables).toContain('community_members')
@@ -86,9 +89,11 @@ describe('banUserFromCommunity races', () => {
       const { owner, target, community } = await banFixture()
       const role = change === 'promotion' ? 'member' : 'moderator'
       await insertTestCommunityMember({ communityId: community.id, userId: target.id, role })
+      // The ban has read the memberships but not yet locked any moderation case, so an unrelated
+      // ban cannot end it before the change lands.
       const restore = interceptPostgresTransactionQueriesForTest(
         (statement, values) =>
-          statement.includes('/* banUserFromCommunity:kick */') && values.includes(owner.id),
+          statement.includes('/* banUserFromCommunity:insert */') && values.includes(owner.id),
         async () => {
           // The change registers post-commit actions on its own transaction handle.
           restore()
