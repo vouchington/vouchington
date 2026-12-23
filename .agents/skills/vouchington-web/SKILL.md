@@ -1,6 +1,6 @@
 ---
 name: vouchington-web
-description: Voucha web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, and the browser route sweep. Use when adding or changing a page, layout, mutation, or form under web/.
+description: Voucha web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
 ---
 
 # Voucha web UI
@@ -26,6 +26,28 @@ Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratche
 - Use list response maps for row controls. In a complete sparse bookmark map a missing relation means false. Reserve an unknown state for an unavailable map.
 - Batch related reads by page. Start independent requests together after access checks. Parallel per-row requests still cost one call per row.
 - Poll only for visible, mounted consumers. Share in-flight reads and refresh on resume.
+
+## Keyboard focus
+
+When a pressed button disappears or is disabled, the browser drops the focus to the page and the next Tab starts at the top. For each action, say where the focus goes, then check it with the keyboard only.
+
+- A row or section that swaps a button for an edit form or a confirmation uses `useRowFocus`. Its comment lists the `data-focus-*` attributes. A list also passes the row being removed, so the focus moves to the next row or the empty message.
+- Keep list keys stable. A key that includes `updated_at` replaces the row after a save and loses the focus.
+- Dialogs opened by code return the focus through the shared `Dialog`, `AlertDialog` and `Sheet`. Leave `autoFocus` off their fields.
+- A button that stays on the page while its request runs needs nothing: `BusyButtonFocus` in the app shell covers it.
+- Tabs without a dropdown use `MenubarAction`. A panel that holds buttons, links or fields is a `Popover`, not a menu.
+
+## Layout while loading
+
+Content that has painted must not move when more HTML arrives or the page hydrates.
+
+- Never put an empty Suspense fallback around visible controls. Reserve the real size, or render them without a boundary.
+- Reserve the width of a column that streams in later, such as the aside.
+- Resolve state that changes the shell, such as the sidebar section, on the server. Correcting it after hydration moves everything below it.
+- Keep viewport values such as `isMobile` out of shared context. A context change during hydration makes React delete and rebuild server HTML it has not hydrated yet. Read them in the component that needs them.
+- Animate opening only after the reader toggles something, never on first paint.
+- A right-aligned row stays invisible until its last item is parsed, as the navbar does. Otherwise its first item paints at the edge and jumps.
+- `expectStableLayout` misses shifts under 0.01. For a small control, also assert its position.
 
 ## Browser tests
 
