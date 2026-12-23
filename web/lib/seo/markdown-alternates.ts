@@ -1,5 +1,5 @@
 import { getMarkdownAlternatePath as alternatePath } from '@vouchington/utils/seo-metadata'
-import { isExperienceLandingMarkdownPath } from '@ts-shared/route-classification'
+import { isLandingMarkdownPath } from '@ts-shared/route-classification'
 
 const POST_PREFIXES = new Set([
   'article',
@@ -22,6 +22,6 @@ const MARKDOWN_PREFIXES = new Set([...POST_PREFIXES, ...TOPIC_PREFIXES, 'user'])
 
 export function getMarkdownAlternatePath(path: string): string | null {
   const markdownPath = `/md${path}`
-  if (isExperienceLandingMarkdownPath(markdownPath)) return markdownPath
+  if (isLandingMarkdownPath(markdownPath)) return markdownPath
   return alternatePath(path, MARKDOWN_PREFIXES)
 }

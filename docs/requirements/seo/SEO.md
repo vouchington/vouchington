@@ -36,6 +36,7 @@ those. The landing-page API reports this as `is_search_indexable`.
 
 ## Machine-Readable Discovery
 
+- Landing pages that replaced an article (`ARTICLE_LANDING_SLUGS`) also live under `/explore/<term>`, with a `/md/explore/<term>` document, links from `/articles`, and a permanent redirect from the old `/article/<slug>` address. Each page has its own route folder because a route inlines all the copy it can render. State only facts we can support: no invented statistics, and no issuer fees or offers that go out of date.
 - Search landing pages under `/explore/<term>` (for example `/explore/credit-card-data-points`) each answer one search intent, link to the guide that covers it, and have a matching `/md/explore/<term>` document. Discovery is limited to search, the sitemap and llms.txt. Add one only for an intent the existing pages do not answer: several pages for rewordings of the same query are scaled content abuse.
 - Public experience guides under `/explore/<vertical>` have matching `/md/explore/<vertical>` documents from the same catalog copy. The guides use one canonical URL per vertical. Signed-out browsers and Markdown clients select a translation through `Accept-Language`.
 - An indexable topic's Experiences tab enters the sitemap and allows indexing once its public experiences reach `topic-experience-insights-config.index_minimum`. The sitemap and page metadata use the same setting. The page stays accessible with `noindex` below that minimum.

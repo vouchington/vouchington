@@ -49,15 +49,3 @@ export function findExperienceLandingSlug(value: string): ExperienceLandingSlug 
 
 export const EXPERIENCE_LANDING_PATHS: readonly string[] =
   EXPERIENCE_LANDING_SLUGS.map(experienceLandingPath)
-
-export function isExperienceLandingMarkdownPath(pathname: string): boolean {
-  const prefix = '/md/explore/'
-  if (!pathname.startsWith(prefix)) return false
-  try {
-    return (
-      findExperienceLandingSlug(decodeURIComponent(pathname.slice(prefix.length))) !== undefined
-    )
-  } catch {
-    return false
-  }
-}

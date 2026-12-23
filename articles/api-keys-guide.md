@@ -88,4 +88,4 @@ With access to structured, trust-weighted community data via RSS, the natural in
 
 If you use the topic experience summary alongside a feed, each report in the summary counts once. The author’s trust score doesn’t change that count.
 
-See also: [Voucha for Developers](for-developers.md) for the broader technical architecture.
+See also: [Voucha for Developers](https://voucha.ai/explore/developers) for RSS, Markdown and MCP access.

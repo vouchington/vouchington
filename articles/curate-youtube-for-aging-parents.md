@@ -53,4 +53,4 @@ You do not have to find every channel yourself. Join a [community](https://vouch
 
 None of this fixes loneliness or boredom, which are often why the videos get watched in the first place. A call, a visit, or a weekly video watched together does more than any filter.
 
-More for households: [Voucha for Families](./for-families.md). For why channel feeds work this way: [RSS Is Back](./rss-feeds-comeback.md).
+More for households: [Voucha for Families](https://voucha.ai/explore/families). For why channel feeds work this way: [RSS Is Back](./rss-feeds-comeback.md).

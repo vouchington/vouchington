@@ -57,4 +57,4 @@ Every referral link shows its owner. A link that belongs to Voucha shows the off
 
 We do not sell positions in the rankings. A company cannot pay to make its product look better, an advertiser cannot buy trust, and a link owner cannot pay to move up.
 
-Questions about any of this are welcome. Start with [Why Voucha](./why-voucha.md) for the bigger picture, or [Why Editorial Reviews Cannot Be Trusted](./why-editorial-reviews-cant-be-trusted.md) for what we are reacting to.
+Questions about any of this are welcome. Start with [Why Voucha](https://voucha.ai/explore/why-voucha) for the bigger picture, or [Why Editorial Reviews Cannot Be Trusted](./why-editorial-reviews-cant-be-trusted.md) for what we are reacting to.

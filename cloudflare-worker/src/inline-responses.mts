@@ -20,20 +20,34 @@ import {
 } from './websocket.mts'
 import type { Env } from './types.mts'
 
-const ARTICLE_REDIRECTS = new Map([
+export const ARTICLE_REDIRECTS = new Map([
   ['ai-chat-trust-filtered', '/article/trust-signals-explained'],
   ['ai-workstation-build-guide', '/article/how-to-build-workstation-2026'],
+  ['annual-fee-worth-it', '/explore/credit-card-annual-fee'],
+  ['best-first-credit-card', '/explore/first-rewards-credit-card'],
+  ['chase-5-24-rule-explained', '/explore/chase-5-24-rule'],
   ['credit-card-data-points-guide', '/explore/credit-cards'],
   ['credit-card-experiences-guide', '/explore/credit-cards'],
   ['data-points-explained', '/article/experiences-explained'],
   ['for-ai-practitioners', '/article/switching-ai-tools'],
   ['for-churners', '/explore/credit-cards'],
+  ['for-community-creators', '/explore/community-creators'],
+  ['for-curators', '/explore/curators'],
+  ['for-developers', '/explore/developers'],
+  ['for-families', '/explore/families'],
+  ['for-hacker-news-readers', '/explore/hacker-news-readers'],
   ['for-hardware-enthusiasts', '/article/hardware-reliability-crowd-sourced'],
-  ['for-influencers', '/article/landing-page-guide'],
+  ['for-influencers', '/explore/referral-landing-page'],
+  ['for-lifelong-learners', '/explore/lifelong-learners'],
+  ['for-podcast-listeners', '/explore/podcast-listeners'],
+  ['landing-page-guide', '/explore/referral-landing-page'],
   ['social-graph-feed-curation', '/article/personalized-vs-curated'],
   ['travel-loyalty-optimization', '/explore/airline-loyalty'],
   ['voucha-chat-explained', '/article/about'],
+  ['voucha-vs-reddit', '/explore/voucha-vs-reddit'],
+  ['what-is-churning', '/explore/credit-card-churning'],
   ['why-chatgpt-gives-bad-advice', '/article/why-editorial-reviews-cant-be-trusted'],
+  ['why-voucha', '/explore/why-voucha'],
 ])
 
 function getArticleRedirect(url: URL): Response | null {

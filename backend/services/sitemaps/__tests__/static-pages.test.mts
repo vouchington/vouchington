@@ -70,6 +70,20 @@ describe('static pages sitemap', () => {
       '/explore/employers',
       '/explore/citizenship-visas',
       '/explore/property-management',
+      '/explore/community-creators',
+      '/explore/curators',
+      '/explore/families',
+      '/explore/lifelong-learners',
+      '/explore/podcast-listeners',
+      '/explore/developers',
+      '/explore/hacker-news-readers',
+      '/explore/why-voucha',
+      '/explore/voucha-vs-reddit',
+      '/explore/referral-landing-page',
+      '/explore/credit-card-churning',
+      '/explore/chase-5-24-rule',
+      '/explore/first-rewards-credit-card',
+      '/explore/credit-card-annual-fee',
     ]
     await generateStaticPagesSitemap()
     const { xml } = await readPublishedStaticSitemap()

@@ -1,5 +1,5 @@
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
-import { isExperienceLandingMarkdownPath } from '@ts-shared/route-classification'
+import { isLandingMarkdownPath } from '@ts-shared/route-classification'
 import { DEFAULT_UI_LOCALE, type UiLocale } from '@ts-shared/languages/ui-locales'
 import type { CacheAudience } from './cache-policy.mts'
 
@@ -21,6 +21,6 @@ export function resolveCacheUiLocale(
   pathname: string,
   audience: CacheAudience,
 ): UiLocale | undefined {
-  if (audience !== 'anon' && !isExperienceLandingMarkdownPath(pathname)) return undefined
+  if (audience !== 'anon' && !isLandingMarkdownPath(pathname)) return undefined
   return omitAtDefaultLocale(resolveEdgeUiLocale(request))
 }
