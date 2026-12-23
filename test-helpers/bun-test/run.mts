@@ -25,6 +25,7 @@ const suites: Record<string, Suite> = {
   'i18n-extract-codemod': { isolate: true, timeoutMs: 5_000 },
   'static-analysis-tools': { isolate: true, timeoutMs: 5_000 },
   'docker-deploy': { isolate: true, timeoutMs: 5_000 },
+  'playwright-helpers': { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
