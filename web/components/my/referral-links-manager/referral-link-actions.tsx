@@ -121,6 +121,7 @@ export function ReferralLinkActions({
           </span>
           <Button
             data-pw='referral-link-actions-confirm'
+            data-focus-confirm
             size='sm'
             variant='destructive'
             onClick={() => onDelete(link.id)}

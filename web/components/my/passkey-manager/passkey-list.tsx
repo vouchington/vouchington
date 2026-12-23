@@ -41,6 +41,7 @@ export function PasskeyList({
       {passkeys.map(passkey => (
         <li
           key={passkey.id}
+          data-focus-row={passkey.id}
           className='rounded-md border p-4'
           // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
           data-pw={`passkey-item-${passkey.id}`}
@@ -141,6 +142,7 @@ export function PasskeyList({
                       onClick={() => onConfirmRemove(passkey.id)}
                       disabled={loading}
                       data-pw='passkey-remove-confirm-button'
+                      data-focus-confirm
                     >
                       {t('extracted.passkeyManager.passkeyList.confirm_eebdd24a')}
                     </Button>

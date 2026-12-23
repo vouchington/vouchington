@@ -101,7 +101,10 @@ function ReferralLinkRow({
 }: Omit<ReferralLinkGroupsProps, 'groups'> & { link: UserReferralLinkWithDetails }) {
   const t = useTranslations()
   return (
-    <li className='p-4'>
+    <li
+      data-focus-row={link.id}
+      className='p-4'
+    >
       <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
         <div className='min-w-0 space-y-1'>
           <p

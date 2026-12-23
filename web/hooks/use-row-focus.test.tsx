@@ -86,6 +86,75 @@ function Rows() {
   )
 }
 
+/** One row like those of referral links: its edit button stays, and moving it sends a request. */
+function Labels() {
+  const [editing, setEditing] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const [atTop, setAtTop] = useState(false)
+  const container = useRowFocus({
+    editingId: editing ? 'a' : null,
+    confirmingId: confirming ? 'a' : null,
+    acting: moving ? { rowId: 'a', selector: '[data-move]:not(:disabled)' } : null,
+  })
+  return (
+    <>
+      <div ref={container}>
+        <div data-focus-row='a'>
+          {editing && <input aria-label='Label' />}
+          <button
+            type='button'
+            disabled={moving}
+            onClick={() => setEditing(true)}
+          >
+            Edit label
+          </button>
+          <button
+            type='button'
+            data-move
+            disabled={moving || atTop}
+            onClick={() => setMoving(true)}
+          >
+            Move up
+          </button>
+          {confirming ? (
+            <p>
+              <button
+                type='button'
+                data-focus-confirm
+              >
+                Confirm
+              </button>
+            </p>
+          ) : (
+            <button
+              type='button'
+              onClick={() => setConfirming(true)}
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      <button
+        type='button'
+        onClick={() => setMoving(false)}
+      >
+        Finish
+      </button>
+      <button
+        type='button'
+        onClick={() => {
+          setMoving(false)
+          setAtTop(true)
+        }}
+      >
+        Finish at the top
+      </button>
+    </>
+  )
+}
+
 /** Presses a button the way a keyboard does, with the focus on it. */
 function press(name: string) {
   const button = screen.getByRole('button', { name })
@@ -136,5 +205,29 @@ describe('useRowFocus', () => {
     press('Remove a')
     press('Confirm a')
     expect(screen.getByText('Add one')).toHaveFocus()
+  })
+
+  it('moves to the field when the edit button stays on the page', () => {
+    render(<Labels />)
+    press('Edit label')
+    expect(screen.getByRole('textbox', { name: 'Label' })).toHaveFocus()
+  })
+
+  it('moves to the confirm button when it replaces the remove button', () => {
+    render(<Labels />)
+    press('Remove')
+    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus()
+  })
+
+  it('returns to the pressed button once its request ends, or to the row when it is disabled', () => {
+    render(<Labels />)
+    press('Move up')
+    screen.getByRole('button', { name: 'Move up' }).blur()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    expect(screen.getByRole('button', { name: 'Move up' })).toHaveFocus()
+    press('Move up')
+    screen.getByRole('button', { name: 'Move up' }).blur()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish at the top' }))
+    expect(screen.getByRole('button', { name: 'Edit label' })).toHaveFocus()
   })
 })

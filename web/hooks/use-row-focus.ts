@@ -4,10 +4,18 @@ import { useEffect, useRef, type RefObject } from 'react'
 
 const FIELD = 'input:not(:disabled), textarea:not(:disabled), button:not(:disabled)'
 const BUTTON = 'button:not(:disabled)'
+const CONFIRM = '[data-focus-confirm]'
+
+export interface RowTarget {
+  rowId: string
+  selector: string
+}
 
 interface RowState {
   editingId: string | null
   confirmingId: string | null
+  /** A request that disables the pressed button, and the button to return to when it ends. */
+  acting?: RowTarget | null
 }
 
 /**
@@ -15,29 +23,25 @@ interface RowState {
  * switch removes the focused button, and the browser then drops the focus to the page body.
  *
  * Rows carry `data-focus-row={id}`. After a removal the focus goes to the next row, or else the
- * previous one. `data-focus-fallback` marks the element to use when no row is left.
+ * previous one. `data-focus-fallback` marks the element to use when no row is left, and
+ * `data-focus-confirm` the button that confirms a removal.
  */
 export function useRowFocus({
   editingId,
   confirmingId,
+  acting = null,
 }: RowState): RefObject<HTMLDivElement | null> {
   const container = useRef<HTMLDivElement>(null)
-  const previous = useRef<RowState>({ editingId, confirmingId })
+  const previous = useRef<RowState>({ editingId, confirmingId, acting })
   const order = useRef<string[]>([])
-  const wanted = useRef<{ rowId: string; selector: string } | null>(null)
+  const wanted = useRef<RowTarget | null>(null)
 
   // Runs after every render, because the row's buttons are disabled until its request has settled.
   useEffect(() => {
-    const before = previous.current
-    previous.current = { editingId, confirmingId }
-    if (editingId && editingId !== before.editingId) {
-      wanted.current = { rowId: editingId, selector: FIELD }
-    } else if (!editingId && before.editingId) {
-      wanted.current = { rowId: before.editingId, selector: BUTTON }
-      // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the button to focus exists only after the row has rendered
-    } else if (!confirmingId && before.confirmingId) {
-      wanted.current = { rowId: before.confirmingId, selector: BUTTON }
-    }
+    const move = findMove(previous.current, { editingId, confirmingId, acting })
+    previous.current = { editingId, confirmingId, acting }
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the element to focus exists only after the row has rendered
+    if (move) wanted.current = move
     if (!container.current) return
     const rowsBefore = order.current
     const rows = Array.from(
@@ -52,10 +56,12 @@ export function useRowFocus({
     }
     const { rowId, selector } = wanted.current
     const focused = document.activeElement
-    const lost = !focused || focused === document.body
     const row = container.current.querySelector(`[data-focus-row="${rowId}"]`)
+    // An edit button that stays on the page keeps the focus, so it has to move to the field.
+    const pressed = selector === FIELD && !!focused?.matches('button') && !!row?.contains(focused)
+    const lost = !focused || focused === document.body || pressed
     const target = row
-      ? row.querySelector<HTMLElement>(selector)
+      ? (row.querySelector<HTMLElement>(selector) ?? row.querySelector<HTMLElement>(BUTTON))
       : container.current.querySelector<HTMLElement>('[data-focus-fallback]')
     if (lost && !target) return
     wanted.current = null
@@ -63,6 +69,21 @@ export function useRowFocus({
   })
 
   return container
+}
+
+/** Where the focus belongs after the rows changed from one state to the next. */
+function findMove(before: RowState, now: RowState): RowTarget | null {
+  if (now.editingId && now.editingId !== before.editingId) {
+    return { rowId: now.editingId, selector: FIELD }
+  }
+  if (!now.editingId && before.editingId) return { rowId: before.editingId, selector: BUTTON }
+  if (now.confirmingId && now.confirmingId !== before.confirmingId) {
+    return { rowId: now.confirmingId, selector: CONFIRM }
+  }
+  if (!now.confirmingId && before.confirmingId) {
+    return { rowId: before.confirmingId, selector: BUTTON }
+  }
+  return now.acting ? null : (before.acting ?? null)
 }
 
 /** The nearest remaining row: the one after the removed row, or else the one before it. */

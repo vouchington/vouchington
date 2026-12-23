@@ -41,6 +41,7 @@ export function AuthenticatorList({
       {authenticators.map(authenticator => (
         <li
           key={authenticator.id}
+          data-focus-row={authenticator.id}
           className='rounded-md border p-4'
           // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
           data-pw={`totp-authenticator-item-${authenticator.id}`}
@@ -125,6 +126,7 @@ export function AuthenticatorList({
                       onClick={() => onConfirmRemove(authenticator.id)}
                       disabled={loading}
                       data-pw='totp-remove-confirm-button'
+                      data-focus-confirm
                     >
                       {t('extracted.totpManager.authenticatorList.confirm_eebdd24a')}
                     </Button>

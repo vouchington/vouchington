@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { MfaReauthDialog } from '@/components/my/mfa-reauth-dialog'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { MfaStatus } from '@/types/user'
 
@@ -25,6 +26,7 @@ type MfaCredentialManagerAction =
 
 interface MfaCredentialManagerShellProps {
   action: MfaCredentialManagerAction
+  confirmingId: string | null
   credential: MfaCredential
   itemCount: number
   list: ReactNode
@@ -33,10 +35,12 @@ interface MfaCredentialManagerShellProps {
   onReauthVerified: (reAuthToken: string) => void
   pagination: MfaCredentialListPagination
   reauthOpen: boolean
+  renamingId: string | null
 }
 
 export function MfaCredentialManagerShell({
   action,
+  confirmingId,
   credential,
   itemCount,
   list,
@@ -45,11 +49,20 @@ export function MfaCredentialManagerShell({
   onReauthVerified,
   pagination,
   reauthOpen,
+  renamingId,
 }: MfaCredentialManagerShellProps) {
   const handleLoadMore = pagination.loadMore
+  const rowFocus = useRowFocus({ editingId: renamingId, confirmingId })
+  const addFocus = useRowFocus({
+    editingId: action.kind === 'setup' ? 'new' : null,
+    confirmingId: null,
+  })
 
   return (
-    <div className='space-y-4'>
+    <div
+      ref={rowFocus}
+      className='space-y-4'
+    >
       <CredentialIntro credential={credential} />
       <InfiniteScroll
         itemCount={itemCount}
@@ -63,14 +76,18 @@ export function MfaCredentialManagerShell({
       >
         {list}
       </InfiniteScroll>
-      {action.kind === 'list' ? (
-        <CredentialAddButton
-          credential={credential}
-          onAdd={action.handleAdd}
-        />
-      ) : (
-        action.panel
-      )}
+      <div ref={addFocus}>
+        <div data-focus-row='new'>
+          {action.kind === 'list' ? (
+            <CredentialAddButton
+              credential={credential}
+              onAdd={action.handleAdd}
+            />
+          ) : (
+            action.panel
+          )}
+        </div>
+      </div>
       <MfaReauthDialog
         open={reauthOpen}
         mfaStatus={mfaStatus}

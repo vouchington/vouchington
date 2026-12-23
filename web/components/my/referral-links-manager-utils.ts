@@ -26,6 +26,21 @@ export function isChildLink(link: UserReferralLinkWithDetails): boolean {
   return link.parent_link_id !== null
 }
 
+/** The loaded links as they are now, without the removed ones and the children of other links. */
+export function listedLinks(
+  pages: { results: UserReferralLinkWithDetails[] }[],
+  overrides: Record<string, UserReferralLinkWithDetails>,
+  deletedIds: Set<string>,
+): UserReferralLinkWithDetails[] {
+  return pages.flatMap(page =>
+    page.results.flatMap(link => {
+      if (deletedIds.has(link.id)) return []
+      const resolved = overrides[link.id] ?? link
+      return isChildLink(resolved) ? [] : [resolved]
+    }),
+  )
+}
+
 export type UnfurlStatus = 'never' | 'pending' | 'completed' | 'failed'
 
 // `markReferralLinkUnfurlRequested` clears `unfurl_failed_at` but NOT `unfurl_completed_at`,
