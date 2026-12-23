@@ -2,17 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { createTestUser, softDeleteUser } from '@voucha/test-helpers'
 import {
   countDynamicConfigAuditRows,
-  deleteSavedDynamicConfigFields,
   getDynamicConfigAuditRowId,
 } from '@voucha/test-helpers/sql-dynamic-config'
-import { cleanupHistoryFixtureIds } from '@voucha/test-helpers/history-retention-cleanup'
-import {
-  createDynamicConfigTestKey,
-  overrideDynamicConfigFieldsForTest,
-} from '@voucha/test-helpers/dynamic-config'
+import { createDynamicConfigTestKey } from '@voucha/test-helpers/dynamic-config'
 import { saveDynamicConfigChange } from '@services/dynamic-config-audit'
-import { copyrightConfig } from '@services/copyright-notices/config'
-import { getAutomaticWithholdingWindow } from '@services/copyright-notices/automatic-withholding-since'
 import {
   getDynamicConfigNamespace,
   listDynamicConfigNamespaceHistory,
@@ -54,55 +47,6 @@ describe('dynamic-config-admin service authorization guards', () => {
       }),
     ).rejects.toThrow('automaticProvisionalWithholdingSince is managed by the switch')
     expect(await countDynamicConfigAuditRows('copyright', admin.id)).toBe(0)
-  })
-
-  it('publishes the on-period with the switch and retains it after audit deletion', async () => {
-    const admin = await createTestUser({ administrator: true })
-    await copyrightConfig.waitForInitialization()
-    const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, {
-      automaticProvisionalWithholding: false,
-      automaticProvisionalWithholdingSince: '',
-    })
-    const ownedAuditIds: string[] = []
-    try {
-      const readPublishedSince = async () =>
-        (await getDynamicConfigNamespace(admin, 'copyright'))?.config
-          .automaticProvisionalWithholdingSince
-      expect(await readPublishedSince()).toBe('')
-      await expect(getAutomaticWithholdingWindow()).resolves.toEqual({
-        enabled: false,
-        since: null,
-      })
-      const result = await updateDynamicConfigNamespace(admin, 'copyright', {
-        automaticProvisionalWithholding: true,
-      })
-      expect(result?.changed).toBe(true)
-      const published = await readPublishedSince()
-      if (typeof published !== 'string' || published === '') {
-        throw new Error('expected the switch-on instant')
-      }
-      const since = new Date(published)
-      expect(since.toISOString()).toBe(published)
-      await expect(getAutomaticWithholdingWindow()).resolves.toEqual({ enabled: true, since })
-      ownedAuditIds.push(await getDynamicConfigAuditRowId('copyright', admin.id))
-      await cleanupHistoryFixtureIds('dynamic_configuration_revisions', ownedAuditIds)
-      ownedAuditIds.length = 0
-      expect(await readPublishedSince()).toBe(published)
-      await expect(getAutomaticWithholdingWindow()).resolves.toEqual({ enabled: true, since })
-      await updateDynamicConfigNamespace(admin, 'copyright', {
-        automaticProvisionalWithholding: false,
-      })
-      ownedAuditIds.push(await getDynamicConfigAuditRowId('copyright', admin.id))
-      expect(await readPublishedSince()).toBe('')
-      await expect(getAutomaticWithholdingWindow()).resolves.toEqual({
-        enabled: false,
-        since: null,
-      })
-    } finally {
-      await cleanupHistoryFixtureIds('dynamic_configuration_revisions', ownedAuditIds)
-      await deleteSavedDynamicConfigFields(copyrightConfig.key)
-      restore()
-    }
   })
 
   it('returns null changed_by for soft-deleted users in namespace history', async () => {

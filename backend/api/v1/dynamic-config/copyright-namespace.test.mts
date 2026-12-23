@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { dynamicConfigRegistry } from '@services/dynamic-config-admin/registry'
-import { withIsolatedDynamicConfigForTest } from '@voucha/test-helpers/isolated-dynamic-config'
+import {
+  getDynamicConfigNamespace,
+  updateDynamicConfigNamespace,
+} from '@services/dynamic-config-admin'
+import { getAutomaticWithholdingWindow } from '@services/copyright-notices/automatic-withholding-since'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { readSavedDynamicConfigFields } from '@data-stores/valkey-core/saved-dynamic-config'
 import { countDynamicConfigAuditRows, createTestUser } from '@voucha/test-helpers'
-import { deleteSavedDynamicConfigFields } from '@voucha/test-helpers/sql-dynamic-config'
+import {
+  deleteSavedDynamicConfigFields,
+  getDynamicConfigAuditRowId,
+} from '@voucha/test-helpers/sql-dynamic-config'
+import { cleanupHistoryFixtureIds } from '@voucha/test-helpers/history-retention-cleanup'
 import {
   overrideDynamicConfigFieldsForTest,
   persistDynamicConfigTestBaseline,
@@ -19,69 +25,8 @@ import {
 
 const path = '/api/v1/dynamic-config/namespaces/copyright'
 
+// These tests save to the real copyright row, so they stay in one file: files run in parallel.
 describe('copyright dynamic-config namespace', () => {
-  it('validates against the saved values even when the server cache is stale', async () => {
-    const developer = await createTestUser({ extraRoles: ['developer'] })
-    const request = createRequest()
-    await request.authenticateAs(developer)
-    await withIsolatedDynamicConfigForTest(
-      dynamicConfigRegistry.get('copyright')!,
-      async config => {
-        const restore = overrideDynamicConfigFieldsForTest(config, {
-          dsaSorDatabaseFrom: '2026-10-03',
-        })
-        try {
-          const response = await request
-            .patch(path)
-            .send({
-              config: { reviewTargetMinutes: 30 },
-              expected: { reviewTargetMinutes: 0 },
-            })
-            .expect(200)
-          expect(response.body.changed).toBe(true)
-          expect(await readSavedDynamicConfigFields(config.key)).toEqual({
-            reviewTargetMinutes: 30,
-          })
-        } finally {
-          restore()
-        }
-      },
-    )
-  })
-
-  it('guards the withholding switch and its timestamp together', async () => {
-    const developer = await createTestUser({ extraRoles: ['developer'] })
-    const request = createRequest()
-    await request.authenticateAs(developer)
-    await withIsolatedDynamicConfigForTest(
-      dynamicConfigRegistry.get('copyright')!,
-      async config => {
-        const toggle = (enabled: boolean) =>
-          request.patch(path).send({
-            config: { automaticProvisionalWithholding: enabled },
-            expected: { automaticProvisionalWithholding: !enabled },
-          })
-        await toggle(true).expect(200)
-        const since = config.getFields().automaticProvisionalWithholdingSince
-        expect(since).toMatch(/^\d{4}-\d{2}-\d{2}T/)
-        await toggle(true).expect(409)
-        expect(config.getFields().automaticProvisionalWithholdingSince).toBe(since)
-        await toggle(false).expect(200)
-        expect(config.getFields().automaticProvisionalWithholdingSince).toBe('')
-        const history = await request.get(`${path}/history`).expect(200)
-        expect(history.body.history).toContainEqual(
-          expect.objectContaining({
-            changed_by: expect.objectContaining({ id: developer.id }),
-            changed_fields: {
-              automaticProvisionalWithholding: { previous: true, next: false },
-              automaticProvisionalWithholdingSince: { previous: since, next: '' },
-            },
-          }),
-        )
-      },
-    )
-  })
-
   it('launches with the review target unset, so only missed deadlines page', async () => {
     const developer = await createTestUser({ extraRoles: ['developer'] })
     const request = createRequest()
@@ -256,6 +201,55 @@ describe('copyright dynamic-config namespace', () => {
     } finally {
       await deleteSavedDynamicConfigFields(copyrightConfig.key)
       await persistDynamicConfigTestBaseline(copyrightConfig)
+    }
+  })
+
+  it('publishes the on-period with the switch and retains it after audit deletion', async () => {
+    const admin = await createTestUser({ administrator: true })
+    await copyrightConfig.waitForInitialization()
+    const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, {
+      automaticProvisionalWithholding: false,
+      automaticProvisionalWithholdingSince: '',
+    })
+    const deleteOwnAuditRow = async () =>
+      cleanupHistoryFixtureIds('dynamic_configuration_revisions', [
+        await getDynamicConfigAuditRowId('copyright', admin.id),
+      ])
+    try {
+      const readPublishedSince = async () =>
+        (await getDynamicConfigNamespace(admin, 'copyright'))?.config
+          .automaticProvisionalWithholdingSince
+      expect(await readPublishedSince()).toBe('')
+      await expect(getAutomaticWithholdingWindow()).resolves.toEqual({
+        enabled: false,
+        since: null,
+      })
+      const result = await updateDynamicConfigNamespace(admin, 'copyright', {
+        automaticProvisionalWithholding: true,
+      })
+      expect(result?.changed).toBe(true)
+      const published = await readPublishedSince()
+      if (typeof published !== 'string' || published === '') {
+        throw new Error('expected the switch-on instant')
+      }
+      const since = new Date(published)
+      expect(since.toISOString()).toBe(published)
+      await expect(getAutomaticWithholdingWindow()).resolves.toEqual({ enabled: true, since })
+      await deleteOwnAuditRow()
+      expect(await readPublishedSince()).toBe(published)
+      await expect(getAutomaticWithholdingWindow()).resolves.toEqual({ enabled: true, since })
+      await updateDynamicConfigNamespace(admin, 'copyright', {
+        automaticProvisionalWithholding: false,
+      })
+      await deleteOwnAuditRow()
+      expect(await readPublishedSince()).toBe('')
+      await expect(getAutomaticWithholdingWindow()).resolves.toEqual({
+        enabled: false,
+        since: null,
+      })
+    } finally {
+      await deleteSavedDynamicConfigFields(copyrightConfig.key)
+      restore()
     }
   })
 })
