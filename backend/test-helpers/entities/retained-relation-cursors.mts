@@ -6,6 +6,7 @@ import {
   cleanupRetainedRelationIdentities,
   readRetainedRelationCleanupCursors,
 } from '../../services/data-retention/cleanup-retained-relation-identities.mts'
+import { listRetainedRelationPage } from '../../services/data-retention/list-retained-relation-page.mts'
 import {
   insertTestRetainedIdentityRoot,
   insertTestRetainedRelationIdentity,
@@ -67,6 +68,12 @@ export async function withTestRetainedRelationCleanupReservation<Result>(
     cleanup: typeof cleanupRetainedRelationIdentities
     cursorNames: () => Promise<string[]>
     cursorRows: () => ReturnType<typeof readRetainedRelationCleanupCursors>
+    /** Point a reserved family at an owned key; the reservation rollback restores it. */
+    setCursor: (table: string, subject: string, relation: string) => Promise<void>
+    listPage: (
+      table: string,
+      values: [string, string, number],
+    ) => ReturnType<typeof listRetainedRelationPage>
   }) => Promise<Result>,
 ): Promise<Result> {
   let query: Awaited<ReturnType<typeof beginTransaction>> | undefined
@@ -135,6 +142,18 @@ export async function withTestRetainedRelationCleanupReservation<Result>(
           ),
         ),
       cursorRows: () => owner.run(() => readRetainedRelationCleanupCursors({ query: transaction })),
+      setCursor: (table, subject, relation) =>
+        owner.run(async () => {
+          await transaction(
+            `/* setTestRetainedRelationCleanupCursor */
+             UPDATE retained_relation_identity_cleanup_cursors
+             SET cursor_subject_id = $2::uuid, cursor_relation_id = $3::uuid
+             WHERE entity_relation = $1`,
+            [table, subject, relation],
+          )
+        }),
+      listPage: (table, values) =>
+        owner.run(() => listRetainedRelationPage(transaction, table, values)),
     })
   })
 }

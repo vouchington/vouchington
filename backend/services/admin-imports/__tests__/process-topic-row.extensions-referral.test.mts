@@ -1,4 +1,8 @@
 import { observeReplicaStatements } from '@voucha/test-helpers/replica-statements'
+import {
+  captureScopedTestQueries,
+  countCapturedQueriesByAnnotation,
+} from '@voucha/test-helpers/query-capture'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
@@ -85,6 +89,22 @@ describe('process-topic-row (extensions and referral)', () => {
     const topic = await getTopicByAny(topicId)
     const attrs = await getRetailerAttributes(topic!)
     expect(attrs).not.toBeNull()
+  })
+
+  it('writes each extension once when the row repeats its name', async () => {
+    const suffix = randomSuffix()
+    const row = await makeRow(admin, {
+      slug: `repeated-ext-${suffix}`,
+      name: `Repeated Extension ${suffix}`,
+      topic_type: 'topic',
+      extensions: 'retailer|retailer|spending_category|spending_category',
+    })
+
+    const queries = await captureScopedTestQueries(() => processTopicRow(admin, row))
+
+    // The final rows look the same after repeated writes, so count the statements this row ran.
+    expect(countCapturedQueriesByAnnotation(queries, 'upsertTopicAttributes:retailers')).toBe(1)
+    expect(countCapturedQueriesByAnnotation(queries, 'replaceSpendingCategoryAttributes')).toBe(1)
   })
 
   it('ignores unrecognized extension values', async () => {
