@@ -1,3 +1,4 @@
+// oxlint-disable max-lines -- it renders itself for replies, so a split would only pass the same props through another file
 // oxlint-disable react-doctor/no-derived-useState -- initial state from props is intentional
 'use client'
 
