@@ -156,8 +156,7 @@
   },
   "GET /api/v1/copyright-jurisdiction-availability": {
     "cold": 1,
-    "warm": 1,
-    "reason": "Uncached reads via getCopyrightJurisdictionAvailability",
+    "warm": 0,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/countries": {
@@ -172,8 +171,7 @@
   },
   "GET /api/v1/currencies": {
     "cold": 1,
-    "warm": 1,
-    "reason": "Uncached reads via listCurrencies",
+    "warm": 0,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
@@ -306,20 +304,17 @@
   },
   "GET /api/v1/referral-link-validations": {
     "cold": 1,
-    "warm": 1,
-    "reason": "Uncached reads via listReferralLinkValidations",
+    "warm": 0,
     "isolation": { "global": "Shared collection with no ownership filter, page contents may vary" }
   },
   "GET /api/v1/referral-link-validations/:idOrSlug": {
     "cold": 1,
-    "warm": 1,
-    "reason": "Uncached reads via getReferralLinkValidationById",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/referral-link-validations/:validationId/rules": {
     "cold": 1,
-    "warm": 1,
-    "reason": "Uncached reads via getReferralLinkValidationRules",
+    "warm": 0,
     "isolation": { "owned": "Fixture validationId path parameter" }
   },
   "GET /api/v1/rss-feed-items": {
@@ -374,8 +369,7 @@
   },
   "GET /api/v1/topics/:idOrSlug/card": {
     "cold": 2,
-    "warm": 1,
-    "reason": "Uncached reads via getCardAttributes",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/experience-summary": {
@@ -386,8 +380,7 @@
   },
   "GET /api/v1/topics/:idOrSlug/referral-program/validation-info": {
     "cold": 2,
-    "warm": 1,
-    "reason": "Uncached reads via getValidationInfoForReferralProgram",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/relation-previews": {
@@ -397,32 +390,27 @@
   },
   "GET /api/v1/topics/:idOrSlug/retailer": {
     "cold": 2,
-    "warm": 1,
-    "reason": "Uncached reads via getRetailerAttributes",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/retailer/countries": {
-    "cold": 3,
-    "warm": 2,
-    "reason": "Uncached reads via getRetailerAttributes, getRetailerCountries",
+    "cold": 2,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/rewards-program": {
     "cold": 2,
-    "warm": 1,
-    "reason": "Uncached reads via getRewardsProgramAttributes",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/rewards-program-status": {
     "cold": 2,
-    "warm": 2,
-    "reason": "Uncached reads via getTopicByAny, getRewardsProgramStatusAttributes",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/spending-category": {
     "cold": 2,
-    "warm": 1,
-    "reason": "Uncached reads via getSpendingCategoryAttributes",
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/compare": {

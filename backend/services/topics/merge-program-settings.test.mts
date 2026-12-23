@@ -6,10 +6,8 @@ import type { Topic } from '@voucha/types/entities/topic'
 import { createTopic } from './create.mts'
 import { updateTopic } from './update.mts'
 import { getRewardsProgramAttributes, updateRewardsProgramAttributes } from './rewards-programs.mts'
-import {
-  getRewardsProgramStatusAttributes,
-  updateRewardsProgramStatusAttributes,
-} from './rewards-program-statuses.mts'
+import { getRewardsProgramStatusAttributesCached } from './attributes-cached.mts'
+import { updateRewardsProgramStatusAttributes } from './rewards-program-statuses.mts'
 
 describe('merging rewards programs and statuses', () => {
   let administrator: PrivateUser
@@ -79,7 +77,7 @@ describe('merging rewards programs and statuses', () => {
 
     await mergeTopicsForTest(administrator, source, destination)
 
-    await expect(getRewardsProgramStatusAttributes(destination)).resolves.toEqual({
+    await expect(getRewardsProgramStatusAttributesCached(destination)).resolves.toEqual({
       lifetime_version_id: lifetime.id,
       order_index: 4,
     })
@@ -93,7 +91,7 @@ describe('merging rewards programs and statuses', () => {
 
     await mergeTopicsForTest(administrator, source, destination)
 
-    await expect(getRewardsProgramStatusAttributes(destination)).resolves.toMatchObject({
+    await expect(getRewardsProgramStatusAttributesCached(destination)).resolves.toMatchObject({
       order_index: 0,
     })
   })
@@ -108,7 +106,7 @@ describe('merging rewards programs and statuses', () => {
 
     await mergeTopicsForTest(administrator, source, lifetime)
 
-    await expect(getRewardsProgramStatusAttributes(lifetime)).resolves.toMatchObject({
+    await expect(getRewardsProgramStatusAttributesCached(lifetime)).resolves.toMatchObject({
       lifetime_version_id: null,
     })
   })

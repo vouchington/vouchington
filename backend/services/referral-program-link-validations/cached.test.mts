@@ -1,0 +1,211 @@
+import { describe, expect, it } from 'vitest'
+import { beginTransaction, createTestUser } from '@voucha/test-helpers'
+import { createReferralProgramFixture } from '@voucha/test-helpers/entities/referral-programs'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { primeValkeyCache } from '@voucha/test-helpers/prime-valkey-cache'
+import { caches } from '@services/entity-cache/caches'
+import { getReferralProgramValidationInfoCached } from '@services/topics/attributes-cached'
+import {
+  linkValidationToReferralProgram,
+  unlinkValidationFromReferralProgram,
+} from '@services/topics/referral-programs'
+import {
+  referralLinkValidationLimitsConfig,
+  REFERRAL_LINK_VALIDATION_LIMIT_DEFAULTS,
+} from '@services/topics/referral-link-validation-limits'
+import type { PrivateUser } from '@services/users/types'
+import {
+  getReferralLinkValidationCached,
+  getReferralLinkValidationRulesCached,
+  listReferralLinkValidationsCached,
+} from './cached.mts'
+import { createAndLinkValidationToReferralProgram } from './create-and-link.mts'
+import { evictReferralRuleSet, listLinkedReferralProgramIds } from './evict.mts'
+import { createReferralLinkValidationRule } from './rules/create.mts'
+import { deleteReferralLinkValidationRule } from './rules/delete.mts'
+import { updateReferralLinkValidationRule } from './rules/update.mts'
+import { upsertReferralLinkValidationRule } from './rules/upsert.mts'
+import {
+  createReferralLinkValidation,
+  deleteReferralLinkValidation,
+  updateReferralLinkValidation,
+} from './validations.mts'
+
+let administrator: PrivateUser | undefined
+async function admin() {
+  administrator ??= await createTestUser({ administrator: true })
+  return administrator
+}
+
+const seed = async () => createReferralProgramFixture({ createdById: (await admin()).id })
+
+async function primedRules(validationId: string) {
+  const read = () => getReferralLinkValidationRulesCached(validationId)
+  await primeValkeyCache(caches.referral_link_validations, validationId, read)
+  return (await read()).results
+}
+
+async function primedInfo(programId: string) {
+  const read = () => getReferralProgramValidationInfoCached(programId)
+  await primeValkeyCache(caches.topic_attributes, programId, read)
+  return read()
+}
+
+async function primedSet(validationId: string) {
+  const read = () => getReferralLinkValidationCached(validationId)
+  await primeValkeyCache(caches.referral_link_validations, validationId, read)
+  return read()
+}
+
+async function primedListSlugs() {
+  const read = () => listReferralLinkValidationsCached({ limit: 100 })
+  await primeValkeyCache(caches.referral_link_validation_list, 'all', read)
+  return (await read()).results.map(validation => validation.slug)
+}
+
+/** Sorts ahead of every other suite's rule sets, so it is on the first page. */
+const firstSlug = () => `0000_${crypto.randomUUID().replaceAll('-', '_')}`
+
+function addExample(validationId: string, url: string) {
+  return admin().then(user =>
+    createReferralLinkValidationRule(user, validationId, {
+      hostname: `${crypto.randomUUID()}.localhost`,
+      pathname: '/ref/%',
+      example_urls: [url],
+    }),
+  )
+}
+
+describe('referral link validation caches', () => {
+  it('follows a rule create, update and delete', async () => {
+    const { referralProgramId, validationId } = await seed()
+    expect(await primedRules(validationId)).toHaveLength(1)
+    expect(await primedInfo(referralProgramId)).toBeNull()
+
+    const rule = await addExample(validationId, 'https://example.test/first')
+    expect(await primedRules(validationId)).toHaveLength(2)
+    expect(await primedInfo(referralProgramId)).toMatchObject({
+      example_urls: ['https://example.test/first'],
+    })
+
+    await updateReferralLinkValidationRule(await admin(), validationId, rule.id, {
+      example_urls: ['https://example.test/second'],
+    })
+    expect(await primedRules(validationId)).toContainEqual(
+      expect.objectContaining({ example_urls: ['https://example.test/second'] }),
+    )
+    expect(await primedInfo(referralProgramId)).toMatchObject({
+      example_urls: ['https://example.test/second'],
+    })
+
+    await deleteReferralLinkValidationRule(await admin(), validationId, rule.id)
+    expect(await primedRules(validationId)).toHaveLength(1)
+    expect(await primedInfo(referralProgramId)).toBeNull()
+  })
+
+  it('follows an imported rule', async () => {
+    const { referralProgramId, validationId } = await seed()
+    expect(await primedRules(validationId)).toHaveLength(1)
+    expect(await primedInfo(referralProgramId)).toBeNull()
+
+    await upsertReferralLinkValidationRule(validationId, {
+      hostname: 'imported.localhost',
+      pathname: '/ref/%',
+      example_urls: ['https://example.test/imported'],
+    })
+
+    expect(await primedRules(validationId)).toHaveLength(2)
+    expect(await primedInfo(referralProgramId)).toMatchObject({
+      example_urls: ['https://example.test/imported'],
+    })
+  })
+
+  it('follows a link and an unlink', async () => {
+    const [{ referralProgramId }, other] = [await seed(), await seed()]
+    await addExample(other.validationId, 'https://example.test/linked')
+    expect(await primedInfo(referralProgramId)).toBeNull()
+
+    await linkValidationToReferralProgram(await admin(), referralProgramId, other.validationId)
+    expect(await primedInfo(referralProgramId)).toMatchObject({
+      example_urls: ['https://example.test/linked'],
+    })
+
+    await unlinkValidationFromReferralProgram(await admin(), referralProgramId, other.validationId)
+    expect(await primedInfo(referralProgramId)).toBeNull()
+  })
+
+  it('follows a new rule set in the first page', async () => {
+    const slug = firstSlug()
+    expect(await primedListSlugs()).not.toContain(slug)
+
+    await createReferralLinkValidation(await admin(), { slug })
+
+    expect(await primedListSlugs()).toContain(slug)
+  })
+
+  it('follows writes that join a caller transaction, after its commit', async () => {
+    const [{ referralProgramId }, other] = [await seed(), await seed()]
+    await addExample(other.validationId, 'https://example.test/joined')
+    const slug = firstSlug()
+    expect(await primedInfo(referralProgramId)).toBeNull()
+    expect(await primedListSlugs()).not.toContain(slug)
+
+    await using query = await beginTransaction()
+    await linkValidationToReferralProgram(await admin(), referralProgramId, other.validationId, {
+      query,
+    })
+    await createAndLinkValidationToReferralProgram(
+      await admin(),
+      referralProgramId,
+      { slug },
+      { query },
+    )
+    await query.commit()
+
+    expect(await primedInfo(referralProgramId)).toMatchObject({
+      example_urls: ['https://example.test/joined'],
+    })
+    expect(await primedListSlugs()).toContain(slug)
+  })
+
+  it('follows a rule set edit and delete', async () => {
+    const { referralProgramId, validationId } = await seed()
+    await addExample(validationId, 'https://example.test/edit')
+    const slug = firstSlug()
+    expect(await primedSet(validationId)).not.toMatchObject({ slug })
+    expect(await primedListSlugs()).not.toContain(slug)
+    expect(await primedInfo(referralProgramId)).not.toBeNull()
+
+    await updateReferralLinkValidation(await admin(), validationId, {
+      slug,
+      user_help_text: 'Edited help',
+    })
+    expect(await primedSet(validationId)).toMatchObject({ slug })
+    expect(await primedListSlugs()).toContain(slug)
+    expect(await primedInfo(referralProgramId)).toMatchObject({ user_help_text: 'Edited help' })
+
+    await deleteReferralLinkValidation(await admin(), validationId)
+    expect(await primedSet(validationId)).toBeNull()
+    expect(await primedRules(validationId)).toEqual([])
+    expect(await primedListSlugs()).not.toContain(slug)
+    expect(await primedInfo(referralProgramId)).toBeNull()
+  })
+
+  it('reads every program that uses a rule set, a page at a time', async () => {
+    overrideDynamicConfigFieldsForTest(referralLinkValidationLimitsConfig, {
+      ...REFERRAL_LINK_VALIDATION_LIMIT_DEFAULTS,
+      rule_cursor_batch_size: 1,
+    })
+    const [first, second] = [await seed(), await seed()]
+    await linkValidationToReferralProgram(
+      await admin(),
+      second.referralProgramId,
+      first.validationId,
+    )
+
+    expect((await listLinkedReferralProgramIds(first.validationId)).toSorted()).toEqual(
+      [first.referralProgramId, second.referralProgramId].toSorted(),
+    )
+    await expect(evictReferralRuleSet(first.validationId)).resolves.toBeUndefined()
+  })
+})

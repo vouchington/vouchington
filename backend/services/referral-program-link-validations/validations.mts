@@ -1,4 +1,12 @@
-import { read, write, withTransactionOptions, type QueryOptions } from '@data-stores/psql'
+import {
+  read,
+  registerPostCommitAction,
+  write,
+  withTransactionOptions,
+  type QueryOptions,
+} from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
+import { evictReferralRuleSet, listLinkedReferralProgramIds } from './evict.mts'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
@@ -77,6 +85,10 @@ export async function createReferralLinkValidation(
     options,
   )
 
+  if (options?.query)
+    registerPostCommitAction(options.query, () => invalidate.referral_link_validation_list())
+  else await invalidate.referral_link_validation_list()
+
   return rows[0]
 }
 
@@ -138,6 +150,8 @@ export async function updateReferralLinkValidation(
   query.append(sql` WHERE id = ${validationId} RETURNING id, slug, user_help_text, updated_at`)
 
   const { rows } = await write<ReferralLinkValidation>(query)
+  await evictReferralRuleSet(validationId)
+  await invalidate.referral_link_validation_list()
 
   return rows[0] ?? null
 }
@@ -154,12 +168,22 @@ export async function deleteReferralLinkValidation(
   assert(validation, 404, 'Validation not found')
   const validationId = validation.id
 
+  // The delete cascades to the links, so read the programs first.
+  const programIds = await listLinkedReferralProgramIds(validationId)
+  await deleteRuleSetAndEvict(validationId, programIds)
+}
+
+async function deleteRuleSetAndEvict(validationId: string, programIds: string[]): Promise<void> {
   await withTransactionOptions({}, query =>
     query(sql`/* deleteReferralLinkValidation */
         DELETE FROM referral_program_link_validation_rule_sets
         WHERE id = ${validationId}
       `),
   )
+  await Promise.all([
+    evictReferralRuleSet(validationId, programIds),
+    invalidate.referral_link_validation_list(),
+  ])
 }
 
 export async function getReferralLinkValidation(

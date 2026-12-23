@@ -6,11 +6,11 @@ import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import { getTestCountryId } from '@voucha/test-helpers/entities/retailers'
 
 import {
-  getRetailerAttributes,
   updateRetailerAttributes,
   getRetailerCountries,
   updateRetailerCountries,
 } from './retailers.mts'
+import { getRetailerAttributesCached } from './attributes-cached.mts'
 import type { Topic } from './types.mts'
 import type { PrivateUser } from '@services/users/types'
 
@@ -49,18 +49,18 @@ describe('retailers', () => {
       topicType: 'topic',
     })
     const topic = { id, topic_type: 'topic' } as Topic
-    assert.equal(await getRetailerAttributes(topic), null)
+    assert.equal(await getRetailerAttributesCached(topic), null)
     assert.ok(await updateRetailerAttributes(adminUser, topic))
-    assert.deepEqual(await getRetailerAttributes(topic), {})
+    assert.deepEqual(await getRetailerAttributesCached(topic), {})
   })
 
-  it('getRetailerAttributes returns existing attributes', async () => {
+  it('getRetailerAttributesCached returns existing attributes', async () => {
     const topic = {
       id: retailerTopicId!,
       topic_type: 'topic' as const,
     } as unknown as Topic
 
-    const attributes = await getRetailerAttributes(topic)
+    const attributes = await getRetailerAttributesCached(topic)
     assert.ok(attributes)
   })
 

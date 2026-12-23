@@ -7,6 +7,13 @@ import {
 } from '@voucha/test-helpers'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { testCacheReads } from '@data-stores/valkey/cache'
+import { getCopyrightJurisdictionAvailabilityCached } from '@services/copyright-notices/jurisdiction-policy'
+import { listCurrencies } from '@services/currencies'
+import {
+  getReferralLinkValidationCached,
+  listReferralLinkValidationsCached,
+} from '@services/referral-program-link-validations/cached'
+import { getReferralProgramValidationInfoCached } from '@services/topics/attributes-cached'
 import { getHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
 import {
   getTopicMetricsByAnyCached,
@@ -59,5 +66,31 @@ describe('shared cache fills read the primary', () => {
     const user = await createTestUser()
 
     expect(await fillPools(marker, () => fill(user.id))).toEqual(['write'])
+  })
+
+  it.each([
+    [
+      'topic_attributes',
+      'getTopicAttributes',
+      async () => getReferralProgramValidationInfoCached((await createTestTopic()).id),
+    ],
+    [
+      'referral_link_validations',
+      'getReferralLinkValidationEntry',
+      () => getReferralLinkValidationCached(crypto.randomUUID()),
+    ],
+    [
+      'referral_link_validation_list',
+      'listReferralLinkValidations',
+      () => listReferralLinkValidationsCached(),
+    ],
+    ['currencies', 'listCurrencies', () => listCurrencies()],
+    [
+      'copyright_jurisdiction_availability',
+      'getCopyrightJurisdictionAvailability',
+      () => getCopyrightJurisdictionAvailabilityCached(),
+    ],
+  ])('%s: a miss', async (_entry, marker, fill) => {
+    expect(await fillPools(marker, fill)).toEqual(['write'])
   })
 })

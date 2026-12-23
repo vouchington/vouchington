@@ -49,7 +49,10 @@
     "@data-stores/valkey": "workspace:^",
     "@queues/background": "workspace:^",
     "@queues/bloom-filters": "workspace:^",
+    "@services/copyright-notices": "workspace:^",
+    "@services/currencies": "workspace:^",
     "@services/entity-relations": "workspace:^",
+    "@services/referral-program-link-validations": "workspace:^",
     "@types/http-errors": "^2.0.5",
     "@voucha/test-helpers": "workspace:^",
     "uuid": "^14.0.3"

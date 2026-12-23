@@ -16,9 +16,9 @@ type CardAttributes = {
   annual_fee?: Money | null
 }
 
-type CardAttributesRow = TopicAttributeRowMap['card_topics']
+export type CardAttributesRow = TopicAttributeRowMap['card_topics']
 
-function toCardAttributes(row: CardAttributesRow): CardAttributes {
+export function toCardAttributes(row: CardAttributesRow): CardAttributes {
   return {
     bank_topic_id: row.bank_topic_id,
     brand_topic_id: row.brand_topic_id,

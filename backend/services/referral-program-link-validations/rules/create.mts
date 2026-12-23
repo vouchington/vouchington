@@ -7,6 +7,7 @@ import { assertReferralLinkValidationExists } from '@services/topics/validation'
 import { assertReferralLinkValidationRuleCapacity } from '@services/topics/referral-link-validation-limits'
 import type { ReferralLinkValidationRule } from './types.mts'
 import { withTransactionOptions } from '@data-stores/psql'
+import { evictReferralRuleSet } from '../evict.mts'
 
 export async function createReferralLinkValidationRule(
   currentUser: PrivateUser | null,
@@ -63,7 +64,7 @@ export async function createReferralLinkValidationRule(
     }
   }
 
-  return withTransactionOptions({}, async query => {
+  const rule = await withTransactionOptions({}, async query => {
     await assertReferralLinkValidationRuleCapacity(validationId, query)
     const { rows } =
       await query<ReferralLinkValidationRule>(sql`/* createReferralLinkValidationRule */
@@ -89,4 +90,6 @@ export async function createReferralLinkValidationRule(
     `)
     return rows[0]
   })
+  await evictReferralRuleSet(validationId)
+  return rule
 }

@@ -1,5 +1,13 @@
-import { beginTransaction, read, withTransactionOptions, write } from '@data-stores/psql'
+import {
+  beginTransaction,
+  read,
+  registerPostCommitAction,
+  withTransactionOptions,
+  write,
+} from '@data-stores/psql'
 import type { QueryExecutor, QueryOptions, TransactionQuery } from '@data-stores/psql/types'
+import { caches } from '@services/entity-cache/caches'
+import { invalidate } from '@services/entity-cache/invalidate'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
@@ -44,11 +52,11 @@ export async function findCurrentCopyrightJurisdictionPolicy(
   return rows[0] ?? null
 }
 
-export async function getCopyrightJurisdictionAvailability(): Promise<{
+export async function getCopyrightJurisdictionAvailability(query: QueryExecutor = read): Promise<{
   eu_dsa: boolean
   uk: boolean
 }> {
-  const { rows } = await read<{ jurisdiction: TerritorialCopyrightJurisdiction }>(sql`
+  const { rows } = await query<{ jurisdiction: TerritorialCopyrightJurisdiction }>(sql`
     /* getCopyrightJurisdictionAvailability */
     SELECT territory.jurisdiction
     FROM unnest(ARRAY['eu_dsa', 'uk']::copyright_jurisdictions[]) AS territory(jurisdiction)
@@ -63,6 +71,15 @@ export async function getCopyrightJurisdictionAvailability(): Promise<{
   `)
   const available = new Set(rows.map(row => row.jurisdiction))
   return { eu_dsa: available.has('eu_dsa'), uk: available.has('uk') }
+}
+
+// The public form's answer. Recording and withdrawing an approval evict it after commit.
+const readAvailability = caches.copyright_jurisdiction_availability.cacheGetByAny(
+  async (_key: string) => getCopyrightJurisdictionAvailability(write),
+)
+
+export async function getCopyrightJurisdictionAvailabilityCached() {
+  return (await readAvailability('all'))!
 }
 
 export async function recordCopyrightJurisdictionPolicyApproval(
@@ -84,6 +101,7 @@ export async function recordCopyrightJurisdictionPolicyApproval(
   )
   const approval = rows[0]
   assert(approval, 409, 'That policy version is already recorded')
+  await invalidate.copyright_jurisdiction_availability()
   return approval
 }
 
@@ -112,7 +130,10 @@ export async function withdrawCopyrightJurisdictionPolicyApproval(
     RETURNING id
   `,
     )
-    if (rows[0]) return rows[0]
+    if (rows[0]) {
+      registerPostCommitAction(transaction, () => invalidate.copyright_jurisdiction_availability())
+      return rows[0]
+    }
     const { rows: approvals } = await transaction<{ id: string }>(
       sql`/* withdrawCopyrightJurisdictionPolicyApproval:exists */
     SELECT id FROM copyright_jurisdiction_policy_approvals

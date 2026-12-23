@@ -1,8 +1,9 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import {
   beginTransaction,
+  registerPostCommitAction,
   withTransactionOptions,
   write,
-  type QueryOptions,
 } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import type { CurrencyCode } from '@ts-shared/money'
@@ -91,39 +92,29 @@ export async function upsertTopicAttributes<T extends TopicAttributeTableName>(
   topicId: string,
   columns: string[],
   values: unknown[],
-  options?: QueryOptions,
+  options?: { query?: TransactionQuery },
 ): Promise<TopicAttributeRowMap[T] | null> {
-  if (columns.length === 0) {
-    // No-op conflict update ensures the row exists and RETURNING yields it.
-    return writeTopicAttributeRow(
-      options ?? {},
-      tableName,
-      '',
-      '',
-      'topic_id = EXCLUDED.topic_id',
-      [topicId],
-    )
-  }
-
-  const insertPlaceholders = columns.map((_, i) => `$${i + 2}`).join(', ')
+  // With no columns, a no-op conflict update ensures the row exists and RETURNING yields it.
   const updateSets = columns.map((col, i) => `${col} = $${i + 2}`).join(', ')
   return writeTopicAttributeRow(
     options ?? {},
     tableName,
-    `, ${columns.join(', ')}`,
-    `, ${insertPlaceholders}`,
-    updateSets,
+    columns.map(col => `, ${col}`).join(''),
+    columns.map((_, i) => `, $${i + 2}`).join(''),
+    updateSets || 'topic_id = EXCLUDED.topic_id',
     [topicId, ...values],
+    topicId,
   )
 }
 
 async function writeTopicAttributeRow<T extends TopicAttributeTableName>(
-  options: QueryOptions,
+  options: { query?: TransactionQuery },
   tableName: T,
   columns: string,
   values: string,
   updateSets: string,
   parameters: unknown[],
+  topicId: string,
 ): Promise<TopicAttributeRowMap[T] | null> {
   const returningColumns = buildReturningColumnsSql(tableName)
   const suffix = `(topic_id${columns})
@@ -140,9 +131,15 @@ async function writeTopicAttributeRow<T extends TopicAttributeTableName>(
     )
     return rows[0] ?? null
   }
-  if (options.query || options.client) return withTransactionOptions(options, run)
+  const evict = () => invalidate.topic_attributes(topicId)
+  if (options.query) {
+    const row = await withTransactionOptions(options, run)
+    registerPostCommitAction(options.query, evict)
+    return row
+  }
   await using query = await beginTransaction()
   const row = await run(query)
+  registerPostCommitAction(query, evict)
   await query.commit()
   return row
 }

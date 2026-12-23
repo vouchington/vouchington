@@ -1,5 +1,3 @@
-import { read } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
 import type { Topic } from './types.mts'
@@ -10,26 +8,6 @@ import { upsertTopicAttributes, type TopicAttributeRowMap } from './upsert-attri
 type RewardsProgramStatusAttributes = {
   lifetime_version_id?: string | null
   order_index?: number
-}
-
-export async function getRewardsProgramStatusAttributes(
-  topic: Topic,
-): Promise<RewardsProgramStatusAttributes | null> {
-  assert(
-    topic.topic_type === 'rewards_program_status',
-    400,
-    'Topic is not a rewards program status',
-  )
-
-  const { rows } = await read(sql`/* getRewardsProgramStatusAttributes */
-    SELECT
-      lifetime_version_id,
-      order_index
-    FROM rewards_program_status_topics
-    WHERE topic_id = ${topic.id}
-    LIMIT 1
-  `)
-  return rows[0] ?? null
 }
 
 export async function updateRewardsProgramStatusAttributes(

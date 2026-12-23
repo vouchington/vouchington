@@ -6,8 +6,6 @@ import type { Topic } from './types.mts'
 import { currentUserCanUpdateTopic } from './authorization.mts'
 import { upsertTopicAttributes, type TopicAttributeRowMap } from './upsert-attributes.mts'
 
-type RetailerAttributes = Record<string, never>
-
 type Country = {
   id: number
   name: string
@@ -16,16 +14,6 @@ type Country = {
 
 // `retailer` is an additive facet (see docs/requirements/content/TOPICS.md § Type vs facet).
 // Any topic may carry it; there is no topic_type eligibility restriction.
-
-export async function getRetailerAttributes(topic: Topic): Promise<RetailerAttributes | null> {
-  const { rows } = await read(sql`/* getRetailerAttributes */
-    SELECT topic_id
-    FROM retailer_topics
-    WHERE topic_id = ${topic.id}
-    LIMIT 1
-  `)
-  return rows[0] ? {} : null
-}
 
 export async function updateRetailerAttributes(
   currentUser: PrivateUser | null,

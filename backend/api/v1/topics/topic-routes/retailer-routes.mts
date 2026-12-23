@@ -8,8 +8,8 @@ import {
 } from '@services/elections-votes/topic'
 import { getTopicByAnyCached } from '@services/entity-fetch'
 import {
-  getRetailerAttributes,
-  getRetailerCountries,
+  getRetailerAttributesCached,
+  getRetailerCountriesCached,
   getTopicByAny,
   updateRetailerAttributes,
   updateRetailerCountries,
@@ -35,7 +35,7 @@ app
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
     if (!topic) ctx.throw(404, 'Topic not found')
 
-    const attributes = await getRetailerAttributes(topic)
+    const attributes = await getRetailerAttributesCached(topic)
     if (!attributes) ctx.throw(404, 'Retailer attributes not found')
     setPublicCacheHeaders(ctx)
     ctx.json({ retailer_attributes: attributes })
@@ -66,10 +66,8 @@ app
     const topic = await getTopicByAnyCached(ctx.params.idOrSlug!)
     if (!topic) ctx.throw(404, 'Topic not found')
 
-    const attributes = await getRetailerAttributes(topic)
-    if (!attributes) ctx.throw(404, 'Retailer attributes not found')
-
-    const countries = await getRetailerCountries(topic)
+    const countries = await getRetailerCountriesCached(topic)
+    if (!countries) ctx.throw(404, 'Retailer attributes not found')
     setPublicCacheHeaders(ctx)
     ctx.json({ results: countries })
   })

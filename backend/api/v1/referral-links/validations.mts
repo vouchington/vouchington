@@ -7,8 +7,8 @@ import {
   validateRequestContract,
 } from '../../response-helpers.mts'
 import {
-  listReferralLinkValidations,
-  getReferralLinkValidation,
+  listReferralLinkValidationsCached,
+  getReferralLinkValidationCached,
   createReferralLinkValidation,
   updateReferralLinkValidation,
   deleteReferralLinkValidation,
@@ -62,7 +62,7 @@ app
     )
     const search = typeof rawSearch === 'string' ? rawSearch.trim() || undefined : undefined
 
-    const result = await listReferralLinkValidations({
+    const result = await listReferralLinkValidationsCached({
       ...options,
       ...(search !== undefined ? { search } : {}),
     })
@@ -102,7 +102,7 @@ app
     validateRequestContract(ctx, 'GET:/api/v1/referral-link-validations/:idOrSlug', {
       path: ctx.params,
     })
-    const validation = await getReferralLinkValidation(ctx.params.idOrSlug!)
+    const validation = await getReferralLinkValidationCached(ctx.params.idOrSlug!)
     ctx.assert(validation, 404, 'Validation not found')
 
     ctx.json({ validation })

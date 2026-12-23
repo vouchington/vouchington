@@ -1,4 +1,5 @@
-import { createTestUser } from './statement-actor.mts'
+import { caches } from '../../services/entity-cache/caches.mts'
+import { clearEntryMarkers, createTestUser } from './statement-actor.mts'
 import { v7 } from 'uuid'
 import { addAdditionalHostname } from '../../services/topics/additional-hostnames.mts'
 import { insertTestTopicClaim } from '../entities/topic-claims.mts'
@@ -118,6 +119,13 @@ export async function topicPaths(userId?: string) {
     .patch(`${topics}/${status}/rewards-program-status`)
     .send({ order_index: 1 })
     .expect(200)
+  // The writes above evict these entries, which would measure the next fill as a miss.
+  const written = [retailer, rewards, status, referralProgramId]
+  await Promise.all([
+    clearEntryMarkers(caches.topics, [...written, `status-${suffix}`, `rewards-${suffix}`]),
+    clearEntryMarkers(caches.topic_attributes, written),
+    clearEntryMarkers(caches.referral_link_validations, [validationId]),
+  ])
 
   return {
     categoryRelationId,
