@@ -10,6 +10,7 @@ Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratche
 ## Page shell
 
 - A page renders inside the shared header pattern: `Breadcrumbs` from `@/components/ui/breadcrumb` with `buildBreadcrumbsForPath`, then a page header such as `AdminPageHeader` for staff pages. The `web/app/(reports)` folder follows this pattern.
+- Long words wrap by default in plain text. An item in a flex or grid row that shows a name, URL or other user text still needs `wrap-anywhere` or `min-w-0`, or it widens the page on a phone.
 
 ## Titles
 
