@@ -10,7 +10,8 @@
 
 Every page must have no horizontal scrollbar at any supported viewport width.
 Feed and list filter bars must wrap cleanly at 375px and below; use natural-width dropdown triggers
-for feed title/category/subfilter/view controls so the combined search input remains usable.
+for feed title/category/subfilter controls so the combined search input remains usable. A view
+toggle beside the filters fills the column `FilterBar` reserves for it.
 
 ### Touch Targets
 
