@@ -1,0 +1,23 @@
+import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
+import {
+  assertNoA11yViolations,
+  routeA11yRoutes,
+  signedInRouteGroup,
+} from '../../helpers/route-a11y.mts'
+import { test } from '../../helpers/test.mts'
+
+const routes = routeA11yRoutes('administrator').filter(
+  ({ pattern }) => signedInRouteGroup(pattern) === 'people',
+)
+
+test.describe('Community, user and admin page accessibility', { tag: '@a11y' }, () => {
+  test.use({ storageState: ADMIN_AUTH_STATE })
+
+  for (const { pattern, path } of routes) {
+    test.describe(pattern, () => {
+      test('has no axe violations', async ({ page }) => {
+        await assertNoA11yViolations(page, path, 'administrator')
+      })
+    })
+  }
+})

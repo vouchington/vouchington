@@ -27,7 +27,8 @@ function Breadcrumb({
       ref={ref}
       aria-label={t('extracted.ui.breadcrumb.breadcrumb_d6dc6b5e')}
       data-pw='breadcrumb-nav'
-      className={cn('min-w-0 max-w-full', className)}
+      // The floating page sidebar button hangs over the top right corner of the content.
+      className={cn('min-w-0 max-w-full pr-12', className)}
       {...props}
     />
   )
