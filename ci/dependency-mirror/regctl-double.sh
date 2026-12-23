@@ -76,6 +76,8 @@ upsert() {
 normalize_state
 
 if [[ "${1:-}" == registry && "${2:-}" == login ]]; then
+  # Read the piped token as --pass-stdin does; exiting first kills the caller's printf with SIGPIPE.
+  cat >/dev/null
   exit 0
 fi
 
