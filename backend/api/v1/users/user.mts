@@ -16,6 +16,7 @@ import {
   getOwnerProfileMetricsCached,
   getUserMetricsByAnyCached,
 } from '@services/entity-fetch'
+import { getPublicBlueskyAccount } from '@services/bluesky-accounts'
 import { getProfileLinksCached } from '@services/my/profile-links'
 import { createVoteClearHandler, createVoteHandler } from '../../election-vote-handler.mts'
 import { getUserVouchElectionById } from '@services/elections-votes/user-vouch'
@@ -75,16 +76,23 @@ app
     }
 
     const isAdminViewer = isAdminUser(currentUser ?? null)
-    const [user_metrics, profile_links, user_bio_html, user_vouch_election, is_search_indexable] =
-      await Promise.all([
-        currentUser?.id === resolvedUser.id && !isAdminViewer
-          ? getOwnerProfileMetricsCached(currentUser)
-          : getUserMetricsByAnyCached(resolvedUser.id, currentUser ?? undefined),
-        getProfileLinksCached(resolvedUser.id),
-        includeBio && resolvedUser.markdown ? renderMarkdown(resolvedUser.markdown) : null,
-        isAdminViewer ? getUserVouchElectionById(resolvedUser.id) : Promise.resolve(null),
-        isUserSearchIndexable(resolvedUser.id),
-      ])
+    const [
+      user_metrics,
+      profile_links,
+      bluesky_account,
+      user_bio_html,
+      user_vouch_election,
+      is_search_indexable,
+    ] = await Promise.all([
+      currentUser?.id === resolvedUser.id && !isAdminViewer
+        ? getOwnerProfileMetricsCached(currentUser)
+        : getUserMetricsByAnyCached(resolvedUser.id, currentUser ?? undefined),
+      getProfileLinksCached(resolvedUser.id),
+      getPublicBlueskyAccount(resolvedUser.id),
+      includeBio && resolvedUser.markdown ? renderMarkdown(resolvedUser.markdown) : null,
+      isAdminViewer ? getUserVouchElectionById(resolvedUser.id) : Promise.resolve(null),
+      isUserSearchIndexable(resolvedUser.id),
+    ])
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
@@ -92,6 +100,7 @@ app
       user: resolvedUser,
       user_metrics,
       profile_links,
+      bluesky_account,
       user_bio_html,
       is_search_indexable,
       ...(isAdminViewer ? { user_vouch_election } : {}),

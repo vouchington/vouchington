@@ -55,6 +55,7 @@ export async function UserRouteLayout({
         deletedUserLabel={deletedUserLabel}
         metrics={profileData.user_metrics}
         profileLinks={profileData.profile_links ?? []}
+        blueskyAccount={profileData.bluesky_account ?? null}
         aboutHtml={profileData.user_bio_html}
         breadcrumbItems={breadcrumbItems}
         viewer={{ isAdmin: viewerIsAdmin, isOwner }}

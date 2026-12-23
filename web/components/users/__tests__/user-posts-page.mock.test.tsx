@@ -104,6 +104,7 @@ describe('renderUserPostsPage', () => {
         }
         deletedUserLabel='Deleted'
         profileLinks={[]}
+        blueskyAccount={null}
         breadcrumbItems={[]}
         viewer={{ isOwner: false, isAdmin: false }}
         asides={{ isVisible: true, canCreateTrustSignal: true, canManageUserTags: true }}

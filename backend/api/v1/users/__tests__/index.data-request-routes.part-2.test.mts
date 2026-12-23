@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { valkeyEvents } from 'valkyries'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, createUserProfileFixture, safeUsername } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  createUserProfileFixture,
+  insertTestBlueskyLinkedAccount,
+  safeUsername,
+} from '@voucha/test-helpers'
 
 import { caches } from '@services/entity-cache/caches'
 
@@ -151,6 +156,28 @@ describe('Users API Routes', () => {
       const response = await request.get(`/api/v1/users/${user!.username!}`).expect(200)
 
       expect(Array.isArray(response.body.profile_links)).toBe(true)
+    })
+
+    it('should show a verified Bluesky account to every viewer', async () => {
+      const user = await createTestUser({ username: safeUsername('users-bluesky') })
+      const linked = await insertTestBlueskyLinkedAccount({
+        userId: user!.id,
+        handle: 'users-bluesky.bsky.social',
+      })
+      const anonymous = createRequest()
+      const owner = createRequest()
+      await owner.authenticateAs(user!)
+
+      for (const response of await Promise.all(
+        [anonymous, owner].map(viewer =>
+          viewer.get(`/api/v1/users/${user!.username!}`).expect(200),
+        ),
+      )) {
+        expect(response.body.bluesky_account).toEqual({
+          did: linked.bluesky_did,
+          handle: 'users-bluesky.bsky.social',
+        })
+      }
     })
 
     it('should include the user_vouch_election sidecar for admin viewers', async () => {

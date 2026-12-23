@@ -108,3 +108,19 @@ describe('UserProfileHeader follow vouch refresh', () => {
     expect(mockNav.refresh).not.toHaveBeenCalled()
   })
 })
+
+describe('UserProfileHeader Bluesky account', () => {
+  it('links the verified handle to the profile by DID', () => {
+    render(
+      <UserProfileHeader
+        user={user}
+        blueskyAccount={{ did: 'did:plc:abc123', handle: 'alice.bsky.social' }}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'Bluesky: @alice.bsky.social' })).toHaveAttribute(
+      'href',
+      'https://bsky.app/profile/did:plc:abc123',
+    )
+  })
+})

@@ -162,11 +162,6 @@
       "max": 37
     },
     {
-      "file": "web/components/posts/post-detail-overflow-menu.tsx",
-      "symbol": "PostDetailOverflowMenu",
-      "max": 33
-    },
-    {
       "file": "web/proxy.ts",
       "symbol": "proxy",
       "max": 48

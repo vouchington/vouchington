@@ -114,6 +114,7 @@ export interface UserResponseBody {
   user: User
   user_metrics?: UserMetrics
   profile_links?: ProfileLink[]
+  bluesky_account?: import('../user').PublicBlueskyAccount | null
   user_bio_html?: string | null
 }
 

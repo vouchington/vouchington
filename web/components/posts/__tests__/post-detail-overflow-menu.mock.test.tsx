@@ -4,7 +4,12 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import type { Post } from '@/types/posts'
 import type { User } from '@/types/user'
+
 let mockCurrentUser: User | null = null
+let mockFlags: Record<string, boolean> = {}
+vi.mock(import('@/lib/feature-flags/use-feature-flags'), () => ({
+  useFeatureFlags: () => mockFlags,
+}))
 vi.mock(
   import('@/lib/auth/context'),
   () =>
@@ -139,22 +144,27 @@ vi.mock(
       DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
       DropdownMenuItem: ({
         children,
+        asChild,
         onSelect,
         disabled,
       }: {
         children: ReactNode
+        asChild?: boolean
         onSelect?: (e: Event) => void
         disabled?: boolean
-      }) => (
-        <button
-          type='button'
-          role='menuitem'
-          disabled={disabled}
-          onClick={() => onSelect?.(new Event('select'))}
-        >
-          {children}
-        </button>
-      ),
+      }) =>
+        asChild ? (
+          children
+        ) : (
+          <button
+            type='button'
+            role='menuitem'
+            disabled={disabled}
+            onClick={() => onSelect?.(new Event('select'))}
+          >
+            {children}
+          </button>
+        ),
       DropdownMenuSeparator: () => <hr />,
     }) as unknown as typeof import('@/components/ui/dropdown-menu'),
 )
@@ -198,6 +208,7 @@ const basePost: Post = {
 describe('PostDetailOverflowMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockFlags = {}
     mockCurrentUser = null
   })
 
@@ -217,6 +228,18 @@ describe('PostDetailOverflowMenu', () => {
     render(<PostDetailOverflowMenu post={basePost} />)
     expect(screen.getByTestId('follower-share-menu-share')).toBeInTheDocument()
     expect(screen.getByTestId('follower-share-menu-send')).toBeInTheDocument()
+  })
+
+  it('lets the author share a public post on Bluesky while the fediverse flag is on', () => {
+    mockCurrentUser = { account_type: null, id: 'author-1', roles: [] } as User
+    mockFlags = { fediverse: true }
+    render(<PostDetailOverflowMenu post={basePost} />)
+
+    const link = screen.getByRole('link', { name: 'Share on Bluesky' })
+    const href = new URL(link.getAttribute('href') ?? '')
+    expect(href.origin + href.pathname).toBe('https://bsky.app/intent/compose')
+    expect(href.searchParams.get('text')).toContain('Test post')
+    expect(link).toHaveAttribute('target', '_blank')
   })
 
   it('renders Report item for authenticated non-owner', () => {

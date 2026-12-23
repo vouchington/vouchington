@@ -8,6 +8,7 @@ const BASE_POST: Post = {
   post_type: 'discussion',
   privacy: 'public',
   broadcast: 'everyone',
+  clearance_status: 'approved',
   created_by_id: 'author-1',
   created_by: null,
   is_anonymous: false,
@@ -32,12 +33,29 @@ describe('getPostOverflowVisibility', () => {
     const v = getPostOverflowVisibility(BASE_POST, { ...AUTH_CONTEXT, isAuthenticated: false })
     expect(v).toEqual({
       canShare: false,
+      canSharePublicly: false,
       canReport: false,
       canEdit: false,
       canDelete: false,
       canLock: false,
       canUnpublish: false,
     })
+  })
+
+  it('canSharePublicly: true for the author of an approved post everyone can see', () => {
+    const v = getPostOverflowVisibility(BASE_POST, { ...AUTH_CONTEXT, currentUserId: 'author-1' })
+    expect(v.canSharePublicly).toBe(true)
+  })
+
+  it.each<[string, Partial<Post>]>([
+    ['is private', { privacy: 'private' }],
+    ['is for signed-in members', { broadcast: 'users' }],
+    ['is for followers', { broadcast: 'followers' }],
+    ['awaits review', { clearance_status: 'pending' }],
+    ['is a comment', { post_type: 'comment' }],
+  ])('canSharePublicly: false when the post %s', (_, change) => {
+    const v = getPostOverflowVisibility({ ...BASE_POST, ...change }, AUTH_CONTEXT)
+    expect(v.canSharePublicly).toBe(false)
   })
 
   it('canShare: true when post is public broadcast=everyone and viewer is not author', () => {

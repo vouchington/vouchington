@@ -9,11 +9,12 @@ import { UserAccountBadge } from '@/components/shared/user-account-badge'
 import { Button } from '@/components/ui/button'
 import { MARKDOWN_CONTENT_FEATURES_UTM } from '@/components/shared/markdown-content-features'
 import { IdentityVerifiedBadge } from './identity-verified-badge'
+import { BlueskyProfileLink } from './bluesky-profile-link'
 import { UserProfileLinks } from './profile-links'
 import { UserBioCopy } from './user-bio-copy'
 import { getUserLabel } from '@/lib/users/user-helpers'
 import { useAuth } from '@/lib/auth/context'
-import type { User, ProfileLink } from '@/types/user'
+import type { PublicBlueskyAccount, User, ProfileLink } from '@/types/user'
 import type { UserMetrics } from '@/types/user-metrics'
 import { createUserPathname, userHref, userPathSegment } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -44,6 +45,7 @@ interface UserProfileHeaderProps {
   > & { roles?: readonly string[] }
   metrics?: Pick<UserMetrics, 'count' | 'count_capped' | 'counts_are_minimum'>
   profileLinks?: Array<Pick<ProfileLink, 'id' | 'link_type' | 'url' | 'handle' | 'name'>>
+  blueskyAccount?: PublicBlueskyAccount | null
   aboutHtml?: string | null
   isAdmin?: boolean
 }
@@ -52,6 +54,7 @@ export function UserProfileHeader({
   user,
   metrics,
   profileLinks,
+  blueskyAccount,
   aboutHtml,
   isAdmin = false,
 }: UserProfileHeaderProps) {
@@ -124,6 +127,12 @@ export function UserProfileHeader({
             <p className='wrap-anywhere text-sm text-muted-foreground'>
               {user.verified_display_name}
             </p>
+          )}
+          {blueskyAccount && (
+            <BlueskyProfileLink
+              account={blueskyAccount}
+              t={t}
+            />
           )}
           {summaryItems.length > 0 && (
             <p className='mt-2 text-sm text-muted-foreground'>{summaryItems.join(' • ')}</p>

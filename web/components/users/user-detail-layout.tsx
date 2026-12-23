@@ -1,7 +1,7 @@
 import { renderUserAsides, type UserDetailAsides } from './render-user-asides'
 import type { Translator } from '@ts-shared/ui-messages'
 import dynamic from 'next/dynamic'
-import type { User, ProfileLink } from '@/types/user'
+import type { PublicBlueskyAccount, User, ProfileLink } from '@/types/user'
 import type { UserMetrics } from '@/types/user-metrics'
 import type { BreadcrumbNavItem } from '@/lib/seo/structured-data-breadcrumbs'
 import { getUserLabel } from '@/lib/users/user-helpers'
@@ -23,6 +23,7 @@ interface UserDetailLayoutProps {
   deletedUserLabel: string
   metrics?: UserMetrics
   profileLinks: ProfileLink[]
+  blueskyAccount: PublicBlueskyAccount | null
   aboutHtml?: string | null
   breadcrumbItems: BreadcrumbNavItem[]
   viewer: UserDetailViewer
@@ -41,6 +42,7 @@ export function UserDetailLayout({
   deletedUserLabel,
   metrics,
   profileLinks,
+  blueskyAccount,
   aboutHtml,
   breadcrumbItems,
   viewer,
@@ -68,6 +70,7 @@ export function UserDetailLayout({
           user={user}
           metrics={metrics}
           profileLinks={profileLinks}
+          blueskyAccount={blueskyAccount}
           aboutHtml={aboutHtml}
           isAdmin={viewer.isAdmin}
         />

@@ -5,6 +5,8 @@ export type PostOverflowViewModel = Pick<
   Post,
   | 'id'
   | 'slug'
+  | 'title'
+  | 'clearance_status'
   | 'post_type'
   | 'privacy'
   | 'broadcast'
@@ -26,6 +28,11 @@ function canSharePost(post: {
   return post.broadcast === 'everyone' || post.broadcast === 'users'
 }
 
+// Unlike sharing with followers, this puts the link in front of people without an account.
+function canSharePublicly(post: PostOverflowViewModel): boolean {
+  return canSharePost(post) && post.broadcast === 'everyone' && post.clearance_status === 'approved'
+}
+
 export interface PostOverflowContext {
   isAuthenticated: boolean
   isOwner: boolean
@@ -35,6 +42,7 @@ export interface PostOverflowContext {
 
 export interface PostOverflowVisibility {
   canShare: boolean
+  canSharePublicly: boolean
   canReport: boolean
   canEdit: boolean
   canDelete: boolean
@@ -54,6 +62,7 @@ export function getPostOverflowVisibility(
   if (!isAuthenticated) {
     return {
       canShare: false,
+      canSharePublicly: false,
       canReport: false,
       canEdit: false,
       canDelete: false,
@@ -64,6 +73,7 @@ export function getPostOverflowVisibility(
 
   return {
     canShare: canSharePost(post) && currentUserId != null && currentUserId !== post.created_by_id,
+    canSharePublicly: canSharePublicly(post),
     canReport:
       currentUserId != null && post.created_by_id != null && currentUserId !== post.created_by_id,
     canEdit:
@@ -80,5 +90,5 @@ export function hasPostOverflowActions(
   context: PostOverflowContext,
 ): boolean {
   const v = getPostOverflowVisibility(post, context)
-  return v.canShare || v.canReport || v.canEdit || v.canDelete || v.canLock || v.canUnpublish
+  return Object.values(v).includes(true)
 }

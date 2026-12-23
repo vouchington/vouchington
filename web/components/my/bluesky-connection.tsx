@@ -135,6 +135,11 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
             >
               {account.handle ?? account.did}
             </p>
+            {account.handle && (
+              <p className='text-sm text-muted-foreground'>
+                {t('extracted.my.blueskyConnection.shownOnProfile')}
+              </p>
+            )}
           </div>
           <Button
             variant='outline'

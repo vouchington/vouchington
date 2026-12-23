@@ -17,13 +17,12 @@ import { useFollowerShareActions } from '@/components/shared/use-follower-share-
 import { createPostPathname } from '@/lib/links/entity-href'
 import { getPostSlugFromType } from '@/lib/route-configs'
 import { useAuth } from '@/lib/auth/context'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { getPostOverflowVisibility } from './post-detail-overflow-guard'
 import type { PostDetailOverflowMenuProps } from './post-detail-overflow-types'
+import { ShareOnBlueskyMenuItem } from './share-on-bluesky-menu-item'
+import { PostManagementMenuItems } from './post-management-menu-items'
 import { FollowerShareMenuItems } from './follower-share-menu-items'
-import { DeletePostMenuItem } from './delete-post-menu-item'
-import { PostLockMenuItem } from './post-lock-menu-item'
-import { UnpublishFromCommunityMenuItem } from './unpublish-from-community-menu-item'
-import { PinCommunityPostMenuItem } from './pin-community-post-menu-item'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function PostDetailOverflowMenu({
@@ -37,12 +36,14 @@ export function PostDetailOverflowMenu({
 }: PostDetailOverflowMenuProps) {
   const t = useTranslations()
   const auth = useAuth()
+  const featureFlags = useFeatureFlags()
   const currentUserId = auth.currentUser?.id ?? null
   const isAuthenticated = auth.isAuthenticated
   const isOwner = currentUserId != null && currentUserId === post.created_by_id
   const isAdmin = auth.currentUser?.roles.includes('administrator') ?? false
   const {
     canShare: showShare,
+    canSharePublicly,
     canReport: showReport,
     canEdit,
     canDelete: showDelete,
@@ -50,12 +51,14 @@ export function PostDetailOverflowMenu({
     canUnpublish: showUnpublish,
   } = getPostOverflowVisibility(post, { isAuthenticated, isOwner, isAdmin, currentUserId })
 
+  const showBluesky = canSharePublicly && featureFlags.fediverse === true
   const showPin = !!(isCommunityMod && communitySlug && post.can_unpublish_from_community)
 
+  const hasGroup1 = showShare || showBluesky
   const hasGroup2 = showReport || canEdit
   const hasGroup3 = showDelete || showLock || showUnpublish || showPin
 
-  const hasAnyItem = showShare || hasGroup2 || hasGroup3
+  const hasAnyItem = hasGroup1 || hasGroup2 || hasGroup3
 
   const entityId = post.slug ?? post.id
   const actions = useFollowerShareActions({
@@ -89,7 +92,13 @@ export function PostDetailOverflowMenu({
               onSendOpen={actions.handleSendDialogOpen}
             />
           )}
-          {showShare && hasGroup2 && <DropdownMenuSeparator />}
+          {showBluesky && (
+            <ShareOnBlueskyMenuItem
+              title={post.title}
+              pathname={createPostPathname(getPostSlugFromType(post.post_type), post)}
+            />
+          )}
+          {hasGroup1 && hasGroup2 && <DropdownMenuSeparator />}
           {canEdit && (
             <DropdownMenuItem asChild>
               <Link
@@ -107,33 +116,15 @@ export function PostDetailOverflowMenu({
               entityId={post.id}
             />
           )}
-          {(showShare || hasGroup2) && hasGroup3 && <DropdownMenuSeparator />}
-          {showLock && (
-            <PostLockMenuItem
-              postIdOrSlug={post.slug ?? post.id}
-              lockedAt={post.locked_at}
-            />
-          )}
-          {showUnpublish && post.community_id != null && (
-            <UnpublishFromCommunityMenuItem
-              communityId={post.community_id}
-              postId={post.id}
-            />
-          )}
-          {showPin && communitySlug && (
-            <PinCommunityPostMenuItem
-              postId={post.id}
-              communitySlug={communitySlug}
-              isPinned={isPostPinned ?? false}
-              onPinnedChange={onPinnedChange}
-            />
-          )}
-          {showDelete && (
-            <DeletePostMenuItem
-              onDeleted={onDeleted}
-              postIdOrSlug={post.slug ?? post.id}
-            />
-          )}
+          {(hasGroup1 || hasGroup2) && hasGroup3 && <DropdownMenuSeparator />}
+          <PostManagementMenuItems
+            post={post}
+            communitySlug={communitySlug}
+            isPostPinned={isPostPinned}
+            onDeleted={onDeleted}
+            onPinnedChange={onPinnedChange}
+            visible={{ showLock, showUnpublish, showPin, showDelete }}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
       {showShare && currentUserId && (
