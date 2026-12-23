@@ -6,13 +6,15 @@ import { DEFAULT_STRIPE_CATALOG_CONTEXT, type StripeCatalogContext } from './get
 import { publishStripeCatalogMapping } from './stripe-catalog-mappings.mts'
 import { getOrCreateProviderContextId } from './provider-context.mts'
 import { getMembershipWorkLimits } from './work-limits.mts'
+// Product names must equal the names stored in Stripe, or reconciliation fails and retires the plans.
+// Rename them only together with the products in every Stripe account.
 const CATALOG = [
   {
     plan: 'plus',
     interval: 'monthly',
     amount: 500,
     lookupKey: 'voucha_membership_v1_plus_monthly_usd',
-    productName: 'Vouchington Plus Monthly',
+    productName: 'Voucha Plus Monthly',
     stripeInterval: 'month',
   },
   {
@@ -20,7 +22,7 @@ const CATALOG = [
     interval: 'yearly',
     amount: 5000,
     lookupKey: 'voucha_membership_v1_plus_yearly_usd',
-    productName: 'Vouchington Plus Yearly',
+    productName: 'Voucha Plus Yearly',
     stripeInterval: 'year',
   },
   {
@@ -28,7 +30,7 @@ const CATALOG = [
     interval: 'monthly',
     amount: 1000,
     lookupKey: 'voucha_membership_v1_pro_monthly_usd',
-    productName: 'Vouchington Pro Monthly',
+    productName: 'Voucha Pro Monthly',
     stripeInterval: 'month',
   },
   {
@@ -36,7 +38,7 @@ const CATALOG = [
     interval: 'yearly',
     amount: 10000,
     lookupKey: 'voucha_membership_v1_pro_yearly_usd',
-    productName: 'Vouchington Pro Yearly',
+    productName: 'Voucha Pro Yearly',
     stripeInterval: 'year',
   },
 ] as const

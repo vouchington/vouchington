@@ -19,7 +19,7 @@ const stripe = createReplayStripeClient(replay.fetch)
 
 const descriptor = {
   lookupKey: 'voucha_membership_v1_plus_monthly_usd',
-  productName: 'Vouchington Plus Monthly',
+  productName: 'Voucha Plus Monthly',
   unitAmount: 500,
   interval: 'month' as const,
 }
