@@ -29,7 +29,6 @@ test.describe('All News Sources page', () => {
     } finally {
       await cleanupTestRssFeedFixture({
         feedId,
-        topicId: topic.id,
         errorContext: 'long source name cleanup failed',
       })
     }
