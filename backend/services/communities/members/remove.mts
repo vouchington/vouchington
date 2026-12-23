@@ -57,7 +57,8 @@ export async function removeMember(
       options,
     )
 
-    if (rowCount) await deleteCommunitySlot(communityId, targetUserId, options)
+    if (rowCount && targetMembership.role !== 'member')
+      await deleteCommunitySlot(communityId, targetUserId, options)
     await query.commit()
     return { rowCount, targetMembership }
   }, 'Conflicting community change, please retry.')

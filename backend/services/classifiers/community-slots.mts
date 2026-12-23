@@ -64,7 +64,6 @@ async function freeTargetPositions(userId: string, communityId: string) {
 async function claimSlot(userId: string, communityId: string, fromCommunitySlug?: string) {
   const positions =
     fromCommunitySlug === undefined ? await freeTargetPositions(userId, communityId) : undefined
-  await using query = await beginTransaction({ serializable: true })
   const eligibleModerator = sql`
     FROM community_members cm JOIN communities c ON c.id = cm.community_id
     WHERE cm.user_id = ${userId} AND cm.community_id = ${communityId}
@@ -72,11 +71,23 @@ async function claimSlot(userId: string, communityId: string, fromCommunitySlug?
       AND c.deleted_at IS NULL AND c.archived_at IS NULL
     LIMIT 1
   `
-  const { rowCount } = await query(
-    sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(eligibleModerator),
+  const moderatorCheck = sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(
+    eligibleModerator,
   )
-  if (!rowCount) return 'forbidden'
-  const position = await prepareSlot({ query, userId, communityId, positions, fromCommunitySlug })
+  // Dispatch checks the plan again. Only the guarded insert needs a serializable
+  // snapshot for a vacant target.
+  if (positions) {
+    if (!(await write(moderatorCheck)).rowCount) return 'forbidden'
+    const limit = await readSlotLimit(write, userId)
+    if (!limit) return 'forbidden'
+    if (positions.length >= limit) return 'limit'
+  }
+
+  await using query = await beginTransaction({ serializable: true })
+  if (!positions && !(await query(moderatorCheck)).rowCount) return 'forbidden'
+  const position = positions
+    ? firstFreePosition(positions)
+    : await prepareMoveOrTakeover({ query, userId, communityId, fromCommunitySlug })
   if (typeof position !== 'number') return position
 
   const inserted = await query(
@@ -100,25 +111,17 @@ function firstFreePosition(positions: number[]) {
   return position
 }
 
-async function prepareSlot({
+async function prepareMoveOrTakeover({
   query,
   userId,
   communityId,
-  positions,
   fromCommunitySlug,
 }: {
   query: QueryExecutor
   userId: string
   communityId: string
-  positions: number[] | undefined
   fromCommunitySlug: string | undefined
 }) {
-  if (positions) {
-    const limit = await readSlotLimit(query, userId)
-    if (!limit) return 'forbidden'
-    return positions.length >= limit ? 'limit' : firstFreePosition(positions)
-  }
-
   const { limit, active, rows } = await readSlotInventory({ query, userId })
   if (!limit) return 'forbidden'
   const target = await readSlotTarget({ query, communityId })

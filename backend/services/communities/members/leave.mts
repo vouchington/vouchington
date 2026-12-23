@@ -51,7 +51,8 @@ export async function leaveCommunity(
       422,
       'Owners cannot leave a community. Transfer ownership first or delete the community.',
     )
-    await deleteCommunitySlot(communityId, currentUserId, options)
+    if (lockedMembership.role === 'moderator')
+      await deleteCommunitySlot(communityId, currentUserId, options)
     await query.commit()
   }, 'Conflicting community change, please retry.')
   await invalidateCommunityMemberUserMetrics(currentUserId)
