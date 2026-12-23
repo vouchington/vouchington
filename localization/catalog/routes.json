@@ -27097,6 +27097,7 @@
 {"alias":"extracted.postCard.postCardBadges.referral_aeb7b004","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.postCard.postCardBadges.signedIn_f44ee573","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.postCard.postCardContent.underReview_9e8a3b64","consumer":"web","pattern":"/feed/posts/communities"},
+{"alias":"extracted.posts.experienceDetailFormat.range_0db164b4","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.posts.postFilters.hot_0ec53894","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.posts.postFilters.new_18fdd549","consumer":"web","pattern":"/feed/posts/communities"},
 {"alias":"extracted.posts.postFilters.relevance_e2736174","consumer":"web","pattern":"/feed/posts/communities"},
