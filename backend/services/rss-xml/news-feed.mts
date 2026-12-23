@@ -7,6 +7,7 @@ import onError from '@modules/on-error'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
 import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
 import { hasVisibleRssText } from '@modules/utils/rss-text-fields'
+import { validateTopicSearchTerms } from '@services/search-params'
 
 export interface NewsFeedOptions {
   topicSlugs?: string[]
@@ -61,6 +62,12 @@ function buildChannelDescription(topicNames: string[]): string {
 export async function buildNewsFeed(options: NewsFeedOptions): Promise<string> {
   const { topicSlugs, sourceTopicSlugs, categoryTopicSlugs, limit = 25 } = options
   const baseUrl = SITEMAP_CONFIG.BASE_URL
+
+  validateTopicSearchTerms({ topicSlugs, sourceTopicSlugs, categoryTopicSlugs }, [
+    'topicSlugs',
+    'sourceTopicSlugs',
+    'categoryTopicSlugs',
+  ])
 
   // Look up topics if topicSlugs provided
   const topicIds: string[] = []
