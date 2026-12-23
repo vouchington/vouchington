@@ -95,25 +95,25 @@ function AsideHeading({ kind, title }: { kind: PostRelatedAsideKind; title: stri
   const className = 'text-sm font-semibold'
   if (kind === 'posts') {
     return (
-      <h3
+      <h2
         className={className}
         data-pw='post-related-posts-heading'
       >
         {title}
-      </h3>
+      </h2>
     )
   }
   if (kind === 'topics') {
     return (
-      <h3
+      <h2
         className={className}
         data-pw='post-related-topics-heading'
       >
         {title}
-      </h3>
+      </h2>
     )
   }
-  return <h3 className={className}>{title}</h3>
+  return <h2 className={className}>{title}</h2>
 }
 
 export function PostRelatedEntityAsideContent({

@@ -15,9 +15,9 @@ interface UrlAdminAsideProps {
 export function UrlAdminAside({ t, url, canTriggerCrawl, urlType, rssFeedId }: UrlAdminAsideProps) {
   return (
     <div className='rounded-lg border bg-card p-4 text-card-foreground shadow-sm'>
-      <h3 className='mb-3 text-sm font-semibold text-foreground'>
+      <h2 className='mb-3 text-sm font-semibold text-foreground'>
         {t('extracted.urls.urlAdminAside.url_e7a241de')}
-      </h3>
+      </h2>
       <div className='space-y-3'>
         {url.hostname && (
           <div>

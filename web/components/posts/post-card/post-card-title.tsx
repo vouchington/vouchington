@@ -49,7 +49,7 @@ export function PostCardTitle({
           data-pw='post-card-title-link'
         >
           <PostContentText
-            as='h3'
+            as='h2'
             className={`text-base font-semibold leading-snug${shareable ? ' pr-14' : ''}`}
             content={
               hasAuthoredTitle
@@ -74,7 +74,7 @@ export function PostCardTitle({
         className='block after:absolute after:inset-0 after:z-0 after:content-[""] hover:underline'
       >
         <PostContentText
-          as='h3'
+          as='h2'
           className='text-base font-semibold leading-snug'
           content={
             hasAuthoredTitle

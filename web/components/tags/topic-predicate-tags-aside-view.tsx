@@ -48,7 +48,7 @@ export function TopicPredicateTagsAsideView({
       data-pw={dataPw}
     >
       <div className='mb-3 flex items-center justify-between'>
-        <h3 className='text-sm font-semibold'>{title}</h3>
+        <h2 className='text-sm font-semibold'>{title}</h2>
         {isAuthenticated && (
           <ManageTagsDialog
             dialogTitle={manageLabel}

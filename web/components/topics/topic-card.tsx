@@ -85,7 +85,7 @@ export function TopicCard({
         <div className='flex items-start gap-3'>
           <div className='min-w-0 flex-1'>
             {/* Topic name */}
-            <h3 className='text-lg font-semibold'>
+            <h2 className='text-lg font-semibold'>
               <Link
                 prefetch={false}
                 href={topicHref(topic)}
@@ -93,7 +93,7 @@ export function TopicCard({
               >
                 {getTopicDisplayTitle(topic)}
               </Link>
-            </h3>
+            </h2>
 
             {/* Topic type badge — below title per UI rules */}
             <div className='mt-1 flex flex-wrap items-center gap-1.5'>

@@ -293,7 +293,7 @@ describe('PostCard', () => {
       />,
     )
 
-    const title = screen.getByRole('heading', { level: 3, name: 'مرحبا بالعالم' })
+    const title = screen.getByRole('heading', { level: 2, name: 'مرحبا بالعالم' })
     expect(title).toHaveAttribute('lang', 'ar')
     expect(title).toHaveAttribute('dir', 'rtl')
   })

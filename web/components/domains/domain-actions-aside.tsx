@@ -17,9 +17,9 @@ export function DomainActionsAside({ hostnameId }: DomainActionsAsideProps) {
       className='p-4'
       data-pw='domain-actions-aside'
     >
-      <h3 className='text-sm font-semibold'>
+      <h2 className='text-sm font-semibold'>
         {t('extracted.domains.domainActionsAside.actions_ff8059dc')}
-      </h3>
+      </h2>
       <ButtonGroup className='mt-3'>
         <EntityBookmarkButton
           entityType='url_hostname'

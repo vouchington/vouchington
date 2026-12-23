@@ -38,12 +38,12 @@ export function EmptyState({
         className='mb-3 h-8 w-8 text-muted-foreground'
         aria-hidden='true'
       />
-      <h3
+      <h2
         data-pw='empty-state-title'
         className='text-base font-medium'
       >
         {title}
-      </h3>
+      </h2>
       <p
         data-pw='empty-state-description'
         className='mt-1 max-w-sm text-sm text-muted-foreground'

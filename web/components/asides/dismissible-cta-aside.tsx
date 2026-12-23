@@ -30,13 +30,13 @@ export function DismissibleCtaAside({
         className='p-4'
         data-pw={dataPw}
       >
-        <h3
+        <h2
           // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
           data-pw={`${dataPw}-heading`}
           className='mb-2 pr-6 text-sm font-semibold'
         >
           {title}
-        </h3>
+        </h2>
         <p className='mb-3 text-xs text-muted-foreground'>{description}</p>
         <Button
           data-pw='dismissible-cta-aside-action'

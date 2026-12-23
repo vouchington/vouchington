@@ -56,7 +56,7 @@ export function ReferralLinkGroups({
           className='rounded-md border'
         >
           <div className='border-b bg-muted/50 px-4 py-3'>
-            <h3 className='text-sm font-semibold'>{group.programName}</h3>
+            <h2 className='text-sm font-semibold'>{group.programName}</h2>
           </div>
           <ul className='divide-y'>
             {group.links.map(link => (

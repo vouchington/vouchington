@@ -60,7 +60,7 @@ export const AuthenticatedRelatedContent: Story = {
     await expect(
       positiveSection?.querySelector(`a[href="${userHref(publicUsers[0]!)}"]`),
     ).toHaveTextContent(publicUsers[0]!.display_account!.name!)
-    await expect(positiveSection?.querySelector('h3 + span')).toHaveTextContent('1')
+    await expect(positiveSection?.querySelector('h2 + span')).toHaveTextContent('1')
     await expect(canvasElement).toHaveTextContent(topics[0]!.name)
     await expect(canvasElement.querySelector('button')).not.toBeNull()
   },

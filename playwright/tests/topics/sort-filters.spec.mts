@@ -108,7 +108,7 @@ test.describe('Topic sort filters', () => {
     await expect(page).toHaveURL(/sort=best/)
 
     const headings = page
-      .getByRole('heading', { level: 3 })
+      .getByRole('heading', { level: 2 })
       .filter({ hasText: `Playwright Best ${unique}` })
 
     await expect(headings).toHaveText([

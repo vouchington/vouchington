@@ -20,9 +20,9 @@ export function TopicSourcesAside({ t, rssFeeds, hostnames }: TopicSourcesAsideP
     <Card className='p-4 space-y-3'>
       {firstFeed && (
         <div>
-          <h3 className='text-sm font-semibold mb-1'>
+          <h2 className='text-sm font-semibold mb-1'>
             {t('extracted.topics.topicSourcesAside.source_0e570ca6')}
-          </h3>
+          </h2>
           {firstFeed.hostname ? (
             <Link
               href={domainHref(firstFeed.hostname)}
@@ -38,9 +38,9 @@ export function TopicSourcesAside({ t, rssFeeds, hostnames }: TopicSourcesAsideP
       )}
       {hostnames.results.length > 0 && (
         <div>
-          <h3 className='text-sm font-semibold mb-1'>
+          <h2 className='text-sm font-semibold mb-1'>
             {t('extracted.topics.topicSourcesAside.domains_ced67718')}
-          </h3>
+          </h2>
           <ul className='space-y-1'>
             {hostnames.results.slice(0, 6).map(ref => {
               const hostname = hostnames.hostnames[ref.id]

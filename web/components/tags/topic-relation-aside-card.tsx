@@ -58,21 +58,21 @@ function AsideCard({ asidePw, children }: { asidePw: AsidePw; children: ReactNod
 function AsideHeading({ headingPw, heading }: { headingPw: HeadingPw; heading: string }) {
   if (headingPw === 'topic-faq-posts-heading') {
     return (
-      <h3
+      <h2
         className='text-sm font-semibold'
         data-pw='topic-faq-posts-heading'
       >
         {heading}
-      </h3>
+      </h2>
     )
   }
   return (
-    <h3
+    <h2
       className='text-sm font-semibold'
       data-pw='topic-related-topics-heading'
     >
       {heading}
-    </h3>
+    </h2>
   )
 }
 

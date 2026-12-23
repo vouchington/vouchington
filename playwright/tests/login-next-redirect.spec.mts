@@ -30,12 +30,12 @@ test.describe('?next= return URL on signed-out CTAs', () => {
     const firstCard = page.getByTestId('topic-card').first()
     await expect(firstCard).toBeVisible()
     const topicTitle = requireTestValue(
-      (await firstCard.getByRole('heading', { level: 3 }).textContent())?.trim(),
+      (await firstCard.getByRole('heading', { level: 2 }).textContent())?.trim(),
       'Expected first topic card heading',
     )
     const targetCard = page
       .getByTestId('topic-card')
-      .filter({ has: page.getByRole('heading', { level: 3, name: topicTitle, exact: true }) })
+      .filter({ has: page.getByRole('heading', { level: 2, name: topicTitle, exact: true }) })
       .first()
 
     const followLink = targetCard.getByTestId('signed-out-follow-link')

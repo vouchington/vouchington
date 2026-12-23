@@ -42,16 +42,16 @@ function AlertTitle({
   children,
   ref,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement> & { ref?: React.Ref<HTMLHeadingElement> }) {
+}: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) {
   return (
-    <h5
+    <div
       data-pw='alert-title'
       ref={ref}
       className={cn('mb-1 font-medium leading-none tracking-tight', className)}
       {...props}
     >
       {children}
-    </h5>
+    </div>
   )
 }
 

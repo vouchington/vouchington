@@ -47,9 +47,9 @@ export function TopicActionsAside({
 
   return (
     <Card className='p-4'>
-      <h3 className='text-sm font-semibold'>
+      <h2 className='text-sm font-semibold'>
         {t('extracted.topics.topicActionsAside.actions_ff8059dc')}
-      </h3>
+      </h2>
       <ButtonGroup className='mt-3'>
         {/* RSS Feed link renders in both signed-in (as button) and signed-out (full-width label) states */}
         <RssFeedLink
