@@ -244,6 +244,17 @@ vitest:
           - ci-tools
           - dev-tools
           - static-analysis-tools
+      # The web app builds its route selectors from this file, and the built module is not committed,
+      # so the planner cannot follow the dependency.
+      - name: web-route-selectors
+        paths:
+          - localization/catalog/routes.json
+        targets:
+          - web-api
+          - web-integration
+          - web
+          - web-storybook
+          - web-storybook-browser
       - name: localization-email-residuals
         paths:
           - email-templates/**
