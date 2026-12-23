@@ -8,17 +8,21 @@ import {
   insertTestCommunityMember,
   insertTestPendingCommunityPostReview,
 } from '@voucha/test-helpers'
+import { insertReportJudgement } from '@services/moderation-reports/judgements'
+import { validateResponseContract } from '@voucha/test-helpers/api-fixtures/contract-schema'
+import { backendResponseContracts } from '@voucha/test-helpers/api-fixtures/response-contracts'
 import { insertTestUrl, insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
 import type { PrivateUser } from '@services/users/types'
 import crypto from 'node:crypto'
 
 describe('GET /api/v1/communities/:idOrSlug/moderation-queue — link destination', () => {
   it('gives moderators alone the destination of a waiting link post, as the pending list does', async () => {
-    const [owner, member, author, reporter] = await Promise.all([
+    const [owner, member, author, reporter, staff] = await Promise.all([
       createTestUser(),
       createTestUser(),
       createTestUser(),
       createTestUser(),
+      createTestUser({ administrator: true }),
     ])
     const community = await insertTestCommunity({ createdById: owner.id })
     await Promise.all([
@@ -54,17 +58,33 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — link destinatio
       entityId: linkPostId,
       reason: 'spam',
     })
+    await insertReportJudgement({
+      entityType: 'post',
+      entityId: linkPostId,
+      triggeringReportId: reportId,
+      rerunById: null,
+      recommendedAction: 'warn',
+      publicResponse: 'Staff judgement.',
+      internalResponse: 'Staff judgement from the reporter note.',
+      model: 'test-model',
+    })
     const readAs = async (user: PrivateUser, path: string) => {
       const request = createRequest()
       await request.authenticateAs(user)
       return (await request.get(`/api/v1/communities/${community.slug}/${path}`).expect(200)).body
     }
 
-    const [queue, pending, memberQueue] = await Promise.all([
+    const [queue, pending, memberQueue, staffQueue] = await Promise.all([
       readAs(owner, 'moderation-queue'),
       readAs(owner, 'posts/pending'),
       readAs(member, 'moderation-queue'),
+      readAs(staff, 'moderation-queue'),
     ])
+    const { schema } =
+      backendResponseContracts['GET:/api/v1/communities/:communitySlug/moderation-queue']!
+    for (const response of [queue, memberQueue, staffQueue]) {
+      expect(validateResponseContract(schema, response)).toEqual([])
+    }
 
     const linkUrls = Object.fromEntries(
       (queue.entries as Array<{ id: string; link_url: string | null }>).map(entry => [

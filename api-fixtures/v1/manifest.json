@@ -11180,7 +11180,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "eeb6fb7b57ac896a871780711fc300862774ef0c3d9f5a232714c5cf84306c12",
+      "hash": "d87a7401aab927fc31295a715df64e3ee54a783009c8d661bd55d772b60f0fd3",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11559,7 +11559,7 @@
                           }
                         },
                         "case_id": {
-                          "required": true,
+                          "required": false,
                           "schema": {
                             "type": "string"
                           }
@@ -11626,7 +11626,7 @@
                           }
                         },
                         "is_system_generated": {
-                          "required": true,
+                          "required": false,
                           "schema": {
                             "type": "boolean"
                           }
@@ -11709,6 +11709,20 @@
                           "required": true,
                           "schema": {
                             "type": "number"
+                          }
+                        },
+                        "review_version": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
                           }
                         },
                         "reviewed_at": {
@@ -11893,7 +11907,7 @@
                               }
                             },
                             "case_id": {
-                              "required": true,
+                              "required": false,
                               "schema": {
                                 "type": "string"
                               }
@@ -11960,7 +11974,7 @@
                               }
                             },
                             "is_system_generated": {
-                              "required": true,
+                              "required": false,
                               "schema": {
                                 "type": "boolean"
                               }
@@ -12046,6 +12060,48 @@
                               }
                             },
                             "resolved_by_id": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_display_name": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_username": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "review_version": {
                               "required": true,
                               "schema": {
                                 "type": "union",
@@ -12243,7 +12299,7 @@
                               }
                             },
                             "case_id": {
-                              "required": true,
+                              "required": false,
                               "schema": {
                                 "type": "string"
                               }
@@ -12310,7 +12366,7 @@
                               }
                             },
                             "is_system_generated": {
-                              "required": true,
+                              "required": false,
                               "schema": {
                                 "type": "boolean"
                               }
@@ -12418,6 +12474,20 @@
                                 "type": "number"
                               }
                             },
+                            "reporter_display_name": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
                             "reporter_user_id": {
                               "required": true,
                               "schema": {
@@ -12439,6 +12509,48 @@
                               }
                             },
                             "resolved_by_id": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_display_name": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_username": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "review_version": {
                               "required": true,
                               "schema": {
                                 "type": "union",
@@ -12584,6 +12696,12 @@
                                 ]
                               }
                             },
+                            "automatic_judgement_enabled": {
+                              "required": false,
+                              "schema": {
+                                "type": "boolean"
+                              }
+                            },
                             "automod_hold": {
                               "required": true,
                               "schema": {
@@ -12672,7 +12790,16 @@
                             "judgement": {
                               "required": true,
                               "schema": {
-                                "type": "null"
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "name": "FullJudgementSummary",
+                                    "type": "ref"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "link_url": {
@@ -12687,6 +12814,12 @@
                                     "type": "string"
                                   }
                                 ]
+                              }
+                            },
+                            "note": {
+                              "required": false,
+                              "schema": {
+                                "type": "null"
                               }
                             },
                             "post_moderation_context": {
@@ -12728,7 +12861,67 @@
                                 "type": "number"
                               }
                             },
+                            "reporter_display_name": {
+                              "required": false,
+                              "schema": {
+                                "type": "null"
+                              }
+                            },
+                            "reporter_user_id": {
+                              "required": false,
+                              "schema": {
+                                "type": "null"
+                              }
+                            },
+                            "reporter_username": {
+                              "required": false,
+                              "schema": {
+                                "type": "null"
+                              }
+                            },
                             "resolved_by_id": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_display_name": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_username": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "review_version": {
                               "required": true,
                               "schema": {
                                 "type": "union",
@@ -107496,7 +107689,7 @@
       "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
       "path": "/api/v1/communities/test-community/moderation-queue",
       "responseSchema": {
-        "hash": "272e5b4702e41c2fe3239527692c6d68648cb75e9152342f6da1a935c0d2451a",
+        "hash": "31699181704d4daf7a24c6fb3d6adb788f2eef829c917d7b3d92c98310d9a89e",
         "key": "web.communities.moderation-queue.default"
       },
       "route": {
@@ -107524,7 +107717,7 @@
         "source": "community_review"
       },
       "responseSchema": {
-        "hash": "8fa461b9067412a3d167691b0e10166cfe02683c911453d5f3560d44d10c9ab8",
+        "hash": "4a472e9f42209479c1588e31483c13dcad64ba00d69d5aa305639e2768afc534",
         "key": "native.communities.moderation-queue.held.default"
       },
       "route": {

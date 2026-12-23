@@ -33,6 +33,10 @@ const heldEntry = {
     rule_text: 'No referral links',
   },
   link_url: 'https://example.com/held-link',
+  review_version:
+    '3b0c7a9e5d2f41b8a6c1e4d97f0a28b5c3d6e9f1a4b7c0d2e5f8a1b4c7d0e3f6:00000000-0000-7000-8000-000000000904',
+  resolver_username: null,
+  resolver_display_name: null,
 }
 
 export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
@@ -109,6 +113,10 @@ export const webCommunityModerationQueueApiFixtureCases: ApiFixtureCase[] = [
           is_system_generated: false,
           automod_hold: null,
           link_url: null,
+          review_version: null,
+          reporter_display_name: null,
+          resolver_username: null,
+          resolver_display_name: null,
         },
       ],
       page_info: pageInfo,
