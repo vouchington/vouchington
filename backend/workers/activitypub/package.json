@@ -36,6 +36,7 @@
     "glide-mq": "^0.20.0"
   },
   "devDependencies": {
+    "@data-stores/valkey-core": "workspace:^",
     "@modules/http-signatures": "workspace:^",
     "@services/ap-actor-keys": "workspace:^",
     "@services/bookmarks": "workspace:^",

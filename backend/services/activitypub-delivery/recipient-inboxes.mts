@@ -45,7 +45,10 @@ export async function removeRecipientInbox(userId: string, inboxUrl: string): Pr
   `)
 }
 
-/** Gives up on servers that did not answer for a month. Returns how many were removed. */
+/**
+ * Gives up on servers that did not answer for a month. Returns how many were removed. The list of
+ * members came from a replica, so a member who opted in again since then is left out here.
+ */
 export async function removeRecipientInboxBatch(
   userIds: readonly string[],
   limit: number,
@@ -53,8 +56,13 @@ export async function removeRecipientInboxBatch(
   const { rowCount } = await write(sql`/* removeRecipientInboxBatch */
     DELETE FROM activitypub_recipient_inboxes
     WHERE id IN (
-      SELECT id FROM activitypub_recipient_inboxes
-      WHERE user_id = ANY(${userIds}::uuid[]) ORDER BY user_id, id LIMIT ${limit}
+      SELECT recipient.id
+      FROM activitypub_recipient_inboxes recipient
+      JOIN users member ON member.id = recipient.user_id
+      WHERE recipient.user_id = ANY(${userIds}::uuid[])
+        AND NOT member.is_fediverse_federation_enabled
+        AND member.fediverse_federation_changed_at < CURRENT_TIMESTAMP - INTERVAL '30 days'
+      ORDER BY recipient.user_id, recipient.id LIMIT ${limit}
     )
   `)
   return rowCount ?? 0

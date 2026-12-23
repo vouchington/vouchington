@@ -14,10 +14,13 @@ import {
 import { isFediverseServerBlocked } from '@services/fediverse-instances'
 import type { DeliverActivityData } from '@queues/activitypub/enqueues/delivery'
 
+export const POST_UNDER_REVIEW = 'post-under-review'
+
 /**
  * Delivers one activity to one remote inbox. Everything is checked again here, because the job may
  * have waited for hours: an admin may have blocked the server, the member may have opted out, and
- * the post may have been hidden. A job that no longer applies is dropped, not retried.
+ * the post may have been hidden. A job that no longer applies is dropped, not retried. One whose post
+ * waits for review still applies, so the caller keeps it: nothing else would send it later.
  */
 export async function deliverActivity(data: DeliverActivityData) {
   if (await isFediverseServerBlocked(new URL(data.inboxUrl).hostname)) {
@@ -26,7 +29,7 @@ export async function deliverActivity(data: DeliverActivityData) {
   const credentials = await getOutboundActivityDeliveryCredentials(data)
   if ('reason' in credentials) return { delivered: false, reason: credentials.reason }
   const activity = await resolveActivity(data)
-  if (!activity) return { delivered: false, reason: 'superseded' }
+  if (typeof activity === 'string') return { delivered: false, reason: activity }
 
   if (data.activityType === 'Accept') {
     await recordFollowerServer(data.sourceUserId, data.followActorUri)
@@ -44,14 +47,21 @@ export async function deliverActivity(data: DeliverActivityData) {
   return { delivered: true }
 }
 
-/** Reads the post's current text. Null when a later activity, or none, applies to this server. */
-async function resolveActivity(data: DeliverActivityData): Promise<BuildActivityInput | null> {
+/**
+ * Reads the post's current text. `superseded` means a later activity, or none, applies to this
+ * server.
+ */
+async function resolveActivity(
+  data: DeliverActivityData,
+): Promise<BuildActivityInput | 'superseded' | typeof POST_UNDER_REVIEW> {
   if (data.activityType !== 'Create' && data.activityType !== 'Update') return data
   const publication = await getPostPublication(data.postId)
-  if (!publication || publication.withdrawn_at) return null
+  if (!publication || publication.withdrawn_at) return 'superseded'
   // A late Create still goes out after an edit: a server ignores an Update of a post it never got.
-  if (data.activityType === 'Update' && publication.activity_id !== data.activityId) return null
+  if (data.activityType === 'Update' && publication.activity_id !== data.activityId)
+    return 'superseded'
   const post = await getPublishablePost(data.postId)
-  if (post.state !== 'visible') return null
+  if (post.state === 'held') return POST_UNDER_REVIEW
+  if (post.state === 'gone') return 'superseded'
   return { ...data, note: { ...post.note, revisedAt: publication.revised_at } }
 }

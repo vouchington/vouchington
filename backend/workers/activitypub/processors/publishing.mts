@@ -14,6 +14,7 @@ import {
 import { endRemoteFollowsOfMember } from '@services/ap-inbox-activities/end-member-follows'
 import { listRemoteFollowerInboxPage } from '@services/remote-actors'
 import {
+  enqueueBulkDeliverFarewells,
   enqueueBulkDeliverPublishedActivity,
   enqueueBulkDistributeActivity,
   type DistributeActivityData,
@@ -110,7 +111,7 @@ async function distributeFarewellPage(
   ])
   const { rows, hasMore } = takePage(listed, pageSize)
   if (rows.length > 0) {
-    await enqueueBulkDeliverPublishedActivity(
+    await enqueueBulkDeliverFarewells(
       rows.map(recipient => ({
         activityId: recipient.id,
         activityType: 'Leave' as const,
@@ -156,9 +157,17 @@ export async function recoverDistributionsPage(
   const { rows, hasMore } = takePage(await listDepartedMembers(after, pageSize + 1), pageSize)
   const [expired, waiting] = splitDeparted(rows)
   // Capped per page: the next hourly run removes what is left.
-  if (expired.length > 0) await removeRecipientInboxBatch(expired, pageSize)
+  if (expired.length > 0) await giveUpOnServers(expired, pageSize)
   await enqueueDistributions(waiting.map(userId => ({ kind: 'farewell', userId })))
   return recoveryPage(data, rows.length, hasMore ? rows.at(-1)?.id : undefined)
+}
+
+/** These rows are the only record of who may still hold the posts, so removing them leaves a trace. */
+async function giveUpOnServers(userIds: string[], limit: number): Promise<void> {
+  const removed = await removeRecipientInboxBatch(userIds, limit)
+  if (removed > 0) {
+    console.info(JSON.stringify({ event: 'activitypub_departure_deliveries_abandoned', removed }))
+  }
 }
 
 function splitDeparted(members: DepartedMember[]): [expired: string[], waiting: string[]] {

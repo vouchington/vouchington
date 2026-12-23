@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { enqueueBulkReactivatingFinished } from '@data-stores/valkey-glide-mq/enqueue-or-reactivate'
+import type { JobOptions } from 'glide-mq'
 import {
   awaitReportedEnqueueAdmission,
   createBackgroundBulkEnqueue,
@@ -27,7 +28,7 @@ type PublishedActivity = Exclude<DeliverActivityData, { activityType: 'Accept' }
 // is down for a few hours still hears about a deletion.
 const PUBLISHED_ACTIVITY_ATTEMPTS = 16
 
-export const enqueueDistributionPage = createBackgroundEnqueue(ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB)
+const addDistributionPage = createBackgroundEnqueue(ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB)
 export const enqueueRecoverDistributions = createBackgroundEnqueue(
   ACTIVITYPUB_RECOVER_DISTRIBUTIONS_JOB,
 )
@@ -47,11 +48,27 @@ export const enqueueBulkDeliverPublishedActivity = createBackgroundBulkEnqueue(
     data,
     opts: {
       attempts: PUBLISHED_ACTIVITY_ATTEMPTS,
-      // Followers on one server share its inbox and may fall on different pages.
-      jobId: `ap-send__${data.activityId}__${hashInbox(data.inboxUrl)}`,
+      jobId: publishedActivityJobId(data),
     },
   }),
 )
+
+/** Followers on one server share its inbox and may fall on different pages. */
+function publishedActivityJobId(data: PublishedActivity): string {
+  return `ap-send__${data.activityId}__${hashInbox(data.inboxUrl)}`
+}
+
+/** Sends a goodbye again when an earlier try has ended: the recorded server is still owed one. */
+export function enqueueBulkDeliverFarewells(
+  inputs: Extract<PublishedActivity, { activityType: 'Leave' }>[],
+) {
+  return enqueueBulkReactivatingFinished({
+    queue: background,
+    inputs,
+    jobIdOf: publishedActivityJobId,
+    enqueueBulk: enqueueBulkDeliverPublishedActivity,
+  })
+}
 
 function hashInbox(inboxUrl: string): string {
   return createHash('sha256').update(inboxUrl).digest('hex').slice(0, 32)
@@ -74,6 +91,22 @@ export function enqueueBulkDistributeActivity(inputs: DistributeActivityData[]) 
     inputs,
     jobIdOf: distributionJobId,
     enqueueBulk: addDistributions,
+  })
+}
+
+/** Continues a distribution. Its page ids repeat when it is run again, like those of its start. */
+export function enqueueDistributionPage(
+  input: DistributeActivityData,
+  options: Partial<JobOptions>,
+) {
+  return enqueueBulkReactivatingFinished({
+    queue: background,
+    inputs: [input],
+    jobIdOf: distributionJobId,
+    enqueueBulk: async ([data]) => {
+      const job = data && (await addDistributionPage(data, options))
+      return job ? [job] : []
+    },
   })
 }
 

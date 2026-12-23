@@ -6,6 +6,7 @@ import {
   getPostPublication,
   listRecipientInboxPage,
   recordRecipientInbox,
+  removeRecipientInboxBatch,
   syncPostPublication,
 } from '@services/activitypub-delivery'
 import { listRemoteFollowerInboxPage } from '@services/remote-actors'
@@ -190,5 +191,14 @@ describe('recovery', () => {
 
     expect(await listRecipientInboxPage(waiting.id, null, 10)).toHaveLength(1)
     expect(await listRecipientInboxPage(expired.id, null, 10)).toEqual([])
+  })
+
+  it('keeps the servers of a member who opted in again since the members were listed', async () => {
+    const member = await createPublishingMember()
+    await recordRecipientInbox(member.id, `https://${randomUUID()}.example/inbox`)
+    await ageTestDeparture(member.id, 31)
+
+    expect(await removeRecipientInboxBatch([member.id], 10)).toBe(0)
+    expect(await listRecipientInboxPage(member.id, null, 10)).toHaveLength(1)
   })
 })
