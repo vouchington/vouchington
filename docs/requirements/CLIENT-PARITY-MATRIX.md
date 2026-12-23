@@ -30,9 +30,10 @@ The current-user response sets `staff_mfa_required` when the account is an admin
 moderator but the session has no verified second factor. The API leaves that role out of `roles`.
 Web shows a banner on app-shell pages, not standalone profile pages, that links to sign-in settings.
 Removing the last factor of either role fails with `STAFF_MFA_REQUIRED`, which replaces `ADMINISTRATOR_MFA_REQUIRED`. Swift and .NET
-adoption of the field, the banner, the renamed code and the
-`shared.signInMethodRemoval.staffMfa` copy is pending (`pending: true` for both).
-[vouchington-clients#1022](https://github.com/vouchington/vouchington-clients/issues/1022) tracks it.
+read the field, show the banner above the app's screens with a link to sign-in settings, and use the
+`shared.signInMethodRemoval.staffMfa` copy ([vouchington-clients#1044](https://github.com/vouchington/vouchington-clients/pull/1044)). Neither
+app can add a passkey or authenticator app, so a person with neither has to add one on the web
+([vouchington-clients#1045](https://github.com/vouchington/vouchington-clients/issues/1045)).
 
 ## Community modmail names
 
@@ -43,6 +44,12 @@ accounts without usernames link by ID. Deleted accounts have no profile link.
 
 Swift and .NET decode all five fields and name both people in the inbox and thread header.
 Active accounts link to their profile by username or ID, and deleted accounts have no link.
+
+## Names in place of account IDs
+
+Swift and .NET name people in feed rows, post and comment authors and referral links instead of
+showing account IDs ([vouchington-clients#1031](https://github.com/vouchington/vouchington-clients/pull/1031)). .NET does
+not show who shared a feed row.
 
 ## Dynamic config edits
 
@@ -114,13 +121,10 @@ Swift and .NET show each rule's action, set it on create and edit, and leave the
 when `can_edit_text` is false
 ([vouchington-clients#987](https://github.com/vouchington/vouchington-clients/pull/987)). Both show
 the action on recent actions.
-Swift can run a rule simulation and shows a summary with the rule's action. .NET cannot start one or
-show its results, and neither app lists the posts that would be flagged (`pending: true`,
-[vouchington-clients#1005](https://github.com/vouchington/vouchington-clients/issues/1005)).
-When a moderator clears a rule's text and changes its action, both apps save the action and drop the
-blank text without saying so. Refusing the save with "Prompt is required" is pending
-(`pending: true`,
-[vouchington-clients#1020](https://github.com/vouchington/vouchington-clients/issues/1020)).
+Swift and .NET run a rule simulation, show a summary with the rule's action and list the posts that
+would be flagged ([vouchington-clients#1021](https://github.com/vouchington/vouchington-clients/pull/1021)).
+When a moderator clears a rule's text and changes its action, both apps refuse the save with
+"Prompt is required" ([vouchington-clients#1038](https://github.com/vouchington/vouchington-clients/pull/1038)).
 
 The `review_queue` action is now `hold`: the post returns to the approval queue and is hidden until a
 moderator decides. The `automod_flag` queue source, the flag dismissal endpoint and the
@@ -128,8 +132,9 @@ moderator decides. The `automod_flag` queue source, the flag dismissal endpoint 
 waiting posts automod holds and the rule, label the `hold` moderator action type, and accept only
 `label_only` feedback on a `held` recent action
 ([vouchington-clients#1011](https://github.com/vouchington/vouchington-clients/pull/1011)). .NET
-moderators pick a waiting post by title to approve or reject it. In Swift they must type its ID
-([vouchington-clients#1015](https://github.com/vouchington/vouchington-clients/issues/1015)).
+moderators pick a waiting post by title to approve or reject it. Swift moderators approve or reject
+it on its row in the pending posts list ([vouchington-clients#1016](https://github.com/vouchington/vouchington-clients/pull/1016)).
+Approval from either app is still refused, as described below.
 
 Approving a community post now names the version the moderator saw: `PATCH
 /api/v1/communities/:idOrSlug/posts/:postId` with `status: approved` requires `review_version`, and
@@ -140,7 +145,10 @@ moderator to look again. Approving or rejecting a post that was already decided 
 reloads the queue. The web queue card shows a link post's destination. A recent-action reinstate
 that applied nothing (`applied_action: false`) says so. Swift and .NET adoption of the field, the
 409s, the link and both texts is pending (`pending: true` for both texts), so their community
-approval fails with 422 until then.
+approval fails with 422 until then ([vouchington-clients#1043](https://github.com/vouchington/vouchington-clients/issues/1043)).
+A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
+changed. The `native.communities.postAlreadyDecided` copy that says so is pending (`pending: true`
+for both).
 
 A rule can also `approve`. It settles only posts waiting for approval, which are now classified
 when submitted and edited. Recent actions gain `current_state: approved`, `automod_action: approve`
@@ -844,8 +852,7 @@ an `anyOf` whose entries are titled with their options. `discover_communities`, 
 `review_integrity_flag`, `apply_integrity_penalty` and `lift_integrity_penalty` take their arguments
 directly, without `option`. Calls to every other tool are unchanged.
 
-Swift and .NET read option names from the root `oneOf` to pick the output schema, so both need to
-read `properties.option.enum` instead (`pending: true`). The producer lands first.
+Swift and .NET read option names from `properties.option.enum` ([vouchington-clients#1037](https://github.com/vouchington/vouchington-clients/pull/1037)).
 
 ## Staff RSS feed deletion
 
@@ -1228,6 +1235,13 @@ links for all REST clients.
 Swift and .NET adoption of the timeline, summary, and referral links is pending.
 MCP keeps the existing topic insights option.
 
+## Experience post summary
+
+Swift and .NET build the summary line of an Experience post from the template, attempt and result
+values and the raw date, so it reads as English identifiers in every language. Showing the
+`shared.experienceTemplate.*` names is pending (`pending: true` for both,
+[vouchington-clients#952](https://github.com/vouchington/vouchington-clients/issues/952)).
+
 ## Household experience subjects
 
 The experience composer defaults to the author. A household owner can choose an individual from
@@ -1424,17 +1438,17 @@ Neither app has saved a position against a running API.
 `POST /api/v1/my/api-keys` and `POST /api/v1/my/api-keys/:id/rotate` require `re_auth_token`, the
 same one-use proof as the account settings actions, and reject a call without it with
 `MFA_REAUTH_REQUIRED`. Revocation is unchanged. Web prompts, then finishes the create or rotation
-with the typed values. Swift and .NET must do the same; their adoption is pending
-(`pending: true`), and their existing create and rotate calls are rejected until
-they ship
-([vouchington-clients#1024](https://github.com/vouchington/vouchington-clients/issues/1024)).
+with the typed values. Swift and .NET do the same
+([vouchington-clients#1035](https://github.com/vouchington/vouchington-clients/pull/1035)). When the connection is lost after
+the request is sent, neither app says that a key may exist. The `native.apiKeys.resultUnknown` copy is
+pending (`pending: true` for both, [vouchington-clients#1042](https://github.com/vouchington/vouchington-clients/issues/1042)).
 
 ## Account deletion and app connection confirmation
 
 `DELETE /api/v1/users/:idOrSlug` on your own account and approval on
 `POST /api/v1/oauth/authorization-requests/:id/decisions` require `re_auth_token`, the same one-use
 proof, and reject a call without it with `MFA_REAUTH_REQUIRED`. Denial and administrator deletion of
-another account are unchanged. Web prompts, then finishes the action. Swift and .NET must do the
-same; their adoption is pending (`pending: true`), and their existing account deletion calls are
-rejected until they ship
-([vouchington-clients#1024](https://github.com/vouchington/vouchington-clients/issues/1024)).
+another account are unchanged. Web prompts, then finishes the action. Swift and .NET ask for the
+same confirmation before deleting the account
+([vouchington-clients#1041](https://github.com/vouchington/vouchington-clients/pull/1041)). App connection approval is a
+web page, so neither app sends it.

@@ -5,7 +5,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_12 = [
   {
     key: 'native.swift.communityStatus.simulatedAutomod',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   { key: 'native.swift.communityStatus.testedAgentPrompt', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.transferredOwnership', consumers: ['swift'] },
