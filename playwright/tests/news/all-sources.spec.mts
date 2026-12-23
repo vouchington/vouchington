@@ -20,11 +20,12 @@ test.describe('All News Sources page', () => {
     })
 
     try {
-      // Signed-out visitors can get a cached page from before this source existed.
-      await withCleanUser(page)
       await page.setViewportSize({ width: 320, height: 800 })
       await navigateTo(page, '/news-sources')
-      const name = page.getByRole('link', { name: sourceTitle, exact: true })
+      const name = page.getByRole('link', {
+        name: `${sourceTitle} (News Source)`,
+        exact: true,
+      })
       await expect(name).toBeVisible()
       const right = await name.evaluate(link => link.getBoundingClientRect().right)
       expect(right).toBeLessThanOrEqual(320)
