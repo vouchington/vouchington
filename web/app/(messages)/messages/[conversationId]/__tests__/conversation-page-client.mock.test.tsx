@@ -178,7 +178,7 @@ describe('DirectMessagePageClient', () => {
         initialParticipantAddPolicy='owner_only'
       />,
     )
-    expect(container.querySelector('[data-pw="dm-load-more-button"]')).not.toBeNull()
+    expect(container.querySelector('[data-pw="paginated-list-footer-load-more"]')).not.toBeNull()
   })
 
   it('calls getDirectMessageThreadClient on load more click', async () => {
@@ -200,7 +200,9 @@ describe('DirectMessagePageClient', () => {
       />,
     )
 
-    const btn = container.querySelector('[data-pw="dm-load-more-button"]') as HTMLButtonElement
+    const btn = container.querySelector(
+      '[data-pw="paginated-list-footer-load-more"]',
+    ) as HTMLButtonElement
     fireEvent.click(btn)
 
     await waitFor(() => {
@@ -227,7 +229,9 @@ describe('DirectMessagePageClient', () => {
       />,
     )
 
-    const btn = container.querySelector('[data-pw="dm-load-more-button"]') as HTMLButtonElement
+    const btn = container.querySelector(
+      '[data-pw="paginated-list-footer-load-more"]',
+    ) as HTMLButtonElement
     fireEvent.click(btn)
 
     await waitFor(() => {

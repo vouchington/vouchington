@@ -1,5 +1,6 @@
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -41,7 +42,11 @@ export function CommunityRaidModeRestrictions({ pages, liftingId, isBusy, onLift
             isBusy={isBusy}
             onLift={onLift}
           />
-          {pages.visibleData.page_info.has_next_page && pages.visibleData.page_info.end_cursor && (
+          <ListContinuation
+            isShown={Boolean(
+              pages.visibleData.page_info.has_next_page && pages.visibleData.page_info.end_cursor,
+            )}
+          >
             <Button
               variant='outline'
               loading={pages.isLoading}
@@ -49,7 +54,7 @@ export function CommunityRaidModeRestrictions({ pages, liftingId, isBusy, onLift
             >
               {t('moderation.restrictions.loadMore')}
             </Button>
-          )}
+          </ListContinuation>
         </TabsContent>
       ))}
     </Tabs>

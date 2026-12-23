@@ -19,7 +19,7 @@ vi.mock(import('@/components/shared/infinite-scroll'), () => ({
 }))
 
 vi.mock(import('@/components/shared/paginated-list-footer'), () => ({
-  PaginatedListFooter: () => null,
+  PaginatedListFooter: () => <div />,
 }))
 
 vi.mock(

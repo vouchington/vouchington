@@ -92,9 +92,13 @@ test.describe('Direct Messages thread', () => {
     await loginAsUser(page, user1Id)
     await navigateTo(page, `/messages/${paginatedConversationId}`)
 
-    await expect(page.getByTestId('dm-load-more-button')).toBeVisible()
-    await page.getByTestId('dm-load-more-button').click()
-    await expect(page.getByTestId('dm-load-more-button')).toBeHidden()
+    const messages = page.getByTestId('dm-thread-messages')
+    const loadMore = messages.getByTestId('paginated-list-footer-load-more')
+    await expect(loadMore).toBeVisible()
+    await loadMore.press('Enter')
+    await expect(loadMore).toBeHidden()
+    // The keyboard focus stays where the button was.
+    await expect(messages.getByText('No older messages')).toBeFocused()
   })
 })
 

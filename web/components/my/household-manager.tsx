@@ -1,5 +1,6 @@
 'use client'
 
+import { watchPressElsewhere } from '@/lib/focus/watch-press-elsewhere'
 import { sharedSections as projectSharedSections } from '@/lib/household-list'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -72,6 +73,7 @@ export function HouseholdManager({
     if (createInFlight.current || ownedSection || !ownedProbeSucceeded) return
     createInFlight.current = true
     setCreating(true)
+    const pressedElsewhere = watchPressElsewhere()
     try {
       const { household } = await createHousehold({})
       setOwnedSection({
@@ -81,7 +83,7 @@ export function HouseholdManager({
         membershipPageInfo: TERMINAL_PAGE_INFO,
         membershipLoadError: false,
       })
-      setArrival(household.id)
+      if (!pressedElsewhere()) setArrival(household.id)
       onHouseholdCreated?.(household)
       onSuccess(t('extracted.actions.householdCreated_a6f94d37'))
     } catch (err) {
@@ -90,6 +92,7 @@ export function HouseholdManager({
         displayMessageByCode: householdLimitDisplayMessages(t, 'create'),
       })
     } finally {
+      pressedElsewhere()
       createInFlight.current = false
       setCreating(false)
     }
@@ -98,16 +101,18 @@ export function HouseholdManager({
   async function retrySharedFirstPage() {
     const requestVersion = ++sharedRetryVersion.current
     setRetryingShared(true)
+    const pressedElsewhere = watchPressElsewhere()
     try {
       const page = await loadSharedSectionPage()
       if (sharedRetryVersion.current !== requestVersion) return
       setSharedPage(page)
       setSharedLoadError(false)
-      setArrival(page.results[0]?.section.household.id ?? 'none')
+      if (!pressedElsewhere()) setArrival(page.results[0]?.section.household.id ?? 'none')
     } catch (err) {
       if (sharedRetryVersion.current !== requestVersion) return
       onError(err, { fallback: t('extracted.actions.failedToLoadSharedHouseholds_73b62b1b') })
     } finally {
+      pressedElsewhere()
       if (sharedRetryVersion.current === requestVersion) setRetryingShared(false)
     }
   }

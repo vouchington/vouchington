@@ -61,9 +61,7 @@ describe('CommunityAgentPromptHistory', () => {
       />,
     )
     expect(document.querySelector('[data-pw="community-agent-prompt-history-entry"]')).toBeNull()
-    expect(
-      document.querySelector('[data-pw="community-agent-prompt-history-load-more"]'),
-    ).toBeNull()
+    expect(document.querySelector('[data-pw="paginated-list-footer-load-more"]')).toBeNull()
   })
 
   it('renders history entries when provided', () => {
@@ -90,9 +88,7 @@ describe('CommunityAgentPromptHistory', () => {
         communitySlug={COMMUNITY_SLUG}
       />,
     )
-    expect(
-      document.querySelector('[data-pw="community-agent-prompt-history-load-more"]'),
-    ).not.toBeNull()
+    expect(document.querySelector('[data-pw="paginated-list-footer-load-more"]')).not.toBeNull()
   })
 
   it('advances through an empty response using the next cursor', async () => {
@@ -126,9 +122,7 @@ describe('CommunityAgentPromptHistory', () => {
         communitySlug={COMMUNITY_SLUG}
       />,
     )
-    expect(
-      document.querySelector('[data-pw="community-agent-prompt-history-load-more"]'),
-    ).toBeNull()
+    expect(document.querySelector('[data-pw="paginated-list-footer-load-more"]')).toBeNull()
   })
 
   it('renders changed_fields diff for an updated entry', () => {
@@ -162,7 +156,7 @@ describe('CommunityAgentPromptHistory', () => {
       />,
     )
 
-    fireEvent.click(document.querySelector('[data-pw="community-agent-prompt-history-load-more"]')!)
+    fireEvent.click(document.querySelector('[data-pw="paginated-list-footer-load-more"]')!)
 
     await waitFor(() => {
       expect(mocks.onError).toHaveBeenCalledWith(expect.any(Error), {
@@ -185,7 +179,7 @@ describe('CommunityAgentPromptHistory', () => {
       />,
     )
 
-    fireEvent.click(document.querySelector('[data-pw="community-agent-prompt-history-load-more"]')!)
+    fireEvent.click(document.querySelector('[data-pw="paginated-list-footer-load-more"]')!)
 
     await waitFor(() => {
       expect(mocks.fetchCommunityAgentPromptHistory).toHaveBeenCalledWith(COMMUNITY_SLUG, {

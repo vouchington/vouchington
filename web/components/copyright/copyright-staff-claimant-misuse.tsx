@@ -1,3 +1,4 @@
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { useMemo, useState } from 'react'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -112,7 +113,7 @@ export function CopyrightStaffClaimantMisuse({
         )
       })}
       {error && <p role='alert'>Could not load older notices. Please try again.</p>}
-      {last.page_info.has_next_page && (
+      <ListContinuation isShown={last.page_info.has_next_page}>
         <Button
           type='button'
           variant='outline'
@@ -126,7 +127,7 @@ export function CopyrightStaffClaimantMisuse({
               ? 'Retry loading older notices'
               : 'Load older notices'}
         </Button>
-      )}
+      </ListContinuation>
       <p className='text-xs text-muted-foreground'>
         Evidence only. Suspending a notifier is a moderator decision.
       </p>

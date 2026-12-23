@@ -1,6 +1,5 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import type { DirectMessage } from '@/types/messages'
@@ -29,24 +28,7 @@ export function DirectMessageList({
       className='flex-1 space-y-3 overflow-y-auto'
       data-pw='dm-thread-messages'
     >
-      {hasMore && !loadMoreError ? (
-        <div className='flex justify-center'>
-          <Button
-            variant='outline'
-            size='sm'
-            disabled={loadingMore}
-            loading={loadingMore}
-            data-pw='dm-load-more-button'
-            onClick={() => {
-              onLoadMore()
-            }}
-          >
-            {t('extracted.conversationid.conversationPageClient.loadOlderMessages_f17671d8')}
-          </Button>
-        </div>
-      ) : null}
       <PaginatedListFooter
-        mode='retry-only'
         fetchError={loadMoreError}
         canLoadMore={hasMore}
         loadingMore={loadingMore}
@@ -54,6 +36,10 @@ export function DirectMessageList({
         loadMore={() => {
           onLoadMore()
         }}
+        loadMoreLabel={t(
+          'extracted.conversationid.conversationPageClient.loadOlderMessages_f17671d8',
+        )}
+        endLabel={t('shared.messagesStart')}
       />
       {messages.length === 0 ? (
         <p className='text-center text-sm text-muted-foreground'>

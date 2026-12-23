@@ -7548,6 +7548,7 @@
 {"descriptor":null,"id":"copy.shared.membershipGrantPaidConflict"},
 {"descriptor":null,"id":"copy.shared.membershipGrantStaffConflict"},
 {"descriptor":null,"id":"copy.shared.membershipRefundLimit"},
+{"descriptor":null,"id":"copy.shared.messagesStart"},
 {"descriptor":null,"id":"copy.shared.moderation.deletedCommunity"},
 {"descriptor":null,"id":"copy.shared.moderation.deletedContent"},
 {"descriptor":null,"id":"copy.shared.moderation.privateContent"},

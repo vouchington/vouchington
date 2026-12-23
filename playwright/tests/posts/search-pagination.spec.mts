@@ -47,7 +47,6 @@ test.describe('Post search and pagination', () => {
       await selectNewSort(page)
 
       await expect(page.getByTestId('post-card-root').first()).toBeVisible()
-      await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
       await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
       const button = page.getByTestId('paginated-list-footer-load-more')
       await expect(button).toBeVisible()

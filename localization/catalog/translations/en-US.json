@@ -7548,6 +7548,7 @@
 {"id":"copy.shared.membershipGrantPaidConflict","value":"This user has a paid subscription. Try again when it ends."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Wait for grant {id} to expire or revoke it before issuing another grant."},
 {"id":"copy.shared.membershipRefundLimit","value":"This charge has reached the local refund limit. Review the charge with support before taking further action."},
+{"id":"copy.shared.messagesStart","value":"No older messages"},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Deleted community"},
 {"id":"copy.shared.moderation.deletedContent","value":"Deleted content"},
 {"id":"copy.shared.moderation.privateContent","value":"Private content"},

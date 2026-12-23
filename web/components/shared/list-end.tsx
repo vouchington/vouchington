@@ -7,7 +7,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
  * Takes the keyboard focus where the last button of a list was. Render it only once that button is
  * gone. It leaves the focus alone when something else has it.
  */
-export function ListEnd() {
+export function ListEnd({ label }: { label?: string }) {
   const t = useTranslations()
   return (
     <p
@@ -16,7 +16,7 @@ export function ListEnd() {
       className='sr-only'
       data-focus-list-end
     >
-      {t('shared.listEnd')}
+      {label ?? t('shared.listEnd')}
     </p>
   )
 }

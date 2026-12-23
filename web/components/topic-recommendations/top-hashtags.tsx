@@ -1,5 +1,6 @@
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -170,7 +171,7 @@ export function TopHashtags({
           }}
         />
       ) : null}
-      {data.page_info.has_next_page ? (
+      <ListContinuation isShown={data.page_info.has_next_page}>
         <Button
           data-pw='top-hashtags-load-more'
           type='button'
@@ -180,7 +181,7 @@ export function TopHashtags({
         >
           {t('extracted.topicRecommendations.topHashtags.loadMore_a6f8f56f')}
         </Button>
-      ) : null}
+      </ListContinuation>
     </section>
   )
 }

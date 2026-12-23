@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { PaginatedListFooter } from '../paginated-list-footer'
 
@@ -111,6 +111,25 @@ describe('PaginatedListFooter', () => {
       />,
     )
     expect(container.querySelector('[data-pw="paginated-list-retry"]')).toBeVisible()
+  })
+
+  it('moves the focus to its end text when the last page has loaded', () => {
+    const footer = (canLoadMore: boolean) => (
+      <PaginatedListFooter
+        fetchError={null}
+        canLoadMore={canLoadMore}
+        loadingMore={false}
+        clearError={vi.fn<VitestLooseMock>()}
+        loadMore={vi.fn<VitestLooseMock>()}
+        loadMoreLabel='Load older messages'
+        endLabel='No older messages'
+      />
+    )
+    const { rerender } = render(footer(true))
+    act(() => screen.getByRole('button', { name: 'Load older messages' }).focus())
+    rerender(footer(false))
+
+    expect(screen.getByText('No older messages')).toHaveFocus()
   })
 
   it('calls clearError and loadMore when Retry is clicked', () => {

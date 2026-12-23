@@ -1,5 +1,6 @@
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -157,7 +158,7 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
           })}
         </ul>
       ) : null}
-      {nextCursor ? (
+      <ListContinuation isShown={Boolean(nextCursor)}>
         <Button
           variant='outline'
           disabled={loading || pendingId !== null}
@@ -165,7 +166,7 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
         >
           {t('extracted.communities.communityAgentPromptHistory.loadMore_ac8991ef')}
         </Button>
-      ) : null}
+      </ListContinuation>
     </section>
   )
 }

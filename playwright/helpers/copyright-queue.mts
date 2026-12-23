@@ -10,7 +10,7 @@ export async function revealOwnedQueueItem(
   await expect
     .poll(async () => {
       if (await item.count()) return true
-      await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
+      await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
       const nextPage = page.waitForResponse(response => {
         const url = new URL(response.url())
         return url.pathname === endpoint && url.searchParams.has('after') && response.ok()

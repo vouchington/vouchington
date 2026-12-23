@@ -80,7 +80,8 @@ function renderConversation(
 
 describe('DirectMessagePageClient pagination', () => {
   registerPaginationClientTests({
-    loadMoreButton: container => container.querySelector('[data-pw="dm-load-more-button"]'),
+    loadMoreButton: container =>
+      container.querySelector('[data-pw="paginated-list-footer-load-more"]'),
     fetchPage: mockGetDirectMessageThreadClient,
     onError: mockOnError,
     renderInitial: renderConversation,

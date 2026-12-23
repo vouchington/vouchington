@@ -152,7 +152,7 @@ test.describe('Reviews Page', () => {
         value: '1m',
       })
 
-      await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
+      await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)
 
       // Set up waitForRequest BEFORE scrolling so the promise captures the request
@@ -182,7 +182,7 @@ test.describe('Reviews Page', () => {
         value: '1m',
       })
 
-      await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
+      await expect(page.getByTestId('paginated-list-continuation')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)
 
       // Capture the initial post count

@@ -99,7 +99,11 @@ test.describe('Community agent prompts', () => {
     await expect(page.getByTestId('community-agent-prompt-history-entry').first()).toBeVisible()
 
     // Load-more only appears when cursor is non-null (>20 entries); with 1 entry it is absent
-    await expect(page.getByTestId('community-agent-prompt-history-load-more')).toHaveCount(0)
+    await expect(
+      page
+        .getByTestId('community-agent-prompt-history')
+        .getByTestId('paginated-list-footer-load-more'),
+    ).toHaveCount(0)
   })
 
   test('opens the automod prompt test panel', async ({ page }) => {

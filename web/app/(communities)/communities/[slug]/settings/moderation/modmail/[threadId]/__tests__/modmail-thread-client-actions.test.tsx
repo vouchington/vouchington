@@ -132,7 +132,7 @@ describe('ModmailThreadClient — actions and error handling', () => {
     )
 
     const loadMoreBtn = container.querySelector(
-      '[data-pw="modmail-thread-load-more"]',
+      '[data-pw="paginated-list-footer-load-more"]',
     ) as HTMLButtonElement
     fireEvent.click(loadMoreBtn)
 

@@ -7542,6 +7542,7 @@
 {"id":"copy.shared.membershipGrantPaidConflict","value":"Cet utilisateur a un abonnement payant. Réessayez à son terme."},
 {"id":"copy.shared.membershipGrantStaffConflict","value":"Attendez que l’adhésion accordée {id} expire ou révoquez-la avant d’en accorder une autre."},
 {"id":"copy.shared.membershipRefundLimit","value":"Ce paiement a atteint la limite locale de remboursements. Examinez-le avec l’assistance avant toute autre action."},
+{"id":"copy.shared.messagesStart","value":"Aucun message plus ancien"},
 {"id":"copy.shared.moderation.deletedCommunity","value":"Communauté supprimée"},
 {"id":"copy.shared.moderation.deletedContent","value":"Contenu supprimé"},
 {"id":"copy.shared.moderation.privateContent","value":"Contenu privé"},
