@@ -27,6 +27,14 @@
     "routes": ["POST /api/v1/topics/:referralProgramId/referral-program/validations"]
   },
   {
+    "annotation": "canViewPostsBatch",
+    "maxCount": 2,
+    "reason": "add_entity_relation checks that the viewer can see the post before the write, then again under the publication lock so a privacy change committed while waiting is seen.",
+    "permanent": true,
+    "code": "backend/services/posts/update/hashtag-intent.mts:35",
+    "routes": ["POST /api/v1/mcp"]
+  },
+  {
     "annotation": "claimContributionAdmission.insert",
     "maxCount": null,
     "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:37)",
