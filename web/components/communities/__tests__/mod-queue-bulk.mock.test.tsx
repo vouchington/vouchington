@@ -45,6 +45,9 @@ vi.mock(import('@/lib/api/client/reports'), () => ({
 
 import { ModQueue } from '../mod-queue'
 
+const asModerator = (text: string) => ({ isStaff: false, text })
+const emptyPageInfo = () => ({ has_next_page: false, end_cursor: null, start_cursor: null })
+
 describe('ModQueue bulk actions', () => {
   beforeEach(() => {
     mockNav.reset()
@@ -114,7 +117,7 @@ describe('ModQueue bulk actions', () => {
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() =>
-      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', capped, undefined),
+      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', asModerator(capped)),
     )
     await waitFor(() => expect(mockNav.refresh).toHaveBeenCalled())
   })
@@ -191,7 +194,7 @@ describe('ModQueue bulk actions', () => {
 
     await waitFor(() => expect(mockResolveCommunityModerationReport).toHaveBeenCalledTimes(2))
     expect(mockRejectPost).toHaveBeenCalledTimes(1)
-    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '', undefined)
+    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', asModerator(''))
   })
 
   it('clears selection when selected items are individually moderated', async () => {
@@ -272,10 +275,6 @@ function makeReportsResponse(
   options: { reports?: CommunityModerationReport[] } = {},
 ): CommunityModerationReportsResponseBody {
   return { reports: options.reports ?? [makeReport()] }
-}
-
-function emptyPageInfo() {
-  return { has_next_page: false, end_cursor: null, start_cursor: null }
 }
 
 function makeReport(overrides: Partial<CommunityModerationReport> = {}): CommunityModerationReport {

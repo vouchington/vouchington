@@ -7,7 +7,7 @@ import {
 } from '@/components/moderation/bulk-operations'
 import { ApiError } from '@vouchington/api-client'
 import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
-import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
+import { STAFF_PRIVATE_NOTE_MAX_LENGTH } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
 import type { CommunityModerationReport } from '@/types/api-responses'
@@ -51,7 +51,9 @@ export async function confirmModQueueBulk({
   const selected = new Set(selectedKeys)
   const operations: ModerationBulkOperation<ModQueueSelectionKey>[] = []
   const skippedKeys = new Set<ModQueueSelectionKey>()
-  const normalizedBulkReason = bulkReason.trim().slice(0, 1000)
+  const normalizedBulkReason = bulkReason
+    .trim()
+    .slice(0, isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : 1000)
   const rejectPromises = new Map<string, Promise<void>>()
   const unpublishPromises = new Map<string, Promise<void>>()
   const deletePromises = new Map<string, Promise<void>>()
@@ -59,12 +61,10 @@ export async function confirmModQueueBulk({
   const rejectPostOnce = (postId: string) => {
     const existing = rejectPromises.get(postId)
     if (existing) return existing
-    const promise = rejectPost(
-      communitySlug,
-      postId,
-      normalizedBulkReason,
-      isStaff ? STAFF_REJECTED_REASON_CODE : undefined,
-    ).catch((err: unknown) => {
+    const promise = rejectPost(communitySlug, postId, {
+      isStaff,
+      text: normalizedBulkReason,
+    }).catch((err: unknown) => {
       if (err instanceof ApiError && err.status === 409) decidedElsewhere = true
       throw err
     })

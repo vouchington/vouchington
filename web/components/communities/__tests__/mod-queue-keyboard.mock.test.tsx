@@ -143,7 +143,10 @@ describe('ModQueue keyboard shortcuts', () => {
     fireEvent.keyDown(window, { key: 'r' })
 
     await waitFor(() =>
-      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '', undefined),
+      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', {
+        isStaff: false,
+        text: '',
+      }),
     )
   })
 

@@ -85,6 +85,7 @@ const postCardProps = {
   activeAction: null,
   bulkDisabled: false,
   currentUserId: null,
+  isStaff: false,
   loading: null,
   onApprove: idle,
   onCancelReject: idle,

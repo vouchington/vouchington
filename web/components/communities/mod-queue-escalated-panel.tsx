@@ -67,6 +67,7 @@ export function ModQueueEscalatedPanel({
             bulkDisabled={selection.mutationsDisabled}
             communitySlug={communitySlug}
             currentUserId={currentUserId}
+            isStaff={queue.isStaff}
             loading={queue.state.loading}
             onActiveChange={onActiveChange}
             onApprove={actions.handleApprove}

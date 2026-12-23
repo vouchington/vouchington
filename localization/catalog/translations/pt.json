@@ -3092,6 +3092,7 @@
 {"id":"copy.extracted.moderation.reportJudgementCounts.current","value":"Relatos atuais: {countLabel}"},
 {"id":"copy.extracted.moderation.sensitiveMedia.clickToReveal_dca25e98","value":"Clique para revelar"},
 {"id":"copy.extracted.moderation.sensitiveMedia.sensitiveContent_5c5836f6","value":"Conteúdo sensível"},
+{"id":"copy.extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca","value":"Nota privada (o autor não a vê)"},
 {"id":"copy.extracted.moderation.userModContextSummary.contentcountContentCommunitycountCommunity_93476367","value":"{contentCount} conteúdo / {communityCount} comunidade"},
 {"id":"copy.extracted.moderation.userModContextSummary.reason_c344c2f3","value":"Motivo: {reason}"},
 {"id":"copy.extracted.moderation.userModNotesCell.viewModeratorNotes_c7c79aa4","value":"Ver notas do moderador"},

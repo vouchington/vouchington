@@ -126,6 +126,7 @@ export const Posts: Story = {
         activeAction={null}
         activeKey='post:pending-post-1'
         communitySlug='credit-cards'
+        isStaff={false}
         loading={null}
         onActiveChange={fn()}
         onApprove={fn()}

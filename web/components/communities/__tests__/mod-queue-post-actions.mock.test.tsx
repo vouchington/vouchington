@@ -32,6 +32,7 @@ const onClaimToggle = vi.fn<() => void>()
 const onEscalateToggle = vi.fn<() => void>()
 
 const BASE_PROPS = {
+  isStaff: false,
   activeAction: null,
   activeKey: null,
   bulkDisabled: false,

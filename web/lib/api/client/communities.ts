@@ -109,17 +109,20 @@ export function approvePost(
 // Platform staff decisions need a stable reason code. Community moderators send none when they
 // approve or reject; unpublishing always sends one.
 export const STAFF_APPROVED_REASON_CODE = 'staff_approved'
-export const STAFF_REJECTED_REASON_CODE = 'staff_rejected'
+export const STAFF_PRIVATE_NOTE_MAX_LENGTH = 4000
+// The server reads a moderator's text as `reason`, which the author sees, and a staff member's as
+// `private_note`, which the author does not. It ignores `reason` from staff.
 export function rejectPost(
   idOrSlug: string,
   postId: string,
-  rejectionReason: string,
-  reasonCode?: string,
+  { isStaff, text }: { isStaff: boolean; text: string },
 ): Promise<void> {
+  const privateNote = text.trim()
   return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
     status: 'rejected',
-    reason: rejectionReason,
-    ...(reasonCode ? { reason_code: reasonCode } : {}),
+    ...(isStaff
+      ? { reason_code: 'staff_rejected', ...(privateNote ? { private_note: privateNote } : {}) }
+      : { reason: text }),
   })
 }
 export function unpublishCommunityPost(idOrSlug: string, postId: string): Promise<void> {

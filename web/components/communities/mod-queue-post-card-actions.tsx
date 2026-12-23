@@ -2,7 +2,9 @@
 
 import { AlertTriangle, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { STAFF_PRIVATE_NOTE_MAX_LENGTH } from '@/lib/api/client/communities'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import type { ModQueuePostActions } from './use-mod-queue-post-actions'
@@ -13,6 +15,7 @@ export function ModQueuePostCardActions({
   activeAction,
   bulkDisabled,
   currentUserId,
+  isStaff,
   loading,
   onApprove,
   onCancelReject,
@@ -26,6 +29,7 @@ export function ModQueuePostCardActions({
   activeAction: { postId: string; type: 'reject' } | null
   bulkDisabled: boolean
   currentUserId: string | null
+  isStaff: boolean
   loading: string | null
   onApprove: (post: PendingPost) => void
   onCancelReject: () => void
@@ -45,12 +49,25 @@ export function ModQueuePostCardActions({
   if (activeAction?.postId === post.id && activeAction.type === 'reject') {
     return (
       <div className='mt-4 space-y-3'>
+        {isStaff ? (
+          <Label htmlFor={`rejection-note-${post.id}`}>
+            {t('extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca')}
+          </Label>
+        ) : null}
         <Textarea
-          aria-label={t('extracted.communities.modQueuePosts.rejectionReason_e5749926')}
+          id={`rejection-note-${post.id}`}
+          aria-label={
+            isStaff ? undefined : t('extracted.communities.modQueuePosts.rejectionReason_e5749926')
+          }
           data-pw='mod-queue-rejection-reason'
           value={rejectionReason}
           onChange={event => onRejectionReasonChange(event.target.value)}
-          placeholder={t('extracted.communities.modQueuePosts.reasonForRejectionOptional_e546287e')}
+          maxLength={isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : undefined}
+          placeholder={
+            isStaff
+              ? undefined
+              : t('extracted.communities.modQueuePosts.reasonForRejectionOptional_e546287e')
+          }
           rows={2}
         />
         <div className='flex gap-2'>

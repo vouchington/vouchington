@@ -1,7 +1,9 @@
 'use client'
 
+import { useId } from 'react'
 import { Ban, Check, ShieldAlert, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -13,6 +15,8 @@ interface BulkActionToolbarProps {
   disabled?: boolean
   message?: string | null
   removeReason: string
+  /** Set when the removal text is stored as a note the author does not see. */
+  privateNoteMaxLength?: number
   selectedCount: number
   showRemoveReason?: boolean
   onActionChange: (action: ModerationBulkAction | null) => void
@@ -26,6 +30,7 @@ export function BulkActionToolbar({
   canRemove = true,
   disabled = false,
   message,
+  privateNoteMaxLength,
   removeReason,
   selectedCount,
   showRemoveReason = false,
@@ -35,6 +40,7 @@ export function BulkActionToolbar({
   onRemoveReasonChange,
 }: BulkActionToolbarProps) {
   const t = useTranslations()
+  const reasonId = useId()
   if (selectedCount === 0) return null
 
   return (
@@ -114,15 +120,30 @@ export function BulkActionToolbar({
             item{selectedCount === 1 ? '' : 's'}.
           </p>
           {action === 'remove' && showRemoveReason ? (
-            <Textarea
-              aria-label={t('extracted.moderation.bulkActionToolbar.bulkRemovalReason_63dd0b05')}
-              value={removeReason}
-              onChange={event => onRemoveReasonChange?.(event.target.value)}
-              placeholder={t(
-                'extracted.moderation.bulkActionToolbar.reasonForRemovalOptional_5b4429e6',
-              )}
-              rows={2}
-            />
+            <>
+              {privateNoteMaxLength ? (
+                <Label htmlFor={reasonId}>
+                  {t('extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca')}
+                </Label>
+              ) : null}
+              <Textarea
+                id={reasonId}
+                aria-label={
+                  privateNoteMaxLength
+                    ? undefined
+                    : t('extracted.moderation.bulkActionToolbar.bulkRemovalReason_63dd0b05')
+                }
+                value={removeReason}
+                onChange={event => onRemoveReasonChange?.(event.target.value)}
+                maxLength={privateNoteMaxLength}
+                placeholder={
+                  privateNoteMaxLength
+                    ? undefined
+                    : t('extracted.moderation.bulkActionToolbar.reasonForRemovalOptional_5b4429e6')
+                }
+                rows={2}
+              />
+            </>
           ) : null}
           <div className='flex flex-wrap gap-2'>
             <Button

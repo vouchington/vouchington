@@ -143,7 +143,10 @@ describe('ModQueue report actions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
 
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Content removed'))
-    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '', 'staff_rejected')
+    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', {
+      isStaff: true,
+      text: '',
+    })
   })
 
   it('sends no reason code when a moderator removes a pending-review post', async () => {
@@ -165,7 +168,10 @@ describe('ModQueue report actions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
 
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Content removed'))
-    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '', undefined)
+    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', {
+      isStaff: false,
+      text: '',
+    })
   })
 
   it('says the report is still open when removal works but closing the report fails', async () => {
