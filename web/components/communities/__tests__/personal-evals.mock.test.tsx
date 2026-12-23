@@ -116,6 +116,7 @@ describe('Personal evals', () => {
     await click('Personal eval keys')
     get.mockResolvedValue({ ...options, next_cursor: null })
     const older = await screen.findByRole('button', { name: 'Older suites' })
+    await waitFor(() => expect(older).toBeEnabled())
     act(() => older.focus())
     fireEvent.click(older)
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Older suites' })).toBeNull())
