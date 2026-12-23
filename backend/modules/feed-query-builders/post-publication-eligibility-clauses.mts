@@ -1,6 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { itemHasDiscoverableSourceSql } from './discoverability-sql.mts'
-import { buildApprovalClause } from './post-publication-approval-clause.mts'
 
 export { buildNonDeletedClause } from './post-publication-live-author-clause.mts'
 
@@ -14,7 +13,7 @@ export function buildCommunityAccessClause(
   rootAlias: string,
   currentUserId: string | null,
   requireActiveCommunity: boolean,
-  ownUnapprovedCandidateAlias?: string,
+  approval: SQLStatement = sql`publication_review.approved_at IS NOT NULL`,
 ): SQLStatement {
   const statement = sql`(`
     .append(`${rootAlias}.community_id IS NULL`)
@@ -28,7 +27,7 @@ export function buildCommunityAccessClause(
     .append(`${rootAlias}.id`)
     .append(sql`
        AND `)
-    .append(buildApprovalClause(rootAlias, currentUserId, ownUnapprovedCandidateAlias))
+    .append(approval)
     .append(sql`
        AND publication_review.rejected_at IS NULL
        AND publication_review.unpublished_at IS NULL
