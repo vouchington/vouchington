@@ -99,15 +99,8 @@ function operationalTombstoneTable(family: Exclude<Family, 'deleted_conversation
 
 const normalize = (sql: string) => sql.replace(/\s+/gu, ' ').trim()
 
-export function expectedDirectTombstonePage(
-  family: 'activitypub_post_likes' | 'app_attestation_keys',
-  cutoff: Date,
-) {
-  const likes = family === 'activitypub_post_likes'
-  const position = likes
-    ? 'source.deleted_at'
-    : 'COALESCE(source.last_used_at, uuid_extract_timestamp(source.id))'
-  const predicate = likes ? 'source.deleted_at IS NOT NULL' : 'TRUE'
+export function expectedDirectTombstonePage(family: 'app_attestation_keys', cutoff: Date) {
+  const position = 'COALESCE(source.last_used_at, uuid_extract_timestamp(source.id))'
   return [
     [
       normalize(`/* deleteUnreferencedTombstonePage */
@@ -115,8 +108,8 @@ export function expectedDirectTombstonePage(
           DELETE FROM ${family} source WHERE source.id = ANY(ARRAY(
             /* listOperationalTombstoneCandidates */
             SELECT source.id FROM ${family} source WHERE ${position} < $1::timestamptz
-            AND ${predicate} ORDER BY ${position}, source.id LIMIT $2 ))
-          AND ${position} < $1::timestamptz AND ${predicate}
+            AND TRUE ORDER BY ${position}, source.id LIMIT $2 ))
+          AND ${position} < $1::timestamptz AND TRUE
           RETURNING source.id, ${position} AS position_at )
         SELECT deleted.id, deleted.position_at::text AS position_at
         FROM deleted ORDER BY deleted.position_at, deleted.id`),
@@ -138,8 +131,7 @@ export function expectedCursoredTombstonePage(
     ? 'source.deleted_at IS NULL'
     : `source.lifted_at IS NOT NULL AND source.domain_blocklist_source_id IS ${family === 'feed_hostname_blocks' ? 'NOT NULL' : 'NULL'}`
   const guard = actor
-    ? ` AND NOT EXISTS (SELECT 1 FROM relation__remote_actor__follow__user relation WHERE relation.subject_id = source.id)
-         AND NOT EXISTS (SELECT 1 FROM activitypub_post_likes like_row WHERE like_row.remote_actor_id = source.id)`
+    ? ` AND NOT EXISTS (SELECT 1 FROM relation__remote_actor__follow__user relation WHERE relation.subject_id = source.id)`
     : ''
   const limit = actor ? 7 : 1
   const scan = (continued: boolean) =>

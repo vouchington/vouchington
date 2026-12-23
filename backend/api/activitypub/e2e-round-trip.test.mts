@@ -10,7 +10,6 @@ import {
 import type { ActivityPubInboxDeliveryJob } from '@queues/activitypub/types'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
-  createTestPost,
   createTestUserDirect,
   insertTestFediverseInstanceExtension,
   insertTestFediverseInstanceIntegrationChange,
@@ -20,8 +19,6 @@ import {
 import { updateUserFields } from '@services/users'
 import { getOrFetchRemoteActorByKeyId } from '@services/remote-actors'
 import { getEntityRelations } from '@services/entity-relations'
-import { getTestApPostLikesTally } from '@voucha/test-helpers/entities/ap-post-likes'
-import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
 import { getActorUri, getWebfingerAcct } from '@modules/activitypub-uris'
 import { buildSignatureHeaders, generateRsaSha256KeyPair } from '@modules/http-signatures'
 import { getSiteOrigin } from '@modules/utils'
@@ -112,11 +109,10 @@ async function deliverSignedActivity(
 // WebFinger-resolved actor URI, the actor document's advertised inbox) is read from the previous
 // step's real HTTP response, never hardcoded to the route shape a unit test would assume.
 describe('ActivityPub inbound round trip (Phase C6)', () => {
-  it('a remote actor discovers a Vouchington user via NodeInfo -> WebFinger -> actor document, then follows and likes through the signature-verified inbox', async () => {
+  it('a remote actor discovers a Vouchington user via NodeInfo -> WebFinger -> actor document, then follows through the signature-verified inbox', async () => {
     const hostname = `e2e-remote-${randomSuffix()}.example`
     await approveFediverseInstance(hostname)
     const targetUser = await createFederatedUser()
-    const post = await createTestPost()
     const request = createRequest()
 
     // 1. NodeInfo discovery: /.well-known/nodeinfo advertises the schema document's real href.
@@ -177,19 +173,5 @@ describe('ActivityPub inbound round trip (Phase C6)', () => {
       viewer: ANONYMOUS_ENTITY_RELATION_VIEWER,
     })
     expect(relations.some(relation => relation.object_id === targetUser.id)).toBe(true)
-
-    // 5. Signed Like, delivered to the same discovered inbox (shared inbox, per actor.mts).
-    const likeBody = JSON.stringify({
-      id: `${remoteActorUri}/activities/${randomSuffix()}`,
-      type: 'Like',
-      actor: remoteActorUri,
-      object: getPostUri(post.id),
-    })
-    await deliverSignedActivity(inboxUrl, likeBody, keyId, privateKeyPem)
-
-    expect(await getTestApPostLikesTally(post.id)).toEqual({
-      activitypub_likes_score: 1,
-      activitypub_likes_count: 1,
-    })
   })
 })

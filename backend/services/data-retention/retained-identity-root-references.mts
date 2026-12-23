@@ -21,7 +21,6 @@ export const ROOT_FAMILIES = {
     references: [
       ['remote_actors', 'id'],
       ['activitypub_remote_follow_activities', 'remote_actor_identity_id'],
-      ['activitypub_post_like_activities', 'remote_actor_identity_id'],
     ],
   },
   membership: {
@@ -55,7 +54,6 @@ export const ROOT_FAMILIES = {
       ['posts', 'id'],
       ['post_proof_legal_holds', 'post_id'],
       ['experience_series', 'id'],
-      ['activitypub_post_like_activities', 'post_id'],
       ['notifications', 'publication_post_id'],
       ['post_admission_reservations', 'committed_post_id'],
       ['image_deletion_post_updates', 'post_id'],

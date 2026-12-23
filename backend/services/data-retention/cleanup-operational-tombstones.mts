@@ -70,7 +70,7 @@ export async function cleanupOperationalTombstonePage(
   if (family === 'deleted_conversations')
     return cleanupDeletedConversationPage(query, batchSize, options)
   const plan = RETENTION[family]
-  if (family === 'activitypub_post_likes' || family === 'app_attestation_keys')
+  if (family === 'app_attestation_keys')
     return deleteUnreferencedTombstonePage(
       query,
       family,

@@ -3,16 +3,13 @@ import {
   softDeleteEntityRelation,
   upsertEntityRelation,
 } from '@services/entity-relations'
-import { recordLike, undoLike } from '@services/ap-post-likes'
 import { enqueueDeliverAcceptActivity } from '@queues/activitypub/enqueues/delivery'
 import type { RemoteActorRow } from '@services/remote-actors'
 import type { InboundActivity } from './parse-activity.mts'
 import { beginTransaction, type QueryOptions } from '@data-stores/psql'
 import {
-  getEmbeddedActivity,
+  getEmbeddedFollow,
   resolveFederatedTargetUserId,
-  resolveLikeTargetPostId,
-  resolveUndoLikeTargetPostId,
   resolveUndoTargetUserId,
 } from './dispatch-targets.mts'
 import {
@@ -36,16 +33,10 @@ const FOLLOW_RELATION = {
   predicate: 'follow',
 } as const
 
-// Maps inbound Follow/Undo(Follow) and Like/Undo(Like) activities onto their respective
-// write-paths (Phase C2). Follow/Undo(Follow) go through the existing
-// remote_actor -> user -> follow entity relation; Like/Undo(Like) go through the isolated
-// post_activitypub_like_tallies/activitypub_post_likes ledger (@services/ap-post-likes) — deliberately never post_votes, so a
-// remote actor can never move local ranking (see the reuse-mapping table in
-// docs/overview/architecture/fediverse-federation.md). Both write-paths use `origin: 'remote'`
-// (Follow) or an isolated table with no outbound-emission concept of its own (Like), which
-// together satisfy Phase C3's loop-prevention gate. Every other activity type (Create, Announce,
-// ...) is an intentional silent no-op — recordInboxActivity has already durably logged the
-// activity before dispatch runs, so an unrecognized type must not fail the request.
+// Maps inbound Follow and Undo(Follow) onto the remote_actor -> user -> follow entity relation with
+// `origin: 'remote'`, so an inbound follow never causes an outbound one. Every other activity type
+// (Like, Create, Announce, ...) is an intentional silent no-op: recordInboxActivity has already
+// durably logged the activity before dispatch runs, so an unsupported type must not fail the request.
 export async function dispatchInboundActivity(
   remoteActor: RemoteActorRow,
   activity: InboundActivity,
@@ -60,20 +51,11 @@ export async function dispatchInboundActivity(
   if (activity.type === 'Follow') {
     return recoverDuplicateFollow(remoteActor, activity, options)
   }
-  if (activity.type === 'Like') {
-    await handleLike(remoteActor, activity, options)
-    return undefined
-  }
   if (activity.type !== 'Undo') return undefined
 
-  const embeddedFollow = getEmbeddedActivity(activity.object, 'Follow')
+  const embeddedFollow = getEmbeddedFollow(activity.object)
   if (embeddedFollow) {
     await handleUndoFollow(remoteActor, embeddedFollow.id, embeddedFollow.object, options)
-    return undefined
-  }
-  const embeddedLike = getEmbeddedActivity(activity.object, 'Like')
-  if (embeddedLike) {
-    await handleUndoLike(remoteActor, embeddedLike.id, embeddedLike.object, options)
   }
   return undefined
 }
@@ -157,25 +139,4 @@ async function handleUndoFollow(
     [{ id: targetUserId }],
     { origin: 'remote', expectedInboundFollowActivityRowId: cycleId, ...options },
   )
-}
-
-async function handleLike(
-  remoteActor: RemoteActorRow,
-  activity: InboundActivity,
-  options: QueryOptions,
-): Promise<void> {
-  const postId = await resolveLikeTargetPostId(activity.object, options)
-  if (!postId) return
-  await recordLike(postId, remoteActor.id, activity.id, options)
-}
-
-async function handleUndoLike(
-  remoteActor: RemoteActorRow,
-  likeActivityId: string,
-  likeObject: unknown,
-  options: QueryOptions,
-): Promise<void> {
-  const postId = await resolveUndoLikeTargetPostId(likeObject, options)
-  if (!postId) return
-  await undoLike(postId, remoteActor, likeActivityId, options)
 }

@@ -61,11 +61,11 @@ export async function insertOperationalLocalPostForTest(
   query: TransactionQuery,
 ): Promise<{ postId: string; userId: string }> {
   const { rows: users } = await query<{ id: string }>(
-    `/* insertOperationalLikeUserForTest */ INSERT INTO users DEFAULT VALUES RETURNING id`,
+    `/* insertOperationalUserForTest */ INSERT INTO users DEFAULT VALUES RETURNING id`,
   )
   const userId = users[0]!.id
   const { rows: posts } = await query<{ id: string }>(
-    `/* insertOperationalLikePostForTest */
+    `/* insertOperationalPostForTest */
      INSERT INTO posts
        (post_type, title, markdown, created_by_id, created_via,
         gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
@@ -89,19 +89,6 @@ export async function insertOperationalRemoteFollowForTest(
   )
 }
 
-export async function readOperationalLikeIdentityForTest(
-  query: TransactionQuery,
-  activityId: string,
-): Promise<{ id: string; undone_at: Date | null } | null> {
-  const { rows } = await query<{ id: string; undone_at: Date | null }>(
-    `/* readOperationalLikeIdentityForTest */
-     SELECT id, undone_at FROM activitypub_post_like_activities
-     WHERE activity_id = $1`,
-    [activityId],
-  )
-  return rows[0] ?? null
-}
-
 export async function readOperationalRemoteIdentityForTest(
   query: TransactionQuery,
   actorUri: string,
@@ -112,31 +99,6 @@ export async function readOperationalRemoteIdentityForTest(
     [actorUri],
   )
   return rows[0]?.id ?? null
-}
-
-export async function setOperationalLikeDeletedAtForTest(
-  query: TransactionQuery,
-  id: string,
-  deletedAt: Date,
-): Promise<void> {
-  await query(
-    `/* setOperationalLikeDeletedAtForTest */
-     UPDATE activitypub_post_likes SET deleted_at = $2 WHERE id = $1`,
-    [id, deletedAt],
-  )
-}
-
-export async function countOperationalActiveLikesForTest(
-  query: TransactionQuery,
-  postId: string,
-): Promise<number> {
-  const { rows } = await query<{ total: string }>(
-    `/* countOperationalActiveLikesForTest */
-     SELECT count(*) AS total FROM activitypub_post_likes
-     WHERE post_id = $1 AND deleted_at IS NULL`,
-    [postId],
-  )
-  return Number(rows[0]!.total)
 }
 
 export async function insertOperationalUndoneFollowCycleForTest(

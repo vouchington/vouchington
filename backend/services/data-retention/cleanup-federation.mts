@@ -13,7 +13,6 @@ export type FederationRetentionResult = {
   followerDistributions: FederationRetentionPage
   inboxReplay: ReplayCleanupPage
   terminalFollowIdentities: { deleted: number; hasMore: boolean }
-  terminalLikeIdentities: { deleted: number; hasMore: boolean }
 }
 
 /** Sweep terminal follower deliveries and the inbound replay ledger under its age gate. */
@@ -30,23 +29,19 @@ export async function cleanupFederationRetention(options: {
     maxBatches: options.maxBatches,
     ...(options.now ? { now: options.now } : {}),
   }
-  const [page, inboxReplay, terminalFollowIdentities, terminalLikeIdentities] = await Promise.all([
+  const [page, inboxReplay, terminalFollowIdentities] = await Promise.all([
     options.replayOnly
       ? { deleted: 0, hasMore: false, continuationPosition: null }
       : cleanupFollowerDistributionPage(options),
     cleanupActivityPubReplayLedger(replayOptions),
     options.replayOnly
       ? { deleted: 0, hasMore: false }
-      : cleanupActivityPubTerminalIdentities('follow', replayOptions),
-    options.replayOnly
-      ? { deleted: 0, hasMore: false }
-      : cleanupActivityPubTerminalIdentities('like', replayOptions),
+      : cleanupActivityPubTerminalIdentities(replayOptions),
   ])
   return {
     followerDistributions: page,
     inboxReplay,
     terminalFollowIdentities,
-    terminalLikeIdentities,
   }
 }
 

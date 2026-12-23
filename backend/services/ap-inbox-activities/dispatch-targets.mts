@@ -1,8 +1,7 @@
 import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { parseLocalActorUriUserId, parseLocalPostUriId } from '@modules/activitypub-uris'
+import { parseLocalActorUriUserId } from '@modules/activitypub-uris'
 import { isUUID } from '@modules/utils'
-import { canViewPost, getPostByAny } from '@services/posts'
 import { isFederationEnabledForUser } from '@services/users'
 
 // Resolve untrusted ActivityPub target URIs through the same transaction used for the eventual
@@ -32,37 +31,12 @@ export async function resolveUndoTargetUserId(
   return rows.length > 0 ? targetUserId : undefined
 }
 
-export async function resolveLikeTargetPostId(
-  likeObject: unknown,
-  options: QueryOptions = {},
-): Promise<string | undefined> {
-  if (typeof likeObject !== 'string') return undefined
-  const postId = parseLocalPostUriId(likeObject)
-  if (!postId || !isUUID(postId)) return undefined
-  const post = await getPostByAny(postId, options)
-  if (!post) return undefined
-  return (await canViewPost(null, post, options)) ? postId : undefined
-}
-
-// The Undo marker belongs to the original post even when it is no longer visible.
-export async function resolveUndoLikeTargetPostId(
-  likeObject: unknown,
-  options: QueryOptions = {},
-): Promise<string | undefined> {
-  if (typeof likeObject !== 'string') return undefined
-  const postId = parseLocalPostUriId(likeObject)
-  if (!postId || !isUUID(postId)) return undefined
-  const post = await getPostByAny(postId, options)
-  return post?.id
-}
-
-export function getEmbeddedActivity(
+export function getEmbeddedFollow(
   undoObject: unknown,
-  type: 'Follow' | 'Like',
 ): { id: string; object: unknown } | undefined {
   if (typeof undoObject !== 'object' || undoObject === null) return undefined
   const record = undoObject as Record<string, unknown>
-  if (record.type !== type) return undefined
+  if (record.type !== 'Follow') return undefined
   if (typeof record.id !== 'string' || record.id.length === 0) return undefined
   return { id: record.id, object: record.object }
 }

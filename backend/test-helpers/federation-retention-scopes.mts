@@ -76,7 +76,6 @@ export async function cleanupFederationRetentionForTest(options: {
     followerDistributions,
     inboxReplay: empty(),
     terminalFollowIdentities: { deleted: 0, hasMore: false },
-    terminalLikeIdentities: { deleted: 0, hasMore: false },
   }
 }
 

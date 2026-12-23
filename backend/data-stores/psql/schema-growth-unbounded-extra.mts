@@ -8,7 +8,6 @@ export const EXTRA_UNBOUNDED_TABLES = [
   'agents',
   'moderator_agents',
   'activitypub_actor_keys',
-  'post_activitypub_like_tallies',
   'post_vote_retained_daily_counts',
   'moderator_workload_daily_totals',
   'growth_metric_daily_totals',

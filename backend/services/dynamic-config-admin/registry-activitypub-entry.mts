@@ -15,7 +15,7 @@ export const activityPubInboxRegistryEntry = defineDynamicConfigNamespace({
   fields: {
     terminal_identity_retention_days: {
       description:
-        'Retention after a Like or Follow identity becomes terminal; always longer than every supported signed replay horizon.',
+        'Retention after a Follow identity becomes terminal; always longer than every supported signed replay horizon.',
       minValue: MINIMUM_TERMINAL_IDENTITY_RETENTION_DAYS,
       maxValue: MAXIMUM_TERMINAL_IDENTITY_RETENTION_DAYS,
       integer: true,

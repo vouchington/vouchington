@@ -56,23 +56,21 @@ export async function createScopedTerminalRetentionProcessorForTest() {
     })
   }
   const ids = await withCommittedPostgresTransactionForTest(async query => {
-    for (const id of activityIds) await setTerminalActivityTimeForTest(query, 'follow', id, oldAt)
-    return (await readTerminalActivityIdentitiesForTest(query, 'follow', activityIds)).map(
-      row => row.id,
-    )
+    for (const id of activityIds) await setTerminalActivityTimeForTest(query, id, oldAt)
+    return (await readTerminalActivityIdentitiesForTest(query, activityIds)).map(row => row.id)
   })
   const pages: { deleted: number; hasMore: boolean }[] = []
-  const process = createTerminalActivityRetentionProcessor(async (kind, limits) => {
+  const process = createTerminalActivityRetentionProcessor(async limits => {
     const openTransaction: typeof beginTransaction = async options => {
       const transaction = await beginTransaction(options)
-      const scoped = scopeTerminalActivityQueryForTest(transaction, kind, ids)
+      const scoped = scopeTerminalActivityQueryForTest(transaction, ids)
       return new Proxy(transaction, {
         apply(_target, thisArgument, args: Parameters<typeof transaction>) {
           return Reflect.apply(scoped, thisArgument, args)
         },
       })
     }
-    const result = await cleanupActivityPubTerminalIdentityPages(kind, limits, openTransaction)
+    const result = await cleanupActivityPubTerminalIdentityPages(limits, openTransaction)
     pages.push(result)
     return result
   })

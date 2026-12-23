@@ -26,7 +26,7 @@ describe('remote Follow identity at user purge', () => {
     await softDeleteUser(target.id)
 
     await using query = await beginTransaction()
-    const before = await readTerminalActivityIdentitiesForTest(query, 'follow', [
+    const before = await readTerminalActivityIdentitiesForTest(query, [
       firstId!,
       secondId!,
       terminalId!,
@@ -36,7 +36,7 @@ describe('remote Follow identity at user purge', () => {
     expect(terminalBefore).toBeInstanceOf(Date)
 
     expect(await terminalizePurgedUserRemoteFollows(query, target.id, 1)).toBe(1)
-    const afterFirst = await readTerminalActivityIdentitiesForTest(query, 'follow', [
+    const afterFirst = await readTerminalActivityIdentitiesForTest(query, [
       firstId!,
       secondId!,
       terminalId!,
@@ -50,7 +50,7 @@ describe('remote Follow identity at user purge', () => {
 
     expect(await terminalizePurgedUserRemoteFollows(query, target.id, 1)).toBe(1)
     expect(await terminalizePurgedUserRemoteFollows(query, target.id, 1)).toBe(0)
-    const afterFinal = await readTerminalActivityIdentitiesForTest(query, 'follow', [
+    const afterFinal = await readTerminalActivityIdentitiesForTest(query, [
       firstId!,
       secondId!,
       terminalId!,
@@ -80,7 +80,7 @@ describe('remote Follow identity at user purge', () => {
         'ActivityPub Follow id belongs to another actor or target',
       )
       await using query = await beginTransaction()
-      expect(await readTerminalActivityIdentitiesForTest(query, 'follow', [retiredId])).toEqual([])
+      expect(await readTerminalActivityIdentitiesForTest(query, [retiredId])).toEqual([])
     } finally {
       deletion.release()
       await deletion.completed

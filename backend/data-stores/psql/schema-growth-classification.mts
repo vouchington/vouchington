@@ -142,19 +142,11 @@ export function buildUnboundedUnpartitionedTables(
       ],
       [
         'remote_actor_identities',
-        'Exact external actor URI replay identities survive signing-key cache eviction while live caches or retained Follow/Like activities reference them; a bounded root sweep removes unreferenced identities.',
-      ],
-      [
-        'activitypub_post_like_activities',
-        'Active Like identity cycles retain exact replay scope; indexed terminal transitions expire only beyond every supported replay horizon, after child payload deletion.',
-      ],
-      [
-        'activitypub_post_likes',
-        'Active remote Likes grow with live posts; bounded retention deletes undone tally payloads after 30 days.',
+        'Exact external actor URI replay identities survive signing-key cache eviction while live caches or retained Follow activities reference them; a bounded root sweep removes unreferenced identities.',
       ],
       [
         'remote_actors',
-        'Live signing-key caches remain while follow, Like, or inbox work references them; a capped sweep removes unreferenced cache rows after 90 days.',
+        'Live signing-key caches remain while follow or inbox work references them; a capped sweep removes unreferenced cache rows after 90 days.',
       ],
       ...entityRelationMetadatum.flatMap(({ table_name }) =>
         partitionedTables.has(table_name)

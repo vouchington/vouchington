@@ -1,6 +1,5 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { randomUUID } from 'node:crypto'
-import { createTestPost } from '@voucha/test-helpers'
 import {
   createFederatedUser,
   createRemoteActorFixture,
@@ -24,73 +23,60 @@ import {
   MAXIMUM_ACTIVITY_AGE_DAYS_LIMIT,
 } from '@services/ap-inbox-activities/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
 import { getActorUri } from '@modules/activitypub-uris'
 import { cleanupActivityPubTerminalIdentityPage } from '../cleanup-activitypub-tombstones.mts'
 
 const activityId = () => `https://remote.example/activities/${randomUUID()}`
 
 describe('finite ActivityPub terminal identity retention', () => {
-  it.each(['Follow', 'Like'] as const)(
-    'expires only old terminal %s identities from transition time, preserving active cycles',
-    async type => {
-      const actor = await createRemoteActorFixture()
-      const target =
-        type === 'Follow'
-          ? getActorUri((await createFederatedUser()).id)
-          : getPostUri((await createTestPost()).id)
-      const kind = type === 'Follow' ? 'follow' : 'like'
-      const [oldId, recentId, activeId] = [activityId(), activityId(), activityId()]
-      for (const id of [oldId!, recentId!]) {
-        await dispatchInboundActivity(actor, { id, type, actor: actor.actor_uri, object: target })
-        await dispatchInboundActivity(actor, {
-          id: activityId(),
-          type: 'Undo',
-          actor: actor.actor_uri,
-          object: { id, type, object: target },
-        })
-      }
+  it('expires only old terminal Follow identities from transition time, preserving active cycles', async () => {
+    const actor = await createRemoteActorFixture()
+    const target = getActorUri((await createFederatedUser()).id)
+    const [oldId, recentId, activeId] = [activityId(), activityId(), activityId()]
+    for (const id of [oldId!, recentId!]) {
       await dispatchInboundActivity(actor, {
-        id: activeId!,
-        type,
+        id,
+        type: 'Follow',
         actor: actor.actor_uri,
         object: target,
       })
-      const now = new Date()
-      const cutoff = new Date(
-        now.getTime() - getTerminalActivityIdentityRetentionDays() * 86_400_000,
-      )
-      await withPostgresTransactionForTest(async query => {
-        await setTerminalActivityTimeForTest(query, kind, oldId!, new Date(cutoff.getTime() - 1))
-        await setTerminalActivityTimeForTest(query, kind, recentId!, cutoff)
-        const before = await readTerminalActivityIdentitiesForTest(query, kind, [
-          oldId!,
-          recentId!,
-          activeId!,
-        ])
-        const scoped = scopeTerminalActivityQueryForTest(
-          query,
-          kind,
-          before.map(row => row.id),
-        )
-        expect(
-          await cleanupActivityPubTerminalIdentityPage(
-            operation => operation(scoped),
-            kind,
-            cutoff,
-            1,
-          ),
-        ).toBe(1)
-        const after = await readTerminalActivityIdentitiesForTest(query, kind, [
-          oldId!,
-          recentId!,
-          activeId!,
-        ])
-        expect(after.map(row => row.activityId).toSorted()).toEqual([recentId, activeId].toSorted())
-        expect(after.find(row => row.activityId === activeId)!.terminalAt).toBeNull()
+      await dispatchInboundActivity(actor, {
+        id: activityId(),
+        type: 'Undo',
+        actor: actor.actor_uri,
+        object: { id, type: 'Follow', object: target },
       })
-    },
-  )
+    }
+    await dispatchInboundActivity(actor, {
+      id: activeId!,
+      type: 'Follow',
+      actor: actor.actor_uri,
+      object: target,
+    })
+    const now = new Date()
+    const cutoff = new Date(now.getTime() - getTerminalActivityIdentityRetentionDays() * 86_400_000)
+    await withPostgresTransactionForTest(async query => {
+      await setTerminalActivityTimeForTest(query, oldId!, new Date(cutoff.getTime() - 1))
+      await setTerminalActivityTimeForTest(query, recentId!, cutoff)
+      const before = await readTerminalActivityIdentitiesForTest(query, [
+        oldId!,
+        recentId!,
+        activeId!,
+      ])
+      const scoped = scopeTerminalActivityQueryForTest(
+        query,
+        before.map(row => row.id),
+      )
+      expect(await cleanupActivityPubTerminalIdentityPage(scoped, cutoff, 1)).toBe(1)
+      const after = await readTerminalActivityIdentitiesForTest(query, [
+        oldId!,
+        recentId!,
+        activeId!,
+      ])
+      expect(after.map(row => row.activityId).toSorted()).toEqual([recentId, activeId].toSorted())
+      expect(after.find(row => row.activityId === activeId)!.terminalAt).toBeNull()
+    })
+  })
 
   it('marks each displaced Follow id terminal while keeping the latest cycle live', async () => {
     const actor = await createRemoteActorFixture()
@@ -104,7 +90,7 @@ describe('finite ActivityPub terminal identity retention', () => {
         object: target,
       })
     await withPostgresTransactionForTest(async query => {
-      const rows = await readTerminalActivityIdentitiesForTest(query, 'follow', ids)
+      const rows = await readTerminalActivityIdentitiesForTest(query, ids)
       expect(rows.filter(row => row.terminalAt === null).map(row => row.activityId)).toEqual([
         ids[2],
       ])
@@ -130,16 +116,14 @@ describe('finite ActivityPub terminal identity retention', () => {
     })
     const cutoff = new Date(Date.now() - getTerminalActivityIdentityRetentionDays() * 86_400_000)
     await withPostgresTransactionForTest(async query => {
-      await setTerminalActivityTimeForTest(query, 'follow', id, new Date(cutoff.getTime() - 1))
-      const [identity] = await readTerminalActivityIdentitiesForTest(query, 'follow', [id])
+      await setTerminalActivityTimeForTest(query, id, new Date(cutoff.getTime() - 1))
+      const [identity] = await readTerminalActivityIdentitiesForTest(query, [id])
       expect(await readFollowCyclePointerForTest(query, actor.id, user.id)).toMatchObject({
         inbound_follow_activity_row_id: identity!.id,
       })
       expect(
         await cleanupActivityPubTerminalIdentityPage(
-          operation =>
-            operation(scopeTerminalActivityQueryForTest(query, 'follow', [identity!.id])),
-          'follow',
+          scopeTerminalActivityQueryForTest(query, [identity!.id]),
           cutoff,
           1,
         ),
@@ -180,15 +164,13 @@ describe('finite ActivityPub terminal identity retention', () => {
     })
     const cutoff = new Date(Date.now() - getTerminalActivityIdentityRetentionDays() * 86_400_000)
     const expired = await withCommittedPostgresTransactionForTest(async query => {
-      await setTerminalActivityTimeForTest(query, 'follow', old.id, new Date(cutoff.getTime() - 1))
-      return (await readTerminalActivityIdentitiesForTest(query, 'follow', [old.id]))[0]!
+      await setTerminalActivityTimeForTest(query, old.id, new Date(cutoff.getTime() - 1))
+      return (await readTerminalActivityIdentitiesForTest(query, [old.id]))[0]!
     })
     await withPostgresTransactionForTest(
       async query => {
         await dispatchInboundActivity(actor, replacement, { query })
-        const [identity] = await readTerminalActivityIdentitiesForTest(query, 'follow', [
-          replacement.id,
-        ])
+        const [identity] = await readTerminalActivityIdentitiesForTest(query, [replacement.id])
         expect(identity?.terminalAt).toBeNull()
         expect(await readFollowCyclePointerForTest(query, actor.id, user.id)).toMatchObject({
           inbound_follow_activity_row_id: identity?.id,
@@ -198,21 +180,19 @@ describe('finite ActivityPub terminal identity retention', () => {
         marker: '/* readRemoteFollowCyclePointer */',
         complete: async () => {
           expect(
-            await cleanupActivityPubTerminalIdentityPage(
-              operation =>
-                withCommittedPostgresTransactionForTest(cleanup =>
-                  operation(scopeTerminalActivityQueryForTest(cleanup, 'follow', [expired.id])),
-                ),
-              'follow',
-              cutoff,
-              1,
+            await withCommittedPostgresTransactionForTest(cleanup =>
+              cleanupActivityPubTerminalIdentityPage(
+                scopeTerminalActivityQueryForTest(cleanup, [expired.id]),
+                cutoff,
+                1,
+              ),
             ),
           ).toBe(1)
         },
       },
     )
     await withPostgresTransactionForTest(async query => {
-      expect(await readTerminalActivityIdentitiesForTest(query, 'follow', [old.id])).toEqual([])
+      expect(await readTerminalActivityIdentitiesForTest(query, [old.id])).toEqual([])
     })
   })
 

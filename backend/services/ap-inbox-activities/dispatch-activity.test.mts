@@ -6,10 +6,8 @@ import {
 } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
 import type { RemoteActorRow } from '@services/remote-actors'
 import { getEntityRelations } from '@services/entity-relations'
-import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
 import { getActorUri } from '@modules/activitypub-uris'
-import { createTestPost, createTestUserDirect } from '@voucha/test-helpers'
-import { getTestApPostLikesTally } from '@voucha/test-helpers/entities/ap-post-likes'
+import { createTestUserDirect } from '@voucha/test-helpers'
 import { ANONYMOUS_ENTITY_RELATION_VIEWER } from '@services/entity-relations/viewer'
 
 const randomSuffix = () => Math.random().toString(36).slice(2, 10)
@@ -136,122 +134,21 @@ describe('dispatchInboundActivity', () => {
     ).resolves.toBeUndefined()
   })
 
-  it('silently no-ops for unsupported activity types', async () => {
+  it.each(['Announce', 'Create', 'Like'])('ignores %s and its Undo', async type => {
     const remoteActor = await createRemoteActorFixture()
+    const id = `https://remote.example/activities/${randomSuffix()}`
+    const object = 'https://voucha.test/api/v1/posts/some-post'
 
     await expect(
-      dispatchInboundActivity(remoteActor, {
-        id: `https://remote.example/activities/${randomSuffix()}`,
-        type: 'Announce',
-        actor: remoteActor.actor_uri,
-        object: 'https://voucha.test/api/v1/posts/some-post',
-      }),
+      dispatchInboundActivity(remoteActor, { id, type, actor: remoteActor.actor_uri, object }),
     ).resolves.toBeUndefined()
-  })
-
-  it('silently no-ops for an Undo that does not wrap a Follow or a Like', async () => {
-    const remoteActor = await createRemoteActorFixture()
-
     await expect(
       dispatchInboundActivity(remoteActor, {
         id: `https://remote.example/activities/${randomSuffix()}`,
         type: 'Undo',
         actor: remoteActor.actor_uri,
-        object: { type: 'Announce', object: 'https://voucha.test/api/v1/posts/some-post' },
+        object: { id, type, object },
       }),
     ).resolves.toBeUndefined()
-  })
-
-  it('removes the Like for an Undo(Like) activity', async () => {
-    const remoteActor = await createRemoteActorFixture()
-    const post = await createTestPost()
-    await dispatchInboundActivity(remoteActor, {
-      id: `https://remote.example/activities/${remoteActor.id}`,
-      type: 'Like',
-      actor: remoteActor.actor_uri,
-      object: getPostUri(post.id),
-    })
-    expect(await getTestApPostLikesTally(post.id)).toEqual({
-      activitypub_likes_score: 1,
-      activitypub_likes_count: 1,
-    })
-
-    await dispatchInboundActivity(remoteActor, {
-      id: `https://remote.example/activities/${randomSuffix()}`,
-      type: 'Undo',
-      actor: remoteActor.actor_uri,
-      object: {
-        id: `https://remote.example/activities/${remoteActor.id}`,
-        type: 'Like',
-        object: getPostUri(post.id),
-      },
-    })
-
-    expect(await getTestApPostLikesTally(post.id)).toEqual({
-      activitypub_likes_score: 0,
-      activitypub_likes_count: 0,
-    })
-  })
-
-  it('does not record a Like when the object is not a local post URI', async () => {
-    const remoteActor = await createRemoteActorFixture()
-
-    await expect(
-      dispatchInboundActivity(remoteActor, {
-        id: `https://remote.example/activities/${randomSuffix()}`,
-        type: 'Like',
-        actor: remoteActor.actor_uri,
-        object: 'https://other-remote.example/posts/some-post',
-      }),
-    ).resolves.toBeUndefined()
-  })
-
-  it('does not record a Like when the target post does not exist', async () => {
-    const remoteActor = await createRemoteActorFixture()
-
-    await expect(
-      dispatchInboundActivity(remoteActor, {
-        id: `https://remote.example/activities/${randomSuffix()}`,
-        type: 'Like',
-        actor: remoteActor.actor_uri,
-        object: getPostUri('00000000-0000-0000-0000-000000000000'),
-      }),
-    ).resolves.toBeUndefined()
-  })
-
-  // Phase C6 follow-up from the C2 review: a remote actor has no Vouchington session, so it must never
-  // be able to record a durable AP like tally against a post it could not otherwise view.
-  it('does not record a Like against a private post (anonymous-viewer privacy gate)', async () => {
-    const remoteActor = await createRemoteActorFixture()
-    const post = await createTestPost({ privacy: 'private', broadcast: 'followers' })
-
-    await dispatchInboundActivity(remoteActor, {
-      id: `https://remote.example/activities/${randomSuffix()}`,
-      type: 'Like',
-      actor: remoteActor.actor_uri,
-      object: getPostUri(post.id),
-    })
-
-    expect(await getTestApPostLikesTally(post.id)).toBeNull()
-  })
-
-  it('does not remove any tally for an Undo(Like) against a private post', async () => {
-    const remoteActor = await createRemoteActorFixture()
-    const post = await createTestPost({ privacy: 'private', broadcast: 'followers' })
-
-    await expect(
-      dispatchInboundActivity(remoteActor, {
-        id: `https://remote.example/activities/${randomSuffix()}`,
-        type: 'Undo',
-        actor: remoteActor.actor_uri,
-        object: {
-          id: `https://remote.example/activities/${remoteActor.id}`,
-          type: 'Like',
-          object: getPostUri(post.id),
-        },
-      }),
-    ).resolves.toBeUndefined()
-
-    expect(await getTestApPostLikesTally(post.id)).toBeNull()
   })
 })

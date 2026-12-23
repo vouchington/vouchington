@@ -101,7 +101,6 @@ export async function cleanupClassifierVoteFamilies(
         followerDistributions: { deleted: 0, hasMore: false, continuationPosition: null },
         inboxReplay: { deleted: 0, hasMore: false, continuationPosition: null },
         terminalFollowIdentities: { deleted: 0, hasMore: false },
-        terminalLikeIdentities: { deleted: 0, hasMore: false },
       }
   const supersededVoteBallots = active('supersededVoteBallots')
     ? await cleanupSupersededVoteBallots(

@@ -54,10 +54,8 @@ describe('remote Follow replacement concurrency', () => {
       },
     )
     await using query = await beginTransaction()
-    const old = await readUndoActorIdentityFactsForTest(query, 'Follow', original.id, [actor.id])
-    const next = await readUndoActorIdentityFactsForTest(query, 'Follow', replacement.id, [
-      actor.id,
-    ])
+    const old = await readUndoActorIdentityFactsForTest(query, original.id, [actor.id])
+    const next = await readUndoActorIdentityFactsForTest(query, replacement.id, [actor.id])
     expect(old[0]!.terminalAt).not.toBeNull()
     expect(next[0]!.terminalAt).toBeNull()
     expect(await isCurrentRemoteFollowCycle(actor.id, user.id, next[0]!.id, { query })).toBe(true)
@@ -101,12 +99,8 @@ describe('remote Follow replacement concurrency', () => {
       await using query = await beginTransaction()
       const winner = disposition === 'commit' ? first : second
       const loser = disposition === 'commit' ? second : first
-      const winnerRows = await readUndoActorIdentityFactsForTest(query, 'Follow', winner.id, [
-        actor.id,
-      ])
-      const loserRows = await readUndoActorIdentityFactsForTest(query, 'Follow', loser.id, [
-        actor.id,
-      ])
+      const winnerRows = await readUndoActorIdentityFactsForTest(query, winner.id, [actor.id])
+      const loserRows = await readUndoActorIdentityFactsForTest(query, loser.id, [actor.id])
       expect(winnerRows[0]!.terminalAt).toBeNull()
       expect(
         await isCurrentRemoteFollowCycle(actor.id, user.id, winnerRows[0]!.id, { query }),
@@ -137,10 +131,8 @@ describe('remote Follow replacement concurrency', () => {
     })
     await holder.commit()
     await using query = await beginTransaction()
-    const old = await readUndoActorIdentityFactsForTest(query, 'Follow', original.id, [actor.id])
-    const next = await readUndoActorIdentityFactsForTest(query, 'Follow', replacement.id, [
-      actor.id,
-    ])
+    const old = await readUndoActorIdentityFactsForTest(query, original.id, [actor.id])
+    const next = await readUndoActorIdentityFactsForTest(query, replacement.id, [actor.id])
     expect(old[0]!.terminalAt).not.toBeNull()
     expect(await isCurrentRemoteFollowCycle(actor.id, user.id, next[0]!.id, { query })).toBe(true)
   })

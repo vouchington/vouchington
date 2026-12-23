@@ -20,9 +20,6 @@ export function getPlanCutoffDate(plan: Plan, now = new Date()): Date {
 }
 
 export const RETENTION: Record<GenericFamily, Plan> = {
-  activitypub_post_likes: {
-    retentionDays: 30,
-  },
   remote_actors: {
     retentionDays: 90,
   },

@@ -51,7 +51,7 @@ export const psqlQueueMaxValues: Record<string, number> = {
 export const psqlQueueDescriptions = {
   ...orderingFields.descriptions,
   [TERMINAL_CONCURRENCY_FIELD]:
-    'Global concurrent retained jobs per terminal Follow, Like or follower distribution family.',
+    'Global concurrent retained jobs per terminal Follow or follower distribution family.',
   [OPERATIONAL_TOMBSTONE_CONCURRENCY_FIELD]:
     'Global concurrent retained jobs per operational tombstone family.',
   [COPYRIGHT_CASE_PURGE_CONCURRENCY_FIELD]: 'Global concurrent purge jobs for each copyright case.',

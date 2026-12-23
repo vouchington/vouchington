@@ -30,11 +30,10 @@ export type RefreshMaterializedViewData = {
 }
 
 export type TerminalActivityRetentionData = {
-  family: 'follow' | 'like' | 'followerDistributions'
+  family: 'follow' | 'followerDistributions'
 }
 
 export const OPERATIONAL_TOMBSTONE_FAMILIES = [
-  'activitypub_post_likes',
   'remote_actors',
   'feed_hostname_blocks',
   'other_hostname_blocks',
