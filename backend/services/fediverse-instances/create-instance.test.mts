@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createInstanceFromHostname } from './create-instance.mts'
 import { createInstanceWithRetry } from './create-instance-helpers.mts'
 import { findExistingInstanceByHostnameId } from './find-existing-instance.mts'
-import { getFediverseInstanceAttributes } from './get-attributes.mts'
+import { getTestFediverseInstanceAttributes } from '@voucha/test-helpers/entities/fediverse-instances'
 import { getTopicByAny } from '@services/topics/get'
 import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
 import { createTopicAliases } from '@services/topics/aliases'
@@ -25,7 +25,7 @@ describe('createInstanceFromHostname', () => {
     const result = await createInstanceFromHostname(user, WEB_PROVENANCE, hostname)
 
     expect(result.status).toBe('created')
-    const attributes = await getFediverseInstanceAttributes(result.topic_id)
+    const attributes = await getTestFediverseInstanceAttributes(result.topic_id)
     expect(attributes).toMatchObject({
       software: null,
       protocol: null,
@@ -229,7 +229,7 @@ describe('createInstanceFromHostname', () => {
     const result = await createInstanceFromHostname(user, WEB_PROVENANCE, hostname)
     expect(result.status).toBe('created')
 
-    const attributes = await getFediverseInstanceAttributes(result.topic_id)
+    const attributes = await getTestFediverseInstanceAttributes(result.topic_id)
     expect(attributes).toMatchObject({
       software: null,
       protocol: null,

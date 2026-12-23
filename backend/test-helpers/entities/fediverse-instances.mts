@@ -41,6 +41,19 @@ export async function insertTestFediverseInstanceExtension(data: {
   `)
 }
 
+/** The whole stored row, with the columns the public read leaves out. */
+export async function getTestFediverseInstanceAttributes(
+  topicId: string,
+): Promise<Record<string, unknown> | null> {
+  const { rows } = await read(sql`/* getTestFediverseInstanceAttributes */
+    SELECT software, protocol, nodeinfo_software_version, total_users, monthly_active_users,
+      is_open_for_registrations, nodeinfo_raw, integration_status
+    FROM fediverse_instance_topics
+    WHERE topic_id = ${topicId}
+  `)
+  return rows[0] ?? null
+}
+
 export async function getTestFediverseInstanceIntegrationStatus(
   topicId: string,
 ): Promise<string | null> {

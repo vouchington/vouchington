@@ -15,10 +15,7 @@ import {
   type InstanceClassificationMetadata,
 } from './instance-classification-mappers.mts'
 
-export {
-  type InstanceClassificationMetadata,
-  type NodeInfoDocument,
-} from './instance-classification-mappers.mts'
+export { type InstanceClassificationMetadata } from './instance-classification-mappers.mts'
 
 export type InstanceClassificationErrorCode = 'unsupported_host' | 'provider_error'
 
