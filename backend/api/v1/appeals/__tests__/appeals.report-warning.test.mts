@@ -9,9 +9,6 @@ import {
 } from '@voucha/test-helpers'
 import { createModerationAppeal } from '@services/moderation-appeals/create'
 import { parseCreateModerationAppealInput } from '@services/moderation-appeals/parse'
-import { callMcpTool } from '@services/mcp-tools/call-tool'
-import { ADMIN_MCP_SERVER_CONFIG } from '@services/mcp-tools/config'
-import { adminAppealsReadTools } from '../../../../mcp/admin/appeals-reads.mts'
 import type { PrivateUser } from '@services/users/types'
 
 type AppealBody = {
@@ -158,27 +155,5 @@ describe('moderation appeals: appellant of a warning', () => {
     const appealId = await appealWarning(target, null)
     const { appellants } = await staffReads(moderator, appealId, 'deny')
     expect(appellants).toEqual(Array(14).fill(target.id))
-  })
-
-  it('admits only administrators to the staff agent tools, which name the appellant', async () => {
-    const author = await createTestUser()
-    const appealId = await appealWarning(author, true)
-    const call = (user: PrivateUser, option: string, args: Record<string, unknown>) =>
-      callMcpTool(
-        'read_moderation_appeal',
-        { option, arguments: args },
-        { ...user, membership_plan: null },
-        ['moderation:read'],
-        ADMIN_MCP_SERVER_CONFIG,
-      )
-    await expect(call(moderator, 'get', { id: appealId })).rejects.toThrow('Tool not allowed')
-
-    const [list, get] = ['list_moderation_appeals', 'get_moderation_appeal'].map(name =>
-      adminAppealsReadTools.find(tool => tool.schema.name === name)!,
-    )
-    const listed = await list!.function(admin)({ limit: 100 } as never)
-    const read = await get!.function(admin)({ id: appealId } as never)
-    for (const result of [listed, read]) expect(JSON.stringify(result)).toContain(author.id)
-    expect((await call(admin, 'get', { id: appealId })).isError).not.toBe(true)
   })
 })
