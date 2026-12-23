@@ -16,17 +16,17 @@ type Step = {
   'timeout-minutes'?: number
 }
 
-function yaml<T>(path: string) {
-  return parse(readFileSync(path, 'utf8')) as T
+function yaml(path: string): unknown {
+  return parse(readFileSync(path, 'utf8'))
 }
 
-const action = yaml<{
+const action = yaml('.github/actions/setup-backend/action.yml') as {
   inputs: { 'deadline-seconds': { default: string } }
   runs: { steps: Step[] }
-}>('.github/actions/setup-backend/action.yml')
-const emulator = yaml<{ runs: { steps: Step[] } }>(
-  '.github/actions/restore-aws-emulator/action.yml',
-)
+}
+const emulator = yaml('.github/actions/restore-aws-emulator/action.yml') as {
+  runs: { steps: Step[] }
+}
 
 function stallSeconds(steps: Step[], id: string) {
   const env = steps.find(step => step.id === id)?.env
@@ -39,10 +39,10 @@ const aws = stallSeconds(emulator.runs.steps, 'aws')
 const shortCallers = readdirSync('.github/workflows')
   .filter(file => file.endsWith('.yml'))
   .flatMap(file => {
-    const workflow = yaml<{
+    const workflow = yaml(`.github/workflows/${file}`) as {
       env?: Record<string, string>
       jobs?: Record<string, { env?: Record<string, string>; steps?: Step[] }>
-    }>(`.github/workflows/${file}`)
+    }
     return Object.entries(workflow.jobs ?? {}).flatMap(([name, job]) =>
       (job.steps ?? [])
         .filter(

@@ -125,8 +125,8 @@ describe('image Trivy and publication shell programs', () => {
     expect(result.status).toBe(0)
     const sbom = (target: string) =>
       `image --cache-backend memory --quiet --skip-db-update --exit-code 0 --format cyclonedx --output sbom-${target}.cdx.json local/fixture/${target}:sha-1`
-    expect(readFileSync(fixture.log, 'utf8').trim().split('\n').sort()).toEqual(
-      [sbom('api'), sbom('worker-io')].sort(),
+    expect(readFileSync(fixture.log, 'utf8').trim().split('\n').toSorted()).toEqual(
+      [sbom('api'), sbom('worker-io')].toSorted(),
     )
   })
 

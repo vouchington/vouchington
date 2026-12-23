@@ -34,10 +34,11 @@ describe.each(['smoke', 'scan'])('backend image %s phase deadlines', phase => {
 
   it('bounds every script by its declared deadline', () => {
     expect(bounded.length).toBeGreaterThan(0)
-    for (const step of bounded) {
-      expect(step.run, step.name).toContain('"$DEADLINE_SECONDS"')
-      expect(Number(step.env?.DEADLINE_SECONDS), step.name).toBeGreaterThan(0)
-    }
+    const unbounded = bounded.filter(
+      step =>
+        !step.run?.includes('"$DEADLINE_SECONDS"') || !(Number(step.env?.DEADLINE_SECONDS) > 0),
+    )
+    expect(unbounded.map(step => step.name)).toEqual([])
   })
 
   it('fits inside the caller step with room to report', () => {
