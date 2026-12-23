@@ -6,7 +6,6 @@ export const POST_ELECTION_CONFIG: EntityElectionConfig = {
   entityIdColumn: 'post_id',
   entityType: 'post_election',
   deletedAtFilter: true,
-  tracksOutboundActivityPubLike: true,
   tracksNeutralScore: true,
   rejectsPlatformAccountVotes: true,
   votePolicy: 'sentiment',

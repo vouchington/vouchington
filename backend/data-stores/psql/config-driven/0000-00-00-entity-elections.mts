@@ -37,29 +37,7 @@ END $$;`)
   if (config.voteTable === 'post_votes') {
     parts.push(`-- Newest-first index-only walk of one viewer's ballots across partitions (recommended topics).
 CREATE INDEX IF NOT EXISTS idx_post_votes__user_id__id
-ON post_votes (user_id, id DESC) INCLUDE (post_id, score);
-
-CREATE INDEX IF NOT EXISTS idx_post_votes__activitypub_pending
-ON post_votes (post_id, id)
-WHERE outbound_activitypub_distributed_at IS NULL
-  AND (outbound_activitypub_like_activity_id IS NOT NULL
-    OR outbound_activitypub_original_like_activity_id IS NOT NULL);
-
--- Ordinary post ballot pages exclude deferred protocol sources at the index.
-CREATE INDEX IF NOT EXISTS idx_post_votes__retention_ordinary_actor
-ON post_votes (post_id, user_id, id)
-WHERE ballot_retention_deferred_at IS NULL;
-
--- Deferred sources are revisited after the maximum supported replay horizon.
-CREATE INDEX IF NOT EXISTS idx_post_votes__retention_deferred_id
-ON post_votes (id)
-WHERE ballot_retention_deferred_at IS NOT NULL;
-
--- Once delivery completes, a deferred source can leave before the replay deadline.
-CREATE INDEX IF NOT EXISTS idx_post_votes__retention_delivered_id
-ON post_votes (id)
-WHERE ballot_retention_deferred_at IS NOT NULL
-  AND outbound_activitypub_distributed_at IS NOT NULL;`)
+ON post_votes (user_id, id DESC) INCLUDE (post_id, score);`)
   }
 
   return parts.join('\n\n')

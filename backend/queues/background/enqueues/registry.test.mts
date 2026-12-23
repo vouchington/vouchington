@@ -28,10 +28,8 @@ describe('background registry', () => {
     }
   })
 
-  it('reserves independent ActivityPub dispatch, recovery, and delivery lanes', () => {
+  it('reserves independent ActivityPub outbound and inbound lanes', () => {
     const key = (name: string) => getBackgroundJob(`activitypub.${name}`)?.options.ordering?.key
-    expect(key('distributeActivity')).toBe('activitypub:outbound-dispatch')
-    expect(key('recoverOutboundDistribution')).toBe('activitypub:outbound-recovery')
     expect(key('deliverActivity')).toBe('activitypub:outbound')
     expect(key('processDelivery')).toBe('activitypub:inbound')
   })

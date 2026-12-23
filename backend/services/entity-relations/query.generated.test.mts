@@ -38,23 +38,6 @@ describe('query.generated', () => {
     expect((result!.object_data as { id: string }).id).toBe(objectPost.id)
   })
 
-  it('does not expose the internal outbound Follow activity identity', async () => {
-    const follower = await createTestUser()
-    const followee = await createTestUser()
-    const metadata = getEntityRelationMetadataOrThrow({
-      subjectType: 'user',
-      objectType: 'user',
-      predicate: 'follow',
-    })
-
-    await upsertEntityRelation(follower!, metadata, follower!, [followee!])
-    const results = await getEntityRelations('user', follower!.id, 'follow', 'user', asAnonymous)
-    const result = results.find(row => row.object_id === followee!.id)
-
-    expect(result).toBeDefined()
-    expect(result).not.toHaveProperty('outbound_activitypub_follow_activity_id')
-  })
-
   it('getEntityRelations returns empty array when no relations exist', async () => {
     const subject = await createTestTopic()
 

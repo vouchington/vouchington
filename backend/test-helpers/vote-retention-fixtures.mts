@@ -30,45 +30,6 @@ export async function getTestPostVoteIds(
   return rows.map(row => row.id)
 }
 
-export async function setTestPostVoteActivityPubSource(
-  postId: string,
-  voteId: string,
-  likeId: string | null,
-  originalLikeId: string | null = null,
-  distributedAt: Date | null = null,
-): Promise<void> {
-  await write(sql`/* setTestPostVoteActivityPubSource */
-    UPDATE post_votes
-    SET outbound_activitypub_like_activity_id = ${likeId}::uuid,
-      outbound_activitypub_original_like_activity_id = ${originalLikeId}::uuid,
-      outbound_activitypub_distributed_at = ${distributedAt}::timestamptz
-    WHERE post_id = ${postId}::uuid AND id = ${voteId}::uuid
-  `)
-}
-
-export async function getTestPostVoteRetentionDeferredAt(
-  postId: string,
-  voteId: string,
-): Promise<Date | null> {
-  const { rows } = await read<{ ballot_retention_deferred_at: Date | null }>(
-    sql`/* getTestPostVoteRetentionDeferredAt */
-      SELECT ballot_retention_deferred_at FROM post_votes
-      WHERE post_id = ${postId}::uuid AND id = ${voteId}::uuid`,
-  )
-  return rows[0]?.ballot_retention_deferred_at ?? null
-}
-
-export async function setTestPostVoteRetentionDeferredAt(
-  postId: string,
-  voteId: string,
-  deferredAt: Date,
-): Promise<void> {
-  await write(sql`/* setTestPostVoteRetentionDeferredAt */
-    UPDATE post_votes SET ballot_retention_deferred_at = ${deferredAt}::timestamptz
-    WHERE post_id = ${postId}::uuid AND id = ${voteId}::uuid
-  `)
-}
-
 export async function getTestRetainedPostVoteCount(day: string): Promise<number> {
   const { rows } = await read<{ count: string }>(sql`/* getTestRetainedPostVoteCount */
     SELECT count FROM post_vote_retained_daily_counts WHERE day = ${day}::date

@@ -51,8 +51,6 @@ export type CreateVoteHandlerOptions<
     entityId: string,
     score: ElectionVoteScore,
     entity: unknown,
-    previousScore: ElectionVoteScore | null,
-    vote: VoteResult,
   ) => Promise<void> | void
   /** Idempotent repair hook for same-choice/Clear retries whose post-commit work failed. */
   onNoop?: (currentUser: PrivateUser, entityId: string, entity: unknown) => Promise<void> | void

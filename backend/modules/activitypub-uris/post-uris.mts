@@ -5,6 +5,7 @@ import { getSiteOrigin, getSiteUrl } from '@modules/utils'
 // publishes posts as AP objects, and that boundary does not move). This exists solely so an
 // inbound Like/Undo(Like)'s `object` field can be resolved back to a local postId; a future phase
 // may or may not ever serve this URI.
+// no-mistakes-disable-next-line production-exports-only-used-by-tests: the inverse of parseLocalPostUriId; both go when inbound likes do
 export function getPostUri(postId: string): string {
   return getSiteUrl(`/ap/posts/${postId}`)
 }

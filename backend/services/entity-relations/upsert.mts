@@ -22,7 +22,6 @@ import {
   assertEntityRelationUpsertAllowedInTransaction,
 } from './assert-upsert-allowed.mts'
 import { enqueueBulkFollowNotification } from '@queues/notifications/enqueues'
-import { enqueueBulkDistributeActivity } from '@queues/activitypub/enqueues/delivery'
 import { enqueueBulkReconcileBlueskyFollow } from '@queues/bluesky-follow-propagation/enqueues'
 import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
 import { enqueueBulkEvaluateRssFeedDiscoverability } from '@queues/rss-feed-maintenance/enqueues/discoverability'
@@ -85,25 +84,11 @@ export const upsertEntityRelation = async (
         relation.predicate === 'follow' &&
         relation.object_type === 'user'
       ) {
-        // Only fresh or resurrected follows emit a new outbound activity.
+        // Only fresh or resurrected follows notify and reconcile.
         const newlyActiveRelations = internalRelations.filter(r => r.newly_active)
         if (newlyActiveRelations.length > 0) {
           void enqueueBulkFollowNotification(
             newlyActiveRelations.map(r => ({ followeeId: r.object_id, followerId: r.subject_id })),
-          )
-          // Delivery no-ops unless both actors enabled federation.
-          void enqueueBulkDistributeActivity(
-            newlyActiveRelations.map(r => {
-              if (!r.outbound_activitypub_follow_activity_id) {
-                throw new Error('Active user follow relation is missing its ActivityPub identity')
-              }
-              return {
-                activityId: r.outbound_activitypub_follow_activity_id,
-                activityType: 'Follow' as const,
-                sourceUserId: r.subject_id,
-                targetUserId: r.object_id,
-              }
-            }),
           )
           // Reconciliation derives desired state and no-ops without linked Bluesky accounts.
           void enqueueBulkReconcileBlueskyFollow(

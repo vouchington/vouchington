@@ -93,7 +93,6 @@ export async function listVoteBallotSupersederCandidates(
          SELECT 1 FROM ${table} older
          WHERE older.${entityColumn} = vote.${entityColumn}
            AND older.user_id = vote.user_id AND older.id < vote.id
-           ${table === 'post_votes' ? 'AND older.ballot_retention_deferred_at IS NULL' : ''}
          LIMIT 1
        ) AS has_older
      FROM ${table} vote
@@ -111,31 +110,17 @@ export async function listOlderVoteBallots(
   superseder: VoteBallotSupersederCandidate,
   sweepCutoffId: string,
   olderLimit: number,
-  replayCutoffId: string,
-): Promise<{ id: string; protected_source: boolean }[]> {
+): Promise<{ id: string }[]> {
   const config = TABLES.find(candidate => candidate.table === voteTable)
   if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
   const { table, entityColumn } = config
-  const olderArguments: (string | number)[] = [
-    superseder.entity_id,
-    superseder.user_id,
-    superseder.id,
-    sweepCutoffId,
-    olderLimit + 1,
-  ]
-  if (voteTable === 'post_votes') olderArguments.push(replayCutoffId)
-  const { rows: olderCandidates } = await query<{ id: string; protected_source: boolean }>(
+  const { rows: olderCandidates } = await query<{ id: string }>(
     `/* listOlderVoteBallotsForSuperseder */
-     SELECT old.id, ${
-       table === 'post_votes'
-         ? 'COALESCE((\n       old.id >= $6::uuid AND old.outbound_activitypub_distributed_at IS NULL\n       AND (old.outbound_activitypub_like_activity_id IS NOT NULL\n         OR old.outbound_activitypub_original_like_activity_id IS NOT NULL)\n     ), FALSE)'
-         : 'FALSE'
-     } AS protected_source FROM ${table} old
+     SELECT old.id FROM ${table} old
      WHERE old.${entityColumn} = $1::uuid AND old.user_id = $2::uuid
        AND old.id < $3::uuid AND old.id < $4::uuid
-       ${table === 'post_votes' ? 'AND old.ballot_retention_deferred_at IS NULL' : ''}
      ORDER BY old.id LIMIT $5`,
-    olderArguments,
+    [superseder.entity_id, superseder.user_id, superseder.id, sweepCutoffId, olderLimit + 1],
   )
   return olderCandidates
 }

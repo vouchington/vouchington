@@ -155,11 +155,7 @@ export async function applyVoteMutation<
 
   const upsertedVotes = await options.upsertVotes(currentUser.id, [{ entityId, score }], context)
 
-  const upsertedVote = upsertedVotes[0]
-  if (!upsertedVote) return
+  if (upsertedVotes.length === 0) return
 
-  if (options.onVote) {
-    const previousScore = upsertedVote.previous_score ?? null
-    await options.onVote(currentUser, entityId, score, resolvedEntity, previousScore, upsertedVote)
-  }
+  if (options.onVote) await options.onVote(currentUser, entityId, score, resolvedEntity)
 }

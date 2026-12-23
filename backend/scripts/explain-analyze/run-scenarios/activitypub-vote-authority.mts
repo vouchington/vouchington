@@ -124,14 +124,14 @@ export async function runActivityPubVoteAuthorityScenarios(): Promise<void> {
     ['assertActiveElectionVoter', 'upsertElectionVotesShared'],
   )
 
-  registerScenarioContract('post-vote-activitypub-like-identity', {
+  registerScenarioContract('post-vote-lifecycle-snapshot', {
     expectations: [{ kind: 'maxProcessedRows', relation: 'post_votes', max: 12 }],
   })
   await runAndCapture(
-    'post-vote-activitypub-like-identity',
+    'post-vote-lifecycle-snapshot',
     async () => {
       await using query = await beginTransaction()
-      // Clear undoes the Like after the strength change. EXPLAIN replays each statement
+      // EXPLAIN replays each statement
       // independently against the seeded -1, so another -1 would be a no-op.
       for (const score of [1, 2, null] as const) {
         await upsertElectionVotesShared(

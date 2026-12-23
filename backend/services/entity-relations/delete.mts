@@ -12,11 +12,7 @@ import { conflictOnRelationDeadlock } from './relation-deadlock.mts'
 import { runRelationTransaction } from './run-relation-transaction.mts'
 import { enqueueRssFeedDiscoverabilityForDeletedPublisherTypeRelations } from './enqueue-rss-discoverability-for-deleted-publisher-types.mts'
 import sql from 'sql-template-strings'
-import {
-  appendDeletedRelationReturning,
-  getDeletedFollowPairs,
-  type DeletedEntityRelation,
-} from './deleted-relation-results.mts'
+import { getDeletedFollowPairs, type DeletedEntityRelation } from './deleted-relation-results.mts'
 
 export type SoftDeleteEntityRelationOptions = QueryOptions & {
   // Remote-origin deletes must not re-trigger outbound-destined side effects.
@@ -39,9 +35,6 @@ export const softDeleteEntityRelation = async (
     query.append(relation.table_name)
     query.append(sql`
       SET deleted_at = NOW(), deleted_by_id = ${deleter?.id ?? null}`)
-    if (relation.table_name === 'relation__user__follow__user') {
-      query.append(sql`, outbound_activitypub_distributed_activity_id = NULL`)
-    }
     query.append(sql` WHERE `)
 
     appendSingleEntityWhereClause(query, subject, 'subject')
@@ -56,7 +49,7 @@ export const softDeleteEntityRelation = async (
         sql` AND inbound_follow_activity_row_id = ${options.expectedInboundFollowActivityRowId}`,
       )
     }
-    appendDeletedRelationReturning(query, relation)
+    query.append(sql` RETURNING subject_id, object_id`)
 
     const deletedRelations = await runRelationPublicationMutation(
       options,
@@ -73,7 +66,7 @@ export const softDeleteEntityRelation = async (
       if (relation.predicate === 'follow' && relation.object_type === 'rss_feed') {
         void enqueueBulkEvaluateRssFeedDiscoverability(objects.map(object => object.id))
       }
-      void enqueueUndoFollowSideEffects(relation, getDeletedFollowPairs(deletedRelations))
+      void enqueueUndoFollowSideEffects(relation, getDeletedFollowPairs(relation, deletedRelations))
       await enqueueRssFeedDiscoverabilityForDeletedPublisherTypeRelations(relation, [subject])
       enqueueNotificationReconcileAfterDelete(relation, [subject])
     }
@@ -111,16 +104,13 @@ export const softDeleteEntityRelationsForSubjects = async (
     query.append(relation.table_name)
     query.append(sql`
       SET deleted_at = NOW(), deleted_by_id = ${deleter?.id ?? null}`)
-    if (relation.table_name === 'relation__user__follow__user') {
-      query.append(sql`, outbound_activitypub_distributed_activity_id = NULL`)
-    }
     query.append(sql` WHERE `)
 
     appendManyEntitiesWhereClause(query, subjects, 'subject')
     query.append(sql` AND `)
     appendSingleEntityWhereClause(query, object, 'object')
     query.append(sql` AND deleted_at IS NULL`)
-    appendDeletedRelationReturning(query, relation)
+    query.append(sql` RETURNING subject_id, object_id`)
     const deletedRelations = await runRelationPublicationMutation(
       options,
       relation.table_name,
@@ -139,7 +129,7 @@ export const softDeleteEntityRelationsForSubjects = async (
       }
       const deletedSubjectIds = new Set(deletedRelations.map(row => row.subject_id))
       const deletedSubjects = subjects.filter(subject => deletedSubjectIds.has(subject.id))
-      void enqueueUndoFollowSideEffects(relation, getDeletedFollowPairs(deletedRelations))
+      void enqueueUndoFollowSideEffects(relation, getDeletedFollowPairs(relation, deletedRelations))
       await enqueueRssFeedDiscoverabilityForDeletedPublisherTypeRelations(relation, subjects)
       enqueueNotificationReconcileAfterDelete(relation, deletedSubjects)
     }

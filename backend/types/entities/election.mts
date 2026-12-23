@@ -92,7 +92,6 @@ export type EntityElectionConfig = {
   entityIdColumn: string
   entityType: string
   deletedAtFilter: boolean
-  tracksOutboundActivityPubLike?: boolean
   tracksNeutralScore?: boolean
   /**
    * The writer rejects every non-null score from an official, system or ai_agent account; only

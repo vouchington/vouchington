@@ -3,12 +3,6 @@ import net from 'node:net'
 import { onTestFinished, vi } from 'vitest'
 import * as http from '@modules/utils/http'
 import { verifySignature } from '@modules/http-signatures'
-import { createRemoteActorFixture } from './ap-inbox-activity-fixtures.mts'
-import {
-  getEntityRelationMetadataOrThrow,
-  upsertEntityRelation,
-} from '../services/entity-relations/index.mts'
-import type { RemoteActorRow } from '../services/remote-actors/index.mts'
 
 export type CapturedActivityPubRequest = {
   url: string
@@ -54,27 +48,6 @@ export function stubPublicDnsForTest(): void {
     return [{ address: '93.184.216.34', family: 4 }]
   }) as never)
   onTestFinished(() => spy.mockRestore())
-}
-
-/** Remote actors that follow `sourceUserId`, created through the real inbound relation path. */
-export async function createRemoteFollowersForTest(
-  sourceUserId: string,
-  count: number,
-): Promise<RemoteActorRow[]> {
-  const followers = await Promise.all(Array.from({ length: count }, createRemoteActorFixture))
-  const relation = getEntityRelationMetadataOrThrow({
-    subjectType: 'remote_actor',
-    objectType: 'user',
-    predicate: 'follow',
-  })
-  await Promise.all(
-    followers.map(follower =>
-      upsertEntityRelation(null, relation, { id: follower.id }, [{ id: sourceUserId }], {
-        origin: 'remote',
-      }),
-    ),
-  )
-  return followers
 }
 
 /** Whether a captured request carries a valid HTTP Signature for `publicKeyPem`. */

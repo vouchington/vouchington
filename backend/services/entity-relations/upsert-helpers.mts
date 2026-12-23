@@ -20,15 +20,12 @@ export type InternalEntityRelationMutationResult = Pick<
   | 'created_at'
   | 'deleted_at'
   | 'deleted_by_id'
-> & {
-  newly_active: boolean
-  outbound_activitypub_follow_activity_id?: string
-}
+> & { newly_active: boolean }
 
 export function toPublicEntityRelations(
   relations: InternalEntityRelationMutationResult[],
 ): EntityRelation[] {
-  return relations.map(({ outbound_activitypub_follow_activity_id: _, ...relation }) => relation)
+  return relations
 }
 
 export async function handleElectionVotes(
