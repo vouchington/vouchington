@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { enqueueBulkReactivatingFinished } from '@data-stores/valkey-glide-mq/enqueue-or-reactivate'
 import type { JobOptions } from 'glide-mq'
 import {
@@ -19,14 +19,11 @@ import {
   ACTIVITYPUB_SYNC_POST_JOB,
 } from '@queues/background/enqueues/activitypub-jobs'
 import { background } from '@queues/background/queues'
+import { deliveryKey } from './waiting-delivery.mts'
 
 export type { DistributeActivityData, RecoverDistributionsData, SyncPostData }
 
 type PublishedActivity = Exclude<DeliverActivityData, { activityType: 'Accept' }>
-
-// Doubling from two seconds, the last retry comes about 18 hours after the first try, so a server that
-// is down for a few hours still hears about a deletion.
-const PUBLISHED_ACTIVITY_ATTEMPTS = 16
 
 const addDistributionPage = createBackgroundEnqueue(ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB)
 export const enqueueRecoverDistributions = createBackgroundEnqueue(
@@ -46,16 +43,13 @@ export const enqueueBulkDeliverPublishedActivity = createBackgroundBulkEnqueue(
   ACTIVITYPUB_DELIVER_ACTIVITY_JOB,
   (data: PublishedActivity) => ({
     data,
-    opts: {
-      attempts: PUBLISHED_ACTIVITY_ATTEMPTS,
-      jobId: publishedActivityJobId(data),
-    },
+    opts: { jobId: publishedActivityJobId(data) },
   }),
 )
 
 /** Followers on one server share its inbox and may fall on different pages. */
 function publishedActivityJobId(data: PublishedActivity): string {
-  return `ap-send__${data.activityId}__${hashInbox(data.inboxUrl)}`
+  return `ap-send__${deliveryKey(data)}`
 }
 
 /** Sends a goodbye again when an earlier try has ended: the recorded server is still owed one. */
@@ -68,10 +62,6 @@ export function enqueueBulkDeliverFarewells(
     jobIdOf: publishedActivityJobId,
     enqueueBulk: enqueueBulkDeliverPublishedActivity,
   })
-}
-
-function hashInbox(inboxUrl: string): string {
-  return createHash('sha256').update(inboxUrl).digest('hex').slice(0, 32)
 }
 
 export function distributionJobId(data: DistributeActivityData): string {

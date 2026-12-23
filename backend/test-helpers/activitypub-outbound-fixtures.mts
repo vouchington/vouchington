@@ -16,7 +16,7 @@ export type CapturedActivityPubRequest = {
  * classification and Retry-After parsing still run in production code. Restored when the test ends.
  */
 export function stubActivityPubSocketForTest(
-  respond: () => Response = () => new Response(null, { status: 202 }),
+  respond: (url: string) => Response = () => new Response(null, { status: 202 }),
 ): CapturedActivityPubRequest[] {
   const captured: CapturedActivityPubRequest[] = []
   stubPublicDnsForTest()
@@ -29,7 +29,7 @@ export function stubActivityPubSocketForTest(
       headers: options.headers,
     })
     return {
-      response: respond(),
+      response: respond(options.url),
       responseSignal: new AbortController().signal,
     }
   })

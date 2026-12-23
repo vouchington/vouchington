@@ -38,7 +38,11 @@ export const BACKGROUND_ORDERING_CAPS = {
   'notifications:bulk': 1,
   'notifications:copyright-action-reconcile': 1,
   'notifications:post-proof-expiry': 1,
+  // First tries only. A failed or held delivery waits in a lane of its own.
   'activitypub:outbound': 5,
+  // One lane per server, and one per post under review.
+  'activitypub:retry': 1,
+  'activitypub:held': 1,
   // Decides what to send and lists servers. Kept apart so slow servers cannot delay it.
   'activitypub:publishing': 2,
   'activitypub:inbound': 4,
@@ -81,7 +85,11 @@ export function getBackgroundOrderingLimits(key: string): {
         key.startsWith('notifications:bulk:rss:') ||
         key.startsWith('notifications:bulk:critical-moderation-alert:')
       ? 'notifications:bulk'
-      : key
+      : key.startsWith('activitypub:retry:')
+        ? 'activitypub:retry'
+        : key.startsWith('activitypub:held:')
+          ? 'activitypub:held'
+          : key
   const defaultValue = BACKGROUND_ORDERING_CAPS[configKey as keyof typeof BACKGROUND_ORDERING_CAPS]
   if (defaultValue === undefined) throw new Error(`Unregistered background ordering key: ${key}`)
   return {

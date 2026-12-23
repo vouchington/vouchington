@@ -47,7 +47,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_activitypub_recipient_inboxes__user_id__in
 CREATE INDEX IF NOT EXISTS idx_activitypub_recipient_inboxes__user_id__id
   ON activitypub_recipient_inboxes (user_id, id);
 
-COMMENT ON TABLE activitypub_recipient_inboxes IS 'Servers that were sent something in a member''s name, including those with no follower left. Edits, deletions and the final account deletion go to all of them; a row is removed once its server has been told that the member left.';
+COMMENT ON TABLE activitypub_recipient_inboxes IS 'Servers that were sent something in a member''s name, including those with no follower left. Edits, deletions and the final account deletion go to all of them; a row is removed once its server has been told that the member left, or is given up 30 days after the member left.';
 COMMENT ON COLUMN activitypub_recipient_inboxes.user_id IS 'The member whose posts or follow replies the server received.';
 COMMENT ON COLUMN activitypub_recipient_inboxes.inbox_url IS 'The shared inbox of the server, or the follower''s own inbox where the server has no shared one.';
 

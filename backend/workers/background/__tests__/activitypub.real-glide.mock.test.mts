@@ -2,10 +2,16 @@ import { SES_INBOUND_PROCESS_JOB } from '@queues/background/enqueues/ses-inbound
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
-import { ACTIVITYPUB_DELIVER_ACTIVITY_JOB } from '@queues/background/enqueues/activitypub-jobs'
+import {
+  ACTIVITYPUB_DELIVER_ACTIVITY_JOB,
+  ACTIVITYPUB_RETRY_DELIVERY_JOB,
+} from '@queues/background/enqueues/activitypub-jobs'
 import { getOrCreateActorKeyPair } from '@services/ap-actor-keys'
 import { updateUserFields } from '@services/users'
-import { processDeliverActivityJob } from '@workers/activitypub/processors'
+import {
+  processDeliverActivityJob,
+  processRetryDeliveryJob,
+} from '@workers/activitypub/processors/delivery-jobs'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import {
   isCapturedActivityPubRequestSigned,
@@ -53,6 +59,7 @@ describe('activitypub through the production background processor', () => {
       },
       bodies: {
         [ACTIVITYPUB_DELIVER_ACTIVITY_JOB.name]: job => processDeliverActivityJob(job),
+        [ACTIVITYPUB_RETRY_DELIVERY_JOB.name]: job => processRetryDeliveryJob(job),
       },
     })
     return harness
@@ -103,7 +110,7 @@ describe('activitypub through the production background processor', () => {
     )
     const started = await start()
     const job = await started.add(
-      ACTIVITYPUB_DELIVER_ACTIVITY_JOB,
+      ACTIVITYPUB_RETRY_DELIVERY_JOB,
       {
         activityId: randomUUID(),
         activityType: 'Accept',

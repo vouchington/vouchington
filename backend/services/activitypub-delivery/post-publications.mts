@@ -75,8 +75,8 @@ async function trySyncPostPublication(
 ): Promise<PostPublication | null | 'conflict'> {
   const publication = await getPostPublication(postId)
   if (publication?.withdrawn_at) return null
-  // While the author is out nothing can be sent, so nothing is recorded as sent either: a return
-  // compares the post again.
+  // While the author is out no new activity is recorded: a return compares the post again. A deletion
+  // recorded before they left is still delivered.
   const isWanted = publication
     ? await isMemberFederated(publication.user_id)
     : (await listPostsToSync([postId])).length > 0

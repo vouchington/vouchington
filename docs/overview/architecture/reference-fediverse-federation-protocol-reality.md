@@ -20,7 +20,8 @@ Bluesky. Outbound work therefore splits into two mechanisms:
 Federation never persists fediverse **content** — remote posts, videos, profiles, and statuses stay
 live-queried on every search or read and are never mirrored into local entity tables. Only the state
 federation itself needs is ever stored: the instance directory and its votes (classification
-metadata, not content), follows, AP actor keys (encrypted via `@modules/token-secrets`), inbox-dedup
+metadata, not content), follows, which posts were published and which servers received something from
+each member, AP actor keys (encrypted via `@modules/token-secrets`), inbox-dedup
 references, and linked Bluesky accounts keyed by DID rather than handle, since handles are mutable. Likes from other servers are ignored, so a remote actor can never move local ranking.
 
 Content ingestion — turning remote posts or videos into local Vouchington entities — stays out of scope
