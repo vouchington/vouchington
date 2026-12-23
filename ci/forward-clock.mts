@@ -17,7 +17,15 @@ export type ForwardClockEntry = {
 /** Matrix jobs for forward-clock (see `ci/vitest/project-ownership.mts`). */
 const SUITE_JOBS = ['test-backend-modules', 'test-backend-unit'] as const
 
-/** One matrix entry per suite, offset and backend-unit shard. Unsharded suites run as `1/1`. */
+const BUDGET_PROJECT = 'backend-platform-stats-cache'
+
+/** The `shard` of the backend-unit entry that runs only the statement budget project. */
+const BUDGET_ENTRY_SHARD = 'budget'
+
+/**
+ * One matrix entry per suite, offset and backend-unit shard, plus one per offset for the statement
+ * budget project, which needs its own database. Unsharded suites run as `1/1`.
+ */
 export function forwardClockMatrix(
   backendUnitShardTotal: number,
   offsets: readonly number[] = FORWARD_CLOCK_OFFSET_DAYS,
@@ -41,15 +49,26 @@ export function forwardClockMatrix(
           shard: `${index}/${total}`,
         })
       }
+      if (job === 'test-backend-unit') {
+        include.push({
+          name: `backend-unit-${offset}d-budget`,
+          suite: 'backend-unit',
+          job,
+          offset_days: offset,
+          shard: BUDGET_ENTRY_SHARD,
+        })
+      }
     }
   }
   return { include }
 }
 
 /** Share the shifted database and emulators by sharding web API and backend unit in one Vitest run. */
-export function projectArgsForJob(job: string): string[] {
+export function projectArgsForJob(job: string, shard?: string): string[] {
+  if (shard === BUDGET_ENTRY_SHARD) return ['--project', BUDGET_PROJECT]
   const projects: string[] = []
   for (const [project, owner] of Object.entries(projectToJob())) {
+    if (project === BUDGET_PROJECT) continue
     if (owner === job || (job === 'test-backend-unit' && owner === 'test-web-api')) {
       projects.push(project)
     }
@@ -71,14 +90,14 @@ function writeOutput(key: string, value: string): void {
 }
 
 if (import.meta.main) {
-  const [command, argument] = process.argv.slice(2)
+  const [command, argument, shard] = process.argv.slice(2)
   if (command === 'matrix' && argument !== undefined) {
     writeOutput('matrix', JSON.stringify(forwardClockMatrix(Number(argument))))
   } else if (command === 'project-args' && argument !== undefined) {
-    console.log(projectArgsForJob(argument).join(' '))
+    console.log(projectArgsForJob(argument, shard).join(' '))
   } else {
     throw new Error(
-      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | project-args <job>',
+      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | project-args <job> [shard]',
     )
   }
 }

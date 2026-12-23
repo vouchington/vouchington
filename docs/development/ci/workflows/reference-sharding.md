@@ -15,3 +15,10 @@ per-spec SLA. The step runs the suite through the published `vouchington-tooling
 because `timeout-minutes` did not reap a hung Playwright process group, so a hung shard ran until
 the job cap and GitHub dropped the log. The bounded runner kills the group and lets the step exit,
 which keeps the failure log and failure artifacts.
+
+Backend-unit reserves its first shard for the statement budget project whenever one of its files
+runs, and runs that whole project there. A budget count that depends on neighbouring rows then
+reproduces the same way in pull requests, merge groups and main, and the budget fixtures can hold
+future-dated and far-past rows that other suites' ordered reads must not see. The reservation reuses
+a shard of the matrix instead of adding a job, except when a small selection would otherwise have
+only one. Forward-clock runs the project in its own matrix entry for the same reason.

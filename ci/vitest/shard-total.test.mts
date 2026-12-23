@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest'
 
 import { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
-import { parseFilesPerShardOverride, resolveShardTotalFromSuiteCount } from './shard-total.mts'
+import {
+  parseFilesPerShardOverride,
+  resolveShardTotalFromSuiteCount,
+  withBudgetShard,
+} from './shard-total.mts'
 
 describe('resolveShardTotal', () => {
   it('derives a capped total from the live file-count suite', () => {
     expect(resolveShardTotalFromSuiteCount('test-backend-unit', 421)).toBe(2)
     expect(resolveShardTotalFromSuiteCount('test-web-api', 100_000)).toBe(GITHUB_MATRIX_MAX_JOBS)
+  })
+
+  it('adds a shard for the statement budgets only when one shard would hold both kinds', () => {
+    const budget = 'backend/api/route-staff-budget.test.mts'
+    const other = 'backend/a.test.mts'
+    expect(withBudgetShard('test-backend-unit', 1, [budget, other])).toBe(2)
+    expect(withBudgetShard('test-backend-unit', 1)).toBe(2)
+    expect(withBudgetShard('test-backend-unit', 1, [budget])).toBe(1)
+    expect(withBudgetShard('test-backend-unit', 1, [other])).toBe(1)
+    expect(withBudgetShard('test-backend-unit', 12, [budget, other])).toBe(12)
+    expect(withBudgetShard('test-web', 1, [budget, other])).toBe(1)
   })
 
   it('fails closed when a file-count suite is missing or nonpositive', () => {

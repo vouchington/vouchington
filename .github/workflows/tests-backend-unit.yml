@@ -55,6 +55,7 @@ jobs:
       shard-total: ${{ steps.shards.outputs.total }}
       shard-files: ${{ steps.shard-files.outputs.shard-files }}
       full-suite: ${{ steps.shard-files.outputs.full-suite }}
+      budget-shard: ${{ steps.shard-files.outputs.budget-shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -264,6 +265,8 @@ jobs:
           CI_SHARD: ${{ matrix.shard }}/${{ needs.prep.outputs.shard-total }}
           # This shard's test file list, or empty (fall back to --shard=i/n) without fresh timings.
           CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
+          # The shard that runs only the statement budget project, or 0 when no budget file runs.
+          CI_BUDGET_SHARD: ${{ needs.prep.outputs.budget-shard }}
           VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: backend-unit
           VITEST_CI_REPORTERS: run

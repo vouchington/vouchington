@@ -10,6 +10,7 @@ import { encodeSelection } from '../test-plan/selection.mts'
 import {
   resolveShardFiles,
   VITEST_MAX_SHARD_LIST_CHARS,
+  planJobShardFiles,
   planVitestShardFiles,
 } from './shard-files.mts'
 
@@ -166,6 +167,53 @@ describe('shard-files CLI', () => {
     })
 
     expect(readFileSync(output, 'utf8')).toBe(`shard-files=${JSON.stringify({ '1': selected })}\n`)
+  })
+})
+
+describe('planJobShardFiles', () => {
+  const budget = [
+    'backend/api/route-member-budget.test.mts',
+    'backend/api/v1/platform-stats/platform-stats.test.mts',
+  ]
+  const timings = Object.fromEntries([...budget, ...files].map(file => [file, 1]))
+
+  it('reserves the first shard and gives every other file to exactly one other shard', () => {
+    const plan = planJobShardFiles('test-backend-unit', [...budget, ...files], timings, 3)
+    expect(plan.budgetShard).toBe(1)
+    expect(Object.keys(plan.shardFiles)).toEqual(['2', '3'])
+    expect(Object.values(plan.shardFiles).join(' ').split(' ').toSorted()).toEqual(files)
+  })
+
+  it('keeps the reservation when the other files fall back to --shard', () => {
+    const plan = planJobShardFiles('test-backend-unit', [...budget, ...files], undefined, 3)
+    expect(plan).toMatchObject({ budgetShard: 1, shardFiles: {} })
+  })
+
+  it('uses the only shard for a selection of budget files', () => {
+    expect(planJobShardFiles('test-backend-unit', budget, timings, 1)).toEqual({
+      budgetShard: 1,
+      shardFiles: {},
+    })
+  })
+
+  it.each([
+    ['no budget file is selected', 'test-backend-unit', files],
+    ['the job is not backend-unit', 'test-web', [...budget, ...files]],
+  ])('reserves nothing when %s', (_case, job, selected) => {
+    const plan = planJobShardFiles(job, selected, timings, 2)
+    expect(plan.budgetShard).toBe(0)
+    expect(Object.values(plan.shardFiles).join(' ').split(' ').toSorted()).toEqual(
+      selected.toSorted(),
+    )
+  })
+
+  it.each([
+    ['other files have no shard', [...budget, ...files], 1],
+    ['a shard would have no files', budget, 2],
+  ])('rejects a matrix where %s', (_case, selected, total) => {
+    expect(() => planJobShardFiles('test-backend-unit', selected, timings, total)).toThrow(
+      /cannot hold the budget shard/,
+    )
   })
 })
 

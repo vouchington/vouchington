@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs'
 import { decodeSelection } from '../test-plan/selection.mts'
 import { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
 import { shardedJobPolicies } from './project-ownership-registry.mts'
+import { splitBudgetFiles } from './budget-shard.mts'
 import { findContainedPath } from './shard-files.mts'
 
 const SHARDED_JOB_POLICIES = shardedJobPolicies()
@@ -37,6 +38,19 @@ export function resolveShardTotalFromSuiteCount(
   return shardTotalFor(suiteFileCount, filesPerShard)
 }
 
+/**
+ * The reserved budget shard is one of the job's shards, so a run that has budget and ordinary files
+ * needs at least two. A full suite (`selected` undefined) has both.
+ */
+export function withBudgetShard(job: string, total: number, selected?: readonly string[]): number {
+  if (job !== 'test-backend-unit') return total
+  if (selected !== undefined) {
+    const { budget, ordinary } = splitBudgetFiles(job, selected)
+    if (budget.length === 0 || ordinary.length === 0) return total
+  }
+  return Math.max(total, 2)
+}
+
 export async function resolveShardTotal(
   job: string,
   worktreeRoot = process.cwd(),
@@ -68,5 +82,5 @@ if (import.meta.main) {
     selected === undefined || findContainedPath(selected) !== undefined
       ? await resolveShardTotal(job, undefined, override)
       : Math.min(selected.length, resolveShardTotalFromSuiteCount(job, selected.length, override))
-  writeOutput('shard-total', String(total))
+  writeOutput('shard-total', String(withBudgetShard(job, total, selected)))
 }

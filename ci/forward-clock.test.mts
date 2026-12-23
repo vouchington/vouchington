@@ -14,9 +14,11 @@ describe('forwardClockMatrix', () => {
       'backend-modules-60d-shard-1-of-1 1/1',
       'backend-unit-60d-shard-1-of-2 1/2',
       'backend-unit-60d-shard-2-of-2 2/2',
+      'backend-unit-60d-budget budget',
       'backend-modules-90d-shard-1-of-1 1/1',
       'backend-unit-90d-shard-1-of-2 1/2',
       'backend-unit-90d-shard-2-of-2 2/2',
+      'backend-unit-90d-budget budget',
     ])
   })
 
@@ -31,6 +33,16 @@ describe('projectArgsForJob', () => {
     expect(projects).toContain('backend-data-stores')
     expect(projects.filter(project => project === 'web-api')).toHaveLength(1)
     expect(projectArgsForJob('test-backend-modules')).not.toContain('web-api')
+  })
+
+  it('runs the statement budget project alone, so no other suite shares its database', () => {
+    expect(projectArgsForJob('test-backend-unit', 'budget')).toEqual([
+      '--project',
+      'backend-platform-stats-cache',
+    ])
+    expect(projectArgsForJob('test-backend-unit', '1/2')).not.toContain(
+      'backend-platform-stats-cache',
+    )
   })
 
   it('rejects a job that owns no project', () => {

@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 
 import { assignShards, type FileSeconds } from '../assign-shards.mts'
 import { parseFreshTimings } from '../shard-timings.mts'
+import { BUDGET_SHARD, splitBudgetFiles } from './budget-shard.mts'
 import { shardedJobPolicies } from './project-ownership-registry.mts'
 import { decodeSelection } from '../test-plan/selection.mts'
 
@@ -72,6 +73,34 @@ export function planVitestShardFiles(
   return { shardFiles }
 }
 
+/**
+ * `planVitestShardFiles` with the budget shard set aside. The budget shard runs its whole project,
+ * whichever of its files were selected, so it gets no list; the other files share the other shards.
+ */
+export function planJobShardFiles(
+  job: string,
+  files: readonly string[],
+  timings: FileSeconds | undefined,
+  shardTotal: number,
+): VitestShardFilesPlan & { budgetShard: number } {
+  const { budget, ordinary } = splitBudgetFiles(job, files)
+  if (budget.length === 0) {
+    return { ...planVitestShardFiles(files, timings, shardTotal), budgetShard: 0 }
+  }
+  const ordinaryShards = shardTotal - 1
+  if (ordinary.length === 0 ? ordinaryShards !== 0 : ordinaryShards === 0) {
+    throw new Error(
+      `${shardTotal} shards cannot hold the budget shard and ${ordinary.length} other files`,
+    )
+  }
+  if (ordinary.length === 0) return { shardFiles: {}, budgetShard: BUDGET_SHARD }
+  const plan = planVitestShardFiles(ordinary, timings, ordinaryShards)
+  const shardFiles = Object.fromEntries(
+    Object.entries(plan.shardFiles).map(([shard, list]) => [String(Number(shard) + 1), list]),
+  )
+  return { ...plan, shardFiles, budgetShard: BUDGET_SHARD }
+}
+
 function readTimings(path: string | undefined): FileSeconds | undefined {
   if (!path || !existsSync(path)) return undefined
   return parseFreshTimings(readFileSync(path, 'utf8'), new Date())
@@ -118,17 +147,20 @@ if (import.meta.main) {
     process.env['GITHUB_EVENT_NAME'],
     async () => (await import('./job-suite-count.mts')).jobSuiteFiles(process.cwd()).get(job),
   )
-  let plan = planVitestShardFiles(
+  let plan = planJobShardFiles(
+    job,
     files,
     readTimings(process.env['VITEST_TIMINGS_FILE']),
     Number(shardTotal),
   )
   if (!fullSuite && plan.fallbackReason !== undefined) {
     const uniform = Object.fromEntries(files.map(file => [file, 1]))
-    plan = planVitestShardFiles(files, uniform, Number(shardTotal))
+    plan = planJobShardFiles(job, files, uniform, Number(shardTotal))
   }
   const output = process.env['GITHUB_OUTPUT']
-  if (output && job === 'test-backend-unit') appendFileSync(output, `full-suite=${fullSuite}\n`)
+  if (output && job === 'test-backend-unit') {
+    appendFileSync(output, `full-suite=${fullSuite}\nbudget-shard=${plan.budgetShard}\n`)
+  }
   if (output) appendFileSync(output, `shard-files=${JSON.stringify(plan.shardFiles)}\n`)
   console.log(
     plan.fallbackReason === undefined
