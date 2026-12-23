@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse as load } from 'yaml'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 type Step = {
   name?: string
@@ -162,26 +162,27 @@ printf '%s\\n' "$VOUCH_UTC_DAY" "$VOUCH_LOCAL_DAY"
 })
 
 describe('EXPLAIN shard image pull', () => {
-  it.each([
-    ['transient open failure', 2, 3, 42],
-    ['persistent open failure', 3, 3, 1],
-    ['transient timeout', 2, 3, 42],
-    ['persistent timeout', 3, 3, 1],
-    ['digest mismatch', 1, 1, 1],
-  ] as const)('bounds retries before volume creation for %s', (error, failures, pulls, status) => {
+  const image = `ghcr.io/example/postgres@sha256:${'a'.repeat(64)}`
+  const manifest =
+    'https://ghcr.io/v2/vouchington/dependency-pgvector/manifests/sha256-3b65045ea86ae88873222d35d5b5f1d4256d7eddd38acd3b68b4ff4956075a17'
+  const token =
+    'https://ghcr.io/token?scope=repository%3Avouchington%2Fdependency-valkey%3Apull&service=ghcr.io'
+
+  // The first `failures` pulls print `error` and fail. An error of 'timeout' is `timeout` ending
+  // a pull that only printed progress.
+  function runPull(error: string, failures: number) {
     const directory = mkdtempSync(join(tmpdir(), 'explain-pull-'))
-    try {
-      const image = `ghcr.io/example/postgres@sha256:${'a'.repeat(64)}`
-      const result = spawnSync(
-        'bash',
-        [
-          '-c',
-          `
+    onTestFinished(() => rmSync(directory, { recursive: true, force: true }))
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        `
         sleep() { echo "sleep $1"; }
         timeout() {
           echo "$*" >> "$RUNNER_TEMP/pulls"
           if (( $(wc -l < "$RUNNER_TEMP/pulls") <= FAILURES )); then
-            if [[ "$ERROR" == *timeout ]]; then
+            if [[ "$ERROR" == timeout ]]; then
               echo 'Downloading layer' >&2
               return 124
             fi
@@ -193,28 +194,65 @@ describe('EXPLAIN shard image pull', () => {
         docker() { [[ "$*" == 'volume create explain-pgdata' ]] && exit 42; exit 43; }
         source .github/workflows/explain-analyze-seeded-data-directory.sh start
       `,
-        ],
-        {
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            RUNNER_TEMP: directory,
-            PG_IMAGE: image,
-            FAILURES: String(failures),
-            ERROR: !error.endsWith('open failure')
-              ? error
-              : 'httpReadSeeker: failed open: failed to do request: EOF',
-          },
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          RUNNER_TEMP: directory,
+          PG_IMAGE: image,
+          FAILURES: String(failures),
+          ERROR: error,
         },
-      )
-      expect(result.status).toBe(status)
-      expect(readFileSync(join(directory, 'pulls'), 'utf8')).toBe(
-        `30 docker pull ${image}\n`.repeat(pulls),
-      )
-      expect(result.stdout).toBe(pulls === 1 ? '' : 'sleep 5\nsleep 10\n')
-    } finally {
-      rmSync(directory, { recursive: true, force: true })
+      },
+    )
+    return {
+      status: result.status,
+      stdout: result.stdout,
+      pulls: readFileSync(join(directory, 'pulls'), 'utf8'),
     }
+  }
+
+  it.each([
+    'httpReadSeeker: failed open: failed to do request: EOF',
+    `failed to do request: Get "${manifest}": EOF`,
+    `Error response from daemon: Get "${manifest}": EOF`,
+    `Error response from daemon: Get "${token}": EOF`,
+    'failed to copy: read tcp 10.1.0.4:40210->185.199.108.154:443: read: connection reset by peer',
+    'failed to register layer: unexpected EOF',
+    'timeout',
+  ])('retries a dropped connection or timeout before volume creation: %s', error => {
+    const { status, stdout, pulls } = runPull(error, 2)
+
+    expect(status).toBe(42)
+    expect(pulls).toBe(`30 docker pull ${image}\n`.repeat(3))
+    expect(stdout).toBe('sleep 5\nsleep 10\n')
+  })
+
+  it.each([`failed to do request: Get "${manifest}": EOF`, 'timeout'])(
+    'stops after the third attempt: %s',
+    error => {
+      const { status, pulls } = runPull(error, 3)
+
+      expect(status).toBe(1)
+      expect(pulls).toBe(`30 docker pull ${image}\n`.repeat(3))
+    },
+  )
+
+  it.each([
+    'Error response from daemon: manifest unknown',
+    `failed to resolve reference "${image}": ${image}: not found`,
+    `Error response from daemon: Head "${manifest}": unauthorized`,
+    `failed to authorize: failed to fetch anonymous token: unexpected status from GET request to ${token}: 401 Unauthorized`,
+    `failed to authorize: failed to fetch anonymous token: unexpected status from GET request to ${token}: 403 Forbidden`,
+    'Error response from daemon: error from registry: denied',
+    `failed to copy: unexpected commit digest sha256:${'b'.repeat(64)}, expected sha256:${'a'.repeat(64)}: failed precondition`,
+  ])('fails on the first attempt: %s', error => {
+    const { status, stdout, pulls } = runPull(error, 1)
+
+    expect(status).toBe(1)
+    expect(pulls).toBe(`30 docker pull ${image}\n`)
+    expect(stdout).toBe('')
   })
 })
 
