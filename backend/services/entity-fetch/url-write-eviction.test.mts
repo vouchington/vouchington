@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
 import { createTestTopic, createTestUser } from '@voucha/test-helpers'
 import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
+import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { fillValkeyCache } from '@voucha/test-helpers/valkey-cache-fill'
 import { caches } from '@services/entity-cache/caches'
@@ -74,10 +74,10 @@ describe('cached URLs and hostnames after writes', () => {
     const [source, target] = await Promise.all([addTestUrl(), addTestUrl()])
     await warmUrl(source.id)
 
-    await using query = await beginTransaction()
-    await writeCanonicalUrl({ urlId: source.id, canonicalUrlId: target.id }, query)
-    expect(await captureScopedTestQueries(() => getUrlByAnyCached(source.id))).toEqual([])
-    await query.commit()
+    await withCommittedPostgresTransactionForTest(async query => {
+      await writeCanonicalUrl({ urlId: source.id, canonicalUrlId: target.id }, query)
+      expect(await captureScopedTestQueries(() => getUrlByAnyCached(source.id))).toEqual([])
+    })
 
     expect(await canonicalOf(source.id)).toBe(target.id)
   })
