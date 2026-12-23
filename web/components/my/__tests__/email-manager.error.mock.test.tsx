@@ -88,7 +88,6 @@ describe('EmailManager error handling', () => {
       Object.assign(new Error('capacity'), { code: 'EMAIL_ADDRESS_LIMIT_REACHED' }),
     )
     render(<EmailManager initialData={makeEmailPage([])} />)
-    fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     fireEvent.change(screen.getByLabelText('New email address'), {
       target: { value: 'owned@example.test' },
     })
@@ -104,7 +103,6 @@ describe('EmailManager error handling', () => {
     mockRequest.mockRejectedValueOnce(new Error('Send failed'))
 
     render(<EmailManager initialData={makeEmailPage([])} />)
-    fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     const input = screen.getByLabelText('New email address') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'tests+new@voucha.ai' } })
     const sendButtons = screen.getAllByRole('button')
@@ -121,7 +119,6 @@ describe('EmailManager error handling', () => {
     mockVerify.mockRejectedValueOnce(new Error('Invalid code'))
 
     render(<EmailManager initialData={makeEmailPage([])} />)
-    fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     const input = screen.getByLabelText('New email address') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'tests+new@voucha.ai' } })
     const sendButtons = screen.getAllByRole('button')
@@ -174,7 +171,6 @@ describe('EmailManager error handling', () => {
     )
 
     render(<EmailManager initialData={makeEmailPage([])} />)
-    fireEvent.click(screen.getByRole('button', { name: /add email address/i }))
     const input = screen.getByLabelText('New email address') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'tests+new@voucha.ai' } })
     const sendButtons = screen.getAllByRole('button')

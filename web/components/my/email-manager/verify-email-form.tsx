@@ -11,6 +11,8 @@ import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface VerifyEmailFormProps {
+  /** Another request is running, such as the removal of an address. */
+  disabled?: boolean
   loading: boolean
   pendingEmail: string
   submitting: React.RefObject<boolean>
@@ -22,6 +24,7 @@ interface VerifyEmailFormProps {
 }
 
 export function VerifyEmailForm({
+  disabled = false,
   loading,
   pendingEmail,
   submitting,
@@ -50,7 +53,7 @@ export function VerifyEmailForm({
           name='verification-code'
           maxLength={LOGIN_CODE_LENGTH}
           value={token}
-          disabled={loading}
+          disabled={loading || disabled}
           onChange={(value: string) => {
             const upper = value.toUpperCase()
             setToken(upper)
@@ -87,7 +90,7 @@ export function VerifyEmailForm({
           data-pw='verify-email-form-verify'
           type='submit'
           loading={loading}
-          disabled={loading || !LOGIN_CODE_PATTERN.test(token)}
+          disabled={loading || disabled || !LOGIN_CODE_PATTERN.test(token)}
         >
           {loading
             ? t('extracted.emailManager.verifyEmailForm.verifying_2ec1ac7d')

@@ -149,17 +149,13 @@ describe('keyboard focus on email addresses', () => {
   it('follows the steps of adding an address', async () => {
     render(<EmailManager initialData={emailList('tests+focus-a@voucha.ai')} />)
     expect(document.body).toHaveFocus()
-    press('Add email address')
-    const input = screen.getByLabelText('New email address')
-    expect(input).toHaveFocus()
-    press('Cancel')
-    expect(screen.getByRole('button', { name: 'Add email address' })).toHaveFocus()
-    press('Add email address')
     fireEvent.change(screen.getByLabelText('New email address'), {
       target: { value: 'tests+focus-new@voucha.ai' },
     })
     press('Send verification code')
     await waitFor(() => expect(screen.getByLabelText('Verification code')).toHaveFocus())
+    press('Cancel')
+    expect(screen.getByLabelText('New email address')).toHaveFocus()
   })
 
   it('moves to the next address after one is removed, or else to the one before it', async () => {
@@ -182,7 +178,7 @@ describe('keyboard focus on email addresses', () => {
     await waitFor(() => expect(rowOf('tests+focus-a@voucha.ai')).toHaveFocus())
   })
 
-  it('returns to the address and disables the open form while a removal fails', async () => {
+  it('returns to the address and disables the form while a removal fails', async () => {
     const { promise, reject } = deferred<unknown>()
     vi.mocked(deleteMyEmailAddress).mockReturnValueOnce(promise as never)
     render(
@@ -190,9 +186,10 @@ describe('keyboard focus on email addresses', () => {
         initialData={emailList('tests+focus-a@voucha.ai', 'tests+focus-b@voucha.ai')}
       />,
     )
-    press('Add email address')
     press('Remove')
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Sending/ })).toBeDisabled())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Send verification code' })).toBeDisabled(),
+    )
     screen.getByRole('button', { name: 'Remove' }).blur()
     reject(new Error('offline'))
     await waitFor(() => expect(rowOf('tests+focus-b@voucha.ai')).toHaveFocus())

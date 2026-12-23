@@ -6,14 +6,18 @@ import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface AddEmailFormProps {
+  /** Another request is running, such as the removal of an address. */
+  disabled?: boolean
   loading: boolean
   newEmail: string
-  onCancel: () => void
+  /** Only for a dialog. A form on a settings page has no Cancel button. */
+  onCancel?: () => void
   onRequestVerification: (event: React.SubmitEvent<HTMLFormElement>) => void
   setNewEmail: (email: string) => void
 }
 
 export function AddEmailForm({
+  disabled = false,
   loading,
   newEmail,
   onCancel,
@@ -49,20 +53,21 @@ export function AddEmailForm({
           data-pw='add-email-form-send-verification-code'
           type='submit'
           loading={loading}
-          disabled={loading}
+          disabled={loading || disabled}
         >
           {loading
             ? t('extracted.emailManager.addEmailForm.sending_286a3af7')
             : t('extracted.emailManager.addEmailForm.sendVerificationCode_19e86d2b')}
         </Button>
-        <Button
-          data-pw='add-email-form-cancel'
-          type='button'
-          variant='outline'
-          onClick={onCancel}
-        >
-          {t('extracted.emailManager.addEmailForm.cancel_19766ed6')}
-        </Button>
+        {onCancel && (
+          <Button
+            type='button'
+            variant='outline'
+            onClick={onCancel}
+          >
+            {t('extracted.emailManager.addEmailForm.cancel_19766ed6')}
+          </Button>
+        )}
       </div>
     </form>
   )

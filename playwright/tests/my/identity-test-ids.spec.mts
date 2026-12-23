@@ -23,9 +23,7 @@ test.describe('My Identity page test ids', () => {
     await expect(page.getByTestId('email-list-set-primary')).toBeVisible()
     await expect(page.getByTestId('email-list-remove')).toBeVisible()
 
-    await page.getByTestId('email-manager-add-email-address').click()
     await expect(page.getByTestId('add-email-form-send-verification-code')).toBeVisible()
-    await expect(page.getByTestId('add-email-form-cancel')).toBeVisible()
 
     await page
       .getByRole('textbox')

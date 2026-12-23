@@ -6,7 +6,7 @@ import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-rea
 
 type AddEmailFormMockProps = {
   newEmail: string
-  onCancel: () => void
+  onCancel?: () => void
   onRequestVerification: (event: SubmitEvent<HTMLFormElement>) => void
   setNewEmail: (email: string) => void
 }

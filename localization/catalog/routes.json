@@ -40182,7 +40182,6 @@
 {"alias":"extracted.emailManager.emailList.setPrimary_2de22c7d","consumer":"web","pattern":"/my/identity"},
 {"alias":"extracted.identity.page.identity_999f23fc","consumer":"web","pattern":"/my/identity"},
 {"alias":"extracted.identity.page.manageYourUsernameAndProfileImage_4a2c91d7","consumer":"web","pattern":"/my/identity"},
-{"alias":"extracted.my.emailManager.addEmailAddress_b4ddcc80","consumer":"web","pattern":"/my/identity"},
 {"alias":"extracted.my.emailManager.emailAddresses_33f2b751","consumer":"web","pattern":"/my/identity"},
 {"alias":"extracted.my.emailManager.emailRemoved_89fcd2a8","consumer":"web","pattern":"/my/identity"},
 {"alias":"extracted.my.emailManager.emailVerified_bdfb1e4f","consumer":"web","pattern":"/my/identity"},

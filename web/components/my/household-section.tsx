@@ -112,6 +112,9 @@ export function HouseholdSectionView({
                   className='flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between'
                   data-pw='household-member-row'
                   data-focus-row={requestKey}
+                  // A member's own button shares their finances at once, so never focus it for them.
+                  data-focus-return={section.isOwner ? undefined : true}
+                  tabIndex={-1}
                 >
                   <div>
                     <p
