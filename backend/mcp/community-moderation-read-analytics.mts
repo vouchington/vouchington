@@ -8,7 +8,7 @@ import {
   MODERATOR_ACTION_TYPES,
 } from '@services/moderator-actions'
 import { searchRecentAutomodActions } from '@services/moderation-training'
-import { isModerationStaff } from '@services/users'
+import { maskModlogWarnTarget } from '@services/moderation-reports/target-author'
 import { createPaginationParser } from '@modules/pagination'
 import { getPaginationLimitsForContract } from '@services/pagination'
 import {
@@ -113,12 +113,7 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
       })),
       page_info: result.page_info,
       moderator_actions: Object.fromEntries(
-        result.results.map(row => [
-          row.id,
-          !isModerationStaff(user) && row.action_type === 'warn'
-            ? { ...row, target_user_id: null }
-            : row,
-        ]),
+        result.results.map(row => [row.id, maskModlogWarnTarget(row, user)]),
       ),
       users: actors,
     }

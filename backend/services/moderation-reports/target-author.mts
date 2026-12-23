@@ -1,4 +1,5 @@
 import { canViewAnonymousAuthor } from '@services/users/can-view-anonymous-author'
+import { isAdminUser } from '@services/users/authorization'
 import type { PrivateUser } from '@services/users/types'
 
 type ReportTarget = { target_user_id: string | null; target_is_anonymous?: boolean }
@@ -20,4 +21,16 @@ export function maskReportTargetAuthor<T extends ReportTarget>(
 ): T {
   const { target_is_anonymous: _, ...rest } = row
   return { ...rest, target_user_id: visibleTargetUserId(row, viewer) } as T
+}
+
+/**
+ * A warning can be issued through a report on an anonymous post, so only administrators see whom
+ * any warn action in a community modlog targeted.
+ */
+export function maskModlogWarnTarget<
+  T extends { action_type: string; target_user_id: string | null },
+>(action: T, viewer: PrivateUser): T {
+  return action.action_type === 'warn' && !isAdminUser(viewer)
+    ? { ...action, target_user_id: null }
+    : action
 }
