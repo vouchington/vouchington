@@ -1,7 +1,6 @@
-import { createAsyncGeneratorFromCursor, read } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { escapeHtml } from '@ts-shared/utils/html'
-import { getUserImportExportConfig } from './config.mts'
 
 export type ExportRssFeed = {
   title: string
@@ -12,11 +11,12 @@ export type ExportRssFeed = {
   home_page_url: string | null
 }
 
-export function streamUserRssFeeds(
+/** Reads every row before returning, so no connection is held while the response is written. */
+export async function readUserRssFeedsForExport(
   currentUserId: string,
   maxItems: number,
   feedType?: string,
-): AsyncGenerator<ExportRssFeed> {
+): Promise<ExportRssFeed[]> {
   const query = sql`/* exportUserRssFeeds */
       SELECT
         rf.title,
@@ -42,9 +42,8 @@ export function streamUserRssFeeds(
     query.append(sql` AND rf.feed_type = ${feedType}`)
   }
   query.append(sql` ORDER BY rf.title ASC, rf.id ASC LIMIT ${maxItems}`)
-  return createAsyncGeneratorFromCursor<ExportRssFeed>(query, {
-    batchSize: getUserImportExportConfig().export_cursor_batch_size,
-  })
+  const { rows } = await read<ExportRssFeed>(query)
+  return rows
 }
 
 export async function userRssFeedExportExceedsLimit(
@@ -68,11 +67,9 @@ export async function userRssFeedExportExceedsLimit(
   return rows[0]!.count > maxItems
 }
 
-export async function* streamUserRssFeedsAsCsv(
-  feeds: AsyncIterable<ExportRssFeed>,
-): AsyncGenerator<string> {
+export function* streamUserRssFeedsAsCsv(feeds: Iterable<ExportRssFeed>): Generator<string> {
   yield 'title,url,feed_type,home_page_url,topic\n'
-  for await (const feed of feeds) {
+  for (const feed of feeds) {
     yield [feed.title, feed.rss_feed_url, feed.feed_type, feed.home_page_url ?? '', feed.topic_name]
       .map(escapeCsvField)
       .join(',')
@@ -80,11 +77,9 @@ export async function* streamUserRssFeedsAsCsv(
   }
 }
 
-export async function* streamUserRssFeedsAsOpml(
-  feeds: AsyncIterable<ExportRssFeed>,
-): AsyncGenerator<string> {
+export function* streamUserRssFeedsAsOpml(feeds: Iterable<ExportRssFeed>): Generator<string> {
   yield '<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n  <head>\n    <title>RSS Feed Export</title>\n  </head>\n  <body>\n'
-  for await (const feed of feeds) {
+  for (const feed of feeds) {
     const attrs = [
       `text="${escapeHtml(feed.title || feed.topic_name)}"`,
       `xmlUrl="${escapeHtml(feed.rss_feed_url)}"`,

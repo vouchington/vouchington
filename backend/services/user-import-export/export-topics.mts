@@ -1,6 +1,5 @@
-import { createAsyncGeneratorFromCursor, read } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { getUserImportExportConfig } from './config.mts'
 
 export type ExportTopic = {
   name: string
@@ -8,10 +7,11 @@ export type ExportTopic = {
   topic_type: string
 }
 
-export function streamUserTopics(
+/** Reads every row before returning, so no connection is held while the response is written. */
+export async function readUserTopicsForExport(
   currentUserId: string,
   maxItems: number,
-): AsyncGenerator<ExportTopic> {
+): Promise<ExportTopic[]> {
   const query = sql`/* exportUserTopics */
       SELECT
         t.name,
@@ -25,18 +25,14 @@ export function streamUserTopics(
       ORDER BY t.name ASC, t.id ASC
       LIMIT ${maxItems}
     `
-  return createAsyncGeneratorFromCursor<ExportTopic>(query, {
-    batchSize: getUserImportExportConfig().export_cursor_batch_size,
-  })
+  const { rows } = await read<ExportTopic>(query)
+  return rows
 }
 
-export async function* streamUserTopicsAsJsonArray(
-  currentUserId: string,
-  maxItems: number,
-): AsyncGenerator<string> {
+export function* streamUserTopicsAsJsonArray(topics: Iterable<ExportTopic>): Generator<string> {
   let separator = ''
   yield '['
-  for await (const topic of streamUserTopics(currentUserId, maxItems)) {
+  for (const topic of topics) {
     yield `${separator}${JSON.stringify(topic)}`
     separator = ','
   }
