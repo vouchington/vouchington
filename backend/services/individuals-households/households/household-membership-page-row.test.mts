@@ -11,6 +11,7 @@ describe('household membership cursor authorization', () => {
     relationship: null,
     updated_at: '2026-01-01T00:00:00.000Z',
     cursor_updated_at: '2026-01-01T00:00:00.000000Z',
+    financial_access_granted: null,
     individual: {
       id: crypto.randomUUID(),
       user_id: null,
@@ -27,5 +28,8 @@ describe('household membership cursor authorization', () => {
       false,
     )
     expect(isAuthorizedHouseholdMembershipCursorRow({ ...row, can_view: 'true' })).toBe(false)
+    expect(
+      isAuthorizedHouseholdMembershipCursorRow({ ...row, financial_access_granted: 'true' }),
+    ).toBe(false)
   })
 })

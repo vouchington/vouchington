@@ -35,5 +35,16 @@ export async function setupHousehold() {
       credit_score_range: '740-799',
     },
   }
-  return { owner, member, ownerRequest, memberRequest, householdId, membership, experience }
+  const grantFinancialAccess = () =>
+    memberRequest.put(`/api/v1/households/${householdId}/financial-access`).expect(204)
+  return {
+    owner,
+    member,
+    ownerRequest,
+    memberRequest,
+    householdId,
+    membership,
+    experience,
+    grantFinancialAccess,
+  }
 }

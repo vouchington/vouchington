@@ -89,6 +89,7 @@ export function usePostFormController(props: PostFormProps) {
     setStructuredData,
     setSaveToProfile,
     onSubjectChange: () => setProofFile(null),
+    subjectOptions: props.experienceSubjectOptions,
   })
   const slugRef = useRef(post?.slug ?? '')
   const initialSlugRef = useRef(post?.slug ?? '')
@@ -190,6 +191,6 @@ export function usePostFormController(props: PostFormProps) {
     experienceSubjectOptions,
     experienceProfileSubject,
     canManageExperienceProfile: canManageProfile,
-    canSaveExperienceProfile,
+    canSaveExperienceProfile: canSaveExperienceProfile && !experienceProfile.awaitingAccess,
   }
 }

@@ -11,6 +11,7 @@ const {
   mockGetCurrentUser,
   mockGetPost,
   mockGetMyFinancialProfile,
+  mockGetMyExperienceSubjects,
   mockGetCommunity,
   mockGetTopic,
   mockNotFound,
@@ -21,6 +22,7 @@ const {
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetPost: vi.fn<VitestLooseMock>(),
   mockGetMyFinancialProfile: vi.fn<VitestLooseMock>(),
+  mockGetMyExperienceSubjects: vi.fn<VitestLooseMock>().mockResolvedValue({ results: [] }),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetTopic: vi.fn<VitestLooseMock>(),
   mockNotFound: vi.fn<VitestLooseMock>(() => {
@@ -49,6 +51,7 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetC
 vi.mock(import('@/lib/api/server'), () => ({
   getPost: mockGetPost,
   getMyFinancialProfile: mockGetMyFinancialProfile,
+  getMyExperienceSubjects: mockGetMyExperienceSubjects,
   getCommunity: mockGetCommunity,
   getTopic: mockGetTopic,
 }))

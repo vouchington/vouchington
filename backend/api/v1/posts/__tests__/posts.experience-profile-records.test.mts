@@ -16,7 +16,9 @@ describe('approved experience profile records', () => {
   ] as const)(
     'saves a %s application reported at %s (%s)',
     async (kind, applicationDate, precision, startedOn, endedOn, addsRecord) => {
-      const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
+      const fixture = await setupHousehold()
+      const { owner, member, ownerRequest, memberRequest, experience } = fixture
+      await fixture.grantFinancialAccess()
       const [cardId] = experience.structured_data.topic_ids
       const topicId =
         kind === 'card' ? cardId : await insertTestRewardsProgramStatus({ createdById: owner.id })

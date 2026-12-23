@@ -7,6 +7,7 @@ import type { PrivateUser } from '@services/users/types'
 import { getUserIdsBlockedOrMutedEitherWay } from '@services/entity-relations/check-block-mute'
 import type { HouseholdMembershipRow } from '../types.mts'
 import {
+  membershipFinancialAccessSql,
   membershipIndividualSql,
   membershipUpdatedAtSql,
 } from '../households/household-membership-page-row.mts'
@@ -79,7 +80,9 @@ export async function decideHouseholdInvitation(
   membershipQuery.append(membershipUpdatedAtSql('hm'))
   membershipQuery.append(sql` AS updated_at, `)
   membershipQuery.append(membershipIndividualSql('i', 'u'))
-  membershipQuery.append(sql` AS individual
+  membershipQuery.append(sql` AS individual, `)
+  membershipQuery.append(membershipFinancialAccessSql(currentUser.id))
+  membershipQuery.append(sql`
     FROM household_members hm
     JOIN individuals i ON i.id = hm.individual_id
     LEFT JOIN users u ON u.individual_id = i.id

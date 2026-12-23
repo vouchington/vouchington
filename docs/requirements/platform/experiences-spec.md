@@ -41,6 +41,9 @@ analysis. Schemas and validation live in `ts-shared/experiences` and
 - **Profile pre-fill is opt-in on the way back.** Profile-sourced fields are pre-filled and
   overridable per submission. Writing changes back to the profile requires an unchecked-by-default
   choice and is best effort. A failed profile save leaves the post published.
+- **A member's profile needs their permission.** A household owner can report a member's
+  experience, but the profile is not pre-filled or written until the member allows
+  [financial access](../users/USER_SETTINGS.md#member-financial-access).
 - **Approved cards are a separate opt-in.** After an approved card application, the composer offers
   an unchecked option to add the primary card or rewards-program status to the subject's profile.
   The record is saved after publishing. The post stays published if that save fails.

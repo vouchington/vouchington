@@ -39,3 +39,10 @@ export function removeHouseholdMembership(
     `/api/v1/households/${encodeURIComponent(safeHouseholdId)}/memberships/${encodeURIComponent(safeMembershipId)}`,
   )
 }
+
+/** The current user's own consent; the API has no way to set another member's. */
+export function setHouseholdFinancialAccess(householdId: string, granted: boolean): Promise<void> {
+  const safeHouseholdId = assertEncodablePathSegmentIdentifier(householdId)
+  const path = `/api/v1/households/${encodeURIComponent(safeHouseholdId)}/financial-access`
+  return granted ? clientApi.put(path, {}) : clientApi.delete(path)
+}

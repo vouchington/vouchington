@@ -22023,6 +22023,7 @@
     "HouseholdMembership": {
       "additionalProperties": false,
       "properties": {
+        "financial_access_granted": { "anyOf": [{ "type": "null" }, { "type": "boolean" }] },
         "household_id": {
           "type": "string"
         },
@@ -22046,7 +22047,14 @@
           "type": "string"
         }
       },
-      "required": ["household_id", "id", "individual", "relationship", "updated_at"],
+      "required": [
+        "financial_access_granted",
+        "household_id",
+        "id",
+        "individual",
+        "relationship",
+        "updated_at"
+      ],
       "type": "object"
     },
     "HouseholdMemberListPage": {
@@ -42588,6 +42596,12 @@
         "required": ["id"],
         "type": "object"
       }
+    },
+    "DELETE:/api/v1/households/:id/financial-access": {
+      "path": { "properties": { "id": { "type": "string" } }, "required": ["id"], "type": "object" }
+    },
+    "PUT:/api/v1/households/:id/financial-access": {
+      "path": { "properties": { "id": { "type": "string" } }, "required": ["id"], "type": "object" }
     },
     "DELETE:/api/v1/households/:id": {
       "path": {

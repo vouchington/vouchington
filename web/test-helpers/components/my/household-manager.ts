@@ -5,6 +5,7 @@ export function makeMembership(overrides: Partial<Membership> = {}): Membership 
     id: 'membership-1',
     household_id: 'household-1',
     relationship: 'spouse',
+    financial_access_granted: null,
     individual: {
       id: '00000000-0000-7000-8000-000000000001',
       user_id: 'user-2',

@@ -1,5 +1,6 @@
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { grantedFinancialMembershipSql } from '@services/individuals-households/financial-access'
 import type { UserFinancialProfile } from './types.mts'
 import type { UserFinancialProfileInput } from './validate.mts'
 import { toUserFinancialProfile, type UserFinancialProfileRow } from './get.mts'
@@ -17,7 +18,7 @@ export async function upsertUserFinancialProfile(
     return await upsertProfile(userId, input, experiencePostId)
   } catch (err) {
     const pgError = err as { code?: string }
-    if (pgError.code === '40001')
+    if (pgError.code === '40001' || pgError.code === '55P03')
       assert(
         false,
         409,
@@ -28,6 +29,29 @@ export async function upsertUserFinancialProfile(
       assert(false, 422, 'financial profile money is outside the supported range')
     throw err
   }
+}
+
+function experienceSubjectStatement(userId: string, experiencePostId: string) {
+  // lock-reason: a member's withdrawal or removal committing before this save does; upsert vs
+  // setHouseholdFinancialAccess and removeHouseholdMembership
+  return sql`/* upsertUserFinancialProfile:getExperienceSubject */
+    SELECT experience.subject_individual_id AS individual_id
+    FROM experiences experience
+    JOIN posts post ON post.id = experience.post_id
+    JOIN users author ON author.id = post.created_by_id
+    WHERE experience.post_id = ${experiencePostId}
+      AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
+      AND experience.template_key IN ('credit_card', 'bank_account')
+      AND (
+        experience.subject_individual_id = author.individual_id OR EXISTS (`
+    .append(
+      grantedFinancialMembershipSql({
+        ownerUserId: userId,
+        subjectIndividualId: sql`experience.subject_individual_id`,
+        membershipId: sql`experience.subject_household_member_id`,
+      }),
+    )
+    .append(sql` FOR SHARE OF granting_member NOWAIT))`)
 }
 
 async function upsertProfile(
@@ -48,27 +72,9 @@ async function upsertProfile(
         JOIN individuals i ON i.id = u.individual_id
         WHERE u.id = ${userId}
       `)
-      : await transactionQuery<{
-          individual_id: string
-        }>(sql`/* upsertUserFinancialProfile:getExperienceSubject */
-        SELECT experience.subject_individual_id AS individual_id
-        FROM experiences experience
-        JOIN posts post ON post.id = experience.post_id
-        WHERE experience.post_id = ${experiencePostId}
-          AND post.created_by_id = ${userId} AND post.deleted_at IS NULL
-          AND experience.subject_individual_id IS NOT NULL
-          AND experience.template_key IN ('credit_card', 'bank_account')
-          AND (
-            experience.subject_household_member_id IS NULL OR EXISTS (
-              SELECT 1 FROM household_members member
-              JOIN households household ON household.id = member.household_id
-              JOIN users subject ON subject.individual_id = member.individual_id
-              WHERE member.id = experience.subject_household_member_id
-                AND member.individual_id = experience.subject_individual_id
-                AND household.owner_user_id = ${userId} AND subject.deleted_at IS NULL
-            )
-          )
-      `)
+      : await transactionQuery<{ individual_id: string }>(
+          experienceSubjectStatement(userId, experiencePostId),
+        )
   const individualId = ownerResult.rows[0]?.individual_id
   assert(
     individualId,

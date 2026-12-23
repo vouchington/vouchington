@@ -11,6 +11,7 @@ import type {
 import { buildPageInfo, decodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import {
   isAuthorizedHouseholdMembershipCursorRow,
+  membershipFinancialAccessSql,
   membershipIndividualSql,
   membershipUpdatedAtSql,
   type HouseholdMembershipPageSqlRow,
@@ -125,13 +126,15 @@ export async function getHouseholdMemberships(
   query.append(membershipUpdatedAtSql('hm'))
   query.append(sql` AS cursor_updated_at, `)
   query.append(membershipIndividualSql('i', 'u'))
-  query.append(sql` AS individual,
+  query.append(sql` AS individual, `)
+  query.append(membershipFinancialAccessSql(currentUser.id))
+  query.append(sql`,
       access_check.household_exists,
       access_check.can_view
     FROM access_check
     LEFT JOIN LATERAL (
       SELECT member.id, member.household_id, member.individual_id, member.relationship,
-        member.updated_at
+        member.updated_at, member.financial_access_granted_at
       FROM household_members member
       WHERE member.household_id = ${householdId}`)
   if (after) {

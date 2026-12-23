@@ -1,0 +1,41 @@
+id: household-financial-data-shared-grant
+language: Tsx
+severity: error
+message: Owning a household does not give access to a member's financial data. Use grantedFinancialMembershipSql from @services/individuals-households/financial-access instead of testing household ownership here.
+files:
+  - 'backend/**/*.mts'
+ignores:
+  - 'backend/scripts/**'
+  - 'backend/test-helpers/**'
+  - 'backend/data-stores/psql/config-driven/**'
+  - '**/*.test.mts'
+  - '**/*.spec.mts'
+rule:
+  kind: template_string
+  regex: '(?i)\bowner_user_id\b'
+  inside:
+    stopBy: end
+    kind: program
+    has:
+      stopBy: end
+      kind: template_string
+      regex: '(?i)\bindividual_(?:financial_profiles|cards|rewards_program_statuses|rewards_program_point_valuations)\b'
+examples:
+  - file: backend/services/user-financial-profiles/get.mts
+    code: |
+      const profile = sql`SELECT 1 FROM individual_financial_profiles`
+      const owned = sql`SELECT 1 FROM households h WHERE h.owner_user_id = ${userId}`
+    isValid: false
+  - file: backend/services/experiences/profile-record.mts
+    code: |
+      await query(sql`SELECT 1 FROM households WHERE owner_user_id = ${userId}`)
+      await query(sql`INSERT INTO individual_cards (individual_id) VALUES (${id})`)
+    isValid: false
+  - file: backend/services/user-financial-profiles/get.mts
+    code: |
+      const profile = sql`SELECT 1 FROM individual_financial_profiles WHERE EXISTS (`
+      profile.append(grantedFinancialMembershipSql({ ownerUserId, subjectIndividualId }))
+    isValid: true
+  - file: backend/services/experiences/subjects.mts
+    code: 'await write(sql`SELECT 1 FROM households WHERE owner_user_id = ${userId}`)'
+    isValid: true

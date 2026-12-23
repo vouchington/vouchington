@@ -218,15 +218,18 @@ describe('CreateExperiencePage', () => {
     })
     mockGetMyFinancialProfile.mockResolvedValueOnce({ financial_profile: profile })
 
+    mockGetMyExperienceSubjects.mockResolvedValueOnce({ results: [] })
+
     render(
       await CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'anchor-1' }) }),
     )
 
     expect(mockGetMyFinancialProfile).toHaveBeenCalledWith({ subjectIndividualId: 'member-1' })
-    expect(mockGetMyExperienceSubjects).not.toHaveBeenCalled()
+    // The options say whether the subject lets the author into their financial profile.
     expect(mockPostForm).toHaveBeenCalledWith(
       expect.objectContaining({
         experienceProfileSubject: subject,
+        experienceSubjectOptions: [],
         experienceFollowUp: { id: 'anchor-1', isAnonymous: true },
         userFinancialProfile: profile,
       }),

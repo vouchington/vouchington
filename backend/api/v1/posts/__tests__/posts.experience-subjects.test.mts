@@ -31,11 +31,13 @@ describe('household experience subjects', () => {
     expect(response.body.results).toContainEqual({
       individual_id: unnamed.individual_id,
       name: 'Spouse',
+      awaiting_financial_access: true,
     })
   })
 
   it('denies delegated financial profile access when a member deletes their account', async () => {
-    const { member, ownerRequest, experience } = await setupHousehold()
+    const { member, ownerRequest, experience, grantFinancialAccess } = await setupHousehold()
+    await grantFinancialAccess()
     const subject = { subject_individual_id: member.individual_id }
     const created = await ownerRequest
       .post('/api/v1/posts')
@@ -53,7 +55,8 @@ describe('household experience subjects', () => {
   it.each(['card', 'financial profile'] as const)(
     'returns 409 without retrying an aborted %s save',
     async kind => {
-      const { member, ownerRequest, experience } = await setupHousehold()
+      const { member, ownerRequest, experience, grantFinancialAccess } = await setupHousehold()
+      await grantFinancialAccess()
       const created = await ownerRequest
         .post('/api/v1/posts')
         .send({
@@ -86,7 +89,9 @@ describe('household experience subjects', () => {
   )
 
   it('prefills and saves the selected member profile, and keeps the subject private', async () => {
-    const { owner, member, ownerRequest, memberRequest, experience } = await setupHousehold()
+    const { owner, member, ownerRequest, memberRequest, experience, grantFinancialAccess } =
+      await setupHousehold()
+    await grantFinancialAccess()
     const subject = { individual_id: member.individual_id, name: member.username }
     const subjectQuery = { subject_individual_id: member.individual_id }
     await memberRequest
@@ -95,7 +100,7 @@ describe('household experience subjects', () => {
       .expect(200)
     const options = await ownerRequest.get('/api/v1/my/experience-subjects').expect(200)
     expect(options.body).toEqual({
-      results: [subject],
+      results: [{ ...subject, awaiting_financial_access: false }],
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     })
     expect(options.headers['cache-control']).toBe('private, no-store')
@@ -218,8 +223,10 @@ describe('household experience subjects', () => {
   ] as const)(
     'clears the private subject when the %s is removed (another household: %s)',
     async (removal, otherHousehold, prefillStatus) => {
+      const fixture = await setupHousehold()
       const { owner, member, ownerRequest, memberRequest, householdId, membership, experience } =
-        await setupHousehold()
+        fixture
+      await fixture.grantFinancialAccess()
       const individualId = member.individual_id!
       const subjectQuery = { subject_individual_id: individualId }
       const created = await ownerRequest
@@ -229,6 +236,7 @@ describe('household experience subjects', () => {
       if (otherHousehold) {
         const { id } = await insertTestHousehold(owner.id)
         await insertTestHouseholdMembership({ householdId: id, individualId })
+        await memberRequest.put(`/api/v1/households/${id}/financial-access`).expect(204)
       }
       const postPath = `/api/v1/posts/${created.body.post.id}`
       const householdPath = `/api/v1/households/${householdId}`

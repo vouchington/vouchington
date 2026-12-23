@@ -102,6 +102,10 @@ export const accountExclusions = [
     'The experience composer requires an explicit opt-in to write to the report subject’s profile.',
     ['PUT /my/experience-profile-records/:postId'],
   ),
+  ...profile('A member’s consent to share their financial profile is given in person', [
+    'PUT /households/:id/financial-access',
+    'DELETE /households/:id/financial-access',
+  ]),
   ...profile('Confirms a first-party Stripe Checkout redirect', ['POST /my/checkout-confirmation']),
   ...profile('Proves who the user is, through a first-party flow', [
     'PATCH /my/identity-verification/display-preferences',

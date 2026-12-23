@@ -1,7 +1,13 @@
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { requestLoginHref } from '@/lib/auth/request-login-href'
-import { getCommunity, getPost, getMyFinancialProfile, getTopic } from '@/lib/api/server'
+import {
+  getCommunity,
+  getPost,
+  getMyExperienceSubjects,
+  getMyFinancialProfile,
+  getTopic,
+} from '@/lib/api/server'
 import { PostForm } from '@/components/posts/post-form'
 import { EditPostPageBody } from './edit-post-page-body'
 import { getPostSlugFromType } from '@/lib/route-configs'
@@ -49,9 +55,14 @@ export async function EditPostPage({ id, postType, title }: Props) {
         )?.[0]
       : undefined
 
-  const [communityData, experienceTopicData] = await Promise.all([
+  const [communityData, experienceTopicData, experienceSubjectOptions] = await Promise.all([
     post.community_id ? getCommunity(post.community_id) : Promise.resolve(null),
     experienceTopicId ? getTopic(experienceTopicId).catch(() => null) : Promise.resolve(null),
+    canManageExperienceProfile && experienceProfileSubject
+      ? getMyExperienceSubjects()
+          .then(page => page.results)
+          .catch(() => [])
+      : undefined,
   ])
   const initialExperienceTopic = experienceTopicData
     ? toExperienceTopic(experienceTopicData.topic)
@@ -90,6 +101,7 @@ export async function EditPostPage({ id, postType, title }: Props) {
           currentUserId={user.id}
           currentUserName={user.username ?? undefined}
           canManageExperienceProfile={canManageExperienceProfile}
+          experienceSubjectOptions={experienceSubjectOptions}
           experienceProfileSubject={experienceProfileSubject}
           communityVisibility={communityData?.community.visibility}
           initialExperienceTopic={initialExperienceTopic}

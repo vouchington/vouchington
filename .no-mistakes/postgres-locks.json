@@ -353,6 +353,7 @@
 {"key":"580b16d5b256ffb44b86da70f9e19b35#1","file":"backend/services/review-disputes/create-dispute-draft.mts","category":"for-update"}
 {"file":"backend/services/review-disputes/get.mts","key":"584b657698de41557d3a13daa78524f0#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/fediverse-instances/integration-status.mts","key":"58574a7dc6c90e9e13371494384477f4#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/experiences/profile-record.mts","key":"585d8f8db14e3c844b31483d9b45ae0d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/mentioned.mts","key":"58ce8dd2394e0fc12102f83318685bf7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/publications/pinned.mts","key":"58ff617537e295ba8530afc30bf2ad85#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/publications/pinned.mts","key":"58ff617537e295ba8530afc30bf2ad85#2","reason":"executor SQL could not be resolved","count":1}
@@ -565,6 +566,7 @@
 {"file":"backend/services/lists/items.mts","key":"8aec04eeeb7af4fbe1e577eec1e8077f#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"8af2100f8b3a61b45442f79b04c78fec#1","file":"backend/services/media-delivery-safety/delivery-registry-reconciliation.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/form-reviews-recovery.mts","key":"8b5aa09b7d7ff98fd4755fdc1b27e6c7#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/user-financial-profiles/get.mts","key":"8b9dbe4741b434b733b8b876ee8c3685#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderator-actions/search.mts","key":"8bd231347609e96809450e465e7b87b8#1","reason":"executor SQL alternatives are incomplete","count":1}
 {"file":"backend/services/experiences/insights.mts","key":"8bf0328d6b403a84627fd4c6b309a52e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/form-intakes.mts","key":"8c1e94f4ad9d328dfeadecd077ff15f7#1","reason":"executor SQL could not be resolved","count":1}
@@ -805,6 +807,7 @@
 {"file":"backend/services/entity-relations/relation-limit-states.mts","key":"b7572bd76fd9150632ab0eb6041c25e1#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restriction-lifts.mts","key":"b77e6a63d712043339653f3f0391ffff#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/alias-transaction.mts","key":"b780388b3f017b3074115aa4a12de518#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/user-financial-profiles/upsert.mts","key":"b79bfedf4c17838b91b1021d4e4c7be6#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"b7a671abd1dc31ca1cfd1990762d3872#1","file":"backend/services/bluesky-accounts/native-user-state.mts","category":"for-update"}
 {"file":"backend/services/posts/search/get-facets.mts","key":"b7c59de07c11121d6061235c918140a7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/search/get-facets.mts","key":"b7c59de07c11121d6061235c918140a7#2","reason":"executor SQL could not be resolved","count":1}
@@ -1062,6 +1065,7 @@
 {"file":"backend/services/feeds/rss-feed-items/story-member-pages.mts","key":"f2549953ebfbecaaec3efbd35d5f2d17#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/crawls/hostname-dispatch-candidates.mts","key":"f27e3a6785ce500421a0cd6e61460e7c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/hostname-link.mts","key":"f3042d55fc830190e88e8326e47da9cb#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/experiences/subjects.mts","key":"f331161a46130108eee333690b620536#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/check-block-mute.mts","key":"f343ed044fc2f27df842cc35f2044b99#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/check-block-mute.mts","key":"f343ed044fc2f27df842cc35f2044b99#2","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-relations/check-block-mute.mts","key":"f343ed044fc2f27df842cc35f2044b99#3","reason":"executor SQL could not be resolved","count":1}

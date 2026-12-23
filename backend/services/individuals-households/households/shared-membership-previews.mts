@@ -3,6 +3,7 @@ import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
 import type { HouseholdRow } from '../types.mts'
 import {
+  membershipFinancialAccessSql,
   membershipIndividualSql,
   membershipUpdatedAtSql,
   type HouseholdMembershipPageSqlRow,
@@ -24,10 +25,13 @@ export async function sharedMembershipPreviews(
   query.append(membershipUpdatedAtSql('hm'))
   query.append(sql` AS cursor_updated_at, `)
   query.append(membershipIndividualSql('i', 'u'))
-  query.append(sql` AS individual
+  query.append(sql` AS individual, `)
+  query.append(membershipFinancialAccessSql(currentUser.id))
+  query.append(sql`
     FROM household_members viewer
     CROSS JOIN LATERAL (
-      SELECT m.id, m.household_id, m.relationship, m.updated_at, m.individual_id
+      SELECT m.id, m.household_id, m.relationship, m.updated_at, m.individual_id,
+        m.financial_access_granted_at
       FROM household_members m
       WHERE m.household_id = viewer.household_id
       ORDER BY m.updated_at DESC, m.id DESC

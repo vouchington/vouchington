@@ -8,6 +8,8 @@ import { getMyFinancialProfileClient } from '@/lib/api/client/financial-profile'
 import type { FinancialProfile } from '@/types/my'
 import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { isAwaitingFinancialAccess } from '../financial-access'
+import type { MyExperienceSubjectsResponseBody } from '@/types/api-responses'
 
 export function useExperienceProfileState({
   initialProfile,
@@ -20,7 +22,9 @@ export function useExperienceProfileState({
   setStructuredData,
   setSaveToProfile,
   onSubjectChange,
+  subjectOptions = [],
 }: {
+  subjectOptions?: MyExperienceSubjectsResponseBody['results']
   initialProfile?: FinancialProfile | null
   initialLoadFailed: boolean
   currentUserId?: string
@@ -78,6 +82,13 @@ export function useExperienceProfileState({
     setSaveToProfile(false)
     setApprovedCardTopicId(undefined)
     setStructuredData(previous => clearExperienceValuesForSubject(previous))
+    if (isAwaitingFinancialAccess(subjectOptions, individualId)) {
+      // The API refuses the read; drop any request still in flight for the previous subject.
+      requestIdRef.current++
+      setLoading(false)
+      setError(false)
+      return
+    }
     void loadProfile(individualId)
   }
 
@@ -104,13 +115,15 @@ export function useExperienceProfileState({
         ? t('shared.experienceTemplate.form.addApprovedCard')
         : t('shared.experienceTemplate.form.addSubjectApprovedCard')
 
+  const awaitingAccess = isAwaitingFinancialAccess(subjectOptions, selectedSubjectId)
   return {
     selectedSubjectId,
+    awaitingAccess,
     subjectIndividualId:
       !isEdit && selectedSubjectId !== currentUserId ? selectedSubjectId || undefined : undefined,
     profile,
     loading,
-    error,
+    error: error && !awaitingAccess,
     handleSubjectChange,
     handleRetry,
     approvedCardOptIn: showApprovedCardOptIn

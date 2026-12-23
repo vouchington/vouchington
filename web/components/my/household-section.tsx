@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRowFocus } from '@/hooks/use-row-focus'
+import { HouseholdFinancialAccess } from './household-financial-access'
 import type { HouseholdMembership, HouseholdSection } from '@/types/my'
 
 interface Props {
@@ -118,6 +119,14 @@ export function HouseholdSectionView({
                       <span className='rounded bg-secondary px-1.5 py-0.5 text-xs'>
                         {membership.relationship.trim()}
                       </span>
+                    )}
+                    {membership.financial_access_granted !== null && (
+                      <HouseholdFinancialAccess
+                        key={String(membership.financial_access_granted)}
+                        householdId={section.household.id}
+                        isOwner={section.isOwner}
+                        granted={membership.financial_access_granted}
+                      />
                     )}
                   </div>
                   {section.isOwner &&

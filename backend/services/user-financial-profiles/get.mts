@@ -1,6 +1,7 @@
 import { read, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
+import { grantedFinancialMembershipSql } from '@services/individuals-households/financial-access'
 import type { UserFinancialProfile } from './types.mts'
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 import { parsePostgresMoneyAmount } from '@vouchington/utils/money'
@@ -70,16 +71,20 @@ export async function getUserFinancialProfile(
       ON ifp.individual_id = COALESCE(${subjectIndividualId ?? null}::uuid, u.individual_id)
     WHERE u.id = ${userId}`
   if (subjectIndividualId !== undefined) {
-    statement.append(sql`
+    statement
+      .append(
+        sql`
       AND (
         u.individual_id = ${subjectIndividualId}
-        OR EXISTS (
-          SELECT 1 FROM households h
-          JOIN household_members hm ON hm.household_id = h.id
-          JOIN users subject ON subject.individual_id = hm.individual_id AND subject.deleted_at IS NULL
-          WHERE h.owner_user_id = u.id AND hm.individual_id = ${subjectIndividualId}
-        )
-      )`)
+        OR EXISTS (`,
+      )
+      .append(
+        grantedFinancialMembershipSql({
+          ownerUserId: userId,
+          subjectIndividualId: sql`${subjectIndividualId}`,
+        }),
+      )
+      .append(sql`))`)
   }
   const {
     rows: [row],

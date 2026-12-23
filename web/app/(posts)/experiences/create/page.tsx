@@ -53,11 +53,9 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
           .then(data => ({ data, failed: false }))
           .catch(() => ({ data: null, failed: true }))
       }),
-      followUpId
-        ? null
-        : getMyExperienceSubjects()
-            .then(page => page.results)
-            .catch(() => []),
+      getMyExperienceSubjects()
+        .then(page => page.results)
+        .catch(() => []),
       getMyContributionStatus({ action: 'experience' }).catch(() => null),
       topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
       getEligibleCommunityPostOptions('experience', requestedCommunitySlug),
@@ -108,7 +106,7 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
             initialFinancialProfileLoadFailed={profileResult.failed}
             currentUserId={user.id}
             currentUserName={user.username ?? undefined}
-            experienceSubjectOptions={subjectsData ?? undefined}
+            experienceSubjectOptions={subjectsData}
             experienceProfileSubject={followUpData?.experience_subject}
             initialExperienceTopic={initialExperienceTopic}
             initialExperienceTemplateKey={initialExperienceTemplateKey}
