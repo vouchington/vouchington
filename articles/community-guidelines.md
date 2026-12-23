@@ -10,11 +10,11 @@ topics:
 
 # Community Guidelines
 
-Voucha is a vouched community for purchase and ownership decisions. These guidelines explain what belongs here, what does not, and how reports are reviewed.
+Vouchington is a vouched community for purchase and ownership decisions. These guidelines explain what belongs here, what does not, and how reports are reviewed.
 
-## What Belongs On Voucha
+## What Belongs On Vouchington
 
-Use Voucha to share and compare real experience with products, services, rewards, referral programs, communities, news, podcasts, videos, reviews, and experiences.
+Use Vouchington to share and compare real experience with products, services, rewards, referral programs, communities, news, podcasts, videos, reviews, and experiences.
 
 Good contributions are specific and useful. They can include:
 
@@ -38,7 +38,7 @@ Do not post, share, promote, or coordinate:
 - Partisan political advocacy or unsupported political claims
 - Content unrelated to purchase or ownership decisions
 
-Voucha may remove prohibited material and may limit, suspend, or terminate accounts that violate these guidelines or the Terms of Service.
+Vouchington may remove prohibited material and may limit, suspend, or terminate accounts that violate these guidelines or the Terms of Service.
 
 ## Reviews And Experiences
 
@@ -50,7 +50,7 @@ If you have a material connection to a product, issuer, merchant, creator, commu
 
 Referral links should help people compare real options. Do not use misleading labels, hide material terms, impersonate another person, or create fake activity around a link.
 
-Official Voucha links are labeled as official platform links. User referral links remain user submissions.
+Official Vouchington links are labeled as official platform links. User referral links remain user submissions.
 
 ## Community Conduct
 
@@ -73,7 +73,7 @@ appeal or submit a counter-notice. CAPTCHA helps prevent abuse. It does not deci
 is legally valid. A copyright moderator makes every copyright decision. AI tools summarize notices
 for moderators; they do not decide.
 
-Do not submit false, misleading, or abusive copyright notices or counter-notices. Voucha may take
+Do not submit false, misleading, or abusive copyright notices or counter-notices. Vouchington may take
 account action for repeated abuse after human review. Repeat infringement is handled under the
 repeat-infringer policy in Section 10 of the Terms of Service. Accepted copyright case records are
 visible to signed-in members. When a signed-in member filed the notice, a record shows that
@@ -81,7 +81,7 @@ member's current public profile if it still exists. Records do not reveal the le
 notice, contact details, signatures, raw correspondence, evidence, moderator rationale, or agent
 analysis.
 
-See [Copyright and the DMCA on Voucha](./copyright-and-dmca.md) and
+See [Copyright and the DMCA on Vouchington](./copyright-and-dmca.md) and
 [How Copyright Complaints Work](./copyright-complaints.md) for more detail on the copyright process.
 
 ## Appeals

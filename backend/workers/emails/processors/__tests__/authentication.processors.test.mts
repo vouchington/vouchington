@@ -67,7 +67,7 @@ describe('processSendEmailVerificationToken', () => {
         to: 'tests+user@voucha.ai',
         subject: 'Verifique seu endereço de email',
         html: expect.stringContaining('Digite o código de verificação abaixo'),
-        text: expect.stringContaining('A equipe Voucha'),
+        text: expect.stringContaining('A equipe Vouchington'),
       }),
     )
   })

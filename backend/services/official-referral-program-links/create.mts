@@ -51,7 +51,7 @@ export async function createOfficialReferralLink(
 
   // Get the @voucha official account (platform_account_kind='official')
   const vouchaUser = await getPrivateUserByAny('voucha')
-  assert(vouchaUser, 500, 'Voucha system user not found')
+  assert(vouchaUser, 500, 'Vouchington system user not found')
 
   let rows: Omit<OfficialReferralLink, 'url'>[]
   try {

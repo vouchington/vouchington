@@ -38,7 +38,7 @@ function apiKeyPost(body: unknown): unknown {
 function passkeyPost(endpoint: string, body: unknown): unknown {
   if (endpoint === '/api/v1/auth/passkeys/registration/options') {
     return {
-      options: { challenge: 'storybook-challenge', rp: { name: 'Voucha', id: 'localhost' } },
+      options: { challenge: 'storybook-challenge', rp: { name: 'Vouchington', id: 'localhost' } },
     }
   }
   if (endpoint === '/api/v1/auth/passkeys/registration/verify') {
@@ -72,7 +72,7 @@ function totpPost(endpoint: string, body: unknown): unknown {
         created_at: storyTimestamp,
       },
       secret: 'STORYBOOKSECRET',
-      uri: 'otpauth://totp/Voucha:story?secret=STORYBOOKSECRET&issuer=Voucha',
+      uri: 'otpauth://totp/Voucha:story?secret=STORYBOOKSECRET&issuer=Vouchington',
     }
   }
   if (endpoint === '/api/v1/auth/totp/setup/verification') {

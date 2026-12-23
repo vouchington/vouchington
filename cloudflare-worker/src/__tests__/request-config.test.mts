@@ -16,7 +16,7 @@ describe('getWorkerRequestConfig anonymous cache TTL', () => {
     ).toBe(86_400)
   })
 
-  it('keeps Voucha discovery defaults while adding configured cache paths', () => {
+  it('keeps Vouchington discovery defaults while adding configured cache paths', () => {
     const paths = getWorkerRequestConfig({
       CACHED_STATIC_PATHS: '/custom/path, /another/path',
     }).staticCachedPaths

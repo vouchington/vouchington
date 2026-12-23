@@ -3,7 +3,7 @@ import type { MicrosoftStoreVerificationResult } from './types.mts'
 import { verifyMicrosoftStoreAuthoritativeState } from './verify-authoritative-state.mts'
 
 const base = {
-  applicationId: 'Voucha',
+  applicationId: 'Vouchington',
   environment: 'test' as const,
   publisherUserId: 'user-1',
   membershipProductId: 'product-1',
@@ -34,7 +34,7 @@ describe('Microsoft Store authoritative state', () => {
     expect(verifyMicrosoftStoreAuthoritativeState(base)).toMatchObject({
       accepted: true,
       observation: {
-        providerLineageId: '["Voucha","9TESTPRODUCT","0001","recurrence-1"]',
+        providerLineageId: '["Vouchington","9TESTPRODUCT","0001","recurrence-1"]',
         collectionItemId: 'collection-1',
         providerAccountId: null,
         autoRenews: true,
@@ -60,7 +60,7 @@ describe('Microsoft Store authoritative state', () => {
     ).toMatchObject({
       accepted: true,
       observation: {
-        providerLineageId: '["Voucha","9TESTPRODUCT","provider-sku","recurrence-1"]',
+        providerLineageId: '["Vouchington","9TESTPRODUCT","provider-sku","recurrence-1"]',
       },
     })
     expect(

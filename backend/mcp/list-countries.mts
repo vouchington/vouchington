@@ -9,7 +9,7 @@ type ToolResult = { success: true; results: Country[] }
 const tool: MergedToolSource<Record<string, never>, ToolResult> = {
   schema: {
     description:
-      'List every country Voucha knows, by name: its numeric id, its two-letter ISO code and its name. The list is fixed reference data with no paging.',
+      'List every country Vouchington knows, by name: its numeric id, its two-letter ISO code and its name. The list is fixed reference data with no paging.',
     parameters: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
   meta: {

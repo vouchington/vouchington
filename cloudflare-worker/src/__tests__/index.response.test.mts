@@ -198,7 +198,7 @@ describe('worker fetch handler — response headers and edge behaviors', () => {
     expect(response.headers.get('no-vary-search')).toBeNull()
     expect(response.headers.get('cross-origin-opener-policy')).toBe('same-origin-allow-popups')
     const body = await response.text()
-    expect(body).toContain('# Voucha')
+    expect(body).toContain('# Vouchington')
     expect(body).toContain('/review/example.md')
     for (const path of LANDING_PATHS) {
       expect(body).toContain(`https://voucha.ai/md${path}`)

@@ -138,7 +138,7 @@ describe('syncArticles', () => {
     const post = await getPostByAny(aboutSlug)
     expect(post).not.toBeNull()
     expect(post!.slug).toBe(aboutSlug)
-    expect(post!.title).toBe('About Voucha')
+    expect(post!.title).toBe('About Vouchington')
     expect(post!.post_type).toBe('article')
   })
 

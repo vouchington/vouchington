@@ -50,7 +50,7 @@ export function Navbar({
 }) {
   // SidebarTrigger visibility is CSS-driven via the sidebar wrapper's data-state attribute so
   // there is no SSR/hydration flip. At >=md viewports with data-state="expanded", the trigger slot
-  // animates to zero width so the Voucha logo slides into place instead of jumping.
+  // animates to zero width so the Vouchington logo slides into place instead of jumping.
   // has-[:focus-visible] restores the slot width when keyboard users tab to the trigger. At <md
   // viewports the trigger remains visible for the Sheet pattern.
   const t = useTranslations()

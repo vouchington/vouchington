@@ -58,7 +58,7 @@ export const nativeAccountPaginationApiFixtureCases: ApiFixtureCase[] = [
           p256dh: 'fixture-p256dh',
           auth: 'fixture-auth',
           expiration_time_ms: null,
-          user_agent: 'Voucha fixture',
+          user_agent: 'Vouchington fixture',
           last_success_at: null,
           last_failure_at: null,
           created_at: timestamp,

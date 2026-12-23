@@ -1,5 +1,5 @@
 ---
-title: 'Copyright and the DMCA on Voucha'
+title: 'Copyright and the DMCA on Vouchington'
 slug: copyright-and-dmca
 post_type: article
 topics:
@@ -8,9 +8,9 @@ topics:
   - trust
 ---
 
-# Copyright and the DMCA on Voucha
+# Copyright and the DMCA on Vouchington
 
-Voucha respects copyright. If someone posts your work without permission, you can ask us to take it down. If your post is taken down by mistake, you can ask us to put it back. This page explains how that works. [How Copyright Complaints Work](./copyright-complaints.md) walks through each step and the timeline.
+Vouchington respects copyright. If someone posts your work without permission, you can ask us to take it down. If your post is taken down by mistake, you can ask us to put it back. This page explains how that works. [How Copyright Complaints Work](./copyright-complaints.md) walks through each step and the timeline.
 
 ## Where Things Stand
 
@@ -18,7 +18,7 @@ Our copyright process handles US claims under the Digital Millennium Copyright A
 
 ## What the Process Covers
 
-Right now the process covers images in Voucha posts. A notice names each image by the post's link. For other problems, such as spam or harassment, report the post instead.
+Right now the process covers images in Vouchington posts. A notice names each image by the post's link. For other problems, such as spam or harassment, report the post instead.
 
 ## A Person Reviews Every Notice
 

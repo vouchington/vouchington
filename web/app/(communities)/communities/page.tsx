@@ -24,7 +24,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 export const metadata = createPageMetadata({
   title: 'Communities',
   description:
-    'Discover and join communities on Voucha. Find topic-focused spaces for discussion and collaboration.',
+    'Discover and join communities on Vouchington. Find topic-focused spaces for discussion and collaboration.',
   path: '/communities',
 })
 
@@ -117,7 +117,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
           data={createCollectionPageSchema({
             title: 'Communities',
             description:
-              'Discover and join communities on Voucha. Find topic-focused spaces for discussion.',
+              'Discover and join communities on Vouchington. Find topic-focused spaces for discussion.',
             path: '/communities',
           })}
         />

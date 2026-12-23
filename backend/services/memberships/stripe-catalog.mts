@@ -12,7 +12,7 @@ const CATALOG = [
     interval: 'monthly',
     amount: 500,
     lookupKey: 'voucha_membership_v1_plus_monthly_usd',
-    productName: 'Voucha Plus Monthly',
+    productName: 'Vouchington Plus Monthly',
     stripeInterval: 'month',
   },
   {
@@ -20,7 +20,7 @@ const CATALOG = [
     interval: 'yearly',
     amount: 5000,
     lookupKey: 'voucha_membership_v1_plus_yearly_usd',
-    productName: 'Voucha Plus Yearly',
+    productName: 'Vouchington Plus Yearly',
     stripeInterval: 'year',
   },
   {
@@ -28,7 +28,7 @@ const CATALOG = [
     interval: 'monthly',
     amount: 1000,
     lookupKey: 'voucha_membership_v1_pro_monthly_usd',
-    productName: 'Voucha Pro Monthly',
+    productName: 'Vouchington Pro Monthly',
     stripeInterval: 'month',
   },
   {
@@ -36,7 +36,7 @@ const CATALOG = [
     interval: 'yearly',
     amount: 10000,
     lookupKey: 'voucha_membership_v1_pro_yearly_usd',
-    productName: 'Voucha Pro Yearly',
+    productName: 'Vouchington Pro Yearly',
     stripeInterval: 'year',
   },
 ] as const

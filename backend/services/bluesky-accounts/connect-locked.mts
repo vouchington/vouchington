@@ -11,7 +11,7 @@ import { throwBlueskySessionPersistenceError } from './session-persistence-error
 
 type PostgresError = { code?: string; constraint?: string }
 
-// idx_bluesky_linked_accounts__user_id enforces one Bluesky link per Voucha user; a concurrent
+// idx_bluesky_linked_accounts__user_id enforces one Bluesky link per Vouchington user; a concurrent
 // second link attempt for a different DID surfaces here as a unique-violation, not as the
 // row-not-updated branch below (that branch only covers the DID side of the relationship).
 function isUserAlreadyLinkedViolation(error: unknown): boolean {

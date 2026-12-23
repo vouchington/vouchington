@@ -83,7 +83,7 @@ describe('getStripeClient against recorded Stripe responses', () => {
         customerId: 'cus_replay',
         priceAmountMinorUnits: 500,
         currency: 'usd',
-        productName: 'Voucha Plus',
+        productName: 'Vouchington Plus',
         successUrl: 'https://voucha.ai/my/membership',
         cancelUrl: 'https://voucha.ai/my/membership',
         metadata: { user_id: 'user_replay' },

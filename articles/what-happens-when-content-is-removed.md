@@ -1,5 +1,5 @@
 ---
-title: 'What Happens When Content Is Removed on Voucha'
+title: 'What Happens When Content Is Removed on Vouchington'
 slug: what-happens-when-content-is-removed
 post_type: article
 topics:
@@ -8,7 +8,7 @@ topics:
   - trust
 ---
 
-# What Happens When Content Is Removed on Voucha
+# What Happens When Content Is Removed on Vouchington
 
 If your content is removed — or if you're wondering why you can't see something — here's a plain explanation of how that works.
 
@@ -18,17 +18,17 @@ Every new post, except posts that administrator accounts create, goes through sp
 
 ## Community Removal
 
-A community moderator can reject a pending post or unpublish an approved post from their community. If the removal is community-scoped, the post may still exist elsewhere on Voucha — it's just no longer visible within that specific community.
+A community moderator can reject a pending post or unpublish an approved post from their community. If the removal is community-scoped, the post may still exist elsewhere on Vouchington — it's just no longer visible within that specific community.
 
 ## Warnings and Bans
 
-Moderators can issue warnings when a user needs notice but their content doesn't need to be removed. Community moderators can also ban a user from their community. A community ban does not automatically suspend your global Voucha account — it only affects participation in that community.
+Moderators can issue warnings when a user needs notice but their content doesn't need to be removed. Community moderators can also ban a user from their community. A community ban does not automatically suspend your global Vouchington account — it only affects participation in that community.
 
 ## Copyright Notices
 
 If a copyright owner sends us a notice about an image in your post, a moderator reviews it before we act. If we accept it, that image is hidden in your post for everyone, and the rest of the post stays up. We email you, and the case appears at `/copyright/notices`.
 
-Copyright cases have their own options, separate from the appeals below. You can appeal to a moderator, or file a legal counter-notice to have the image restored. [How Copyright Complaints Work](./copyright-complaints.md) explains both, and [Copyright and the DMCA on Voucha](./copyright-and-dmca.md) covers the policy.
+Copyright cases have their own options, separate from the appeals below. You can appeal to a moderator, or file a legal counter-notice to have the image restored. [How Copyright Complaints Work](./copyright-complaints.md) explains both, and [Copyright and the DMCA on Vouchington](./copyright-and-dmca.md) covers the policy.
 
 ## Contacting Moderators
 

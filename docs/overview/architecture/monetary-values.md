@@ -1,6 +1,6 @@
 # Monetary Values
 
-Voucha represents first-party money as currency-aware integers. Ordinary `Money` and
+Vouchington represents first-party money as currency-aware integers. Ordinary `Money` and
 `ScaledMoney` follow Stripe's wire convention: lowercase ISO 4217 currency codes and numeric
 integer amounts. MRR and community AI cost totals carry their unbounded same-currency integer
 smallest-unit totals as canonical digit strings so JSON cannot round them. No contract uses binary
@@ -61,7 +61,7 @@ must match it. Changing that currency replaces or clears its monetary values ato
 ## Provider-Raw Exception
 
 Raw external-provider payloads remain faithful to the provider. In particular, Stripe event and
-SDK fields may use provider-defined names and currency codes that are not in Voucha's catalog.
+SDK fields may use provider-defined names and currency codes that are not in Vouchington's catalog.
 Event ingestion must not retry forever merely because a new provider currency is unknown.
 `membership_refunds.currency_code` therefore keeps the provider's raw text; comparisons to
 first-party enum columns cast the enum to text rather than the provider value to the enum.

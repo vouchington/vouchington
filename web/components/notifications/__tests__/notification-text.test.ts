@@ -77,7 +77,7 @@ describe('renderNotificationText', () => {
     expect(render('direct_message').title).toBe('New direct message')
     expect(render('modmail').title).toBe('New modmail message')
     expect(render('household_invitation').body).not.toBe('')
-    expect(render('report_reviewed').body).toBe('Thanks for helping keep Voucha safe.')
+    expect(render('report_reviewed').body).toBe('Thanks for helping keep Vouchington safe.')
     expect(render('critical_moderation_alert').body).toBe('')
     expect(render('review_actioned_removed').body).toContain('removed your review')
     expect(render('review_actioned_note').body).toContain('contextual note')

@@ -1,13 +1,13 @@
 ---
 name: voucha-queue-authoring
-description: Voucha GlideMQ queue conventions - packages, payloads, enqueues, workers, retries, schedules. Use when adding or changing anything under backend/queues, backend/workers, or an enqueue call.
+description: Vouchington GlideMQ queue conventions - packages, payloads, enqueues, workers, retries, schedules. Use when adding or changing anything under backend/queues, backend/workers, or an enqueue call.
 ---
 
-# Voucha Queue Authoring
+# Vouchington Queue Authoring
 
 Load `job-queues` and `queue-rules` first; they own the generic rules (priority kinds, shared
 queues, ordering lanes, payload safety, replay, job IDs, backlog guards, schedulers, flows,
-backfills, transition matrix). This skill holds Voucha's package, registry, and policy facts.
+backfills, transition matrix). This skill holds Vouchington's package, registry, and policy facts.
 
 Before launch, override `queue-rules` for job renames and payload changes. Ship producers,
 consumers and schema together in one step with no support for the old shape.

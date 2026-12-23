@@ -8,7 +8,7 @@ describe('renderRenewalPriceIncreaseEmail', () => {
   it('renders the expected subject and snapshots', async () => {
     const result = await renderRenewalPriceIncreaseEmail(RenewalPriceIncreaseEmail.PreviewProps!)
 
-    expect(result.subject).toBe('Your Voucha Plus renewal price is changing')
+    expect(result.subject).toBe('Your Vouchington Plus renewal price is changing')
     await expect(omitReactEmailPreviewPadding(result.html)).toMatchFileSnapshot(
       fileURLToPath(new URL('__snapshots__/renewal-price-increase.html', import.meta.url)),
     )
@@ -39,15 +39,15 @@ describe('renderRenewalPriceIncreaseEmail', () => {
       uiLocale: 'es',
     })
 
-    expect(result.subject).toBe('El precio de renovación de Voucha Plus va a cambiar')
+    expect(result.subject).toBe('El precio de renovación de Vouchington Plus va a cambiar')
     expect(result.text).toContain('1 de agosto de 2026')
     expect(result.text).toContain('Revisar membresía')
-    expect(result.text).toContain('El equipo de Voucha')
+    expect(result.text).toContain('El equipo de Vouchington')
   })
 
   it.each([
-    ['fr', 'Le prix de renouvellement de Voucha Plus va changer', "Consulter l'abonnement"],
-    ['pt', 'O preço de renovação do Voucha Plus vai mudar', 'Revisar assinatura'],
+    ['fr', 'Le prix de renouvellement de Vouchington Plus va changer', "Consulter l'abonnement"],
+    ['pt', 'O preço de renovação do Vouchington Plus vai mudar', 'Revisar assinatura'],
   ])('renders localized %s copy', async (uiLocale, subject, button) => {
     const result = await renderRenewalPriceIncreaseEmail({
       ...RenewalPriceIncreaseEmail.PreviewProps!,

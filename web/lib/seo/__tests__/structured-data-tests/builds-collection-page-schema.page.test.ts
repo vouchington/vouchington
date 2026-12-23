@@ -33,7 +33,7 @@ describe('structured data helpers — page schemas', () => {
     expect(schema.url).toBe('https://voucha.ai/communities/points-and-miles')
     expect(schema.isPartOf).toMatchObject({
       '@type': 'WebSite',
-      name: 'Voucha',
+      name: 'Vouchington',
       url: 'https://voucha.ai/',
     })
   })

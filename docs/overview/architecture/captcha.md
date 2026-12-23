@@ -1,6 +1,6 @@
 # CAPTCHA & Bot Protection
 
-Voucha runs two complementary anti-abuse mechanisms on content-creation actions:
+Vouchington runs two complementary anti-abuse mechanisms on content-creation actions:
 
 - **Cloudflare Turnstile** — an interactive challenge that is the **hard gate**: a missing or
   invalid token is rejected outright.

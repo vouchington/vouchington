@@ -19,7 +19,7 @@ type VouchaSentryInitInput = Omit<
 >
 
 // Every Sentry init site injects the same product policy: the fail-closed deployed-environment
-// gate, a strictly validated DSN, and the Voucha credential and URL scrubbing options.
+// gate, a strictly validated DSN, and the Vouchington credential and URL scrubbing options.
 export function createVouchaSentryInitOptions(
   input: VouchaSentryInitInput,
 ): SentryInitOptions & { transportOptions?: { headers: Record<string, string> } } {

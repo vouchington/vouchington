@@ -45,7 +45,7 @@ describe('RuntimeRequestValidatorRegistry', () => {
   })
 
   it('validates component-backed operation schemas', () => {
-    expect(registry.validateBody('POST:/api/v1/items', { name: 'Voucha' })).toBeNull()
+    expect(registry.validateBody('POST:/api/v1/items', { name: 'Vouchington' })).toBeNull()
     expect(registry.validateBody('POST:/api/v1/items', { name: '' })).toEqual({
       message: 'Invalid request body',
     })

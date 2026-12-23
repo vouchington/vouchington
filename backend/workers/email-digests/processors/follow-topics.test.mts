@@ -29,7 +29,7 @@ describe('engagement email recipient recovery', () => {
     const commonVariables = {
       settingsUrl: 'https://voucha.ai/my/notification-settings',
       unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
-      physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
+      physicalAddress: 'Vouchington, 123 Test St, Test City, CA 94000',
     }
     await expect(
       processSendFollowTopicsEmail(input, {

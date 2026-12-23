@@ -17,7 +17,7 @@ type ToolResult = {
 const tool: MergedToolSource<Record<string, never>, ToolResult> = {
   schema: {
     description:
-      'Get Voucha-wide counts: topics, enabled RSS feeds, public posts, reviews, experiences and trusted hostnames. The counts are cached for a short time, so they can trail the database slightly.',
+      'Get Vouchington-wide counts: topics, enabled RSS feeds, public posts, reviews, experiences and trusted hostnames. The counts are cached for a short time, so they can trail the database slightly.',
     parameters: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
   meta: {

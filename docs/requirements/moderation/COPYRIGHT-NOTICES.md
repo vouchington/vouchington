@@ -164,13 +164,13 @@ notice. UK has no participant redress route. Transparency reporting and the Arti
 database are independently switchable and carry no personal data or statement text.
 
 An EU transparency report is stored once, a full day after its period closes, and never changes.
-Facts count by when Voucha recorded them, not by the email arrival date, so a late-admitted fact
+Facts count by when Vouchington recorded them, not by the email arrival date, so a late-admitted fact
 cannot be backdated into a published period; it counts in the period it was recorded in.
 
 ## Staydown matching
 
 DSM Directive Article 17(4)(b)-(c) obliges only an online content-sharing service provider to keep
-confirmed-infringing works down. Whether Voucha is one is a legal question the owner decides, so
+confirmed-infringing works down. Whether Vouchington is one is a legal question the owner decides, so
 the capability ships switched off. It never blocks, hides, or delays an upload, because
 Article 17(7) and CJEU C-401/19 forbid preventing lawful uses such as quotation, criticism, review,
 caricature, parody, and pastiche, and an image match cannot tell those from infringement. A match

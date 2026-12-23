@@ -29,7 +29,7 @@ type SeedEmail = {
 
 function noticeBody(hostedUseUrl: string): string {
   return [
-    'To the Voucha designated agent,',
+    'To the Vouchington designated agent,',
     '',
     `I am the photographer of the harbour sunrise image shown at ${hostedUseUrl}.`,
     'It was published without my permission. Please remove it under 17 U.S.C. 512(c).',
@@ -107,7 +107,7 @@ function seedEmails(hostedUseUrl: string, namespace: string): SeedEmail[] {
         fromName: 'Rights Holder Claims Desk',
         subject: 'Copyright notice with evidence bundle: harbour sunrise photograph',
         bodyText: [
-          'To the Voucha designated agent,',
+          'To the Vouchington designated agent,',
           '',
           `We represent the photographer of the image hosted at ${hostedUseUrl}.`,
           'The evidence bundle with the original file and licence history is attached.',

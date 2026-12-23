@@ -32,7 +32,7 @@ describe('processSendRenewalPriceIncreaseEmail', () => {
     expect(ses.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: user!.email_address,
-        subject: 'Your Voucha Pro renewal price is changing',
+        subject: 'Your Vouchington Pro renewal price is changing',
         text: expect.stringMatching(/\$9\.00[\s\S]*\$12\.00/),
       }),
     )

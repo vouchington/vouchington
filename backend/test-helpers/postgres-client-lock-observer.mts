@@ -20,7 +20,7 @@ export type TestOwnedPostgresWaitOptions = Omit<
   'pool' | 'observerPool' | 'notice' | 'isOwnedRequest'
 > & { pool: 'advisory' | 'read' | 'write' | 'job-serialization' }
 
-/** Bind an owned wait to Voucha's named pools, with an observer on a different pool. */
+/** Bind an owned wait to Vouchington's named pools, with an observer on a different pool. */
 export function bindTestOwnedPostgresWait(
   options: TestOwnedPostgresWaitOptions,
 ): PoolsOwnedPostgresWaitOptions {

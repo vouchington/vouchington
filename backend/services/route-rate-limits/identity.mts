@@ -48,7 +48,7 @@ export async function resolveRateLimitIdentities(
   }
 }
 
-/** Selects Voucha's rate-limit identity dimensions; API keys exclude browser session keys. */
+/** Selects Vouchington's rate-limit identity dimensions; API keys exclude browser session keys. */
 export function getRateLimitKeyDimensions(
   identities: RateLimitIdentities,
 ): Record<string, string | undefined> {

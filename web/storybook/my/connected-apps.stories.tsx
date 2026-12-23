@@ -45,7 +45,7 @@ const nativeGrant: OAuthGrant = {
   id: 'storybook-native-grant',
   session_id: 'storybook-native-session',
   attestation_status: 'attested',
-  client: { ...verifiedGrant.client, client_name: 'Voucha iOS' },
+  client: { ...verifiedGrant.client, client_name: 'Vouchington iOS' },
 }
 
 const lastPage = { has_next_page: false, end_cursor: null, start_cursor: null }

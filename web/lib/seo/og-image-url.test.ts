@@ -11,8 +11,8 @@ import type { LandingPageItem, PublicLandingPage } from '@/types/landing-pages'
 
 const GENERIC_PARAMS = {
   eyebrow: 'Community Intelligence',
-  title: 'Voucha',
-  description: 'Voucha is a social trust network.',
+  title: 'Vouchington',
+  description: 'Vouchington is a social trust network.',
   domainLabel: 'voucha.ai',
 }
 

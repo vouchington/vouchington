@@ -71,7 +71,7 @@ test.describe('Post Detail Pages', () => {
       id: '019c64e6-f720-7006-a006-000000000001',
       badgeType: 'blog_post',
       contentTarget: 'heading',
-      contentRegex: /What's new on Voucha this week/,
+      contentRegex: /What's new on Vouchington this week/,
     },
   ] as const
 

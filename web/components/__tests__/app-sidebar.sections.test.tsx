@@ -111,12 +111,12 @@ describe('AppSidebar', () => {
       expect(feedIdx).toBeLessThan(programsIdx)
     })
 
-    it('hides Voucha Referral Program group without auth, shows it when authenticated', () => {
+    it('hides Vouchington Referral Program group without auth, shows it when authenticated', () => {
       setMockPathname('/referral-programs')
       renderSidebar()
-      expect(screen.queryByText('Voucha Referral Program')).toBeNull()
+      expect(screen.queryByText('Vouchington Referral Program')).toBeNull()
       renderSidebar({ id: 'u1', roles: ['user'] } as User)
-      expect(screen.getByText('Voucha Referral Program')).toBeInTheDocument()
+      expect(screen.getByText('Vouchington Referral Program')).toBeInTheDocument()
     })
   })
 })

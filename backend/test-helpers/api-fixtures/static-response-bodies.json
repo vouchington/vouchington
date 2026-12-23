@@ -1001,7 +1001,7 @@
         "plan": "pro",
         "providers": [
           {
-            "application_id": "Voucha",
+            "application_id": "Vouchington",
             "base_plan_id": null,
             "environment": "test",
             "offer_id": null,

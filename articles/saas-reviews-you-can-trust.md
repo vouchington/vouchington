@@ -81,9 +81,9 @@ The most damning signal for a B2B product: "What percentage of users switch away
 
 A collection of switch reports can’t answer that question. You don’t know how many customers stayed. Instead, look for specific reasons teams left, such as a missing integration or a price increase at renewal.
 
-## What Voucha Offers for B2B Buyers
+## What Vouchington Offers for B2B Buyers
 
-On Voucha, read individual experiences for details about the switch. These are things to look for in the author’s account.
+On Vouchington, read individual experiences for details about the switch. These are things to look for in the author’s account.
 
 | Detail               | What It Reveals                                                                  |
 | -------------------- | -------------------------------------------------------------------------------- |

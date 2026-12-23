@@ -5,7 +5,7 @@ import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 
 export const metadata = createPageMetadata({
   title: 'Channels',
-  description: 'Discover video channels on Voucha.',
+  description: 'Discover video channels on Vouchington.',
   path: '/channels',
 })
 
@@ -19,7 +19,7 @@ export default async function ChannelsPage({
     feedType: 'video',
     path: '/channels',
     title: 'Channels',
-    collectionDescription: 'Discover video channels on Voucha.',
+    collectionDescription: 'Discover video channels on Vouchington.',
     listName: 'Channels',
     routeKey: 'channels',
     sourceKind: 'video',

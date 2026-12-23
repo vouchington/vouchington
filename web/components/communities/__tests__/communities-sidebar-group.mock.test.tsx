@@ -61,7 +61,7 @@ describe('CommunitiesSidebarGroup', () => {
     mockPathname = '/communities/voucha-quality-filters/lists/topics'
     const community = makeCommunity({
       id: 'community-1',
-      name: 'Voucha Quality Filters With An Extra Long Sidebar Label',
+      name: 'Vouchington Quality Filters With An Extra Long Sidebar Label',
       slug: 'voucha-quality-filters',
       markdown: null,
       list_type: 'follow',
@@ -80,7 +80,7 @@ describe('CommunitiesSidebarGroup', () => {
     renderGroup()
 
     const longCommunityLink = await screen.findByRole('link', {
-      name: /Voucha Quality Filters With An Extra Long Sidebar Label/i,
+      name: /Vouchington Quality Filters With An Extra Long Sidebar Label/i,
     })
     expect(longCommunityLink).toHaveAttribute('href', '/communities/voucha-quality-filters')
 
@@ -96,7 +96,7 @@ describe('CommunitiesSidebarGroup', () => {
     renderGroup()
 
     await screen.findByRole('link', {
-      name: /Voucha Quality Filters With An Extra Long Sidebar Label/i,
+      name: /Vouchington Quality Filters With An Extra Long Sidebar Label/i,
     })
 
     const newCommunity = makeCommunity({
@@ -140,7 +140,7 @@ describe('CommunitiesSidebarGroup', () => {
 
     const existingCommunity = makeCommunity({
       id: 'community-1',
-      name: 'Voucha Quality Filters With An Extra Long Sidebar Label',
+      name: 'Vouchington Quality Filters With An Extra Long Sidebar Label',
       slug: 'voucha-quality-filters',
       markdown: null,
       list_type: 'follow',
@@ -159,7 +159,7 @@ describe('CommunitiesSidebarGroup', () => {
       expect(screen.getByRole('link', { name: /Newly Created Community/i })).toBeInTheDocument()
       expect(
         screen.getByRole('link', {
-          name: /Voucha Quality Filters With An Extra Long Sidebar Label/i,
+          name: /Vouchington Quality Filters With An Extra Long Sidebar Label/i,
         }),
       ).toBeInTheDocument()
     })

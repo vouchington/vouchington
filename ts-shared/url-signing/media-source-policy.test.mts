@@ -107,7 +107,7 @@ describe('buildSideloadImageUrl', () => {
     expect(result).toContain('q=75')
   })
 
-  it('leaves Voucha first-party media URLs unproxied', () => {
+  it('leaves Vouchington first-party media URLs unproxied', () => {
     expect(
       buildSideloadImageUrl('https://images.voucha.ai/media/image.jpg', {
         imageOrigin,

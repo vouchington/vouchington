@@ -7,7 +7,7 @@ const LG_VIEWPORT = { width: 1024, height: 768 }
 test.describe('Aside accordion behavior', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('About Voucha accordion starts open by default', async ({ page }) => {
+  test('About Vouchington accordion starts open by default', async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/plans')
 
@@ -19,7 +19,7 @@ test.describe('Aside accordion behavior', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   })
 
-  test('About Voucha accordion reopens after close', async ({ page }) => {
+  test('About Vouchington accordion reopens after close', async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/plans')
 

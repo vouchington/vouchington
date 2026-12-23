@@ -5,7 +5,7 @@ import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 
 export const metadata = createPageMetadata({
   title: 'News Sources',
-  description: 'Discover news sources and RSS feeds on Voucha.',
+  description: 'Discover news sources and RSS feeds on Vouchington.',
   path: '/news-sources',
 })
 
@@ -19,7 +19,7 @@ export default async function NewsSourcesPage({
     feedType: 'article',
     path: '/news-sources',
     title: 'News Sources',
-    collectionDescription: 'Discover news sources and RSS feeds on Voucha.',
+    collectionDescription: 'Discover news sources and RSS feeds on Vouchington.',
     listName: 'News Sources',
     routeKey: 'news-sources',
     sourceKind: 'news',

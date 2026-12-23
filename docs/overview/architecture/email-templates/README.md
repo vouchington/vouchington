@@ -1,6 +1,6 @@
 # Email Templates
 
-React Email templates for all Voucha emails live in [`email-templates/`](../../../../email-templates/README.md). The template list, subjects and props are code.
+React Email templates for all Vouchington emails live in [`email-templates/`](../../../../email-templates/README.md). The template list, subjects and props are code.
 
 - Account-change reauthentication uses dedicated security copy and a code-only template. It must not suggest that an unexpected sensitive change can be safely ignored.
 - Email delivery guarantees are described in the [queues map](../queues/README.md).

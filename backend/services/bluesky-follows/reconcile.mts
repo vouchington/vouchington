@@ -41,7 +41,7 @@ async function performBlueskyUnfollow(
   })
 }
 
-// Drives a Bluesky app.bsky.graph.follow record to match Voucha's relation__user__follow__user
+// Drives a Bluesky app.bsky.graph.follow record to match Vouchington's relation__user__follow__user
 // state for one (follower, followee) pair. Safe to call repeatedly for the same pair — on both
 // follow and unfollow, and from a backfill — because it always re-derives "desired" from the DB
 // and only calls Bluesky when desired state and the local receipt (bluesky_follow_records)

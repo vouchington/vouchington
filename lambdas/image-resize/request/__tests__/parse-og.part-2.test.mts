@@ -9,7 +9,7 @@ import { TEST_SIDELOAD_SIGNING_KEY } from '@ts-shared/url-signing/test-key'
 
 const GENERIC_PARAMS = {
   type: 'generic',
-  eyebrow: 'Voucha',
+  eyebrow: 'Vouchington',
   title: 'A title',
   description: 'A description',
   domainLabel: 'voucha.ai',

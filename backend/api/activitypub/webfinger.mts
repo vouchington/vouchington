@@ -7,7 +7,7 @@ import { getActorUri, getWebfingerAcct, parseWebfingerAcct } from '@modules/acti
 import { getSiteOrigin } from '@modules/utils'
 
 // WebFinger is fetched anonymously by remote fediverse servers resolving an `acct:` handle — there
-// is no Voucha session to authenticate, so this route intentionally skips response-helpers.mts's
+// is no Vouchington session to authenticate, so this route intentionally skips response-helpers.mts's
 // session-auth preamble (requireAuth / getOptionalAuthAndRateLimit) rather than hand-rolling it.
 app.route('/.well-known/webfinger').get(async (ctx: Context) => {
   const resource = firstQueryValue(ctx.query.resource)

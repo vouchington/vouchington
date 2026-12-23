@@ -146,7 +146,7 @@ describe('callMcpTool', () => {
           required: ['query'],
           properties: { query: { type: 'string' } },
         },
-        { query: 'Voucha', unexpected: true },
+        { query: 'Vouchington', unexpected: true },
       ),
     ).toContain('must NOT have additional properties')
   })

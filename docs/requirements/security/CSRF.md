@@ -1,6 +1,6 @@
 # CSRF Protection
 
-Cross-Site Request Forgery (CSRF) policy for the Voucha API.
+Cross-Site Request Forgery (CSRF) policy for the Vouchington API.
 
 ## Threat model
 

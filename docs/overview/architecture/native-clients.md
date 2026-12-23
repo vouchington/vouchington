@@ -1,6 +1,6 @@
 # Native Client Strategy
 
-Platform ownership table, framework rationale, and decision record for Voucha's native clients.
+Platform ownership table, framework rationale, and decision record for Vouchington's native clients.
 
 ## Ownership
 

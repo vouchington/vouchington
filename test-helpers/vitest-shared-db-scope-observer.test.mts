@@ -93,7 +93,7 @@ describe('shared database scope observer', () => {
   })
 })
 
-describe('Voucha shared database scope policy wiring', () => {
+describe('Vouchington shared database scope policy wiring', () => {
   it('preserves explicit ID admission for staff email intakes without requiring a keyset', () => {
     expect(() =>
       sharedDbScopeGuard.rejectUnscopedCall({
@@ -135,7 +135,7 @@ describe('Voucha shared database scope policy wiring', () => {
     }
   })
 
-  it('applies Voucha test PostgreSQL session options including hnsw.ef_search', () => {
+  it('applies Vouchington test PostgreSQL session options including hnsw.ef_search', () => {
     const env = {
       DATABASE_URL: 'postgres://localhost/owned',
       READ_DATABASE_URL: 'postgres://localhost/owned_read',

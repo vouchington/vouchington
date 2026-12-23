@@ -4,7 +4,7 @@ import extractMarkdown from './index.mts'
 describe('extractMarkdown', () => {
   it('maps extracted link and image urls to snake_case fields', async () => {
     const result = await extractMarkdown(
-      'Check [Voucha](https://voucha.com) ![Logo](https://voucha.com/logo.png)',
+      'Check [Vouchington](https://voucha.com) ![Logo](https://voucha.com/logo.png)',
     )
     expect(result.link_urls).toEqual(['https://voucha.com'])
     expect(result.image_urls).toEqual(['https://voucha.com/logo.png'])

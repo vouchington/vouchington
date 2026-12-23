@@ -120,7 +120,7 @@ rule:
           - regex: '^["''`](/|https?://|(global-)?error-page-)'
           - regex: '^\s*["''`]?(UTC|K|Ctrl\+/|/sources|you\.bsky\.social)["''`]?\s*$'
           # Product, sign-in provider and media/model names retain their spelling.
-          - regex: '^\s*["''`]?(Voucha|Google|GitHub|PeerTube|Mastodon|Lemmy|Facebook|Apple|X|LinkedIn|Microsoft|Bluesky|YouTube|OpenAI|OpenRouter|Gemini)["''`]?\s*$'
+          - regex: '^\s*["''`]?(Vouchington|Google|GitHub|PeerTube|Mastodon|Lemmy|Facebook|Apple|X|LinkedIn|Microsoft|Bluesky|YouTube|OpenAI|OpenRouter|Gemini)["''`]?\s*$'
 examples:
   - file: web/app/page.tsx
     code: '<p>please sign in</p>'

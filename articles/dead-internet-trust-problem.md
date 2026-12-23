@@ -75,7 +75,7 @@ A few things have to be true for that to work at internet scale:
 - **Trust should be transparent.** When you see a recommendation, you should be able to trace why — which real people vouched for it, and what their track record is.
 - **Trust should be personal.** Your trust network isn't the same as everyone else's. What matters is trust as filtered through your circle, not a universal score.
 
-Voucha approaches this through community-voted domain authority — letting real users vote on whether specific domains produce trustworthy content, and using those votes to filter and rank what you see. It's not a perfect system (no system is), but it addresses the core failure: it creates a trust signal that can't be gamed by publishing more content or buying more backlinks.
+Vouchington approaches this through community-voted domain authority — letting real users vote on whether specific domains produce trustworthy content, and using those votes to filter and rank what you see. It's not a perfect system (no system is), but it addresses the core failure: it creates a trust signal that can't be gamed by publishing more content or buying more backlinks.
 
 ## The Stakes
 

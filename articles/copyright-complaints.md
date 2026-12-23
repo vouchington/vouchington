@@ -10,7 +10,7 @@ topics:
 
 # How Copyright Complaints Work
 
-This guide covers how to file a copyright notice, how to respond if your image is taken down, and what happens at each step. For the policy itself, read [Copyright and the DMCA on Voucha](./copyright-and-dmca.md).
+This guide covers how to file a copyright notice, how to respond if your image is taken down, and what happens at each step. For the policy itself, read [Copyright and the DMCA on Vouchington](./copyright-and-dmca.md).
 
 Our copyright process handles US claims under the DMCA. It opens when we launch copyright intake. The status page at `/copyright/designated-agent` shows the current status of our designated agent.
 
@@ -29,7 +29,7 @@ Use the form at `/copyright/notices/new`. You don't need to sign in. The form as
 
 - your full legal name, mailing address and email;
 - a description of your copyrighted work;
-- the link to the Voucha post, and which of its images you're reporting;
+- the link to the Vouchington post, and which of its images you're reporting;
 - a statement that you believe in good faith the use isn't authorized by the owner, their agent or the law;
 - a statement, under penalty of perjury, that your notice is accurate and that you're authorized to act for the owner; and
 - your electronic signature.
@@ -63,7 +63,7 @@ A counter-notice is a legal statement that the image was removed by mistake or m
 - your full legal name, mailing address and telephone number;
 - which images you want restored;
 - a statement, under penalty of perjury, that you believe in good faith the image was removed by mistake or misidentification;
-- consent to the jurisdiction of the federal district court for your address or, if you live outside the US, any district where Voucha may be found;
+- consent to the jurisdiction of the federal district court for your address or, if you live outside the US, any district where Vouchington may be found;
 - agreement to accept service of legal papers from the person who filed the notice, or their agent; and
 - your electronic signature.
 
@@ -85,7 +85,7 @@ Our repeat-infringer policy is at `/copyright/repeat-infringer-policy`.
 
 ## Related
 
-- [Copyright and the DMCA on Voucha](./copyright-and-dmca.md)
+- [Copyright and the DMCA on Vouchington](./copyright-and-dmca.md)
 - [What Happens When Content Is Removed](./what-happens-when-content-is-removed.md)
 - [Terms of Service](./terms-of-service.md)
 - [Privacy Policy](./privacy-policy.md)

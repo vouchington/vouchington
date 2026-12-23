@@ -11,7 +11,7 @@ export function VouchaWordmarkIcon({ className, ...props }: BrandIconProps) {
       overflow='visible'
       height='24'
       className={className}
-      aria-label='Voucha'
+      aria-label='Vouchington'
       role='img'
       {...props}
     >
@@ -40,7 +40,7 @@ export function VouchaWordmarkIcon({ className, ...props }: BrandIconProps) {
         fill='currentColor'
         letterSpacing='-0.3'
       >
-        Voucha
+        Vouchington
       </text>
     </svg>
   )

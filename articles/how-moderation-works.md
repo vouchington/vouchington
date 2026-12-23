@@ -1,5 +1,5 @@
 ---
-title: 'How Moderation Works on Voucha'
+title: 'How Moderation Works on Vouchington'
 slug: how-moderation-works
 post_type: article
 topics:
@@ -7,9 +7,9 @@ topics:
   - trust
 ---
 
-# How Moderation Works on Voucha
+# How Moderation Works on Vouchington
 
-Moderation is one of those things that's easy to get wrong in two opposite directions: too little and the community degrades; too much and it feels like a surveillance state. Voucha uses layered moderation so that automated screening, community tools, user reports, and human review reinforce each other — without giving any single system unchecked power.
+Moderation is one of those things that's easy to get wrong in two opposite directions: too little and the community degrades; too much and it feels like a surveillance state. Vouchington uses layered moderation so that automated screening, community tools, user reports, and human review reinforce each other — without giving any single system unchecked power.
 
 Here's how the layers work.
 
@@ -48,7 +48,7 @@ Community tools are intentionally scoped to the community. Platform admins retai
 
 Signed-in users can report posts, comments, user profiles, RSS feed items, and domains for spam, harassment, misinformation, illegal content, or other concerns.
 
-Reports do not automatically hide content. They create moderation queue items for staff or community moderators to review. Voucha also runs an AI report-judgement agent that can recommend `no_action`, `warn`, `remove`, or `escalate`. Escalation is advisory — a human still makes the final call.
+Reports do not automatically hide content. They create moderation queue items for staff or community moderators to review. Vouchington also runs an AI report-judgement agent that can recommend `no_action`, `warn`, `remove`, or `escalate`. Escalation is advisory — a human still makes the final call.
 
 ## Ban Evasion and Report Integrity
 

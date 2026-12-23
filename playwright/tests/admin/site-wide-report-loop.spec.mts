@@ -15,7 +15,7 @@ import {
 const POST_SLUG_PREFIX = 'sw-rpt-loop-post-'
 
 test.describe('Site-wide moderation report loop', () => {
-  test('member reports a Voucha Platform post; site moderator views cluster and follows target link', async ({
+  test('member reports a Vouchington Platform post; site moderator views cluster and follows target link', async ({
     page,
   }) => {
     const suffix = randomSuffix()
@@ -41,7 +41,7 @@ test.describe('Site-wide moderation report loop', () => {
         slug: postSlug,
         createdById: author.id,
         communityId: platformCommunity.id,
-        markdown: 'Post in Voucha Platform for site-wide moderation report loop.',
+        markdown: 'Post in Vouchington Platform for site-wide moderation report loop.',
       })
       await insertTestCommunityPostReview({
         communityId: platformCommunity.id,
@@ -49,7 +49,7 @@ test.describe('Site-wide moderation report loop', () => {
         submittedById: author.id,
       })
 
-      // 1. Member reports the Voucha Platform post through the UI dialog.
+      // 1. Member reports the Vouchington Platform post through the UI dialog.
       await loginAsUser(page, reporter.id)
       const submitted = await submitPostReportViaDialog(page, postSlug, 'harassment')
       expect(submitted.status).toBe(201)
@@ -76,7 +76,7 @@ test.describe('Site-wide moderation report loop', () => {
     }
   })
 
-  test('site moderator removes and restores a reported Voucha Platform post from the cluster', async ({
+  test('site moderator removes and restores a reported Vouchington Platform post from the cluster', async ({
     page,
     withMonitoredPage,
   }) => {
@@ -103,7 +103,7 @@ test.describe('Site-wide moderation report loop', () => {
         slug: postSlug,
         createdById: author.id,
         communityId: platformCommunity.id,
-        markdown: 'Post in Voucha Platform for site-wide moderation report loop.',
+        markdown: 'Post in Vouchington Platform for site-wide moderation report loop.',
       })
       await insertTestCommunityPostReview({
         communityId: platformCommunity.id,

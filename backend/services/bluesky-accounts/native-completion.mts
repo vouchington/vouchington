@@ -139,7 +139,7 @@ function assertCompletionOwnerAndToken(
   completionToken: string,
 ): void {
   if (completion.user_id !== userId) {
-    throw createHttpError(403, 'This Bluesky link was started by another Voucha user')
+    throw createHttpError(403, 'This Bluesky link was started by another Vouchington user')
   }
   if (!nativeCompletionTokenMatches(flowId, completionToken, completion.token_hash)) {
     throw createHttpError(404, 'Bluesky link completion not found or expired')

@@ -71,7 +71,7 @@ describe('web worker routing tests', () => {
       expect(llms.status).toBe(200)
       expect(llms.headers.get('content-type')).toContain('text/markdown')
       const llmsText = await llms.text()
-      expect(llmsText).toContain('# Voucha')
+      expect(llmsText).toContain('# Vouchington')
       expect(llmsText).toContain('/md/')
     })
   })

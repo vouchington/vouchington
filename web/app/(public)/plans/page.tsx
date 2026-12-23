@@ -18,7 +18,7 @@ import { groupStripeMembershipProducts, toUiMembership } from '@/lib/memberships
 export const metadata: Metadata = createPageMetadata({
   title: 'Plans',
   description:
-    'Choose the right Voucha plan. Free to join and explore. Paid plans unlock immediate publishing, more contribution capacity, and advanced community and research tools.',
+    'Choose the right Vouchington plan. Free to join and explore. Paid plans unlock immediate publishing, more contribution capacity, and advanced community and research tools.',
   path: '/plans',
 })
 

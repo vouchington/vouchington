@@ -29,9 +29,10 @@ export const Single: Story = {
       className='w-96'
     >
       <AccordionItem value='item-1'>
-        <AccordionTrigger>What is Voucha?</AccordionTrigger>
+        <AccordionTrigger>What is Vouchington?</AccordionTrigger>
         <AccordionContent>
-          Voucha is a knowledge network where experts vouch for sources, topics, and communities.
+          Vouchington is a knowledge network where experts vouch for sources, topics, and
+          communities.
         </AccordionContent>
       </AccordionItem>
       <AccordionItem value='item-2'>

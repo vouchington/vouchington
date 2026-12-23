@@ -495,8 +495,8 @@ ON oauth_access_tokens (refresh_family_id, grant_id);
 CREATE INDEX IF NOT EXISTS idx_oauth_access_tokens__expiry
 ON oauth_access_tokens (expires_at, id);
 
-COMMENT ON TABLE oauth_clients IS 'Dynamically registered and Client ID Metadata Document clients for the Voucha OAuth authorization server.';
-COMMENT ON TABLE oauth_authorization_requests IS 'Short-lived browser consent requests bound to one Voucha user session.';
+COMMENT ON TABLE oauth_clients IS 'Dynamically registered and Client ID Metadata Document clients for the Vouchington OAuth authorization server.';
+COMMENT ON TABLE oauth_authorization_requests IS 'Short-lived browser consent requests bound to one Vouchington user session.';
 COMMENT ON TABLE oauth_grants IS 'Durable user consent for one client, resource, and canonical scope set.';
 COMMENT ON TABLE oauth_authorization_server_events IS 'Durable OAuth consent and token revocation evidence. Ordinary mutation is rejected; bounded retention deletes after 12 months while the latest consent remains through the live grant and for 12 months after its end.
 Retention window: 12 months. The latest consent_approved event of a grant stays while the grant is live and for 12 months after it ends. An open legal preservation hold on the account keeps its events.
@@ -520,7 +520,7 @@ COMMENT ON COLUMN oauth_clients.client_identifier IS 'Public OAuth client identi
 COMMENT ON COLUMN oauth_clients.metadata_refresh_generation IS 'Database-ordered generation of the newest Client ID Metadata Document fetch applied to this row; NULL for registered clients.';
 COMMENT ON COLUMN oauth_clients.metadata_refreshed_at IS 'Fetch-start time of the newest Client ID Metadata Document representation applied to this row; NULL for registered clients.';
 COMMENT ON COLUMN oauth_clients.metadata_expires_at IS 'Time after which the stored Client ID Metadata Document must be refreshed for a new authorization; NULL for registered clients.';
-COMMENT ON COLUMN oauth_clients.owner_user_id IS 'Voucha user that owns the client when registration is authenticated.';
+COMMENT ON COLUMN oauth_clients.owner_user_id IS 'Vouchington user that owns the client when registration is authenticated.';
 COMMENT ON COLUMN oauth_clients.client_name IS 'Display-safe client name shown during consent.';
 COMMENT ON COLUMN oauth_clients.client_type IS 'Public or confidential OAuth client classification.';
 COMMENT ON COLUMN oauth_clients.token_endpoint_auth_method IS 'Client authentication method accepted by token and revocation endpoints.';

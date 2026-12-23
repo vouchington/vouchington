@@ -63,7 +63,7 @@ describe('moderator summary continuation admission', () => {
         dispatchTimeZone,
         settingsUrl: 'https://example.test/settings',
         unsubscribeUrl: 'https://example.test/unsubscribe',
-        physicalAddress: 'Voucha, 123 Test St, Test City, CA 94000',
+        physicalAddress: 'Vouchington, 123 Test St, Test City, CA 94000',
         remainingCommunityCount: 0,
         countCap: MODERATION_SUMMARY_COUNT_CAP_MAX,
         collection: createModerationSummaryCollection(),

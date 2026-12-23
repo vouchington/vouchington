@@ -35,7 +35,7 @@ describe('createModerationReportReviewedNotification', () => {
     )
     const text = renderListedNotification(notifications, notification!.id)
     expect(text.title).toBe('Your report was reviewed')
-    expect(text.body).toBe('Thanks for helping keep Voucha safe.')
+    expect(text.body).toBe('Thanks for helping keep Vouchington safe.')
     expect(text.body).not.toMatch(/appeal|moderator|reporter/i)
   })
 

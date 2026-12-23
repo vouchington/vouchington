@@ -1,6 +1,6 @@
 # Infrastructure
 
-AWS resources, networking, and deployment for Voucha.
+AWS resources, networking, and deployment for Vouchington.
 
 ## Documents
 

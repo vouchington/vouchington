@@ -1,6 +1,6 @@
 # Cross-Surface Cursor Pagination
 
-Cursor pagination is required for every database-backed collection exposed by Voucha. Exemptions
+Cursor pagination is required for every database-backed collection exposed by Vouchington. Exemptions
 are limited to compile-time/static catalogs and mutation-enforced semantic sets whose hard maximum
 cardinality is encoded and tested in backend code. Operationally small tables, current row counts,
 and unenforced top-N product expectations are not exemptions.

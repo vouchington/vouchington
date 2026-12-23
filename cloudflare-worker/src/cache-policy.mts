@@ -32,7 +32,7 @@ interface CachePolicyInput {
 export type CacheAudience = 'static' | 'bot' | 'anon'
 
 export type CachePolicy = EdgeCachePolicy<CacheAudience> & {
-  /** Voucha routes can require no-store behavior while still bypassing shared cache. */
+  /** Vouchington routes can require no-store behavior while still bypassing shared cache. */
   fullyCachedRoute: boolean
 }
 

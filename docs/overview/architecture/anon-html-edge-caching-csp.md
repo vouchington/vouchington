@@ -1,6 +1,6 @@
 # Anonymous HTML edge caching vs. CSP nonces
 
-Anonymous SSR HTML is cached at the edge (Cloudflare Workers Cache) despite Voucha's strict
+Anonymous SSR HTML is cached at the edge (Cloudflare Workers Cache) despite Vouchington's strict
 per-request CSP nonce. This page records why that is safe and where the safety argument stops.
 The Worker owns the cache-fill and CSP policy; its published edge package supplies the generic
 nonce-rewrite primitive used when cached HTML returns to a client.
@@ -28,7 +28,7 @@ Rejected alternatives:
 ## Why the cache key can ignore the visitor
 
 Anonymous personalization is `localStorage`-only and the cache key is the URL plus audience, RSC and
-locale, never cookies. The anonymous body carries no CSRF token (Voucha uses none by design), no
+locale, never cookies. The anonymous body carries no CSRF token (Vouchington uses none by design), no
 session identity (session cookies are applied on the gateway's out-path, never on the cacheable
 response), no geo or IP personalization, and a stable empty feature-flag sentinel that depends on
 cookies being stripped for cacheable audiences. The one per-request value that must be handled is

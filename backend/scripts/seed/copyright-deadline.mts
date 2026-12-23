@@ -5,13 +5,13 @@ import { copyrightSubmissionPurpose } from '@services/copyright-notices/submissi
 import sql from 'sql-template-strings'
 
 const COUNTER_NOTICE = {
-  name: 'Voucha Dev Poster',
+  name: 'Vouchington Dev Poster',
   address: '1 Example Way, Portsmouth',
   telephone: '+1 555 0100',
   consentToFederalJurisdiction: true,
   consentToServiceOfProcess: true,
   goodFaithMisidentificationUnderPenaltyOfPerjury: true,
-  electronicSignature: 'Voucha Dev Poster',
+  electronicSignature: 'Vouchington Dev Poster',
 }
 
 /**

@@ -138,7 +138,7 @@ test.describe('Post search and pagination', () => {
 
       const main = page.locator('main')
       await expect(main.getByTestId('post-type-title-dropdown-trigger')).toContainText(
-        'Voucha Blog',
+        'Vouchington Blog',
       )
       await expect(
         main

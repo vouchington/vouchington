@@ -36,7 +36,7 @@ Whether this is deliberate or simply the consequence of cost optimization and fe
 
 ## What Crowd-Sourced Failure Data Reveals
 
-Imagine a study that follows thousands of appliances. The fields and figures below illustrate how such a study could work. Voucha has no appliance template or lifespan calculator.
+Imagine a study that follows thousands of appliances. The fields and figures below illustrate how such a study could work. Vouchington has no appliance template or lifespan calculator.
 
 | Field             | Type                 | What It Reveals                         |
 | ----------------- | -------------------- | --------------------------------------- |
@@ -107,6 +107,6 @@ The appliance market is opaque. Prices range from $500 to $3,000 for the same ca
 
 Owner-reported lifespan data cuts through this opacity. When you can see that a $900 dishwasher has an 8-year median lifespan and a $1,400 dishwasher has a 6-year median lifespan (because the expensive one has a more failure-prone electronic control system), you can make a genuinely informed decision.
 
-The figures above illustrate what a lifespan study could show. On Voucha, read individual experiences for the model number, the appliance’s age and what went wrong. The topic summary doesn’t estimate how long a model will last.
+The figures above illustrate what a lifespan study could show. On Vouchington, read individual experiences for the model number, the appliance’s age and what went wrong. The topic summary doesn’t estimate how long a model will last.
 
 Your working dishwasher is an experience. Your broken washing machine is an experience. Both matter.

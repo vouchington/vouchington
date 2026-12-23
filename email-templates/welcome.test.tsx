@@ -8,7 +8,7 @@ describe('renderWelcomeEmail', () => {
   it('renders the expected subject and snapshots', async () => {
     const result = await renderWelcomeEmail(WelcomeEmail.PreviewProps!)
 
-    expect(result.subject).toBe('Welcome to Voucha. Here\u2019s what you can do')
+    expect(result.subject).toBe('Welcome to Vouchington. Here\u2019s what you can do')
     await expect(omitReactEmailPreviewPadding(result.html)).toMatchFileSnapshot(
       fileURLToPath(new URL('__snapshots__/welcome.html', import.meta.url)),
     )
@@ -26,10 +26,10 @@ describe('renderWelcomeEmail', () => {
 
   it('renders a localized greeting with no English fallback when no user name is provided', async () => {
     const cases = [
-      { uiLocale: 'en', expected: 'Welcome to Voucha!' },
-      { uiLocale: 'es', expected: '¡Bienvenido a Voucha!' },
-      { uiLocale: 'fr', expected: 'Bienvenue sur Voucha !' },
-      { uiLocale: 'pt', expected: 'Bem-vindo à Voucha!' },
+      { uiLocale: 'en', expected: 'Welcome to Vouchington!' },
+      { uiLocale: 'es', expected: '¡Bienvenido a Vouchington!' },
+      { uiLocale: 'fr', expected: 'Bienvenue sur Vouchington !' },
+      { uiLocale: 'pt', expected: 'Bem-vindo à Vouchington!' },
     ] as const
 
     for (const { uiLocale, expected } of cases) {

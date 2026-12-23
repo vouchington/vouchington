@@ -19,7 +19,7 @@ export const StructuredDataScriptDefault: Story = {
         data={{
           '@context': 'https://schema.org',
           '@type': 'Thing',
-          name: 'Voucha',
+          name: 'Vouchington',
         }}
       />
     </main>

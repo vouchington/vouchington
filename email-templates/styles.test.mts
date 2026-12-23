@@ -135,7 +135,7 @@ describe('email template brand consistency', () => {
     // Catch both compact and spaced CSS declarations.
     expect(html).not.toMatch(/background-color\s*:\s*#000000/i)
     // VouchaHeader's wordmark uses this letter spacing.
-    expect(html).toContain('Voucha')
+    expect(html).toContain('Vouchington')
     expect(html).toContain('letter-spacing:0.5px')
     expect(html).toContain(COPYRIGHT_YEAR)
     expect(html).not.toContain('padding:40px')

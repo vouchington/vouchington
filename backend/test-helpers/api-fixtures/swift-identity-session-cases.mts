@@ -110,7 +110,7 @@ export const swiftIdentitySessionApiFixtureCases: ApiFixtureCase[] = [
           mcp_connections: [
             {
               grant_id: '00000000-0000-7000-8000-000000000711',
-              client_name: 'Voucha iOS',
+              client_name: 'Vouchington iOS',
               attestation_status: 'attested',
               last_minted_at: '2026-07-06T11:45:00.000Z',
             },

@@ -1,6 +1,6 @@
 # Sitemaps
 
-Voucha generates XML sitemaps for public content and uploads them to private S3. The Cloudflare Worker fetches them through a CloudFront distribution that uses Origin Access Control.
+Vouchington generates XML sitemaps for public content and uploads them to private S3. The Cloudflare Worker fetches them through a CloudFront distribution that uses Origin Access Control.
 
 ## Architecture
 
@@ -49,4 +49,4 @@ Eligibility follows the [SEO requirements](../../requirements/seo/SEO.md).
 
 ## Google News Sitemaps
 
-Voucha's `/news` section is a curated feed of **external** articles; the canonical URL of each item lives on a third-party domain. Google News sitemaps require that articles be hosted on the submitting site, so a News sitemap with `<news:news>` namespace is **not applicable** here. If Voucha ever hosts original news content at `/news/[slug]`, revisit this decision.
+Vouchington's `/news` section is a curated feed of **external** articles; the canonical URL of each item lives on a third-party domain. Google News sitemaps require that articles be hosted on the submitting site, so a News sitemap with `<news:news>` namespace is **not applicable** here. If Vouchington ever hosts original news content at `/news/[slug]`, revisit this decision.

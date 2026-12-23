@@ -5,9 +5,9 @@ export const NATIVE_OAUTH_CLIENT_APPS = ['ios', 'macos', 'windows'] as const
 export type NativeOAuthClientApp = (typeof NATIVE_OAUTH_CLIENT_APPS)[number]
 
 const NATIVE_CLIENT_NAMES: Record<NativeOAuthClientApp, string> = {
-  ios: 'Voucha for iOS',
-  macos: 'Voucha for macOS',
-  windows: 'Voucha for Windows',
+  ios: 'Vouchington for iOS',
+  macos: 'Vouchington for macOS',
+  windows: 'Vouchington for Windows',
 }
 
 export function getNativeOAuthClientDocument(app: NativeOAuthClientApp): ClientIdMetadataDocument {

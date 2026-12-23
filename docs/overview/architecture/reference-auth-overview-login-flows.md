@@ -45,8 +45,8 @@ and preserves its existing device chain when available.
 ### Verified email resolution
 
 An OAuth account is valid even when its provider supplies no email address. Features that need a
-verified address resolve one at send or action time in this order: the primary verified Voucha
-address, other verified Voucha addresses, then verified provider addresses from Apple, Google,
+verified address resolve one at send or action time in this order: the primary verified Vouchington
+address, other verified Vouchington addresses, then verified provider addresses from Apple, Google,
 LinkedIn, GitHub, Facebook, and Microsoft. X is excluded because its account data does not establish
 a verified email address. Provider addresses remain provider-owned and are not copied into the
 user's managed email-address list.

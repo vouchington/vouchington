@@ -22,7 +22,7 @@ describe('parseOgRequest', () => {
   it('parses a valid generic payload', () => {
     const params = {
       type: 'generic',
-      eyebrow: 'Voucha',
+      eyebrow: 'Vouchington',
       title: 'A title',
       description: 'A description',
       domainLabel: 'voucha.ai',
@@ -64,7 +64,7 @@ describe('parseOgRequest', () => {
   })
 
   it('throws when required params are missing for the declared type', () => {
-    const event = createMockEvent(toOgBase64url({ type: 'generic', eyebrow: 'Voucha' }))
+    const event = createMockEvent(toOgBase64url({ type: 'generic', eyebrow: 'Vouchington' }))
     expect(() => parseOgRequest(event)).toThrow(RequestParseError)
   })
 })

@@ -21,7 +21,7 @@ export type EuDisputeSettlementOutcome = {
   implemented_at: Date | null
 }
 
-/** A staff record of a party's referral; the body does not bind Voucha's decision. */
+/** A staff record of a party's referral; the body does not bind Vouchington's decision. */
 export async function recordEuDisputeSettlementReferral(
   currentUser: PrivateUser,
   noticeId: string,

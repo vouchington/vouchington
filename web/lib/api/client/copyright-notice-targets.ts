@@ -40,7 +40,7 @@ async function lookUpCopyrightNoticeTargets(
   } catch (err) {
     throw new CopyrightTargetLookupError(
       'invalid-url',
-      err instanceof Error ? err.message : 'Enter the URL of a supported Voucha page.',
+      err instanceof Error ? err.message : 'Enter the URL of a supported Vouchington page.',
     )
   }
   const identifier = encodeURIComponent(hostedUse.identifier)

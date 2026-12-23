@@ -72,10 +72,10 @@ describe('route-sweep helper', () => {
     expect(chunkItems(['a', 'b', 'c', 'd', 'e'], 2)).toStrictEqual([['a', 'b'], ['c', 'd'], ['e']])
   })
 
-  it('validates page-specific titles and rejects bare Voucha', () => {
-    expect(isPageSpecificTitle('Discussions | Voucha')).toBe(true)
-    expect(isPageSpecificTitle('Voucha')).toBe(false)
-    expect(isPageSpecificTitle(' voucha ')).toBe(false)
+  it('validates page-specific titles and rejects bare Vouchington', () => {
+    expect(isPageSpecificTitle('Discussions | Vouchington')).toBe(true)
+    expect(isPageSpecificTitle('Vouchington')).toBe(false)
+    expect(isPageSpecificTitle(' vouchington ')).toBe(false)
     expect(isPageSpecificTitle('')).toBe(false)
   })
 

@@ -110,7 +110,7 @@ describe('PR docs-only classification on a native stack', () => {
   })
 
   it('selects the backend area for an article-only layer consumed by the EXPLAIN seed', () => {
-    const article = 'articles/how-to-use-voucha.md'
+    const article = 'articles/how-to-use-vouchington.md'
     repo.stack(repo.root, lowerBackend, { [article]: 'seed article\n' })
     const matchesExplain = picomatch(primaryPathFilters['explain-analyze']!, { dot: true })
     expect(repo.changed('HEAD^1..HEAD')).toEqual([article])

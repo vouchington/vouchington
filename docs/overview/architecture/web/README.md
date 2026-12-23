@@ -1,6 +1,6 @@
-# Voucha Web
+# Vouchington Web
 
-Next.js app-router frontend for Voucha. The Cloudflare Worker is the public entry point in both development and production; this app handles the page rendering layer.
+Next.js app-router frontend for Vouchington. The Cloudflare Worker is the public entry point in both development and production; this app handles the page rendering layer.
 
 ## Source Of Truth
 

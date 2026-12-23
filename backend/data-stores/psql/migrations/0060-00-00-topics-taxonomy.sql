@@ -999,7 +999,7 @@ EXECUTE FUNCTION fn_project_latest_change('fediverse_instance_topics', 'topic_id
 -- Using digest() from pgcrypto extension (already installed for embeddings)
 INSERT INTO topics (created_via, id, name, slug, gemini_embedding_2_content_sha256)
 VALUES
-  ('system', uuidv7(), 'Voucha', 'voucha', digest('Voucha' || E'\n\n', 'sha256')),
+  ('system', uuidv7(), 'Vouchington', 'voucha', digest('Vouchington' || E'\n\n', 'sha256')),
   ('system', uuidv7(), 'Books', 'books', digest('Books' || E'\n\n', 'sha256')),
   ('system', uuidv7(), 'Courses', 'courses', digest('Courses' || E'\n\n', 'sha256')),
   ('system', uuidv7(), 'Events', 'events', digest('Events' || E'\n\n', 'sha256')),

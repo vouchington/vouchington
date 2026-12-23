@@ -20,9 +20,9 @@ function helpText(): string {
   return [
     'Usage: node scripts/admin/import-rss-feeds.mts <source> [--base-url URL] [--limit N] [--dry-run]',
     `Sources: ${Object.keys(SOURCES).join(', ')}`,
-    '--base-url   Voucha origin. Required unless --dry-run.',
+    '--base-url   Vouchington origin. Required unless --dry-run.',
     '--limit N    Keep at most N feed URLs from each list.',
-    '--dry-run    Print "<list> <feed url>" and do not call the Voucha API.',
+    '--dry-run    Print "<list> <feed url>" and do not call the Vouchington API.',
     '--help, -h   Show this help.',
     'A live run sends Cookie and User-Agent from VOUCHA_SESSION_DT, VOUCHA_SESSION_ST,',
     'and VOUCHA_USER_AGENT. Copy all three from a logged-in browser.',

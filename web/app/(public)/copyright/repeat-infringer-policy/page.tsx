@@ -21,8 +21,8 @@ export default function RepeatInfringerPolicyPage() {
         policy below applies once the program is active.
       </p>
       <p>
-        Voucha may terminate, in appropriate circumstances, the account of a member who repeatedly
-        infringes copyright.
+        Vouchington may terminate, in appropriate circumstances, the account of a member who
+        repeatedly infringes copyright.
       </p>
       <h2 className='text-xl font-semibold'>Counting incidents</h2>
       <ul className='list-disc space-y-1 pl-5'>

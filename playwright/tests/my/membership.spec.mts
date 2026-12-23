@@ -15,7 +15,7 @@ import { updateMembershipFromEvent } from '../../../backend/services/memberships
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 const BILLING_PORTAL_ENDPOINT = '**/api/v1/memberships/billing-portal-sessions'
 const PORTAL_RETURN_HTML = (origin: string) =>
-  `<!doctype html><html><body><a data-pw="stub-portal-return" href="${origin}/my/membership">Return to Voucha</a></body></html>`
+  `<!doctype html><html><body><a data-pw="stub-portal-return" href="${origin}/my/membership">Return to Vouchington</a></body></html>`
 
 async function stubBillingPortalSession(
   page: Page,

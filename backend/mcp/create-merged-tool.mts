@@ -17,7 +17,7 @@ type MergedToolOption<TArgs = never, TResult = unknown> = {
   source: MergedToolSource<TArgs, TResult>
 }
 
-// Sources merge only when every gate Voucha authorizes on is equal; otherwise an option would
+// Sources merge only when every gate Vouchington authorizes on is equal; otherwise an option would
 // inherit another option's scopes, audience, plan, roles, or annotations.
 const compatibilityKey = (
   source: PackageMergedToolSource<BasicUser, ToolInvocationContext, never, unknown, ToolMeta>,

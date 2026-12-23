@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: PageProps) {
   const { displayName } = await getPodcastCategory(category)
   return createPageMetadata({
     title: `${displayName} Podcasts`,
-    description: `Browse ${displayName} podcast shows on Voucha.`,
+    description: `Browse ${displayName} podcast shows on Vouchington.`,
     path: `/podcasts/${category}`,
   })
 }
@@ -97,7 +97,7 @@ export default async function PodcastCategoryPage({ params, searchParams }: Page
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
             title: `${displayName} Podcasts`,
-            description: `Browse ${displayName} podcast shows on Voucha.`,
+            description: `Browse ${displayName} podcast shows on Vouchington.`,
             path: `/podcasts/${category}`,
           })}
         />

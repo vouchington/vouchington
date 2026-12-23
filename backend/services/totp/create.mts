@@ -15,7 +15,7 @@ export async function createTotpAuthenticator(
 
   const secret = new OTPAuth.Secret({ size: 20 })
   const totp = new OTPAuth.TOTP({
-    issuer: 'Voucha',
+    issuer: 'Vouchington',
     label: name,
     algorithm: 'SHA1',
     digits: 6,

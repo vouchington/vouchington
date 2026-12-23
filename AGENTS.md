@@ -1,4 +1,4 @@
-# Voucha
+# Vouchington
 
 - **One current contract:** Prelaunch: never add, keep or request compatibility paths for
   historical stored data, payloads or schemas; rewrite producers, consumers and the
@@ -21,7 +21,7 @@
 - Never reshape code only to satisfy a static analyzer; record the exception with its reason and file the analyzer gap upstream. An exception, allowance, or baseline count is not an outcome: a PR that removes one says what it was hiding, or that it hid nothing.
 - No local parsing of code or SQL: no AST walks, tokenizers, or regexes that extract code structure;
   ask a human first. Use an ast-grep or `no-mistakes` rule. New parsing and generic Oxlint plugins go
-  in `no-mistakes`, with Voucha names as configuration; ast-grep and Oxlint rules and Voucha-only
+  in `no-mistakes`, with Vouchington names as configuration; ast-grep and Oxlint rules and Vouchington-only
   plugins may live here. Add no checks to `vouchington-tooling`: we are moving off it.
 - Local skills live in `.agents/skills/<name>/SKILL.md` (new ones named `vouchington-*`) and are
   linked with `pnpm exec vouchington link-skill <name> --source-root .agents/skills --target-root .claude/skills`;

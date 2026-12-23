@@ -13,6 +13,6 @@ describe('getMarketingPostalAddress', () => {
   it('uses the deployment placeholder until an address is configured', () => {
     vi.stubEnv('MARKETING_POSTAL_ADDRESS', undefined)
 
-    expect(getMarketingPostalAddress()).toBe('[Voucha mailing address — pending; see #7113]')
+    expect(getMarketingPostalAddress()).toBe('[Vouchington mailing address — pending; see #7113]')
   })
 })

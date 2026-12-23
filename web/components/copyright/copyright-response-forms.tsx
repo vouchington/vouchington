@@ -145,7 +145,7 @@ export function CopyrightCounterNoticeForm({
           }
         >
           I consent to the jurisdiction of the Federal District Court for my address, or if my
-          address is outside the United States, any district where Voucha may be found.
+          address is outside the United States, any district where Vouchington may be found.
         </DeclarationCheckbox>
         <DeclarationCheckbox
           id='copyright-counter-service'

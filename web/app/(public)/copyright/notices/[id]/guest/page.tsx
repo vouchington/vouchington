@@ -20,8 +20,8 @@ export default async function CopyrightGuestFilingPage({
     <div className='max-w-2xl space-y-4'>
       <AdminPageHeader title='Copyright case filing' />
       <p className='text-muted-foreground'>
-        Use the access token from Voucha for this case. A correction does not change the original
-        receipt time.
+        Use the access token from Vouchington for this case. A correction does not change the
+        original receipt time.
       </p>
       <CopyrightGuestFilingForm noticeId={id} />
     </div>

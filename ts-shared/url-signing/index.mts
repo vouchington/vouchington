@@ -19,7 +19,7 @@ export type {
 
 export const SIDELOAD_SIGNING_KEYS_ENV = 'VOUCHA_SIDELOAD_SIGNING_KEYS'
 
-/** Applies Voucha's route, host, origin and query contract to the shared signed-proxy builder. */
+/** Applies Vouchington's route, host, origin and query contract to the shared signed-proxy builder. */
 export function buildSideloadImageUrl(
   externalUrl: string,
   opts: {

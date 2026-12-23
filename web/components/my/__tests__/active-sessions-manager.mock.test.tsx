@@ -43,7 +43,7 @@ const initialSessions: AuthSession[] = [
     mcp_connections: [
       {
         grant_id: 'grant-1',
-        client_name: 'Voucha macOS',
+        client_name: 'Vouchington macOS',
         attestation_status: 'attested',
         last_minted_at: '2026-07-06T10:00:00Z',
       },
@@ -62,7 +62,7 @@ const initialSessions: AuthSession[] = [
     mcp_connections: [
       {
         grant_id: 'grant-2',
-        client_name: 'Voucha Windows',
+        client_name: 'Vouchington Windows',
         attestation_status: 'unattested',
         last_minted_at: '2026-07-05T09:30:00Z',
       },
@@ -149,9 +149,9 @@ describe('ActiveSessionsManager', () => {
 
     const currentRow = screen.getByText('My laptop').closest('li')!
     const otherRow = screen.getByText('Work browser').closest('li')!
-    expect(within(currentRow).getByText('Voucha macOS')).toBeInTheDocument()
+    expect(within(currentRow).getByText('Vouchington macOS')).toBeInTheDocument()
     expect(within(currentRow).getByText('Attested')).toBeInTheDocument()
-    expect(within(otherRow).getByText('Voucha Windows')).toBeInTheDocument()
+    expect(within(otherRow).getByText('Vouchington Windows')).toBeInTheDocument()
     expect(within(otherRow).getByText('Unattested')).toBeInTheDocument()
 
     fireEvent.click(within(currentRow).getByRole('button', { name: 'Revoke MCP access' }))
@@ -162,10 +162,10 @@ describe('ActiveSessionsManager', () => {
 
     await waitFor(() => {
       expect(mockRevokeGrant).toHaveBeenCalledWith('grant-1')
-      expect(within(currentRow).queryByText('Voucha macOS')).not.toBeInTheDocument()
+      expect(within(currentRow).queryByText('Vouchington macOS')).not.toBeInTheDocument()
     })
     expect(screen.getByText('My laptop')).toBeInTheDocument()
-    expect(within(otherRow).getByText('Voucha Windows')).toBeInTheDocument()
+    expect(within(otherRow).getByText('Vouchington Windows')).toBeInTheDocument()
     expect(mockDeleteSession).not.toHaveBeenCalled()
     expect(mockNav.replace).not.toHaveBeenCalled()
   })
@@ -181,7 +181,7 @@ describe('ActiveSessionsManager', () => {
     )
 
     await waitFor(() => expect(mockRevokeGrant).toHaveBeenCalledWith('grant-1'))
-    expect(within(row).getByText('Voucha macOS')).toBeInTheDocument()
+    expect(within(row).getByText('Vouchington macOS')).toBeInTheDocument()
     expect(mockDeleteSession).not.toHaveBeenCalled()
   })
 })

@@ -122,10 +122,9 @@ describe('copyright pages', () => {
 
   it('links the copyright articles from the policy and counter-notice pages', async () => {
     const { unmount } = render(await CopyrightPage())
-    expect(screen.getByRole('link', { name: 'Copyright and the DMCA on Voucha' })).toHaveAttribute(
-      'href',
-      '/article/copyright-and-dmca',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Copyright and the DMCA on Vouchington' }),
+    ).toHaveAttribute('href', '/article/copyright-and-dmca')
     expect(screen.getByRole('link', { name: 'How copyright complaints work' })).toHaveAttribute(
       'href',
       '/article/copyright-complaints',

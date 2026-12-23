@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://voucha.test/api-fixtures/v1/local-llm-endpoint-policy.schema.json",
-  "title": "Voucha local-LLM endpoint cleartext/origin policy corpus",
+  "title": "Vouchington local-LLM endpoint cleartext/origin policy corpus",
   "type": "object",
   "additionalProperties": false,
   "required": ["$schema", "version", "hostPolicyRows", "originPairs"],

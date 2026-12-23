@@ -13,8 +13,8 @@ export async function processSendAccountSecurityEmail(
   const content = apiKeyEvent
     ? await renderApiKeyIssuedEmail({ event: apiKeyEvent, uiLocale: input.uiLocale })
     : {
-        subject: 'Your Voucha sign-in settings changed',
-        text: 'Your email address or sign-in methods changed. Your other sessions have been signed out. If you did not make this change, contact Voucha support.',
+        subject: 'Your Vouchington sign-in settings changed',
+        text: 'Your email address or sign-in methods changed. Your other sessions have been signed out. If you did not make this change, contact Vouchington support.',
       }
   return sendClassifiedEmail('processSendAccountSecurityEmail', {
     to: getDirectEmailAddress(input),

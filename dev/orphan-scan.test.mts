@@ -56,7 +56,7 @@ describe('orphan-scan worktree resource discovery', () => {
     expect(stdout.trim()).toBe('1')
   })
 
-  it('omits a registry path that is not a Voucha checkout', async () => {
+  it('omits a registry path that is not a Vouchington checkout', async () => {
     const home = await mkdtemp(join(tmpdir(), 'voucha-orphan-registry-'))
     onTestFinished(() => rm(home, { force: true, recursive: true }))
     const foreign = join(home, 'other-repo')

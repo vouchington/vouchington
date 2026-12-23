@@ -20,7 +20,7 @@ export async function verifyTotpCode(
   const candidates: { id: string; timeStep: number }[] = []
   for (const row of rows) {
     const totp = new OTPAuth.TOTP({
-      issuer: 'Voucha',
+      issuer: 'Vouchington',
       algorithm: 'SHA1',
       digits: 6,
       period: 30,

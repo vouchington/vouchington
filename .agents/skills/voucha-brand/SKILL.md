@@ -1,9 +1,9 @@
 ---
 name: voucha-brand
-description: Voucha voice rules for user-facing copy - no em-dashes, short plain sentences. Use when writing or editing UI strings, translation catalog text, emails, landing pages, or marketing copy.
+description: Vouchington voice rules for user-facing copy - no em-dashes, short plain sentences. Use when writing or editing UI strings, translation catalog text, emails, landing pages, or marketing copy.
 ---
 
-# Voucha Brand Voice
+# Vouchington Brand Voice
 
 ## Voice rules
 
@@ -41,7 +41,7 @@ description: Voucha voice rules for user-facing copy - no em-dashes, short plain
 
 **Instead of:**
 
-> Follow the people and sources you actually trust. Voucha brings you their news, reviews, and recommendations — and keeps out the fake reviews, paid placements, and AI slop.
+> Follow the people and sources you actually trust. Vouchington brings you their news, reviews, and recommendations — and keeps out the fake reviews, paid placements, and AI slop.
 
 **Write:**
 

@@ -53,7 +53,7 @@ API contract and
 aggregate copyright figures only.
 
 Record a durable report only after its period has been closed for at least one day; an earlier
-request returns 422. Facts count by when Voucha recorded them (the row's UUIDv7 id), not by the
+request returns 422. Facts count by when Vouchington recorded them (the row's UUIDv7 id), not by the
 arrival date of the email or complaint, which stays stored and displayed. A fact that arrives or is
 admitted late therefore lands in the period it was recorded in, and a stored report never changes.
 Its EU legal-fact counts cover all EU notices, including those whose policy approval was later
@@ -70,7 +70,7 @@ defines the figures and formats.
 
 The registry is staff API tooling with no web screen. Staff copy designations by hand from the
 Commission's published list; there is no automatic import. An administrator creates an entry with the
-entity, linked Voucha account, awarding Digital Services Coordinator, member state, award date, and
+entity, linked Vouchington account, awarding Digital Services Coordinator, member state, award date, and
 area wording. Record `intellectual_property` only for an intellectual-property designation, otherwise
 `other`. Status changes (suspension, reinstatement, revocation) are appended with a reason from the
 designation record; revocation is final, and a wrong entry is corrected by revoking and re-creating.
@@ -92,14 +92,14 @@ Trusted-flagger matches sort first within their urgency tier but never ahead of 
 2. For email, compare the structured extraction with the inert original and correct it before
    accepting. Verify each extracted declaration against its recorded source excerpt. If no
    recommendation exists, use the explicit manual-fallback reason; never silently bypass the agent.
-3. Confirm the target is an exact Voucha-hosted placement and preserve its captured revision. Staff
+3. Confirm the target is an exact Vouchington-hosted placement and preserve its captured revision. Staff
    approval resolves any existing placement whatever its audience. A claimant form only reaches you
    with targets that claimant could open directly; a rightsholder who cannot see the material needs
    the email path. The selection can also name an avatar, profile-link image, topic logo or hero, or
    community profile or banner: verify the displayed surface and immutable setter/uploader provenance.
    See [target parties](../requirements/moderation/COPYRIGHT-NOTICES.md#surface-targets-and-parties).
 4. Record missing elements as an assessment and request information; do not silently reject a
-   substantially compliant notice for failing to match Voucha's form wording. For a form-filed case,
+   substantially compliant notice for failing to match Vouchington's form wording. For a form-filed case,
    send the request from the case's Guest access section; it goes to the claimant address on the
    notice. A case with no retained claimant email refuses the request.
 5. To reject an email or ask for more information, check who will receive the reply. A parsed sender
@@ -204,7 +204,7 @@ sweep copy each message into the evidence bucket, parse it, link a reply to its 
 the staff email queue and [review-target page](#review-target-page). Both `S3_BUCKET_SES_INBOUND` and
 `S3_BUCKET_COPYRIGHT_EVIDENCE` must be configured wherever mail is received; a
 `scheduled_job_config_missing` warning in a deployed environment means a bucket is misconfigured. No
-email contents reach a model and no automatic receipt is sent. A sender hears from Voucha only when
+email contents reach a model and no automatic receipt is sent. A sender hears from Vouchington only when
 staff act. When the switch is turned on, the reconciler sends every ingested email with no
 recommendation and no staff decision to the recommendation job.
 
@@ -226,7 +226,7 @@ subsequent delivery uses the same disclosure as the original decision.
 ### Recording an emailed filing while intake is off
 
 Emailed counter-notices and court/CCB filing notices start their section 512(g) clocks on receipt,
-and a reply to a message Voucha sent is matched to its case automatically. Record it from the queue
+and a reply to a message Vouchington sent is matched to its case automatically. Record it from the queue
 instead of waiting for the switch:
 
 1. Open the message in the staff email intake queue. Read the inert original and confirm it is a
@@ -272,7 +272,7 @@ pending requests stay unenforced in the queue and existing restrictions stay in 
 ## Staydown matching
 
 `staydownMatching` stays `false`. Staydown binds only an online content-sharing service provider under
-DSM Directive Article 17(4)(b)-(c), so **the owner must decide whether Voucha is one before anyone
+DSM Directive Article 17(4)(b)-(c), so **the owner must decide whether Vouchington is one before anyone
 enables the switch.** See [Staydown matching](../requirements/moderation/COPYRIGHT-NOTICES.md#staydown-matching).
 
 When on, a moderator-confirmed image enters a registry and an identical or near-duplicate upload
@@ -512,8 +512,8 @@ decides validity, scope, user notice, and what is produced, on that lawyer's adv
 file, lawyer contacts, and produced copies in the private operations repository.
 
 Under [17 U.S.C. §512(h)](https://www.law.cornell.edu/uscode/text/17/512), a copyright owner can ask a
-US district court clerk for a subpoena ordering Voucha to disclose information sufficient to identify
-an alleged infringer, to the extent Voucha has it.
+US district court clerk for a subpoena ordering Vouchington to disclose information sufficient to identify
+an alleged infringer, to the extent Vouchington has it.
 
 1. **Intake.** Subpoenas are served on the designated agent, by post or process server or through the
    designated inbox. Record when and how it was served, and send it to the owner and engage a lawyer the
@@ -530,7 +530,7 @@ an alleged infringer, to the extent Voucha has it.
 2. **Validity checks.** Record for the owner and lawyer whether a district court clerk issued and signed
    it; it attaches or follows a notification meeting section 512(c)(3)(A); it attaches the sworn
    declaration that the identity is sought only to protect Title 17 rights; its URLs identify material
-   hosted on Voucha and which case and placements they match; and its return date and format. A missing
+   hosted on Vouchington and which case and placements they match; and its return date and format. A missing
    element is for the owner to weigh, not a reason to let the return date pass.
 3. **Owner decision.** Nothing is disclosed until the owner approves the scope in writing. The owner
    decides whether to comply, narrow, object, or move to quash. Staff do not tell the requester whether

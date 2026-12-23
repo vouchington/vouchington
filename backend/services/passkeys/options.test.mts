@@ -8,7 +8,7 @@ import { toPasskeyAuthenticationOptions, toPasskeyRegistrationOptions } from './
 describe('passkey option DTOs', () => {
   it('preserves supported registration extensions while omitting prf', () => {
     const options: PublicKeyCredentialCreationOptionsJSON = {
-      rp: { name: 'Voucha' },
+      rp: { name: 'Vouchington' },
       user: { id: 'user-id', name: 'name', displayName: 'display name' },
       challenge: 'challenge',
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
@@ -22,7 +22,7 @@ describe('passkey option DTOs', () => {
     }
 
     expect(toPasskeyRegistrationOptions(options)).toEqual({
-      rp: { name: 'Voucha' },
+      rp: { name: 'Vouchington' },
       user: { id: 'user-id', name: 'name', displayName: 'display name' },
       challenge: 'challenge',
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],

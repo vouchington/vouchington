@@ -28,9 +28,9 @@ const SPEC_LINKS = {
 
 export function buildLlmsTxt(env: Env): string {
   const siteOrigin = getSiteOrigin(env)
-  return `# Voucha
+  return `# Vouchington
 
-> Voucha is a community platform for reviews, discussions, and curated content about rewards programs, credit cards, and personal finance.
+> Vouchington is a community platform for reviews, discussions, and curated content about rewards programs, credit cards, and personal finance.
 
 Public content listed here needs no authentication. The one authenticated interface listed is the user MCP server under Agent Access (MCP), which needs the user's OAuth approval or own API key. Private resources and URLs containing bearer credentials such as RSS \`apikey\` query parameters are intentionally omitted.
 
@@ -82,7 +82,7 @@ export function buildLlmsFullTxt(env: Env): string {
 
 ## Full Index Policy
 
-Voucha exposes public content through paginated markdown endpoints rather than embedding every public post, topic, and user profile in this file. This keeps responses bounded and prevents accidental expansion when the public corpus grows.
+Vouchington exposes public content through paginated markdown endpoints rather than embedding every public post, topic, and user profile in this file. This keeps responses bounded and prevents accidental expansion when the public corpus grows.
 
 Agents should start at:
 
@@ -128,7 +128,7 @@ export function buildAgentCard(env: Env): string {
   const siteOrigin = getSiteOrigin(env)
   return JSON.stringify(
     {
-      name: 'Voucha',
+      name: 'Vouchington',
       description:
         'Public reviews, discussions, and curated rewards-program and personal-finance content.',
       url: siteOrigin,

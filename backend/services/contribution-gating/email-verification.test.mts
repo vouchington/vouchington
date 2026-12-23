@@ -25,7 +25,7 @@ import {
 } from './email-verification.mts'
 
 describe('hasVerifiedNonDisposableEmail', () => {
-  it('prefers the primary Voucha address over provider addresses', async () => {
+  it('prefers the primary Vouchington address over provider addresses', async () => {
     const user = await createTestUserDirect()
     const suffix = crypto.randomUUID()
     const primary = `primary-${suffix}@voucha.ai`

@@ -10,7 +10,7 @@ function makeSetupData(): TotpSetupData {
       name: 'Test authenticator',
     },
     secret: 'JBSWY3DPEHPK3PXP',
-    uri: 'otpauth://totp/Voucha:tests+totp-setup-flow@voucha.ai?secret=JBSWY3DPEHPK3PXP',
+    uri: 'otpauth://totp/Vouchington:tests+totp-setup-flow@voucha.ai?secret=JBSWY3DPEHPK3PXP',
   }
 }
 

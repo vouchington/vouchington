@@ -148,7 +148,7 @@ describe('CopyrightNoticeTargetPicker', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/could not find a voucha page/i)
+    expect(alert).toHaveTextContent(/could not find a vouchington page/i)
     expect(alert).not.toHaveTextContent(/designated agent|e-?mail/i)
     expect(screen.getByTestId('copyright-designated-agent-hint')).toHaveTextContent(
       /use this form to file your notice/i,

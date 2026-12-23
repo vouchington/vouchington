@@ -7,7 +7,7 @@ import { htmlPage, renderMarkdownToHtml } from './render-docs-page.mts'
 
 const __dirname = import.meta.dirname
 const DEFAULT_CATALOG_PATH = resolve(__dirname, '..', 'api-fixtures/v1/mcp.json')
-const PAGE_TITLE = 'Voucha MCP Servers'
+const PAGE_TITLE = 'Vouchington MCP Servers'
 
 export function resolveMcpCatalogPath(catalogPath?: string): string {
   return catalogPath ?? DEFAULT_CATALOG_PATH
@@ -77,7 +77,7 @@ function serverMarkdown(server: CatalogServer): string {
 export function catalogMarkdown(catalog: Catalog): string {
   return [
     `# ${PAGE_TITLE}`,
-    'Every tool each Voucha Model Context Protocol server can list, generated from the tool ' +
+    'Every tool each Vouchington Model Context Protocol server can list, generated from the tool ' +
       'registry. A caller sees the subset its plan, roles and granted scopes allow. The ' +
       'machine-readable catalog is [mcp.json](mcp.json).',
     ...catalog.servers.map(serverMarkdown),

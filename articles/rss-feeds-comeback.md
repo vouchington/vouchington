@@ -66,7 +66,7 @@ Consider the difference between two reading experiences:
 
 **Trust-enhanced RSS:** Your feeds are filtered and augmented by community trust signals. Domains with low trust scores are flagged. Content from highly trusted sources is surfaced. Your social graph's reading habits inform what you see. The burden of quality evaluation is shared across a network of real humans whose judgment you trust.
 
-This is what Voucha builds on top of RSS infrastructure. The feeds provide the content pipeline — a decentralized, user-controlled flow of information from across the web. Community-voted domain authority and social graph curation provide the trust layer that helps you navigate that flow without drowning in it.
+This is what Vouchington builds on top of RSS infrastructure. The feeds provide the content pipeline — a decentralized, user-controlled flow of information from across the web. Community-voted domain authority and social graph curation provide the trust layer that helps you navigate that flow without drowning in it.
 
 The combination addresses the two main criticisms RSS has always faced:
 

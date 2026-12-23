@@ -50,7 +50,7 @@ describe('fetchWithTimeoutSimple', () => {
 })
 
 describe('enableApiEgressGuardrail', () => {
-  it('composes one shared egress guardrail across dispatchers using Voucha allowlist and reporter', async () => {
+  it('composes one shared egress guardrail across dispatchers using Vouchington allowlist and reporter', async () => {
     const raw = getExternalRequestDispatcher()
     enableApiEgressGuardrail()
     expect(getExternalRequestDispatcher()).not.toBe(raw)

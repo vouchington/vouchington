@@ -1,10 +1,10 @@
 ---
 name: vouchington-qa
-description: Walk Voucha user flows in a live browser, local (https://localhost:$WORKER_PORT) or staging.voucha.ai (Basic Auth, OTP, Stripe test checkout, AWS logs), and QA the MCP servers with a real agent client. Use when asked to QA, verify a flow end to end, check staging, or check MCP tools as an agent sees them.
+description: Walk Vouchington user flows in a live browser, local (https://localhost:$WORKER_PORT) or staging.voucha.ai (Basic Auth, OTP, Stripe test checkout, AWS logs), and QA the MCP servers with a real agent client. Use when asked to QA, verify a flow end to end, check staging, or check MCP tools as an agent sees them.
 user-invocable: true
 ---
 
-# Voucha QA
+# Vouchington QA
 
 Load `claude-in-chrome` first. Local stack startup: [vouchington-local-dev](../vouchington-local-dev/SKILL.md).
 Never mix targets: local is `https://localhost:$WORKER_PORT` (`http` when `dev/certs/localhost.pem` and

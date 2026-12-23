@@ -54,7 +54,7 @@ The first column is what search engines see. The second is what a thoughtful rea
 
 What if domain authority reflected actual human judgment about trustworthiness rather than algorithmic analysis of link graphs?
 
-That's the idea behind community-voted domain authority on Voucha. Instead of measuring backlinks and traffic, the system lets real users vote on whether they find specific domains trustworthy. The resulting score reflects collective human judgment — not SEO metrics.
+That's the idea behind community-voted domain authority on Vouchington. Instead of measuring backlinks and traffic, the system lets real users vote on whether they find specific domains trustworthy. The resulting score reflects collective human judgment — not SEO metrics.
 
 This has several properties that algorithmic authority simply lacks:
 
@@ -93,11 +93,11 @@ Community trust voting cuts through this by asking the right question directly: 
 
 ## How It Works in Practice
 
-When you encounter content from a domain on Voucha, you can vote on whether you find that domain trustworthy. These votes are aggregated across the community, weighted by the voter's own trust score — which is itself earned through consistent, quality participation — and surfaced as a domain trust signal.
+When you encounter content from a domain on Vouchington, you can vote on whether you find that domain trustworthy. These votes are aggregated across the community, weighted by the voter's own trust score — which is itself earned through consistent, quality participation — and surfaced as a domain trust signal.
 
 This creates a recursive trust structure: domains are trusted because trusted users vouch for them, and users become trusted by consistently vouching for domains that the broader community also finds reliable. It's the same structure that makes academic peer review, professional reputation networks, and word-of-mouth recommendations work.
 
-The practical effect: when you're reading on Voucha, you can see not just what a source says, but how the community evaluates that source's reliability. When an article cites a particular domain, the community trust score gives you an immediate signal about how much weight to give it.
+The practical effect: when you're reading on Vouchington, you can see not just what a source says, but how the community evaluates that source's reliability. When an article cites a particular domain, the community trust score gives you an immediate signal about how much weight to give it.
 
 ## The Limits
 

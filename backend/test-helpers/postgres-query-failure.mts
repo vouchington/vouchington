@@ -6,7 +6,7 @@ import {
 import { getOptionalRequestClientInfo } from '../modules/request-client-info/index.mts'
 import { getActivityPubInboxTestRequestId } from './api/request-query-profile.mts'
 
-/** Fail one actual SQL statement on a Voucha pool after its owner has begun a real transaction. */
+/** Fail one actual SQL statement on a Vouchington pool after its owner has begun a real transaction. */
 export async function withPostgresQueryFailureForTest<Result>(
   queryMarker: string,
   operation: () => Promise<Result>,

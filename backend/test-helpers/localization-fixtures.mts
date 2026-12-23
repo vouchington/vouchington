@@ -74,7 +74,7 @@ function sampleCatalogMessages(): CatalogMessage[] {
       id: 'email.welcome.preview',
       descriptor: null,
       consumers: ['email'],
-      translations: { 'en-US': 'Welcome to Voucha' },
+      translations: { 'en-US': 'Welcome to Vouchington' },
     },
   ]
 }

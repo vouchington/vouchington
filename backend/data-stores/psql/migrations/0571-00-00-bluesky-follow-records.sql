@@ -3,7 +3,7 @@
 -- so the reconcile worker (@workers/bluesky-follow-propagation) can later delete it without a live
 -- lookup against Bluesky. A row's presence means "a follow record currently exists on Bluesky for
 -- this pair"; its absence means "no follow record exists" — the reconcile job diffs this against
--- Voucha's own relation__user__follow__user state and drives Bluesky to match.
+-- Vouchington's own relation__user__follow__user state and drives Bluesky to match.
 --
 -- Design note (see docs/overview/architecture/fediverse-federation.md's Phase D section): the
 -- app.bsky.graph.follow lexicon declares `key: "tid"`, and the reference PDS implementation
@@ -12,7 +12,7 @@
 -- non-TID rkey unless validation is explicitly disabled. So this table cannot use a
 -- deterministically-derived rkey as a natural idempotency key (an upsert-by-rkey putRecord
 -- strategy) — the rkey is minted server-side by Bluesky's PDS on every create. This table is the
--- substitute idempotency mechanism: it is Voucha's durable record of "does a follow record already
+-- substitute idempotency mechanism: it is Vouchington's durable record of "does a follow record already
 -- exist," checked before ever calling createRecord again for the same pair.
 CREATE TABLE IF NOT EXISTS bluesky_follow_records (
   follower_user_id UUID NOT NULL REFERENCES users ON DELETE CASCADE,
@@ -34,8 +34,8 @@ CREATE INDEX IF NOT EXISTS idx_bluesky_follow_records__followee_follower ON blue
 CREATE INDEX IF NOT EXISTS idx_bluesky_follow_records__authorization_follower_followee
   ON bluesky_follow_records (follower_account_link_authorization_id, follower_user_id, followee_user_id);
 
-COMMENT ON TABLE bluesky_follow_records IS 'Receipt of a live app.bsky.graph.follow record created on Bluesky on behalf of a Voucha follow relation. Presence = record exists on Bluesky; absence = it does not. Reconciled against relation__user__follow__user by @workers/bluesky-follow-propagation. Never holds a self-chosen rkey — Bluesky''s PDS mints it server-side (see table comment).';
-COMMENT ON COLUMN bluesky_follow_records.follower_user_id IS 'The Voucha user whose linked Bluesky account holds the follow record in its own PDS repo (the record''s `repo`).';
-COMMENT ON COLUMN bluesky_follow_records.followee_user_id IS 'The Voucha user being followed; resolved to a Bluesky DID (the record''s `subject`) via bluesky_linked_accounts at reconcile time.';
+COMMENT ON TABLE bluesky_follow_records IS 'Receipt of a live app.bsky.graph.follow record created on Bluesky on behalf of a Vouchington follow relation. Presence = record exists on Bluesky; absence = it does not. Reconciled against relation__user__follow__user by @workers/bluesky-follow-propagation. Never holds a self-chosen rkey — Bluesky''s PDS mints it server-side (see table comment).';
+COMMENT ON COLUMN bluesky_follow_records.follower_user_id IS 'The Vouchington user whose linked Bluesky account holds the follow record in its own PDS repo (the record''s `repo`).';
+COMMENT ON COLUMN bluesky_follow_records.followee_user_id IS 'The Vouchington user being followed; resolved to a Bluesky DID (the record''s `subject`) via bluesky_linked_accounts at reconcile time.';
 COMMENT ON COLUMN bluesky_follow_records.follower_account_link_authorization_id IS 'Exact linked-account generation whose credential created record_uri; its foreign key removes stale receipts when that credential is unlinked.';
 COMMENT ON COLUMN bluesky_follow_records.record_uri IS 'The full AT-URI (at://<follower_did>/app.bsky.graph.follow/<rkey>) returned by createRecord, passed verbatim to deleteRecord on unfollow. Not decomposed into repo/rkey columns — @atproto/api''s Agent.deleteFollow(uri) parses it directly.';

@@ -35,7 +35,7 @@ describe('passkey flows', () => {
       const options = await getPasskeyRegistrationOptions(user, deviceId, origin)
 
       expect(options).toMatchObject({
-        rp: { id: 'localhost', name: 'Voucha' },
+        rp: { id: 'localhost', name: 'Vouchington' },
         timeout: 60_000,
         attestation: 'none',
         authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },

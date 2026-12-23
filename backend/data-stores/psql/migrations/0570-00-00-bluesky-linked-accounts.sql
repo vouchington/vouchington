@@ -68,7 +68,7 @@ ON bluesky_link_authorizations (claimed_did)
 WHERE claimed_did IS NOT NULL;
 
 COMMENT ON TABLE bluesky_link_authorizations IS 'Durable Bluesky OAuth link state machine. UUIDs identify generations but are never compared for lifecycle causality; status transitions and timestamp expiry are authoritative.';
-COMMENT ON COLUMN bluesky_link_authorizations.user_id IS 'Voucha user who authenticated the begin request and exclusively owns this authorization lifecycle.';
+COMMENT ON COLUMN bluesky_link_authorizations.user_id IS 'Vouchington user who authenticated the begin request and exclusively owns this authorization lifecycle.';
 COMMENT ON COLUMN bluesky_link_authorizations.initiating_session_id IS 'Authenticated initiating session. A retained or null history reference never authorizes pending credential persistence or first attachment.';
 COMMENT ON COLUMN bluesky_link_authorizations.handle IS 'Handle supplied when authorization began; display-only because Bluesky DIDs are authoritative, and scrubbed when the authorization becomes terminal.';
 COMMENT ON COLUMN bluesky_link_authorizations.callback_mode IS 'web for cookie-bound browser attachment; native for proof-bound custom-scheme completion.';
@@ -110,7 +110,7 @@ WHERE disconnect_requested_at IS NOT NULL;
 
 COMMENT ON TABLE bluesky_linked_accounts IS 'Encrypted Bluesky OAuth sessions. Each row belongs to one exact durable link authorization generation and is deleted when that generation is retired.';
 COMMENT ON COLUMN bluesky_linked_accounts.bluesky_did IS 'Permanent AT Protocol account DID; handles are mutable display data.';
-COMMENT ON COLUMN bluesky_linked_accounts.user_id IS 'Attached Voucha user. NULL only while the referenced authorization is callback_claimed or handoff_ready.';
+COMMENT ON COLUMN bluesky_linked_accounts.user_id IS 'Attached Vouchington user. NULL only while the referenced authorization is callback_claimed or handoff_ready.';
 COMMENT ON COLUMN bluesky_linked_accounts.handle IS 'Cached display handle, populated on attachment.';
 COMMENT ON COLUMN bluesky_linked_accounts.link_authorization_id IS 'Exact authorization generation owning this credential. Lifecycle state lives in bluesky_link_authorizations.';
 COMMENT ON COLUMN bluesky_linked_accounts.session_ciphertext IS 'AES-256-GCM ciphertext of the SDK session using purpose bluesky:session:<bluesky_did>. Every mutation validates exact authorization status and owner.';
@@ -139,7 +139,7 @@ ON bluesky_link_completions (user_id);
 
 COMMENT ON TABLE bluesky_link_completions IS 'Short-lived one-time native handoffs for an exact handoff_ready authorization. Bearer token plus the app-held proof verifier are required.';
 COMMENT ON COLUMN bluesky_link_completions.account_link_authorization_id IS 'Exact native authorization and account generation consumed at most once.';
-COMMENT ON COLUMN bluesky_link_completions.user_id IS 'Authenticated initiating Voucha user; portable callback URLs cannot transfer ownership.';
+COMMENT ON COLUMN bluesky_link_completions.user_id IS 'Authenticated initiating Vouchington user; portable callback URLs cannot transfer ownership.';
 COMMENT ON COLUMN bluesky_link_completions.handle IS 'Display handle captured at authorization begin.';
 COMMENT ON COLUMN bluesky_link_completions.token_hash IS 'Purpose-bound HMAC-SHA256 of the custom-scheme bearer token; plaintext is never persisted.';
 COMMENT ON COLUMN bluesky_link_completions.expires_at IS 'Handoff deadline checked independently from the parent authorization deadline.';

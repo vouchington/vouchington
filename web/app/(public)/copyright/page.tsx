@@ -8,7 +8,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createPageMetadata({
   title: 'Copyright policy',
-  description: 'Voucha copyright notice and counter-notice information.',
+  description: 'Vouchington copyright notice and counter-notice information.',
   path: '/copyright',
 })
 
@@ -24,9 +24,9 @@ export default async function CopyrightPage() {
     <div className='max-w-3xl space-y-6'>
       <AdminPageHeader title='Copyright policy' />
       <p>
-        Voucha has a US copyright process for reports about hosted material. It is activation-gated.
-        We will not represent that a designated agent or intake channel is active until the required
-        registration and contact details are published.
+        Vouchington has a US copyright process for reports about hosted material. It is
+        activation-gated. We will not represent that a designated agent or intake channel is active
+        until the required registration and contact details are published.
       </p>
       <p>
         Signed-in members can see accepted case records and, when a signed-in member filed the
@@ -40,7 +40,7 @@ export default async function CopyrightPage() {
           className='underline'
           href='/article/copyright-and-dmca'
         >
-          Copyright and the DMCA on Voucha
+          Copyright and the DMCA on Vouchington
         </Link>{' '}
         for how the process works, and{' '}
         <Link

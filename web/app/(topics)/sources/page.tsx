@@ -20,7 +20,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const metadata = createPageMetadata({
   title: 'Sources',
-  description: 'Browse RSS feeds, linked topics, and domains on Voucha.',
+  description: 'Browse RSS feeds, linked topics, and domains on Vouchington.',
   path: '/sources',
 })
 
@@ -70,7 +70,7 @@ export default async function SourcesPage({ searchParams }: PageProps) {
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
             title: 'Sources',
-            description: 'Browse RSS feeds, linked topics, and domains on Voucha.',
+            description: 'Browse RSS feeds, linked topics, and domains on Vouchington.',
             path: '/sources',
           })}
         />

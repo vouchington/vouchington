@@ -35,8 +35,8 @@ function lookUp(url: string) {
 
 describe('CopyrightTargetLookupFailure', () => {
   it.each([
-    ['invalid-url', /supported voucha page/i],
-    ['not-found', /could not find a voucha page/i],
+    ['invalid-url', /supported vouchington page/i],
+    ['not-found', /could not find a vouchington page/i],
     ['no-images', /found that page, but it has no hosted images/i],
     ['unavailable', /could not look up that page right now/i],
   ] as const)('says why a %s lookup failed, without the designated agent', (reason, copy) => {
@@ -69,8 +69,11 @@ describe('CopyrightNoticeTargetPicker lookup failures', () => {
       'copyright-target-no-images',
     ],
     [
-      'a URL that is not a Voucha page',
-      new CopyrightTargetLookupError('invalid-url', 'Enter the URL of a supported Voucha page.'),
+      'a URL that is not a Vouchington page',
+      new CopyrightTargetLookupError(
+        'invalid-url',
+        'Enter the URL of a supported Vouchington page.',
+      ),
       'copyright-target-invalid-url',
     ],
   ])('shows its own message for %s', async (_label, failure, testId) => {

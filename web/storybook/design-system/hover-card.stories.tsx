@@ -27,7 +27,7 @@ export const UserProfile: Story = {
             <Avatar>
               <AvatarImage
                 src={avatarDataUrl}
-                alt='Voucha avatar'
+                alt='Vouchington avatar'
               />
               <AvatarFallback>V</AvatarFallback>
             </Avatar>

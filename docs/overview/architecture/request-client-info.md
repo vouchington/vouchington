@@ -43,7 +43,7 @@ server rendering, the web proxy, and the localization smoke probe call the backe
 `NEXT_PUBLIC_API_BASE_URL` fallback that routes through the edge loses its `web` classification.
 Headerless callers are left unstamped so backend enforcement rejects them instead of silently
 classifying an unknown client as web. The published edge package provides the generic browser
-evidence check; the Worker supplies Voucha's route and header policy.
+evidence check; the Worker supplies Vouchington's route and header policy.
 
 Any non-browser caller can forge these headers, so `web`, `swift`, and `dotnet` stay
 telemetry-grade. Nothing public is derived from them; public provenance labels come only from the

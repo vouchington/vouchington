@@ -24,7 +24,8 @@ export default async function NewCopyrightEuNoticePage() {
     <div className='max-w-2xl space-y-5'>
       <AdminPageHeader title='EU copyright notice' />
       <p className='text-muted-foreground'>
-        Report an image hosted on Voucha when you believe it infringes your copyright in the EU.
+        Report an image hosted on Vouchington when you believe it infringes your copyright in the
+        EU.
       </p>
       <CopyrightEuNoticeForm />
     </div>

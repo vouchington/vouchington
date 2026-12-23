@@ -32,7 +32,7 @@ function TopbarFrame({
               prefetch={false}
               href='/'
               className='flex min-h-11 shrink-0 items-center'
-              aria-label='Voucha home'
+              aria-label='Vouchington home'
             >
               <VouchaLogo className='h-6 w-auto' />
             </Link>

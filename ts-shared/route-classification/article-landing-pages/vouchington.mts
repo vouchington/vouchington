@@ -32,7 +32,7 @@ export const vouchingtonLanding = {
   ],
   primary: { audience: 'signed-out', href: '/', label: 'shared.articleLanding.shared.getStarted' },
   secondary: {
-    href: '/article/how-voucha-makes-money',
+    href: '/article/how-vouchington-makes-money',
     label: 'shared.articleLanding.shared.howVouchingtonMakesMoney',
   },
   related: [

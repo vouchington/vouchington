@@ -6,7 +6,7 @@ import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 export const metadata = createPageMetadata({
   title: 'Podcasts',
   description:
-    'Browse podcast shows on Voucha. Discover and listen to episodes across every category.',
+    'Browse podcast shows on Vouchington. Discover and listen to episodes across every category.',
   path: '/podcasts',
 })
 
@@ -20,7 +20,7 @@ export default async function PodcastsPage({
     feedType: 'podcast',
     path: '/podcasts',
     title: 'Podcasts',
-    collectionDescription: 'Browse podcast shows on Voucha.',
+    collectionDescription: 'Browse podcast shows on Vouchington.',
     listName: 'Podcasts',
     routeKey: 'podcasts',
     sourceKind: 'podcast',

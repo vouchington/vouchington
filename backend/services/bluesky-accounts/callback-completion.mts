@@ -22,7 +22,10 @@ export async function completeWebBlueskyAccountLinkDurably(input: {
   }
   if (authorization.user_id !== input.currentUserId) {
     await rejectBlueskyCallbackGeneration(authorization)
-    throw createHttpError(403, 'This Bluesky sign-in was started from a different Voucha session')
+    throw createHttpError(
+      403,
+      'This Bluesky sign-in was started from a different Vouchington session',
+    )
   }
 
   if (authorization.status === 'pending') {

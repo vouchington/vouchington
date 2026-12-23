@@ -1,6 +1,6 @@
-# Voucha
+# Vouchington
 
-Voucha is a multi-vertical consumer intelligence platform built on human trust signals. Structured crowd-sourced data (reviews, experiences, votes) creates layered trust across product domains. The social graph determines whose opinion matters to you.
+Vouchington is a multi-vertical consumer intelligence platform built on human trust signals. Structured crowd-sourced data (reviews, experiences, votes) creates layered trust across product domains. The social graph determines whose opinion matters to you.
 
 ## Launch Verticals
 
@@ -23,7 +23,7 @@ Voucha is a multi-vertical consumer intelligence platform built on human trust s
 ## Documentation
 
 - [All docs](docs/README.md) — Full documentation index
-- [System Dependencies](docs/development/system-dependencies.md) — Voucha's host capability contract and canonical host-setup owner
+- [System Dependencies](docs/development/system-dependencies.md) — Vouchington's host capability contract and canonical host-setup owner
 - [Getting Started](docs/development/README.md) — Local development environment setup
 - [Local Dev Skill](.agents/skills/vouchington-local-dev/SKILL.md) — Agent guide for full-site startup and HTTPS browser validation
 
@@ -35,11 +35,11 @@ Voucha is a multi-vertical consumer intelligence platform built on human trust s
 
 ## License
 
-Voucha is source-available under the
+Vouchington is source-available under the
 [Functional Source License, Version 1.1, MIT Future License](LICENSE)
 (`FSL-1.1-MIT`). You may read, run, modify, and redistribute the source for any
 purpose other than a Competing Use — broadly, offering it to others as a
-commercial product or service that substitutes for Voucha. Internal use,
+commercial product or service that substitutes for Vouchington. Internal use,
 non-commercial education, and non-commercial research are explicitly permitted.
 
 Each version additionally becomes available under the MIT license two years

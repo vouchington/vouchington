@@ -1,11 +1,11 @@
 ---
 name: vouchington-web
-description: Voucha web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
+description: Vouchington web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
 ---
 
-# Voucha web UI
+# Vouchington web UI
 
-Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratchet-code:interface-feedback` first. This skill holds only Voucha-specific rules. Copy follows `voucha-brand`.
+Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratchet-code:interface-feedback` first. This skill holds only Vouchington-specific rules. Copy follows `voucha-brand`.
 
 ## Page shell
 

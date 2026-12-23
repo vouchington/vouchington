@@ -29,17 +29,17 @@ Make a list of 10 to 20 channels that fit their interests and leave them calmer.
 
 Check each channel yourself before you add it. Look at a few recent uploads. If the titles use capital letters and the word "SHOCKING," skip it.
 
-## 3. Follow those channels on Voucha
+## 3. Follow those channels on Vouchington
 
-Every YouTube channel has an RSS feed, and Voucha reads RSS. Add each channel to your account as a source, and its new videos appear in one list with no recommendations around them.
+Every YouTube channel has an RSS feed, and Vouchington reads RSS. Add each channel to your account as a source, and its new videos appear in one list with no recommendations around them.
 
 1. Find the channel's feed address. It looks like `https://www.youtube.com/feeds/videos.xml?channel_id=` followed by the channel's ID.
 2. Open your channels page and use Add source.
 3. Paste the address.
 
-Voucha treats these feeds as video. You can watch inside the page. You can also import and export your list of channels, so you can hand a list to a sibling or keep a backup.
+Vouchington treats these feeds as video. You can watch inside the page. You can also import and export your list of channels, so you can hand a list to a sibling or keep a backup.
 
-A caveat: Voucha follows the channels you add. It does not replace the player on your parent's tablet. For a parent who is comfortable with a browser, a bookmark to your Voucha page may be enough. For one who is not, you can read the list to them or print titles. Be honest about that.
+A caveat: Vouchington follows the channels you add. It does not replace the player on your parent's tablet. For a parent who is comfortable with a browser, a bookmark to your Vouchington page may be enough. For one who is not, you can read the list to them or print titles. Be honest about that.
 
 ## 4. Mute what slips through
 

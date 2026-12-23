@@ -1,4 +1,4 @@
-// Voucha owns the web route's allowed origins and upload-host policy. The published edge
+// Vouchington owns the web route's allowed origins and upload-host policy. The published edge
 // builder owns CSP serialization and safe default directives.
 import { peerTubeOrigins } from '@ts-shared/utils/peertube'
 import { buildCsp, parseOriginAllowlist } from '@vouchington/edge'

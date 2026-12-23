@@ -6,7 +6,8 @@ export function validateOAuthAppName(value: unknown): string {
   const skeleton = removeConfusables(name.normalize('NFKC'))
     .toLowerCase()
     .replace(/[^a-z]/g, '')
-  if (skeleton.includes('voucha')) {
+  // The former name still matches first-party identifiers, so both names stay reserved.
+  if (skeleton.includes('vouchington') || skeleton.includes('voucha')) {
     throw invalidClientMetadata('client_name is reserved')
   }
   return name

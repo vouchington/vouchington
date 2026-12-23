@@ -85,13 +85,13 @@ export const States: Story = {
         variant='secondary'
         asChild
       >
-        <Link href='/topic/voucha'>Voucha topic link</Link>
+        <Link href='/topic/voucha'>Vouchington topic link</Link>
       </Badge>
     </Frame>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const linkBadge = canvas.getByRole('link', { name: 'Voucha topic link' })
+    const linkBadge = canvas.getByRole('link', { name: 'Vouchington topic link' })
 
     await expect(canvas.getByText('Keyboard focus')).toHaveClass('ring-ring')
     await expect(canvas.getByText('Outline focus')).toHaveClass('ring-ring')

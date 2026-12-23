@@ -140,7 +140,7 @@ describe('resolveCopyrightNoticeTargets', () => {
     ])
     await expect(
       resolveCopyrightNoticeTargets('https://voucha.ai/unrelated/photo', t),
-    ).rejects.toThrow('supported Voucha page')
+    ).rejects.toThrow('supported Vouchington page')
     mockGet.mockResolvedValue({
       user: { id: 'user-1', profile_image_placement: null },
       profile_links: [],

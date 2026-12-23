@@ -505,7 +505,7 @@ COMMENT ON COLUMN copyright_territorial_notice_receipts.notifier_email_ciphertex
 COMMENT ON COLUMN copyright_territorial_notice_receipts.has_good_faith_statement IS
   'EU notifier good-faith declaration, required true; absent for UK.';
 COMMENT ON COLUMN copyright_territorial_notice_receipts.received_at IS
-  'When Voucha stored this notice receipt.';
+  'When Vouchington stored this notice receipt.';
 
 COMMENT ON TABLE copyright_territorial_notice_routings IS
   'Staff-queue routing for one EU or UK notice receipt. Routing is administrative, not a merits decision.';
@@ -569,7 +569,7 @@ COMMENT ON COLUMN copyright_territorial_redress_requests.idempotency_key IS
 COMMENT ON COLUMN copyright_territorial_redress_requests.explanation_ciphertext IS
   'Encrypted explanation supplied by the participant.';
 COMMENT ON COLUMN copyright_territorial_redress_requests.received_at IS
-  'When Voucha stored this redress request.';
+  'When Vouchington stored this redress request.';
 
 COMMENT ON TABLE copyright_territorial_redress_decisions IS
   'Staff disposition of one EU or UK redress request. The system does not choose the rationale.';
@@ -599,7 +599,7 @@ COMMENT ON COLUMN copyright_eu_supervised_complaints.authority_reference IS
 COMMENT ON COLUMN copyright_eu_supervised_complaints.explanation_ciphertext IS
   'Encrypted explanation of the supervised complaint.';
 COMMENT ON COLUMN copyright_eu_supervised_complaints.received_at IS
-  'When Voucha stored this supervised complaint.';
+  'When Vouchington stored this supervised complaint.';
 
 COMMENT ON TABLE copyright_eu_dispute_settlement_referrals IS
   'Staff record of an EU notice party referring a decision to an out-of-court dispute settlement body.';

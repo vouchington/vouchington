@@ -46,7 +46,7 @@ describe('localized household invitation messages', () => {
     const rows = screen.getAllByRole('listitem')
     expect(rows[0]!.textContent).toContain('Invitación de @helper para el hogar de @parent')
     expect(rows[1]!.textContent).toContain(
-      'Invitación de Un miembro de Voucha para el hogar de @parent',
+      'Invitación de Un miembro de Vouchington para el hogar de @parent',
     )
     expect(screen.getByRole('link', { name: '@helper' })).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/)

@@ -19,7 +19,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const metadata = createPageMetadata({
   title: 'Web Search',
-  description: 'Search indexed pages and URLs on Voucha.',
+  description: 'Search indexed pages and URLs on Vouchington.',
   path: '/web-search',
 })
 
@@ -58,7 +58,7 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
             title: 'Web Search',
-            description: 'Search indexed pages and URLs on Voucha.',
+            description: 'Search indexed pages and URLs on Vouchington.',
             path: '/web-search',
           })}
         />
