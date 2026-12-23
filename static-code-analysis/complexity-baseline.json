@@ -182,11 +182,6 @@
       "max": 37
     },
     {
-      "file": "web/components/posts/experience-detail.tsx",
-      "symbol": "ExperienceDetail",
-      "max": 37
-    },
-    {
       "file": "web/components/posts/post-detail-overflow-menu.tsx",
       "symbol": "PostDetailOverflowMenu",
       "max": 33
