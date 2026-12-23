@@ -44,9 +44,9 @@ export function createCrawlEmbedResolver(
     maxRedirects: 5,
     providers: PROVIDERS,
     // ResolveHttpDestination types `signal` as `AbortSignal | null | undefined` — @vouchington/http-transport's
-    // redirecting-fetch.mjs already supplies a live AbortSignal.timeout(EMBED_FETCH_TIMEOUT_MS), which this
-    // used to silently drop. ssrf-guard applies its default DNS timeout only when it gets no signal, so
-    // pass that default too: the resolution phase stays bounded whatever signal the caller sends.
+    // redirecting-fetch.mjs already supplies a live AbortSignal.timeout(EMBED_FETCH_TIMEOUT_MS), so forward it.
+    // ssrf-guard applies its default DNS timeout only when it gets no signal, so pass that default too:
+    // the resolution phase stays bounded whatever signal the caller sends.
     resolveDestination: async (url, signal) => ({
       dispatcher: dependencies.getPinnedDispatcher(
         await dependencies.validateUrl(url.toString(), {

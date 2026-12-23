@@ -10,8 +10,6 @@ import {
   RemoteActorFetchAvailabilityError,
 } from './fetch-availability-errors.mts'
 export { RemoteActorFetchAvailabilityError } from './fetch-availability-errors.mts'
-// The DNS budget of the fetch below; inbox reservations size their TTL from it.
-export { DEFAULT_DNS_TIMEOUT_MS } from 'ssrf-guard/node'
 
 export const FETCH_TIMEOUT_MS = 10000
 // Actor documents are small JSON-LD objects; 1MB is generous headroom over any real-world one.
