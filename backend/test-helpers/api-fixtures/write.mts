@@ -9,10 +9,10 @@ import { apiFixtureCases } from './cases.mts'
 import { validateFixtureContracts } from './fixture-contract-validation.mts'
 import { backendResponseContracts as canonicalResponseContracts } from './response-contracts.mts'
 import {
-  buildApiFixtureSchemaLock,
+  assertOneShapePerSchemaKey,
   responseContractHash,
   responseSchemaFor,
-} from './schema-lock.mts'
+} from './response-schema.mts'
 import type { ApiFixtureManifest, ResolvedApiFixtureCase } from './types.mts'
 
 export { stableStringify } from '@modules/utils/stable-stringify'
@@ -21,7 +21,6 @@ const repoRoot = fileURLToPath(new URL('../../..', import.meta.url))
 const fixtureRoot = join(repoRoot, 'api-fixtures/v1')
 const responsesRoot = join(fixtureRoot, 'responses')
 const manifestPath = join(fixtureRoot, 'manifest.json')
-const schemaLockPath = join(fixtureRoot, 'schema-lock.json')
 
 function bodyFileFor(id: string): string {
   return `responses/${id}.json`
@@ -91,12 +90,8 @@ function fixtureFiles(
   responseContracts?: Record<string, BackendResponseContract>,
 ): Map<string, string> {
   const files = new Map<string, string>()
-  const manifest = buildApiFixtureManifest(responseContracts)
-  files.set(manifestPath, stableStringify(manifest))
-  files.set(
-    schemaLockPath,
-    stableStringify(buildApiFixtureSchemaLock(manifest.backendResponseContracts)),
-  )
+  assertOneShapePerSchemaKey()
+  files.set(manifestPath, stableStringify(buildApiFixtureManifest(responseContracts)))
 
   for (const fixtureCase of apiFixtureCases) {
     files.set(join(responsesRoot, `${fixtureCase.id}.json`), stableStringify(fixtureCase.body))
