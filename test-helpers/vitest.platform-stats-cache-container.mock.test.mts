@@ -3,8 +3,8 @@ import { execFileSync, spawn, ChildProcess } from 'node:child_process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import createPlatformStatsCache from './vitest.platform-stats-cache-container.mts'
 
-vi.mock<typeof import('node:child_process')>(import('node:child_process'), async importOriginal => {
-  const actual = await importOriginal()
+vi.mock<typeof import('node:child_process')>(import('node:child_process'), () => {
+  const actual = process.getBuiltinModule('node:child_process')
   return {
     ...actual,
     execFileSync: vi.fn<VitestLooseMock>(),
@@ -20,7 +20,8 @@ function fixture(failure?: Failure, manualHealth = false) {
   let foreign = false
   const watcher = new ChildProcess()
   const stdout = new PassThrough()
-  watcher.stdout = stdout
+  // Bun defines `stdout` as a getter, so assigning to it throws.
+  Object.defineProperty(watcher, 'stdout', { value: stdout })
   vi.spyOn(watcher, 'kill').mockReturnValue(true)
   const commands = vi.mocked(execFileSync)
   vi.mocked(spawn).mockReturnValue(watcher)

@@ -24,12 +24,13 @@ describe('native V8 conversion', () => {
         'example(false)',
       ].join('\n'),
     )
-    execFileSync(process.execPath, ['example.mts'], {
+    // `node` by name: the converter reads V8 coverage, which only Node writes for NODE_V8_COVERAGE.
+    execFileSync('node', ['example.mts'], {
       cwd,
       env: { ...process.env, NODE_V8_COVERAGE: input },
     })
     execFileSync(
-      process.execPath,
+      'node',
       [join(import.meta.dirname, 'native-coverage.mts'), input, output, '**/*.mts'],
       { cwd },
     )

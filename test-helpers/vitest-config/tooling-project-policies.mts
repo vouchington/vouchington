@@ -31,8 +31,9 @@ export const toolingProjectPolicies = {
   'ci-tools': {
     environmentPolicy: 'isolated',
     runInToolingTest: true,
-    runInToolingWorkflow: true,
-    runInDedicatedToolingWorkflow: false,
+    // CI runs ci-tools in its own bun test step (tests-tooling.yml, test-helpers/bun-test/run.mts).
+    runInToolingWorkflow: false,
+    runInDedicatedToolingWorkflow: true,
   },
   'github-actions': {
     environmentPolicy: 'isolated',

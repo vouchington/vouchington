@@ -27,7 +27,8 @@ describe('writePrivateJson', () => {
     const circular: { self?: unknown } = {}
     circular.self = circular
 
-    await expect(writePrivateJson(path, circular)).rejects.toThrow('circular')
+    // The message text is the engine's (V8: "circular", JavaScriptCore: "cyclic"); the type is not.
+    await expect(writePrivateJson(path, circular)).rejects.toThrow(TypeError)
     await expect(readFile(path, 'utf8')).resolves.toBe('')
   })
 })

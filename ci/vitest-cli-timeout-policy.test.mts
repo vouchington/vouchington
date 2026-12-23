@@ -70,11 +70,12 @@ describe('Vitest CLI command boundary', () => {
   it('validates a Node-launched Vitest executable before it can run', () => {
     const executable = join(fixture, 'vitest.mjs')
     writeFileSync(executable, 'console.log(JSON.stringify(process.argv.slice(2)))')
-    const rejected = run(process.execPath, [executable, '--hook-timeout=30001'])
+    // `node` by name: the policy admits only a `node vitest.mjs` command, whichever runtime runs this test.
+    const rejected = run('node', [executable, '--hook-timeout=30001'])
     expect(rejected.status).toBe(1)
     expect(rejected.stdout).toBe('')
     const args = ['run', '--test-timeout', '30000', '--hookTimeout=1']
-    const admitted = run(process.execPath, [executable, ...args])
+    const admitted = run('node', [executable, ...args])
     expect(admitted.status).toBe(0)
     expect(JSON.parse(admitted.stdout)).toEqual(args)
   })
