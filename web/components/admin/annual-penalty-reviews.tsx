@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { useRemovalFocus } from '@/hooks/use-removal-focus'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { userHref } from '@/lib/links/entity-href'
@@ -47,9 +48,11 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
     loadMore,
     revokePenalty,
   } = useAnnualPenaltyReviews({ initialDuePage, excludedIds, getDue, review, revoke, reconcile })
+  const listFocus = useRemovalFocus<HTMLElement>(pendingId)
 
   return (
     <section
+      ref={listFocus}
       className='rounded-lg border p-4'
       aria-label={t('moderation.penaltyReviews.title')}
     >
@@ -86,7 +89,13 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
         </p>
       ) : null}
       {!loading && !error && due.length === 0 && !nextCursor ? (
-        <p className='mt-3 text-sm text-muted-foreground'>{t('moderation.penaltyReviews.empty')}</p>
+        <p
+          className='mt-3 text-sm text-muted-foreground'
+          data-focus-fallback
+          tabIndex={-1}
+        >
+          {t('moderation.penaltyReviews.empty')}
+        </p>
       ) : null}
       {due.length > 0 ? (
         <ul className='mt-4 divide-y'>
@@ -101,6 +110,9 @@ function AnnualPenaltyReviewsInner<P extends DuePenalty>({
             return (
               <li
                 key={penalty.id}
+                data-focus-return
+                data-focus-row={penalty.id}
+                tabIndex={-1}
                 className='flex flex-wrap items-center justify-between gap-3 py-3'
               >
                 <div className='text-sm'>

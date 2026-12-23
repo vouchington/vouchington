@@ -25,6 +25,7 @@ export function useTopicRecommendationActions(orderedPostIds: string[]) {
   const router = useRouter()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedIdRef = useRef<string | null>(null)
+  // ast-grep-ignore: web-row-swap-needs-focus -- TopicRecommendationDialog shows this form in a dialog
   const [editableState, setEditableState] = useState<EditableState | null>(null)
   const [withdrawnIds, setWithdrawnIds] = useState<Set<string>>(() => new Set())
   const [isSaving, setIsSaving] = useState(false)

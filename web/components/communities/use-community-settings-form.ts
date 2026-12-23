@@ -21,6 +21,7 @@ export function useCommunitySettingsForm(
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [isNavigating, startNavigation] = useTransition()
+  // ast-grep-ignore: web-row-swap-needs-focus -- CommunityDangerZone keeps the same button for both presses
   const [confirmArchive, setConfirmArchive] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)

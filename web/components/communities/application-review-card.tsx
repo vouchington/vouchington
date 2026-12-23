@@ -44,7 +44,10 @@ export function ApplicationReviewCard({
   const isRejected = application.status === 'rejected'
 
   return (
-    <div className='rounded-md border bg-card p-4'>
+    <div
+      className='rounded-md border bg-card p-4'
+      data-focus-row={application.id}
+    >
       <div className='flex items-start justify-between gap-3'>
         <div>
           <p className='font-medium'>{getUserLabel(user, t('shared.user.deletedUser'))}</p>
@@ -99,6 +102,7 @@ export function ApplicationReviewCard({
         (isRejecting ? (
           <div className='mt-4 space-y-3'>
             <Textarea
+              data-focus-confirm
               aria-label={t('extracted.communities.applicationReview.rejectionReason_e5749926')}
               value={rejectionReason}
               onChange={e => onRejectionReasonChange(e.target.value)}
@@ -144,6 +148,7 @@ export function ApplicationReviewCard({
                 : t('extracted.communities.applicationReview.approve_6007acbe')}
             </Button>
             <Button
+              data-focus-return
               data-pw='application-review-reject'
               size='sm'
               variant='outline'

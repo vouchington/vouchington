@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   issueCopyrightGuestCapability,
@@ -33,6 +34,13 @@ export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }
   const [statement, setStatement] = useState('')
   const [pending, setPending] = useState(false)
   const pendingRef = useRef(false)
+  const requestFocus = useRowFocus<HTMLElement>({
+    editingId: null,
+    confirmingId: null,
+    acting: requestFor
+      ? { rowId: requestFor, selector: '[data-focus-opener]:not(:disabled)' }
+      : null,
+  })
   function run(action: () => Promise<void>, fallback: string) {
     if (pendingRef.current) return
     pendingRef.current = true
@@ -82,7 +90,10 @@ export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }
     }, 'Could not request information')
   }
   return (
-    <section className='space-y-3'>
+    <section
+      ref={requestFocus}
+      className='space-y-3'
+    >
       <h3 className='font-semibold'>Guest access</h3>
       <p className='text-sm text-muted-foreground [overflow-wrap:anywhere]'>
         {t('copyright.staff.guestAccess.instructionsBefore')}{' '}

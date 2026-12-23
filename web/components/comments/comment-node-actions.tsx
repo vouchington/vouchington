@@ -80,6 +80,7 @@ export function CommentNodeActions({
             onClick={() => onToggleReply(replyToId === post.id ? null : post.id)}
             className='inline-flex min-h-6 min-w-6 items-center p-0 text-xs text-muted-foreground hover:text-foreground'
             data-pw='comment-reply-button'
+            data-focus-opener
           >
             <ReplyIcon
               data-icon='inline-start'

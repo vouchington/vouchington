@@ -18,7 +18,10 @@ export interface RowTarget {
 interface RowState {
   editingId: string | null
   confirmingId: string | null
-  /** A request that disables the pressed button, and the button to return to when it ends. */
+  /**
+   * A request that disables the pressed button, or a form that a button opened outside its row, and
+   * the button to return to when it ends.
+   */
   acting?: RowTarget | null
 }
 

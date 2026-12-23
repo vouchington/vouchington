@@ -26,6 +26,7 @@ export function usePasskeyManager(initialData: ListResponse<Passkey>, mfaStatus:
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameName, setRenameName] = useState('')
   const [loading, setLoading] = useState(false)
+  // ast-grep-ignore: web-row-swap-needs-focus -- MfaCredentialManagerShell calls useRowFocus with this id
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
   const authentication = useFreshAuthentication(mfaStatus)
   const reauthDialogOpen = authentication.dialogProps.open

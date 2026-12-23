@@ -36,6 +36,7 @@ export function useAnnualPenaltyReviews<P extends DuePenalty>({
   const pageCount = useRef(1)
   const [loading, setLoading] = useState(false)
   const [pendingId, setPendingId] = useState<string | null>(null)
+  // ast-grep-ignore: web-row-swap-needs-focus -- AnnualPenaltyReviews keeps the same button for both presses, and moves the focus when the row goes
   const [confirmingRevokeId, setConfirmingRevokeId] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [actionErrorId, setActionErrorId] = useState<string | null>(null)

@@ -1,18 +1,22 @@
 id: web-row-swap-needs-focus
 language: Tsx
 severity: error
-# Reads one .tsx file at a time and looks for names, so it misses some cases:
-# - state held in a .ts hook, or named something other than edit or confirm;
+# Reads one file at a time and looks for names, so it misses some cases:
+# - state named something other than edit or confirm;
 # - a file that uses one of the names below for something else, such as an unrelated dialog.
-# State whose focus is handled in another component needs an ignore that names that component.
+# State whose focus is handled in another component, as for a hook in a .ts file, needs an ignore that names that component.
 # Any dialog counts for a confirmation. Only `Dialog` counts for an edit form, because a file with an
 # AlertDialog often uses it to confirm removals while its edit form is inline.
 message: 'Keep the keyboard focus when this form or confirmation replaces the pressed button. Use useRowFocus from @/hooks/use-row-focus, or a dialog. Otherwise the focus drops to the page and the next Tab starts at the top.'
 files:
   - 'web/app/**/*.tsx'
   - 'web/components/**/*.tsx'
+  - 'web/app/**/*.ts'
+  - 'web/components/**/*.ts'
+  - 'web/hooks/**/*.ts'
 ignores:
   - 'web/**/*.test.tsx'
+  - 'web/**/*.test.ts'
 rule:
   kind: variable_declarator
   all:
@@ -65,6 +69,11 @@ examples:
       function Row() { const [confirming, setConfirming] = useState(false); return <AlertDialog open={confirming} /> }
     isValid: true
     file: 'web/components/a.tsx'
+  # State in a hook, whose component has to handle the focus.
+  - code: |
+      export function useKeys() { const [confirmingId, setConfirmingId] = useState<string | null>(null); return { confirmingId, setConfirmingId } }
+    isValid: false
+    file: 'web/components/use-keys.ts'
   # The removal has a dialog, the edit form does not.
   - code: |
       function Table() { const [editingId, setEditingId] = useState<string | null>(null); return <AlertDialog open={removing} /> }

@@ -155,9 +155,13 @@ describe('CopyrightStaffGuestCapability', () => {
     fireEvent.change(screen.getByLabelText('Information request'), {
       target: { value: '  Send the original URL.  ' },
     })
+    screen.getByRole('button', { name: 'Send information request' }).focus()
     await clickEnabled('Send information request')
     await waitFor(() => {
       expect(screen.queryByLabelText('Information request')).not.toBeInTheDocument()
+    })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Request information' })).toHaveFocus()
     })
     expect(mockRequest).toHaveBeenCalledWith(noticeId, capabilityId, 'Send the original URL.')
     expect(onSuccess).toHaveBeenCalledWith(

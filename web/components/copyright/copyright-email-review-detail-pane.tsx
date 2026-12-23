@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import type { CopyrightEmailIntakeQueueItem } from '@/types/copyright-notices'
 import { CopyrightEmailLegalProcessAction } from './copyright-email-legal-process-action'
@@ -32,6 +32,15 @@ export function CopyrightEmailReviewDetailPane({
   const handleChangeManualFallbackReason = detailState.setManualFallbackReason
   const handleChangeReplyEmail = detailState.setReplyEmail
   const handleChangeCorrespondenceDraft = detailState.setCorrespondenceDraft
+  const successAlert = useRef<HTMLDivElement>(null)
+  const recorded = useRef(false)
+  // Recording legal process closes the email, and the pressed button with it.
+  useEffect(() => {
+    if (!recorded.current || !successAlert.current) return
+    recorded.current = false
+    if (!document.activeElement || document.activeElement === document.body)
+      successAlert.current.focus()
+  })
   const statusTone = detailState.error || refreshTimedOut || detailState.detailRefreshTimedOut
   return (
     <>
@@ -47,7 +56,10 @@ export function CopyrightEmailReviewDetailPane({
         </Alert>
       )}
       {detailState.success && (
-        <Alert>
+        <Alert
+          ref={successAlert}
+          tabIndex={-1}
+        >
           <AlertDescription>{detailState.success}</AlertDescription>
         </Alert>
       )}
@@ -88,6 +100,7 @@ export function CopyrightEmailReviewDetailPane({
               detail={detailState.detail}
               disabled={detailState.loading}
               onRecorded={queue => {
+                recorded.current = true
                 detailState.recordLegalProcess(queue)
               }}
             />
