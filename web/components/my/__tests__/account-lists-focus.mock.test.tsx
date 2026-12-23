@@ -22,6 +22,11 @@ vi.mock(
     }) as unknown as typeof import('sonner'),
 )
 
+vi.mock(import('@/lib/api/client'), () => ({
+  getHouseholdMembershipsClient: vi.fn<VitestLooseMock>(),
+  removeHouseholdMembership: vi.fn<VitestLooseMock>(),
+}))
+
 vi.mock(import('@/lib/api/client/oauth-grants'), () => ({
   getOAuthGrants: vi.fn<VitestLooseMock>(),
   revokeOAuthGrant: vi.fn<VitestLooseMock>(),
@@ -45,8 +50,10 @@ vi.mock(import('@/lib/api/client/api-keys'), () => ({
 import { revokeApiKey } from '@/lib/api/client/api-keys'
 import { revokeOAuthApp } from '@/lib/api/client/oauth-apps'
 import { revokeOAuthGrant } from '@/lib/api/client/oauth-grants'
+import { makeMembership, makeSection } from '@/test-helpers/components/my/household-manager'
 import { ApiKeysManager } from '../api-keys-manager'
 import { ConnectedAppsManager } from '../connected-apps-manager'
+import { HouseholdSectionController } from '../household-section-controller'
 import { OAuthAppsManager } from '../oauth-apps-manager'
 
 const lastPage = { has_next_page: false, end_cursor: null, start_cursor: null }
@@ -77,7 +84,7 @@ function press(name: string, index = 0) {
   if (button.matches(':disabled')) button.blur()
 }
 
-describe('keyboard focus on app and key lists', () => {
+describe('keyboard focus on app, key and household lists', () => {
   beforeAll(() => {
     translate = createTranslator('en', enMessages)
   })
@@ -176,5 +183,27 @@ describe('keyboard focus on app and key lists', () => {
     expect(screen.getByRole('radio', { name: 'RSS feed' })).toHaveFocus()
     press('Cancel')
     expect(screen.getByRole('button', { name: 'Create API Key' })).toHaveFocus()
+  })
+
+  it('follows removing household members down to the empty list', () => {
+    render(
+      <HouseholdSectionController
+        initialSection={makeSection({
+          memberships: [makeMembership({ id: 'one' }), makeMembership({ id: 'two' })],
+        })}
+        sharedCount={0}
+        sharedIndex={0}
+      />,
+    )
+    press('Remove')
+    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus()
+    press('Cancel')
+    expect(screen.getAllByRole('button', { name: 'Remove' })[0]).toHaveFocus()
+    press('Remove')
+    press('Confirm')
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus()
+    press('Remove')
+    press('Confirm')
+    expect(screen.getByText('No members yet.')).toHaveFocus()
   })
 })
