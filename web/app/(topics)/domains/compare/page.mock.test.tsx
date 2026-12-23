@@ -67,6 +67,15 @@ describe('DomainsComparePage natural-key URL', () => {
     redirect.mockClear()
   })
 
+  it('asks the API only for hostnames when the address holds something else', async () => {
+    render(
+      await DomainsComparePage({
+        searchParams: Promise.resolve({ hostnames: 'https://example.com/x,not a host,test.org' }),
+      }),
+    )
+    expect(compare).toHaveBeenCalledWith(['example.com', 'test.org'])
+  })
+
   it('keeps the empty state for an unknown canonical hostname', async () => {
     compare.mockResolvedValue({ hostnames: {}, topics: {}, hostname_elections: {} })
     render(

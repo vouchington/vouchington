@@ -6,6 +6,7 @@ import { AnonymousStructuredDataScript } from '@/components/seo/anonymous-struct
 import { DomainTrustBadge } from '@/components/domains/domain-trust-badge'
 import { DomainComparePicker } from '@/components/domains/domain-compare-picker'
 import { getHostnamesCompare } from '@/lib/api/server/hostnames'
+import { parseCompareHostnames } from '@/lib/domains/parse-compare-hostnames'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { createPageMetadata } from '@/lib/seo/metadata'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
@@ -28,13 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DomainsComparePage({ searchParams }: PageProps) {
   const params = await searchParams
   const hostnamesParam = typeof params.hostnames === 'string' ? params.hostnames : ''
-  const hostnames = hostnamesParam
-    ? [
-        ...new Set(
-          hostnamesParam.split(',').flatMap(hostname => (hostname.trim() ? [hostname.trim()] : [])),
-        ),
-      ].slice(0, 10)
-    : []
+  const hostnames = parseCompareHostnames(hostnamesParam)
   const [t, currentUser, compareData] = await Promise.all([
     getTranslations(),
     getCurrentUser(),
