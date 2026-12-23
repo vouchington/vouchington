@@ -1,4 +1,5 @@
 import type * as Api from './shared'
+import type { PostType } from '../posts'
 import type { ModeratorActionType } from '@ts-shared/utils/moderation-catalogs'
 
 type Serialized<T> = Api.Serialized<T>
@@ -102,11 +103,29 @@ export interface ModeratorActionView {
   created_at: string
 }
 
+/** What moderation history says about a post one of its entries names. */
+export interface ModlogPostView {
+  id: string
+  post_type: PostType
+  state: 'available' | 'deleted' | 'unavailable'
+  title: string | null
+  declared_language: string | null
+  lingua_rs_detected_language: string | null
+  can_open: boolean
+  slug: string | null
+  root_post_id: string | null
+  root_post_type: PostType | null
+  root_slug: string | null
+  reinstate_source_key: string | null
+}
+
 export interface ModlogResponseBody {
   results: Array<{ __entity_type?: 'moderator_action'; id: string }>
   page_info: PageInfo
   moderator_actions: Record<string, ModeratorActionView>
   users: Record<string, PublicUser>
+  posts: Record<string, ModlogPostView>
+  automod_rules: Record<string, { rule_text: string | null }>
 }
 
 export type CommunityListItem = Serialized<BackendCommunityListItem>

@@ -125,6 +125,30 @@ const moderatorAction = () =>
     created_at: text,
   })
 
+const modlog = () => {
+  const actions = indexed('moderator_action', 'moderator_actions', moderatorAction(), true)
+  return object({
+    ...(actions['properties'] as Record<string, Schema>),
+    posts: map(
+      object({
+        id: text,
+        post_type: text,
+        state: { enum: ['available', 'deleted', 'unavailable'] },
+        title: nullOr(text),
+        declared_language: nullOr(text),
+        lingua_rs_detected_language: nullOr(text),
+        can_open: boolean,
+        slug: nullOr(text),
+        root_post_id: nullOr(text),
+        root_post_type: nullOr(text),
+        root_slug: nullOr(text),
+        reinstate_source_key: nullOr(text),
+      }),
+    ),
+    automod_rules: map(object({ rule_text: nullOr(text) })),
+  })
+}
+
 export function communityModerationReadOutput(option: string): ToolOutputSchema | null {
   switch (option) {
     case 'list_automod_actions':
@@ -139,7 +163,7 @@ export function communityModerationReadOutput(option: string): ToolOutputSchema 
         page_info: pageInfo(),
       })
     case 'read_modlog':
-      return indexed('moderator_action', 'moderator_actions', moderatorAction(), true)
+      return modlog()
     case 'list_pending_posts':
       return object(
         {

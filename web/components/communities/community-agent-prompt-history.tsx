@@ -12,6 +12,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { getUserLabel } from '@/lib/users/user-helpers'
+import { ChangedFieldsTable, FieldsTable } from './community-agent-prompt-history-fields'
 
 interface Props {
   initialEntries: CommunityAgentPromptHistoryEntry[]
@@ -134,45 +135,5 @@ export function CommunityAgentPromptHistory({
         />
       </CardContent>
     </Card>
-  )
-}
-
-function FieldsTable({ fields, label }: { fields: Record<string, unknown>; label: string }) {
-  const entries = Object.entries(fields)
-  if (entries.length === 0) return null
-  return (
-    <dl className='grid gap-1'>
-      <dt className='text-xs font-medium text-muted-foreground'>{label}</dt>
-      {entries.map(([field, value]) => (
-        <div
-          key={field}
-          className='grid gap-1 text-sm md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'
-        >
-          <span className='font-mono text-muted-foreground'>{field}</span>
-          <span className='font-mono'>{String(value)}</span>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-function ChangedFieldsTable({
-  changedFields,
-}: {
-  changedFields: Record<string, { previous: unknown; next: unknown }>
-}) {
-  return (
-    <dl className='grid gap-2'>
-      {Object.entries(changedFields).map(([field, change]) => (
-        <div
-          key={field}
-          className='grid gap-1 text-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]'
-        >
-          <dt className='font-mono text-muted-foreground'>{field}</dt>
-          <dd className='font-mono'>{String(change.previous)}</dd>
-          <dd className='font-mono'>{String(change.next)}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }

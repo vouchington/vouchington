@@ -1,0 +1,142 @@
+import { beginTransaction } from '@data-stores/psql'
+import { unpublishPostForAutomodFlag } from '../../../../services/communities/publications/agent-moderate.mts'
+import { setPostClearanceStatus } from '../../../../services/post-clearance/index.mts'
+import { getModerationSystemUserId } from '../../../../services/users/system-users.mts'
+import type { PrivateUser } from '../../../../services/users/types.mts'
+import {
+  createRandomString,
+  createTestAgent,
+  createTestUser,
+  insertTestAgentModeration,
+  insertTestAgentPrompt,
+  insertTestCommunity,
+  insertTestCommunityAgentPrompt,
+  insertTestCommunityMember,
+  insertTestCommunityPostReview,
+  insertTestModeratorAction,
+  insertTestPost,
+  updatePostModerationData,
+} from '@voucha/test-helpers'
+import { createRequest } from '@voucha/test-helpers/api/server'
+
+export const DIGEST = Buffer.alloc(32, 3)
+
+/** A published community post with a moderation digest, and the people who act on it. */
+export async function createPublishedPost() {
+  const [owner, author, admin] = await Promise.all([
+    createTestUser(),
+    createTestUser(),
+    createTestUser({ administrator: true }),
+  ])
+  const random = createRandomString(8)
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug: `modlog-posts-${random}`,
+  })
+  await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  const postId = await insertTestPost({
+    title: `Modlog post ${random}`,
+    slug: `modlog-post-${random}`,
+    createdById: author.id,
+    markdown: `Modlog post ${random}.`,
+    communityId: community.id,
+  })
+  await insertTestCommunityPostReview({ communityId: community.id, postId })
+  await updatePostModerationData(postId, DIGEST, [], false)
+  return {
+    owner,
+    author,
+    admin,
+    community,
+    postId,
+    title: `Modlog post ${random}`,
+    slug: `modlog-post-${random}`,
+  }
+}
+
+type PublishedPost = Awaited<ReturnType<typeof createPublishedPost>>
+
+export async function removeByRule(post: PublishedPost) {
+  const rule = await insertTestCommunityAgentPrompt({
+    communityId: post.community.id,
+    createdById: post.owner.id,
+    slotAllocated: true,
+    prompt: 'No adverts.',
+  })
+  const moderationId = await insertTestAgentModeration({
+    postId: post.postId,
+    agentId: rule.agent_id,
+    promptId: rule.id,
+    flagged: true,
+  })
+  const moderationSystemUserId = await getModerationSystemUserId()
+  await using query = await beginTransaction()
+  await unpublishPostForAutomodFlag(query, {
+    communityId: post.community.id,
+    postId: post.postId,
+    contentSha256: DIGEST,
+    ruleId: rule.id,
+    moderationSystemUserId,
+  })
+  await query.commit()
+  return { rule, sourceKey: `community_prompt:${moderationId}` }
+}
+
+/** A platform agent flags the post, so clearance can withdraw it under `agent_moderation:`. */
+export async function flagByAgent(post: PublishedPost) {
+  const agent = await createTestAgent({
+    slug: `modlog-agent-${createRandomString(8)}`,
+    activated: true,
+  })
+  const moderationId = await insertTestAgentModeration({
+    postId: post.postId,
+    agentId: agent.id,
+    promptId: await insertTestAgentPrompt({ agentId: agent.id }),
+    flagged: true,
+  })
+  return `agent_moderation:${moderationId}`
+}
+
+/** A removal from history that only a platform agent's flag stands behind. */
+export async function removeByAgent(post: PublishedPost) {
+  await recordRemoval(post)
+  const sourceKey = await flagByAgent(post)
+  await setPostClearanceStatus(post.postId, 'rejected')
+  return sourceKey
+}
+
+export async function readModlog(post: PublishedPost, viewer: PrivateUser = post.owner) {
+  const request = createRequest()
+  await request.authenticateAs(viewer)
+  const { body } = await request
+    .get(`/api/v1/communities/${post.community.slug}/modlog`)
+    .expect(200)
+  return body as {
+    moderator_actions: Record<string, { action_type: string; post_id: string | null }>
+    posts: Record<string, Record<string, unknown>>
+    automod_rules: Record<string, { rule_text: string | null }>
+  }
+}
+
+export async function reinstate(post: PublishedPost, sourceKey: string) {
+  const request = createRequest()
+  await request.authenticateAs(post.owner)
+  const { status, body } = await request
+    .post(
+      `/api/v1/communities/${post.community.slug}/automod/recent-actions/${encodeURIComponent(sourceKey)}/feedback`,
+    )
+    .send({ outcome: 'false_positive', action: 'reinstate' })
+  return { status, body: body as { applied_action?: boolean } }
+}
+
+export async function recordRemoval(post: PublishedPost) {
+  return insertTestModeratorAction({
+    communityId: post.community.id,
+    actorId: post.admin.id,
+    actionType: 'remove',
+    postId: post.postId,
+  })
+}
+
+export const openAiKey = (post: PublishedPost) =>
+  `openai_omni:${post.postId}:${DIGEST.toString('hex')}`

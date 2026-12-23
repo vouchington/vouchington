@@ -141,8 +141,31 @@ describe('CommunityAgentPromptHistory', () => {
     expect(
       document.querySelectorAll('[data-pw="community-agent-prompt-history-entry"]'),
     ).toHaveLength(1)
-    // ChangedFieldsTable renders field names
-    expect(document.body.textContent).toContain('prompt')
+    // ChangedFieldsTable renders field labels
+    expect(document.body.textContent).toContain('Rule')
+  })
+
+  it('leaves the stored rule model out, which is not the model that checks the rule', () => {
+    render(
+      <CommunityAgentPromptHistory
+        initialEntries={[
+          entry({
+            action: 'created',
+            next_fields: {
+              model_name: 'gpt-5.4-nano',
+              model_provider: 'openai',
+              is_slot_allocated: false,
+            },
+          }),
+        ]}
+        initialNextCursor={null}
+        communitySlug={COMMUNITY_SLUG}
+      />,
+    )
+    expect(document.body.textContent).toContain('Active')
+    expect(document.body.textContent).not.toContain('is_slot_allocated')
+    expect(document.body.textContent).not.toContain('gpt-5.4-nano')
+    expect(document.body.textContent).not.toContain('openai')
   })
 
   it('calls onError when load-more fails', async () => {

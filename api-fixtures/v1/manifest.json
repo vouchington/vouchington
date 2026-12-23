@@ -13661,7 +13661,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/modlog": {
       "bodyKind": "content",
-      "hash": "0fd39306d16ab2c451fcb06b94ce541bae1823792a5699844617ea5c0b7309e7",
+      "hash": "cfb6b45bc7362738710a3877f11d87ead7d260bb70faf542e0dbf048bac99929",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -13719,6 +13719,33 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "automod_rules": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "rule_text": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "properties": {},
+                "type": "object"
+              }
+            },
             "moderator_actions": {
               "required": true,
               "schema": {
@@ -13731,6 +13758,169 @@
               "schema": {
                 "name": "PageInfo",
                 "type": "ref"
+              }
+            },
+            "posts": {
+              "required": true,
+              "schema": {
+                "additionalProperties": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "can_open": {
+                      "required": true,
+                      "schema": {
+                        "type": "boolean"
+                      }
+                    },
+                    "declared_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "id": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "lingua_rs_detected_language": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "post_type": {
+                      "required": true,
+                      "schema": {
+                        "type": "string"
+                      }
+                    },
+                    "reinstate_source_key": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "root_post_id": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "root_post_type": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "root_slug": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "slug": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    },
+                    "state": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "literal",
+                            "value": "available"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "deleted"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "unavailable"
+                          }
+                        ]
+                      }
+                    },
+                    "title": {
+                      "required": true,
+                      "schema": {
+                        "type": "union",
+                        "variants": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "type": "object"
+                },
+                "properties": {},
+                "type": "object"
               }
             },
             "results": {
@@ -107819,7 +108009,7 @@
       "migratedFrom": ["backend/api/v1/communities/modlog.mts"],
       "path": "/api/v1/communities/test-community/modlog",
       "responseSchema": {
-        "hash": "cd9f865bc7bfec2cdbf1a7e129e96b1d311c1e6c5f413500ffeb55c7fbebc6e0",
+        "hash": "fe3864aa7d1f2d51841544e142821a94a755081044c9067525a05e25404a12fa",
         "key": "web.communities.modlog.default"
       },
       "route": {
