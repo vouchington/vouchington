@@ -121,6 +121,7 @@ export IMAGE_LAMBDA_PORT=3903
     FINAL_WEB_PUSH_PUBLIC_KEY=public
     FINAL_WEB_PUSH_PRIVATE_KEY=private
     FINAL_WEB_PUSH_SUBJECT=mailto:tests+https@voucha.ai
+    MODE=backend
     write_worktree_env
     write_web_env_local
   `

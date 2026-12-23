@@ -50,7 +50,7 @@ describe('initialize generated DATABASE_URL', () => {
     PGHOST=localhost
     PGPORT=15432
     unset DATABASE_URL
-    write_worktree_env >/dev/null
+    MODE=backend write_worktree_env >/dev/null
     grep '^export DATABASE_URL=' .env
     `,
     })
@@ -95,7 +95,7 @@ describe('initialize generated DATABASE_URL', () => {
       printf 'create:%s:%s:%s\\n' "\${PGHOST:-}" "\${PGPORT:-}" "$*" >> "$record"
     }
 
-    write_worktree_env >/dev/null
+    MODE=backend write_worktree_env >/dev/null
     set -a
     source .env
     set +a
@@ -132,7 +132,7 @@ describe('initialize generated DATABASE_URL', () => {
     FINAL_WEB_PUSH_PRIVATE_KEY=private
     FINAL_WEB_PUSH_SUBJECT=mailto:tests+route@voucha.ai
     unset CF_WORKER_ROUTE
-    write_worktree_env >/dev/null
+    MODE=backend write_worktree_env >/dev/null
     grep '^export CF_WORKER_ROUTE=' .env
     `,
     })
@@ -168,7 +168,7 @@ describe('initialize generated DATABASE_URL', () => {
       FINAL_WEB_PUSH_PUBLIC_KEY=public
       FINAL_WEB_PUSH_PRIVATE_KEY=private
       FINAL_WEB_PUSH_SUBJECT=mailto:tests+https@voucha.ai
-      write_worktree_env >/dev/null
+      MODE=backend write_worktree_env >/dev/null
       write_web_env_local >/dev/null
       grep -E '^export (SITEMAP_BASE_URL|CF_WORKER_ROUTE)=' .env
     `
@@ -222,7 +222,7 @@ describe('initialize generated DATABASE_URL', () => {
     unset DATABASE_URL
     REPO_ROOT="$(pwd -P)"
     printf 'export WORKTREE_DIR=feature-inherited-voucha\\nexport DATABASE_URL=postgres://localhost/voucha\\n' > .env
-    write_worktree_env >/dev/null
+    MODE=backend write_worktree_env >/dev/null
     grep '^export DATABASE_URL=' .env
     `,
     })

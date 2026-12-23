@@ -76,7 +76,7 @@ describe('worktree resource identity adapter', () => {
         FINAL_WEB_PUSH_PRIVATE_KEY=private
         FINAL_WEB_PUSH_SUBJECT=mailto:tests@voucha.ai
         unset DATABASE_URL
-        write_worktree_env >/dev/null
+        MODE=backend write_worktree_env >/dev/null
         set -a
         source .env
         set +a

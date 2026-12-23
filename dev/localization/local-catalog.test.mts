@@ -20,8 +20,9 @@ const MANIFEST_PROBE = fileURLToPath(
   new URL('./fixtures/local-catalog-manifests.mts', import.meta.url),
 )
 
+// `node` by name: the catalog CLI and its probe register Node module hooks (registerHooks).
 function runLocalCatalogCli(cwd: string, root: string, script = LOCAL_CATALOG_CLI) {
-  return execFileSync(process.execPath, [script, '--worktree-root', root], {
+  return execFileSync('node', [script, '--worktree-root', root], {
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -95,7 +96,7 @@ describe('ensureLocalLocalizationCatalog', () => {
     )
 
     // Keep the module-resolution hook and all four compilations in one child process.
-    const stdout = execFileSync(process.execPath, [MANIFEST_PROBE, root], {
+    const stdout = execFileSync('node', [MANIFEST_PROBE, root], {
       cwd: root,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
