@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
@@ -37,6 +38,7 @@ describe('NewCopyrightEuNoticePage', () => {
     render(await NewCopyrightEuNoticePage())
     expect(screen.getByRole('heading', { name: 'EU copyright notice' })).toBeInTheDocument()
     expect(screen.getByText('EU filing form')).toBeInTheDocument()
+    expect(screen.getByText(/^Report an image hosted on Vouchington/)).toBeInTheDocument()
   })
 
   it('fails closed when approval is absent or the availability read fails', async () => {
