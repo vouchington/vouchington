@@ -16,7 +16,7 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
   const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
-  if (!data) return {}
+  if (!data || data.has_pending_application) return {}
   return createNoIndexMetadata(
     t('shared.pageTitle.communityMembers', { community: data.community.name }),
   )

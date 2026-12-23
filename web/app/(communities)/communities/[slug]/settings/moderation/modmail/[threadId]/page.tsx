@@ -14,7 +14,7 @@ import { getModmailThreadServer, getModmailThreadMessagesServer } from '@/lib/ap
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import { ModmailThreadClient } from './modmail-thread-client'
 import type { Metadata } from 'next'
-import { findTitleCommunity, runsCommunity } from '../../../find-title-community'
+import { findTitleCommunity } from '../../../find-title-community'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 interface PageProps {
@@ -24,14 +24,8 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug, threadId } = await params
   const [community, t] = await Promise.all([
-    findTitleCommunity(
-      slug,
-      async viewer =>
-        viewer.isSiteStaff ||
-        runsCommunity(viewer) ||
-        // The member that the thread is about can open it too.
-        (await getModmailThreadServer(slug, threadId)) !== null,
-    ),
+    // The API returns the thread only to moderators, site staff and the member it is about.
+    findTitleCommunity(slug, async () => (await getModmailThreadServer(slug, threadId)) !== null),
     getTranslations(),
   ])
   if (!community) return {}

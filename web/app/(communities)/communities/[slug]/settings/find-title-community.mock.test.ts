@@ -67,6 +67,8 @@ describe('tab titles of community settings pages', () => {
   })
 
   it('names every page for the owner', async () => {
+    vi.mocked(getModmailThreadServer).mockResolvedValue({ thread: {} } as never)
+
     expect(await titlesFor('owner')).toEqual(pages.map(([name]) => `${name}: Rewards`))
   })
 
@@ -81,7 +83,15 @@ describe('tab titles of community settings pages', () => {
     expect(await titlesFor('member')).toEqual(['Moderation Analytics: Rewards'])
   })
 
+  it('names every page but the modmail thread when the thread does not exist', async () => {
+    expect(await titlesFor('owner')).toEqual(
+      pages.flatMap(([name]) => (name === 'Modmail Thread' ? [] : [`${name}: Rewards`])),
+    )
+  })
+
   it('names the pages that site moderators can open', async () => {
+    vi.mocked(getModmailThreadServer).mockResolvedValue({ thread: {} } as never)
+
     expect(await titlesFor(null, ['moderator'])).toEqual([
       'Mod Log: Rewards',
       'Moderation Analytics: Rewards',
