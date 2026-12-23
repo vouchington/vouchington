@@ -1,6 +1,7 @@
 import { archiveCommunities } from '../communities/archive.mts'
 import { removeMember } from '../communities/members/remove.mts'
 import { banUserFromCommunity } from '../communities/bans/create.mts'
+import { getActiveCommunityBan } from '../communities/bans/get.mts'
 import {
   classifierClaimConflict,
   overlapClassifierClaimWithUnrelatedMemberInsert,
@@ -88,6 +89,8 @@ describe('community classifier slot races', () => {
       ),
     ).rejects.toMatchObject({ status: 409 })
 
+    // A ban that lost with 40001 is a 409 too, so prove the claim is what was refused.
+    expect(await getActiveCommunityBan(community.id, moderator.id)).not.toBeNull()
     expect(await getCommunityClassifierSlot(moderator.id, community.id)).toMatchObject({
       owned: false,
       used: 0,
