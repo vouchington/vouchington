@@ -21,7 +21,7 @@ describe('CopyrightStaffFormGuidance', () => {
         }}
       />,
     )
-    expect(screen.getByRole('region', { name: 'AI guidance, not a decision' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'AI guidance, not a decision' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'AI guidance, not a decision' })).toBeVisible()
     expect(screen.getByText('Claims a copied product photo.')).toBeVisible()
     expect(screen.getByText('Signature: Present')).toBeVisible()

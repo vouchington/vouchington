@@ -142,9 +142,9 @@ function CopyrightStaffRestrictionReviews({
     }
     const target = notice.targets.find(item => item.id === restriction.target_id)
     return (
-      <section
+      <fieldset
         key={restriction.id}
-        className='space-y-2'
+        className='min-w-0 space-y-2'
         aria-label={`Restriction review for ${target?.hosted_use_url ?? 'unavailable hosted material'}`}
       >
         <p className='text-sm'>
@@ -180,7 +180,7 @@ function CopyrightStaffRestrictionReviews({
             rejectLabel='Reverse restriction'
           />
         )}
-      </section>
+      </fieldset>
     )
   })
 }

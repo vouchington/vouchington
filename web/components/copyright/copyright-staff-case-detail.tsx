@@ -29,7 +29,7 @@ export function CopyrightStaffCounterNotices({
       className='space-y-2'
     >
       <h3 className='font-medium'>Counter-notice</h3>
-      <pre className='overflow-auto rounded bg-muted p-2 text-xs'>
+      <pre className='whitespace-pre-wrap rounded bg-muted p-2 text-xs [overflow-wrap:anywhere]'>
         {JSON.stringify(counter.statement, null, 2)}
       </pre>
       {counter.guidance ? (

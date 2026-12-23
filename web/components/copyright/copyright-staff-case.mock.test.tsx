@@ -51,7 +51,7 @@ describe('CopyrightStaffCase restriction decisions', () => {
       )
     })
 
-    const sections = screen.getAllByRole('region', { name: /^Restriction review for/ })
+    const sections = screen.getAllByRole('group', { name: /^Restriction review for/ })
     expect(sections).toHaveLength(2)
     for (const [index, restriction] of notice.restrictions.entries()) {
       const target = notice.targets.find(item => item.id === restriction.target_id)!
@@ -103,10 +103,10 @@ describe('CopyrightStaffCase restriction decisions', () => {
           />,
         )
       })
-      const filingSection = screen.getByRole('region', {
+      const filingSection = screen.getByRole('group', {
         name: `Restriction review for ${busyCase.targets[0]!.hosted_use_url}`,
       })
-      const assessmentSection = screen.getByRole('region', {
+      const assessmentSection = screen.getByRole('group', {
         name: `Restriction review for ${busyCase.targets[1]!.hosted_use_url}`,
       })
       expect(
@@ -146,7 +146,7 @@ describe('CopyrightStaffCase restriction decisions', () => {
         />,
       )
     })
-    const section = screen.getByRole('region', {
+    const section = screen.getByRole('group', {
       name: 'Restriction review for unavailable hosted material',
     })
     expect(within(section).getByText('Hosted material reference unavailable.')).toBeInTheDocument()
@@ -167,7 +167,7 @@ describe('CopyrightStaffCase restriction decisions', () => {
       )
     })
     const targetUrl = notice.targets[0]!.hosted_use_url
-    const section = screen.getByRole('region', { name: `Restriction review for ${targetUrl}` })
+    const section = screen.getByRole('group', { name: `Restriction review for ${targetUrl}` })
     expect(within(section).getByRole('link', { name: targetUrl })).toHaveAttribute(
       'href',
       targetUrl,

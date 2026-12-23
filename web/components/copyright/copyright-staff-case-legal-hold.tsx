@@ -46,7 +46,7 @@ export function CopyrightStaffLegalHoldReview({
   return (
     <section className='space-y-2'>
       <h3 className='font-medium'>Court or Copyright Claims Board filing</h3>
-      <pre className='overflow-auto rounded bg-muted p-2 text-xs'>
+      <pre className='whitespace-pre-wrap rounded bg-muted p-2 text-xs [overflow-wrap:anywhere]'>
         {JSON.stringify(hold.statement, null, 2)}
       </pre>
       {hold.guidance ? (

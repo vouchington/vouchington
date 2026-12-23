@@ -1,9 +1,12 @@
+import AxeBuilder from '@axe-core/playwright'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { loginAsMfaUser } from '../../helpers/auth.mts'
 import { createPendingCopyrightFormIntakeFixture } from '../../helpers/create-copyright-case-fixture.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import { listCopyrightStaffQueue } from '../../../backend/services/copyright-notices/read-models-staff.mts'
+import { approveEuIntake } from '../../helpers/copyright-eu-intake.mts'
+import { seedPendingTerritorialNotice } from '../../../backend/test-helpers/services/copyright-notices/territorial-routes.mts'
 
 const QUEUE_ENDPOINT = '/api/v1/copyright-notices/review-queue'
 
@@ -49,5 +52,29 @@ test.describe('Copyright staff review queue', () => {
       noticeIds: [fixture.noticeId],
     })
     expect(remaining.cases).toHaveLength(0)
+  })
+
+  test('keeps landmarks unique and every scroll area reachable with several cases', async ({
+    page,
+  }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const { claimant, staff } = await approveEuIntake(cleanup)
+    const noticeIds = [
+      await seedPendingTerritorialNotice('eu_dsa', claimant),
+      await seedPendingTerritorialNotice('eu_dsa', claimant),
+    ]
+    await loginAsMfaUser(page, staff.id)
+    await navigateTo(page, '/copyright/review-queue')
+    for (const noticeId of noticeIds) {
+      const item = page
+        .getByTestId('copyright-staff-case')
+        .and(page.locator(`[data-notice-id="${noticeId}"]`))
+      await revealOwnedQueueItem(page, item, QUEUE_ENDPOINT)
+      await expect(item.getByTestId('copyright-staff-territorial')).toBeVisible()
+    }
+    const { violations } = await new AxeBuilder({ page })
+      .withRules(['landmark-unique', 'scrollable-region-focusable'])
+      .analyze()
+    expect(violations).toStrictEqual([])
   })
 })

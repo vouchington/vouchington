@@ -206,7 +206,7 @@ describe('CopyrightStaffQueue', () => {
       expect(screen.queryAllByText(/Agent: Invalid or spam/)).toHaveLength(
         state === 'completed' ? 1 : 0,
       )
-      expect(screen.queryAllByRole('region', { name: 'AI guidance, not a decision' })).toHaveLength(
+      expect(screen.queryAllByRole('group', { name: 'AI guidance, not a decision' })).toHaveLength(
         state === 'completed' ? 3 : 0,
       )
       expect(screen.getByText(/Claimant.*claimant@example\.test/)).toBeInTheDocument()
@@ -281,7 +281,7 @@ describe('CopyrightStaffQueue', () => {
       expect(screen.getByRole('heading', { name: 'Form review recorded' })).toBeVisible()
       expect(screen.getByText(new RegExp(`^${decision} on `))).toBeVisible()
       expect(screen.getByText('Agent: Invalid or spam. Needs review.')).toBeVisible()
-      expect(screen.getByRole('region', { name: 'AI guidance, not a decision' })).toBeVisible()
+      expect(screen.getByRole('group', { name: 'AI guidance, not a decision' })).toBeVisible()
       expect(screen.getByText('Claims an unlicensed copy of a photograph.')).toBeVisible()
       expect(screen.queryByText('Pending form review')).not.toBeInTheDocument()
       expect(screen.getByText('No account is linked to this notifier.')).toBeVisible()
