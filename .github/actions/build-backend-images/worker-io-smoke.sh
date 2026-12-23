@@ -3,13 +3,14 @@
 set -euo pipefail
 IMAGE="$IMAGE_REPOSITORY/worker-io:$IMAGE_TAG"
 WORKER_CONTAINER="voucha-worker-io-$$"
+ONE_OFF_CONTAINER="voucha-worker-io-oneoff-$$"
 
 source "$GITHUB_ACTION_PATH/smoke-termination-logs.sh"
 
 cleanup() {
-  print_logs_if_terminated "$WORKER_CONTAINER"
+  print_logs_if_terminated "$WORKER_CONTAINER" "$ONE_OFF_CONTAINER"
   # NODE_ENV=test registers no signal handlers, so `docker stop` only waits out its grace period.
-  docker rm -f "$WORKER_CONTAINER" 2>/dev/null || true
+  docker rm -f "$WORKER_CONTAINER" "$ONE_OFF_CONTAINER" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -19,7 +20,7 @@ WORKER_QUEUE_EXCLUDES=$(jq -er '(.ioCapableQueues - .sqsConsumerQueues) | if len
   backend/modules/worker-queue-inventory/worker-queue-policy.json)
 
 echo "Starting worker-io container..."
-docker run -d --name "$WORKER_CONTAINER" --network host \
+run_interruptibly docker run -d --name "$WORKER_CONTAINER" --network host \
   --env-file "$GITHUB_ACTION_PATH/s3-test-buckets.env" \
   -e NODE_ENV=test \
   -e QUEUES="$WORKER_QUEUE_EXCLUDES" \
@@ -54,7 +55,7 @@ if [ "$WORKER_READY" = false ]; then
 fi
 
 echo "Enqueueing heartbeat job from a second container of the image..."
-docker run --rm --network host \
+run_interruptibly docker run --rm --name "$ONE_OFF_CONTAINER" --network host \
   --env-file "$GITHUB_ACTION_PATH/s3-test-buckets.env" \
   -e NODE_ENV=test -e VALKEY_URL \
   "$IMAGE" enqueue-heartbeat.mts

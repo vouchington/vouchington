@@ -29,7 +29,7 @@ const jwk = { ...privateKey.export({ format: 'jwk' }), alg: 'RS512', use: 'sig',
 process.stdout.write(Buffer.from(JSON.stringify(jwk)).toString('base64'))
 ")
 
-docker run -d --name "$NAME" --network "${SMOKE_DOCKER_NETWORK:-host}" \
+run_interruptibly docker run -d --name "$NAME" --network "${SMOKE_DOCKER_NETWORK:-host}" \
   --env-file "$ACTION_DIR/s3-test-buckets.env" \
   -e NODE_ENV=staging -e ENVIRONMENT=staging -e CI=true \
   -e IMAGE_ORIGIN=https://images.example.test \
