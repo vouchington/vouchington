@@ -1,4 +1,5 @@
 import { insertTestReleasedModerationTransparencyRollupRow } from '../entities/moderation-transparency-rollups.mts'
+import { insertTestModeratorWorkloadDailyTotal } from '../reporting-daily-rollups.mts'
 import { createPersonalSuite } from '../../services/eval-runner/personal.mts'
 import { createSavedReply } from '../../services/modmail/index.mts'
 import { insertTestCommunityRestriction } from '@voucha/test-helpers/entities/community-restrictions'
@@ -23,6 +24,15 @@ export async function seedCommunityModeration(
     metric: 'automated_moderation',
     category: 'community_ai',
     count: 20,
+  })
+  // A completed day stays in the workload when midnight UTC passes during the test. Today's
+  // actions leave it then, because no test job builds their daily total.
+  await insertTestModeratorWorkloadDailyTotal({
+    day: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+    communityId,
+    actorUserId: user.id,
+    actionType: 'approve',
+    count: 1,
   })
   // Community moderators cannot review reports on their own posts.
   const reportedPostId = await insertTestPost({
