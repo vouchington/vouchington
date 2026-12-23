@@ -21,7 +21,7 @@ describe.each([
       'web/components/users/user-detail-tab-builders.ts',
       'web/app/admin/valkey/bloom-filter-rebuild-card.tsx',
       'web/next-build-page-data-worker-count.ts',
-      'web/with-build-membership-benefit-catalog.ts',
+      'web/with-build-artifacts.ts',
       'ts-shared/user-profile-collections/builders.mts',
     ],
   },

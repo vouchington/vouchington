@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
 
-import { withBuildMembershipBenefitCatalog } from './with-build-membership-benefit-catalog'
+import { withBuildArtifacts } from './with-build-artifacts'
 import { nextBuildPageDataWorkerCount } from './next-build-page-data-worker-count'
 const isTestBuild = process.env.NEXT_TEST_BUILD === '1'
 
@@ -133,7 +133,7 @@ if (uploadSourceMaps && !/^[0-9a-f]{40}$/u.test(sentryRelease ?? '')) {
   throw new Error('SENTRY_RELEASE must be an immutable 40-character Git SHA')
 }
 
-export default withBuildMembershipBenefitCatalog(
+export default withBuildArtifacts(
   withSentryConfig(nextConfig, {
     org: 'vouchington',
     project: 'vouchington-web',

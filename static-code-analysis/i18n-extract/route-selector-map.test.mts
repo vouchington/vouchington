@@ -7,7 +7,6 @@ import { clearFakeGitEnv, installFakeGit } from 'vouchington-tooling/shared-cont
 import { globalChromeFiles } from './global-chrome-files.mts'
 import { assertCatalogAliases } from './route-alias-map-assembly.mts'
 import { assembleRouteAliasMap } from './route-selector-map.mts'
-import { renderSource } from './route-selector-output.mts'
 import { discoverRoutes } from './route-tree.mts'
 
 async function withRoutes(
@@ -104,28 +103,6 @@ describe('exact web route aliases', () => {
         aliases: ['extracted.two.page.title'],
       },
     ])
-  })
-
-  it('renders whether each route has route-local membership', () => {
-    expect(
-      renderSource('web.chrome.example', [
-        { pattern: '/empty', selectorId: 'web.route.empty', aliases: [] },
-        {
-          pattern: '/copy',
-          selectorId: 'web.route.copy',
-          aliases: ['extracted.copy.title'],
-        },
-      ]),
-    ).toContain('hasMembership: false')
-    expect(
-      renderSource('web.chrome.example', [
-        {
-          pattern: '/copy',
-          selectorId: 'web.route.copy',
-          aliases: ['extracted.copy.title'],
-        },
-      ]),
-    ).toContain('hasMembership: true')
   })
 
   it('keeps catalog aliases out of chrome unless a route or global source quotes them', () => {

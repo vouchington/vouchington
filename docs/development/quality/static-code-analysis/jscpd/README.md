@@ -16,7 +16,6 @@ These globs exclude whole categories where repetition is not hand-maintained dup
 
 - `**/migrations/**`: shipped migrations are never edited, so repeated DDL is history, not code to extract.
 - `**/fixtures/**`: test data that repeats shapes on purpose.
-- `**/route-selectors.generated.mts`: generated output.
 
 ## Exceptions
 

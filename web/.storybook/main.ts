@@ -1,3 +1,4 @@
+import '../generate-route-selectors.mts'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import type { StorybookConfig } from '@storybook/nextjs-vite'

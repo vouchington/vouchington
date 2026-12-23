@@ -65,7 +65,6 @@
   "ignore": [
     "**/migrations/**",
     "**/fixtures/**",
-    "**/route-selectors.generated.mts",
     "**/bank-account-fields.tsx",
     "**/credit-card-fields.tsx",
     "**/backend/data-stores/psql/config-driven/0635-00-05-seed-story-clustering-classifier.mts",

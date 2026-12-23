@@ -1,14 +1,15 @@
 import { resolve } from 'node:path'
 import type { LocalizationCatalog } from '@vouchington/localization'
 import { compileLocalizationSqlite, loadCatalogDirectory } from '@vouchington/localization-compiler'
-import { ROUTE_SELECTORS, WEB_CHROME_SELECTOR } from '../lib/i18n/route-selectors.generated.mts'
+import { readRouteSelectors } from '../route-selectors.mts'
 
 const output = process.argv[2]
 if (!output) throw new TypeError('Missing smoke catalog output path')
 
-const homepage = ROUTE_SELECTORS.find(route => route.pattern === '/')
+const { chromeSelector, routes } = readRouteSelectors()
+const homepage = routes.find(route => route.pattern === '/')
 if (!homepage) throw new TypeError('Missing homepage route selectors')
-const selectorIds = [WEB_CHROME_SELECTOR, homepage.selectorId]
+const selectorIds = [chromeSelector, homepage.selectorId]
 const { catalog } = await loadCatalogDirectory('localization/catalog')
 const routeSelectors = (catalog.routeSelectors ?? []).filter(
   row => row.consumer === 'web' && selectorIds.includes(row.selectorId),
