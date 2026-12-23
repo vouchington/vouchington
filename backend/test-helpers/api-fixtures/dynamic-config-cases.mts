@@ -143,7 +143,6 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
     id: 'native.dynamic-config.update.conflict-related-settings',
     auth: 'fixture-developer',
     consumers: ['swift-core', 'swift-ui', 'dotnet-core'],
-    pending: true,
     method: 'PATCH',
     path: '/api/v1/dynamic-config/namespaces/vote-weight-config',
     route: {

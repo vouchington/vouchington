@@ -2,7 +2,11 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 
 /** Canonical native consumer claims, kept in code-point key order. */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_12 = [
-  { key: 'native.swift.communityStatus.simulatedAutomod', consumers: ['swift'] },
+  {
+    key: 'native.swift.communityStatus.simulatedAutomod',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
   { key: 'native.swift.communityStatus.testedAgentPrompt', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.transferredOwnership', consumers: ['swift'] },
   { key: 'native.swift.communityStatus.unableToCreateCommunity', consumers: ['swift'] },
