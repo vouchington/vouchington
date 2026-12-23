@@ -101,7 +101,7 @@ describe('banUserFromCommunity races', () => {
       '/* banUserFromCommunity:insert */',
       async () => {
         restore()
-        const { report } = await createModerationReport(reporter.id, WEB_PROVENANCE, {
+        const { report } = await createModerationReport(reporter, WEB_PROVENANCE, {
           ...entity,
           reason: 'spam',
           note: null,
