@@ -1,4 +1,6 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import { isAdminUser } from '@services/users/authorization'
+import type { PrivateUser } from '@services/users/types'
 
 /**
  * The one rule for "this user is a moderator of this community": an active `community_members` row
@@ -39,20 +41,30 @@ export function reportAboutCommunityModeratorSql(): SQLStatement {
   ))`)
 }
 
-/** The same rule over the cluster candidates, applied before the page limit. */
-export function candidateAboutCommunityModeratorSql(): SQLStatement {
+/**
+ * The same rule over the cluster candidates, applied before the page limit. Matching an anonymous
+ * post narrows down its author, so only administrators and the author get such a match.
+ */
+export function candidateAboutCommunityModeratorSql(viewer?: PrivateUser | null): SQLStatement {
+  const authorOnly =
+    viewer && isAdminUser(viewer)
+      ? sql``
+      : sql` AND (moderator_target.is_anonymous IS NOT TRUE OR moderator_target.created_by_id = ${viewer?.id ?? null})`
   return sql` AND c.post_id IS NOT NULL AND EXISTS (
     SELECT 1 FROM posts moderator_target
     LEFT JOIN posts moderator_root
       ON moderator_target.post_type = 'comment' AND moderator_root.id = moderator_target.root_post_id
     JOIN community_members moderator_member
-      ON `.append(
-    moderatorMembershipSql(
-      'moderator_member',
-      sql`COALESCE(moderator_target.community_id, moderator_root.community_id)`,
-      sql`moderator_target.created_by_id`,
-    ),
-  ).append(sql`
-    WHERE moderator_target.id = c.post_id
+      ON `
+    .append(
+      moderatorMembershipSql(
+        'moderator_member',
+        sql`COALESCE(moderator_target.community_id, moderator_root.community_id)`,
+        sql`moderator_target.created_by_id`,
+      ),
+    )
+    .append(sql`
+    WHERE moderator_target.id = c.post_id`)
+    .append(authorOnly).append(sql`
   )`)
 }

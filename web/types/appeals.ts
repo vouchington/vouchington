@@ -66,7 +66,7 @@ export interface ModerationAppeal {
   updated_at: string
   target_context: ModerationAppealTargetContext | null
   // Staff-only fields (omitted in redacted tier)
-  appellant_user_id?: string
+  appellant_user_id?: string | null
   appeal_reason?: string
   ai_public_response?: string | null
   ai_internal_response?: string | null
@@ -80,7 +80,7 @@ export interface ModerationAppeal {
   ai_draft_requested_run_status?: 'active' | 'succeeded' | 'failed' | 'expired' | null
   ai_draft_run_id?: string | null
   staff_context?: {
-    appellant: ModerationActorSummary
+    appellant: ModerationActorSummary | null
     original_decision: {
       internal_reason: string | null
       actor: ModerationActorSummary | null
@@ -114,7 +114,7 @@ export type ModerationAppealSummary = Pick<
   | 'updated_at'
   | 'target_context'
 > & {
-  appellant?: ModerationActorSummary
+  appellant?: ModerationActorSummary | null
   has_ai_draft?: boolean
   has_draft?: boolean
 }

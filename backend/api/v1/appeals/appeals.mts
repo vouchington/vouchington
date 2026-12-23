@@ -97,6 +97,7 @@ app.route('/api/v1/appeals').get(async (ctx: Context) => {
     limit,
     appellantUserId,
     after,
+    viewer: currentUser,
   })
   if (isStaff) {
     ctx.json(apiResponse('GET:/api/v1/appeals#staff', { appeals, page_info }))
@@ -119,8 +120,8 @@ app.route('/api/v1/appeals/:id').get(async (ctx: Context) => {
 
   const isStaff = isModerationStaff(currentUser)
   const appeal = await (isStaff && ctx.query.consistency === 'primary'
-    ? getModerationAppealByIdFromPrimary(id)
-    : getModerationAppealById(id))
+    ? getModerationAppealByIdFromPrimary(id, { viewer: currentUser })
+    : getModerationAppealById(id, currentUser))
   ctx.assert(appeal, 404, 'Appeal not found')
   const isOwner = appeal.appellant_user_id === currentUser.id
 

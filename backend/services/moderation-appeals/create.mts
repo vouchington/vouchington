@@ -22,10 +22,11 @@ export async function createModerationAppeal(
     throw new TypeError('Only query is supported for moderation appeal creation')
   const run = async (query: TransactionQuery) => {
     const queryOptions = { query }
+    const readOptions = { query, viewer: currentUser }
     const target = await resolveAppealTarget(currentUser, input, queryOptions)
     if (target.duplicate) {
       return {
-        appeal: await getModerationAppealAfterMutation(target.duplicate.id, queryOptions),
+        appeal: await getModerationAppealAfterMutation(target.duplicate.id, readOptions),
         isDuplicate: true,
       }
     }

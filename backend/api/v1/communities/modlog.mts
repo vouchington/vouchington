@@ -11,7 +11,7 @@ import {
 } from '@services/moderator-actions'
 import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { isModerationStaff } from '@services/users'
-import { maskModlogWarnTarget } from '@services/moderation-reports/target-author'
+import { maskModlogAdminOnlyTarget } from '@services/moderation-reports/target-author'
 import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
@@ -88,7 +88,7 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
     })),
     page_info: result.page_info,
     moderator_actions: result.results.reduce<Record<string, unknown>>((acc, r) => {
-      acc[r.id] = maskModlogWarnTarget(r, currentUser)
+      acc[r.id] = maskModlogAdminOnlyTarget(r, currentUser)
       return acc
     }, {}),
     users: actors,

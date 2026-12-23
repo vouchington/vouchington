@@ -6,6 +6,7 @@ import {
   recordModerationTrainingFeedback,
   type ModerationTrainingEvidence,
 } from '@services/moderation-training'
+import type { PrivateUser } from '@services/users/types'
 import type { ModerationAppeal } from './config.mts'
 import { appendAppealLifecycleChange } from './lifecycle.mts'
 import { logAppealResolution } from './resolution-modlog.mts'
@@ -30,6 +31,7 @@ export async function resolveModerationAppealAccept(
   currentUser: { id: string; roles: readonly string[] },
   appealId: string,
   trainingEvidence: ModerationTrainingEvidence,
+  viewer?: PrivateUser | null,
 ): Promise<ModerationAppealResponse> {
   const staffUserId = currentUser.id
   const now = new Date()
@@ -128,7 +130,7 @@ export async function resolveModerationAppealAccept(
       }
       await Promise.all(postCommitWork)
     }
-    return getModerationAppealAfterMutation(appealId, { query })
+    return getModerationAppealAfterMutation(appealId, { query, viewer })
   })
   await afterCommit?.()
   return response
@@ -138,11 +140,13 @@ export async function resolveModerationAppealReduce(
   staffUserId: string,
   appealId: string,
   trainingEvidence: ModerationTrainingEvidence,
+  viewer?: PrivateUser | null,
 ): Promise<ModerationAppealResponse> {
   return finalizeDeliveredModerationAppeal(
     staffUserId,
     appealId,
     REDUCE_DELIVERED_APPEAL_RESOLUTION,
     trainingEvidence,
+    viewer,
   )
 }

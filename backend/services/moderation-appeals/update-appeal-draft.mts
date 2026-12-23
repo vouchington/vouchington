@@ -2,6 +2,7 @@ import type { ModerationAppealResponse } from './types.mts'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
+import type { PrivateUser } from '@services/users/types'
 import type { ModerationAppeal } from './config.mts'
 import { getModerationAppealAfterMutation } from './get.mts'
 
@@ -14,6 +15,7 @@ export async function updateModerationAppealDraft(
   staffUserId: string,
   appealId: string,
   input: UpdateAppealDraftInput,
+  viewer?: PrivateUser | null,
 ): Promise<ModerationAppealResponse> {
   assert(
     input.publicResponse !== undefined || input.internalNotes !== undefined,
@@ -59,5 +61,5 @@ export async function updateModerationAppealDraft(
   `)
   assert(rowCount === 1, 404, 'Appeal not found or already sent')
   await query.commit()
-  return await getModerationAppealAfterMutation(appealId)
+  return await getModerationAppealAfterMutation(appealId, { viewer })
 }

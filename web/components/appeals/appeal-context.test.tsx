@@ -36,6 +36,25 @@ describe('AppealContext', () => {
     expect(screen.queryByText('Internal only.')).not.toBeInTheDocument()
   })
 
+  it('labels a hidden appellant as anonymous', () => {
+    render(
+      <AppealContext
+        appeal={toModerationAppealSummary(
+          makeAppeal({
+            appellant_user_id: null,
+            staff_context: {
+              appellant: null,
+              original_decision: { internal_reason: null, actor: null },
+            },
+          }),
+        )}
+      />,
+    )
+
+    expect(screen.getByText('Anonymous')).toBeInTheDocument()
+    expect(screen.queryByText('Deleted user')).not.toBeInTheDocument()
+  })
+
   it('falls back to the deleted-user label when optional display context is absent', () => {
     render(
       <AppealContext

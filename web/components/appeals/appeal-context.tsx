@@ -47,6 +47,9 @@ export function AppealContext({ appeal }: { appeal: ModerationAppealSummary }) {
     >
       <p className='font-medium'>{targetLabel(appeal, t)}</p>
       {appeal.appellant ? <p>{actorLabel(appeal.appellant, deletedUserLabel)}</p> : null}
+      {appeal.appellant === null ? (
+        <p>{t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')}</p>
+      ) : null}
       {appeal.target_context?.type === 'post_removal' ? (
         <PostContentText
           as='p'

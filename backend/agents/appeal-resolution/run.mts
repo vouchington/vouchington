@@ -46,7 +46,7 @@ export async function runAppealResolutionAgent(
 
   // The claim proved the appeal open and this run current; a deleted appeal cascades its runs.
   // A later approval or newer run is caught atomically by the draft save, which expires this run.
-  const appeal = await getModerationAppealByIdFromPrimary(appealId)
+  const appeal = await getModerationAppealByIdFromPrimary(appealId, { viewer: 'system' })
   if (!appeal) return
 
   // Manual reruns bypass only existing-draft idempotency.
@@ -98,7 +98,8 @@ export async function runAppealResolutionAgent(
     wrappedReason,
   ].join('\n')
 
-  const safetyIdentifier = appeal.appellant_user_id
+  // A system read is never masked, so the appellant is always present.
+  const safetyIdentifier = appeal.appellant_user_id!
   // Usage is recorded from what was actually spent: on success, and for a billed answer that
   // failed validation or did not complete, which still billed tokens.
   const result = await callAgentModel({

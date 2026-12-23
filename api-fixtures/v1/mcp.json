@@ -34442,10 +34442,17 @@
                             "additionalProperties": false,
                             "properties": {
                               "appellant": {
-                                "$ref": "#/$defs/S4"
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "$ref": "#/$defs/S4"
+                                  }
+                                ]
                               },
                               "appellant_user_id": {
-                                "type": "string"
+                                "$ref": "#/$defs/S3"
                               },
                               "approved_at": {
                                 "$ref": "#/$defs/S3"
@@ -34582,7 +34589,7 @@
                               "$ref": "#/$defs/S7"
                             },
                             "appellant_user_id": {
-                              "type": "string"
+                              "$ref": "#/$defs/S3"
                             },
                             "approved_at": {
                               "$ref": "#/$defs/S3"
@@ -34654,7 +34661,14 @@
                               "additionalProperties": false,
                               "properties": {
                                 "appellant": {
-                                  "$ref": "#/$defs/S4"
+                                  "anyOf": [
+                                    {
+                                      "type": "null"
+                                    },
+                                    {
+                                      "$ref": "#/$defs/S4"
+                                    }
+                                  ]
                                 },
                                 "original_decision": {
                                   "additionalProperties": false,
@@ -36060,7 +36074,7 @@
                           "$ref": "#/$defs/S2"
                         },
                         "appellant_user_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "approved_at": {
                           "$ref": "#/$defs/S1"
@@ -36142,7 +36156,14 @@
                           "additionalProperties": false,
                           "properties": {
                             "appellant": {
-                              "$ref": "#/$defs/S3"
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "$ref": "#/$defs/S3"
+                                }
+                              ]
                             },
                             "original_decision": {
                               "additionalProperties": false,
@@ -36820,7 +36841,7 @@
                           "$ref": "#/$defs/S2"
                         },
                         "appellant_user_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "approved_at": {
                           "$ref": "#/$defs/S1"
@@ -36902,7 +36923,14 @@
                           "additionalProperties": false,
                           "properties": {
                             "appellant": {
-                              "$ref": "#/$defs/S3"
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "$ref": "#/$defs/S3"
+                                }
+                              ]
                             },
                             "original_decision": {
                               "additionalProperties": false,
@@ -37580,7 +37608,7 @@
                           "$ref": "#/$defs/S2"
                         },
                         "appellant_user_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "approved_at": {
                           "$ref": "#/$defs/S1"
@@ -37662,7 +37690,14 @@
                           "additionalProperties": false,
                           "properties": {
                             "appellant": {
-                              "$ref": "#/$defs/S3"
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "$ref": "#/$defs/S3"
+                                }
+                              ]
                             },
                             "original_decision": {
                               "additionalProperties": false,
@@ -38435,7 +38470,7 @@
                           "$ref": "#/$defs/S2"
                         },
                         "appellant_user_id": {
-                          "type": "string"
+                          "$ref": "#/$defs/S1"
                         },
                         "approved_at": {
                           "$ref": "#/$defs/S1"
@@ -38517,7 +38552,14 @@
                           "additionalProperties": false,
                           "properties": {
                             "appellant": {
-                              "$ref": "#/$defs/S3"
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "$ref": "#/$defs/S3"
+                                }
+                              ]
                             },
                             "original_decision": {
                               "additionalProperties": false,

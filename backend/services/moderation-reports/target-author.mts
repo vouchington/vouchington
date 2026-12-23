@@ -23,14 +23,22 @@ export function maskReportTargetAuthor<T extends ReportTarget>(
   return { ...rest, target_user_id: visibleTargetUserId(row, viewer) } as T
 }
 
+/** Actions whose target can be the author of an anonymous post. */
+const ADMIN_ONLY_TARGET_ACTIONS: ReadonlySet<string> = new Set([
+  'warn',
+  'resolve_appeal',
+  'dismiss_appeal',
+])
+
 /**
- * A warning can be issued through a report on an anonymous post, so only administrators see whom
- * any warn action in a community modlog targeted.
+ * A warning can be issued through a report on an anonymous post, and the author of one can appeal
+ * its removal. The log does not record whether a post was anonymous, so only administrators see
+ * whom any of these actions in a community modlog targeted.
  */
-export function maskModlogWarnTarget<
+export function maskModlogAdminOnlyTarget<
   T extends { action_type: string; target_user_id: string | null },
 >(action: T, viewer: PrivateUser): T {
-  return action.action_type === 'warn' && !isAdminUser(viewer)
+  return ADMIN_ONLY_TARGET_ACTIONS.has(action.action_type) && !isAdminUser(viewer)
     ? { ...action, target_user_id: null }
     : action
 }

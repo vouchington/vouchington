@@ -18,7 +18,7 @@ export const adminAppealsReadTools = [
     }),
     outputSchema: adminRouteOutputSchema({ method: 'GET', path: '/api/v1/appeals' }, 'staff'),
     annotations: readAnnotations,
-    run: (_user, args) => listModerationAppealPage(args),
+    run: (user, args) => listModerationAppealPage({ ...args, viewer: user }),
   }),
   createAdminTool<{ id: string }>({
     name: 'get_moderation_appeal',
@@ -28,8 +28,8 @@ export const adminAppealsReadTools = [
     parameters: adminInput({ id: UUID_INPUT }, ['id']),
     outputSchema: adminRouteOutputSchema({ method: 'GET', path: '/api/v1/appeals/:id' }, 'staff'),
     annotations: readAnnotations,
-    run: async (_user, { id }) => {
-      const appeal = await getModerationAppealById(id)
+    run: async (user, { id }) => {
+      const appeal = await getModerationAppealById(id, user)
       assert(appeal, 404, 'Appeal not found')
       return { appeal }
     },

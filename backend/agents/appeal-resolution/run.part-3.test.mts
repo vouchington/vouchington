@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { createTestUser, insertTestUserWarning, WEB_PROVENANCE } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  insertTestPost,
+  insertTestUserWarning,
+  WEB_PROVENANCE,
+} from '@voucha/test-helpers'
 import {
   approveModerationAppeal,
   createModerationAppeal,
@@ -47,5 +52,33 @@ describe('runAppealResolutionAgent terminal lifecycle', () => {
     await runAppealResolutionAgent(runInput, TEST_MODEL_SELECTION, callModel)
 
     expect(callModel).not.toHaveBeenCalled()
+  })
+
+  it('keeps the appellant for server work on an anonymous post appeal', async () => {
+    const postId = await insertTestPost({
+      title: 'Removed post',
+      slug: `anonymous-agent-appeal-${randomUUID()}`,
+      createdById: appellant.id,
+      markdown: 'Removed content',
+      clearanceStatus: 'rejected',
+      isAnonymous: true,
+    })
+    const { appeal } = await createModerationAppeal(
+      appellant,
+      WEB_PROVENANCE,
+      parseCreateModerationAppealInput({
+        target_type: 'removal',
+        target_id: postId,
+        appeal_reason: 'Please review',
+      }),
+    )
+    const runInput = await appealResolutionRunInputForTest(appeal.id, staff.id)
+    const callModel = vi.fn<AgentModelCaller<never>>().mockRejectedValue(new Error('stop'))
+
+    await expect(
+      runAppealResolutionAgent(runInput, TEST_MODEL_SELECTION, callModel),
+    ).rejects.toThrow('stop')
+
+    expect(callModel.mock.calls[0]![1]).toBe(appellant.id)
   })
 })

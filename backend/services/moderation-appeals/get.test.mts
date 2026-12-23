@@ -97,7 +97,7 @@ describe('getModerationAppealById', () => {
       appeal_reason: 'Checking overdue flag.',
     })
     const { appeal: created } = await createModerationAppeal(appellant, WEB_PROVENANCE, input)
-    const fetched = await getModerationAppealById(created.id, created.created_at)
+    const fetched = await getModerationAppealById(created.id, null, created.created_at)
 
     expect(fetched!.is_overdue).toBe(false)
   })
@@ -122,7 +122,7 @@ describe('getModerationAppealById', () => {
     })
 
     const ordinary = await observeTestPostgresQueryPools('/* getModerationAppealById */', () =>
-      getModerationAppealById(appeal.id, cutoff),
+      getModerationAppealById(appeal.id, null, cutoff),
     )
     expect(ordinary.pools).toEqual(['read'])
     expect(ordinary.result?.is_overdue).toBe(false)
@@ -158,7 +158,7 @@ describe('getModerationAppealById', () => {
     await deliverModerationAppealForTest(staff.id, created.id)
     await dismissModerationAppeal(staff.id, created.id, 'staff_or_user')
     const observedAt = new Date(created.created_at.getTime() + APPEAL_SLA_HOURS * 3_600_000 + 1)
-    const fetched = await getModerationAppealById(created.id, observedAt)
+    const fetched = await getModerationAppealById(created.id, null, observedAt)
 
     expect(fetched!.status).toBe('dismissed')
     expect(fetched!.is_overdue).toBeUndefined()

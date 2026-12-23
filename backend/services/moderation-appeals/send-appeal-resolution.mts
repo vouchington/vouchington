@@ -3,6 +3,7 @@ import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { createModerationAppealResolvedNotification } from '@services/notifications/create-moderation-appeal-resolved-notification'
+import type { PrivateUser } from '@services/users/types'
 import type { ModerationAppeal } from './config.mts'
 import { getModerationAppealAfterMutation, getModerationAppealByIdFromPrimary } from './get.mts'
 
@@ -22,6 +23,7 @@ type SentAppeal = Pick<
 export async function sendApprovedModerationAppealResolution(
   staffUserId: string,
   appealId: string,
+  viewer?: PrivateUser | null,
 ): Promise<ModerationAppealResponse> {
   const now = new Date()
   const { rows } = await write<SentAppeal>(sql`/* sendApprovedModerationAppealResolution */
@@ -66,7 +68,7 @@ export async function sendApprovedModerationAppealResolution(
   // failure surfaces to the caller instead of being silently swallowed.
   await createModerationAppealResolvedNotification(sent.appellant_user_id, appealId)
 
-  return getModerationAppealAfterMutation(appealId)
+  return getModerationAppealAfterMutation(appealId, { viewer })
 }
 
 /**

@@ -12,5 +12,5 @@ export type AppealTargetContext = {
   originalDecisionActorId: string | null
   originalDecisionAt: Date
   /** Defined when the target already has a duplicate pending appeal. */
-  duplicate?: ModerationAppeal
+  duplicate?: Pick<ModerationAppeal, 'id'>
 }
