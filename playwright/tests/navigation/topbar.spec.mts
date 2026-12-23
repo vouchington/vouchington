@@ -1,6 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Locator } from '../../helpers/test.mts'
 import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, requireTestValue } from '@vouchington/playwright'
+import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { collapseSidebar } from '../../helpers/layout-collapse.mts'
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
@@ -122,5 +123,29 @@ test.describe('Topbar', () => {
 
     await expect(page).toHaveURL('/')
     await expect(page.getByTestId('landing-hero-heading')).toBeVisible()
+  })
+})
+
+test.describe('Topbar of a signed-in member on a narrow phone', () => {
+  test.use({ storageState: AUTH_STATE, viewport: { width: 320, height: 568 } })
+
+  test('shows every button in full, without covering the logo', async ({ page }) => {
+    await navigateTo(page, '/discussions')
+    await expect(page.getByTestId('navbar-profile-menu-button')).toBeVisible()
+
+    const logo = requireTestValue(
+      await page.getByTestId('navbar-logo').boundingBox(),
+      'Expected navbar logo box',
+    )
+    const search = requireTestValue(
+      await page.getByTestId('navbar-search-button').boundingBox(),
+      'Expected navbar search box',
+    )
+    const inbox = requireTestValue(
+      await page.getByTestId('inbox-open-button').boundingBox(),
+      'Expected inbox button box',
+    )
+    expect(logo.x + logo.width).toBeLessThanOrEqual(search.x)
+    expect(inbox.width).toBeGreaterThanOrEqual(32)
   })
 })
