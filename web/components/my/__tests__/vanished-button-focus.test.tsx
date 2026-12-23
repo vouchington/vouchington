@@ -47,6 +47,7 @@ function Members({
       confirmingKey={null}
       onCancelRemove={noop}
       onConfirmRemove={noop}
+      onFinancialAccessChange={noop}
       onRequestRemove={noop}
       onRetry={noop}
       pagination={{ hasNextPage: false, endCursor: null, onLoadMore: async () => undefined }}
@@ -135,7 +136,7 @@ describe('keyboard focus after the pressed button is gone', () => {
     expect(screen.getByText('No pending invitations.')).toHaveFocus()
   })
 
-  it('moves to the household member list after a retry', () => {
+  it('moves to the member after a retry, not to the button that allows financial access', () => {
     const { rerender } = render(<Members section={{ membershipLoadError: true }} />)
     screen.getByRole('button', { name: 'Retry' }).focus()
     rerender(
@@ -144,8 +145,11 @@ describe('keyboard focus after the pressed button is gone', () => {
         retrying
       />,
     )
-    const memberships = [{ id: 'member', individual: { username: 'focus-member' } }]
+    const memberships = [
+      { id: 'member', individual: { username: 'focus-member' }, financial_access_granted: false },
+    ]
     rerender(<Members section={{ memberships } as Partial<HouseholdSection>} />)
+    expect(screen.getByRole('button', { name: 'Allow access' })).toBeInTheDocument()
     expect(screen.getByRole('listitem')).toHaveFocus()
   })
 
