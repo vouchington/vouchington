@@ -79,19 +79,8 @@ export function vitestReporterPolicyViolations(
   if (!commands.length) errors.push('No workflow Vitest commands found')
   for (const { path, line } of commands)
     if (!line.includes('--bail=3')) errors.push(`${path}: command missing --bail=3: ${line}`)
-  const route = commands.filter(({ line }) => line.includes('--project i18n-route-bounds'))
-  if (
-    route.length !== 1 ||
-    route[0]?.path !== '.github/workflows/tests-tooling.yml' ||
-    route[0]?.line !==
-      'pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project i18n-route-bounds' ||
-    Object.keys(route[0]?.env ?? {}).length !== 1 ||
-    route[0]?.env.VITEST_CI_REPORTERS !== 'run'
-  )
-    errors.push('i18n-route-bounds command or environment differs')
-  for (const { path, line, env } of commands.filter(
-    ({ line: candidateLine }) => !candidateLine.includes('--project i18n-route-bounds'),
-  )) {
+  // i18n-route-bounds runs under bun test (test-helpers/bun-test/run.mts), outside these rules.
+  for (const { path, line, env } of commands) {
     if (
       line.includes('--reporter=') ||
       line.includes('--outputFile=') ||

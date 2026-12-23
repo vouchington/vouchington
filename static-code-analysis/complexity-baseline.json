@@ -300,10 +300,6 @@
       "max": 49
     },
     {
-      "file": "ci/vitest-reporter-policy.mts",
-      "max": 53
-    },
-    {
       "file": "ci/workflow-cache-pnpm-parsing.mts",
       "max": 65
     },

@@ -44,15 +44,6 @@ describe('Vitest CI reporters', () => {
     ])
   })
 
-  it('rejects changes to the isolated route command', () => {
-    const sources = reporterWorkflowFixtures()
-    const path = '.github/workflows/tests-tooling.yml'
-    sources[path] = sources[path].replace('i18n-route-bounds', 'i18n-route-bounds-extra')
-    expect(vitestReporterPolicyViolations(sources)).toEqual([
-      'i18n-route-bounds command or environment differs',
-    ])
-  })
-
   it('keeps annotated JUnit and diagnostic reporting without a blob collector', () => {
     vi.stubEnv('VITEST_CI_REPORTERS', 'run')
     vi.stubEnv('VITEST_STORYBOOK_BROWSER', undefined)

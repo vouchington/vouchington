@@ -29,6 +29,7 @@ const suites: Record<string, Suite> = {
   'github-actions': { isolate: true, timeoutMs: 5_000 },
   'ci-tools': { isolate: true, timeoutMs: 5_000 },
   'dev-tools': { isolate: true, timeoutMs: 5_000 },
+  'i18n-route-bounds': { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
