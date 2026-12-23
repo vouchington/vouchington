@@ -1,0 +1,24 @@
+id: backend-mask-anonymous-posts
+language: Tsx
+severity: error
+message: 'attachPostProvenance leaves the author of an anonymous post in the response. Use labelAndMaskPosts.'
+files:
+  - 'backend/api/**/*.mts'
+  - 'backend/mcp/**/*.mts'
+ignores:
+  - '**/*.test.mts'
+  # Maps each post to the public MCP shape, which hides anonymous authors from every caller.
+  - 'backend/mcp/mcp-post-output.mts'
+rule:
+  kind: identifier
+  regex: '^attachPostProvenance$'
+examples:
+  - code: 'const posts = await attachPostProvenance(rows, currentUser)'
+    isValid: false
+    file: 'backend/api/v1/communities/posts.mts'
+  - code: 'const posts = await labelAndMaskPosts(rows, currentUser)'
+    isValid: true
+    file: 'backend/api/v1/communities/posts.mts'
+  - code: 'const posts = await attachPostProvenance(rows, null)'
+    isValid: true
+    file: 'backend/mcp/mcp-post-output.mts'

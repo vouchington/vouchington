@@ -20,7 +20,7 @@ import {
   getRssFeedItemElectionByIdCachedBatch,
 } from '@services/entity-fetch'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
-import { attachPostProvenance } from '@services/content-provenance'
+import { labelAndMaskPosts } from '@services/content-provenance'
 import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss-feed-item'
 import { electionVotesMapToRecord } from '@modules/utils/collections'
 import { indexById } from '@modules/utils'
@@ -158,7 +158,7 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     output.posts = relatedPostsPromise.then(r =>
       r.postIds.length > 0
         ? getPostByAnyCachedBatch(r.postIds)
-            .then(posts => attachPostProvenance(posts, currentUser))
+            .then(posts => labelAndMaskPosts(posts, currentUser))
             .then(indexById)
         : {},
     )

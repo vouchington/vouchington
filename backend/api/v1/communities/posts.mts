@@ -27,7 +27,7 @@ import { resolveHashtagTopicSearch } from '@services/search-params/hashtag-topic
 import { VALID_FILTERABLE_POST_TYPES } from '@ts-shared/feed-capabilities'
 import { attachPostClaims } from '@services/moderation-claims'
 import { getBookmarksForEntityGroups } from '@services/bookmarks/get'
-import { attachPostProvenance } from '@services/content-provenance'
+import { labelAndMaskPosts } from '@services/content-provenance'
 import { getPostByAnyCachedBatch, getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
 import { buildLinkEmbedsSidecar } from '../../post-link-embeds.mts'
 import { isAdminUser } from '@services/users'
@@ -109,8 +109,8 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   const visibleIds = new Set(allPostIds)
 
   const rawPostsPromise = anonymousPosts
-    ? attachPostProvenance(anonymousPosts, currentUser)
-    : getPostByAnyCachedBatch(allPostIds).then(posts => attachPostProvenance(posts, currentUser))
+    ? labelAndMaskPosts(anonymousPosts, currentUser)
+    : getPostByAnyCachedBatch(allPostIds).then(posts => labelAndMaskPosts(posts, currentUser))
   const { posts: postsWithPreviews } = await postListWithExperienceSeries(
     ctx,
     currentUser,
@@ -170,7 +170,7 @@ app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context
 
   const searchResults = postIds.map(id => ({ __entity_type: 'post' as const, id }))
   const pendingRawPostsPromise = getPostByAnyCachedBatch(postIds).then(posts =>
-    attachPostProvenance(posts, currentUser),
+    labelAndMaskPosts(posts, currentUser),
   )
   const embedAccess = isAdminUser(currentUser) ? 'administrator' : 'public'
 

@@ -43,6 +43,7 @@ export async function insertTestReview(data: {
   title?: string
   markdown?: string
   createdAt?: Date
+  isAnonymous?: boolean
 }): Promise<string> {
   const sha256 = `\\x${'0'.repeat(64)}`
   const id = data.createdAt ? uuidv7({ msecs: data.createdAt.getTime() }) : null
@@ -52,9 +53,9 @@ export async function insertTestReview(data: {
       id, post_type, title, markdown, created_by_id,
       gemini_embedding_2_content_sha256,
       llm_moderation_content_sha256,
-      created_via
+      created_via, is_anonymous
     )
-    VALUES (COALESCE(${id}::uuid, uuidv7()), 'review', ${data.title || 'Test Review'}, ${data.markdown || ''}, ${data.userId}, ${sha256}, ${sha256}, 'system')
+    VALUES (COALESCE(${id}::uuid, uuidv7()), 'review', ${data.title || 'Test Review'}, ${data.markdown || ''}, ${data.userId}, ${sha256}, ${sha256}, 'system', ${data.isAnonymous ?? false})
     RETURNING id
   `,
   )

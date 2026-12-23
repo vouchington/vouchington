@@ -66,6 +66,7 @@ export function appendEligiblePostsSelect(
         posts.experience_series_id,
         posts.created_at,
         posts.created_by_id,
+        posts.is_anonymous,
         posts.broadcast,
         posts.votes_score_net,
         posts.votes_score_sort`)
