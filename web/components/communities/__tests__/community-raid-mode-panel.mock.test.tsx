@@ -1,5 +1,5 @@
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CommunityRestriction, CommunityRestrictionsResponseBody } from '@/types/api-responses'
 import { makeCommunity } from '@/test-helpers/api-responses/communities'
@@ -77,7 +77,7 @@ describe('CommunityRaidModePanel', () => {
         initialData={makeData([])}
       />,
     )
-    fireEvent.click(screen.getByRole('tab', { name: 'Past' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Past' }))
     await screen.findByRole('button', { name: 'Load more' })
     expect(mockGetRestrictions).toHaveBeenLastCalledWith('test-community', {
       status: 'past',
@@ -95,6 +95,27 @@ describe('CommunityRaidModePanel', () => {
       expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument(),
     )
     expect(document.querySelectorAll('[data-pw="community-raid-mode-active-row"]')).toHaveLength(2)
+  })
+
+  it('moves between the tabs with the arrow keys and loads one only on Enter', async () => {
+    mockGetRestrictions.mockResolvedValueOnce(makeData([]))
+    render(
+      <CommunityRaidModePanel
+        community={makeCommunity()}
+        initialData={makeData([])}
+      />,
+    )
+    const active = screen.getByRole('tab', { name: 'Active' })
+    const past = screen.getByRole('tab', { name: 'Past' })
+    act(() => active.focus())
+    fireEvent.keyDown(active, { key: 'ArrowRight' })
+    await waitFor(() => expect(past).toHaveFocus())
+    expect(mockGetRestrictions).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(past, { key: 'Enter' })
+    await waitFor(() => expect(past).toHaveAttribute('aria-selected', 'true'))
+    expect(past).toHaveFocus()
+    expect(screen.getByRole('tabpanel', { name: 'Past' })).toBeInTheDocument()
   })
 
   it('keeps the server-rendered active page when loading its first continuation', async () => {

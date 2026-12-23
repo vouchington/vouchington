@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { CommunityRaidModeActiveList } from './community-raid-mode-active-list'
 import type { useCommunityRestrictionPages } from './use-community-restriction-pages'
@@ -15,45 +16,37 @@ interface Props {
 export function CommunityRaidModeRestrictions({ pages, liftingId, isBusy, onLift }: Props) {
   const t = useTranslations()
   return (
-    <>
-      <div
-        role='tablist'
-        aria-label={t('moderation.restrictions.status')}
+    <Tabs
+      value={pages.status}
+      onValueChange={async status => pages.load(status === 'past' ? 'past' : 'active')}
+      // Each tab sends a request, so arrow keys only move the focus.
+      activationMode='manual'
+    >
+      <TabsList aria-label={t('moderation.restrictions.status')}>
+        <TabsTrigger value='active'>{t('moderation.restrictions.active')}</TabsTrigger>
+        <TabsTrigger value='past'>{t('moderation.restrictions.past')}</TabsTrigger>
+      </TabsList>
+      <TabsContent
+        value={pages.status}
+        className='space-y-3'
       >
-        {(['active', 'past'] as const).map(status => (
+        <CommunityRaidModeActiveList
+          restrictions={pages.restrictions}
+          status={pages.status}
+          liftingId={liftingId}
+          isBusy={isBusy}
+          onLift={onLift}
+        />
+        {pages.visibleData.page_info.has_next_page && pages.visibleData.page_info.end_cursor && (
           <Button
-            type='button'
-            key={status}
-            role='tab'
-            aria-selected={pages.status === status}
-            variant={pages.status === status ? 'default' : 'outline'}
-            disabled={pages.isLoading}
-            onClick={async () => pages.load(status)}
+            variant='outline'
+            loading={pages.isLoading}
+            onClick={async () => pages.load(pages.status, pages.visibleData.page_info.end_cursor!)}
           >
-            {t(
-              status === 'active'
-                ? 'moderation.restrictions.active'
-                : 'moderation.restrictions.past',
-            )}
+            {t('moderation.restrictions.loadMore')}
           </Button>
-        ))}
-      </div>
-      <CommunityRaidModeActiveList
-        restrictions={pages.restrictions}
-        status={pages.status}
-        liftingId={liftingId}
-        isBusy={isBusy}
-        onLift={onLift}
-      />
-      {pages.visibleData.page_info.has_next_page && pages.visibleData.page_info.end_cursor && (
-        <Button
-          variant='outline'
-          loading={pages.isLoading}
-          onClick={async () => pages.load(pages.status, pages.visibleData.page_info.end_cursor!)}
-        >
-          {t('moderation.restrictions.loadMore')}
-        </Button>
-      )}
-    </>
+        )}
+      </TabsContent>
+    </Tabs>
   )
 }
