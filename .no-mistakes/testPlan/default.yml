@@ -10,6 +10,8 @@ playwright:
           - web/lib/**
           - web/hooks/**
           - web/app/**
+          # The web app builds its route selectors from this file.
+          - localization/catalog/routes.json
         targets: [route-sweep, route-a11y]
       - name: harness
         paths:

@@ -7,16 +7,19 @@ import { trackedFiles } from '../tracked-files.mts'
 const configDirectory = 'test-helpers/vitest-config/'
 const testPlanPath = '.no-mistakes/testPlan/default.yml'
 
-function loadTriggers() {
-  const config = parse(readFileSync(testPlanPath, 'utf8')) as {
-    vitest: { fullSuiteTriggers: { triggers: { paths: string[]; targets?: string[] }[] } }
-  }
-  return config.vitest.fullSuiteTriggers.triggers
+type Framework = 'playwright' | 'vitest'
+
+function loadTriggers(framework: Framework) {
+  const config = parse(readFileSync(testPlanPath, 'utf8')) as Record<
+    Framework,
+    { fullSuiteTriggers: { triggers: { paths: string[]; targets?: string[] }[] } }
+  >
+  return config[framework].fullSuiteTriggers.triggers
 }
 
-describe('Vitest test-plan triggers', () => {
+describe('test-plan triggers', () => {
   it('runs the web projects when only the route catalog changes', () => {
-    const trigger = loadTriggers().find(({ paths }) =>
+    const trigger = loadTriggers('vitest').find(({ paths }) =>
       paths.includes('localization/catalog/routes.json'),
     )
 
@@ -25,11 +28,19 @@ describe('Vitest test-plan triggers', () => {
     )
   })
 
+  it('runs the page sweeps when only the route catalog changes', () => {
+    const trigger = loadTriggers('playwright').find(({ paths }) =>
+      paths.includes('localization/catalog/routes.json'),
+    )
+
+    expect(trigger?.targets).toEqual(expect.arrayContaining(['route-sweep', 'route-a11y']))
+  })
+
   it('matches every tracked Vitest config file with a trigger', () => {
     const files = trackedFiles(process.cwd(), [configDirectory])
     expect(files.length).toBeGreaterThan(0)
 
-    const triggers = loadTriggers().map(({ paths }) =>
+    const triggers = loadTriggers('vitest').map(({ paths }) =>
       paths.map(path => {
         const trimmed = path.trim()
         const excluded = trimmed.startsWith('!')
