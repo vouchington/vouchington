@@ -16,6 +16,7 @@
     "node"
   ],
   "jsPlugins": [
+    "eslint-plugin-regexp",
     "eslint-plugin-playwright",
     {
       "name": "react-doctor",
@@ -1224,6 +1225,19 @@
             "functions": ["writeBookmarksCsv", "writeEntityRelationsCsv"]
           }
         ]
+      }
+    },
+    {
+      "files": [
+        "backend/services/user-import-export/opml.mts",
+        "backend/services/posts/mask-markdown-code.mts",
+        "backend/services/rss-feed-items/media-classify.mts",
+        "backend/modules/utils/rss-text-fields.mts",
+        "backend/modules/utils/feed-markup.mts"
+      ],
+      "rules": {
+        "regexp/no-super-linear-backtracking": "error",
+        "regexp/no-super-linear-move": "error"
       }
     },
     {

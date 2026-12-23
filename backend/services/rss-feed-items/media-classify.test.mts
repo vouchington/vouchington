@@ -291,4 +291,10 @@ describe('media-classify', () => {
       '<article><section><figure><img src="https://cdn.example.com/hero.jpg" /></figure></section></article>'
     expect(extractFirstImageSrc(html)).toBe('https://cdn.example.com/hero.jpg')
   })
+
+  it('reads an image source after a quoted comparison', () => {
+    expect(extractFirstImageSrc(`<IMG alt="A > B" SRC = 'https://example.org/photo' />`)).toBe(
+      'https://example.org/photo',
+    )
+  })
 })

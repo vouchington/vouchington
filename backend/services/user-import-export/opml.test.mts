@@ -75,4 +75,10 @@ describe('parseOpmlOutlines', () => {
     const urls = Array.from(parseOpmlOutlines(opml), o => o.xmlUrl)
     expect(urls).toEqual(['https://test.example.com/rss'])
   })
+
+  it('reads mixed-case attributes and quoted angle brackets', () => {
+    expect([...parseOpmlOutlines("<OUTLINE text='A > B' XMLURL='https://example.org/'/>")]).toEqual(
+      [{ text: 'A > B', xmlUrl: 'https://example.org/', htmlUrl: null }],
+    )
+  })
 })

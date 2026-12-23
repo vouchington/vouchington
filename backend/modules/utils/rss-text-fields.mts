@@ -1,3 +1,4 @@
+import { readFeedMarkup } from './feed-markup.mts'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import { sanitizeRssContent } from '@jongleberry/vurst-prompt'
 
@@ -23,12 +24,13 @@ export function hasVisibleRssText(value: string): boolean {
 }
 
 export function visibleRssText(value: string): string {
-  return decodeHtmlEntities(
-    value
-      .replace(/<img\b[^>]*\balt="([^"]*)"[^>]*>/gi, ' $1 ')
-      .replace(/<img\b[^>]*\balt='([^']*)'[^>]*>/gi, ' $1 ')
-      .replace(/<[^>]*>/g, ' '),
-  )
+  let visible = ''
+  for (const attrs of readFeedMarkup(value, 'img', text => {
+    visible += ` ${text}`
+  })) {
+    visible += ` ${attrs.get('alt') ?? ''}`
+  }
+  return decodeHtmlEntities(visible)
     .replace(/\u00a0/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

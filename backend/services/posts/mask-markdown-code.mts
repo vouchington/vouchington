@@ -4,30 +4,49 @@
  */
 export function maskMarkdownCode(input: string): string {
   const masked = input.split('')
-  const openingFence =
-    /^(?:(?: {0,3}>[ \t]*| {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+))* {0,3}(`{3,}|~{3,})[^\n]*(?:\n|$)/gm
-  for (const opening of input.matchAll(openingFence)) {
-    const markerIndex = opening.index! + opening[0].indexOf(opening[1]!)
-    if (masked[markerIndex] === ' ') continue
-    const marker = opening[1]![0]!
-    const infoString = opening[0].slice(markerIndex - opening.index! + opening[1]!.length)
-    if (marker === '`' && infoString.includes('`')) continue
-    const openingPrefix = opening[0].slice(0, opening[0].indexOf(opening[1]!))
-    const quoteDepth = (openingPrefix.match(/>/g) ?? []).length
-    const closingPrefix = getFenceClosingPrefix(openingPrefix)
-    const closingFence = new RegExp(
-      `^${closingPrefix} {0,3}${marker === '`' ? '`' : '~'}{${opening[1]!.length},}[ \\t]*(?:\\n|$)`,
-      'gm',
-    )
-    closingFence.lastIndex = opening.index! + opening[0].length
-    const closing = closingFence.exec(input)
-    const end = closing
-      ? closing.index + closing[0].length
-      : findUnclosedFenceEnd(input, opening.index! + opening[0].length, quoteDepth, openingPrefix)
-    masked.fill(' ', opening.index!, end)
-  }
-  for (const line of input.matchAll(/^(?: {0,3}>[ \t]?)+ {4}[^\n]*/gm)) {
-    masked.fill(' ', line.index!, line.index! + line[0].length)
+  const container = / {0,3}>[ \t]*| {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+/y
+  let fence: { prefix: number[]; marker: string } | undefined
+  for (const line of input.matchAll(/^[^\n]*(?:\n|$)/gm)) {
+    const text = line[0]
+    const start = line.index!
+    let offset = 0
+    if (fence) {
+      const content = afterPrefix(text, fence.prefix)
+      if (content !== null || !text.trim()) {
+        masked.fill(' ', start, start + text.length)
+        const closing = content?.trimStart()
+        if (closing?.startsWith(fence.marker) && content !== null) {
+          const indent = content.slice(0, content.length - closing.length)
+          let end = fence.marker.length
+          while (closing[end] === fence.marker[0]) end++
+          if (/^ {0,3}$/.test(indent) && /^[ \t]*\n?$/.test(closing.slice(end))) fence = undefined
+        }
+        continue
+      }
+      fence = undefined
+    }
+    // Consume each container once. Zero denotes a quote, positive widths a list.
+    const prefix: number[] = []
+    let onlyQuotes = true
+    let token: RegExpExecArray | null
+    container.lastIndex = 0
+    while ((token = container.exec(text))) {
+      const quote = token[0].includes('>')
+      if (!quote) onlyQuotes = false
+      if (onlyQuotes && />[ \t]? {4}/.test(token[0])) {
+        masked.fill(' ', start, start + text.replace(/\n$/, '').length)
+        onlyQuotes = false
+      }
+      prefix.push(quote ? 0 : token[0].length)
+      offset = container.lastIndex
+    }
+    const rest = text.slice(offset)
+    const opening = /^ {0,3}(`{3,}|~{3,})/.exec(rest)
+    if (!opening) continue
+    const marker = opening[1]!
+    if (marker[0] === '`' && rest.slice(opening[0].length).includes('`')) continue
+    fence = { prefix, marker }
+    masked.fill(' ', start, start + text.length)
   }
   for (const [start, end] of indentedCodeBlockRanges(input)) masked.fill(' ', start, end)
   for (const span of masked.join('').matchAll(/(?<!`)(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g)) {
@@ -36,35 +55,28 @@ export function maskMarkdownCode(input: string): string {
   return masked.join('')
 }
 
-function getFenceClosingPrefix(openingPrefix: string): string {
-  const container = / {0,3}>[ \t]*| {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+/g
-  let closingPrefix = ''
-  let end = 0
-  for (const token of openingPrefix.matchAll(container)) {
-    closingPrefix += RegExp.escape(openingPrefix.slice(end, token.index!))
-    closingPrefix += token[0]!.includes('>') ? ' {0,3}>[ \\t]*' : spaces(token[0]!)
-    end = token.index! + token[0]!.length
+// Match the opening containers without retrying whitespace partitions.
+function afterPrefix(text: string, prefix: readonly number[]): string | null {
+  let offset = 0
+  for (const [index, width] of prefix.entries()) {
+    if (width) {
+      if (offset + width > text.length || !text.startsWith(' '.repeat(width), offset)) return null
+      offset += width
+    } else {
+      const quote = /^ {0,3}>[ \t]*/.exec(text.slice(offset))
+      if (!quote) return null
+      offset += quote[0].length
+      if (prefix[index + 1]) {
+        const spaces = quote[0].length - quote[0].trimEnd().length
+        offset -= Math.min(spaces, prefix[index + 1]!)
+      }
+    }
   }
-  return closingPrefix + RegExp.escape(openingPrefix.slice(end))
+  return text.slice(offset)
 }
-
-function findUnclosedFenceEnd(
-  input: string,
-  start: number,
-  quoteDepth: number,
-  openingPrefix: string,
-): number {
-  const hasListContainer = / {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+/.test(openingPrefix)
-  if (quoteDepth === 0 && !hasListContainer) return input.length
-  const containerPrefix = getFenceClosingPrefix(openingPrefix)
-  const containerEnd = new RegExp(`^(?!${containerPrefix}|[ \\t]*(?:\\r?\\n|$))`, 'gm')
-  containerEnd.lastIndex = start
-  return containerEnd.exec(input)?.index ?? input.length
-}
-
 function indentedCodeBlockRanges(input: string): Array<readonly [number, number]> {
   const ranges: Array<readonly [number, number]> = []
-  const lines = [...input.matchAll(/[^\n]*(?:\n|$)/g)].filter(line => line[0] !== '')
+  const lines = [...input.matchAll(/^[^\n]*(?:\n|$)/gm)].filter(line => line[0] !== '')
   let inCodeBlock = false
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     const line = lines[lineIndex]!
@@ -100,8 +112,4 @@ function canBeIndentedCodeAfterList(lines: RegExpMatchArray[], lineIndex: number
     if (!/^ /.test(previous)) return true
   }
   return true
-}
-
-function spaces(match: string): string {
-  return ' '.repeat(match.length)
 }

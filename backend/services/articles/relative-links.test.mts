@@ -78,6 +78,8 @@ describe('rewriteRelativeArticleLinks', () => {
     ['a tilde fence', '~~~md\n[code](./a.md)\n~~~'],
     ['a list fence', '- ```md\n  [code](./a.md)\n  ```'],
     ['a blockquote fence', '> ```md\n> [code](./a.md)\n> ```'],
+    ['a nested quote fence', '> > ~~~md\n> > [code](./a.md)\n> > ~~~'],
+    ['a list inside a quote', '> - ~~~md\n>   [code](./a.md)\n>   ~~~'],
     ['an unclosed list fence', '- ```md\n  [code](./a.md)'],
     ['an unclosed blockquote fence', '> ```md\n> [code](./a.md)'],
     ['an indented block', '    [code](./a.md)'],
