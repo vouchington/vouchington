@@ -221,8 +221,8 @@ describe('admin evaluations', () => {
     )
   })
   it.each([
-    ['Older cases', () => tab('Cases')],
-    ['Older runs', () => tab('Runs')],
+    ['Older cases', async () => tab('Cases')],
+    ['Older runs', async () => tab('Runs')],
     ['Older sets', () => click(/All sets/)],
   ])('keeps the focus in the list when "%s" reaches the last page', async (name, show) => {
     await open()
