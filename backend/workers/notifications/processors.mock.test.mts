@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as webpush from 'web-push'
+import { sendWebPushNotification } from '@modules/web-push'
 import type { SendResult } from 'web-push'
 import {
   getTestNotificationPushRecoveryEndpointStates,
@@ -24,11 +24,14 @@ import {
   processReconcileNotificationPushIntents,
 } from './processors.mts'
 
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mockedModule = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
   return mockedModule
@@ -58,8 +61,8 @@ describe('notification push-intent recovery across pages', () => {
     vi.stubEnv('WEB_PUSH_PUBLIC_KEY', 'test-public-key')
     vi.stubEnv('WEB_PUSH_PRIVATE_KEY', 'test-private-key')
     vi.stubEnv('WEB_PUSH_SUBJECT', 'mailto:tests+push-recovery-pages@voucha.ai')
-    vi.mocked(webpush.sendNotification).mockReset()
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockReset()
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
   })
   afterEach(() => {
     restoreWorkLimits?.()
@@ -150,7 +153,7 @@ describe('notification push-intent recovery across pages', () => {
             createSubscription(recipient.id, successfulEndpoint),
             createSubscription(recipient.id, retryableEndpoint),
           ])
-          vi.mocked(webpush.sendNotification).mockImplementation(async (subscription, payload) => {
+          vi.mocked(sendWebPushNotification).mockImplementation(async (subscription, payload) => {
             if (typeof payload !== 'string') throw new TypeError('expected string web push payload')
             const notificationId = JSON.parse(payload).notification_id as string
             if (
@@ -165,7 +168,7 @@ describe('notification push-intent recovery across pages', () => {
           await expect(processDeliverNotificationPushIntent(partialDelivery.data)).rejects.toThrow(
             'Transient web push delivery failure',
           )
-          expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+          expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
           await expect(
             getTestNotificationPushRecoveryEndpointStates({
               userId: recipient.id,
@@ -179,18 +182,18 @@ describe('notification push-intent recovery across pages', () => {
               status: 'delivered',
             },
           ])
-          vi.mocked(webpush.sendNotification).mockImplementation(async () => successfulSendResult())
+          vi.mocked(sendWebPushNotification).mockImplementation(async () => successfulSendResult())
           await expect(processDeliverNotificationPushIntent(partialDelivery.data)).resolves.toEqual(
             {
               delivered: 1,
               suppressed: false,
             },
           )
-          expect(webpush.sendNotification).toHaveBeenCalledTimes(3)
-          expect(webpush.sendNotification).toHaveBeenLastCalledWith(
+          expect(sendWebPushNotification).toHaveBeenCalledTimes(3)
+          expect(sendWebPushNotification).toHaveBeenLastCalledWith(
             expect.objectContaining({ endpoint: retryableEndpoint }),
             expect.any(String),
-            expect.objectContaining({ agent: expect.anything(), timeout: 30_000 }),
+            expect.objectContaining({ deadlineMs: 30_000, signal: expect.any(AbortSignal) }),
           )
           await expect(
             processDeliverNotificationPushIntent(secondPage[0]!.data as DeliveryData),

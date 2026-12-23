@@ -22,6 +22,11 @@ describe('web push subscription semantic checks', () => {
   it.each([
     ['an unparseable endpoint', { endpoint: 'not a url' }, 400],
     ['a plain http endpoint', { endpoint: 'http://push.example/x' }, 400],
+    ['a loopback endpoint', { endpoint: 'https://127.0.0.1/x' }, 400],
+    ['a private network endpoint', { endpoint: 'https://10.0.0.1/x' }, 400],
+    ['a private IPv6 endpoint', { endpoint: 'https://[fd00::1]/x' }, 400],
+    ['a localhost endpoint', { endpoint: 'https://push.localhost/x' }, 400],
+    ['a single-label endpoint', { endpoint: 'https://intranet/x' }, 400],
     ['a short p256dh key', { p256dh: 'short' }, 400],
     ['a short auth secret', { auth: 'short' }, 400],
     ['a negative expiration', { expiration_time_ms: -1 }, 422],

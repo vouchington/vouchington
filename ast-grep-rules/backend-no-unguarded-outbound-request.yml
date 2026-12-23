@@ -1,0 +1,144 @@
+id: backend-no-unguarded-outbound-request
+language: Tsx
+severity: error
+message: 'Send requests through the guarded transport (@modules/web-push for Web Push, @modules/utils/http otherwise), not web-push sendNotification or node:http/node:https'
+note: |-
+  Neither resolves and pins the host, so a stored or user-supplied URL can reach internal services.
+  See docs/requirements/security/SECURITY.md.
+files:
+  - 'backend/**/*.ts'
+  - 'backend/**/*.mts'
+  - 'backend/**/*.cts'
+  - 'lambdas/**/*.ts'
+  - 'lambdas/**/*.mts'
+  - 'lambdas/**/*.cts'
+ignores:
+  - '**/*.test.ts'
+  - '**/*.test.mts'
+  - '**/__tests__/**'
+  - 'backend/test-helpers/**'
+rule:
+  any:
+    # web-push's own sender, however it is imported.
+    - all:
+        - kind: member_expression
+        - pattern: $WEB_PUSH.sendNotification
+        - inside:
+            kind: program
+            stopBy: end
+            has:
+              kind: import_statement
+              stopBy: end
+              any:
+                - pattern: import * as $WEB_PUSH from 'web-push'
+                - pattern: import $WEB_PUSH from 'web-push'
+    - all:
+        - kind: import_specifier
+        - has:
+            field: name
+            regex: '^sendNotification$'
+        - inside:
+            kind: import_statement
+            stopBy: end
+            has:
+              field: source
+              regex: '^.web-push.$'
+    # Raw node:http and node:https clients.
+    - all:
+        - kind: import_specifier
+        - has:
+            field: name
+            regex: '^(request|get|Agent)$'
+        - not:
+            regex: '^type '
+        - inside:
+            kind: import_statement
+            stopBy: end
+            has:
+              field: source
+              regex: '^.(node:)?https?.$'
+            not:
+              regex: '^import type '
+    - all:
+        - kind: member_expression
+        - any:
+            - pattern: $HTTP.request
+            - pattern: $HTTP.get
+            - pattern: $HTTP.Agent
+        - inside:
+            kind: program
+            stopBy: end
+            has:
+              kind: import_statement
+              stopBy: end
+              any:
+                - pattern: import * as $HTTP from 'node:http'
+                - pattern: import $HTTP from 'node:http'
+                - pattern: import * as $HTTP from 'node:https'
+                - pattern: import $HTTP from 'node:https'
+                - pattern: import * as $HTTP from 'http'
+                - pattern: import $HTTP from 'http'
+                - pattern: import * as $HTTP from 'https'
+                - pattern: import $HTTP from 'https'
+    # Loading either at runtime would step around the checks above.
+    - pattern: import('web-push')
+    - pattern: require('web-push')
+    - pattern: import('node:http')
+    - pattern: import('node:https')
+    - pattern: require('node:http')
+    - pattern: require('node:https')
+examples:
+  - code: |-
+      import * as webpush from 'web-push'
+      await webpush.sendNotification(subscription, payload, { agent })
+    isValid: false
+    file: 'backend/services/notifications-push/push-intent-delivery-runner.mts'
+  - code: |-
+      import webpush from 'web-push'
+      const send = webpush.sendNotification
+    isValid: false
+    file: 'backend/services/notifications-push/push-intent-delivery-runner.mts'
+  - code: |-
+      import { sendNotification as send } from 'web-push'
+    isValid: false
+    file: 'backend/services/notifications-push/push-intent-delivery-runner.mts'
+  - code: |-
+      import { Agent } from 'node:https'
+    isValid: false
+    file: 'backend/services/notifications-push/push-intent-delivery-runner.mts'
+  - code: |-
+      import { request as send } from 'node:http'
+    isValid: false
+    file: 'backend/services/webhooks/send.mts'
+  - code: |-
+      import https from 'node:https'
+      https.request(endpoint)
+    isValid: false
+    file: 'backend/services/webhooks/send.mts'
+  - code: |-
+      import * as http from 'http'
+      http.get(url)
+    isValid: false
+    file: 'lambdas/image-resize/fetch.mts'
+  - code: |-
+      const https = await import('node:https')
+    isValid: false
+    file: 'backend/services/webhooks/send.mts'
+  - code: |-
+      import * as webpush from 'web-push'
+      webpush.generateRequestDetails(subscription, payload)
+    isValid: true
+    file: 'backend/modules/web-push/index.mts'
+  - code: |-
+      import http from 'node:http'
+      http.createServer(listener)
+    isValid: true
+    file: 'backend/entrypoints/api/serve.mts'
+  - code: |-
+      import type { Agent } from 'node:https'
+    isValid: true
+    file: 'backend/services/webhooks/send.mts'
+  - code: |-
+      import { sendNotification } from '@services/notifications'
+    isValid: true
+    file: 'backend/services/webhooks/send.mts'

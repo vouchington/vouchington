@@ -39,6 +39,7 @@
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",
+    "@modules/web-push": "workspace:^",
     "@services/bookmarks": "workspace:^",
     "@services/moderation-threads": "workspace:^",
     "@services/modmail": "workspace:^",

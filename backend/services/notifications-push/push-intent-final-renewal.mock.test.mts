@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import * as webpush from 'web-push'
+import { sendWebPushNotification } from '@modules/web-push'
 import type { SendResult } from 'web-push'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import {
@@ -16,14 +16,17 @@ const policy: NotificationPushDeliveryPolicy = {
   leaseSeconds: 120,
   renewalMs: 30_000,
   endpointConcurrency: 1,
-  socketTimeoutMs: 30_000,
+  requestDeadlineMs: 30_000,
 }
 
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mockedModule = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
   return mockedModule
@@ -37,8 +40,8 @@ describe('notification push final lease renewal', () => {
   })
 
   beforeEach(() => {
-    vi.mocked(webpush.sendNotification).mockReset()
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockReset()
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
   })
 
   it('does not start delivery when preflight renewal matches no lease', async () => {
@@ -51,7 +54,7 @@ describe('notification push final lease renewal', () => {
       suppressed: false,
     })
 
-    expect(webpush.sendNotification).not.toHaveBeenCalled()
+    expect(sendWebPushNotification).not.toHaveBeenCalled()
     await expect(getIntentState(intent)).resolves.toEqual(before)
   })
 
@@ -69,7 +72,7 @@ describe('notification push final lease renewal', () => {
       'preflight renewal failed',
     )
 
-    expect(webpush.sendNotification).not.toHaveBeenCalled()
+    expect(sendWebPushNotification).not.toHaveBeenCalled()
     await expect(getIntentState(intent)).resolves.toEqual(before)
   })
 
@@ -83,7 +86,7 @@ describe('notification push final lease renewal', () => {
       suppressed: false,
     })
 
-    expect(webpush.sendNotification).toHaveBeenCalledOnce()
+    expect(sendWebPushNotification).toHaveBeenCalledOnce()
     await expect(getIntentState(intent)).resolves.toEqual(before)
   })
 
@@ -103,7 +106,7 @@ describe('notification push final lease renewal', () => {
       'final renewal failed',
     )
 
-    expect(webpush.sendNotification).toHaveBeenCalledOnce()
+    expect(sendWebPushNotification).toHaveBeenCalledOnce()
     await expect(getIntentState(intent)).resolves.toEqual(before)
   })
 })

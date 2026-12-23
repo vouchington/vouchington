@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import * as webpush from 'web-push'
+import { sendWebPushNotification } from '@modules/web-push'
 import type { SendResult } from 'web-push'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import { getIntentState, getLeaseExpiry } from '@voucha/test-helpers/notification-push-fixtures'
@@ -12,11 +12,14 @@ import { createFollowNotification } from '@services/notifications/create-follow-
 import { upsertWebPushSubscription } from '@services/notifications/push-subscriptions'
 import { claimNotificationPushIntent, deliverClaimedNotificationPushIntent } from './index.mts'
 
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mockedModule = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
   return mockedModule
@@ -37,17 +40,17 @@ describe('notification push delivery concurrency', () => {
     await Promise.all(
       followers.map(actor => createFollowNotification(recipientId, actor.id, actor.username)),
     )
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
     await notificationsWorkConfig.waitForInitialization()
     const restore = overrideDynamicConfigFieldsForTest(notificationsWorkConfig, {
       unread_count_cap: UNREAD_SUMMARY_MAX_PAGE_SIZE,
     })
     try {
       await deliverClaimedNotificationPushIntent(intent)
-      const calls = vi.mocked(webpush.sendNotification).mock.calls
+      const calls = vi.mocked(sendWebPushNotification).mock.calls
       expect(calls).toHaveLength(2)
       for (const [, payload] of calls) {
-        expect(JSON.parse(String(payload))).toMatchObject({
+        expect(JSON.parse(payload)).toMatchObject({
           unread_count: UNREAD_SUMMARY_MAX_PAGE_SIZE,
           unread_count_observed_at_us: expect.any(Number),
           unread_count_capped: true,
@@ -64,7 +67,7 @@ describe('notification push delivery concurrency', () => {
     let maxInFlight = 0
     const saturated = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
-    vi.mocked(webpush.sendNotification).mockImplementation(async () => {
+    vi.mocked(sendWebPushNotification).mockImplementation(async () => {
       inFlight++
       maxInFlight = Math.max(maxInFlight, inFlight)
       if (inFlight === 5) saturated.resolve()
@@ -77,7 +80,7 @@ describe('notification push delivery concurrency', () => {
     await saturated.promise
     // A real database round trip lets any sixth send that production would wrongly start begin first.
     await getLeaseExpiry(intent)
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(5)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(5)
     expect(maxInFlight).toBe(5)
     release.resolve()
     await delivery
@@ -85,7 +88,7 @@ describe('notification push delivery concurrency', () => {
 
   it('releases instead of finalizing when an in-flight subscription generation becomes stale', async () => {
     const { intent, recipientId, endpoints } = await createDelivery(2)
-    vi.mocked(webpush.sendNotification).mockImplementation(async subscription => {
+    vi.mocked(sendWebPushNotification).mockImplementation(async subscription => {
       if (subscription.endpoint === endpoints[0]) {
         await upsertWebPushSubscription({
           userId: recipientId,
@@ -102,7 +105,7 @@ describe('notification push delivery concurrency', () => {
     await expect(deliverClaimedNotificationPushIntent(intent)).rejects.toThrow(
       `Web Push subscription generation changed during delivery for notification ${intent.notification_id}`,
     )
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
     await expect(getIntentState(intent)).resolves.toMatchObject({ delivered_at: null })
   })
 })
