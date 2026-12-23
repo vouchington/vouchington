@@ -4,7 +4,9 @@ import {
   createTestUserDirect,
   ensureTestBlueskyLinkAuthorization,
   getTestBlueskyLinkedAccountRow,
+  softDeleteUser,
 } from '@voucha/test-helpers'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import type { NodeSavedSession } from '@modules/bluesky-oauth'
 import { v7 } from 'uuid'
 import { connectBlueskyAccountToUser } from './connect.mts'
@@ -54,6 +56,39 @@ describe('BlueskySessionStore generations', () => {
       user_id: setup.currentOwnerId,
       link_authorization_id: setup.currentAuthorizationId,
     })
+  })
+
+  it('does not store a session when the user is deleted after admission', async () => {
+    const store = new BlueskySessionStore()
+    const did = `did:plc:${createRandomString(24)}`
+    const user = await createTestUserDirect()
+    const authorizationId = v7()
+    await ensureTestBlueskyLinkAuthorization({
+      authorizationId,
+      userId: user.id,
+      callbackMode: 'web',
+    })
+    let deletions = 0
+    // Admission has passed when the session write locks its authorization.
+    const restore = runBeforePostgresStatementForTest(
+      'BlueskySessionStore.set:lockAuthorization',
+      async () => {
+        deletions += 1
+        await softDeleteUser(user.id)
+      },
+    )
+    try {
+      await expect(
+        runWithBlueskySessionAuthorization(
+          { authorizationId, owner: { kind: 'linking', userId: user.id }, callbackMode: 'web' },
+          async () => store.set(did, fakeSession()),
+        ),
+      ).rejects.toMatchObject({ status: 404 })
+    } finally {
+      restore()
+    }
+    expect(deletions).toBe(1)
+    expect(await getTestBlueskyLinkedAccountRow(did)).toBeNull()
   })
 })
 
