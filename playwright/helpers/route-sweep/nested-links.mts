@@ -2,7 +2,7 @@ import { SEEDED_ROUTE_SWEEP_DEFAULTS, type RouteSweepFixtures } from './catalog.
 import { DYNAMIC_SWEEP_RESOLVERS } from './dynamic-routes.mts'
 import { countDynamicParts, malformedLink } from './malformed-links.mts'
 
-/** Parents the route sweep has no address for. nested-malformed-links.spec.mts seeds each one. */
+/** Parents nested-malformed-links.spec.mts seeds, in place of any route sweep address. */
 const SEEDED_NESTED_LINK_PARENTS = [
   '/bank-account/[id]',
   '/landing/[idOrUsername]',
