@@ -49,7 +49,8 @@ Anonymous SSR HTML is cached — see
 [Anonymous HTML edge caching vs. CSP nonces](./anon-html-edge-caching-csp.md) for why that's safe
 despite the per-request CSP nonce. What's still excluded from the edge cache:
 
-- **Authenticated responses**: CF Worker bypasses cache entirely for authenticated users
+- **Authenticated responses**: CF Worker bypasses its cache for authenticated users, except on fully
+  cached static routes and for bot-classified requests
 - **RSC fetches**: `?_rsc=1` / `accept: text/x-component` navigations bypass the edge cache today,
   even for anonymous users — pending staging verification of RSC-navigation nonce consistency (see
   the nonce doc's [RSC navigation](./anon-html-edge-caching-csp.md)
