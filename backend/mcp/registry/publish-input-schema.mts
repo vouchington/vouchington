@@ -1,6 +1,5 @@
-import type { ToolInputJsonSchema } from './adapters.mts'
-
 type JsonSchema = Record<string, unknown>
+export type ToolInputJsonSchema = { type: 'object'; [keyword: string]: unknown }
 
 const ROOT_COMBINATORS = ['oneOf', 'anyOf', 'allOf', 'not', 'if', 'then', 'else'] as const
 

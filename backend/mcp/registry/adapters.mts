@@ -1,6 +1,6 @@
 import type { Tool, ToolMeta, ToolAnnotations } from '@services/openai-agents/tool-types'
 import type { ToolOutputSchema } from '@vouchington/mcp-server/types'
-import { publishInputSchema } from './publish-input-schema.mts'
+import { publishInputSchema, type ToolInputJsonSchema } from './publish-input-schema.mts'
 import { getToolRequiredScopes } from './select.mts'
 import {
   validateOptionOutputPointers,
@@ -14,8 +14,6 @@ type McpToolAnnotations = {
   idempotentHint: boolean
   openWorldHint?: boolean
 }
-
-export type ToolInputJsonSchema = { type: 'object'; [keyword: string]: unknown }
 
 // MCP Tool shape (mirrors @modelcontextprotocol/sdk Tool type)
 export type McpToolShape = {
