@@ -36,9 +36,9 @@ export function CopyrightStaffFormGuidance({ guidance }: { guidance: CopyrightFo
   const fallbackRisk = t('copyright.staff.guidanceFallback.risk')
   const fallbackAction = t('copyright.staff.guidanceFallback.action')
   return (
-    <section
+    <fieldset
       aria-label={COPYRIGHT_AI_GUIDANCE_LABEL}
-      className='space-y-2 rounded border border-dashed p-3 text-sm'
+      className='min-w-0 space-y-2 rounded border border-dashed p-3 text-sm'
     >
       <h4 className='font-medium'>{COPYRIGHT_AI_GUIDANCE_LABEL}</h4>
       <p>{guidance.summary}</p>
@@ -63,6 +63,6 @@ export function CopyrightStaffFormGuidance({ guidance }: { guidance: CopyrightFo
       <p className='text-muted-foreground'>
         Advisory suggestion: {ACTION_LABELS[guidance.suggested_action] ?? fallbackAction}
       </p>
-    </section>
+    </fieldset>
   )
 }

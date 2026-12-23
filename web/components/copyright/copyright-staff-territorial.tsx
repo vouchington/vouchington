@@ -32,9 +32,9 @@ export function CopyrightStaffTerritorial({
     territorial.acknowledgment.acknowledged_at !== null ||
     territorial.acknowledgment.exhausted_at !== null
   return (
-    <section
+    <fieldset
       aria-label='Territorial notice review'
-      className='space-y-4 rounded border p-4'
+      className='min-w-0 space-y-4 rounded border p-4'
       data-pw='copyright-staff-territorial'
     >
       <h3 className='text-lg font-semibold'>EU/UK notice details</h3>
@@ -76,9 +76,9 @@ export function CopyrightStaffTerritorial({
         </div>
       </dl>
 
-      <section
+      <fieldset
         aria-label='Acknowledgment status'
-        className='space-y-2'
+        className='min-w-0 space-y-2'
       >
         <h4 className='font-medium'>Acknowledgment</h4>
         <p className='text-sm'>
@@ -110,12 +110,12 @@ export function CopyrightStaffTerritorial({
             </Button>
           </ButtonGroup>
         ) : null}
-      </section>
+      </fieldset>
 
       {territorial.decision ? (
-        <section
+        <fieldset
           aria-label='Current decision'
-          className='space-y-2'
+          className='min-w-0 space-y-2'
         >
           <h4 className='font-medium'>
             {t('copyright.staff.territorial.currentDecision', {
@@ -129,7 +129,7 @@ export function CopyrightStaffTerritorial({
           <p className='whitespace-pre-wrap text-sm [overflow-wrap:anywhere]'>
             Public explanation: {territorial.decision.public_explanation}
           </p>
-        </section>
+        </fieldset>
       ) : null}
       {territorial.reopened_at ? (
         <p className='text-sm'>
@@ -142,9 +142,9 @@ export function CopyrightStaffTerritorial({
         onReview={onReview}
         pending={pending}
       />
-      <section
+      <fieldset
         aria-label='Case details'
-        className='space-y-3'
+        className='min-w-0 space-y-3'
       >
         <p className='text-sm'>
           {territorial.complaint_count} complaint{territorial.complaint_count === 1 ? '' : 's'}
@@ -170,8 +170,8 @@ export function CopyrightStaffTerritorial({
             pending={pending}
           />
         ) : null}
-      </section>
-    </section>
+      </fieldset>
+    </fieldset>
   )
 }
 

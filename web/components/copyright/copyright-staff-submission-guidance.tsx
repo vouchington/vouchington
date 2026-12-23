@@ -83,9 +83,9 @@ export function CopyrightStaffSubmissionGuidance(props: Props) {
           note: risk.note,
         }))
   return (
-    <section
+    <fieldset
       aria-label={COPYRIGHT_AI_GUIDANCE_LABEL}
-      className='space-y-2 rounded border border-dashed p-3 text-sm'
+      className='min-w-0 space-y-2 rounded border border-dashed p-3 text-sm'
     >
       <h4 className='font-medium'>{COPYRIGHT_AI_GUIDANCE_LABEL}</h4>
       <p>{props.guidance.summary}</p>
@@ -110,6 +110,6 @@ export function CopyrightStaffSubmissionGuidance(props: Props) {
           </ul>
         </>
       ) : null}
-    </section>
+    </fieldset>
   )
 }
