@@ -1,9 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { readCanonicalMarkdownChildren } from 'vouchington-tooling/markdown-canonical-children'
 import { parseClientParityMatrix, type ParsedMatrixRow } from './client-parity-matrix-parser.mts'
-import type { MatrixSourceLocation } from './client-parity-matrix-source.mts'
 
 const CLIENT_PARITY_MATRIX_DOC = 'docs/requirements/CLIENT-PARITY-MATRIX.md'
 
@@ -32,33 +30,23 @@ function rowsBySurfaceKey(rows: ParsedMatrixRow[]): Map<string, ParsedMatrixRow[
   return bySurface
 }
 
-function formatError(source: MatrixSourceLocation, message: string): string {
-  const file = source.file ?? CLIENT_PARITY_MATRIX_DOC
-  return `::error file=${file},line=${source.line}::${file}: ${message}`
+function formatError(source: { line: number }, message: string): string {
+  return `::error file=${CLIENT_PARITY_MATRIX_DOC},line=${source.line}::${CLIENT_PARITY_MATRIX_DOC}: ${message}`
 }
 
 export function checkClientParityMatrixGuard(
   repoRoot: string,
   trackedFiles: readonly string[],
 ): string[] {
-  const compositionErrors: string[] = []
-  if (!trackedFiles.includes(CLIENT_PARITY_MATRIX_DOC)) return compositionErrors
+  if (!trackedFiles.includes(CLIENT_PARITY_MATRIX_DOC)) return []
 
   const filePath = join(repoRoot, CLIENT_PARITY_MATRIX_DOC)
-  if (!existsSync(filePath)) return compositionErrors
+  if (!existsSync(filePath)) return []
 
-  const composition = readCanonicalMarkdownChildren(
-    repoRoot,
-    CLIENT_PARITY_MATRIX_DOC,
-    readFileSync(filePath, 'utf8'),
-    trackedFiles,
-    new Map(),
-    compositionErrors,
-  )
-  const { issueLinkDefinitions, rows } = parseClientParityMatrix(composition)
-  if (rows.length === 0) return compositionErrors
+  const { issueLinkDefinitions, rows } = parseClientParityMatrix(readFileSync(filePath, 'utf8'))
+  if (rows.length === 0) return []
 
-  const errors = [...compositionErrors]
+  const errors: string[] = []
   for (const definition of issueLinkDefinitions)
     errors.push(
       formatError(

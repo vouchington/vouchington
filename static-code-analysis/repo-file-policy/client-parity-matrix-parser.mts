@@ -4,12 +4,6 @@ import {
   ISSUE_REF_RE,
   type IssueLinkDefinition,
 } from './client-parity-matrix-references.mts'
-import {
-  matrixContent,
-  matrixSourceAtLine,
-  type ClientParityMatrixInput,
-  type MatrixSourceLocation,
-} from './client-parity-matrix-source.mts'
 import { statusFromMatrixCell, type ClientFeatureStatus } from './client-parity-status.mts'
 import {
   classifyTableKind,
@@ -24,7 +18,8 @@ const CURRENT_STATE_CLOSED_RE = /^(closed by|closed\b)/i
 type StatusKind = ClientFeatureStatus
 export type { IssueLinkDefinition }
 
-export interface ParsedMatrixRow extends MatrixSourceLocation {
+export interface ParsedMatrixRow {
+  line: number
   tableKind: TableKind
   surfaceKey: string
   text: string
@@ -84,18 +79,17 @@ function tableCClosedIssueIds(cells: string[], text: string): Set<string> {
   return new Set([...issueIdsFrom(cells[6] ?? '', ISSUE_REF_RE), ...closedByIssueIdsFrom(text)])
 }
 
-function parseRows(input: ClientParityMatrixInput): ParsedMatrixRow[] {
+function parseRows(content: string): ParsedMatrixRow[] {
   const rows: ParsedMatrixRow[] = []
-  for (const table of parseMarkdownTables(matrixContent(input))) {
+  for (const table of parseMarkdownTables(content)) {
     const kind = classifyTableKind(table[0]?.cells ?? [])
     if (!kind) continue
     for (const row of table.slice(1)) {
       if (row.cells.every(cell => cell.length === 0) || !hasExpectedCellCount(kind, row.cells))
         continue
       const text = row.cells.join(' ')
-      const location = matrixSourceAtLine(input, row.line)
       rows.push({
-        ...location,
+        line: row.line,
         tableKind: kind,
         surfaceKey: surfaceKeyFor(kind, row.cells),
         text,
@@ -115,12 +109,12 @@ function parseRows(input: ClientParityMatrixInput): ParsedMatrixRow[] {
   return rows
 }
 
-export function parseClientParityMatrix(input: ClientParityMatrixInput): {
+export function parseClientParityMatrix(content: string): {
   issueLinkDefinitions: IssueLinkDefinition[]
   rows: ParsedMatrixRow[]
 } {
   return {
-    issueLinkDefinitions: parseIssueLinkDefinitions(input),
-    rows: parseRows(input),
+    issueLinkDefinitions: parseIssueLinkDefinitions(content),
+    rows: parseRows(content),
   }
 }

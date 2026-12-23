@@ -22,8 +22,6 @@ import { checkGhApiShellQuoting } from './gh-api-shell-quoting-guard.mts'
 import { checkMiseGithubTokenGuard } from './mise-github-token-guard.mts'
 import { checkLivingDocsPinGuard } from './living-docs-pin-guard.mts'
 import { checkMonetaryContracts } from './monetary-contract-guard.mts'
-import { checkCanonicalChildLinks } from 'vouchington-tooling/markdown-canonical-children'
-import { SPLIT_PARENT_PATHS } from './split-markdown-parents.mts'
 import { checkLifecycleScenarioContract } from './lifecycle-scenario-contract.mts'
 import { checkLocalLlmEndpointPolicyContract } from './local-llm-endpoint-policy-contract.mts'
 import { checkPostPublicationReaderInventory } from './post-publication-reader-inventory.mts'
@@ -66,7 +64,6 @@ export async function checkRepoFilePolicy(
 
   diagnostics.push(checkMigrationTables(ctx.repoRoot, trackedFiles))
   diagnostics.push(await checkMonetaryContracts(ctx.repoRoot, trackedFiles, ctx.readTrackedFile))
-  diagnostics.push(checkCanonicalChildLinks(ctx, { parents: SPLIT_PARENT_PATHS }).errors)
   diagnostics.push(await checkUuidv7CreatedAtDdl(ctx.repoRoot, trackedFiles))
   diagnostics.push(await checkModerationHistoryGuard(ctx.repoRoot, trackedFiles))
   diagnostics.push(checkRouteAdminSurfaceGuard(ctx.repoRoot, trackedFileSet, options.remaining))
