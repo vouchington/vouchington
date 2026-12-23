@@ -1386,7 +1386,8 @@ same one-use proof as the account settings actions, and reject a call without it
 `MFA_REAUTH_REQUIRED`. Revocation is unchanged. Web prompts, then finishes the create or rotation
 with the typed values. Swift and .NET must do the same; their adoption is pending
 (`pending: true`), and their existing create and rotate calls are rejected until
-they ship.
+they ship
+([vouchington-clients#1024](https://github.com/vouchington/vouchington-clients/issues/1024)).
 
 ## Account deletion and app connection confirmation
 
@@ -1395,4 +1396,5 @@ they ship.
 proof, and reject a call without it with `MFA_REAUTH_REQUIRED`. Denial and administrator deletion of
 another account are unchanged. Web prompts, then finishes the action. Swift and .NET must do the
 same; their adoption is pending (`pending: true`), and their existing account deletion calls are
-rejected until they ship.
+rejected until they ship
+([vouchington-clients#1024](https://github.com/vouchington/vouchington-clients/issues/1024)).

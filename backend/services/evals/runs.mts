@@ -28,7 +28,7 @@ export async function recordEvalRun(
   assert(set, 404, 'Eval set unavailable')
   assertRunPlan(run, attempts)
   await using query = await beginTransaction()
-  // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
+  // lock-reason: prevents: restoring requester identity after deletion; writer: deleteOwnAccount and deleteUserAsStaff.
   await query(`/* recordEvalRun.lockActiveUser */ SELECT fn_lock_active_user_for_mutation($1)`, [
     actor.id,
   ])

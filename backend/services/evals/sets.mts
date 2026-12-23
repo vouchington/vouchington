@@ -25,7 +25,7 @@ export async function insertEvalSet(
     400,
     'Community sets require a classifier',
   )
-  // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
+  // lock-reason: prevents: restoring creator identity after deletion; writer: deleteOwnAccount and deleteUserAsStaff.
   const { rows } = await query<Omit<AuthorizedEvalSet, 'administrator'>>(sql`/* createEvalSet */
     WITH classifier AS (
       SELECT id, primitive

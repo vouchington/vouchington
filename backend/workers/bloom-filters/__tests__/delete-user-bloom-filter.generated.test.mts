@@ -122,7 +122,7 @@ describe('deleteUser bookmark bloom filter cleanup', () => {
       )
       expect(beforeDelete[topicRelation.table_name]?.ready).toBe(true)
 
-      // Soft-delete directly (not deleteUser()), which does not race the fire-and-forget
+      // Soft-delete directly (not deleteOwnAccount()), which does not race the fire-and-forget
       // processDeleteUserBookmarkBloomFilter enqueue -- this test asserts the backfill-side fence
       // in isolation, not the delete job's own cleanup (already covered above).
       await softDeleteUser(user.id)

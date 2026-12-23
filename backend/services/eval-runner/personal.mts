@@ -147,7 +147,7 @@ export async function createPersonalSuite(
   if ('revision_ids' in input)
     return addCommunityRevisionCase(actor, communityId, classifier.classifierId, input)
   assert(input.text.trim() && input.rule.trim(), 400, 'Provide a rule and sample text')
-  // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
+  // lock-reason: prevents: restoring creator identity after deletion; writer: deleteOwnAccount and deleteUserAsStaff.
   const { rows } = await write<{ id: string }>(
     `/* createPersonalSuite */
  WITH suite AS (
