@@ -10,6 +10,11 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
+const LOCK_REASON_KEYS = {
+  administrators_only: 'shared.communityAgents.administratorsOnly',
+  moderators_only: 'shared.communityAgents.moderatorsOnly',
+} as const
+
 interface CommunityAiAgentsPanelProps {
   agents: CommunityAiAgent[]
   communitySlug: string
@@ -109,7 +114,7 @@ export function CommunityAiAgentsPanel({ agents, communitySlug }: CommunityAiAge
                     className='block text-xs text-muted-foreground'
                     data-pw='community-ai-agent-entitlement-reason'
                   >
-                    {agent.entitlement.reason}
+                    {t(LOCK_REASON_KEYS[agent.entitlement.reason])}
                   </span>
                 ) : null}
               </span>

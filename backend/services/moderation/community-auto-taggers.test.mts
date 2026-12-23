@@ -50,6 +50,10 @@ describe('community auto taggers', () => {
       enabled: false,
       entitlement: { allowed: true, reason: null },
     })
+    expect(agents.find(agent => agent.slug === 'ai-generated')?.entitlement).toEqual({
+      allowed: false,
+      reason: 'administrators_only',
+    })
     expect(marketplace?.label_topic_slugs).toEqual([
       'buying',
       'selling',

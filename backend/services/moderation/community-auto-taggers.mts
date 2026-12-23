@@ -53,7 +53,7 @@ export async function enableCommunityAutoTaggerAgent(
     membership,
     isBaselineModeratorSlug(moderatorSlug),
   )
-  assert(entitlement.allowed, 403, entitlement.reason ?? 'Community AI agent access is unavailable')
+  assert(entitlement.allowed, 403, 'Community AI agent access is unavailable')
 
   await write(sql`/* enableCommunityAutoTaggerAgent */
     INSERT INTO community_auto_tagger_agents (
@@ -92,7 +92,7 @@ export async function disableCommunityAutoTaggerAgent(
     membership,
     isBaselineModeratorSlug(moderatorSlug),
   )
-  assert(entitlement.allowed, 403, entitlement.reason ?? 'Community AI agent access is unavailable')
+  assert(entitlement.allowed, 403, 'Community AI agent access is unavailable')
 
   // A first-time disable creates a disabled row for idempotence; no user enabled it yet.
   await write(sql`/* disableCommunityAutoTaggerAgent */

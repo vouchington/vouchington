@@ -46,7 +46,7 @@ const agents: CommunityAiAgent[] = [
     enabled_at: '2026-06-01T12:00:00.000Z',
     entitlement: {
       allowed: false,
-      reason: 'Baseline moderators can only be changed by platform administrators.',
+      reason: 'administrators_only',
     },
   },
   {
@@ -86,7 +86,7 @@ export const EntitlementBlocked: Story = {
           enabled_at: null,
           entitlement: {
             allowed: false,
-            reason: 'Community AI agents are not available for this community.',
+            reason: 'moderators_only',
           },
         }))}
         communitySlug='credit-cards'
