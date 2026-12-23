@@ -4,6 +4,7 @@ import {
   createTestTopic,
   createTestUser,
   followUser,
+  hardDeleteTestPosts,
   insertScoredPostTopicCategoryRelation,
   insertTestCommunity,
   insertTestCommunityBan,
@@ -89,9 +90,14 @@ describe('getPostFeedIds (joined communities)', () => {
       const approved = await createCommunityPost(owner, community.id)
       const pending = await createTestPost({ user: owner, community_id: community.id })
       await insertTestPendingCommunityPostReview({ communityId: community.id, postId: pending.id })
-      for (const post of [approved, pending]) await setPostVotesScoreUp(post.id, 5)
+      try {
+        // High enough to stay inside the inspected-row cap of a shared database.
+        for (const post of [approved, pending]) await setPostVotesScoreUp(post.id, 1_000_000)
 
-      expect(await listEntityIds(administrator, options)).toEqual([approved.id])
+        expect(await listEntityIds(administrator, options)).toEqual([approved.id])
+      } finally {
+        await hardDeleteTestPosts([approved.id, pending.id])
+      }
     },
   )
 

@@ -2740,7 +2740,7 @@
 {"id":"copy.extracted.lib.feedRouteConfigData.newsFeed_adca3118","value":"Feed de Noticias"},
 {"id":"copy.extracted.lib.feedRouteConfigData.newsFromPeople_2e5acc4d","value":"Noticias de Personas"},
 {"id":"copy.extracted.lib.feedRouteConfigData.newsFromSourcesYouFollow_1f7d59a7","value":"Noticias de fuentes que sigues"},
-{"id":"copy.extracted.lib.feedRouteConfigData.newsFromTopicsAndSourcesYou_af72fb1b","value":"Noticias de temas y fuentes que"},
+{"id":"copy.extracted.lib.feedRouteConfigData.newsFromTopicsAndSourcesYou_af72fb1b","value":"Noticias de temas y fuentes que sigues"},
 {"id":"copy.extracted.lib.feedRouteConfigData.newsFromTopicsYouFollow_fd87ba65","value":"Noticias de temas que sigues"},
 {"id":"copy.extracted.lib.feedRouteConfigData.podcastEpisodesFeed_a0e2cc3f","value":"Feed de Episodios de Podcast"},
 {"id":"copy.extracted.lib.feedRouteConfigData.podcastEpisodesFromPeople_7c6f0de1","value":"Episodios de Pódcast de Personas"},

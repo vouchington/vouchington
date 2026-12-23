@@ -48,7 +48,7 @@ export function appendPostFeedRelationCTEs(
     )
 }
 
-/** A ban does not end the membership row, so an active one is excluded here. */
+/** A ban normally removes the membership; this also excludes an active ban whose row is still live. */
 function buildJoinedCommunitiesCTE(currentUserId: string): SQLStatement {
   return sql`/* buildJoinedCommunitiesCTE:fragment */
     joined_communities AS (

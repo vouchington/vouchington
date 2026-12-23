@@ -33,7 +33,12 @@ export function FeedSubFilterTabs({
             aria-current={active ? 'page' : undefined}
             data-active={active ? 'true' : 'false'}
             data-pw='feed-sub-filter-tab'
-            className={cn('inline-flex shrink-0 items-center', entityMenubarTriggerClassName)}
+            className={cn(
+              'inline-flex shrink-0 items-center',
+              entityMenubarTriggerClassName,
+              // Touch screens need a 44px target; the shared menubar height is 32px.
+              'min-h-11 sm:min-h-8',
+            )}
           >
             {t(config.label)}
           </Link>
