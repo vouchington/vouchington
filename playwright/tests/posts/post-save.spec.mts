@@ -66,6 +66,18 @@ test.describe('Post Save', () => {
     await expect(page.getByTestId('post-save-button')).toHaveAttribute('aria-pressed', 'true')
   })
 
+  test('keeps the keyboard focus on the Save button after its request', async ({ page }) => {
+    const member = requireTestValue(await createTestUser(), 'Failed to create test user')
+    await loginAsUser(page, member.id)
+    await navigateTo(page, `/discussion/${postId}`)
+
+    const saveButton = page.getByTestId('post-save-button')
+    await saveButton.press('Enter')
+    await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
+    await expect(saveButton).toBeEnabled()
+    await expect(saveButton).toBeFocused()
+  })
+
   test('card Save button visible for signed-in users, absent for signed-out', async ({ page }) => {
     const card = page
       .getByTestId('post-card-root')
