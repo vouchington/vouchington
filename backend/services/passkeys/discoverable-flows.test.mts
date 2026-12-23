@@ -17,7 +17,7 @@ import {
   getDiscoverablePasskeyAuthenticationOptions,
   verifyDiscoverablePasskeyAuthentication,
 } from './discoverable-flows.mts'
-import { getAndDeleteChallenge } from './challenges.mts'
+import { consumeAuthenticationChallenge } from '@services/authentication-challenges'
 
 const RP_ID = 'localhost'
 const ORIGIN = `https://${RP_ID}`
@@ -48,9 +48,9 @@ describe('discoverable passkey flows', () => {
 
     expect(options.userVerification).toBe('required')
     expect(options.allowCredentials).toHaveLength(0)
-    await expect(getAndDeleteChallenge(`passkey-discoverable-auth:${deviceId}`)).resolves.toBe(
-      options.challenge,
-    )
+    await expect(
+      consumeAuthenticationChallenge(`passkey-discoverable-auth:${deviceId}`),
+    ).resolves.toBe(options.challenge)
   })
 
   it('throws 400 when challenge has not been requested', async () => {

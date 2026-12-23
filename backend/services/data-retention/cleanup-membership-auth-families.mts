@@ -5,6 +5,7 @@ import {
 } from './cleanup-payment-operations.mts'
 import { cleanupPaymentLedgers } from './cleanup-payment-ledgers.mts'
 import {
+  cleanupAuthenticationChallenges,
   cleanupEmailAddressLoginTokens,
   cleanupExpiredUserSessions,
   cleanupPhoneNumberLoginTokens,
@@ -95,6 +96,7 @@ export async function cleanupAuthFamilies(
     DataRetentionCleanupResult,
     | 'emailAddressLoginTokens'
     | 'phoneNumberLoginTokens'
+    | 'authenticationChallenges'
     | 'expiredUserSessions'
     | 'oldPendingNotificationPushIntents'
     | 'webPushSubscriptionTombstones'
@@ -110,6 +112,9 @@ export async function cleanupAuthFamilies(
     : { deleted: 0, hasMore: false, continuation: null }
   const phoneNumberLoginTokens = active('phoneNumberLoginTokens')
     ? await cleanupPhoneNumberLoginTokens(withLimits(options.phoneNumberLoginTokens))
+    : { deleted: 0, hasMore: false, continuation: null }
+  const authenticationChallenges = active('authenticationChallenges')
+    ? await cleanupAuthenticationChallenges(withLimits(options.authenticationChallenges))
     : { deleted: 0, hasMore: false, continuation: null }
   const expiredUserSessions = active('expiredUserSessions')
     ? await cleanupExpiredUserSessions(withLimits(options.expiredUserSessions))
@@ -127,6 +132,7 @@ export async function cleanupAuthFamilies(
   return {
     emailAddressLoginTokens,
     phoneNumberLoginTokens,
+    authenticationChallenges,
     expiredUserSessions,
     oldPendingNotificationPushIntents,
     webPushSubscriptionTombstones,

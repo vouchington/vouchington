@@ -608,9 +608,25 @@ COMMENT ON COLUMN phone_number_login_tokens.phone_number IS 'The phone number th
 COMMENT ON COLUMN phone_number_login_tokens.token IS 'Purpose-bound HMAC-SHA256 hash (uppercase hex) of the verification token sent to the user.';
 COMMENT ON COLUMN phone_number_login_tokens.consumed_at IS 'When the token was successfully consumed for phone-number login.';
 
+-- One-time challenges for sign-in, account confirmation, and app attestation.
+CREATE TABLE IF NOT EXISTS authentication_challenges (
+  id UUID CONSTRAINT authentication_challenges_pkey PRIMARY KEY DEFAULT uuidv7(),
+  challenge_key TEXT NOT NULL CONSTRAINT authentication_challenges_challenge_key_key UNIQUE,
+  challenge_value TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  CONSTRAINT authentication_challenges_challenge_key_length CHECK (char_length(challenge_key) BETWEEN 1 AND 512),
+  CONSTRAINT authentication_challenges_challenge_value_length CHECK (char_length(challenge_value) BETWEEN 1 AND 4096)
+);
+
+COMMENT ON TABLE authentication_challenges IS 'Short-lived single-use challenges for passkeys, linked-provider confirmation, and app attestation. Using one deletes its row, in the transaction of the change it protects when there is one. Retention owner: runDataRetentionCleanup, which deletes unused rows older than one day.';
+COMMENT ON COLUMN authentication_challenges.challenge_key IS 'Purpose prefix plus the device, session, user, or flow the challenge is bound to. An opaque protocol key with no foreign key: a device may have no account yet.';
+COMMENT ON COLUMN authentication_challenges.challenge_value IS 'The issued challenge, or the JSON context its owner needs to check the answer. Never queried into.';
+COMMENT ON COLUMN authentication_challenges.expires_at IS 'When the challenge stops being accepted, whether or not retention has deleted the row.';
+
 -- One durable keyset position per auth and session retention sweep.
 CREATE TYPE auth_session_retention_cleanup_names AS ENUM (
-  'email_address_login_tokens', 'phone_number_login_tokens',
+  'email_address_login_tokens', 'phone_number_login_tokens', 'authentication_challenges',
   'user_sessions', 'web_push_subscriptions'
 );
 COMMENT ON TYPE auth_session_retention_cleanup_names IS 'Finite auth and session retention sweeps with independent durable cursors.';

@@ -20,24 +20,25 @@ export async function completeBrokerProviderReAuthProof(
   currentUserId: string,
   options: { provider: BrokerOAuthProvider; flowId: string; deviceId: string; sessionId: string },
 ): Promise<string> {
-  // Checked first, so asking before the provider returns does not spend the challenge. A completed
+  // Checked first, so asking before the provider returns takes no lock. A completed
   // authorization keeps its result, so this needs no second read under the lock.
   const authorization = await readAuthorizationForCompletion(options.flowId, write)
   assertCompletedReAuthorization(authorization, currentUserId, options)
-  // Consumed before the transaction, so Valkey never runs under the account lock.
-  const challenge = await consumeProviderReAuthChallenge({
-    userId: currentUserId,
-    deviceId: options.deviceId,
-    sessionId: options.sessionId,
-    flowId: options.flowId,
-    provider: options.provider,
-  })
-
   await using query = await beginTransaction()
   // ast-grep-ignore: no-three-sequential-awaits -- the account lock must precede both reads, and the loaded account feeds the linked-account check
   await lockLiveAccountSession(
     currentUserId,
     { sid: options.sessionId, did: options.deviceId },
+    query,
+  )
+  const challenge = await consumeProviderReAuthChallenge(
+    {
+      userId: currentUserId,
+      deviceId: options.deviceId,
+      sessionId: options.sessionId,
+      flowId: options.flowId,
+      provider: options.provider,
+    },
     query,
   )
   const account = await getAuthorizationAccount(authorization, query)

@@ -29,7 +29,7 @@ preventing logout or recovery.
 ### Browser key possession
 
 Chrome device-bound sessions add a browser-held public-key proof to renewal. The key binding lives
-on the same PostgreSQL session row as device authority. Valkey stores only consumable challenges:
+on the same PostgreSQL session row as device authority. Valkey stores only this protocol's consumable challenges:
 challenge eviction asks for a new proof without losing the binding, and an unbound session has no
 challenge-authority document to lose.
 

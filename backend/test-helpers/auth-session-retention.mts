@@ -24,6 +24,21 @@ export async function insertTestRetentionToken(
   return id
 }
 
+export async function insertTestRetentionChallenge(
+  query: TransactionQuery,
+  at: Date,
+  key = `test-retention:${randomUUID()}`,
+): Promise<string> {
+  const id = v7({ msecs: at.getTime() })
+  await query(
+    `/* insertTestRetentionChallenge */
+     INSERT INTO authentication_challenges (id, challenge_key, challenge_value, expires_at)
+     VALUES ($1, $2, 'issued', $3)`,
+    [id, key, at],
+  )
+  return id
+}
+
 export async function insertTestConsumedEmailTokenAt(email: string, at: Date): Promise<string> {
   const id = v7({ msecs: at.getTime() })
   await write(
@@ -136,7 +151,11 @@ export async function resetTestRetentionCursor(
 
 export async function testRetentionRowExists(
   query: TransactionQuery,
-  family: 'email_address_login_tokens' | 'phone_number_login_tokens' | 'user_sessions',
+  family:
+    | 'email_address_login_tokens'
+    | 'phone_number_login_tokens'
+    | 'authentication_challenges'
+    | 'user_sessions',
   id: string,
 ): Promise<boolean> {
   const { rows } = await query<{ exists: boolean }>(

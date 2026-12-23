@@ -108,6 +108,7 @@ describe('fresh passkey account-change proof', () => {
         }),
       ).rejects.toMatchObject({ status: 401 })
       expect(await getTestPasskeyCounter(authenticator.passkeyId)).toBe(0)
+      // The refused attempt rolled back, so the member can still answer the same challenge.
       await expect(
         completePasskeyReAuth(user.id, {
           ...session,
@@ -115,7 +116,30 @@ describe('fresh passkey account-change proof', () => {
           expectedOrigin: origin,
           response: authenticator.createAssertion(options.challenge),
         }),
-      ).rejects.toMatchObject({ status: 401 })
+      ).resolves.toEqual(expect.any(String))
     },
   )
+
+  it('grants one proof when the same assertion arrives twice at once', async () => {
+    const user = await createTestUser()
+    const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, origin)
+    const actor = await createTestAccountChangeActor(user.id)
+    const session = {
+      deviceId: actor.session.did,
+      sessionId: actor.session.sid,
+      passkeyId: authenticator.passkeyId,
+      expectedOrigin: origin,
+    }
+    const { flow_id, options } = await beginPasskeyReAuth(user.id, session)
+    const attempt = {
+      ...session,
+      flowId: flow_id,
+      response: authenticator.createAssertion(options.challenge),
+    }
+    const results = await Promise.allSettled([
+      completePasskeyReAuth(user.id, attempt),
+      completePasskeyReAuth(user.id, attempt),
+    ])
+    expect(results.map(result => result.status).toSorted()).toEqual(['fulfilled', 'rejected'])
+  })
 })

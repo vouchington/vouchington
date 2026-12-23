@@ -53,6 +53,7 @@ export type DataRetentionCleanupResult = {
   paymentLedgers: PaymentLedgerCleanupPage[]
   emailAddressLoginTokens: AuthSessionCleanupResult
   phoneNumberLoginTokens: AuthSessionCleanupResult
+  authenticationChallenges: AuthSessionCleanupResult
   expiredUserSessions: AuthSessionCleanupResult
   webPushSubscriptionTombstones: AuthSessionCleanupResult
   oldPendingNotificationPushIntents: PendingNotificationPushIntentCleanupResult

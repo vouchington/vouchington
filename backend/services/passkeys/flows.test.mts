@@ -4,7 +4,7 @@ import {
   getPasskeyAuthenticationOptions,
   verifyPasskeyAuthentication,
 } from './authentication-flows.mts'
-import { getAndDeleteChallenge } from './challenges.mts'
+import { consumeAuthenticationChallenge } from '@services/authentication-challenges'
 import { randomUUID } from 'node:crypto'
 import { getPasskeyRegistrationOptions, verifyPasskeyRegistration } from './flows.mts'
 import { getRpId } from './config.mts'
@@ -42,9 +42,9 @@ describe('passkey flows', () => {
       })
       expect(options.pubKeyCredParams.map(({ alg }) => alg)).toEqual([-8, -7, -257])
       expect(Buffer.from(options.user.id, 'base64url')).toEqual(Buffer.from(user.id))
-      await expect(getAndDeleteChallenge(`passkey-reg:${user.id}:${deviceId}`)).resolves.toBe(
-        options.challenge,
-      )
+      await expect(
+        consumeAuthenticationChallenge(`passkey-reg:${user.id}:${deviceId}`),
+      ).resolves.toBe(options.challenge)
     })
 
     it.each([
@@ -81,9 +81,9 @@ describe('passkey flows', () => {
       const deviceId = `authentication-device-${suffix}`
       const options = await getPasskeyAuthenticationOptions(user.id, deviceId, origin)
 
-      await expect(getAndDeleteChallenge(`passkey-auth:${user.id}:${deviceId}`)).resolves.toBe(
-        options.challenge,
-      )
+      await expect(
+        consumeAuthenticationChallenge(`passkey-auth:${user.id}:${deviceId}`),
+      ).resolves.toBe(options.challenge)
     })
 
     it('maps a missing credential list and an expired challenge', async () => {

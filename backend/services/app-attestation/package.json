@@ -27,6 +27,7 @@
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
     "@modules/on-error": "workspace:^",
+    "@services/authentication-challenges": "workspace:^",
     "@valkey/valkey-glide": "^2.7.0",
     "@voucha/types": "workspace:^",
     "@vouchington/sentry": "^0.10.0",

@@ -7,8 +7,6 @@ import {
   renamePasskey,
   deletePasskey,
   updatePasskeyCounter,
-  storeChallenge,
-  getAndDeleteChallenge,
 } from './index.mts'
 describe('Passkeys Service', () => {
   let userId: string
@@ -119,18 +117,6 @@ describe('Passkeys Service', () => {
       const passkey = await insertTestPasskey(emailUser!.id, suffix)
 
       await expect(deletePasskey(emailUser!.id, passkey.id)).resolves.toBeUndefined()
-    })
-  })
-
-  describe('challenges', () => {
-    it('stores and atomically consumes a challenge once', async () => {
-      const key = `test-challenge-${Date.now()}`
-      const challenge = 'test-challenge-value'
-
-      await storeChallenge(key, challenge)
-      await expect(getAndDeleteChallenge(key)).resolves.toBe(challenge)
-      await expect(getAndDeleteChallenge(key)).resolves.toBeNull()
-      await expect(getAndDeleteChallenge('non-existent-challenge-key')).resolves.toBeNull()
     })
   })
 })

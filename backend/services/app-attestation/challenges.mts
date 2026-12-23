@@ -1,6 +1,7 @@
-import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { getAndDelete } from '@data-stores/valkey/idempotency-key'
-import { TimeUnit } from '@valkey/valkey-glide'
+import {
+  consumeAuthenticationChallenge,
+  putAuthenticationChallenge,
+} from '@services/authentication-challenges'
 // Canonical definition lives in @voucha/types/entities/app-attestation — re-exported here for
 // call-site stability across the existing @services/app-attestation importers.
 import type { AppAttestChallengeType } from '@voucha/types/entities/app-attestation'
@@ -15,16 +16,12 @@ export async function storeAppAttestChallenge(
   key: string,
   challenge: string,
 ): Promise<void> {
-  await sessionValkeyClient.set(`${KEY_PREFIX}:${type}:${key}`, challenge, {
-    expiry: { type: TimeUnit.Seconds, count: CHALLENGE_TTL_SECONDS },
-  })
+  await putAuthenticationChallenge(`${KEY_PREFIX}:${type}:${key}`, challenge, CHALLENGE_TTL_SECONDS)
 }
 
 export async function getAndDeleteAppAttestChallenge(
   type: AppAttestChallengeType,
   key: string,
 ): Promise<string | null> {
-  return getAndDelete(`${KEY_PREFIX}:${type}:${key}`, {
-    client: sessionValkeyClient,
-  })
+  return consumeAuthenticationChallenge(`${KEY_PREFIX}:${type}:${key}`)
 }

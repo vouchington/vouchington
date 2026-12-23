@@ -36,7 +36,7 @@ caller's live session authority through its replacement: if logout or another re
 while hardware proof is being checked, the caller must sign in again.
 
 Chrome can additionally bind renewal to its own key. PostgreSQL retains that binding with the
-session, while Valkey holds only single-use challenges. Browser-managed ceremonies can omit
+session, while Valkey holds only this protocol's single-use challenges. Browser-managed ceremonies can omit
 application metadata and origin headers, so their exact ingress exceptions retain device/key
 authorization. Key loss and terminal renewal failure lead to sign-in; logout remains available
 and asks Chrome to discard its binding. See the [session architecture](reference-auth-overview-stateless-session-architecture.md).
