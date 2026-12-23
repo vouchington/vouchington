@@ -35,6 +35,33 @@ describe('RSS ingestion limits', () => {
     expect(result.stats).toMatchObject({ categoryCap: 1, categoryTruncatedCount: 1 })
   })
 
+  it('drops only the content fields over the configured size, measured in bytes', async () => {
+    await rssFeedItemIngestionConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(rssFeedItemIngestionConfig, {
+        item_content_max_bytes: 20,
+      }),
+    )
+    const link = 'https://example.com/article'
+
+    const result = buildBoundedRssFeedItemsFromFeed({
+      items: [
+        {
+          link: `${link}/1`,
+          content: { encoded: '<p>Far more than the limit</p>' },
+          description: 'Short description',
+        },
+        { link: `${link}/2`, description: 'é'.repeat(10), summary: 'é'.repeat(11) },
+      ],
+    })
+
+    expect(result.items[0]).toMatchObject({ link: `${link}/1`, description: 'Short description' })
+    expect(result.items[0]?.content).toBeUndefined()
+    expect(result.items[0]?.['content:encoded']).toBeUndefined()
+    expect(result.items[1]?.description).toBe('é'.repeat(10))
+    expect(result.items[1]?.summary).toBeUndefined()
+  })
+
   it('returns the earliest chapters and keeps the next chapter as an end boundary', async () => {
     await rssFeedItemIngestionConfig.waitForInitialization()
     onTestFinished(
