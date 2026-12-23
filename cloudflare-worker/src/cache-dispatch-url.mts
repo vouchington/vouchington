@@ -9,7 +9,15 @@ const RSS_PARAMS_BY_PATH: ReadonlyMap<string, readonly string[]> = new Map([
   ['/rss/posts', ['after', 'apikey', 'post_type', 'topics', 'user']],
 ])
 /** Documents that read no parameter. The Worker answers robots.txt, llms.txt and its own files inline. */
-const FIXED_DOCUMENT_PATHS = new Set(['/.well-known/nodeinfo', '/favicon.ico', '/nodeinfo/2.0'])
+const FIXED_DOCUMENT_PATHS = new Set([
+  '/.well-known/nodeinfo',
+  '/.well-known/oauth-authorization-server',
+  '/client-metadata.json',
+  '/favicon.ico',
+  '/nodeinfo/2.0',
+])
+/** One fixed document per MCP resource. */
+const OAUTH_PROTECTED_RESOURCE_PREFIX = '/.well-known/oauth-protected-resource/'
 
 /** The backend router decodes the path before it matches, so `/rss/%6eews` is `/rss/news`. */
 const decodePath = (pathname: string): string => {
@@ -28,7 +36,9 @@ const getKnownParams = (pathname: string): readonly string[] | null => {
       RSS_PARAMS_BY_PATH.get(decodePath(pathname).toLowerCase().replace(/\/$/, '')) ?? NO_PARAMS
     )
   }
-  return FIXED_DOCUMENT_PATHS.has(pathname) ? NO_PARAMS : null
+  return FIXED_DOCUMENT_PATHS.has(pathname) || pathname.startsWith(OAUTH_PROTECTED_RESOURCE_PREFIX)
+    ? NO_PARAMS
+    : null
 }
 
 // Normalize URL params so differences the response ignores share one cache entry.

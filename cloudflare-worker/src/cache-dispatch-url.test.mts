@@ -7,12 +7,17 @@ const dispatch = (path: string) => {
 }
 
 describe('getCacheDispatchUrl', () => {
-  it.each(['/favicon.ico', '/nodeinfo/2.0', '/.well-known/nodeinfo'])(
-    'drops every parameter from %s',
-    path => {
-      expect(dispatch(`${path}?a=1&a=2&b=3`)).toBe(path)
-    },
-  )
+  it.each([
+    '/favicon.ico',
+    '/nodeinfo/2.0',
+    '/.well-known/nodeinfo',
+    '/.well-known/oauth-authorization-server',
+    '/.well-known/oauth-protected-resource/api/v1/mcp',
+    '/.well-known/oauth-protected-resource/api/v1/community-moderation/mcp',
+    '/client-metadata.json',
+  ])('drops every parameter from %s', path => {
+    expect(dispatch(`${path}?a=1&a=2&b=3`)).toBe(path)
+  })
 
   it.each([
     [

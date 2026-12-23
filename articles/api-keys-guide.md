@@ -56,11 +56,14 @@ Append `apikey=YOUR_KEY` as a query parameter to any RSS feed endpoint:
 
 ### `/rss/news` Parameters
 
-| Parameter | Description                                         |
-| --------- | --------------------------------------------------- |
-| `topics`  | Comma-separated topic slugs to filter by            |
-| `sources` | Comma-separated topic slugs to filter by RSS source |
-| `apikey`  | Your API key (required)                             |
+| Parameter        | Description                                         |
+| ---------------- | --------------------------------------------------- |
+| `topics`         | Comma-separated topic slugs to filter by            |
+| `sources`        | Comma-separated topic slugs to filter by RSS source |
+| `category_topic` | Comma-separated topic slugs to filter by category   |
+| `apikey`         | Your API key (required)                             |
+
+One request can list up to 5 topics. On `/rss/news`, `topics`, `sources` and `category_topic` count together. A request over the limit returns 400.
 
 ## Rate Limits
 
