@@ -6,7 +6,9 @@ a real client lists the tools, and whether a model picks the right one and fills
 ## Set up
 
 1. Start the local stack, sign in with `login-as`, and create an MCP key at `/my/api-keys`. Pick the
-   server audience and only the scopes under test. Write tools also need a Plus plan.
+   server audience and only the scopes under test. Write tools also need a Plus plan. Creating or
+   rotating a key asks for "Confirm it's you", even right after sign-in; for where to read an email
+   code, see [Local](../SKILL.md#local).
 2. The admin and legal servers take OAuth tokens only, so connect to them through the client's own
    sign-in. Paths are in
    [`resources.mts`](../../../../backend/services/oauth-authorization-server/resources.mts).
