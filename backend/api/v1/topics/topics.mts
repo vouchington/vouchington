@@ -21,6 +21,7 @@ import {
   parseTopicsSearchParams,
   prepareTopicsSearchParams,
   resolveTopicsSearchParams,
+  toSignedOutSearchQuery,
 } from '@services/search-params'
 
 import { getTopicElectionVotesByUser } from '@services/elections-votes/topic'
@@ -47,7 +48,8 @@ app
   .get(async (ctx: Context) => {
     apiQuery('GET:/api/v1/topics', parseTopicsSearchParams)
     const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/topics')
-    const preparedSearchParams = prepareTopicsSearchParams(ctx.query, getPaginationLimits(25))
+    const query = currentUser ? ctx.query : toSignedOutSearchQuery(ctx.query)
+    const preparedSearchParams = prepareTopicsSearchParams(query, getPaginationLimits(25))
     validateRequestContract(ctx, 'GET:/api/v1/topics', {
       query: preparedSearchParams.validationQuery,
     })

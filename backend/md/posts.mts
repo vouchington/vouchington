@@ -8,7 +8,7 @@ import {
   getPostMetricsByAnyCachedBatch,
 } from '@services/entity-fetch'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
-import { parsePostsSearchParams } from '@services/search-params'
+import { parsePostsSearchParams, toSignedOutSearchQuery } from '@services/search-params'
 
 import { toFrontmatter } from '@modules/utils'
 import {
@@ -60,7 +60,7 @@ function canIndexMarkdownPost(post: Post, election: ViewPostElection | null | un
 
 app.route('/md/posts').get(async (ctx: Context) => {
   const { shouldReturnEmpty, searchOptions } = await parsePostsSearchParams(
-    ctx.query,
+    toSignedOutSearchQuery(ctx.query),
     getPaginationLimits(25),
   )
   searchOptions.limit = clampAnonLimit(searchOptions.limit)

@@ -5,6 +5,7 @@ import {
   createTestRssFeedItemWithUrl,
   createTestRssFeedWithTiming,
   createTestTopic,
+  createTestUser,
   insertTestStory,
   makeNearbyEmbedding,
   makeRandomEmbedding,
@@ -35,6 +36,7 @@ describe('GET /api/v1/rss-feed-items semantic pagination', () => {
     await setTestItemStoryId(items[1].id, story.id)
 
     const request = createRequest()
+    await request.authenticateAs(await createTestUser())
     const page1 = await request
       .get('/api/v1/rss-feed-items')
       .query({ rss_feeds: feedId, semantic_search_query: query, limit: '2' })
@@ -85,5 +87,12 @@ describe('GET /api/v1/rss-feed-items semantic pagination', () => {
         after: page1.body.page_info.end_cursor,
       })
       .expect(400)
+
+    // Signed out, the same words are a text search, and no seeded title contains them.
+    const signedOut = await createRequest()
+      .get('/api/v1/rss-feed-items')
+      .query({ rss_feeds: feedId, semantic_search_query: query })
+      .expect(200)
+    expect(signedOut.body.results).toEqual([])
   })
 })

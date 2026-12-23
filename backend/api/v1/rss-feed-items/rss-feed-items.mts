@@ -28,6 +28,7 @@ import {
   parseRssFeedItemsSearchParams,
   prepareRssFeedItemsSearchParams,
   resolveRssFeedItemsSearchParams,
+  toSignedOutSearchQuery,
 } from '@services/search-params'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 
@@ -42,7 +43,8 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
   ctx.set('Cache-Control', 'private, no-store')
   apiQuery('GET:/api/v1/rss-feed-items', parseRssFeedItemsSearchParams)
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/rss-feed-items')
-  const preparedSearchParams = prepareRssFeedItemsSearchParams(ctx.query, getPaginationLimits(10))
+  const query = currentUser ? ctx.query : toSignedOutSearchQuery(ctx.query)
+  const preparedSearchParams = prepareRssFeedItemsSearchParams(query, getPaginationLimits(10))
   validateRequestContract(ctx, 'GET:/api/v1/rss-feed-items', {
     query: preparedSearchParams.validationQuery,
   })
