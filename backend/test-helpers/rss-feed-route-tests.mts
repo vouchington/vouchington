@@ -8,6 +8,7 @@ import { createTestApiKey } from './api-keys.mts'
 export function registerRssFeedRouteTests(
   path: '/rss/news' | '/rss/posts',
   keyLabel: string,
+  params: readonly string[],
 ): { freshKey: () => Promise<string> } {
   let user: PrivateUser
 
@@ -69,6 +70,10 @@ export function registerRssFeedRouteTests(
     const response = await request.get(path).expect(200)
     expect(response.headers['cache-control']).toBe('public')
     expect(response.headers['referrer-policy']).toBeUndefined()
+  })
+
+  it.each(params)('rejects a repeated %s parameter', async param => {
+    await createRequest().get(`${path}?${param}=a&${param}=b`).expect(400)
   })
 
   it('returns ETag header', async () => {

@@ -5,7 +5,12 @@ import './index.mts'
 import { registerRssFeedRouteTests } from '../test-helpers/rss-feed-route-tests.mts'
 
 describe('GET /rss/news', () => {
-  const { freshKey } = registerRssFeedRouteTests('/rss/news', 'RSS News Test Key')
+  const { freshKey } = registerRssFeedRouteTests('/rss/news', 'RSS News Test Key', [
+    'apikey',
+    'topics',
+    'sources',
+    'category_topic',
+  ])
 
   it('returns 200 with sources filter', async () => {
     const rawKey = await freshKey()
