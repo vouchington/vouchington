@@ -47,9 +47,8 @@ resolved, and a save without history publishes only the saved feature flag until
 succeeds. A conflict shows the saved field's current value but not the related settings
 (`pending: true`,
 [vouchington-clients#978](https://github.com/vouchington/vouchington-clients/issues/978)). Both apps
-use other texts than the web for the conflict, the stored value and the missing history entry
-(`pending: true`,
-[vouchington-clients#971](https://github.com/vouchington/vouchington-clients/issues/971)).
+use the web's texts for the conflict, the stored value and the missing history entry
+([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)).
 The MCP update tool and embedding calibration remain unconditional.
 
 ## Batched analytics events
@@ -1044,11 +1043,11 @@ behavioral coverage must exercise successful changes, missing proofs, and revoke
 
 The invite list returns a `users` map with each recipient's `id` and `username`.
 Web links the username and shows Deleted user for a missing account.
-Swift and .NET do the same. They still show Member where the web shows Unknown user, and Rejected
-where it shows Declined, until they take those two texts (`pending: true`). .NET also shows the
-invite status as an untranslated lowercase English word.
-[vouchington-clients#979](https://github.com/vouchington/vouchington-clients/issues/979) tracks these
-differences.
+Swift and .NET do the same, with the web's Unknown user and Declined texts
+([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)). .NET still
+shows the pending, accepted and revoked statuses as untranslated lowercase English words
+(`pending: true`,
+[vouchington-clients#979](https://github.com/vouchington/vouchington-clients/issues/979)).
 
 ## Private community applications
 
@@ -1277,10 +1276,9 @@ from other pages.
 Web continues until it has filled its five-person preview or the cursor is exhausted, without
 skipping eligible users. Swift and .NET show the same followed-people preview with continuation and
 lower-bound counts
-([vouchington-clients#949](https://github.com/vouchington/vouchington-clients/pull/949)). They remain
-partial: neither topic page shows the positive and negative vote groups, the "and N more" overflow
-line or the "Follow this topic" heading (`pending: true`,
-[vouchington-clients#970](https://github.com/vouchington/vouchington-clients/issues/970)).
+([vouchington-clients#949](https://github.com/vouchington/vouchington-clients/pull/949)), the positive
+and negative vote groups, the "and N more" overflow line and the "Follow this topic" heading
+([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)).
 
 ## Personal eval keys
 
