@@ -116,6 +116,10 @@ the action on recent actions.
 Swift can run a rule simulation and shows a summary with the rule's action. .NET cannot start one or
 show its results, and neither app lists the posts that would be flagged (`pending: true`,
 [vouchington-clients#1005](https://github.com/vouchington/vouchington-clients/issues/1005)).
+When a moderator clears a rule's text and changes its action, both apps save the action and drop the
+blank text without saying so. Refusing the save with "Prompt is required" is pending
+(`pending: true`,
+[vouchington-clients#1020](https://github.com/vouchington/vouchington-clients/issues/1020)).
 
 The `review_queue` action is now `hold`: the post returns to the approval queue and is hidden until a
 moderator decides. The `automod_flag` queue source, the flag dismissal endpoint and the
