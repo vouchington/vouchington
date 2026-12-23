@@ -919,9 +919,6 @@ importers:
       '@services/currencies':
         specifier: workspace:^
         version: link:../services/currencies
-      '@services/data-retention':
-        specifier: workspace:^
-        version: link:../services/data-retention
       '@services/dynamic-config-admin':
         specifier: workspace:^
         version: link:../services/dynamic-config-admin
@@ -1325,6 +1322,9 @@ importers:
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../modules/structured-decisions
+      '@services/data-retention':
+        specifier: workspace:^
+        version: link:../services/data-retention
       '@services/embeddings':
         specifier: workspace:^
         version: link:../services/embeddings

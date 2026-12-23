@@ -4,7 +4,7 @@ import { read } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
 import { readPostSearchQuery } from './read-post-search-query.mts'
 import { partitionIndexLeaves } from '../partition-index-leaves.mts'
-import { getHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
+import { readHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { getExplainPlanCacheModes, runAndCapture } from '../run-support.mts'
 import { withSeedAnchorClock } from '../seed-clock.mts'
@@ -176,7 +176,7 @@ export async function captureHackerNewsUnvotedSidecar(
   await runAndCapture(
     id,
     async () => {
-      const urls = await getHackerNewsUrlIdsByPostIds([context.fixture.heavyPostId])
+      const urls = await readHackerNewsUrlIdsByPostIds([context.fixture.heavyPostId])
       assert.deepEqual(urls, {}, 'Thousands of unvoted references must not appear on the card')
     },
     undefined,

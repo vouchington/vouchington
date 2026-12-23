@@ -2,6 +2,7 @@ import { read, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { enqueueOnUserUpdated } from '@queues/entity-listeners/enqueues'
+import { invalidate } from '@services/entity-cache/invalidate'
 import { assertNoBlockedDomains } from '@services/domain-blacklist-check'
 
 type UserProfile = {
@@ -31,6 +32,7 @@ export async function updateProfileMarkdown(
   const { rows } = await write<UserProfile>(
     sql`/* updateProfileMarkdown */ UPDATE users SET markdown = ${markdown} WHERE id = ${userId} AND deleted_at IS NULL RETURNING id, markdown`,
   )
+  await invalidate.users(userId)
   void enqueueOnUserUpdated(userId)
   return rows[0] ?? null
 }

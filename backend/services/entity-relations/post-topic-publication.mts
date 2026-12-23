@@ -1,6 +1,7 @@
 import { recordPublisherTypeFeedPublicationWork } from '@services/post-publication/publisher-type-feeds'
 import { recordRssAliasRelationPublicationChanges } from './rss-alias-publication.mts'
 import { recomputeRegisteredPostHackerNewsFlags } from './post-hacker-news-flag-registry.mts'
+import { evictPostHackerNewsUrlsAfterCommit } from './post-hacker-news-urls-eviction.mts'
 import { getEntityRelationsWorkLimit } from './work-limits.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -99,6 +100,7 @@ export async function recordPostRelatedUrlPublicationChanges(
   query: TransactionQuery,
   postIds: readonly string[],
 ): Promise<void> {
+  evictPostHackerNewsUrlsAfterCommit(query, postIds)
   await recomputeRegisteredPostHackerNewsFlags(postIds, { query })
   await recordPostPublicationChanges(
     query,

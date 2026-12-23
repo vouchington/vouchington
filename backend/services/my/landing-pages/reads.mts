@@ -77,10 +77,3 @@ export async function getLandingPageItemRows(
   )
   return rows as LandingPageItemRow[]
 }
-
-export async function getUserMarkdown(userId: string): Promise<string> {
-  const { rows } = await read(
-    sql`/* getUserMarkdown */ SELECT markdown FROM users WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1`,
-  )
-  return (rows[0]?.markdown as string | null) ?? ''
-}
