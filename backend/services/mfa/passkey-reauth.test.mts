@@ -5,6 +5,10 @@ import {
   createTestPasskeyAuthenticator,
   getTestPasskeyCounter,
 } from '@voucha/test-helpers/entities/passkey-authentication'
+import {
+  observePasskeyChallengeConsumption,
+  observePasskeyChallengeStorage,
+} from '@voucha/test-helpers/transaction-boundary'
 import { beginPasskeyReAuth, completePasskeyReAuth } from './passkey-reauth.mts'
 import {
   createTestAccountChangeActor,
@@ -52,6 +56,41 @@ describe('fresh passkey account-change proof', () => {
         flowId: flow_id,
         expectedOrigin: origin,
         response,
+      }),
+    ).rejects.toMatchObject({ status: 401 })
+  })
+
+  it('stores and takes the challenge with no transaction open', async () => {
+    const user = await createTestUser()
+    const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, origin)
+    const { session: actor } = await createTestAccountChangeActor(user.id)
+    const session = {
+      deviceId: actor.did,
+      sessionId: actor.sid,
+      passkeyId: authenticator.passkeyId,
+      expectedOrigin: origin,
+    }
+    const stored = observePasskeyChallengeStorage()
+    const taken = observePasskeyChallengeConsumption()
+    const { flow_id, options } = await beginPasskeyReAuth(user.id, session)
+    await completePasskeyReAuth(user.id, {
+      ...session,
+      flowId: flow_id,
+      response: authenticator.createAssertion(options.challenge),
+    })
+    expect({ stored, taken }).toEqual({ stored: [false], taken: [false] })
+  })
+
+  it('refuses to start for a session that is not live', async () => {
+    const user = await createTestUser()
+    const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, origin)
+    const actor = await createTestAccountChangeActor(user.id)
+    await expect(
+      beginPasskeyReAuth(user.id, {
+        deviceId: actor.session.did,
+        sessionId: randomUUID(),
+        passkeyId: authenticator.passkeyId,
+        expectedOrigin: origin,
       }),
     ).rejects.toMatchObject({ status: 401 })
   })

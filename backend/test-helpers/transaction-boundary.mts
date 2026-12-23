@@ -117,6 +117,11 @@ export function observeProviderChallengeConsumption() {
   return observeConsumption('oauth-provider-reauth:')
 }
 
+/** Samples open transactions when a passkey reauthentication challenge is consumed. */
+export function observePasskeyChallengeConsumption() {
+  return observeConsumption('passkey-challenge:passkey-reauth:')
+}
+
 function observeConsumption(keyPrefix: string, beforeConsume?: () => Promise<void>) {
   const boundary = observeTransactionBoundary()
   const customCommand = sessionValkeyClient.customCommand
@@ -136,11 +141,19 @@ function observeConsumption(keyPrefix: string, beforeConsume?: () => Promise<voi
 
 /** Samples open transactions when a provider challenge is stored; `failure` rejects the write. */
 export function observeProviderChallengeStorage(failure?: Error) {
+  return observeStorage('oauth-provider-reauth:', failure)
+}
+
+/** Samples open transactions when a passkey reauthentication challenge is stored. */
+export function observePasskeyChallengeStorage() {
+  return observeStorage('passkey-challenge:passkey-reauth:')
+}
+
+function observeStorage(keyPrefix: string, failure?: Error) {
   const boundary = observeTransactionBoundary()
   const set = sessionValkeyClient.set
   const spy = vi.spyOn(sessionValkeyClient, 'set').mockImplementation(async (...args) => {
-    if (!String(args[0]).startsWith('oauth-provider-reauth:'))
-      return set.call(sessionValkeyClient, ...args)
+    if (!String(args[0]).startsWith(keyPrefix)) return set.call(sessionValkeyClient, ...args)
     boundary.sample()
     if (failure) throw failure
     return set.call(sessionValkeyClient, ...args)

@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import { createStringPasskeys } from '@vouchington/auth'
 import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import onError from '@modules/on-error'
@@ -25,22 +25,25 @@ export function createPasskeyProtocol(options: {
   expectedOrigin: string
   query?: TransactionQuery
   reAuth?: PasskeyReAuthScope
+  /** Taken by the caller before its transaction, so Valkey never runs under the account lock. */
+  reAuthChallenge?: string | null
 }) {
   const scope = options.reAuth
-  if (scope && !options.query)
-    throw new Error('Passkey reauthentication requires its actor transaction')
   return createStringPasskeys<string, PublicPasskey, string>({
     rpId: getRpId(options.expectedOrigin),
     rpName: RP_NAME,
     challengeTtlSeconds: 300,
     timeoutMs: 60_000,
-    state: { put: storeChallenge, consume: getAndDeleteChallenge },
+    state: {
+      put: storeChallenge,
+      consume: async key =>
+        scope ? (options.reAuthChallenge ?? null) : getAndDeleteChallenge(key),
+    },
     repository: {
       listCredentialIds: userId =>
-        getPasskeyCredentialIdsByUserId(userId, {
-          query: options.query,
-          ...(scope && { passkeyId: scope.passkeyId }),
-        }),
+        scope
+          ? getPasskeyCredentialIdsByUserId(userId, { query: write, passkeyId: scope.passkeyId })
+          : getPasskeyCredentialIdsByUserId(userId, { query: options.query }),
       findByCredentialId: credentialId =>
         getPasskeyByCredentialId(credentialId, {
           query: options.query,
@@ -60,7 +63,7 @@ export function createPasskeyProtocol(options: {
       registration: (userId, deviceId) => `passkey-reg:${userId}:${deviceId}`,
       authentication: (userId, deviceId) =>
         scope
-          ? `passkey-reauth:${userId}:${scope.sessionId}:${deviceId}:${scope.flowId}:${scope.passkeyId}`
+          ? passkeyReAuthChallengeKey(userId, deviceId, scope)
           : `passkey-auth:${userId}:${deviceId}`,
       discoverableAuthentication: deviceId => `passkey-discoverable-auth:${deviceId}`,
     },
@@ -85,4 +88,12 @@ export function createPasskeyProtocol(options: {
       discoverableAuthentication: 'required',
     },
   })
+}
+
+export function passkeyReAuthChallengeKey(
+  userId: string,
+  deviceId: string,
+  scope: Pick<PasskeyReAuthScope, 'sessionId' | 'flowId' | 'passkeyId'>,
+): string {
+  return `passkey-reauth:${userId}:${scope.sessionId}:${deviceId}:${scope.flowId}:${scope.passkeyId}`
 }

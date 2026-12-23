@@ -1,5 +1,5 @@
 import { USER_PASSKEYS_MAX } from '@services/user-product-limits'
-import { read, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
+import { read, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 import type { StoredPasskey } from '@vouchington/auth'
@@ -37,12 +37,12 @@ export async function getPasskeysByUserId(
 
 export async function getPasskeyCredentialIdsByUserId(
   userId: string,
-  options?: QueryOptions & { passkeyId?: string },
+  options?: { query?: QueryExecutor; passkeyId?: string },
 ): Promise<string[]> {
   const statement = sql`/* getPasskeyCredentialIdsByUserId */ SELECT credential_id FROM user_passkeys WHERE user_id = ${userId}`
   if (options?.passkeyId !== undefined) statement.append(sql` AND id = ${options.passkeyId}`)
   statement.append(sql` LIMIT ${USER_PASSKEYS_MAX}`)
-  const { rows } = await read(statement, options)
+  const { rows } = await (options?.query ?? read)(statement)
   if (options?.passkeyId !== undefined && rows.length !== 1)
     throw createHttpError(404, 'Passkey not found')
   return rows.map(row => row.credential_id as string)

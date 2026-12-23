@@ -3,7 +3,8 @@ import { AuthError } from '@vouchington/auth'
 import { getPasskeyByCredentialId } from './get.mts'
 import { toPasskeyAuthenticationOptions } from './options.mts'
 import type { TransactionQuery } from '@data-stores/psql'
-import { createPasskeyProtocol } from './protocol.mts'
+import { getAndDeleteChallenge } from './challenges.mts'
+import { createPasskeyProtocol, passkeyReAuthChallengeKey } from './protocol.mts'
 
 export async function getPasskeyAuthenticationOptions(
   userId: string,
@@ -57,7 +58,7 @@ export async function verifyPasskeyAuthentication(
   return { verified: false, passkeyId: passkey.id }
 }
 
-type ReAuthScope = { sessionId: string; flowId: string; passkeyId: string; query: TransactionQuery }
+type ReAuthScope = { sessionId: string; flowId: string; passkeyId: string }
 
 export async function getPasskeyReAuthOptions(
   currentUserId: string,
@@ -65,10 +66,22 @@ export async function getPasskeyReAuthOptions(
   expectedOrigin: string,
   scope: ReAuthScope,
 ) {
-  const protocol = createReAuthProtocol(currentUserId, expectedOrigin, scope)
+  const protocol = createPasskeyProtocol({
+    expectedOrigin,
+    reAuth: { ...scope, currentUserId },
+  })
   return toPasskeyAuthenticationOptions(
     await protocol.authentication.createOptions(currentUserId, deviceId),
   )
+}
+
+/** Call before the transaction that verifies the assertion; a challenge can be taken once. */
+export async function takePasskeyReAuthChallenge(
+  currentUserId: string,
+  deviceId: string,
+  scope: ReAuthScope,
+): Promise<string | null> {
+  return getAndDeleteChallenge(passkeyReAuthChallengeKey(currentUserId, deviceId, scope))
 }
 
 export async function verifyPasskeyReAuth(
@@ -76,9 +89,15 @@ export async function verifyPasskeyReAuth(
   deviceId: string,
   expectedOrigin: string,
   response: unknown,
-  scope: ReAuthScope,
+  scope: ReAuthScope & { challenge: string | null; query: TransactionQuery },
 ): Promise<void> {
-  const protocol = createReAuthProtocol(currentUserId, expectedOrigin, scope)
+  const { query, challenge, ...identity } = scope
+  const protocol = createPasskeyProtocol({
+    expectedOrigin,
+    query,
+    reAuthChallenge: challenge,
+    reAuth: { ...identity, currentUserId },
+  })
   try {
     await protocol.authentication.verify({
       userId: currentUserId,
@@ -100,9 +119,4 @@ export async function verifyPasskeyReAuth(
   ) {
     throw createHttpError(401, 'Passkey belongs to another user')
   }
-}
-
-function createReAuthProtocol(currentUserId: string, expectedOrigin: string, scope: ReAuthScope) {
-  const { query, ...identity } = scope
-  return createPasskeyProtocol({ expectedOrigin, query, reAuth: { ...identity, currentUserId } })
 }
