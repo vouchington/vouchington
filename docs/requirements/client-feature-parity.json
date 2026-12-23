@@ -3481,8 +3481,8 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET choose an action for each rule, including hold, show which waiting posts automod holds, and run a rule simulation that lists the posts it would flag. Neither app sends the reviewed post version with an approval, so approval fails with 422. Showing a waiting link post's destination, saying when a reinstate applied nothing, the approve rule action and showing posts automod approved, are also pending on both clients.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1043"
+        "summary": "Swift and .NET choose an action for each rule, including hold, show which waiting posts automod holds, and run a rule simulation that lists the posts it would flag. Both send the reviewed post version with an approval and show a waiting link post's destination. Swift says when a reinstate applied nothing; .NET has no reinstate action. The approve rule action, showing posts automod approved and saying that a post was already decided are pending on both clients.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1057"
       }
     },
     {

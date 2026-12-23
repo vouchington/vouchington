@@ -49,7 +49,8 @@ Active accounts link to their profile by username or ID, and deleted accounts ha
 
 Swift and .NET name people in feed rows, post and comment authors and referral links instead of
 showing account IDs ([vouchington-clients#1031](https://github.com/vouchington/vouchington-clients/pull/1031)). .NET does
-not show who shared a feed row.
+not show who shared a feed row. The `native.dotnet.feed.sharedByUser` copy is pending
+([vouchington-clients#1056](https://github.com/vouchington/vouchington-clients/issues/1056)).
 
 ## Dynamic config edits
 
@@ -134,7 +135,6 @@ waiting posts automod holds and the rule, label the `hold` moderator action type
 ([vouchington-clients#1011](https://github.com/vouchington/vouchington-clients/pull/1011)). .NET
 moderators pick a waiting post by title to approve or reject it. Swift moderators approve or reject
 it on its row in the pending posts list ([vouchington-clients#1016](https://github.com/vouchington/vouchington-clients/pull/1016)).
-Approval from either app is still refused, as described below.
 
 Approving a community post now names the version the moderator saw: `PATCH
 /api/v1/communities/:idOrSlug/posts/:postId` with `status: approved` requires `review_version`, and
@@ -143,12 +143,16 @@ is opaque and covers the post's moderated content and, for a link post, its link
 changed since then answers 409 `COMMUNITY_POST_CONTENT_CHANGED`; web reloads the queue and asks the
 moderator to look again. Approving or rejecting a post that was already decided answers 409, and web
 reloads the queue. The web queue card shows a link post's destination. A recent-action reinstate
-that applied nothing (`applied_action: false`) says so. Swift and .NET adoption of the field, the
-409s, the link and both texts is pending (`pending: true` for both texts), so their community
-approval fails with 422 until then ([vouchington-clients#1043](https://github.com/vouchington/vouchington-clients/issues/1043)).
+that applied nothing (`applied_action: false`) says so. Swift and .NET send `review_version`, say when
+the post changed, read the list again after a 409 and show a waiting link post's destination
+([vouchington-clients#1052](https://github.com/vouchington/vouchington-clients/pull/1052)). Both read the destination from
+the pending posts list, because the queue carries no link
+([vouchington-clients#1055](https://github.com/vouchington/vouchington-clients/issues/1055)). Swift also says
+when a reinstate applied nothing. .NET has no reinstate action, so it does not claim that copy.
 A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
-changed. The `native.communities.postAlreadyDecided` copy that says so is pending (`pending: true`
-for both).
+changed. Both apps show their general failure text for it. The `native.communities.postAlreadyDecided`
+copy that says so is pending (`pending: true` for both,
+[vouchington-clients#1057](https://github.com/vouchington/vouchington-clients/issues/1057)).
 
 A rule can also `approve`. It settles only posts waiting for approval, which are now classified
 when submitted and edited. Recent actions gain `current_state: approved`, `automod_action: approve`
@@ -425,9 +429,11 @@ posts from the communities the viewer has joined, without shares. The `community
 as it is for `follow_users`. Pages may be short or empty while `has_next_page` is true. `any` lists the same community posts among
 everything else the viewer follows, in the requested order. Web shows the feed at
 `/feed/posts/communities` and labels the `follow_users` feeds "People" instead of "Friends". Referral
-links keep "Mutual Friends". Swift and .NET have not adopted the feed or the label
-([vouchington-clients#1030](https://github.com/vouchington/vouchington-clients/issues/1030)), and this
-section makes no native claim.
+links keep "Mutual Friends". Swift and .NET have not adopted the Communities feed. Neither app shows a
+"Friends" feed label, so there is nothing to rename. What they lack is a switcher between the post
+feeds ([vouchington-clients#1030](https://github.com/vouchington/vouchington-clients/issues/1030)).
+The text for the switcher, the Communities feed and its empty state is pending (`pending: true`),
+except where an app already claims the same copy under another key.
 
 ## Feed nudge signals
 
