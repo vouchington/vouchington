@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Boots a backend image the way a deployed task does (NODE_ENV=staging, so graceful-shutdown
 # registers its signal handlers and the deployed-only boot guards run), then stops it with
-# `docker stop` and requires exit code 0. Every other smoke step runs NODE_ENV=test, which skips
-# both, so a deployed-only boot failure or a broken SIGTERM path would otherwise pass CI.
+# `docker stop` and requires exit code 0. The other smoke boots run NODE_ENV=test, which skips
+# both (the schema reset and migrate one-offs use staging, but do not serve), so a deployed-only
+# boot failure or a broken SIGTERM path would otherwise pass CI.
 #
 # usage: deployed-boot-smoke.sh <image> <ready-log-line> [extra docker run args...]
 # All secrets here are synthetic and exist only for this container.
