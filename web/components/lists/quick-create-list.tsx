@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,6 +15,7 @@ import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 /** Creates a private list from the "Add to list" dialog, which then adds the open item to it. */
 export function QuickCreateList({ onCreated }: { onCreated: (list: List) => void }) {
   const t = useTranslations()
+  const router = useRouter()
   const id = useId()
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
@@ -27,6 +29,8 @@ export function QuickCreateList({ onCreated }: { onCreated: (list: List) => void
       announceListChange({ type: 'created', list })
       setName('')
       onCreated(list)
+      // Back to a page that was open before must show the new list.
+      router.refresh()
     } catch (err) {
       onError(err, {
         fallback: t('extracted.lists.listFormDialog.couldNotSave_74cca3cf'),
