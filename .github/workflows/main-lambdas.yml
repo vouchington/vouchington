@@ -12,8 +12,8 @@ on:
 # The group is workflow-level, so the gate job's ancestry compare starts only after any earlier run
 # of this area has fully finished and sees its result. GitHub keeps one pending run per group, so a
 # burst of tested commits skips the intermediate ones and deploys the newest. A run that has
-# started finishes. The compare's baseline is the head of the newest earlier successful run of this
-# workflow whose intent job succeeded; nothing is read from staging or infra. A run that decides
+# started finishes. The compare's baseline is the commit built by the newest earlier successful run of
+# this workflow whose intent job succeeded (run-name carries it); nothing is read from staging or infra. A run that decides
 # not to build still ends as success with the intent job skipped; it never cancels itself.
 concurrency:
   group: main-lambdas

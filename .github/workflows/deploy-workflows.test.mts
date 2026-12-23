@@ -7,6 +7,7 @@ type Step = { uses?: string; with?: Record<string, unknown> }
 type Job = { needs?: string | string[]; if?: string; steps?: Step[] }
 type Workflow = {
   name?: string
+  'run-name'?: string
   on?: Record<string, unknown>
   concurrency?: { group?: string; 'cancel-in-progress'?: unknown }
   permissions?: unknown
@@ -42,6 +43,8 @@ describe('deploy workflows', () => {
       const text = read(file)
       const workflow = load(text) as Workflow
       expect(workflow.name).toBe(name)
+      // decide.sh reads the built commit back from the title this produces.
+      expect(workflow['run-name']).toBe(`${name} deploy \${{ github.event.workflow_run.head_sha }}`)
       expect(workflow.on).toEqual({
         workflow_run: { workflows: ['Main tests'], types: ['completed'], branches: ['main'] },
       })
