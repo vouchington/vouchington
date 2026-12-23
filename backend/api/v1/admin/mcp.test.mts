@@ -13,7 +13,6 @@ import { readTestMcpCallAuditEvents } from '@voucha/test-helpers/entities/mcp-ca
 import { setTestOAuthAccessTokenScopes } from '@voucha/test-helpers/entities/oauth-access-token-scopes'
 import { removeTestUserRole } from '@voucha/test-helpers/entities/user-role-removal'
 import { suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers/entities/users'
-import { createApiKey } from '@services/api-keys'
 import { SCOPE_DEFINITIONS, type ApiScope } from '@modules/scopes'
 import { createVerifiedMfaTestSession } from '@voucha/test-helpers/authenticated-session'
 import {
@@ -26,6 +25,7 @@ import {
   exchangeOAuthAuthorizationCode,
 } from '@services/oauth-authorization-server'
 import type { PrivateUser } from '@services/users/types'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const MCP_LIST_BODY = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }
 const MCP_INITIALIZED_NOTIFICATION = {
@@ -101,7 +101,7 @@ describe('POST /api/v1/admin/mcp', () => {
   describe('API keys', () => {
     it('returns 401 for a user MCP API key owned by an administrator', async () => {
       const owner = await createTestUser({ administrator: true })
-      const { rawKey } = await createApiKey(owner.id, 'mcp', 'User MCP Key', ['mcp.user:read'])
+      const { rawKey } = await createTestApiKey(owner.id, 'mcp', 'User MCP Key', ['mcp.user:read'])
 
       const response = await postAdminMcp(rawKey).expect(401)
 
@@ -111,7 +111,7 @@ describe('POST /api/v1/admin/mcp', () => {
 
     it('returns 401 for a key whose stored scopes were tampered into the admin audience', async () => {
       const owner = await createTestUser({ administrator: true })
-      const { apiKey, rawKey } = await createApiKey(owner.id, 'mcp', 'Tampered MCP Key', [
+      const { apiKey, rawKey } = await createTestApiKey(owner.id, 'mcp', 'Tampered MCP Key', [
         'mcp.user:read',
       ])
       await setTestApiKeyPermissions(apiKey.id, ['mcp.admin:read', 'mcp.admin:write'])
@@ -123,7 +123,7 @@ describe('POST /api/v1/admin/mcp', () => {
 
     it('cannot create an admin-scoped MCP API key at all', async () => {
       await expect(
-        createApiKey(admin.id, 'mcp', 'Admin MCP Key', ['mcp.admin:read']),
+        createTestApiKey(admin.id, 'mcp', 'Admin MCP Key', ['mcp.admin:read']),
       ).rejects.toThrow('scope is not supported for API keys')
     })
   })

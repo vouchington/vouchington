@@ -29,6 +29,12 @@ vi.mock(
 )
 
 // Mock client API calls
+vi.mock(import('../use-fresh-authentication'), async () => {
+  const { useFreshAuthenticationMock } =
+    await import('@/test-helpers/components/my/mfa-reauth-dialog.mock-support')
+  return { useFreshAuthentication: useFreshAuthenticationMock }
+})
+
 vi.mock(import('@/lib/api/client/api-keys'), () => ({
   createApiKey: vi.fn<VitestLooseMock>(),
   getApiKeys: vi.fn<VitestLooseMock>(),
@@ -168,7 +174,13 @@ describe('ApiKeysManager Integration Flow', () => {
     })
 
     await waitFor(() => {
-      expect(mockCreate).toHaveBeenCalledWith('New RSS Reader', 'rss', ['rss:read'], 90)
+      expect(mockCreate).toHaveBeenCalledWith(
+        'New RSS Reader',
+        'rss',
+        ['rss:read'],
+        90,
+        'reauth-token',
+      )
       expect(screen.getByText('New RSS Reader')).toBeInTheDocument()
       expect(screen.getByText('Save your API key - it will only be shown once')).toBeInTheDocument()
     })

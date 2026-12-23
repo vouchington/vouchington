@@ -23,6 +23,12 @@ vi.mock(
     }) as unknown as typeof import('sonner'),
 )
 
+vi.mock(import('../use-fresh-authentication'), async () => {
+  const { useFreshAuthenticationMock } =
+    await import('@/test-helpers/components/my/mfa-reauth-dialog.mock-support')
+  return { useFreshAuthentication: useFreshAuthenticationMock }
+})
+
 vi.mock(import('@/lib/api/client/api-keys'), () => ({
   createApiKey: vi.fn<VitestLooseMock>(),
   getApiKeys: vi.fn<VitestLooseMock>(),

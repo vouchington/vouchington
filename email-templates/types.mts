@@ -8,6 +8,10 @@ export type ApiKeyExpiryEmailProps = LocalizedEmailProps & {
   apiKeysUrl: string
 }
 
+export type ApiKeyIssuedEmailProps = LocalizedEmailProps & {
+  event: 'created' | 'rotated'
+}
+
 export type CommunityInviteEmailProps = LocalizedEmailProps & {
   communityName: string
   inviterName: string

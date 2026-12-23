@@ -16,6 +16,7 @@ import { JobPayloadError } from './job-payload-error.mts'
 import { parseEmailInput } from './job-payload-input.mts'
 import { asRecord, assertExactKeys } from './job-payload-read.mts'
 import {
+  accountSecurityVariables,
   applicationDecisionVariables,
   dataExportVariables,
   ownershipVariables,
@@ -49,11 +50,7 @@ const templateParsers = {
       'token',
       'expiration',
     ]),
-  processSendAccountSecurityEmail: (data: unknown) => {
-    const record = asRecord(data, 'variables')
-    assertExactKeys(record, [])
-    return record
-  },
+  processSendAccountSecurityEmail: accountSecurityVariables,
   processSendDataExportReadyEmail: dataExportVariables,
   processSendReauthenticationToken: reauthenticationVariables,
   processSendEmailVerificationToken: (data: unknown) =>

@@ -103760,6 +103760,7 @@
       "requestBody": {
         "label": "Coding agent",
         "permissions": ["mcp.user:read", "mcp.user:write"],
+        "re_auth_token": "fresh-auth-fixture",
         "type": "mcp"
       },
       "responseSchema": {
@@ -103832,6 +103833,9 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/my/api-keys-lifecycle.test.mts"],
       "path": "/api/v1/my/api-keys/00000000-0000-7000-8000-000000000701/rotate",
+      "requestBody": {
+        "re_auth_token": "fresh-auth-fixture"
+      },
       "responseSchema": {
         "hash": "f4860e98fdc4b0e62a08e044ce05f28e7e8430d75a62b8fbc132a8bd9054d9ea",
         "key": "native.my.api-keys.rotate"

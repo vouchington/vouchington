@@ -6,6 +6,7 @@ import { CreateApiKeyForm } from './api-keys-manager/create-api-key-form'
 import { KeyCreatedAlert } from './api-keys-manager/key-created-alert'
 import { useApiKeysManager } from './api-keys-manager/use-api-keys-manager'
 import { useRowFocus } from '@/hooks/use-row-focus'
+import { MfaReauthDialog } from './mfa-reauth-dialog'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListResponse } from '@/types/api-responses'
 import type { ApiKey } from '@/types/api-keys'
@@ -45,6 +46,7 @@ export function ApiKeysManager({
     handleRevoke,
     handleCopy,
     pagination,
+    reauthDialogProps,
   } = useApiKeysManager(scopeCatalog, initialData)
   const handleLoadMore = pagination.loadMore
   const rowFocus = useRowFocus({ editingId: null, confirmingId: confirmingRevokeId })
@@ -58,6 +60,10 @@ export function ApiKeysManager({
       ref={rowFocus}
       className='space-y-4'
     >
+      <MfaReauthDialog
+        {...reauthDialogProps}
+        description={t('settings.apiKeys.reauthDescription')}
+      />
       {newRawKey && (
         <KeyCreatedAlert
           copied={copied}

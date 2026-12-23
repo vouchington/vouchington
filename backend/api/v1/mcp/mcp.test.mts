@@ -17,8 +17,9 @@ import {
   getPostHashtagSourcesForTest,
   getTopicAliasIdForTest,
 } from '@voucha/test-helpers'
-import { createApiKey, revokeApiKey } from '@services/api-keys'
+import { revokeApiKey } from '@services/api-keys'
 import type { PrivateUser } from '@services/users/types'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const MCP_LIST_BODY = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }
 
@@ -37,7 +38,7 @@ describe('POST /api/v1/mcp', () => {
 
   beforeAll(async () => {
     user = await createTestUser()
-    const { rawKey } = await createApiKey(user.id, 'mcp', 'Test MCP Key', ['mcp.user:read'])
+    const { rawKey } = await createTestApiKey(user.id, 'mcp', 'Test MCP Key', ['mcp.user:read'])
     validKey = rawKey
   })
 
@@ -89,7 +90,7 @@ describe('POST /api/v1/mcp', () => {
     const author = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
     const post = await createTestPost({ user: author })
     const urlId = await createTestUrlWithHostname()
-    const { rawKey } = await createApiKey(contributor.id, 'mcp', 'Relation MCP Key', [
+    const { rawKey } = await createTestApiKey(contributor.id, 'mcp', 'Relation MCP Key', [
       'entity-relations:read',
       'entity-relations:write',
     ])
@@ -124,7 +125,7 @@ describe('POST /api/v1/mcp', () => {
     await createTestMembership({ user_id: author.id, plan: 'plus' })
     const post = await createTestPost({ user: author })
     const tag = `mcp-new-tag-${post.id.slice(-8)}`
-    const { rawKey } = await createApiKey(author.id, 'mcp', 'Tag MCP Key', [
+    const { rawKey } = await createTestApiKey(author.id, 'mcp', 'Tag MCP Key', [
       'entity-relations:read',
       'entity-relations:write',
     ])
@@ -154,16 +155,18 @@ describe('POST /api/v1/mcp', () => {
     const post = await createTestPost({ user: contributingUser })
     const urlId = await createTestUrlWithHostname()
     const tag = `mcp-closed-${post.id.slice(-8)}`
-    const { rawKey: underScoped } = await createApiKey(
+    const { rawKey: underScoped } = await createTestApiKey(
       contributingUser.id,
       'mcp',
       'Under-scoped MCP Key',
       ['topics:read'],
     )
-    const { rawKey: scoped } = await createApiKey(contributingUser.id, 'mcp', 'Scoped MCP Key', [
-      'entity-relations:read',
-      'entity-relations:write',
-    ])
+    const { rawKey: scoped } = await createTestApiKey(
+      contributingUser.id,
+      'mcp',
+      'Scoped MCP Key',
+      ['entity-relations:read', 'entity-relations:write'],
+    )
 
     const scopeResponse = await createRequest()
       .post('/api/v1/mcp')
@@ -199,7 +202,7 @@ describe('POST /api/v1/mcp', () => {
     await createTestMembership({ user_id: contributingUser.id, plan: 'plus' })
     const post = await createTestPost({ user: contributingUser })
     const urlId = await createTestUrlWithHostname()
-    const { rawKey, apiKey } = await createApiKey(
+    const { rawKey, apiKey } = await createTestApiKey(
       contributingUser.id,
       'mcp',
       'Revoked relation key',

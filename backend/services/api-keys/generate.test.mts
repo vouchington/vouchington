@@ -1,5 +1,6 @@
 import { beforeAll, describe, it, expect } from 'vitest'
-import { generateApiKey, hashApiKey } from './generate.mts'
+import { hashApiKey } from './generate.mts'
+import { generateTestApiKey } from '@voucha/test-helpers/api-keys'
 import { parseApiKey, BRAND_PREFIX } from './format.mts'
 import { validateApiKeyChecksum } from './checksum.mts'
 
@@ -9,41 +10,41 @@ describe('generate', () => {
   })
 
   describe('generateApiKey', () => {
-    it('emitted key matches expected format', () => {
-      const { rawKey } = generateApiKey('rss')
+    it('emitted key matches expected format', async () => {
+      const { rawKey } = await generateTestApiKey('rss')
       expect(rawKey).toMatch(/^voucha_rss_[0-9a-f]{32}_[0-9a-f]{16}$/)
     })
 
-    it('parseApiKey succeeds and type === rss', () => {
-      const { rawKey } = generateApiKey('rss')
+    it('parseApiKey succeeds and type === rss', async () => {
+      const { rawKey } = await generateTestApiKey('rss')
       const parsed = parseApiKey(rawKey)
       expect(parsed).not.toBeNull()
       expect(parsed!.type).toBe('rss')
     })
 
-    it('validateApiKeyChecksum returns true for generated key', () => {
-      const { rawKey } = generateApiKey('rss')
+    it('validateApiKeyChecksum returns true for generated key', async () => {
+      const { rawKey } = await generateTestApiKey('rss')
       expect(validateApiKeyChecksum(rawKey)).toBe(true)
     })
 
-    it('hashApiKey returns a 32-byte Buffer', () => {
-      const { rawKey } = generateApiKey('rss')
+    it('hashApiKey returns a 32-byte Buffer', async () => {
+      const { rawKey } = await generateTestApiKey('rss')
       const hash = hashApiKey(rawKey)
       expect(hash).toBeInstanceOf(Buffer)
       expect(hash.length).toBe(32)
     })
 
-    it('prefix is voucha_rss_ + first 4 hex chars of random', () => {
-      const { rawKey, prefix } = generateApiKey('rss')
+    it('prefix is voucha_rss_ + first 4 hex chars of random', async () => {
+      const { rawKey, prefix } = await generateTestApiKey('rss')
       const parsed = parseApiKey(rawKey)
       expect(parsed).not.toBeNull()
       const expectedPrefix = `${BRAND_PREFIX}rss_${parsed!.random.slice(0, 4)}`
       expect(prefix).toBe(expectedPrefix)
     })
 
-    it('generates unique keys on each call', () => {
-      const { rawKey: key1 } = generateApiKey('rss')
-      const { rawKey: key2 } = generateApiKey('rss')
+    it('generates unique keys on each call', async () => {
+      const { rawKey: key1 } = await generateTestApiKey('rss')
+      const { rawKey: key2 } = await generateTestApiKey('rss')
       expect(key1).not.toBe(key2)
     })
   })

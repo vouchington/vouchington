@@ -8,11 +8,11 @@ import { optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestMembership, createTestUser, suspendTestUser } from '@voucha/test-helpers'
-import { createApiKey } from '@services/api-keys'
 import { getOAuthResourceMetadataUrl } from '@services/oauth-authorization-server'
 import type { TokenResponse } from '@vouchington/oauth-server'
 import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import type { PrivateUser } from '@services/users/types'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const MCP_LIST_BODY = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }
 const USER_METADATA = `resource_metadata="${getOAuthResourceMetadataUrl('user')}"`
@@ -169,7 +169,7 @@ describe('POST /api/v1/mcp with OAuth access tokens', () => {
   })
 
   it('keeps an under-scoped API key on the in-band JSON-RPC error', async () => {
-    const { rawKey } = await createApiKey(user.id, 'mcp', 'Topics MCP Key', ['topics:read'])
+    const { rawKey } = await createTestApiKey(user.id, 'mcp', 'Topics MCP Key', ['topics:read'])
 
     const response = await postMcp(
       rawKey,

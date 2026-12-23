@@ -2,8 +2,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import * as ses from '@modules/aws/ses'
 import { createTestUser } from '@voucha/test-helpers'
 import { setTestApiKeyExpiry, getTestApiKeyLifecycle } from '@voucha/test-helpers/entities/api-keys'
-import { createApiKey, revokeApiKey, rotateApiKey } from '@services/api-keys'
+import { revokeApiKey } from '@services/api-keys'
 import { processSendApiKeyExpiryReminder } from './api-key-expiry.mts'
+import { createTestApiKey, rotateTestApiKey } from '@voucha/test-helpers/api-keys'
 
 describe('API key reminder delivery', () => {
   beforeAll(() => {
@@ -14,7 +15,7 @@ describe('API key reminder delivery', () => {
 
   async function dueKey() {
     const user = await createTestUser()
-    const key = await createApiKey(user.id, 'rss', 'My feed reader', ['rss:read'])
+    const key = await createTestApiKey(user.id, 'rss', 'My feed reader', ['rss:read'])
     await setTestApiKeyExpiry(key.apiKey.id, new Date(Date.now() + 6 * 86400000))
     return key
   }
@@ -51,7 +52,7 @@ describe('API key reminder delivery', () => {
     async state => {
       const key = await dueKey()
       if (state === 'revoked') await revokeApiKey(key.apiKey.user_id, key.apiKey.id)
-      if (state === 'replaced') await rotateApiKey(key.apiKey.user_id, key.apiKey.id)
+      if (state === 'replaced') await rotateTestApiKey(key.apiKey.user_id, key.apiKey.id)
       if (state === 'expired') await setTestApiKeyExpiry(key.apiKey.id, new Date(Date.now() - 1000))
       if (state === 'not-due')
         await setTestApiKeyExpiry(key.apiKey.id, new Date(Date.now() + 8 * 86400000))

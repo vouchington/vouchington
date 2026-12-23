@@ -1,10 +1,12 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { randomUUID } from 'node:crypto'
-import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { loginAsUser } from '../../helpers/auth.mts'
+import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
+import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
 import { requireTestValue } from 'vouchington-tooling/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
+import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
 
 let ordinaryOwnerId = ''
 
@@ -18,6 +20,14 @@ test.describe('My API Keys Page', () => {
   })
 
   test.use({ storageState: AUTH_STATE })
+
+  /** Issuing a key asks the member to confirm, so those tests use an owner of their own. */
+  async function openOwnApiKeys(page: Page): Promise<string> {
+    const user = await withCleanUser(page)
+    await insertTestTotpAuthenticator(user.id, randomUUID())
+    await navigateTo(page, '/my/api-keys')
+    return user.id
+  }
 
   test.beforeEach(async ({ page }) => {
     await navigateTo(page, '/my/api-keys')
@@ -79,18 +89,33 @@ test.describe('My API Keys Page', () => {
     await expect(page.getByTestId('api-keys-create-label-input')).toBeHidden()
   })
 
+  test('keeps the typed label when confirmation is cancelled', async ({ page }) => {
+    await openOwnApiKeys(page)
+    await page.getByTestId('api-keys-create-button').click()
+    await page.getByTestId('api-keys-create-label-input').pressSequentially('Unconfirmed key')
+    await page.getByTestId('api-keys-create-confirm-button').click()
+    await page.getByTestId('mfa-reauth-dialog-cancel-button').click()
+
+    await expect(page.getByTestId('mfa-reauth-dialog')).toBeHidden()
+    await expect(page.getByTestId('api-keys-create-label-input')).toHaveValue('Unconfirmed key')
+    await expect(page.getByTestId('api-keys-created-alert')).toBeHidden()
+  })
+
   test('selects expiry and rotates while showing the replacement once', async ({ page }) => {
+    const userId = await openOwnApiKeys(page)
     const label = `Playwright rotation ${randomUUID()}`
     await page.getByTestId('api-keys-create-button').click()
     await page.getByTestId('api-keys-lifetime-30').click()
     await page.getByTestId('api-keys-create-label-input').pressSequentially(label)
     await page.getByTestId('api-keys-create-confirm-button').click()
+    await confirmAccountChange(page, userId)
     const rawInput = page.getByTestId('api-keys-created-raw-key-input')
     await expect(rawInput).toBeVisible()
     const original = await rawInput.inputValue()
     await page.getByTestId('api-keys-dismiss-raw-key-button').click()
     const row = page.getByTestId('api-key-active-row').filter({ hasText: label })
     await row.getByTestId('api-key-rotate').click()
+    await confirmAccountChange(page, userId)
     await expect(rawInput).toBeVisible()
     await expect(rawInput).not.toHaveValue(original)
     await expect(row).toHaveCount(2)
@@ -100,6 +125,7 @@ test.describe('My API Keys Page', () => {
   })
 
   test('created API key is shown once and can be revoked', async ({ page }) => {
+    const userId = await openOwnApiKeys(page)
     const label = `Playwright RSS ${randomUUID()}`
 
     await page.getByTestId('api-keys-create-button').click()
@@ -114,6 +140,7 @@ test.describe('My API Keys Page', () => {
       )
     })
     await confirmButton.click()
+    await confirmAccountChange(page, userId)
     const createResponse = await createResponsePromise
     expect(createResponse.status(), await createResponse.text()).toBe(201)
 
@@ -142,6 +169,7 @@ test.describe('My API Keys Page', () => {
   })
 
   test('creates an MCP key with scopes picked from the catalogue', async ({ page }) => {
+    const userId = await openOwnApiKeys(page)
     const label = `Playwright MCP ${randomUUID()}`
 
     await page.getByTestId('api-keys-create-button').click()
@@ -149,9 +177,7 @@ test.describe('My API Keys Page', () => {
     const picker = page.getByTestId('api-key-scope-picker')
     await expect(picker).toBeVisible()
 
-    // Administrator MCP access is OAuth-only, so API keys never offer admin scopes.
     await expect(picker.getByTestId('scope-checkbox-mcp.user:read')).toBeVisible()
-    await expect(picker.getByTestId('scope-checkbox-mcp.admin:read')).toHaveCount(0)
 
     await picker.getByTestId('scope-checkbox-cards:write').click()
     await expect(picker.getByTestId('scope-checkbox-cards:read')).toBeChecked()
@@ -161,6 +187,7 @@ test.describe('My API Keys Page', () => {
         response.url().includes('/api/v1/my/api-keys') && response.request().method() === 'POST',
     )
     await page.getByTestId('api-keys-create-confirm-button').click()
+    await confirmAccountChange(page, userId)
     const createResponse = await createResponsePromise
     expect(createResponse.status(), await createResponse.text()).toBe(201)
 
@@ -177,6 +204,7 @@ test.describe('My API Keys Page', () => {
   })
 
   test('switches MCP servers without carrying scopes into the new key', async ({ page }) => {
+    const userId = await openOwnApiKeys(page)
     const label = `Playwright brand ${randomUUID()}`
     await page.getByTestId('api-keys-create-button').click()
     await page.getByTestId('api-keys-create-type-mcp').click()
@@ -198,6 +226,7 @@ test.describe('My API Keys Page', () => {
         response.url().includes('/api/v1/my/api-keys') && response.request().method() === 'POST',
     )
     await page.getByTestId('api-keys-create-confirm-button').click()
+    await confirmAccountChange(page, userId)
     const createResponse = await createResponsePromise
     expect(createResponse.status(), await createResponse.text()).toBe(201)
 
@@ -212,6 +241,9 @@ test.describe('My API Keys Page', () => {
     await page.getByTestId('api-keys-create-type-mcp').click()
     const picker = page.getByTestId('api-key-scope-picker')
     const privateWrite = picker.getByTestId('scope-checkbox-post-relations.owned-private:write')
+
+    // Administrator MCP access is OAuth-only, so API keys never offer admin scopes.
+    await expect(picker.getByTestId('scope-checkbox-mcp.admin:read')).toHaveCount(0)
 
     await expect(picker.getByTestId('scope-private-post-relations-permission')).toContainText(
       'Allow this credential to add relations and tags to your own private posts.',

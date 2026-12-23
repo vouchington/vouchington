@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
-import { createApiKey } from './create.mts'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 describe('createApiKey', () => {
   beforeAll(() => {
@@ -9,7 +9,7 @@ describe('createApiKey', () => {
 
   it('canonicalizes permission order before persistence', async () => {
     const user = await createTestUser()
-    const { apiKey } = await createApiKey(user.id, 'mcp', 'Canonical scopes', [
+    const { apiKey } = await createTestApiKey(user.id, 'mcp', 'Canonical scopes', [
       'mcp.user:write',
       'mcp.user:read',
     ])
@@ -24,7 +24,7 @@ describe('createApiKey', () => {
     const user = await createTestUser({ administrator })
 
     await expect(
-      createApiKey(user.id, 'mcp', 'Invalid admin scope', ['mcp.admin:read']),
+      createTestApiKey(user.id, 'mcp', 'Invalid admin scope', ['mcp.admin:read']),
     ).rejects.toThrow('scope is not supported for API keys: mcp.admin:read')
   })
 
@@ -32,7 +32,7 @@ describe('createApiKey', () => {
     const user = await createTestUser()
 
     await expect(
-      createApiKey(user.id, 'rss', 'Invalid namespace', ['mcp.user:read']),
+      createTestApiKey(user.id, 'rss', 'Invalid namespace', ['mcp.user:read']),
     ).rejects.toThrow('rss keys must use rss:read')
   })
 })

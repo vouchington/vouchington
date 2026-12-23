@@ -1,10 +1,28 @@
 import assert from 'node:assert/strict'
+import { v7 } from 'uuid'
 import { write } from '@data-stores/psql'
 import { createApiKey } from '@services/api-keys/create'
 import { rotateApiKey } from '@services/api-keys/rotate'
+import { createDeviceAndSessionTokens } from '@services/jwt-session'
+import { withActiveAccountSession } from '@services/mfa/active-account-session'
+import { createReAuthToken } from '@services/mfa/re-auth'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { seedUuid } from '../seed-data/common.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
+
+/** Issuing a key spends a one-use proof, so each call needs its own session and proof. */
+async function seedUserClaim() {
+  const tokens = await createDeviceAndSessionTokens({
+    uid: seedUser.id,
+    did: v7(),
+    deviceContext: { user_agent: 'explain-analyze' },
+  })
+  const session = { sid: tokens.sessionToken.payload.sid, did: tokens.deviceToken.payload.did }
+  const reAuthToken = await withActiveAccountSession(seedUser.id, session, query =>
+    createReAuthToken(seedUser.id, session, query),
+  )
+  return { userId: seedUser.id, session, reAuthToken }
+}
 
 /** Callback effects are asserted, then only the owned credentials are reset for plan replay. */
 export async function runApiKeyAdmissionScenarios(): Promise<void> {
@@ -31,7 +49,9 @@ export async function runApiKeyAdmissionScenarios(): Promise<void> {
     await runAndCapture(
       'api-key-create-owner-snapshot',
       async () => {
-        const created = await createApiKey(seedUser.id, 'rss', 'Explain owner', ['rss:read'])
+        const created = await createApiKey(await seedUserClaim(), 'rss', 'Explain owner', [
+          'rss:read',
+        ])
         createdId = created.apiKey.id
         ids.push(createdId)
         assert.ok(created.rawKey)
@@ -46,13 +66,13 @@ export async function runApiKeyAdmissionScenarios(): Promise<void> {
         },
       },
     )
-    const old = await createApiKey(seedUser.id, 'rss', 'Explain rotation', ['rss:read'])
+    const old = await createApiKey(await seedUserClaim(), 'rss', 'Explain rotation', ['rss:read'])
     ids.push(old.apiKey.id)
     let replacementId = ''
     await runAndCapture(
       'api-key-rotate-owner-snapshot',
       async () => {
-        const replacement = await rotateApiKey(seedUser.id, old.apiKey.id)
+        const replacement = await rotateApiKey(await seedUserClaim(), old.apiKey.id)
         replacementId = replacement.apiKey.id
         ids.push(replacementId)
         assert.notEqual(replacementId, old.apiKey.id)

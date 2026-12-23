@@ -19,8 +19,9 @@ import {
 import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import type { ApiScope } from '@modules/scopes'
-import { createApiKey, revokeApiKey } from '@services/api-keys'
+import { revokeApiKey } from '@services/api-keys'
 import { issueTestOAuthTokensForClient } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const READ_TOOL = 'user_audit_fixture_read'
 const PROFILE_TOOL = 'user_audit_fixture_profile'
@@ -252,7 +253,9 @@ describe('user MCP call audit', () => {
   describe('POST /api/v1/mcp with a rejected credential', () => {
     it('writes no audit row for a revoked API key', async () => {
       const user = await createTestUser()
-      const { apiKey, rawKey } = await createApiKey(user.id, 'mcp', 'Revoked key', ['topics:read'])
+      const { apiKey, rawKey } = await createTestApiKey(user.id, 'mcp', 'Revoked key', [
+        'topics:read',
+      ])
       await revokeApiKey(user.id, apiKey.id)
 
       await postUserMcp(rawKey, toolCall(READ_TOOL, { note: 'x' })).expect(401)

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 import { ApiKeysManager } from '../../components/my/api-keys-manager'
 import { clearMyAccountFixture, setMyAccountFixture } from '@/storybook/mocks/my-account-fixture'
 import { StoryFrame } from '@/storybook/story-frame'
@@ -81,4 +81,13 @@ export const Empty: Story = {
     </StoryFrame>
   ),
   play: expectRealManager,
+}
+
+export const ConfirmsBeforeRotating: Story = {
+  render: WithKeys.render,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Rotate' }))
+    const dialog = await within(canvasElement.ownerDocument.body).findByTestId('mfa-reauth-dialog')
+    await expect(dialog).toHaveTextContent('before creating or rotating an API key')
+  },
 }

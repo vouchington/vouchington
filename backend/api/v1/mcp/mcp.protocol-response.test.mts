@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { createApiKey } from '@services/api-keys'
 import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 describe('MCP HTTP response variants', () => {
   let credential: string
 
   beforeAll(async () => {
     const user = await createTestUser()
-    const { rawKey } = await createApiKey(user.id, 'mcp', 'Protocol response test', [
+    const { rawKey } = await createTestApiKey(user.id, 'mcp', 'Protocol response test', [
       'mcp.user:read',
     ])
     credential = rawKey

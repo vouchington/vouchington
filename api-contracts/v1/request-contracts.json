@@ -18061,6 +18061,9 @@
           },
           "type": "array"
         },
+        "re_auth_token": {
+          "type": "string"
+        },
         "type": {
           "enum": ["mcp", "rss"],
           "type": "string"
@@ -52248,6 +52251,15 @@
         },
         "required": ["id"],
         "type": "object"
+      },
+      "body": {
+        "type": "object",
+        "properties": {
+          "re_auth_token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "POST:/api/v1/my/aside-preferences": {

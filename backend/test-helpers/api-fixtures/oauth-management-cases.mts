@@ -38,6 +38,7 @@ const createdApiKeyFixture: ApiFixtureCase = {
     type: 'mcp',
     label: 'Coding agent',
     permissions: ['mcp.user:read', 'mcp.user:write'],
+    re_auth_token: 'fresh-auth-fixture',
   },
   status: 201,
   body: issuedApiKeyBody,
@@ -112,7 +113,7 @@ export const oauthManagementApiFixtureCases: ApiFixtureCase[] = [
     id: 'native.my.api-keys.rotate',
     path: `/api/v1/my/api-keys/${apiKeyId}/rotate`,
     route: { routeTemplate: '/api/v1/my/api-keys/:id/rotate', pathParams: { id: apiKeyId } },
-    requestBody: undefined,
+    requestBody: { re_auth_token: 'fresh-auth-fixture' },
     body: {
       ...issuedApiKeyBody,
       api_key: { ...issuedApiKeyBody.api_key, id: '00000000-0000-7000-8000-000000000702' },

@@ -9,7 +9,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
-import { createApiKey } from '@services/api-keys'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 describe('POST /api/v1/mcp composite relations', () => {
   it('returns the canonical tuple without relation_id for a community mute topic', async () => {
@@ -18,7 +18,7 @@ describe('POST /api/v1/mcp composite relations', () => {
     const community = await insertTestCommunity({ createdById: owner.id })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
     const topic = await createTestTopic({ user: owner })
-    const { rawKey } = await createApiKey(owner.id, 'mcp', 'Community mute MCP Key', [
+    const { rawKey } = await createTestApiKey(owner.id, 'mcp', 'Community mute MCP Key', [
       'entity-relations:read',
       'entity-relations:write',
     ])

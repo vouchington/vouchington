@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
-import { createApiKey } from '@services/api-keys'
 import { caches } from '@services/entity-cache/caches'
 import { getPostByAny } from '@services/posts/get'
 import {
@@ -11,6 +10,7 @@ import {
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import { optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 describe('MCP shared loader boundaries over HTTP', () => {
   it('returns independently addressed member pages for a batch of tool calls', async () => {
@@ -26,7 +26,7 @@ describe('MCP shared loader boundaries over HTTP', () => {
       role: 'owner',
     })
     await caches.users_public.delete(firstOwner.id, secondOwner.id)
-    const { rawKey } = await createApiKey(requester.id, 'mcp', 'Independent member reads', [
+    const { rawKey } = await createTestApiKey(requester.id, 'mcp', 'Independent member reads', [
       'communities:read',
     ])
     const response = await createRequest()
@@ -71,7 +71,7 @@ describe('MCP shared loader boundaries over HTTP', () => {
     const owner = await createTestPlusMcpCaller()
     const community = await insertTestCommunity({ createdById: owner.id })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
-    const { rawKey } = await createApiKey(owner.id, 'mcp', 'Delegated community create', [
+    const { rawKey } = await createTestApiKey(owner.id, 'mcp', 'Delegated community create', [
       'communities:read',
       'posts:read',
       'posts:write',

@@ -1,7 +1,6 @@
 import { optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 import type { ApiScope } from '@modules/scopes'
 import { addListItem } from '@services/lists'
-import { createApiKey } from '@services/api-keys'
 import type { PrivateUser } from '@services/users/types'
 import {
   createRandomString,
@@ -17,6 +16,7 @@ import {
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import { describe, expect, it } from 'vitest'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 type Kind = 'api_key' | 'oauth'
 type Body = Record<string, unknown>
@@ -60,7 +60,7 @@ async function issueCredential(
   if (kind === 'oauth') {
     return (await issueTestOAuthTokens(user, { scope: scopes.join(' ') })).access_token
   }
-  const { rawKey } = await createApiKey(user.id, 'mcp', `Read ${createRandomString(6)}`, [
+  const { rawKey } = await createTestApiKey(user.id, 'mcp', `Read ${createRandomString(6)}`, [
     ...scopes,
   ])
   return rawKey

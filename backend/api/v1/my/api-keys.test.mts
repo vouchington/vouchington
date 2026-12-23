@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 import { createTestUser } from '@voucha/test-helpers'
-import { createApiKey } from '@services/api-keys'
 import type { PrivateUser } from '@services/users/types'
 import { expectApiKeyPagination } from '@voucha/test-helpers/api/v1/my/api-keys-pagination-test-support'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 describe('GET /api/v1/my/api-keys', () => {
   let user: PrivateUser
@@ -152,7 +153,11 @@ describe('POST /api/v1/my/api-keys', () => {
     const response = await request
       .post('/api/v1/my/api-keys')
       .set('Content-Type', 'application/json')
-      .send({ label: 'My RSS Reader', permissions: ['rss:read'] })
+      .send({
+        label: 'My RSS Reader',
+        permissions: ['rss:read'],
+        re_auth_token: await createTestAccountChangeProof(user.id, request),
+      })
       .expect(201)
 
     expect(response.body.api_key).toBeDefined()
@@ -170,7 +175,11 @@ describe('POST /api/v1/my/api-keys', () => {
     const createResponse = await request
       .post('/api/v1/my/api-keys')
       .set('Content-Type', 'application/json')
-      .send({ label: 'Feed Reader', permissions: ['rss:read'] })
+      .send({
+        label: 'Feed Reader',
+        permissions: ['rss:read'],
+        re_auth_token: await createTestAccountChangeProof(user.id, request),
+      })
       .expect(201)
 
     const keyId = createResponse.body.api_key.id
@@ -187,7 +196,12 @@ describe('POST /api/v1/my/api-keys', () => {
     const response = await request
       .post('/api/v1/my/api-keys')
       .set('Content-Type', 'application/json')
-      .send({ label: 'My MCP Key', type: 'mcp', permissions: ['mcp.user:read'] })
+      .send({
+        label: 'My MCP Key',
+        type: 'mcp',
+        permissions: ['mcp.user:read'],
+        re_auth_token: await createTestAccountChangeProof(user.id, request),
+      })
       .expect(201)
 
     expect(response.body.raw_key).toMatch(/^voucha_mcp_/)
@@ -221,6 +235,7 @@ describe('POST /api/v1/my/api-keys', () => {
         label: 'Admin owned user MCP',
         type: 'mcp',
         permissions: ['mcp.user:write', 'mcp.user:read'],
+        re_auth_token: await createTestAccountChangeProof(admin.id, request),
       })
       .expect(201)
 
@@ -249,7 +264,7 @@ describe('DELETE /api/v1/my/api-keys/:id', () => {
   })
 
   it('returns 204 on successful revoke', async () => {
-    const { apiKey } = await createApiKey(user.id, 'rss', 'To Revoke', ['rss:read'])
+    const { apiKey } = await createTestApiKey(user.id, 'rss', 'To Revoke', ['rss:read'])
     const request = createRequest()
     await request.authenticateAs(user)
     await request.delete(`/api/v1/my/api-keys/${apiKey.id}`).expect(204)
@@ -257,7 +272,7 @@ describe('DELETE /api/v1/my/api-keys/:id', () => {
 
   it('returns 404 when revoking another user key', async () => {
     const otherUser = await createTestUser()
-    const { apiKey } = await createApiKey(otherUser.id, 'rss', 'Other Key', ['rss:read'])
+    const { apiKey } = await createTestApiKey(otherUser.id, 'rss', 'Other Key', ['rss:read'])
     const request = createRequest()
     await request.authenticateAs(user)
     await request.delete(`/api/v1/my/api-keys/${apiKey.id}`).expect(404)

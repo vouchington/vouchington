@@ -16,7 +16,6 @@ import {
 } from '@voucha/test-helpers'
 import { encodeDescendingCursorBefore } from '../modules/pagination/uuid-cursors.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
-import { createApiKey } from '../../services/api-keys/index.mts'
 import { grantConsent } from '../../services/user-consents/create.mts'
 import { dismissAside } from '../../services/aside-preferences/dismiss.mts'
 import { upsertWebPushSubscription } from '../../services/notifications/push-subscriptions.mts'
@@ -27,12 +26,13 @@ import {
 } from '../services/oauth-authorization-server/test-support.mts'
 import { insertTestPasskey } from '../entities/passkeys.mts'
 import { insertTestTotpAuthenticator } from '../entities/totp.mts'
+import { createTestApiKey } from '../api-keys.mts'
 
 export async function seedAccountCollections(user: PrivateUser) {
   await insertTestEvalKeyMetadata(user.id)
   await insertTestPasskey(user.id, user.id)
   await insertTestTotpAuthenticator(user.id, user.id)
-  await createApiKey(user.id, 'rss', 'Reading', ['rss:read'])
+  await createTestApiKey(user.id, 'rss', 'Reading', ['rss:read'])
   await grantConsent(user.id, 'privacy_policy', '1.0')
   await dismissAside(user.id, 'welcome')
   const { oauth_app } = await createOwnedOAuthApp(user.id, {

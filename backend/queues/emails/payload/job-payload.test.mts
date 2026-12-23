@@ -41,6 +41,18 @@ describe('parseEmailJob', () => {
         variables: { link: 'https://wrong.example.test' },
       }),
     ).toThrow(/unexpected property link/)
+    expect(
+      parseEmailJob('processSendAccountSecurityEmail', {
+        input: address,
+        variables: { apiKeyEvent: 'rotated' },
+      }),
+    ).toMatchObject({ variables: { apiKeyEvent: 'rotated' } })
+    expect(() =>
+      parseEmailJob('processSendAccountSecurityEmail', {
+        input: address,
+        variables: { apiKeyEvent: 'revoked' },
+      }),
+    ).toThrow(/apiKeyEvent/)
   })
 
   it('accepts exactly one copyright delivery intent identifier', () => {

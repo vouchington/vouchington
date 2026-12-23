@@ -3,6 +3,9 @@ import * as clientRoutes from '@/lib/api/client'
 import { createIntegrationClientReads } from '@/test-helpers/integration-client-reads'
 import * as serverRoutes from '@/lib/api/server'
 import { installRoutesExtendedHarness } from '../../test-helpers/routes-extended-harness.mts'
+import { createTestAccountChangeProof } from '../../../backend/test-helpers/account-change.mts'
+import { mintUuidv7 as mintUUIDv7 } from '@vouchington/session-jwt'
+import { createDeviceAndSessionTokens } from '../../../backend/services/jwt-session/index.mts'
 
 const integrationClientReads = createIntegrationClientReads(clientRoutes.clientApi)
 
@@ -113,9 +116,26 @@ describe('routes-extended', () => {
 
   describe('api-keys client routes', () => {
     it('createApiKey and revokeApiKey return 200', async () => {
+      // The session is bound to the user agent that the client requests present.
+      const { deviceToken, sessionToken } = await createDeviceAndSessionTokens({
+        did: mintUUIDv7(),
+        uid: harness.user.id,
+        deviceContext: { user_agent: 'node' },
+      })
+      const reAuthToken = await createTestAccountChangeProof(harness.user.id, {
+        sid: sessionToken.payload.sid,
+        did: deviceToken.payload.did,
+      })
       const created = (await harness.withClientRuntime(
-        () => clientRoutes.createApiKey('extended-test-key', 'rss', ['rss:read']),
-        harness.userCookieHeader,
+        () =>
+          clientRoutes.createApiKey(
+            'extended-test-key',
+            'rss',
+            ['rss:read'],
+            undefined,
+            reAuthToken,
+          ),
+        { Cookie: `dt=${deviceToken.token}; st=${sessionToken.token}` },
       )) as { api_key: { id: string }; raw_key: string }
       expect(created.api_key?.id).toBeDefined()
       expect(created.raw_key).toBeDefined()

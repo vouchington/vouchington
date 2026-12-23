@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 
 import { ApiKeysManager } from '@/components/my/api-keys-manager'
+import { FreshProofProvider } from '@/components/my/fresh-proof-provider'
 import { OAuthAppsManager } from '@/components/my/oauth-apps-manager'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
@@ -22,10 +23,12 @@ export default async function ApiKeysPage() {
         title={t('extracted.apiKeys.page.apiKeys_c08f17eb')}
         description={t('extracted.apiKeys.page.manageYourApiKeysForAccessing_1b2c3d4e')}
       />
-      <ApiKeysManager
-        initialData={apiKeys}
-        scopeCatalog={scopeCatalog}
-      />
+      <FreshProofProvider>
+        <ApiKeysManager
+          initialData={apiKeys}
+          scopeCatalog={scopeCatalog}
+        />
+      </FreshProofProvider>
       <OAuthAppsManager
         initialData={oauthApps}
         scopeCatalog={scopeCatalog}

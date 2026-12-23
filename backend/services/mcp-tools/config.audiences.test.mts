@@ -5,7 +5,6 @@ import {
   issueTestOAuthTokensForClient,
   createTestPendingOAuthAuthorization,
 } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
-import { createApiKey } from '@services/api-keys'
 import { listScopesForAudience } from '@modules/scopes'
 import { ALL_TOOLS } from '@voucha/mcp/registry/index'
 import { validateOAuthAccessToken } from '@services/oauth-authorization-server/access-tokens'
@@ -13,6 +12,7 @@ import { getOAuthResourceMetadataUrl } from '@services/oauth-authorization-serve
 import { useCopyrightMcpDecisionTools } from '@voucha/test-helpers/copyright-mcp-write-fixtures'
 import { readTestMcpCallAuditEvents } from '@voucha/test-helpers/entities/mcp-call-audit'
 import { ALL_MCP_SERVER_CONFIGS, type McpServerConfig } from './config.mts'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
 function post(config: McpServerConfig, token: string, body: object | string = list) {
@@ -45,7 +45,7 @@ describe('MCP server audience isolation through HTTP', () => {
       })
       tokens.set(config.audience, issued.tokens.access_token)
       if (config.acceptsApiKeys) {
-        const { rawKey } = await createApiKey(user.id, 'mcp', 'Audience isolation', scopes)
+        const { rawKey } = await createTestApiKey(user.id, 'mcp', 'Audience isolation', scopes)
         keys.set(config.audience, rawKey)
       }
     }

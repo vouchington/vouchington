@@ -1,8 +1,8 @@
 import { beforeAll, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
-import { createApiKey } from '../services/api-keys/index.mts'
 import type { PrivateUser } from '../services/users/types.mts'
+import { createTestApiKey } from './api-keys.mts'
 
 /** Shared RSS feed route cases. Call from a literal `describe` after the route module import. */
 export function registerRssFeedRouteTests(
@@ -16,7 +16,7 @@ export function registerRssFeedRouteTests(
   })
 
   async function freshKey() {
-    const result = await createApiKey(
+    const result = await createTestApiKey(
       user.id,
       'rss',
       `${keyLabel} ${Math.random().toString(36).slice(2, 8)}`,

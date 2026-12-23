@@ -19,10 +19,16 @@ describe('API key lifetime mutation wrappers', () => {
     await expectApiWrapperCall({
       mock: vi.mocked(clientApi.post),
       response: issuedKey,
-      call: () => createApiKey('Reader', 'rss', ['rss:read'], null),
+      call: () => createApiKey('Reader', 'rss', ['rss:read'], null, 'reauth-token'),
       expectedArgs: [
         '/api/v1/my/api-keys',
-        { label: 'Reader', type: 'rss', permissions: ['rss:read'], lifetime_days: null },
+        {
+          label: 'Reader',
+          type: 'rss',
+          permissions: ['rss:read'],
+          lifetime_days: null,
+          re_auth_token: 'reauth-token',
+        },
       ],
     })
   })
@@ -30,8 +36,11 @@ describe('API key lifetime mutation wrappers', () => {
     await expectApiWrapperCall({
       mock: vi.mocked(clientApi.post),
       response: issuedKey,
-      call: () => rotateApiKey(issuedKey.api_key.id),
-      expectedArgs: [`/api/v1/my/api-keys/${issuedKey.api_key.id}/rotate`],
+      call: () => rotateApiKey(issuedKey.api_key.id, 'reauth-token'),
+      expectedArgs: [
+        `/api/v1/my/api-keys/${issuedKey.api_key.id}/rotate`,
+        { re_auth_token: 'reauth-token' },
+      ],
     })
   })
 })

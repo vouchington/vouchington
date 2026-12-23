@@ -11,10 +11,10 @@ import {
   readTestMcpCallAuditRowText,
 } from '@voucha/test-helpers/entities/mcp-call-audit'
 import { issueTestOAuthTokensForClient } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
-import { createApiKey } from '@services/api-keys'
 import { getProfile } from '@services/my/profile'
 import { getEmailPreferences } from '@services/users'
 import type { ApiScope } from '@modules/scopes'
+import { createTestApiKey } from '@voucha/test-helpers/api-keys'
 
 type Kind = 'oauth' | 'api_key'
 
@@ -33,7 +33,9 @@ async function issueCredential(kind: Kind, scopes: readonly ApiScope[], plan: 'p
       identity: { oauth_client_id: clientId, api_key_id: null },
     }
   }
-  const { apiKey, rawKey } = await createApiKey(user.id, 'mcp', 'Profile tools key', [...scopes])
+  const { apiKey, rawKey } = await createTestApiKey(user.id, 'mcp', 'Profile tools key', [
+    ...scopes,
+  ])
   return { user, token: rawKey, identity: { oauth_client_id: null, api_key_id: apiKey.id } }
 }
 

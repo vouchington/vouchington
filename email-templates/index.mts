@@ -13,6 +13,7 @@ import TemplatePostReferralLink from './post-referral-link.tsx'
 import TemplateRenewalPriceIncrease from './renewal-price-increase.tsx'
 import TemplateWelcome from './welcome.tsx'
 import TemplateApiKeyExpiry from './api-key-expiry.tsx'
+import TemplateApiKeyIssued from './api-key-issued.tsx'
 
 export const renderCommunityApplicationDecisionEmail = TemplateCommunityApplicationDecision.render
 export const renderCommunityInviteEmail = TemplateCommunityInvite.render
@@ -47,3 +48,5 @@ export type {
 } from './types.mts'
 
 export const renderReauthenticationEmail = TemplateReauthentication.render
+
+export const renderApiKeyIssuedEmail = TemplateApiKeyIssued.render
