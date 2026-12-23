@@ -21,6 +21,9 @@ export function EmailList({ emails, loading, onRemove, onSetPrimary }: EmailList
       {emails.map(email => (
         <li
           key={email.email_address}
+          data-focus-row={email.email_address}
+          data-focus-return
+          tabIndex={-1}
           className='flex items-center justify-between rounded-md border p-4'
         >
           <div className='flex items-center gap-2'>

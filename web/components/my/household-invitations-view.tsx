@@ -5,19 +5,17 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { UserAutocomplete } from '@/components/users/user-autocomplete'
+import { useRemovalFocus } from '@/hooks/use-removal-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { HouseholdInvitation } from '@/types/household-invitations'
-import {
-  INVITEE_SLOT,
-  INVITER_SLOT,
-  OWNER_SLOT,
-  renderInvitationMessage,
-} from './household-invitation-message'
+import { describeInvitation } from './household-invitation-message'
 
 export interface HouseholdInvitationsViewProps {
   kind: 'sent' | 'received'
   invitations: HouseholdInvitation[]
   pending: boolean
+  /** The invitation whose answer is being sent. */
+  resolvingId: string | null
   loadError: boolean
   hasMore: boolean
   loadingMore: boolean
@@ -36,9 +34,11 @@ export interface HouseholdInvitationsViewProps {
 export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
   const t = useTranslations()
   const formId = useId()
+  const listFocus = useRemovalFocus<HTMLElement>(props.resolvingId)
   const sent = props.kind === 'sent'
   return (
     <section
+      ref={listFocus}
       className='space-y-4 rounded-md border p-4'
       data-pw='household-invitations'
     >
@@ -113,32 +113,11 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
               key={invitation.id}
               className='space-y-2 rounded-md border p-3'
               data-pw='household-invitation-row'
+              data-focus-row={invitation.id}
+              data-focus-return
+              tabIndex={-1}
             >
-              <p className='text-sm'>
-                {sent
-                  ? renderInvitationMessage(
-                      t('settings.householdInvitations.sentFor', { invitee: INVITEE_SLOT }),
-                      { [INVITEE_SLOT]: invitation.invited_user },
-                      t('settings.householdInvitations.memberFallback'),
-                    )
-                  : invitation.invited_by.id === invitation.household_owner.id
-                    ? renderInvitationMessage(
-                        t('settings.householdInvitations.receivedFromOwner', { owner: OWNER_SLOT }),
-                        { [OWNER_SLOT]: invitation.household_owner },
-                        t('settings.householdInvitations.memberFallback'),
-                      )
-                    : renderInvitationMessage(
-                        t('settings.householdInvitations.receivedFromOther', {
-                          inviter: INVITER_SLOT,
-                          owner: OWNER_SLOT,
-                        }),
-                        {
-                          [INVITER_SLOT]: invitation.invited_by,
-                          [OWNER_SLOT]: invitation.household_owner,
-                        },
-                        t('settings.householdInvitations.memberFallback'),
-                      )}
-              </p>
+              <p className='text-sm'>{describeInvitation(t, invitation, sent)}</p>
               {invitation.relationship?.trim() && (
                 <p className='text-sm text-muted-foreground'>{invitation.relationship.trim()}</p>
               )}
@@ -176,7 +155,11 @@ export function HouseholdInvitationsView(props: HouseholdInvitationsViewProps) {
           ))}
         </ul>
       ) : !props.hasMore && !props.pageError ? (
-        <p className='text-sm text-muted-foreground'>
+        <p
+          data-focus-fallback
+          tabIndex={-1}
+          className='text-sm text-muted-foreground'
+        >
           {t('settings.householdInvitations.noPendingInvitations')}
         </p>
       ) : null}

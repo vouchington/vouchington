@@ -29,6 +29,7 @@ export function HouseholdInvitations(props: Props) {
   const router = useRouter()
   const [refreshing, startTransition] = useTransition()
   const [saving, setSaving] = useState(false)
+  const [resolvingId, setResolvingId] = useState<string | null>(null)
   const inFlight = useRef(false)
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const [relationship, setRelationship] = useState('')
@@ -108,6 +109,7 @@ export function HouseholdInvitations(props: Props) {
     if (inFlight.current || refreshing) return
     inFlight.current = true
     setSaving(true)
+    setResolvingId(invitation.id)
     try {
       await resolveInvitation(invitation, action)
       setRemovedIds(current => new Set([...current, invitation.id]))
@@ -125,6 +127,7 @@ export function HouseholdInvitations(props: Props) {
         displayMessageByCode: householdLimitDisplayMessages(t, 'accept'),
       })
     } finally {
+      setResolvingId(null)
       inFlight.current = false
       setSaving(false)
     }
@@ -149,6 +152,7 @@ export function HouseholdInvitations(props: Props) {
       kind={props.kind}
       invitations={[...invitations.values()].toSorted((a, b) => b.id.localeCompare(a.id))}
       pending={saving || refreshing}
+      resolvingId={resolvingId}
       loadError={props.initialPage.loadError && !retryPage}
       hasMore={pageHasContinuation({
         has_next_page: pagination.hasNextPage,

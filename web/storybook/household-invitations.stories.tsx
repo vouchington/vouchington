@@ -10,6 +10,7 @@ const meta = {
     kind: 'received',
     invitations: [makeHouseholdInvitation()],
     pending: false,
+    resolvingId: null,
     loadError: false,
     hasMore: false,
     loadingMore: false,

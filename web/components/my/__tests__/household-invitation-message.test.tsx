@@ -27,6 +27,7 @@ describe('localized household invitation messages', () => {
           kind='received'
           invitations={[linkedInvitation, fallbackInvitation]}
           pending={false}
+          resolvingId={null}
           loadError={false}
           hasMore={false}
           loadingMore={false}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRemovalFocus } from '@/hooks/use-removal-focus'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListResponse } from '@/types/api-responses'
@@ -26,11 +26,7 @@ export function OAuthAppsManager({ initialData, scopeCatalog }: OAuthAppsManager
   const manager = useOAuthAppsManager(initialData)
   const { pagination } = manager
   const [revokingId, setRevokingId] = useState<string | null>(null)
-  const listFocus = useRowFocus<HTMLElement>({
-    editingId: null,
-    confirmingId: null,
-    acting: revokingId ? { rowId: revokingId, selector: 'button:not(:disabled)' } : null,
-  })
+  const listFocus = useRemovalFocus<HTMLElement>(revokingId)
 
   async function handleRevoke(id: string) {
     setRevokingId(id)
