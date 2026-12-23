@@ -5,14 +5,24 @@ import { navigateTo } from '../../helpers/hydration.mts'
 // The browser can paint while the HTML for the view toggle, which follows the filters, has not
 // arrived. Taking the toggle's part out of the loaded page gives the layout of that paint without
 // depending on timing. The measured shift is in list-layout-shift.spec.mts.
-for (const [path, toggleTestId] of [
-  ['/posts', 'post-view-toggle-trigger'],
-  ['/feed/posts', 'post-view-toggle-trigger'],
-  ['/news', 'feed-view-toggle-trigger'],
+for (const [title, path, toggleTestId] of [
+  [
+    'signed-in /posts filters keep their place before the view toggle arrives',
+    '/posts',
+    'post-view-toggle-trigger',
+  ],
+  [
+    'signed-in /feed/posts filters keep their place before the view toggle arrives',
+    '/feed/posts',
+    'post-view-toggle-trigger',
+  ],
+  [
+    'signed-in /news filters keep their place before the view toggle arrives',
+    '/news',
+    'feed-view-toggle-trigger',
+  ],
 ] as const) {
-  test(`signed-in ${path} filters keep their place before the view toggle arrives`, async ({
-    page,
-  }) => {
+  test(title, async ({ page }) => {
     await withCleanUser(page)
     await navigateTo(page, path)
     const toggle = page.getByTestId(toggleTestId)
@@ -31,7 +41,7 @@ for (const [path, toggleTestId] of [
     })
 
     await expect(toggle).toHaveCount(0)
-    expect(await searchInput.boundingBox()).toEqual(inputBefore)
-    expect(await searchSubmit.boundingBox()).toEqual(submitBefore)
+    expect(await searchInput.boundingBox()).toStrictEqual(inputBefore)
+    expect(await searchSubmit.boundingBox()).toStrictEqual(submitBefore)
   })
 }
