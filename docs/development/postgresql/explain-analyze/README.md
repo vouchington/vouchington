@@ -160,7 +160,9 @@ statistics and settings arrive unchanged. To keep the download within what a slo
 the large b-tree indexes travel empty and each shard
 [rebuilds them](../../../../.github/workflows/explain-analyze-deferred-indexes.sql) before its
 scenarios run, then puts the seeded table statistics back. A rebuilt index keeps its OID but is
-packed afresh, so plan against it, not against the page counts the seed server had.
+packed afresh, so it can cost less than it did on the seed server. When that alone changes which
+plan a gate sees, keep the table's indexes in the archive in that script, with the reason, rather
+than changing the gate.
 
 Every push to main runs the full suite. Each shard checks that it ran its complete scenario
 manifest. When adding or moving a scenario, declare its ID in the manifest owned by its runner.
