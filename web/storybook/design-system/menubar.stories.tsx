@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-react'
 
 import {
   Menubar,
+  MenubarAction,
   MenubarContent,
   MenubarItem,
   MenubarMenu,
@@ -27,15 +28,13 @@ export const Default: Story = {
         aria-label='Example menubar'
         className='w-full max-w-md justify-start'
       >
-        <MenubarMenu>
-          <MenubarTrigger
-            asChild
-            data-active='true'
-            className='data-[active=true]:bg-primary data-[active=true]:text-primary-foreground'
-          >
-            <Link href='/storybook'>Overview</Link>
-          </MenubarTrigger>
-        </MenubarMenu>
+        <MenubarAction
+          asChild
+          data-active='true'
+          className='data-[active=true]:bg-primary data-[active=true]:text-primary-foreground'
+        >
+          <Link href='/storybook'>Overview</Link>
+        </MenubarAction>
         <MenubarMenu>
           <MenubarTrigger className='gap-1'>
             Manage Tags

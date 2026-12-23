@@ -4,6 +4,7 @@ import { useRef, type MouseEvent, type ReactElement } from 'react'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import {
   Menubar,
+  MenubarAction,
   MenubarContent,
   MenubarItem,
   MenubarMenu,
@@ -105,16 +106,15 @@ export function EntityMenubarNav({
             </MenubarContent>
           </MenubarMenu>
         ) : (
-          <MenubarMenu key={item.key}>
-            <MenubarTrigger
-              asChild
-              aria-current={item.active ? 'page' : undefined}
-              className={entityMenubarTriggerClassName}
-              data-active={item.active ? 'true' : 'false'}
-            >
-              {item.content}
-            </MenubarTrigger>
-          </MenubarMenu>
+          <MenubarAction
+            key={item.key}
+            asChild
+            aria-current={item.active ? 'page' : undefined}
+            className={entityMenubarTriggerClassName}
+            data-active={item.active ? 'true' : 'false'}
+          >
+            {item.content}
+          </MenubarAction>
         ),
       )}
     </Menubar>
