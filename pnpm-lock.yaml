@@ -7072,6 +7072,9 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
     devDependencies:
+      '@data-stores/valkey':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background

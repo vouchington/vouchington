@@ -14,7 +14,10 @@ export const refresh = {
   topic_metrics: wrap(async (...keys: unknown[]): Promise<void> => {
     const cacheKeys = await getTopicCacheKeys(...keys)
     if (cacheKeys.length > 0) {
-      await caches.topic_metrics.refreshById(cacheKeys, getTopicMetricsByAny)
+      // Primary, like the miss fills: a lagging replica would re-cache an evicted experience count.
+      await caches.topic_metrics.refreshById(cacheKeys, key =>
+        getTopicMetricsByAny(key, { readOnly: false }),
+      )
     }
   }),
   post_metrics: wrap(async (...keys: unknown[]): Promise<void> => {

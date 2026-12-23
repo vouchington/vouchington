@@ -56,9 +56,10 @@ Topic pages share two entries by topic UUID across viewers, both filled from the
 The publisher type seed migrations write parent edges without evicting; those entries expire by TTL.
 
 The topic page decides `experiences_indexable` from the public experience count in `topic_metrics`,
-also filled from the primary, so it has no entry of its own. It reads the posts only when the count
-stopped at a profile count cap below the indexing minimum. The publication effects job evicts
-`topic_metrics` after a post stops or starts being public.
+so it has no entry of its own. Cache misses and the `topic_metrics` refresh job both read the
+primary. It reads the posts only when the count stopped at a profile count cap below the indexing
+minimum. The publication effects job evicts `topic_metrics` after a post stops or starts being
+public.
 
 `GET /api/v1/curated-aside-items` shares `curated_aside_items` by aside type across viewers. A
 primary query fills each miss with that type's curated rows and whether each row's feed is deleted
