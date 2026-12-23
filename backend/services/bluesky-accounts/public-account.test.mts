@@ -25,6 +25,13 @@ describe('getPublicBlueskyAccount', () => {
     await expect(getPublicBlueskyAccount(user.id)).resolves.toBeNull()
   })
 
+  it('hides an account whose handle Bluesky could not verify', async () => {
+    const user = await createTestUserDirect()
+    await insertTestBlueskyLinkedAccount({ userId: user.id, handle: null })
+
+    await expect(getPublicBlueskyAccount(user.id)).resolves.toBeNull()
+  })
+
   it('hides the account of a suspended member', async () => {
     const user = await createTestUserDirect()
     await insertTestBlueskyLinkedAccount({ userId: user.id, handle: 'bob.bsky.social' })
