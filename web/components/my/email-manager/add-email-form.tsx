@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface AddEmailFormProps {
+  /** Another request is running, such as the removal of an address. */
+  disabled?: boolean
   loading: boolean
   newEmail: string
   /** Only for a dialog. A form on a settings page has no Cancel button. */
@@ -15,6 +17,7 @@ interface AddEmailFormProps {
 }
 
 export function AddEmailForm({
+  disabled = false,
   loading,
   newEmail,
   onCancel,
@@ -50,7 +53,7 @@ export function AddEmailForm({
           data-pw='add-email-form-send-verification-code'
           type='submit'
           loading={loading}
-          disabled={loading}
+          disabled={loading || disabled}
         >
           {loading
             ? t('extracted.emailManager.addEmailForm.sending_286a3af7')

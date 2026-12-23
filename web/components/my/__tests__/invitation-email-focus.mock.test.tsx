@@ -187,7 +187,9 @@ describe('keyboard focus on email addresses', () => {
       />,
     )
     press('Remove')
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Sending/ })).toBeDisabled())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Send verification code' })).toBeDisabled(),
+    )
     screen.getByRole('button', { name: 'Remove' }).blur()
     reject(new Error('offline'))
     await waitFor(() => expect(rowOf('tests+focus-b@voucha.ai')).toHaveFocus())

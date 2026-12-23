@@ -132,7 +132,8 @@ export function EmailManager({ initialData }: Props) {
         <div data-focus-row={step}>
           {step === 'add' && (
             <AddEmailForm
-              loading={busy}
+              loading={loading}
+              disabled={actingOn !== null}
               newEmail={newEmail}
               onRequestVerification={handleRequestVerification}
               setNewEmail={setNewEmail}
@@ -141,7 +142,8 @@ export function EmailManager({ initialData }: Props) {
 
           {step === 'verify' && (
             <VerifyEmailForm
-              loading={busy}
+              loading={loading}
+              disabled={actingOn !== null}
               pendingEmail={pendingEmail}
               submitting={submitting}
               token={token}
