@@ -1,6 +1,7 @@
 import { getManageableList, type ListItemType, type ListVisibility } from '@services/lists'
 import type { BasicUser } from '@services/users/types'
 import { postReferenceSchema } from './entity-reference-schema.mts'
+import { LIST_DESCRIPTION_MAX_LENGTH, LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { objectSchema, successSchema } from '@vouchington/mcp-server/schema'
 import { requireActiveToolUser } from './private-user.mts'
 import { omitProperties } from './read-tool-output-schema.mts'
@@ -33,9 +34,9 @@ export const LIST_ID_PARAMETER = {
 
 /** The fields a list's owner can set, shared by the create and update tools. */
 export const LIST_FIELD_PARAMETERS = {
-  name: { type: 'string', minLength: 1, maxLength: 255 },
+  name: { type: 'string', minLength: 1, maxLength: LIST_NAME_MAX_LENGTH },
   description: {
-    anyOf: [{ type: 'null' }, { type: 'string' }],
+    anyOf: [{ type: 'null' }, { type: 'string', maxLength: LIST_DESCRIPTION_MAX_LENGTH }],
     description: 'A description of the list, or null for none.',
   },
   visibility: {

@@ -10,6 +10,9 @@ export const LANDING_PAGE_TITLE_MAX_LENGTH = 100
 export const LANDING_PAGE_SUBTITLE_MAX_LENGTH = 280
 export const LANDING_PAGE_SLUG_MAX_LENGTH = 100
 
+export const LIST_NAME_MAX_LENGTH = 255
+export const LIST_DESCRIPTION_MAX_LENGTH = 1000
+
 /** Minimum character count for review markdown body. */
 export const REVIEW_MIN_CHARACTERS = 150
 /** Minimum word count for review markdown body. */

@@ -23,6 +23,7 @@ import {
 } from '@/lib/api/client/lists'
 import type { List as ListType } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { QuickCreateList } from './quick-create-list'
 
 type AddToListItemType = 'rss_feed_item' | 'post'
 
@@ -74,6 +75,7 @@ function AddToListDialog({
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set())
   const [lists, setLists] = useState<Pick<ListType, 'id' | 'name'>[] | null>(null)
   const [pending, setPending] = useState<Set<string>>(new Set())
+  const [creating, setCreating] = useState(false)
 
   const reportLoadError = useEffectEvent(() => {
     toast.error(t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a'))
@@ -130,9 +132,12 @@ function AddToListDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={creating ? undefined : onOpenChange}
     >
-      <DialogContent data-pw='add-to-list-dialog'>
+      <DialogContent
+        className='max-h-[90dvh] overflow-y-auto'
+        data-pw='add-to-list-dialog'
+      >
         <DialogHeader>
           <DialogTitle>{t('extracted.lists.addToListMenuItem.addToList_9d795f00')}</DialogTitle>
           <DialogDescription className='sr-only'>
@@ -176,6 +181,16 @@ function AddToListDialog({
               </li>
             ))}
           </ul>
+        )}
+        {lists !== null && (
+          <QuickCreateList
+            saving={creating}
+            onSavingChange={setCreating}
+            onCreated={list => {
+              setLists(prev => [list, ...(prev ?? [])])
+              void toggle(list.id, true)
+            }}
+          />
         )}
       </DialogContent>
     </Dialog>

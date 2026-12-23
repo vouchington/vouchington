@@ -13848,7 +13848,8 @@
                       "type": "null"
                     },
                     {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 1000
                     }
                   ],
                   "description": "A description of the list, or null for none."
@@ -16864,7 +16865,8 @@
                       "type": "null"
                     },
                     {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 1000
                     }
                   ],
                   "description": "A description of the list, or null for none."

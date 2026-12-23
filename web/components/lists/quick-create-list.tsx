@@ -1,0 +1,86 @@
+'use client'
+
+import { useId, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { createList } from '@/lib/api/client/lists'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { announceListChange } from '@/lib/lists/list-changes'
+import onError, { onSuccess } from '@/lib/on-error'
+import type { List } from '@/types/api-responses'
+import { LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
+
+/** Creates a private list from the "Add to list" dialog, which then adds the open item to it. */
+export function QuickCreateList({
+  saving,
+  onSavingChange,
+  onCreated,
+}: {
+  /** Held by the dialog, which stays open while a list is being created. */
+  saving: boolean
+  onSavingChange: (saving: boolean) => void
+  onCreated: (list: List) => void
+}) {
+  const t = useTranslations()
+  const router = useRouter()
+  const id = useId()
+  const [name, setName] = useState('')
+
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    onSavingChange(true)
+    try {
+      const { list } = await createList({ name: name.trim() })
+      announceListChange({ type: 'created', list })
+      onSuccess(t('extracted.lists.listFormDialog.listCreated_a0ab8685'))
+      setName('')
+      onCreated(list)
+      // Back to a page that was open before must show the new list.
+      router.refresh()
+    } catch (err) {
+      onError(err, {
+        fallback: t('extracted.lists.listFormDialog.couldNotSave_74cca3cf'),
+        tags: { form: 'list' },
+      })
+    } finally {
+      onSavingChange(false)
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className='space-y-1 border-t pt-4'
+    >
+      <Label htmlFor={id}>{t('extracted.lists.quickCreateList.newListName_17c1a15e')}</Label>
+      <div className='flex gap-2'>
+        <Input
+          id={id}
+          value={name}
+          onChange={event => setName(event.target.value)}
+          maxLength={LIST_NAME_MAX_LENGTH}
+          aria-describedby={`${id}-hint`}
+          data-pw='quick-create-list-name'
+        />
+        <Button
+          type='submit'
+          size='sm'
+          loading={saving}
+          disabled={saving || name.trim() === ''}
+          data-pw='quick-create-list-submit'
+        >
+          {t('extracted.lists.quickCreateList.createAndAdd_1f0cce16')}
+        </Button>
+      </div>
+      <p
+        id={`${id}-hint`}
+        className='text-xs text-muted-foreground'
+      >
+        {t('extracted.lists.quickCreateList.onlyYouCanSee_e1e092a0')}
+      </p>
+    </form>
+  )
+}

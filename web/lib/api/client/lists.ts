@@ -1,6 +1,25 @@
 'use client'
 import { clientApi } from './instance'
-import type { ListsSearchResponseBody, ListsContainingResponseBody } from '@/types/api-responses'
+import type {
+  List,
+  ListResponseBody,
+  ListsContainingResponseBody,
+  ListsSearchResponseBody,
+} from '@/types/api-responses'
+
+type ListInput = Pick<List, 'name'> & Partial<Pick<List, 'description' | 'visibility'>>
+
+export function createList(input: ListInput): Promise<ListResponseBody> {
+  return clientApi.post<ListResponseBody>('/api/v1/lists', input)
+}
+
+export function updateList(listId: string, input: ListInput): Promise<ListResponseBody> {
+  return clientApi.patch<ListResponseBody>(`/api/v1/lists/${listId}`, input)
+}
+
+export function deleteList(listId: string): Promise<void> {
+  return clientApi.delete(`/api/v1/lists/${listId}`)
+}
 
 export function searchMyLists(
   limit = 20,

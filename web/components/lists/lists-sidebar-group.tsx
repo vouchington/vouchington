@@ -18,10 +18,13 @@ import { searchMyLists } from '@/lib/api/client/lists'
 import { listHref } from '@/lib/links/entity-href'
 import type { List } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { applyListChange, onListChange } from '@/lib/lists/list-changes'
+import { useCreateListDialog } from './use-create-list-dialog'
 
 export function ListsSidebarGroup() {
   const t = useTranslations()
   const pathname = usePathname()
+  const { dialog, openDialog } = useCreateListDialog()
   const [myLists, setMyLists] = useState<List[]>([])
 
   useEffect(() => {
@@ -45,15 +48,7 @@ export function ListsSidebarGroup() {
     }
   }, [])
 
-  useEffect(() => {
-    function handleListCreated(e: CustomEvent<List>) {
-      setMyLists(prev => [e.detail, ...prev])
-    }
-    window.addEventListener('lists:created', handleListCreated as EventListener)
-    return () => {
-      window.removeEventListener('lists:created', handleListCreated as EventListener)
-    }
-  }, [])
+  useEffect(() => onListChange(change => setMyLists(prev => applyListChange(prev, change))), [])
 
   return (
     <SidebarGroup data-pw='sidebar-group-lists'>
@@ -66,16 +61,13 @@ export function ListsSidebarGroup() {
           {t('extracted.lists.listsSidebarGroup.myLists_94de1d96')}
         </Link>
         <SidebarMenuButton
-          asChild
+          type='button'
           size='sm'
+          onClick={openDialog}
+          aria-label={t('extracted.lists.listsSidebarGroup.createNewList_3fb9aa9b')}
+          data-pw='sidebar-create-list'
         >
-          <Link
-            href='/my/lists?create=1'
-            prefetch={false}
-            aria-label={t('extracted.lists.listsSidebarGroup.createNewList_3fb9aa9b')}
-          >
-            <Plus />
-          </Link>
+          <Plus />
         </SidebarMenuButton>
       </SidebarGroupLabel>
       <SidebarGroupContent>
@@ -99,6 +91,7 @@ export function ListsSidebarGroup() {
           ))}
         </SidebarMenu>
       </SidebarGroupContent>
+      {dialog}
     </SidebarGroup>
   )
 }

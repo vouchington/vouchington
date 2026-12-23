@@ -495,8 +495,8 @@
       },
       "create_list": {
         "measured": {
-          "list": 2154,
-          "core": 631
+          "list": 2171,
+          "core": 648
         },
         "max": {
           "list": 3000,
@@ -685,8 +685,8 @@
       },
       "update_list": {
         "measured": {
-          "list": 2209,
-          "core": 687
+          "list": 2226,
+          "core": 704
         },
         "max": {
           "list": 3000,

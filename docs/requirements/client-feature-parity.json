@@ -564,7 +564,7 @@
         "web": {
           "status": "full",
           "uiEvidence": ["web/app/(my)/my/lists/page.tsx"],
-          "behaviorTests": []
+          "behaviorTests": ["playwright/tests/lists/list-crud.spec.mts"]
         },
         "swift": {
           "status": "full",

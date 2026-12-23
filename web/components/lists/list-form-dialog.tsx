@@ -1,0 +1,167 @@
+'use client'
+
+import { useId, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Textarea } from '@/components/ui/textarea'
+import { createList, updateList } from '@/lib/api/client/lists'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { announceListChange } from '@/lib/lists/list-changes'
+import onError, { onSuccess } from '@/lib/on-error'
+import type { List } from '@/types/api-responses'
+import { LIST_DESCRIPTION_MAX_LENGTH, LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
+
+interface ListFormDialogProps {
+  /** The list to edit. Leave it out to create one. */
+  list?: Pick<List, 'id' | 'name' | 'description' | 'visibility'>
+  onClose: () => void
+  onSaved: (list: List) => void
+}
+
+export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialogProps) {
+  const t = useTranslations()
+  const id = useId()
+  const opener = useRef<Element | null>(null)
+  const [name, setName] = useState(list?.name ?? '')
+  const [description, setDescription] = useState(list?.description ?? '')
+  const [visibility, setVisibility] = useState<List['visibility']>(list?.visibility ?? 'private')
+  const [saving, setSaving] = useState(false)
+  const options = [
+    { value: 'private', label: t('extracted.lists.listFormDialog.onlyYou_c080649d') },
+    { value: 'unlisted', label: t('extracted.lists.listFormDialog.anyoneWithTheLink_5b7f7017') },
+    { value: 'public', label: t('extracted.lists.listFormDialog.everyone_5594c7e8') },
+  ] as const
+
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    const input = { name: name.trim(), description: description.trim() || null, visibility }
+    try {
+      const saved = list ? await updateList(list.id, input) : await createList(input)
+      announceListChange({ type: list ? 'updated' : 'created', list: saved.list })
+      onSuccess(
+        list
+          ? t('extracted.lists.listFormDialog.listSaved_a65b8ae9')
+          : t('extracted.lists.listFormDialog.listCreated_a0ab8685'),
+      )
+      onSaved(saved.list)
+    } catch (err) {
+      onError(err, {
+        fallback: t('extracted.lists.listFormDialog.couldNotSave_74cca3cf'),
+        tags: { form: 'list' },
+      })
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={open => {
+        // A save in progress still finishes, so the form stays until its result is known.
+        if (!open && !saving) onClose()
+      }}
+    >
+      <DialogContent
+        className='max-h-[90dvh] overflow-y-auto'
+        data-pw='list-form-dialog'
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement
+        }}
+        onCloseAutoFocus={event => {
+          event.preventDefault()
+          if (opener.current instanceof HTMLElement) opener.current.focus()
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            {list
+              ? t('extracted.lists.listFormDialog.editList_4ea320ac')
+              : t('extracted.lists.listFormDialog.newList_a992f172')}
+          </DialogTitle>
+          <DialogDescription>
+            {t('extracted.lists.listFormDialog.chooseANameAndWho_f8401404')}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={handleSubmit}
+          className='space-y-4'
+        >
+          <div className='space-y-1'>
+            <Label htmlFor={`${id}-name`}>
+              {t('extracted.lists.listFormDialog.name_dcd1d522')}
+            </Label>
+            <Input
+              id={`${id}-name`}
+              value={name}
+              onChange={event => setName(event.target.value)}
+              maxLength={LIST_NAME_MAX_LENGTH}
+              required
+              data-pw='list-form-name'
+            />
+          </div>
+          <div className='space-y-1'>
+            <Label htmlFor={`${id}-description`}>
+              {t('extracted.lists.listFormDialog.descriptionOptional_f6cbe2f0')}
+            </Label>
+            <Textarea
+              id={`${id}-description`}
+              value={description}
+              onChange={event => setDescription(event.target.value)}
+              maxLength={LIST_DESCRIPTION_MAX_LENGTH}
+            />
+          </div>
+          <div className='space-y-2'>
+            <Label id={`${id}-visibility`}>
+              {t('extracted.lists.listFormDialog.whoCanSeeIt_5d34a0f3')}
+            </Label>
+            <RadioGroup
+              aria-labelledby={`${id}-visibility`}
+              value={visibility}
+              onValueChange={value => setVisibility(value as List['visibility'])}
+            >
+              {options.map(option => (
+                <div
+                  key={option.value}
+                  className='flex items-center gap-2'
+                >
+                  <RadioGroupItem
+                    id={`${id}-${option.value}`}
+                    value={option.value}
+                  />
+                  <Label
+                    htmlFor={`${id}-${option.value}`}
+                    className='font-normal'
+                  >
+                    {option.label}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+          <Button
+            type='submit'
+            className='w-full'
+            loading={saving}
+            disabled={saving || name.trim() === ''}
+            data-pw='list-form-submit'
+          >
+            {list
+              ? t('extracted.lists.listFormDialog.saveChanges_dd0ae7a5')
+              : t('extracted.lists.listFormDialog.createList_4408d1a4')}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

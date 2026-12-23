@@ -30,6 +30,7 @@
     "@modules/utils": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@services/pagination": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/pagination": "^0.0.5",
     "@vouchington/utils": "^0.16.0",

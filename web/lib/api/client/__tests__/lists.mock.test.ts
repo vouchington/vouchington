@@ -7,6 +7,7 @@ vi.mock(
       clientApi: {
         delete: vi.fn<VitestLooseMock>(),
         get: vi.fn<VitestLooseMock>(),
+        patch: vi.fn<VitestLooseMock>(),
         post: vi.fn<VitestLooseMock>(),
       },
     }) as unknown as typeof import('../instance'),
@@ -16,20 +17,39 @@ import { clientApi } from '../instance'
 import {
   addListPost,
   addListRssFeedItem,
+  createList,
+  deleteList,
   getListsContaining,
   importCommunityListClient,
   removeListPost,
   removeListRssFeedItem,
   searchMyLists,
+  updateList,
 } from '../lists'
 
 const mockDelete = vi.mocked(clientApi.delete)
 const mockGet = vi.mocked(clientApi.get)
+const mockPatch = vi.mocked(clientApi.patch)
 const mockPost = vi.mocked(clientApi.post)
 
 describe('lists client api helpers', () => {
   afterEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('creates, edits and deletes a list', async () => {
+    const input = { name: 'Reading', description: null, visibility: 'unlisted' } as const
+    mockPost.mockResolvedValue({ list: { id: 'list-1' } })
+    mockPatch.mockResolvedValue({ list: { id: 'list-2' } })
+    mockDelete.mockResolvedValue(undefined)
+
+    await expect(createList(input)).resolves.toEqual({ list: { id: 'list-1' } })
+    await expect(updateList('list-2', input)).resolves.toEqual({ list: { id: 'list-2' } })
+    await deleteList('list-3')
+
+    expect(mockPost).toHaveBeenCalledWith('/api/v1/lists', input)
+    expect(mockPatch).toHaveBeenCalledWith('/api/v1/lists/list-2', input)
+    expect(mockDelete).toHaveBeenCalledWith('/api/v1/lists/list-3')
   })
 
   it('searches my lists with default limit', async () => {

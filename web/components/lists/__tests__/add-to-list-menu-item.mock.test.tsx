@@ -24,7 +24,12 @@ const { mockGetListsContaining, mockSearchMyLists, mockAddListRssFeedItem, mockA
     mockAddListPost: vi.fn<VitestLooseMock>(),
   }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  useRouter: vi.fn<VitestLooseMock>(() => ({ refresh: vi.fn<VitestLooseMock>() })),
+}))
 vi.mock(import('@/lib/api/client/lists'), () => ({
+  createList: vi.fn<VitestLooseMock>(),
   getListsContaining: mockGetListsContaining,
   searchMyLists: mockSearchMyLists,
   addListRssFeedItem: mockAddListRssFeedItem,

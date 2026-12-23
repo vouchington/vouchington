@@ -1,10 +1,9 @@
 import assert from 'http-assert'
+import { LIST_DESCRIPTION_MAX_LENGTH, LIST_NAME_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { currentUserCanManageList } from './authorization.mts'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { createList, getListForWrite, updateList } from './lists.mts'
 import type { List, ListVisibility } from './types.mts'
-
-const MAX_LIST_NAME_LENGTH = 255
 
 declare const manageable: unique symbol
 
@@ -39,7 +38,19 @@ export async function getManageableList(
 
 export function assertValidListName(name: string): void {
   assert(name.length > 0, 422, 'name must be a non-empty string')
-  assert(name.length <= MAX_LIST_NAME_LENGTH, 422, 'name must be 255 characters or less')
+  assert(
+    name.length <= LIST_NAME_MAX_LENGTH,
+    422,
+    `name must be ${LIST_NAME_MAX_LENGTH} characters or less`,
+  )
+}
+
+function assertValidListDescription(description: string | null | undefined): void {
+  assert(
+    (description ?? '').length <= LIST_DESCRIPTION_MAX_LENGTH,
+    422,
+    `description must be ${LIST_DESCRIPTION_MAX_LENGTH} characters or less`,
+  )
 }
 
 /** Creates a list for its owner, defaulting to a private list with no description. */
@@ -49,6 +60,7 @@ export async function createOwnedList(
   input: CreateOwnedListInput,
 ) {
   assertValidListName(input.name)
+  assertValidListDescription(input.description)
   return createList(currentUserId, provenance, {
     name: input.name,
     description: input.description ?? null,
@@ -63,5 +75,6 @@ export async function updateOwnedList(
   input: UpdateOwnedListInput,
 ) {
   if (input.name !== undefined) assertValidListName(input.name)
+  assertValidListDescription(input.description)
   return updateList(currentUserId, list.id, input)
 }

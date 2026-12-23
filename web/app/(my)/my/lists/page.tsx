@@ -6,6 +6,7 @@ import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getMyLists } from '@/lib/api/server/lists'
 import { listHref } from '@/lib/links/entity-href'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
+import { CreateListButton } from '@/components/lists/create-list-button'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
@@ -27,12 +28,16 @@ export default async function MyListsPage() {
         title={t('extracted.lists.page.myLists_94de1d96')}
         description={t('extracted.lists.page.manageYourCuratedLists_1a2b3c4d')}
       />
+      <CreateListButton />
       {lists.length === 0 ? (
-        <p className='text-muted-foreground'>
+        <p
+          className='text-muted-foreground'
+          data-pw='my-lists-empty'
+        >
           {t('extracted.lists.page.youHaveNoListsYet_7ef3cbb9')}
         </p>
       ) : (
-        <ul className='space-y-2'>
+        <ul className='wrap-anywhere space-y-2'>
           {lists.map(list => (
             <li
               key={list.id}
