@@ -1,4 +1,3 @@
-import type { QueryOptions } from '@data-stores/psql/types'
 import { buildPageInfo, decodeScopedTimestampUuidCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import { getUserPublicByAnyCachedBatch } from './get-public-cached.mts'
@@ -16,7 +15,6 @@ export async function getUserUsersCollection(
   userId: string,
   listType: UserListType,
   paginationOptions: { limit?: number; after?: string; query?: string } = {},
-  options: QueryOptions = {},
 ): Promise<{ results: PublicUser[]; page_info: PageInfo }> {
   const { limit = DEFAULT_LIMIT, after, query } = paginationOptions
   const scope = `user:${userId}:users:${listType}:${query ?? ''}`
@@ -26,14 +24,26 @@ export async function getUserUsersCollection(
 
   const relationRows =
     listType === 'followers'
-      ? await getRelationSubjectRows(USER_LIST_TABLES[listType], userId, limit + 1, options, {
-          after: afterCursor,
-          query,
-        })
-      : await getRelationObjectRows(USER_LIST_TABLES[listType], userId, limit + 1, options, {
-          after: afterCursor,
-          query,
-        })
+      ? await getRelationSubjectRows(
+          USER_LIST_TABLES[listType],
+          userId,
+          limit + 1,
+          {},
+          {
+            after: afterCursor,
+            query,
+          },
+        )
+      : await getRelationObjectRows(
+          USER_LIST_TABLES[listType],
+          userId,
+          limit + 1,
+          {},
+          {
+            after: afterCursor,
+            query,
+          },
+        )
 
   const hasNextPage = relationRows.length > limit
   const pageRows = relationRows.slice(0, limit)

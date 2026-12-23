@@ -7,6 +7,7 @@ import {
 } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
+import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { enqueueHostnameCacheInvalidation } from '@services/entity-cache/hostname-invalidation-work'
@@ -47,10 +48,10 @@ async function getTopicHostnameLinkValidation(
 async function clearOtherHostnameLinks(
   topicId: string,
   hostnameId: string | null,
-  options: QueryOptions = {},
+  query: TransactionQuery,
 ): Promise<void> {
   // Clears only the current primary hostname (via topics.hostname_id), not additional hostnames; skips if it equals the new primary.
-  const { rowCount } = await write(
+  const { rows, rowCount } = await write<{ id: string | null; hostname: string | null }>(
     sql`/* clearOtherHostnameLinks */
       WITH active_topic AS (
         SELECT hostname_id FROM topics
@@ -61,13 +62,24 @@ async function clearOtherHostnameLinks(
         WHERE id = (SELECT hostname_id FROM active_topic)
           AND topic_id = ${topicId}
           AND (${hostnameId}::uuid IS NULL OR id <> ${hostnameId}::uuid)
+        RETURNING id, hostname
       )
-      SELECT 1 FROM active_topic
+      SELECT cleared.id, cleared.hostname FROM active_topic LEFT JOIN cleared ON TRUE
     `,
-    options,
+    { query },
   )
   // A revival before the next statement must not turn skipped cleanup into a successful move.
   assert(rowCount === 1, 409, 'Topic was merged or deleted')
+  evictHostnamesAfterCommit(query, rows)
+}
+/** Cached hostnames carry `topic_id`. The rows name both cache keys, so eviction reads nothing. */
+function evictHostnamesAfterCommit(
+  query: TransactionQuery,
+  rows: ReadonlyArray<{ id: string | null; hostname: string | null }>,
+): void {
+  const changed = rows.filter(row => row.id !== null)
+  if (changed.length > 0)
+    registerPostCommitAction(query, () => invalidate.url_hostnames(...changed))
 }
 async function updateTopicHostnameId(
   topicId: string,
@@ -98,16 +110,18 @@ async function updateTopicHostnameId(
 async function assignHostnameToTopic(
   topicId: string,
   hostnameId: string,
-  options: QueryOptions = {},
+  query: TransactionQuery,
 ): Promise<void> {
-  await write(
+  const { rows } = await write<{ id: string; hostname: string }>(
     sql`/* assignHostnameToTopic */
       UPDATE url_hostnames
       SET topic_id = ${topicId}
       WHERE id = ${hostnameId}::uuid
+      RETURNING id, hostname
     `,
-    options,
+    { query },
   )
+  evictHostnamesAfterCommit(query, rows)
 }
 async function assertTopicHostnameLinkIsValid(
   topicId: string,
@@ -135,7 +149,7 @@ export async function linkHostnameToSourceTopic(
   options: QueryOptions = {},
 ): Promise<void> {
   return withTopicHostnameTransaction(options, async query => {
-    await clearOtherHostnameLinks(topicId, hostnameId, { query })
+    await clearOtherHostnameLinks(topicId, hostnameId, query)
     await updateTopicHostnameId(topicId, hostnameId, query)
   })
 }
@@ -149,9 +163,9 @@ export async function setTopicHostnameLink(
   return withTopicHostnameTransaction(options, async query => {
     const transaction = { query }
     if (hostnameId) await assertTopicHostnameLinkIsValid(topicId, hostnameId, transaction)
-    await clearOtherHostnameLinks(topicId, hostnameId, transaction)
+    await clearOtherHostnameLinks(topicId, hostnameId, query)
     await updateTopicHostnameId(topicId, hostnameId, query)
-    if (hostnameId) await assignHostnameToTopic(topicId, hostnameId, transaction)
+    if (hostnameId) await assignHostnameToTopic(topicId, hostnameId, query)
   })
 }
 

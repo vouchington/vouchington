@@ -68,21 +68,32 @@ export async function processTopicMergeReferencePage(
     return processTopicMergeBookmarkReferencePage(query, reference, sourceId, destinationId)
   // A dropped duplicate list row lowers that community's item count, so name it for eviction.
   const removedCommunity = table === 'community_list_topics' ? 's.community_id' : 'NULL::uuid'
-  const { rows } = await query<{ consumed: number; community_ids: string[] | null }>(
+  // A repointed hostname carries `topic_id` in its cache entry, so name it too.
+  const movedHostname =
+    table === 'url_hostnames'
+      ? `jsonb_build_object('id', s.id, 'hostname', s.hostname)`
+      : 'NULL::jsonb'
+  const { rows } = await query<{
+    consumed: number
+    community_ids: string[] | null
+    hostnames: Array<{ id: string; hostname: string }> | null
+  }>(
     `/* processTopicMergeReferencePage */ WITH page AS MATERIALIZED (
       SELECT s.tableoid, s.ctid FROM ${table} s WHERE ${source} LIMIT $3
     ), removed AS (
       DELETE FROM ${table} s USING page WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND ${collides} RETURNING ${removedCommunity} AS community_id
     ), moved AS (
       UPDATE ${table} s SET ${assignments} FROM page
-      WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND NOT ${collides} RETURNING 1
+      WHERE s.tableoid = page.tableoid AND s.ctid = page.ctid AND NOT ${collides} RETURNING ${movedHostname} AS hostname
     ) SELECT count(*)::integer AS consumed,
-      (SELECT array_agg(community_id) FILTER (WHERE community_id IS NOT NULL) FROM removed) AS community_ids
+      (SELECT array_agg(community_id) FILTER (WHERE community_id IS NOT NULL) FROM removed) AS community_ids,
+      (SELECT jsonb_agg(hostname) FILTER (WHERE hostname IS NOT NULL) FROM moved) AS hostnames
     FROM page`,
     [sourceId, destinationId, limit],
   )
-  const { consumed, community_ids: communityIds } = rows[0]!
+  const { consumed, community_ids: communityIds, hostnames } = rows[0]!
   if (communityIds)
     registerPostCommitAction(query, () => invalidate.community_list_item_counts(...communityIds))
+  if (hostnames) registerPostCommitAction(query, () => invalidate.url_hostnames(...hostnames))
   return consumed
 }

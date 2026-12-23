@@ -1,4 +1,6 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
+import { drainHostnameCacheInvalidationWork } from '@services/entity-cache/hostname-invalidation-drain'
+import { enqueueHostnameCacheInvalidation } from '@services/entity-cache/hostname-invalidation-work'
 import onError from '@modules/on-error'
 import { resolveDnsCanary } from '@services/urls-hostnames/dns-canary'
 
@@ -46,7 +48,8 @@ export async function recordHostnameConfigurationFailure(hostnameId: string): Pr
   // both read the same pre-update value and write identical incremented values.
   // PostgreSQL locks the row at UPDATE time, so the right-hand CASE expressions always evaluate
   // against the latest committed row values.
-  await write(
+  await using transaction = await beginTransaction()
+  const { rows } = await transaction<{ crawlability_changed: boolean }>(
     `/* recordHostnameConfigurationFailure */
     UPDATE url_hostnames SET
       consecutive_dns_failures = CASE
@@ -76,7 +79,14 @@ export async function recordHostnameConfigurationFailure(hostnameId: string): Pr
         ELSE dns_disabled_at
       END
     WHERE id = $1
+    RETURNING old.is_crawlable IS DISTINCT FROM new.is_crawlable AS crawlability_changed
   `,
     [hostnameId, MAX_CONSECUTIVE_DNS_FAILURES],
   )
+  // Only crawlability is cached; the failure counters are not.
+  const changed = rows[0]?.crawlability_changed === true
+  if (changed) await enqueueHostnameCacheInvalidation(transaction, [hostnameId])
+  await transaction.commit()
+  if (changed)
+    await drainHostnameCacheInvalidationWork({ hostnameIds: [hostnameId] }).catch(onError)
 }

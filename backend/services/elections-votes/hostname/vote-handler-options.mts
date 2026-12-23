@@ -1,5 +1,4 @@
-import { caches } from '@services/entity-cache/caches'
-import { getUrlHostnameByAny } from '@services/urls-hostnames/get'
+import { getUrlHostnameByAnyCached } from '@services/urls-hostnames/get-cached'
 import { currentUserCanViewHostname } from '@services/urls-hostnames/authorization'
 import { enqueueBulkUpdateHostnameElectionVoteStats } from '@queues/vote-aggregation/enqueues/elections'
 import { createVoteStatsNoopReconciler, type ElectionVoteMutationResult } from '../shared/index.mts'
@@ -8,7 +7,6 @@ import { getHostnameElectionVote } from './votes-get.mts'
 import { upsertHostnameElectionVotes } from './votes-upsert.mts'
 
 const HOSTNAME_NOT_FOUND = 'Hostname not found'
-const getUrlHostnameByAnyCached = caches.url_hostnames.cacheGetByAny(getUrlHostnameByAny)
 
 export const hostnameVoteOptions: CreateVoteHandlerOptions<
   ElectionVoteMutationResult,
