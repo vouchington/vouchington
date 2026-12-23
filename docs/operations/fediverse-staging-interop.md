@@ -55,7 +55,7 @@ Reversible staging steps; no production flag changes.
    signed `Accept` whose object is the original Follow.
 5. Unfollow from the remote. The signed `Undo(Follow)` must deactivate the relation without a mirrored
    outbound Follow.
-6. Re-follow and confirm the remote inbox accepts the new signed `Accept`. Voucha sends no other
+6. Re-follow and confirm the remote inbox accepts the new signed `Accept`. Vouchington sends no other
    activity.
 7. After each implementation, check the queue and Sentry for delivery failures. Investigate any new
    terminal failure before calling the row a pass.
