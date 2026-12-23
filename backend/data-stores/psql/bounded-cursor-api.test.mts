@@ -4,11 +4,7 @@ import {
   BOUNDED_CURSOR_SERIES_QUERY_FOR_TEST,
 } from '@voucha/test-helpers/sql-query-inputs'
 import { readBoundedCursorConnectionProbeForTest } from '@voucha/test-helpers/bounded-cursor'
-import {
-  createAsyncGeneratorFromCursor,
-  executeHandlerWithCursorInBatches,
-  resolveCursorOptionsFromQueryOptions,
-} from './setup.mts'
+import { createAsyncGeneratorFromCursor, resolveCursorOptionsFromQueryOptions } from './setup.mts'
 import type { PoolClient, QueryExecutor, TransactionQuery } from './types.mts'
 
 describe('bounded cursor execution', () => {
@@ -20,46 +16,37 @@ describe('bounded cursor execution', () => {
       rows.push(row.id)
     expect(rows).toEqual([1, 2])
   })
-  it('reports progress after SQLInput handlers with second-argument options', async () => {
-    const handler = vi
-      .fn<(batch: readonly { id: number }[]) => Promise<void>>()
-      .mockResolvedValue(undefined)
+  it('caps SQLInput reads with second-argument options and reports remaining work', async () => {
+    const rows: number[] = []
     const onComplete = vi.fn<(progress: { rowsRead: number }) => void>()
-    const result = await executeHandlerWithCursorInBatches<{ id: number }>(
+    for await (const row of createAsyncGeneratorFromCursor<{ id: number }>(
       createBoundedCursorSeriesInputForTest(),
-      {
-        batchSize: 1,
-        maxRows: 2,
-        handler,
-        onComplete,
-      },
-    )
-    expect(handler.mock.calls.map(([batch]) => batch)).toEqual([[{ id: 1 }], [{ id: 2 }]])
-    expect(onComplete).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ rowsRead: 2 }))
-    expect(handler.mock.invocationCallOrder[1]!).toBeLessThan(
-      onComplete.mock.invocationCallOrder[0]!,
-    )
-    expect(result).toEqual({ rowsRead: 2, hasMore: true, lastRow: { id: 2 } })
+      { batchSize: 1, maxRows: 2, onComplete },
+    ))
+      rows.push(row.id)
+    expect(rows).toEqual([1, 2])
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith({
+      rowsRead: 2,
+      hasMore: true,
+      lastRow: { id: 2 },
+    })
   })
 
   it('supports explicit values and reports a drained final page', async () => {
-    const handler = vi
-      .fn<(batch: readonly { id: number }[]) => Promise<void>>()
-      .mockResolvedValue(undefined)
-    const onComplete = vi.fn<() => void>()
-    const result = await executeHandlerWithCursorInBatches<{ id: number }>(
+    const rows: number[] = []
+    const onComplete = vi.fn<(progress: { rowsRead: number }) => void>()
+    for await (const row of createAsyncGeneratorFromCursor<{ id: number }>(
       BOUNDED_CURSOR_SERIES_QUERY_FOR_TEST,
       [2],
-      {
-        batchSize: 3,
-        maxRows: 3,
-        handler,
-        onComplete,
-      },
-    )
-    expect(handler.mock.calls.map(([batch]) => batch)).toEqual([[{ id: 1 }, { id: 2 }]])
-    expect(result).toEqual({ rowsRead: 2, hasMore: false, lastRow: { id: 2 } })
-    expect(onComplete).toHaveBeenCalledTimes(1)
+      { batchSize: 3, maxRows: 3, onComplete },
+    ))
+      rows.push(row.id)
+    expect(rows).toEqual([1, 2])
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith({
+      rowsRead: 2,
+      hasMore: false,
+      lastRow: { id: 2 },
+    })
   })
 
   it('closes an early-stopped cursor and conservatively reports remaining work', async () => {
@@ -81,61 +68,28 @@ describe('bounded cursor execution', () => {
     expect(await readBoundedCursorConnectionProbeForTest()).toEqual([{ ready: 1 }])
   })
 
-  it('does not acknowledge completion when a handler fails', async () => {
-    let completed = false
-    await expect(
-      executeHandlerWithCursorInBatches<{ id: number }>(createBoundedCursorSeriesInputForTest(1), {
-        batchSize: 1,
-        maxRows: 1,
-        handler: async () => {
-          throw new Error('handler failed')
-        },
-        onComplete: () => {
-          completed = true
-        },
-      }),
-    ).rejects.toThrow('handler failed')
-    expect(completed).toBe(false)
-  })
-  it('requires a batch size for handler execution', async () => {
-    await expect(
-      executeHandlerWithCursorInBatches(createBoundedCursorSeriesInputForTest(), {
-        maxRows: 1,
-        handler: async () => {},
-      }),
-    ).rejects.toThrow('batchSize')
-  })
   it('rejects a row cap whose lookahead exceeds safe integer precision', async () => {
     await expect(
-      executeHandlerWithCursorInBatches(createBoundedCursorSeriesInputForTest(), {
-        batchSize: 1,
+      createAsyncGeneratorFromCursor(createBoundedCursorSeriesInputForTest(), {
         maxRows: Number.MAX_SAFE_INTEGER,
-        handler: async () => {},
-      }),
+      }).next(),
     ).rejects.toThrow('maxRows')
   })
   it.each([0, -1, 1.5, Number.POSITIVE_INFINITY])(
-    'rejects invalid batch and row bounds %s before invoking handlers',
+    'rejects invalid batch and row bounds %s before reading',
     async value => {
-      let handled = false
-      const handler = async () => {
-        handled = true
-      }
       await expect(
-        executeHandlerWithCursorInBatches(createBoundedCursorSeriesInputForTest(), {
+        createAsyncGeneratorFromCursor(createBoundedCursorSeriesInputForTest(), {
           batchSize: value,
           maxRows: 1,
-          handler,
-        }),
+        }).next(),
       ).rejects.toThrow('batchSize')
       await expect(
-        executeHandlerWithCursorInBatches(createBoundedCursorSeriesInputForTest(), {
+        createAsyncGeneratorFromCursor(createBoundedCursorSeriesInputForTest(), {
           batchSize: 1,
           maxRows: value,
-          handler,
-        }),
+        }).next(),
       ).rejects.toThrow('maxRows')
-      expect(handled).toBe(false)
     },
   )
 

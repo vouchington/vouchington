@@ -58,3 +58,27 @@ export function assertDispatchWorkPlan(
       throw new Error('Pending-unfurl scan filtered unrelated later work')
   }
 }
+
+/** The crawl page also joins each row's URL and hostname; unfurl may need one heap fetch per row. */
+const DISPATCH_PAGE_MAX_BUFFERS = { crawl_due: 6_000, unfurl_requested: 1_200 } as const
+
+/** A 1,000-row page plus its lookahead, read from the keyset index without rescanning the tie. */
+export function assertReferralDispatchPagePlan(
+  index: 'crawl_due' | 'unfurl_requested',
+  result: ExplainResult,
+): void {
+  const nodes = collectPlanNodes(result.plan)
+  const scans = nodes.filter(node => node['Relation Name'] === 'user_referral_program_links')
+  if (scans.length === 0 || scans.some(node => node['Node Type'] === 'Seq Scan'))
+    throw new Error(`${result.name} must retain indexed user_referral_program_links access`)
+  if (!nodes.some(node => node['Index Name'] === `idx_user_referral_program_links__${index}`))
+    throw new Error(`${result.name} must page through the ${index} index`)
+  const read = scans.reduce(
+    (n, node) => n + Number(node['Actual Rows']) + Number(node['Rows Removed by Filter'] ?? 0),
+    0,
+  )
+  if (read > 1001) throw new Error(`${result.name} read ${read} rows for a 1,001-row page`)
+  const buffers = Number(nodes[0]?.['Shared Hit Blocks']) + Number(nodes[0]?.['Shared Read Blocks'])
+  if (!(buffers <= DISPATCH_PAGE_MAX_BUFFERS[index]))
+    throw new Error(`${result.name} accessed ${buffers} shared buffers for one page`)
+}

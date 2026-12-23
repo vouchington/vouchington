@@ -121,8 +121,7 @@ export const readCommittedSuccessors: QueryExecutor = (input, values) =>
 export const writeAdmissionLease: QueryExecutor = (input, values) =>
   write(input, values, { client: admissionLeasePool })
 
-export const { createAsyncGeneratorFromCursor, executeHandlerWithCursorInBatches } =
-  createBoundedCursorApi(psql)
+export const { createAsyncGeneratorFromCursor } = createBoundedCursorApi(psql)
 export { resolveCursorOptionsFromQueryOptions }
 export const close: Psql['close'] = async () => {
   await Promise.all([

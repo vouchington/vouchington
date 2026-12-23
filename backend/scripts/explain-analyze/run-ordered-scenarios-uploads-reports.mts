@@ -1,10 +1,8 @@
 import { CRAWL_DISPATCH_SCENARIO_IDS } from './scenario-manifest-uploads-reports.mts'
 import { runUploadCleanupScenarios } from './run-scenarios/upload-cleanup.mts'
 import { runRelationReadBatchScenarios } from './run-scenarios/relation-read-batches.mts'
-import {
-  runDispatchWorkPlanScenarios,
-  runReferralDispatchWorkPlanScenarios,
-} from './run-scenarios/dispatch-work-plans.mts'
+import { runDispatchWorkPlanScenarios } from './run-scenarios/dispatch-work-plans.mts'
+import { runReferralDispatchWorkPlanScenarios } from './run-scenarios/referral-dispatch-work-plans.mts'
 import { runModerationReportContextScenarios } from './run-scenarios/moderation-report-contexts.mts'
 import { runModerationReportDetailScenarios } from './run-scenarios/moderation-report-detail.mts'
 import { runFeedPostHydrationCapacityScenario } from './run-scenarios/feed-post-hydration-capacity.mts'

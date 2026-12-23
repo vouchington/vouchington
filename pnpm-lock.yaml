@@ -5826,6 +5826,9 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
+      ssrf-guard:
+        specifier: ^2.3.0
+        version: 2.3.0
 
   backend/services/crawler-rss:
     dependencies:

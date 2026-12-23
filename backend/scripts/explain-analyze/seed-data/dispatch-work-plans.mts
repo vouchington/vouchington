@@ -29,7 +29,7 @@ export async function prepareReferralCrawlScale() {
     actorId: owner.id,
   })
   const requestedAt = ownedSweepAfter([base.id, ...urlIds], 1)
-  await insertTestReferralCrawlPlanLinks({
+  const backlog = await insertTestReferralCrawlPlanLinks({
     userId: owner.id,
     referralProgramId,
     urlIds: urlIds.slice(0, 10000),
@@ -50,7 +50,13 @@ export async function prepareReferralCrawlScale() {
   })
   assertOwnedIdsWithinSweep([...skipped, ...healthy], requestedAt)
   await analyzeTestUnfurlDispatchPlanTable()
-  return { sweepStartedAt: requestedAt, skipped, healthy }
+  return {
+    sweepStartedAt: requestedAt,
+    skipped,
+    healthy,
+    backlog,
+    hostname: base.hostname.hostname,
+  }
 }
 
 export async function prepareReferralUnfurlScale() {
@@ -65,7 +71,7 @@ export async function prepareReferralUnfurlScale() {
     actorId: owner.id,
   })
   const dueAt = ownedSweepAfter([base.id, ...urlIds], 2)
-  await insertTestUnfurlDispatchPlanLinks({
+  const backlog = await insertTestUnfurlDispatchPlanLinks({
     userId: owner.id,
     referralProgramId,
     urlIds: urlIds.slice(0, 10000),
@@ -79,7 +85,7 @@ export async function prepareReferralUnfurlScale() {
   })
   assertOwnedIdsWithinSweep(ids, dueAt)
   await analyzeTestUnfurlDispatchPlanTable()
-  return { dueAt, ids }
+  return { dueAt, ids, backlog }
 }
 
 /** Replay the referral-link volume once per database for plans that read it. */

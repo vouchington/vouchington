@@ -57,40 +57,7 @@ export function createBoundedCursorApi(psql: Psql) {
     }
   }
 
-  async function executeHandlerWithCursorInBatches<Row = Record<string, unknown>>(
-    input: QueryInput,
-    valuesOrOptions?:
-      | QueryValues
-      | (BoundedCursorOptions<Row> & { handler: (rows: Row[]) => Promise<void> }),
-    options?: BoundedCursorOptions<Row> & { handler: (rows: Row[]) => Promise<void> },
-  ): Promise<CursorRunResult<Row>> {
-    const resolved = resolveOptions(input, valuesOrOptions, options ?? {}, true)
-    const handler = (resolved.options as typeof options)?.handler
-    if (!handler) throw new Error('handler is required')
-    let result: CursorRunResult<Row> = { rowsRead: 0, hasMore: false }
-    let batch: Row[] = []
-    const batchSize = resolved.options.batchSize
-    if (batchSize === undefined) throw new RangeError('batchSize must be a positive safe integer')
-    for await (const row of streamResolved<Row>({
-      ...resolved,
-      options: {
-        ...resolved.options,
-        onComplete: completed => {
-          result = completed
-        },
-      },
-    })) {
-      batch.push(row)
-      if (batch.length === batchSize) {
-        await handler(batch)
-        batch = []
-      }
-    }
-    if (batch.length > 0) await handler(batch)
-    resolved.options.onComplete?.(result)
-    return result
-  }
-  return { createAsyncGeneratorFromCursor, executeHandlerWithCursorInBatches }
+  return { createAsyncGeneratorFromCursor }
 }
 
 export function resolveCursorOptionsFromQueryOptions(
@@ -112,14 +79,11 @@ function resolveOptions<Row>(
   input: QueryInput,
   valuesOrOptions: QueryValues | BoundedCursorOptions<Row> | undefined,
   options: BoundedCursorOptions<Row>,
-  requireBatchSize = false,
 ) {
   const finalOptions =
     valuesOrOptions && !Array.isArray(valuesOrOptions)
       ? (valuesOrOptions as BoundedCursorOptions<Row>)
       : options
-  if (requireBatchSize && finalOptions.batchSize === undefined)
-    throw new RangeError('batchSize must be a positive safe integer')
   if (
     finalOptions.batchSize !== undefined &&
     (!Number.isSafeInteger(finalOptions.batchSize) || finalOptions.batchSize < 1)

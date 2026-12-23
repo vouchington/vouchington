@@ -25,6 +25,8 @@ export const UPLOADS_REPORTS_SCENARIO_IDS: readonly string[] = [
   ...CRAWL_DISPATCH_SCENARIO_IDS,
   'dispatch-referral-crawl-due-selectivity',
   'dispatch-referral-unfurl-due-selectivity',
+  'dispatch-referral-crawl-due-page',
+  'dispatch-referral-unfurl-due-page',
   'feed-posts-batch-at-cap',
   ...RELATION_READ_BATCH_SCENARIO_IDS,
   'relatable-post-access-batch',

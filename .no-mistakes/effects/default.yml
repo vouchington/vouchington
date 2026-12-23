@@ -1,7 +1,6 @@
 # Export spellings verified against @data-stores/psql and the named Glide clients.
 # Reviewed existing per-item calls are tracked by #2523; remediation removes allow entries.
 postgres:
-  functions: [executeHandlerWithCursorInBatches]
   targets:
     - { module: '@data-stores/psql', export: read }
     - { module: '@data-stores/psql', export: write }
