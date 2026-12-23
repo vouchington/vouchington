@@ -49,6 +49,7 @@ describe('EXPLAIN change selection and required result', () => {
     ['pnpm-lock.yaml', true],
     ['.github/workflows/prepare-postgres.yml', true],
     ['.github/workflows/explain-analyze-seeded-data-directory.sh', true],
+    ['.github/workflows/explain-analyze-deferred-indexes.sql', true],
     ['.github/workflows/explain-shard-selection-run.mts', true],
   ] as const)('selects EXPLAIN for %s only when it can affect the run', (path, expected) => {
     expect(selectsExplain(path)).toBe(expected)

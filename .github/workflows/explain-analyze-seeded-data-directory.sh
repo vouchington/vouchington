@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # Hands the seed job's PostgreSQL data directory to each shard unchanged.
-#   save: cleanly stop the seed's service container and archive its data directory.
-#   start: unpack the archive into a volume and start PostgreSQL on it; writes DATABASE_URL to a file.
+#   save: cleanly stop the seed's service container and archive its data directory, with the
+#     large btree indexes left empty (explain-analyze-deferred-indexes.sql).
+#   start: unpack the archive into a volume, start PostgreSQL on it and rebuild those indexes;
+#     writes DATABASE_URL to a file.
 #   export: append that DATABASE_URL to GITHUB_ENV. `start` may run in the background
 #     (explain-analyze-background.sh) while other steps run, and a background process cannot write
 #     GITHUB_ENV for a later step, so the step that waits for it calls `export`.
 # A pg_dump restore rebuilt every heap and index, so page counts, index creation order and the
 # visibility map differed from the seeded database, and near-tie plans flipped (run 42935086140).
 # A copy of the stopped server keeps all of those, the cumulative statistics written at shutdown,
-# and the postgresql.conf settings initdb wrote, so a shard plans like the seeded server.
+# and the postgresql.conf settings initdb wrote, so a shard plans like the seeded server. Rebuilt
+# indexes keep their OIDs and their tables' statistics; only their pages are packed afresh.
 set -euo pipefail
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 archive_dir="$RUNNER_TEMP/explain-seeded"
 archive="$archive_dir/explain-seeded-pgdata.tar.zst"
 data_root=/var/lib/postgresql
@@ -49,6 +53,8 @@ pull_postgres() {
 
 case "${1:-}" in
   save)
+    docker exec -i --user postgres "$POSTGRES_CONTAINER_ID" \
+      psql -X -q -U postgres -d postgres <"$script_dir/explain-analyze-deferred-indexes.sql"
     # seed.mts already runs VACUUM (ANALYZE) on the seeded tables. A second, database-wide
     # vacuum changes existing plan gates on relations outside the seed's statistics contract.
     docker exec --user postgres "$POSTGRES_CONTAINER_ID" \
@@ -80,7 +86,12 @@ case "${1:-}" in
       else
         echo "The shutdown checkpoint at $location crosses segment $keep; keeping all WAL"
       fi
-      rm -rf "$probe"'
+      rm -rf "$probe"
+      # start rebuilds these indexes, so the archive carries each as an empty file.
+      while read -r file; do
+        [ -f "$PGDATA/$file" ]
+        : >"$PGDATA/$file"
+      done <"$PGDATA/explain-deferred-index-files"'
     require_clean_shutdown --volumes-from "$POSTGRES_CONTAINER_ID:ro"
     mkdir -p "$archive_dir"
     archive_started=$SECONDS
@@ -124,6 +135,14 @@ case "${1:-}" in
       docker logs explain-postgres 2>&1 | tail -n 50
       exit 1
     fi
+    stage "Rebuilding the indexes the archive left empty"
+    # Serial builds: planning a parallel build reads every index of the table, including the ones
+    # still empty. $PGDATA expands inside the container.
+    # shellcheck disable=SC2016
+    docker exec --user postgres \
+      -e PGOPTIONS='-c max_parallel_maintenance_workers=0 -c maintenance_work_mem=256MB' \
+      explain-postgres sh -c \
+      'psql -X -q -o /dev/null -v ON_ERROR_STOP=1 -U postgres -d postgres -f "$PGDATA/explain-rebuild-indexes.sql"'
     stage "Server ready"
     port="$(docker port explain-postgres 5432/tcp | head -n 1 | sed 's/.*://')"
     if ! [[ "$port" =~ ^[0-9]+$ ]]; then

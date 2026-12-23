@@ -155,6 +155,15 @@ harness select the full suite because imports alone cannot establish which plans
 Missing planner output also selects the full suite. An empty plan skips the EXPLAIN seed, and
 the required gate still reports a result.
 
+The seed job hands each shard the stopped PostgreSQL data directory, not a dump, so heaps,
+statistics and settings arrive unchanged. To keep the download within what a slow runner can fetch,
+the large b-tree indexes travel empty and each shard
+[rebuilds them](../../../../.github/workflows/explain-analyze-deferred-indexes.sql) before its
+scenarios run, then puts the seeded table statistics back. A rebuilt index keeps its OID but is
+packed afresh, so it can cost less than it did on the seed server. When that alone changes which
+plan a gate sees, keep the table's indexes in the archive in that script, with the reason, rather
+than changing the gate.
+
 Every push to main runs the full suite. Each shard checks that it ran its complete scenario
 manifest. When adding or moving a scenario, declare its ID in the manifest owned by its runner.
 Full runs also report stale baseline entries across all shards.
