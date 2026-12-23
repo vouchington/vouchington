@@ -116,6 +116,7 @@ function appendFollowingJoin(query: SQLStatement, userId: string): void {
     LEFT JOIN relation__user__follow__user AS viewer_following
       ON viewer_following.subject_id = ${userId}
      AND viewer_following.object_id = posts.created_by_id
+     AND NOT posts.is_anonymous
      AND viewer_following.deleted_at IS NULL
     `)
 }

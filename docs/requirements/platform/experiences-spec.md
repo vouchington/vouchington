@@ -37,7 +37,8 @@ analysis. Schemas and validation live in `ts-shared/experiences` and
   submitted.
 - **Anonymous posting.** A member can post anonymously to contribute to aggregates while decoupling
   the data from their public identity. Other users see only "anonymous"; the creator and
-  administrators retain the author metadata.
+  administrators retain the author metadata. An anonymous post never reaches a feed, or
+  ranks higher in one, because the viewer follows its author: that would name the author.
 - **Profile pre-fill is opt-in on the way back.** Profile-sourced fields are pre-filled and
   overridable per submission. Writing changes back to the profile requires an unchecked-by-default
   choice and is best effort. A failed profile save leaves the post published.

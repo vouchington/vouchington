@@ -9,6 +9,7 @@ import {
   createTopHashtagAliasForTest,
   createTopHashtagPostSourceForTest,
   insertScoredPostTopicCategoryRelation,
+  setPostVotesScoreUp,
 } from '@voucha/test-helpers'
 
 describe('getPostFeedIds (feed types)', () => {
@@ -39,6 +40,42 @@ describe('getPostFeedIds (feed types)', () => {
     const foundFollowedPost = result.results.find(r => r.id === followedPost.id)
     expect(foundFollowedPost).toBeDefined()
   })
+
+  it.each([
+    { sort: 'new', time_range: 'all', byTopic: false },
+    { sort: 'new', time_range: 'all', byTopic: true },
+    { sort: 'hot', time_range: '1w', byTopic: true },
+    { sort: 'hot', time_range: 'all', byTopic: true },
+  ] as const)(
+    'never matches an anonymous post on its author ($sort, $time_range, by topic: $byTopic)',
+    async ({ sort, time_range, byTopic }) => {
+      const [viewer, author] = await Promise.all([createTestUser(), createTestUser()])
+      const topic = await createTestTopic()
+      await followUser(viewer, author)
+      const named = await createTestPost({ user: author })
+      const anonymous = await createTestPost({ user: author, is_anonymous: true })
+      for (const post of [named, anonymous]) {
+        await setPostVotesScoreUp(post.id, 5)
+        await insertScoredPostTopicCategoryRelation(post.id, topic.id, author.id)
+      }
+      const read = async (feed_type: 'follow_users' | 'follow_topics' | 'any') =>
+        (
+          await getPostFeedIds(viewer, {
+            feed_type,
+            sort,
+            time_range,
+            limit: 100,
+            ...(byTopic && { hashtag_topic_ids: [topic.id] }),
+          })
+        ).results.map(row => row.id)
+
+      expect(await read('follow_users')).toEqual([named.id])
+      expect(await read('any')).toEqual([named.id])
+
+      await followTopic(viewer, topic)
+      expect(await read('follow_topics')).toContain(anonymous.id)
+    },
+  )
 
   it('returns users-private posts from followed users', async () => {
     const user = await createTestUser()

@@ -195,28 +195,23 @@ describe('GET /api/v1/feeds/posts/:feed_type', () => {
     })
   })
 
-  it('should mask anonymous post author in feed response', async () => {
-    const user = await createTestUser()
-    const followedUser = await createTestUser()
-    await followUser(user, followedUser)
-
-    const post = await createTestPost({ user: followedUser, is_anonymous: true })
+  it('masks an anonymous post author in a feed that matches the post on its topic', async () => {
+    const [user, author] = await Promise.all([createTestUser(), createTestUser()])
+    const topic = await createTestTopic()
+    await followTopic(user, topic)
+    const post = await createTestPost({ user: author, is_anonymous: true })
+    await relatePostToTopic(author, post, topic)
 
     const request = createRequest()
     await request.authenticateAs(user)
 
-    const response = await findFeedPost(request, '/api/v1/feeds/posts/follow_users', post.id)
+    const response = await findFeedPost(request, '/api/v1/feeds/posts/follow_topics', post.id)
 
-    const foundResult = response.body.results.find(
-      (r: { entity_id: string }) => r.entity_id === post.id,
-    )
-    expect(foundResult).toBeDefined()
-
-    const feedPost = response.body.posts[post.id]
-    expect(feedPost).toBeDefined()
-    expect(feedPost.is_anonymous).toBe(true)
-    expect(feedPost.created_by_id).toBeNull()
-    expect(feedPost.created_by).toBeNull()
+    expect(response.body.posts[post.id]).toMatchObject({
+      is_anonymous: true,
+      created_by_id: null,
+      created_by: null,
+    })
   })
 
   it('should return post_elections as an object in posts feed', async () => {

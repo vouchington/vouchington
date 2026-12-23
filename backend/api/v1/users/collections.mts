@@ -10,7 +10,7 @@ import {
   getUserUrlsCollection,
 } from '@services/entity-fetch'
 import { getBookmarksForEntityGroups } from '@services/bookmarks/get'
-import { attachPostProvenance } from '@services/content-provenance'
+import { labelAndMaskPosts } from '@services/content-provenance'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { getOptionalAuthAndRateLimit } from '../../response-helpers.mts'
 import { parseAndValidatePaginatedRequest } from '../../validate-paginated-query.mts'
@@ -58,7 +58,7 @@ app.route('/api/v1/users/:idOrSlug/posts/:listType').get(async (ctx: Context) =>
 
   ctx.json({
     ...collection,
-    results: await attachPostProvenance(collection.results, resolved.currentUser),
+    results: await labelAndMaskPosts(collection.results, resolved.currentUser),
     post_hacker_news_references: await getPostHackerNewsSummaries(
       collection.results.map(post => post.id),
     ),

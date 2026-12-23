@@ -19,8 +19,10 @@ export function buildDirectMatchCondition({
   currentUserId: string
   communityId?: string
 }): SQLStatement {
+  // Matching an anonymous post on its author would tell the viewer who wrote it.
   const source = sql`(
-    eligible_posts.votes_score_net >= ${minScoreFollowUsers}
+    NOT eligible_posts.is_anonymous
+    AND eligible_posts.votes_score_net >= ${minScoreFollowUsers}
     AND EXISTS (
       SELECT 1 FROM followed_users
       WHERE followed_users.user_id = eligible_posts.created_by_id

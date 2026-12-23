@@ -18,7 +18,7 @@ import {
   removeCommunityListItem,
   searchCommunityListItems,
 } from '@services/communities'
-import { attachPostProvenance } from '@services/content-provenance'
+import { labelAndMaskPosts } from '@services/content-provenance'
 import { getPostByAnyCachedBatch, getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
 
 app
@@ -53,7 +53,7 @@ app
     const output = buildCommunityListItemsOutput(result, {
       name: 'posts',
       getEntities: ids =>
-        getPostByAnyCachedBatch(ids).then(posts => attachPostProvenance(posts, currentUser)),
+        getPostByAnyCachedBatch(ids).then(posts => labelAndMaskPosts(posts, currentUser)),
       getMetrics: getPostMetricsByAnyCachedBatch,
     })
 

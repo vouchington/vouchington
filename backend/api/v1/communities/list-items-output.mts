@@ -7,11 +7,11 @@ type ListItemsOutputOptions = {
   /** The response key of the entity map, such as `posts`. Its metrics map is `<name>_metrics`. */
   name: string
   /** The entities of the page, read from the cache and labeled for the viewer. */
-  getEntities: (ids: string[]) => Promise<(Indexable | null)[]>
-  getMetrics: (ids: string[]) => Promise<(Indexable | null)[]>
+  getEntities: (ids: string[]) => Promise<(Indexable | null | undefined)[]>
+  getMetrics: (ids: string[]) => Promise<(Indexable | null | undefined)[]>
 }
 
-function indexPresent(entries: (Indexable | null)[]): Record<string, unknown> {
+function indexPresent(entries: (Indexable | null | undefined)[]): Record<string, unknown> {
   return entries.reduce<Record<string, unknown>>((acc, entry) => {
     if (entry) acc[entry.id] = entry
     return acc
