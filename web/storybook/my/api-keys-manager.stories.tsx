@@ -87,7 +87,7 @@ export const ConfirmsBeforeRotating: Story = {
   render: WithKeys.render,
   play: async ({ canvasElement }) => {
     await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Rotate' }))
-    const dialog = await within(canvasElement.ownerDocument.body).findByTestId('mfa-reauth-dialog')
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog')
     await expect(dialog).toHaveTextContent('before creating or rotating an API key')
   },
 }
