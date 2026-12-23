@@ -40,7 +40,7 @@ such servers never wait on each other. The IO worker makes these requests.
 ## What is published
 
 New public discussions, experiences, links and reviews of a person who opted in. Each goes out as a
-`Note` with the title, a short excerpt and a "Reply on Voucha" link: Mastodon reduces an `Article` to
+`Note` with the title, a short excerpt and a "Reply on Vouchington" link: Mastodon reduces an `Article` to
 a title and a link, and replies made elsewhere are not accepted, so the link says where to answer.
 Comments, votes, anonymous posts, anything not visible to everyone and anything awaiting approval stay
 here. Posts older than the opt-in are never sent.

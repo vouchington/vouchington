@@ -10,7 +10,7 @@ import {
   syncPostPublication,
 } from '@services/activitypub-delivery'
 import { listRemoteFollowerInboxPage } from '@services/remote-actors'
-import { deleteUser, updateUserFields } from '@services/users'
+import { updateUserFields } from '@services/users'
 import { stubActivityPubSocketForTest } from '@voucha/test-helpers/activitypub-outbound-fixtures'
 import {
   ageTestDeparture,
@@ -21,6 +21,7 @@ import {
   setTestPostReview,
 } from '@voucha/test-helpers/activitypub-publishing-fixtures'
 import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
+import { deleteUserForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
 import { deliverActivity } from './delivery.mts'
 import { distributeActivityPage, recoverDistributionsPage, syncPost } from './publishing.mts'
@@ -158,11 +159,14 @@ describe('leaving', () => {
     expect(captured).toEqual([])
   })
 
-  it('still signs the goodbye of a deleted account', async () => {
+  it('says goodbye for a deleted account, still signed', async () => {
     const captured = stubActivityPubSocketForTest()
     const { member, follower, create } = await publishedScene()
     await deliverActivity(create)
-    await deleteUser(member, member)
+    await deleteUserForTest(member, member)
+
+    const jobs = await readAllQueueJobs(backgroundQueue)
+    expect(jobs.map(job => job.data)).toContainEqual({ kind: 'farewell', userId: member.id })
 
     expect(
       await deliverActivity({

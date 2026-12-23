@@ -1,4 +1,4 @@
--- What Voucha has told other ActivityPub servers, so an edit, a deletion or a member leaving can be
+-- What Vouchington has told other ActivityPub servers, so an edit, a deletion or a member leaving can be
 -- sent to the servers that hold a copy.
 
 CREATE TABLE IF NOT EXISTS activitypub_post_publications (

@@ -6,6 +6,6 @@ export function buildNoteHtml(note: Pick<PublishedNote, 'title' | 'excerpt' | 'u
   return [
     ...(note.title ? [`<p><strong>${escapeHtml(note.title)}</strong></p>`] : []),
     ...(note.excerpt ? [`<p>${escapeHtml(note.excerpt)}</p>`] : []),
-    `<p><a href="${escapeHtml(note.url)}">Reply on Voucha</a></p>`,
+    `<p><a href="${escapeHtml(note.url)}">Reply on Vouchington</a></p>`,
   ].join('')
 }

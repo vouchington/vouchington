@@ -3214,7 +3214,7 @@
 {"id":"copy.extracted.my.emailManager.verificationCodeSentCheckYourEmail_b2532b31","value":"Código de verificação enviado. Verifique seu email."},
 {"id":"copy.extracted.my.error.somethingWentWrongLoadingThisPage_476320a5","value":"Algo deu errado ao carregar esta página."},
 {"id":"copy.extracted.my.fediverseFollowing.address","value":"Seu endereço:"},
-{"id":"copy.extracted.my.fediverseFollowing.description","value":"As pessoas no Mastodon e em servidores semelhantes podem encontrar e seguir você. Suas novas publicações públicas aparecem lá com um link para o Voucha. Esses servidores recebem seu nome de usuário, seu nome de exibição e o link do seu perfil."},
+{"id":"copy.extracted.my.fediverseFollowing.description","value":"As pessoas no Mastodon e em servidores semelhantes podem encontrar e seguir você. Suas novas publicações públicas aparecem lá com um link para o Vouchington. Esses servidores recebem seu nome de usuário, seu nome de exibição e o link do seu perfil."},
 {"id":"copy.extracted.my.fediverseFollowing.label","value":"Permitir que pessoas de outros servidores me sigam"},
 {"id":"copy.extracted.my.fediverseFollowing.saveFailed","value":"Sua alteração não foi salva. Tente novamente."},
 {"id":"copy.extracted.my.fediverseFollowing.title","value":"Mastodon e outros servidores"},

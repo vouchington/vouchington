@@ -12,13 +12,13 @@ describe('buildNoteHtml', () => {
     ).toBe(
       '<p><strong>Is &lt;b&gt;this&lt;/b&gt; card worth it?</strong></p>' +
         '<p>Fees &amp; &quot;perks&quot;</p>' +
-        '<p><a href="https://voucha.ai/discussion/card">Reply on Voucha</a></p>',
+        '<p><a href="https://voucha.ai/discussion/card">Reply on Vouchington</a></p>',
     )
   })
 
   it('leaves out an empty title or excerpt', () => {
     expect(buildNoteHtml({ title: '', excerpt: '', url: 'https://voucha.ai/link/a' })).toBe(
-      '<p><a href="https://voucha.ai/link/a">Reply on Voucha</a></p>',
+      '<p><a href="https://voucha.ai/link/a">Reply on Vouchington</a></p>',
     )
   })
 })
