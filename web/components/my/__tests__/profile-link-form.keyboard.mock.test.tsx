@@ -82,4 +82,16 @@ describe('ProfileLinkForm keyboard submit', () => {
       expect(mockToastError).toHaveBeenCalledWith('Failed to save link')
     })
   })
+
+  it('stops the label at the length the server accepts', () => {
+    render(
+      <ProfileLinkForm
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        loading={false}
+      />,
+    )
+
+    expect(screen.getByLabelText('Label (optional)')).toHaveAttribute('maxlength', '255')
+  })
 })

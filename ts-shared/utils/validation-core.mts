@@ -17,6 +17,9 @@ export const REVIEW_MIN_WORDS = 30
 /** Minimum sentence count for review markdown body. */
 export const REVIEW_MIN_SENTENCES = 3
 
+/** Longest label or handle on a profile link. */
+export const PROFILE_LINK_TEXT_MAX_LENGTH = 255
+
 export {
   isEmailAddress,
   isUuid as isUsernameUUID,

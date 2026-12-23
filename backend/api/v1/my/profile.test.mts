@@ -111,6 +111,34 @@ describe('Profile links CRUD', () => {
       .expect(422)
   })
 
+  it('refuses a link label or handle over 255 characters on create and update', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const created = await request
+      .post('/api/v1/my/profile/links')
+      .send({ link_type: 'url', url: 'https://label.example.com', name: 'n'.repeat(255) })
+      .expect(201)
+    const path = `/api/v1/my/profile/links/${created.body.profile_link.id}`
+    const tooLong = 'n'.repeat(256)
+
+    for (const [send, message] of [
+      [
+        request
+          .post('/api/v1/my/profile/links')
+          .send({ link_type: 'url', url: 'https://label.example.com', name: tooLong }),
+        'name must be 255 characters or fewer',
+      ],
+      [
+        request.post('/api/v1/my/profile/links').send({ link_type: 'github', handle: tooLong }),
+        'handle must be 255 characters or fewer',
+      ],
+      [request.patch(path).send({ name: tooLong }), 'name must be 255 characters or fewer'],
+    ] as const) {
+      const response = await send.expect(422)
+      expect(response.body.message).toBe(message)
+    }
+  })
+
   it('PATCH /api/v1/my/profile/links/:id updates a link', async () => {
     const request = createRequest()
     await request.authenticateAs(user)

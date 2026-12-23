@@ -12,6 +12,7 @@ import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enq
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { getUserProfileLinksMax } from '@services/user-product-limits'
 import {
+  assertProfileLinkTextLengths,
   assertProfileLinkType,
   validateProfileLinkFields,
   validateProfileUrl,
@@ -39,6 +40,7 @@ export async function createProfileLink(
 ): Promise<ProfileLink> {
   assertProfileLinkType(input.link_type)
   validateProfileLinkFields(input.link_type, input.url, input.handle)
+  assertProfileLinkTextLengths(input)
   const maxProfileLinks = getUserProfileLinksMax()
   const urlId = await resolveUrlId(userId, input.url)
   // Atomic INSERT: compute next sort_order and enforce per-user limit in one query.
@@ -100,6 +102,7 @@ export async function updateProfileLink(
   linkId: string,
   input: UpdateProfileLinkInput,
 ): Promise<ProfileLink> {
+  assertProfileLinkTextLengths(input)
   if (typeof input.url === 'string' && input.url.length > 0) {
     validateProfileUrl(input.url)
   }

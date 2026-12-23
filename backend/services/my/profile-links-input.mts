@@ -1,5 +1,6 @@
 import assert from 'http-assert'
 import { isHttpUrlWithoutFragment } from '@modules/utils'
+import { PROFILE_LINK_TEXT_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 
 export type ProfileLinkType =
   | 'url'
@@ -50,6 +51,18 @@ export function validateProfileLinkFields(
       validHandlePattern.test(handle),
       400,
       'handle must only contain letters, numbers, underscores, and hyphens',
+    )
+  }
+}
+
+export function assertProfileLinkTextLengths(
+  input: Pick<UpdateProfileLinkInput, 'handle' | 'name'>,
+): void {
+  for (const field of ['handle', 'name'] as const) {
+    assert(
+      Array.from(input[field] ?? '').length <= PROFILE_LINK_TEXT_MAX_LENGTH,
+      422,
+      `${field} must be ${PROFILE_LINK_TEXT_MAX_LENGTH} characters or fewer`,
     )
   }
 }
