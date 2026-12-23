@@ -39,7 +39,7 @@ export function SourceListItem({
       data-pw='source-list-item'
       className='rounded-md border bg-card p-4'
     >
-      <div>
+      <div className='wrap-anywhere'>
         <h2 className='text-xl font-semibold'>
           <Link
             href={topicHref(feed.topic, 'latest')}
