@@ -1,6 +1,6 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 import {
   readSlotInventory,
   readSlotLimit,
@@ -71,13 +71,23 @@ async function claimSlot(userId: string, communityId: string, fromCommunitySlug?
       AND c.deleted_at IS NULL AND c.archived_at IS NULL
     LIMIT 1
   `
-  const options = { userId, communityId, positions, fromCommunitySlug, eligibleModerator }
-  // For a vacant target, only the guarded insert needs a serializable snapshot.
-  // Dispatch checks the plan again. Moves and takeovers prepare and delete atomically.
-  const candidate = positions ? await prepareSlot({ ...options, query: write }) : undefined
-  if (candidate !== undefined && typeof candidate !== 'number') return candidate
+  const moderatorCheck = sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(
+    eligibleModerator,
+  )
+  // Dispatch checks the plan again. Only the guarded insert needs a serializable
+  // snapshot for a vacant target.
+  if (positions) {
+    if (!(await write(moderatorCheck)).rowCount) return 'forbidden'
+    const limit = await readSlotLimit(write, userId)
+    if (!limit) return 'forbidden'
+    if (positions.length >= limit) return 'limit'
+  }
+
   await using query = await beginTransaction({ serializable: true })
-  const position = candidate ?? (await prepareSlot({ ...options, query }))
+  if (!positions && !(await query(moderatorCheck)).rowCount) return 'forbidden'
+  const position = positions
+    ? firstFreePosition(positions)
+    : await prepareMoveOrTakeover({ query, userId, communityId, fromCommunitySlug })
   if (typeof position !== 'number') return position
 
   const inserted = await query(
@@ -101,31 +111,17 @@ function firstFreePosition(positions: number[]) {
   return position
 }
 
-async function prepareSlot({
-  eligibleModerator,
+async function prepareMoveOrTakeover({
   query,
   userId,
   communityId,
-  positions,
   fromCommunitySlug,
 }: {
-  eligibleModerator: SQLStatement
   query: QueryExecutor
   userId: string
   communityId: string
-  positions: number[] | undefined
   fromCommunitySlug: string | undefined
 }) {
-  const { rowCount } = await query(
-    sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(eligibleModerator),
-  )
-  if (!rowCount) return 'forbidden'
-  if (positions) {
-    const limit = await readSlotLimit(query, userId)
-    if (!limit) return 'forbidden'
-    return positions.length >= limit ? 'limit' : firstFreePosition(positions)
-  }
-
   const { limit, active, rows } = await readSlotInventory({ query, userId })
   if (!limit) return 'forbidden'
   const target = await readSlotTarget({ query, communityId })
