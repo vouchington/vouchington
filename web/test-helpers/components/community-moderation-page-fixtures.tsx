@@ -1,7 +1,6 @@
 import { vi } from 'vitest'
 import {
   defaultAutomodActions,
-  defaultAutomodFlags,
   defaultModeratorStats,
   defaultPendingPosts,
   defaultRestrictions,
@@ -11,7 +10,6 @@ const {
   mockGetCurrentUser,
   mockIsAdmin,
   mockIsModerationStaff,
-  mockCommunityAutomodFlagsPanel,
   mockCommunityAutomodReviewPanel,
   mockGetCommunity,
   mockGetCommunityClassifierSlot,
@@ -20,7 +18,6 @@ const {
   mockGetCommunityAgentPromptHistory,
   mockGetCommunityAutomodRecentActions,
   mockGetCommunityBans,
-  mockGetCommunityModerationQueue,
   mockGetCommunityRestrictions,
   mockGetCommunityModeratorStats,
   mockGetCommunityPendingModerationReports,
@@ -33,7 +30,6 @@ const {
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockIsAdmin: vi.fn<VitestLooseMock>(),
   mockIsModerationStaff: vi.fn<VitestLooseMock>(),
-  mockCommunityAutomodFlagsPanel: vi.fn<VitestLooseMock>(() => <div>automod-flags-panel</div>),
   mockCommunityAutomodReviewPanel: vi.fn<VitestLooseMock>(() => <div>automod-review-panel</div>),
   mockGetCommunity: vi.fn<VitestLooseMock>(),
   mockGetCommunityClassifierSlot: vi.fn<VitestLooseMock>(),
@@ -42,7 +38,6 @@ const {
   mockGetCommunityAgentPromptHistory: vi.fn<VitestLooseMock>(),
   mockGetCommunityAutomodRecentActions: vi.fn<VitestLooseMock>(),
   mockGetCommunityBans: vi.fn<VitestLooseMock>(),
-  mockGetCommunityModerationQueue: vi.fn<VitestLooseMock>(),
   mockGetCommunityRestrictions: vi.fn<VitestLooseMock>(),
   mockGetCommunityModeratorStats: vi.fn<VitestLooseMock>(),
   mockGetCommunityPendingModerationReports: vi.fn<VitestLooseMock>(),
@@ -57,9 +52,9 @@ const {
   mockHeaders: vi.fn<() => Promise<HeaderBag>>(),
 }))
 export { mockGetCurrentUser, mockIsAdmin, mockIsModerationStaff }
-export { mockCommunityAutomodFlagsPanel, mockCommunityAutomodReviewPanel, mockGetCommunity }
+export { mockCommunityAutomodReviewPanel, mockGetCommunity }
 export { mockGetCommunityClassifierSlot, mockGetCommunityAutomodRecentActions }
-export { mockGetCommunityModerationQueue, mockGetCommunityPendingModerationReports }
+export { mockGetCommunityPendingModerationReports }
 export { mockNotFound, mockRedirect }
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: mockGetCurrentUser,
@@ -80,7 +75,6 @@ vi.mock(import('@/lib/api/server'), () => ({
   getCommunityAgentPromptHistory: mockGetCommunityAgentPromptHistory,
   getCommunityAutomodRecentActions: mockGetCommunityAutomodRecentActions,
   getCommunityBans: mockGetCommunityBans,
-  getCommunityModerationQueue: mockGetCommunityModerationQueue,
   getCommunityRestrictions: mockGetCommunityRestrictions,
   getCommunityModeratorStats: mockGetCommunityModeratorStats,
   getCommunityPendingModerationReports: mockGetCommunityPendingModerationReports,
@@ -128,9 +122,6 @@ vi.mock(import('@/components/communities/community-agent-prompts-panel'), () => 
 }))
 vi.mock(import('@/components/communities/community-agent-prompt-history'), () => ({
   CommunityAgentPromptHistory: () => <div>agent-prompt-history</div>,
-}))
-vi.mock(import('@/components/communities/community-automod-flags-panel'), () => ({
-  CommunityAutomodFlagsPanel: mockCommunityAutomodFlagsPanel,
 }))
 vi.mock(import('@/components/communities/community-automod-review-panel'), () => ({
   CommunityAutomodReviewPanel: mockCommunityAutomodReviewPanel,
@@ -188,7 +179,6 @@ export function resetModerationPageMocks() {
   mockGetCommunityAgentPromptHistory.mockResolvedValue({ entries: [], next_cursor: null })
   mockGetCommunityAutomodRecentActions.mockResolvedValue(defaultAutomodActions)
   mockGetCommunityBans.mockResolvedValue({ bans: [] })
-  mockGetCommunityModerationQueue.mockResolvedValue(defaultAutomodFlags)
   mockGetCommunityModeratorStats.mockResolvedValue(defaultModeratorStats)
   mockGetCommunityRestrictions.mockResolvedValue(defaultRestrictions)
   mockGetMyModeratorVacation.mockResolvedValue(null)

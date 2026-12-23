@@ -93,8 +93,8 @@ export const processPostUpdated = async ({
     const { content_sha256 } = createPostModerationContent(post)
     // The producer reset clearance with the edit; a replay must not reset an approval again.
     if (!(await isPostModerationContentCurrent(id, content_sha256))) return
-    // The edited content gets its own durable C8 request; a published post only.
-    await requestCommunityModerationRunForPost(id)
+    // A published post only: apply a stored verdict on this text, or request a C8 run for it.
+    await requestCommunityModerationRunForPost(id, 'edit')
   }
 
   await Promise.all([

@@ -22,7 +22,7 @@ function communityPromptSelect() {
         p.post_type,
         CASE WHEN p.post_type = 'comment' AND root_post.id IS NOT NULL THEN '/' || CASE root_post.post_type WHEN 'experience' THEN 'experience' WHEN 'blog_post' THEN 'blog-post' WHEN 'topic_recommendation' THEN 'topic-recommendations' ELSE root_post.post_type::text END || '/' || root_post.id::text || '/comment/' || p.id::text WHEN p.post_type = 'topic_recommendation' THEN '/topic-recommendations/' || p.id::text || '/edit' ELSE '/' || CASE p.post_type WHEN 'experience' THEN 'experience' WHEN 'blog_post' THEN 'blog-post' ELSE p.post_type::text END || '/' || p.id::text END AS post_href,
         p.created_at,
-        cpr.unpublished_at AS action_at,
+        cpr.automod_flagged_at AS action_at,
         CASE
           WHEN NULLIF(am.results->>'confidence_score', '') ~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$'
             THEN (am.results->>'confidence_score')::double precision
@@ -35,7 +35,7 @@ function communityPromptSelect() {
         END AS categories,
         am.results AS model_output,
         cpr.automod_action,
-        'unpublished'::text AS current_state,
+        CASE cpr.automod_action WHEN 'hold' THEN 'held' ELSE 'unpublished' END::text AS current_state,
         latest_feedback.label AS feedback_label`
 }
 
@@ -60,12 +60,15 @@ function communityPromptFrom(communityId: string, windowHours: number) {
         AND am.deleted_at IS NULL
         AND p.deleted_at IS NULL
         AND am.input_sha256 IS NOT DISTINCT FROM p.llm_moderation_content_sha256
-        AND cpr.automod_action = 'unpublish'
+        AND (
+          (cpr.automod_action = 'unpublish' AND cpr.unpublished_at = cpr.automod_flagged_at)
+          OR (cpr.automod_action = 'hold' AND cpr.approved_at IS NULL AND cpr.rejected_at IS NULL
+            AND cpr.unpublished_at IS NULL)
+        )
         AND cpr.automod_flagged_content_sha256 = p.llm_moderation_content_sha256
-        AND cpr.unpublished_at = cpr.automod_flagged_at
         AND am.prompt_id = cpr.automod_community_agent_prompt_id
         AND am.input_sha256 = cpr.automod_flagged_content_sha256
-        AND cpr.unpublished_at >= NOW() - (${windowHours}::text || ' hours')::interval`
+        AND cpr.automod_flagged_at >= NOW() - (${windowHours}::text || ' hours')::interval`
 }
 
 export function agentModerationAutomodBranch(communityId: string, windowHours: number) {

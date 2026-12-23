@@ -1,22 +1,13 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import { AUTOMOD_HOLD_COLUMN } from './get.mts'
 import type { CommunityModerationQueuePage } from './moderation-queue-cursor.mts'
 
-type CommunityPostQueueSource = 'community_review' | 'automod_flag'
-
-/** Closed set, so these fragments are never user input. */
-const POST_QUEUE_SOURCES: Record<CommunityPostQueueSource, { comment: string; createdAt: string }> =
-  {
-    community_review: { comment: 'reviews', createdAt: 'cpr.created_at' },
-    automod_flag: { comment: 'automod_flags', createdAt: 'cpr.automod_flagged_at' },
-  }
-
-/** Pre-publication reviews: posts still waiting for a first moderator decision. */
+/** Pre-publication reviews: posts waiting for a moderator decision, held posts included. */
 export function buildCommunityReviewQueueQuery(
   communityId: string,
   page: CommunityModerationQueuePage,
 ) {
   return buildCommunityPostQueueQuery(
-    'community_review',
     page,
     sql`
     WHERE cpr.community_id = ${communityId}
@@ -27,36 +18,7 @@ export function buildCommunityReviewQueueQuery(
   )
 }
 
-/**
- * Open automod flags. A flag is current only while the post is still published and the digest it
- * was computed for is the post's current one, so an edit retires it without any write.
- */
-export function buildCommunityAutomodFlagQueueQuery(
-  communityId: string,
-  page: CommunityModerationQueuePage,
-) {
-  return buildCommunityPostQueueQuery(
-    'automod_flag',
-    page,
-    sql`
-    WHERE cpr.community_id = ${communityId}
-      AND cpr.automod_action = 'review_queue'
-      AND cpr.automod_dismissed_at IS NULL
-      AND cpr.automod_flagged_content_sha256 = rp.llm_moderation_content_sha256
-      AND cpr.approved_at IS NOT NULL
-      AND cpr.rejected_at IS NULL
-      AND cpr.unpublished_at IS NULL
-      AND rp.deleted_at IS NULL
-  `,
-  )
-}
-
-function buildCommunityPostQueueQuery(
-  source: CommunityPostQueueSource,
-  page: CommunityModerationQueuePage,
-  where: SQLStatement,
-) {
-  const { comment, createdAt } = POST_QUEUE_SOURCES[source]
+function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where: SQLStatement) {
   const postPath = `'/' || CASE rp.post_type
         WHEN 'story' THEN 'story'
         WHEN 'review' THEN 'review'
@@ -66,12 +28,13 @@ function buildCommunityPostQueueQuery(
         ELSE 'discussion'
       END || '/' || ps.slug`
   const query = sql``
-  query.append(`/* searchCommunityModerationQueue:${comment} */
+  query
+    .append(`/* searchCommunityModerationQueue:reviews */
     SELECT
       cpr.post_id AS id,
-      ${createdAt} AS created_at,
+      cpr.created_at,
       to_char(
-        ${createdAt} AT TIME ZONE 'UTC',
+        cpr.created_at AT TIME ZONE 'UTC',
         'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
       ) AS cursor_created_at,
       NULL::timestamptz AS reviewed_at,
@@ -108,7 +71,9 @@ function buildCommunityPostQueueQuery(
       false AS automatic_judgement_enabled,
       (rp.broadcast <> 'everyone' OR rp.privacy <> 'public') AS target_is_restricted,
       rp.is_anonymous AS target_is_anonymous,
-      '${source}'::text AS queue_source
+      `)
+    .append(AUTOMOD_HOLD_COLUMN).append(`,
+      'community_review'::text AS queue_source
     FROM community_post_reviews cpr
     JOIN posts rp ON rp.id = cpr.post_id
     LEFT JOIN LATERAL (
@@ -122,10 +87,10 @@ function buildCommunityPostQueueQuery(
   if (page.after) {
     const { afterCreatedAt, afterId } = page.after
     query
-      .append(` AND (${createdAt}, cpr.post_id) < `)
+      .append(` AND (cpr.created_at, cpr.post_id) < `)
       .append(sql`(${afterCreatedAt}::timestamptz, ${afterId}::uuid)`)
   }
   return query
-    .append(` ORDER BY ${createdAt} DESC, cpr.post_id DESC`)
+    .append(` ORDER BY cpr.created_at DESC, cpr.post_id DESC`)
     .append(sql` LIMIT ${page.limit}`)
 }

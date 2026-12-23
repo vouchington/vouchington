@@ -144,6 +144,23 @@ describe('ModQueuePosts claim/escalate/discuss actions', () => {
     expect(screen.getByRole('button', { name: 'Claim' })).toBeInTheDocument()
   })
 
+  it('says a post was held by automod and shows the rule', () => {
+    render(
+      <ModQueuePosts
+        {...BASE_PROPS}
+        posts={[makePost({ automod_hold: { rule_id: 'rule-1', rule_text: 'No advertising' } })]}
+        currentUserId='user-1'
+      />,
+    )
+
+    expect(document.querySelector('[data-pw="post-automod-hold-badge"]')?.textContent).toBe(
+      'Held by automod',
+    )
+    expect(document.querySelector('[data-pw="post-automod-hold-rule"]')?.textContent).toBe(
+      'Rule: No advertising',
+    )
+  })
+
   it('marks pending post titles with their declared content language and direction', () => {
     render(
       <ModQueuePosts

@@ -40,12 +40,18 @@ export function CommunityAutomodReviewPanel({
 
   async function submit(action: CommunityAutomodAction, pendingAction: PendingAutomodReviewAction) {
     if (pendingKey || isRefreshing) return
-    const outcome = pendingAction === 'reinstate' ? 'false_positive' : 'true_positive'
+    const outcome =
+      pendingAction === 'reinstate' || pendingAction === 'wrong_hold'
+        ? 'false_positive'
+        : 'true_positive'
     setPendingKey(action.source_key)
     try {
       const result = await recordCommunityAutomodFeedback(communitySlug, action.source_key, {
         outcome,
-        action: pendingAction,
+        action:
+          pendingAction === 'wrong_hold' || pendingAction === 'correct_hold'
+            ? 'label_only'
+            : pendingAction,
         reason_code: reasonByKey[action.source_key] ?? null,
         note: noteByKey[action.source_key]?.trim() || null,
       })
@@ -79,12 +85,12 @@ export function CommunityAutomodReviewPanel({
         </h3>
         <p className='text-sm text-muted-foreground'>
           {t(
-            'extracted.communities.communityAutomodReviewPanel.labelRecentLowConfidenceRemovalsSo_3693da5e',
+            'extracted.communities.communityAutomodReviewPanel.labelRecentLowConfidenceRemovalsAnd_7b2e9c4a',
           )}
         </p>
         <p className='text-xs text-muted-foreground'>
           {t(
-            'extracted.communities.communityAutomodReviewPanel.falsepositivecountOfTotalcountRecentAutomodRemovals_79fb9858',
+            'extracted.communities.communityAutomodReviewPanel.falsepositivecountOfTotalcountRecentAutomodActions_c3a85f17',
             {
               falsePositiveCount: stats.false_positive_count,
               totalCount: stats.total_count,

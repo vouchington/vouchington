@@ -54,6 +54,7 @@ export function recordPublicationUnpublishedFeedback(input: {
   actorUserId: string
   communityId: string
   postId: string
+  reason?: string
   trainingEvidence: ModerationTrainingEvidence
 }): Promise<unknown> {
   return recordModerationTrainingFeedback({
@@ -66,5 +67,7 @@ export function recordPublicationUnpublishedFeedback(input: {
     actorUserId: input.actorUserId,
     communityId: input.communityId,
     postId: input.postId,
+    reasonCode: input.reason ? 'moderator_reason' : null,
+    note: input.reason ?? null,
   })
 }

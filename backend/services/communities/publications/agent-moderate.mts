@@ -5,6 +5,7 @@ import { recordModeratorAction } from '@services/moderator-actions'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import type { CommunityPostReview } from '../types.mts'
 import { recordPostPublicationChange } from '@services/post-publication'
+import { automodFlagAssignments } from './automod-flag-assignments.mts'
 
 /**
  * Three-state result for agent-driven content removal:
@@ -13,6 +14,14 @@ import { recordPostPublicationChange } from '@services/post-publication'
  * - 'not-applicable' — no removal action taken (no review row, never approved, etc.)
  */
 export type AgentRemovalResult = 'removed' | 'already-removed' | 'not-applicable'
+
+type AutomodWithdrawalInput = {
+  communityId: string
+  postId: string
+  contentSha256: Buffer
+  ruleId: string
+  moderationSystemUserId: string
+}
 
 /**
  * Agent-driven unpublish: bypasses human moderator access check.
@@ -47,15 +56,9 @@ export async function unpublishPostAsAgent(
  */
 export async function unpublishPostForAutomodFlag(
   query: TransactionQuery,
-  input: {
-    communityId: string
-    postId: string
-    contentSha256: Buffer
-    ruleId: string
-    moderationSystemUserId: string
-  },
+  input: AutomodWithdrawalInput,
 ): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
-  const flagAssignments = automodFlagAssignments(input.contentSha256, input.ruleId)
+  const flagAssignments = automodFlagAssignments('unpublish', input.contentSha256, input.ruleId)
   return unpublishInTransaction(query, input, flagAssignments)
 }
 
@@ -94,12 +97,65 @@ async function unpublishInTransaction(
     { query },
   )
   if ((rowCount ?? 0) === 0) return 'already-removed'
-  // ast-grep-ignore: no-three-sequential-awaits -- persist unpublish review history before publication capture, then record moderator audit after both unpublish effects complete
+  await recordWithdrawalEffects(query, input, 'unpublish')
+  return 'removed'
+}
+
+/**
+ * The community moderation classifier's hold: the published post goes back to waiting for a
+ * moderator's approval, inside the caller's transaction. It applies only to the content that was
+ * checked and never to text a moderator approved, so that approval stands until the content
+ * changes. A post already waiting is left as it is.
+ */
+export async function holdPostForAutomodFlag(
+  query: TransactionQuery,
+  input: AutomodWithdrawalInput,
+): Promise<boolean> {
+  const { communityId, postId, contentSha256 } = input
+  const { rowCount } = await write(
+    sql`/* holdPostForAutomodFlag */
+      UPDATE community_post_reviews
+      SET approved_at = NULL,
+          reviewed_at = NULL,
+          reviewed_by_id = NULL,
+          reviewed_content_sha256 = NULL`
+      .append(automodFlagAssignments('hold', contentSha256, input.ruleId))
+      .append(
+        sql`
+      WHERE community_id = ${communityId}
+        AND post_id = ${postId}
+        AND approved_at IS NOT NULL
+        AND rejected_at IS NULL
+        AND unpublished_at IS NULL
+        AND platform_override_at IS NULL
+        AND reviewed_content_sha256 IS DISTINCT FROM ${contentSha256}
+        AND EXISTS (
+          SELECT 1 FROM posts post
+          WHERE post.id = ${postId} AND post.deleted_at IS NULL
+            AND post.llm_moderation_content_sha256 = ${contentSha256}
+        )
+      `,
+      ),
+    { query },
+  )
+  if ((rowCount ?? 0) === 0) return false
+  await recordWithdrawalEffects(query, input, 'hold')
+  return true
+}
+
+/** What every withdrawal from a community writes with its review update, in the same transaction. */
+async function recordWithdrawalEffects(
+  query: TransactionQuery,
+  input: { communityId: string; postId: string; moderationSystemUserId: string },
+  action: 'unpublish' | 'hold',
+): Promise<void> {
+  const { communityId, postId, moderationSystemUserId } = input
+  // ast-grep-ignore: no-three-sequential-awaits -- persist review history before publication capture, then record moderator audit after both withdrawal effects complete
   await recordPublicationReviewChange(query, {
     communityId,
     postId,
     actorUserId: moderationSystemUserId,
-    action: 'unpublish',
+    action,
   })
   await recordPostPublicationChange(query, {
     scope: { type: 'post', postId },
@@ -109,21 +165,9 @@ async function unpublishInTransaction(
   })
   await recordModeratorAction(
     moderationSystemUserId,
-    { actionType: 'remove', communityId, postId },
+    { actionType: action === 'hold' ? 'hold' : 'remove', communityId, postId },
     { query },
   )
-  return 'removed'
-}
-
-/** The flag shares the statement's timestamp with `unpublished_at`; a new flag clears any dismissal. */
-function automodFlagAssignments(contentSha256: Buffer, ruleId: string): SQLStatement {
-  return sql`,
-          automod_action = 'unpublish',
-          automod_community_agent_prompt_id = ${ruleId},
-          automod_flagged_at = CURRENT_TIMESTAMP,
-          automod_flagged_content_sha256 = ${contentSha256},
-          automod_dismissed_at = NULL,
-          automod_dismissed_by_id = NULL`
 }
 
 async function getReview(

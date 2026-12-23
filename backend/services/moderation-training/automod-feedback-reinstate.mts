@@ -32,7 +32,10 @@ export async function applyAutomodReinstate(
     const reinstateResult = await query(sql`/* recordAutomodActionFeedback:reinstateCommunityPost */
           UPDATE community_post_reviews
           SET unpublished_at = NULL,
-              unpublished_by_id = NULL
+              unpublished_by_id = NULL,
+              reviewed_content_sha256 = (
+                SELECT llm_moderation_content_sha256 FROM posts WHERE id = ${context.post_id}
+              )
           WHERE community_id = ${input.communityId}
             AND post_id = ${context.post_id}
             AND unpublished_at IS NOT NULL

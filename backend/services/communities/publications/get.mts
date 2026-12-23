@@ -6,11 +6,21 @@ import type { CommunityPostReview } from '../types.mts'
 import sql from 'sql-template-strings'
 import { encodeCursor } from '@modules/pagination'
 import { resolveCommunityIdCursorPage } from '../id-cursor-page.mts'
+import type { CommunityAutomodHold } from './automod-hold.mts'
 
 type CommunityFeedPost = {
   id: string
   [key: string]: unknown
 }
+
+/** The `automod_hold` column, SQL over a `community_post_reviews` row aliased `cpr`. */
+export const AUTOMOD_HOLD_COLUMN = `CASE WHEN cpr.automod_action = 'hold' THEN jsonb_build_object(
+      'rule_id', cpr.automod_community_agent_prompt_id,
+      'rule_text', (
+        SELECT LEFT(hold_rule.prompt, 200) FROM agent_prompts hold_rule
+        WHERE hold_rule.id = cpr.automod_community_agent_prompt_id
+      )
+    ) END AS automod_hold`
 
 export async function searchPendingPosts(
   communityId: string,
@@ -22,7 +32,8 @@ export async function searchPendingPosts(
   const { limit, cursorId } = resolveCommunityIdCursorPage(options)
 
   const query = sql`/* searchPendingPosts */
-    SELECT hydrated.*, cpr.escalated_at, cpr.escalated_by_id
+    SELECT hydrated.*, cpr.escalated_at, cpr.escalated_by_id,
+      `.append(AUTOMOD_HOLD_COLUMN).append(sql`
     FROM community_post_reviews cpr
     INNER JOIN posts live_post ON live_post.id = cpr.post_id
     INNER JOIN view_posts hydrated ON hydrated.id = live_post.id
@@ -32,15 +43,21 @@ export async function searchPendingPosts(
       AND cpr.unpublished_at IS NULL
       AND live_post.community_id = ${communityId}
       AND live_post.deleted_at IS NULL
-  `
+  `)
   if (cursorId !== undefined) query.append(sql` AND cpr.post_id > ${cursorId}`)
   query.append(sql` ORDER BY cpr.post_id ASC LIMIT ${limit + 1}`)
 
   const { rows } = await read<
-    PostViewRow & { escalated_at: Date | null; escalated_by_id: string | null }
+    PostViewRow & {
+      escalated_at: Date | null
+      escalated_by_id: string | null
+      automod_hold: CommunityAutomodHold | null
+    }
   >(query, options)
   const hasNextPage = rows.length > limit
-  const results = rows.slice(0, limit).map(postFromView)
+  const results = rows
+    .slice(0, limit)
+    .map(row => ({ ...postFromView(row), automod_hold: row.automod_hold }))
   const endId = results.at(-1)?.id
 
   return {
@@ -62,8 +79,7 @@ export async function getCommunityPostReview(
       approved_at, rejected_at, rejection_reason, unpublished_at, unpublished_by_id,
       platform_override_at, platform_override_by_id, platform_override_action,
       platform_override_reason_code, platform_override_private_note, automod_action,
-      automod_flagged_at, automod_flagged_content_sha256, automod_dismissed_at,
-      automod_dismissed_by_id
+      automod_flagged_at, automod_flagged_content_sha256
     FROM community_post_reviews
     WHERE community_id = ${communityId}
       AND post_id = ${postId}

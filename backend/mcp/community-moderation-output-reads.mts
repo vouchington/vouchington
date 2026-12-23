@@ -74,6 +74,7 @@ const pendingPost = () => {
   return changeComponent('Post', {
     claim: nullOr(component('ModerationQueueClaim')),
     escalated_at: nullOr(text),
+    automod_hold: nullOr(object({ rule_id: nullOr(text), rule_text: nullOr(text) })),
     is_flagged_by_openai_omni_moderation: nullOr(boolean),
     created_by: nullOr(createdBy),
     updated_by: nullOr(createdBy),

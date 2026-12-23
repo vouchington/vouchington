@@ -48,13 +48,13 @@ describe('update', () => {
         }),
       ).rejects.toMatchObject({ status: 403 })
       const updated = await updateCommunityAgentPrompt(moderator, rule, {
-        automod_action: 'review_queue',
+        automod_action: 'hold',
       })
-      expect(updated).toMatchObject({ prompt: rule.prompt, automod_action: 'review_queue' })
+      expect(updated).toMatchObject({ prompt: rule.prompt, automod_action: 'hold' })
       expect(await getCommunityAgentPromptChangeRowsForTest(rule.id)).toMatchObject([
         {
           revised_by_id: moderator.id,
-          changes: { automod_action: { before: 'record_only', after: 'review_queue' } },
+          changes: { automod_action: { before: 'record_only', after: 'hold' } },
         },
       ])
     })

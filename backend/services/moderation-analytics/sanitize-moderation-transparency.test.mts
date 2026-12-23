@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MODERATION_ANALYTICS_ACTION_TYPES } from './moderation-action-types.mts'
 import {
   rollUpReleasedModerationTransparencyByMonth,
   sanitizeModerationTransparency,
@@ -38,6 +39,20 @@ describe('sanitizeModerationTransparency', () => {
         now,
       ),
     ).toEqual([expect.objectContaining({ count: 20 })])
+  })
+
+  it('releases every moderation action type, hold included, only from a cohort of 20', () => {
+    const actions = (count: number) =>
+      MODERATION_ANALYTICS_ACTION_TYPES.map(category => ({
+        ...bucket('2026-08-14T12:00:00.000Z', count),
+        metric: 'moderation_actions' as const,
+        category,
+      }))
+
+    expect(sanitizeModerationTransparency(actions(20), now).map(result => result.category)).toEqual(
+      [...MODERATION_ANALYTICS_ACTION_TYPES],
+    )
+    expect(sanitizeModerationTransparency(actions(19), now)).toEqual([])
   })
 
   it('rounds every released integer aggregate to the nearest five', () => {

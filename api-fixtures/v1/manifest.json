@@ -9052,7 +9052,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/agent-prompts": {
       "bodyKind": "content",
-      "hash": "36a110bbc72e27e942988ccd9cb901d3b37c0a5787e79e1b2fdd1ab703686a56",
+      "hash": "5125ff3cc808f097207635e9be8ca2d04fce14b1abce1f8b0279e1179e3bc204",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -9211,7 +9211,7 @@
               },
               {
                 "type": "literal",
-                "value": "review_queue"
+                "value": "hold"
               },
               {
                 "type": "literal",
@@ -9902,7 +9902,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/automod/recent-actions": {
       "bodyKind": "content",
-      "hash": "75dc91d5d01866e209eef91869e7ebd4a35a16860eb16b616791bf00ac9f6825",
+      "hash": "ed6ba835e62b7e82dc76937de1ecbe153a5e1c80678cfe1e9c97354955fecc2f",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -9918,7 +9918,7 @@
               },
               {
                 "type": "literal",
-                "value": "review_queue"
+                "value": "hold"
               },
               {
                 "type": "literal",
@@ -10018,6 +10018,10 @@
                 "schema": {
                   "type": "union",
                   "variants": [
+                    {
+                      "type": "literal",
+                      "value": "held"
+                    },
                     {
                       "type": "literal",
                       "value": "in_review"
@@ -11150,7 +11154,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "53246f2f5d91eae476cd4c06fb5c68b3ceb3f4d09b9985cf7ab285ffcee53f04",
+      "hash": "5e5ca3395f1ee78f748cb42b84b5d4082e86c30909fed7334b9eecef8d677f58",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11251,10 +11255,6 @@
           "CommunityModerationQueueSource": {
             "type": "union",
             "variants": [
-              {
-                "type": "literal",
-                "value": "automod_flag"
-              },
               {
                 "type": "literal",
                 "value": "community_review"
@@ -11485,6 +11485,51 @@
                           "required": false,
                           "schema": {
                             "type": "boolean"
+                          }
+                        },
+                        "automod_hold": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "rule_id": {
+                                    "required": true,
+                                    "schema": {
+                                      "type": "union",
+                                      "variants": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "rule_text": {
+                                    "required": true,
+                                    "schema": {
+                                      "type": "union",
+                                      "variants": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "type": "object"
+                              }
+                            ]
                           }
                         },
                         "case_id": {
@@ -11760,6 +11805,51 @@
                               "required": false,
                               "schema": {
                                 "type": "boolean"
+                              }
+                            },
+                            "automod_hold": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "rule_id": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "union",
+                                          "variants": [
+                                            {
+                                              "type": "null"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "rule_text": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "union",
+                                          "variants": [
+                                            {
+                                              "type": "null"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                ]
                               }
                             },
                             "case_id": {
@@ -12051,6 +12141,51 @@
                               "required": false,
                               "schema": {
                                 "type": "boolean"
+                              }
+                            },
+                            "automod_hold": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "rule_id": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "union",
+                                          "variants": [
+                                            {
+                                              "type": "null"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "rule_text": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "union",
+                                          "variants": [
+                                            {
+                                              "type": "null"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                ]
                               }
                             },
                             "case_id": {
@@ -12381,6 +12516,51 @@
                                 ]
                               }
                             },
+                            "automod_hold": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "rule_id": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "union",
+                                          "variants": [
+                                            {
+                                              "type": "null"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "rule_text": {
+                                        "required": true,
+                                        "schema": {
+                                          "type": "union",
+                                          "variants": [
+                                            {
+                                              "type": "null"
+                                            },
+                                            {
+                                              "type": "string"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "type": "object"
+                                  }
+                                ]
+                              }
+                            },
                             "community_ban_evasion": {
                               "required": false,
                               "schema": {
@@ -12447,10 +12627,6 @@
                               "schema": {
                                 "type": "union",
                                 "variants": [
-                                  {
-                                    "type": "literal",
-                                    "value": "automod_flag"
-                                  },
                                   {
                                     "type": "literal",
                                     "value": "community_review"
@@ -89240,7 +89416,7 @@
     },
     "POST:/api/v1/communities/:communitySlug/automod/simulate": {
       "bodyKind": "content",
-      "hash": "2cbb1935c020b98df625caf1ad766f57b5147d50cec8de6966c03c48cc23a65f",
+      "hash": "6b00a07e4f80775a50b4ad233fd5bb094a312b5c6c52b38fe977a5dec789760e",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -89288,7 +89464,7 @@
               },
               {
                 "type": "literal",
-                "value": "review_queue"
+                "value": "hold"
               },
               {
                 "type": "literal",
@@ -89733,22 +89909,6 @@
       },
       "source": "backend/api/v1/communities/members.mts",
       "statusCodes": [409],
-      "statusKnowledge": "explicit"
-    },
-    "POST:/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal": {
-      "bodyKind": "none",
-      "hash": "4088de9fb3560826dcfb7fea014b55c235e18ed712559ee5ae3f7bd3862942f0",
-      "mediaTypeKnowledge": "none",
-      "method": "POST",
-      "routeTemplate": "/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal",
-      "schema": {
-        "definitions": {},
-        "root": {
-          "type": "null"
-        }
-      },
-      "source": "backend/api/v1/communities/posts-automod-flag.mts",
-      "statusCodes": [204],
       "statusKnowledge": "explicit"
     },
     "POST:/api/v1/conversations/:conversationId/client-generated-chat": {
@@ -107219,7 +107379,7 @@
       "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
       "path": "/api/v1/communities/test-community/moderation-queue",
       "responseSchema": {
-        "hash": "c61606981461c8204731f17d2653cac44e9faa6c48be0095d66c93455becaeee",
+        "hash": "e1ddaa231d0fd1ee51c1d420ead7bc68a727d49d74b4422a83abd004d27227b3",
         "key": "web.communities.moderation-queue.default"
       },
       "route": {
@@ -107236,76 +107396,19 @@
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/moderation-queue",
-      "bodyFile": "responses/native.communities.moderation-queue.automod-flag.page-1.json",
+      "bodyFile": "responses/native.communities.moderation-queue.held.default.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
-      "id": "native.communities.moderation-queue.automod-flag.page-1",
+      "id": "native.communities.moderation-queue.held.default",
       "method": "GET",
       "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
       "path": "/api/v1/communities/test-community/moderation-queue",
       "query": {
         "limit": "1",
-        "source": "automod_flag"
+        "source": "community_review"
       },
       "responseSchema": {
-        "hash": "40c09eb57e920c376676a3d2625570310828a5213a9b0114e41bea48126fca64",
-        "key": "native.communities.moderation-queue.automod-flag.page-1"
-      },
-      "route": {
-        "pathParams": {
-          "communitySlug": "test-community"
-        },
-        "routeTemplate": "/api/v1/communities/:communitySlug/moderation-queue"
-      },
-      "source": {
-        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
-      },
-      "status": 200
-    },
-    {
-      "auth": "fixture-user",
-      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/moderation-queue",
-      "bodyFile": "responses/native.communities.moderation-queue.automod-flag.page-2.json",
-      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
-      "id": "native.communities.moderation-queue.automod-flag.page-2",
-      "method": "GET",
-      "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
-      "path": "/api/v1/communities/test-community/moderation-queue",
-      "query": {
-        "after": "eyJjcmVhdGVkX2F0IjoiMjAyNi0wMS0wMVQwMDowMDowMC4wMDAwMDBaIiwiaWQiOiIwMDAwMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMDA5MDIifQ",
-        "limit": "1",
-        "source": "automod_flag"
-      },
-      "responseSchema": {
-        "hash": "99f12219b2793fe99622f5759073073a9d74ae5e01067ee9f9636144ca4ab2b1",
-        "key": "native.communities.moderation-queue.automod-flag.page-2"
-      },
-      "route": {
-        "pathParams": {
-          "communitySlug": "test-community"
-        },
-        "routeTemplate": "/api/v1/communities/:communitySlug/moderation-queue"
-      },
-      "source": {
-        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
-      },
-      "status": 200
-    },
-    {
-      "auth": "fixture-user",
-      "backendResponseContractKey": "GET:/api/v1/communities/:communitySlug/moderation-queue",
-      "bodyFile": "responses/native.communities.moderation-queue.automod-flag.member.json",
-      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
-      "id": "native.communities.moderation-queue.automod-flag.member",
-      "method": "GET",
-      "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
-      "path": "/api/v1/communities/test-community/moderation-queue",
-      "query": {
-        "limit": "1",
-        "source": "automod_flag"
-      },
-      "responseSchema": {
-        "hash": "f2448a31c50b741db72f61744ebbd061e45b29e050834881248db965109bf313",
-        "key": "native.communities.moderation-queue.automod-flag.member"
+        "hash": "b455e526a8e1676f1b15226ad1fe298346ce79b731d0f43324cb32a521fef619",
+        "key": "native.communities.moderation-queue.held.default"
       },
       "route": {
         "pathParams": {
@@ -107570,31 +107673,6 @@
         "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
       },
       "status": 200
-    },
-    {
-      "auth": "fixture-user",
-      "backendResponseContractKey": "POST:/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal",
-      "bodyFile": "responses/native.communities.automod-flag.dismissal.default.json",
-      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
-      "id": "native.communities.automod-flag.dismissal.default",
-      "method": "POST",
-      "migratedFrom": ["backend/api/v1/communities/posts-automod-flag.mts"],
-      "path": "/api/v1/communities/test-community/posts/00000000-0000-7000-8000-000000000902/automod-flag/dismissal",
-      "responseSchema": {
-        "hash": "bcde375ebd4cbacf651311181173836b169d5a360c6ac158c6a2cdaf49be3f61",
-        "key": "native.communities.automod-flag.dismissal.default"
-      },
-      "route": {
-        "pathParams": {
-          "idOrSlug": "test-community",
-          "postId": "00000000-0000-7000-8000-000000000902"
-        },
-        "routeTemplate": "/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal"
-      },
-      "source": {
-        "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
-      },
-      "status": 204
     },
     {
       "auth": "fixture-user",

@@ -62,7 +62,7 @@ const processRun = (run: Parameters<typeof toClassifierRunJobData>[1]) =>
   processClassifierRun(classifierRunJobFor(toClassifierRunJobData(SLUG, run)))
 
 /** A published post and the first rule to flag. */
-async function flaggedFixture(action: 'record_only' | 'review_queue' | 'unpublish') {
+async function flaggedFixture(action: 'record_only' | 'hold' | 'unpublish') {
   const fixture = await createCommunityModerationFixture({ automodAction: action })
   const flaggedId = fixture.prompts[0]!.id
   return { fixture, flaggedId }
@@ -113,20 +113,20 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     expect(flag).toMatchObject({ automod_action: null })
   })
 
-  it('flags the review for the run digest under review_queue and keeps the post published', async () => {
-    const { fixture, flaggedId } = await flaggedFixture('review_queue')
+  it('returns the post to the approval queue for the run digest under hold', async () => {
+    const { fixture, flaggedId } = await flaggedFixture('hold')
     answerWith({ flagged: new Set([flaggedId]) })
 
     await processRun(await reserveCommunityModerationFixtureRun(fixture))
 
     const { review, flag } = await stateOf(fixture)
-    expect(review).toMatchObject({ approved_at: expect.any(Date), unpublished_at: null })
-    expect(flag?.automod_action).toBe('review_queue')
+    expect(review).toMatchObject({ approved_at: null, unpublished_at: null })
+    expect(flag?.automod_action).toBe('hold')
     expect(flag?.automod_flagged_content_sha256?.equals(fixture.inputSha256)).toBe(true)
   })
 
   it('keeps a paid verdict when the slot is released and dispatch repeats during the call', async () => {
-    const { fixture, flaggedId } = await flaggedFixture('review_queue')
+    const { fixture, flaggedId } = await flaggedFixture('hold')
     const release = await sponsorCommunityModerationFixture(fixture)
     const run = await reserveCommunityModerationFixtureRun(fixture)
     provider.mockImplementationOnce(async (_url, init) => {
@@ -136,11 +136,11 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     })
 
     expect(await processRun(run)).toEqual({ kind: 'completed' })
-    expect((await stateOf(fixture)).flag?.automod_action).toBe('review_queue')
+    expect((await stateOf(fixture)).flag?.automod_action).toBe('hold')
     expect(provider).toHaveBeenCalledOnce()
   })
 
-  it.each(['review_queue', 'unpublish'] as const)(
+  it.each(['hold', 'unpublish'] as const)(
     'applies the winning rule against %s even with a soft-deleted moderation',
     async action => {
       const { fixture } = await flaggedFixture(action)
@@ -170,7 +170,7 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     },
   )
 
-  it.each(['review_queue', 'unpublish'] as const)(
+  it.each(['hold', 'unpublish'] as const)(
     'takes no %s action when no prompt flags the post',
     async action => {
       const fixture = await createCommunityModerationFixture({ automodAction: action })
@@ -225,7 +225,7 @@ describe('C8 community actions applied in the completion transaction (real PG, m
     onTestFinished(
       overrideDynamicConfigFieldsForTest(communityAgentPromptsConfig, { moderation_page_size: 1 }),
     )
-    const { fixture } = await flaggedFixture('review_queue')
+    const { fixture } = await flaggedFixture('hold')
     const firstPage = await getActiveCommunityAgentPromptPage(fixture.community.id, null, 1)
     answerWith({ flagged: new Set(fixture.prompts.map(rule => rule.id)) })
     await processRun(await reserveCommunityModerationFixtureRun(fixture))

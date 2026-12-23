@@ -12,17 +12,14 @@ import {
   insertTestCommunityPostReview,
   insertTestPost,
   setPostLLMModerationContentSha256,
-  setTestCommunityPostReviewAutomodFlag,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
 import { setTestCommunityPostReviewPlatformOverride } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import {
-  countTestRemoveModeratorActions,
-  dismissTestCommunityPostReviewAutomodFlag,
+  countTestWithdrawalModeratorActions,
   readTestCommunityPostReviewHistory,
 } from '@voucha/test-helpers/entities/community-automod-effects'
-import { flagPostForAutomodReview } from './automod-flag.mts'
-import { unpublishPostForAutomodFlag } from './agent-moderate.mts'
+import { holdPostForAutomodFlag, unpublishPostForAutomodFlag } from './agent-moderate.mts'
 
 async function publishedPost() {
   const author = await createTestUser()
@@ -50,7 +47,7 @@ async function publishedPost() {
 
 describe('stale moderation verdicts', () => {
   it.each([
-    ['flag', false],
+    ['hold', false],
     ['unpublish', 'already-removed'],
   ] as const)(
     'preserves the review and publication for a stale %s verdict',
@@ -62,8 +59,11 @@ describe('stale moderation verdicts', () => {
 
       await using query = await beginTransaction()
       const result =
-        action === 'flag'
-          ? await flagPostForAutomodReview(query, post)
+        action === 'hold'
+          ? await holdPostForAutomodFlag(query, {
+              ...post,
+              moderationSystemUserId: await getModerationSystemUserId(),
+            })
           : await unpublishPostForAutomodFlag(query, {
               ...post,
               moderationSystemUserId: await getModerationSystemUserId(),
@@ -74,61 +74,87 @@ describe('stale moderation verdicts', () => {
       expect(await getCommunityPostReviewAutomodState(post.postId)).toEqual(review)
       expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toEqual(status)
       expect(await readTestCommunityPostReviewHistory(post.postId)).toEqual([])
-      expect(await countTestRemoveModeratorActions(post.postId)).toBe(0)
+      expect(await countTestWithdrawalModeratorActions(post.postId)).toBe(0)
     },
   )
 })
 
-describe('flagPostForAutomodReview', () => {
-  async function flag(post: Awaited<ReturnType<typeof publishedPost>>) {
+describe('holdPostForAutomodFlag', () => {
+  async function hold(post: Awaited<ReturnType<typeof publishedPost>>) {
+    const moderationSystemUserId = await getModerationSystemUserId()
     await using query = await beginTransaction()
-    const flagged = await flagPostForAutomodReview(query, post)
+    const held = await holdPostForAutomodFlag(query, { ...post, moderationSystemUserId })
     await query.commit()
-    return flagged
+    return { held, moderationSystemUserId }
   }
 
-  it('flags a published post for the digest it ran on and keeps it published', async () => {
+  it('returns a published post to the approval queue and records the action and rule', async () => {
     const post = await publishedPost()
 
-    await expect(flag(post)).resolves.toBe(true)
+    const { held, moderationSystemUserId } = await hold(post)
 
+    expect(held).toBe(true)
+    expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toMatchObject({
+      approved_at: null,
+      unpublished_at: null,
+    })
     const state = await getCommunityPostReviewAutomodState(post.postId)
-    expect(state?.automod_action).toBe('review_queue')
+    expect(state?.automod_action).toBe('hold')
     expect(state?.automod_community_agent_prompt_id).toBe(post.ruleId)
     expect(state?.automod_flagged_content_sha256?.equals(post.contentSha256)).toBe(true)
-    expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toMatchObject({
-      unpublished_at: null,
-      approved_at: expect.any(Date),
-    })
-    expect(await readTestCommunityPostReviewHistory(post.postId)).toEqual([])
+    expect(await readTestCommunityPostReviewHistory(post.postId)).toEqual([
+      { action: 'hold', actor_user_id: moderationSystemUserId, is_platform_override: false },
+    ])
+    expect(await countTestWithdrawalModeratorActions(post.postId, 'hold')).toBe(1)
+    expect((await listNotifications(post.author.id)).results).toHaveLength(0)
   })
 
-  it('clears an earlier dismissal when it flags again', async () => {
+  it('leaves a post that is already waiting where it is', async () => {
     const post = await publishedPost()
-    const moderator = await createTestUser()
-    await flag(post)
-    await dismissTestCommunityPostReviewAutomodFlag(post.postId, moderator.id)
-    expect((await getCommunityPostReviewAutomodState(post.postId))?.automod_dismissed_at).not.toBe(
-      null,
-    )
+    await hold(post)
 
-    await expect(flag(post)).resolves.toBe(true)
+    await expect(hold(post)).resolves.toMatchObject({ held: false })
 
-    expect(await getCommunityPostReviewAutomodState(post.postId)).toMatchObject({
-      automod_dismissed_at: null,
-      automod_dismissed_by_id: null,
+    expect(await readTestCommunityPostReviewHistory(post.postId)).toHaveLength(1)
+    expect(await countTestWithdrawalModeratorActions(post.postId, 'hold')).toBe(1)
+  })
+
+  it('never holds content a moderator approved after a hold, until the content changes', async () => {
+    const post = await publishedPost()
+    await hold(post)
+    await updateTestCommunityPostReviewState({
+      communityId: post.communityId,
+      postId: post.postId,
+      approvedAt: new Date(),
+      reviewedContentSha256: post.contentSha256,
     })
+
+    await expect(hold(post)).resolves.toMatchObject({ held: false })
+    expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toMatchObject({
+      approved_at: expect.any(Date),
+    })
+
+    const contentSha256 = randomBytes(32)
+    await setPostLLMModerationContentSha256(post.postId, contentSha256)
+    await expect(hold({ ...post, contentSha256 })).resolves.toMatchObject({ held: true })
   })
 
   it('writes nothing when the transaction that owns it rolls back', async () => {
     const post = await publishedPost()
+    const moderationSystemUserId = await getModerationSystemUserId()
     {
       await using query = await beginTransaction()
-      await expect(flagPostForAutomodReview(query, post)).resolves.toBe(true)
+      await expect(
+        holdPostForAutomodFlag(query, { ...post, moderationSystemUserId }),
+      ).resolves.toBe(true)
       await query.rollback()
     }
 
+    expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toMatchObject({
+      approved_at: expect.any(Date),
+    })
     expect((await getCommunityPostReviewAutomodState(post.postId))?.automod_action).toBeNull()
+    expect(await readTestCommunityPostReviewHistory(post.postId)).toEqual([])
   })
 
   it.each([
@@ -143,7 +169,7 @@ describe('flagPostForAutomodReview', () => {
       ...change,
     })
 
-    await expect(flag(post)).resolves.toBe(false)
+    await expect(hold(post)).resolves.toMatchObject({ held: false })
 
     expect((await getCommunityPostReviewAutomodState(post.postId))?.automod_action).toBeNull()
   })
@@ -152,7 +178,7 @@ describe('flagPostForAutomodReview', () => {
     const post = await publishedPost()
     await setTestCommunityPostReviewPlatformOverride(post.postId, post.author.id)
 
-    await expect(flag(post)).resolves.toBe(false)
+    await expect(hold(post)).resolves.toMatchObject({ held: false })
 
     expect((await getCommunityPostReviewAutomodState(post.postId))?.automod_action).toBeNull()
   })
@@ -185,7 +211,7 @@ describe('unpublishPostForAutomodFlag', () => {
     expect(await readTestCommunityPostReviewHistory(post.postId)).toEqual([
       { action: 'unpublish', actor_user_id: moderationSystemUserId, is_platform_override: false },
     ])
-    expect(await countTestRemoveModeratorActions(post.postId)).toBe(1)
+    expect(await countTestWithdrawalModeratorActions(post.postId)).toBe(1)
   })
 
   it('reports an already unpublished post without a second history row or audit action', async () => {
@@ -196,7 +222,7 @@ describe('unpublishPostForAutomodFlag', () => {
 
     expect(result).toBe('already-removed')
     expect(await readTestCommunityPostReviewHistory(post.postId)).toHaveLength(1)
-    expect(await countTestRemoveModeratorActions(post.postId)).toBe(1)
+    expect(await countTestWithdrawalModeratorActions(post.postId)).toBe(1)
   })
 
   it('writes nothing when the transaction that owns it rolls back', async () => {
@@ -217,7 +243,7 @@ describe('unpublishPostForAutomodFlag', () => {
     })
     expect((await getCommunityPostReviewAutomodState(post.postId))?.automod_action).toBeNull()
     expect(await readTestCommunityPostReviewHistory(post.postId)).toEqual([])
-    expect(await countTestRemoveModeratorActions(post.postId)).toBe(0)
+    expect(await countTestWithdrawalModeratorActions(post.postId)).toBe(0)
   })
 
   it('never unpublishes a post under platform override, and records no flag', async () => {
@@ -250,20 +276,5 @@ describe('unpublishPostForAutomodFlag', () => {
       unpublished_at: null,
     })
     expect((await getCommunityPostReviewAutomodState(post.postId))?.automod_action).toBeNull()
-  })
-
-  it('replaces an earlier dismissal with the new flag', async () => {
-    const post = await publishedPost()
-    const moderator = await createTestUser()
-    await setTestCommunityPostReviewAutomodFlag({ postId: post.postId, action: 'review_queue' })
-    await dismissTestCommunityPostReviewAutomodFlag(post.postId, moderator.id)
-
-    await unpublish(post)
-
-    expect(await getCommunityPostReviewAutomodState(post.postId)).toMatchObject({
-      automod_action: 'unpublish',
-      automod_dismissed_at: null,
-      automod_dismissed_by_id: null,
-    })
   })
 })

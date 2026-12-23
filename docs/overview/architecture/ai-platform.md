@@ -92,8 +92,14 @@ parking and transient retry use the shared executor's explicit failure paths and
 
 Community moderation accumulates matched rule IDs across new and replayed pages. At completion
 it reads `community_agent_prompts.automod_action` for those active rules. Unpublish wins over
-review queue (the post stays visible), then record only (the default). A replay with no new
-decision has no effect. Action edits never trigger another classification. Current community
+hold, then record only (the default). Hold returns a published post to the approval queue, so it is
+hidden until a moderator approves or rejects it. A hold applies only to the content that was checked
+and never to content a community moderator approved, so the moderator's decision on it stands. Being
+held is not a decision. A replay with no new decision has no effect. An edit can return a published
+post to text whose classification already matched a hold or removal rule and that no moderator
+approved. The content-changed listener then applies the rule's current action from the stored
+matches, in one transaction and without a run. Action edits never trigger another classification and
+never change existing posts by themselves. Current community
 owners, moderators and administrators can set any rule's action. Only the author can edit text.
 Combined edits require both permissions. Rule history records the editor and changed fields. Global C5, C6 and C7 remain record-only for publication: they never clear,
 review or unpublish content. The community moderation service

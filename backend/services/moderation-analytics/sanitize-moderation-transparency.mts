@@ -47,6 +47,7 @@ const MODERATION_TRANSPARENCY_CATEGORIES = {
     'remove',
     'approve',
     'reject',
+    'hold',
     'ban',
     'lift_ban',
     'activate_restriction',

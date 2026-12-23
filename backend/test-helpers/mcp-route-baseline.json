@@ -4854,19 +4854,6 @@
         "decision": false
       }
     ],
-    "POST:/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal": [
-      {
-        "audience": "community_moderation",
-        "facts": "F95",
-        "inputFields": "I148",
-        "requestBodyFields": null,
-        "operation": {
-          "tool": "add_community_moderation",
-          "option": "dismiss_automod_flag"
-        },
-        "decision": false
-      }
-    ],
     "POST:/api/v1/communities/:idOrSlug/posts/:postId/escalation": [
       {
         "audience": "community_moderation",

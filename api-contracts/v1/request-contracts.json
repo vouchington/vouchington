@@ -14417,7 +14417,7 @@
       "type": "object"
     },
     "CommunityAutomodAction": {
-      "enum": ["record_only", "review_queue", "unpublish"],
+      "enum": ["record_only", "hold", "unpublish"],
       "type": "string"
     },
     "CommunityBanEvasionContext": {
@@ -14824,7 +14824,7 @@
       "type": "object"
     },
     "CommunityModerationQueueSource": {
-      "enum": ["automod_flag", "community_review", "report"],
+      "enum": ["community_review", "report"],
       "type": "string"
     },
     "CommunityOwner": {
@@ -31848,7 +31848,7 @@
           "type": "string"
         },
         "current_state": {
-          "enum": ["in_review", "rejected", "unpublished"],
+          "enum": ["held", "in_review", "rejected", "unpublished"],
           "type": "string"
         },
         "declared_language": {
@@ -44205,7 +44205,7 @@
             "type": "integer"
           },
           "source": {
-            "enum": ["report", "community_review", "automod_flag"],
+            "enum": ["report", "community_review"],
             "type": "string"
           }
         },
@@ -50507,20 +50507,6 @@
           }
         },
         "required": ["idOrSlug"],
-        "type": "object"
-      }
-    },
-    "POST:/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal": {
-      "path": {
-        "properties": {
-          "idOrSlug": {
-            "type": "string"
-          },
-          "postId": {
-            "type": "string"
-          }
-        },
-        "required": ["idOrSlug", "postId"],
         "type": "object"
       }
     },

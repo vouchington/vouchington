@@ -255,9 +255,9 @@
       "owner_classification": "mixed-discovery-sql"
     },
     {
-      "path": "backend/services/communities/publications/automod-flag.mts",
+      "path": "backend/services/communities/publications/moderate.mts",
       "classification": "mutation",
-      "reason": "Automod flag writes check the current content digest and return no post rows.",
+      "reason": "Moderator approval records the current content digest of the post it approves and returns no post rows.",
       "owner_path": "backend/services/posts/search/query-builder/base-filters.mts",
       "owner_classification": "mixed-discovery-sql"
     },

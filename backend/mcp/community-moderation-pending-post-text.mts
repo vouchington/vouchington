@@ -1,3 +1,4 @@
+import type { CommunityAutomodHold } from '@services/communities/publications/automod-hold'
 import type { Post } from '@services/posts'
 import { sanitizeTitle, wrapExternalText } from '@vouchington/mcp-server/untrusted'
 
@@ -71,6 +72,17 @@ async function sanitizedStructuredData(value: unknown): Promise<unknown> {
     ...data,
     ...(outcome === undefined ? {} : { outcome_text: outcomeText }),
     ...(bonus === undefined ? {} : { bonus_requirements: bonusRequirements }),
+  }
+}
+
+/** A rule's text is written by a community member, so it is fenced like the post's own text. */
+export async function sanitizeAutomodHold(
+  hold: CommunityAutomodHold | null,
+): Promise<CommunityAutomodHold | null> {
+  if (!hold) return null
+  return {
+    ...hold,
+    rule_text: await wrapExternalText(hold.rule_text, 'community_rule', 'rule_text'),
   }
 }
 

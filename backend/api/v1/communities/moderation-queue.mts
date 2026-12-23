@@ -60,8 +60,7 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
     limit,
     after,
     source,
-    // Pre-publication reviews leak unpublished post titles and automod flags are moderation
-    // signals; restrict both to moderator tier.
+    // Pre-publication reviews leak unpublished post titles; restrict them to moderator tier.
     includeModeratorSources: viewerTier === 'moderator',
     viewerTier,
     excludeReportAuthorUserId: communityModeratorRestrictedActorId(currentUser),
@@ -152,7 +151,5 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
 })
 
 function parseQueueSource(value: unknown): CommunityModerationQueueSource | undefined {
-  return value === 'report' || value === 'community_review' || value === 'automod_flag'
-    ? value
-    : undefined
+  return value === 'report' || value === 'community_review' ? value : undefined
 }

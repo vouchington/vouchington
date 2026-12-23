@@ -35,7 +35,6 @@ const routes = {
     ['add_rss_feed_to_list', 'POST', '/list-items/rss-feeds'],
     ['add_topic_to_list', 'POST', '/list-items/topics'],
     ['add_url_to_list', 'POST', '/list-items/urls'],
-    ['dismiss_automod_flag', 'POST', '/posts/:postId/automod-flag/dismissal'],
     ['escalate_post', 'POST', '/posts/:postId/escalation'],
     ['open_post_mod_internal_thread', 'POST', '/posts/:postId/mod-internal-thread'],
     ['escalate_report', 'POST', '/reports/:reportId/escalation'],

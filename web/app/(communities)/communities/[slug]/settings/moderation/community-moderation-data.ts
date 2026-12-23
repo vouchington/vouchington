@@ -6,7 +6,6 @@ import {
   getCommunityAutomodRecentActions,
   getCommunityBans,
   getCommunityClassifierSlot,
-  getCommunityModerationQueue,
   getCommunityModeratorStats,
   getCommunityPendingModerationReports,
   getCommunityPendingPosts,
@@ -24,7 +23,6 @@ export async function loadCommunityModerationPanels(
     classifierSlotResult,
     aiAgentsResult,
     automodActionsResult,
-    automodFlagsResult,
     pendingPostsResult,
     pendingReportsResult,
     agentPromptsResult,
@@ -38,7 +36,6 @@ export async function loadCommunityModerationPanels(
     getCommunityClassifierSlot(slug),
     getCommunityAiAgents(slug),
     getCommunityAutomodRecentActions(slug, { searchParams: { window: '48h', limit: 10 } }),
-    getCommunityModerationQueue(slug, { searchParams: { source: 'automod_flag', limit: 25 } }),
     getCommunityPendingPosts(slug),
     getCommunityPendingModerationReports(slug, { searchParams: { sort: reportSort } }),
     getCommunityAgentPrompts(slug),
@@ -53,7 +50,6 @@ export async function loadCommunityModerationPanels(
   const aiAgents = aiAgentsResult.status === 'fulfilled' ? aiAgentsResult.value : null
   const automodActions =
     automodActionsResult.status === 'fulfilled' ? automodActionsResult.value : null
-  const automodFlags = automodFlagsResult.status === 'fulfilled' ? automodFlagsResult.value : null
   const pendingPosts = pendingPostsResult.status === 'fulfilled' ? pendingPostsResult.value : null
   const pendingReports =
     pendingReportsResult.status === 'fulfilled' ? pendingReportsResult.value : null
@@ -71,7 +67,6 @@ export async function loadCommunityModerationPanels(
     classifierSlot: classifierSlotResult,
     aiAgents: aiAgentsResult,
     automodActions: automodActionsResult,
-    automodFlags: automodFlagsResult,
     pendingPosts: pendingPostsResult,
     pendingReports: pendingReportsResult,
     agentPrompts: agentPromptsResult,
@@ -97,7 +92,6 @@ export async function loadCommunityModerationPanels(
         : undefined,
     aiAgents,
     automodActions,
-    automodFlags,
     pendingPosts,
     pendingReports,
     agentPrompts,

@@ -94,11 +94,6 @@ export const communityModerationReadAddRoutes = [
   },
   {
     method: 'POST',
-    path: '/api/v1/communities/:idOrSlug/posts/:postId/automod-flag/dismissal',
-    option: 'dismiss_automod_flag',
-  },
-  {
-    method: 'POST',
     path: '/api/v1/communities/:idOrSlug/posts/:postId/escalation',
     option: 'escalate_post',
   },

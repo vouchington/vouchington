@@ -10,10 +10,10 @@ import {
   type CommunityModerationRunConfiguration,
 } from './moderation-run-configuration.mts'
 import {
-  applyCommunityModerationAction,
   applyCommunityModerationEffects,
   type CommunityModerationEffects,
 } from './moderation-run-effects.mts'
+import { applyCommunityModerationAction } from '@services/communities/publications/moderation-run-action'
 import {
   communityModerationRequestReady,
   replayCompletedCommunityModerationPage,
