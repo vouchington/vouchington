@@ -36,8 +36,14 @@ does. Otherwise it can close a connection while a request is on its way, which r
 
 A long idle timeout is safe only for a server whose shutdown closes connections itself. A server
 that only waits for them to close holds shutdown for the whole idle timeout after a request that was
-in flight. Next's standalone server is one, so it must not get a long idle timeout until it closes
-those connections itself.
+in flight.
+
+Next's standalone server only waits, and offers no option or hook that reaches its server.
+`NEXT_MANUAL_SIG_HANDLE` turns off Next's own cleanup along with its signal handlers. So the web
+server's instrumentation wraps `close` on `node:http` servers: once Next closes its server, idle
+connections are swept until none are left, and the rest are cut at a deadline. The deadline must
+stay inside the ECS stop timeout with room for Next's cleanup, which runs after the last connection
+ends. A response or `after()` callback still running at SIGKILL is lost.
 
 ## Crash-recovery windows are not runtime caps
 

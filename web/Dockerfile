@@ -121,6 +121,9 @@ USER 1001
 EXPOSE 3000
 
 ENV PORT=3000
+# Longer than the load balancer's 60 s idle timeout, so the balancer closes idle connections first.
+# Shutdown stays short because drain-connections-on-server-close.ts closes them.
+ENV KEEP_ALIVE_TIMEOUT=65000
 # ENV HOSTNAME is a build-time default. Fargate awsvpc injects HOSTNAME=<ENI DNS name>
 # at runtime, overriding this ENV. The CMD below re-asserts HOSTNAME=:: via env(1) so the
 # server binds all interfaces. IPv6-only ECS tasks (#7987) have no IPv4 address on the task
