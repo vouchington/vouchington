@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { insertTestOAuthAccount } from '@voucha/test-helpers/entities/oauth-accounts'
+import { observeProviderChallengeStorage } from '@voucha/test-helpers/transaction-boundary'
 import { createTestProviderReAuthIdentity } from '@voucha/test-helpers/entities/oauth-reauth'
 import {
   consumeProviderReAuthChallenge,
@@ -27,6 +28,15 @@ describe('linked provider reauthentication challenge', () => {
         sessionId: actor.session.sid,
       }),
     ).rejects.toMatchObject({ status: 422 })
+  })
+
+  it('stores the challenge with no transaction open', async () => {
+    const identity = await createTestProviderReAuthIdentity('google')
+    const openTransactions = observeProviderChallengeStorage()
+
+    await createProviderReAuthChallenge(identity)
+
+    expect(openTransactions).toEqual([false])
   })
 
   it.each(['google', 'apple'] as const)(

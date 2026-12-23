@@ -1,6 +1,6 @@
 import { lockActiveAccountSession } from '@services/mfa/active-account-session'
 import { createHash, randomBytes } from 'node:crypto'
-import { withTransactionOptions, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
+import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import { getAndDelete } from '@data-stores/valkey/idempotency-key'
 import {
@@ -23,38 +23,59 @@ export type ProviderReAuthIdentity = {
 
 export type ProviderReAuthChallenge = ProviderReAuthIdentity & OAuthProviderReAuthContext
 
-/** The nonce is freshly issued by this server, independent of an SDK's cached identity token. */
+type PreparedProviderReAuthChallenge = { nonce: string; challenge: ProviderReAuthChallenge }
+
 export async function createProviderReAuthChallenge(
   identity: ProviderReAuthIdentity,
-  options: QueryOptions = {},
 ): Promise<{ nonce: string; expiresAt: Date }> {
-  return withTransactionOptions(options, async query => {
-    await lockActiveAccountSession(
-      identity.userId,
-      { sid: identity.sessionId, did: identity.deviceId },
-      query,
-    )
-    const providerUserId = await lockLinkedProviderReAuthSubject(
-      identity.userId,
-      identity.provider,
-      query,
-    )
-    const nonce = randomBytes(32).toString('base64url')
-    const expectedNonce =
-      identity.provider === 'apple' ? createHash('sha256').update(nonce).digest('hex') : nonce
-    const issuedAt = Date.now()
-    const context: ProviderReAuthChallenge = {
+  const { nonce, challenge } = await runWithTransaction(undefined, query =>
+    prepareProviderReAuthChallenge(identity, query),
+  )
+  const issuedAt = Date.now()
+  await storeProviderReAuthChallenge(challenge)
+  return { nonce, expiresAt: new Date(issuedAt + REAUTH_TTL_SECONDS * 1000) }
+}
+
+/**
+ * Checks the live session and linked account. The nonce is freshly issued by this server,
+ * independent of an SDK's cached identity token. Commit before storing the challenge.
+ */
+export async function prepareProviderReAuthChallenge(
+  identity: ProviderReAuthIdentity,
+  query: TransactionQuery,
+): Promise<PreparedProviderReAuthChallenge> {
+  await lockActiveAccountSession(
+    identity.userId,
+    { sid: identity.sessionId, did: identity.deviceId },
+    query,
+  )
+  const providerUserId = await lockLinkedProviderReAuthSubject(
+    identity.userId,
+    identity.provider,
+    query,
+  )
+  const nonce = randomBytes(32).toString('base64url')
+  const expectedNonce =
+    identity.provider === 'apple' ? createHash('sha256').update(nonce).digest('hex') : nonce
+  return {
+    nonce,
+    challenge: {
       ...identity,
       providerUserId,
       nonceHash: hashProviderReAuthNonce(identity.flowId, expectedNonce),
-    }
-    const stored = await sessionValkeyClient.set(challengeKey(identity), JSON.stringify(context), {
-      conditionalSet: 'onlyIfDoesNotExist',
-      expiry: { type: TimeUnit.Seconds, count: REAUTH_TTL_SECONDS },
-    })
-    if (!stored) throw createHttpError(409, 'Provider reauthentication already started')
-    return { nonce, expiresAt: new Date(issuedAt + REAUTH_TTL_SECONDS * 1000) }
+    },
+  }
+}
+
+/** Completion needs the stored challenge and rechecks the session and linked account in SQL. */
+export async function storeProviderReAuthChallenge(
+  challenge: ProviderReAuthChallenge,
+): Promise<void> {
+  const stored = await sessionValkeyClient.set(challengeKey(challenge), JSON.stringify(challenge), {
+    conditionalSet: 'onlyIfDoesNotExist',
+    expiry: { type: TimeUnit.Seconds, count: REAUTH_TTL_SECONDS },
   })
+  if (!stored) throw createHttpError(409, 'Provider reauthentication already started')
 }
 
 export async function readProviderReAuthChallenge(

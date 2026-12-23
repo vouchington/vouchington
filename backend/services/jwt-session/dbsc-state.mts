@@ -1,17 +1,13 @@
 import { randomBytes } from 'node:crypto'
-import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import { getAndDelete } from '@data-stores/valkey/idempotency-key'
 import { TimeUnit } from '@valkey/valkey-glide'
-import sql from 'sql-template-strings'
 import { createCodedError } from '@vouchington/sentry'
 import { SESSION_REFRESH_REUSED } from '@modules/on-error/error-codes'
 import { revokeAuthenticatedSession } from './user-session-revocation.mts'
-import { revokeSessionKey } from './session-revocation-keys.mts'
 import {
   assertActiveDeviceAuthority,
   isPreviousWebDeviceTokenInGrace,
-  lockSessionDeviceAuthority,
   readSessionDeviceAuthority,
   type SessionDeviceAuthorityRow,
 } from './device-authority.mts'
@@ -62,7 +58,12 @@ export async function issueDbscChallenge(challenge: DbscChallenge): Promise<stri
   return nonce
 }
 
-/** PostgreSQL owns the binding; Valkey holds only a consumable proof challenge. */
+/**
+ * PostgreSQL owns the binding; Valkey holds only a consumable proof challenge.
+ * The session check finishes before the Valkey call, so a slow Valkey holds no connection or lock.
+ * A session revoked or renewed in between is refused by `rotateAuthenticatedDeviceToken`, which
+ * rechecks the same authority in the statement that writes the credential.
+ */
 export async function consumeDbscChallenge(options: {
   nonce: string
   challenge: DbscChallenge
@@ -70,28 +71,12 @@ export async function consumeDbscChallenge(options: {
   expected: WebSessionAuthorityIdentity
 }): Promise<'consumed' | 'missing' | 'changed'> {
   if (!/^[A-Za-z0-9_-]{43}$/u.test(options.nonce)) return 'missing'
-  await using query = await beginTransaction()
-  await lockSessionDeviceAuthority(query, options.expected.uid, options.expected.sid)
-  const row = await readSessionDeviceAuthority(options.expected.sid, query, true)
-  const authority = authorityForRow(row, options.expected)
-  if (
-    row!.device_token_digest !== options.expected.deviceTokenDigest &&
-    !isPreviousWebDeviceTokenInGrace(row!, options.expected.deviceTokenDigest)
-  ) {
-    await query(sql`/* consumeDbscChallenge */
-      UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP
-      WHERE id = ${options.expected.sid} AND revoked_at IS NULL`)
-    registerPostCommitAction(query, () => revokeSessionKey(options.expected.sid))
-    await query.commit()
-    throw reusedDeviceCredential()
-  }
-  if (authoritySnapshot(row!, authority) !== options.expectedState) return 'changed'
+  const { raw } = await readWebSessionAuthority(options.expected)
+  if (raw !== options.expectedState) return 'changed'
   const value = await getAndDelete(getDbscChallengeKey(options.nonce), {
     client: sessionValkeyClient,
   })
-  if (value === null || value !== JSON.stringify(options.challenge)) return 'missing'
-  await query.commit()
-  return 'consumed'
+  return value === JSON.stringify(options.challenge) ? 'consumed' : 'missing'
 }
 
 function getDbscChallengeKey(nonce: string): string {
