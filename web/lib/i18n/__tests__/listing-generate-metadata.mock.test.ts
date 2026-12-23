@@ -26,6 +26,9 @@ vi.mock(import('@/components/tags/add-tag-form'), () => ({
 vi.mock(import('@/components/shared/follow-button'), () => ({
   FollowButton: () => createElement('span', { hidden: true }),
 }))
+vi.mock(import('@/components/communities/join-button'), () => ({
+  default: () => createElement('span', { hidden: true }),
+}))
 vi.mock(import('@/components/shared/entity-bookmark-button'), () => ({
   EntityBookmarkButton: () => createElement('span', { hidden: true }),
 }))
@@ -67,6 +70,15 @@ import { generateMetadata as feedVideos } from '@/app/feed/videos/page'
 import { generateMetadata as feedVideosFriends } from '@/app/feed/videos/friends/page'
 import { generateMetadata as feedVideosSources } from '@/app/feed/videos/sources/page'
 import { generateMetadata as feedVideosTopics } from '@/app/feed/videos/topics/page'
+import { generateMetadata as channels } from '@/app/channels/page'
+import { generateMetadata as communities } from '@/app/(communities)/communities/page'
+import { generateMetadata as copyright } from '@/app/(public)/copyright/page'
+import { generateMetadata as domains } from '@/app/(topics)/domains/(list)/page'
+import { generateMetadata as newsSources } from '@/app/news-sources/page'
+import { generateMetadata as plans } from '@/app/(public)/plans/page'
+import { generateMetadata as podcasts } from '@/app/(podcasts)/podcasts/(list)/page'
+import { generateMetadata as sources } from '@/app/(topics)/sources/page'
+import { generateMetadata as webSearch } from '@/app/(topics)/web-search/page'
 
 const generators = [
   articles,
@@ -110,5 +122,21 @@ describe('listing generateMetadata', () => {
     for (const entry of metadata) {
       expect(entry.title).toBeTruthy()
     }
+  })
+
+  it.each([
+    ['channels', '/channels', channels],
+    ['communities', '/communities', communities],
+    ['copyright', '/copyright', copyright],
+    ['domains', '/domains', domains],
+    ['newsSources', '/news-sources', newsSources],
+    ['plans', '/plans', plans],
+    ['podcasts', '/podcasts', podcasts],
+    ['sources', '/sources', sources],
+    ['webSearch', '/web-search', webSearch],
+  ])('localizes the %s page description', async (key, path, generate) => {
+    const metadata = await generate()
+    expect(metadata.description).toBe(`shared.pages.descriptions.${key}`)
+    expect(metadata.alternates?.canonical).toContain(path)
   })
 })
