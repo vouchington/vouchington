@@ -16,7 +16,6 @@ export const INGESTION_CRAWL_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runSitemapPageScenarios,
   runImageQuarantineScenarios,
   runBloomReconciliationScenarios,
-  runJobBackfillPageScenarios,
   runMaterializedViewRefreshScenarios,
   runIngestionRawPageScenarios,
   runHostnameBlocklistScenario,
@@ -32,6 +31,22 @@ export const INGESTION_FIXTURES = [
       ...POST_URL_CAPACITY_SCENARIOS,
       'story-projection-global-claim',
       'story-projection-stale-receipts-at-cap',
+    ],
+  },
+  // Its URL, crawls and users would stay in the shared seed. One extra URL was enough to flip the
+  // hostname anti join of the later feed story expansion to a sequential scan of urls.
+  {
+    name: 'job-backfill-pages',
+    run: runJobBackfillPageScenarios,
+    expected: [
+      'crawl-embed-backfill-page',
+      'language-detection-posts-page',
+      'language-detection-rss-feed-items-page',
+      'language-detection-crawls-page',
+      'language-detection-communities-page',
+      'language-detection-users-page',
+      'language-detection-topics-page',
+      'entity-reconciliation-page-resumed',
     ],
   },
 ] as const

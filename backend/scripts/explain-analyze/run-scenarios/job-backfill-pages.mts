@@ -36,7 +36,7 @@ async function runCrawlEmbedBackfillPage(): Promise<void> {
     if (rows.length !== 500 || rows[0]?.id !== ids[1001])
       throw new Error('Expected a full page of pending crawls after the cursor')
   })
-  // Later scenarios gate plans whose statistics samples these extra crawls would outgrow.
+  // The crawl language page below reads the seeded crawls, not these.
   await deleteTestPendingCrawlEmbeds(ids)
 }
 
