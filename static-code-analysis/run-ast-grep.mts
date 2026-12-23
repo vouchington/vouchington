@@ -48,6 +48,8 @@ const scan = spawnSync(
     '--config',
     configPath,
     '--off=web-english',
+    // Replaced by no-mistakes/test-no-unfailable-assertion in .oxlintrc.json.
+    '--off=no-self-comparison-assertion',
     `--off=${backendManifestRuleId}`,
   ],
   {
