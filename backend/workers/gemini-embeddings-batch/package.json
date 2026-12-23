@@ -18,7 +18,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey": "workspace:^",
-    "@jongleberry/vurst-ai": "^0.5.1",
+    "@jongleberry/vurst-ai": "^0.6.0",
     "@modules/on-error": "workspace:^",
     "@modules/pagination": "workspace:^",
     "@queues/gemini-embeddings": "workspace:^",
@@ -28,7 +28,7 @@
     "@services/posts": "workspace:^",
     "@vouchington/queue-errors": "^0.2.1",
     "glide-mq": "^0.20.0",
-    "valkyries": "^0.17.0"
+    "valkyries": "^0.18.0"
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",

@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@agents/_shared": "workspace:^",
-    "@jongleberry/vurst-prompt": "^0.5.1",
+    "@jongleberry/vurst-prompt": "^0.6.0",
     "@modules/model-providers": "workspace:^",
     "@services/copyright-notices": "workspace:^",
     "@ts-shared/utils": "workspace:^",
