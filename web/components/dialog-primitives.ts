@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { useReturnFocus } from '@/hooks/use-return-focus'
 import { cn } from '@/lib/utils'
 
 const DialogBase = DialogPrimitive.Root
@@ -39,6 +40,7 @@ function DialogContentBase({
   ref?: React.Ref<React.ComponentRef<typeof DialogPrimitive.Content>>
   hideOverlay?: boolean
 }) {
+  const returnFocus = useReturnFocus(props)
   return React.createElement(
     DialogPortalBase,
     null,
@@ -52,6 +54,7 @@ function DialogContentBase({
           className,
         ),
         ...props,
+        ...returnFocus,
       },
       children,
     ),
