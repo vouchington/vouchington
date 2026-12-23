@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import {
   createTestPost,
   createTestTopic,
@@ -13,6 +13,7 @@ import {
   insertTestPendingCommunityPostReview,
   removeTestCommunityMember,
   setPostVotesScoreUp,
+  setTestPostVoteScores,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import type { PostFeedOptions } from '../../types.mts'
@@ -169,18 +170,87 @@ describe('getPostFeedIds (joined communities)', () => {
     expect(await listEntityIds(viewer, { hashtag_topic_ids: [topic.id] })).toEqual([tagged.id])
   })
 
-  it.each(['any', 'follow_users'] as const)(
-    'keeps joined community posts out of the %s feed',
-    async feed_type => {
-      const viewer = await createTestUser()
-      const community = await createCommunity(owner)
-      await Promise.all([
-        insertTestCommunityMember({ communityId: community.id, userId: viewer.id }),
-        followUser(viewer, owner),
-      ])
-      const post = await createCommunityPost(owner, community.id)
+  it('keeps joined community posts out of the People feed', async () => {
+    const viewer = await createTestUser()
+    const community = await createCommunity(owner)
+    await Promise.all([
+      insertTestCommunityMember({ communityId: community.id, userId: viewer.id }),
+      followUser(viewer, owner),
+    ])
+    const post = await createCommunityPost(owner, community.id)
 
-      expect(await listEntityIds(viewer, { feed_type })).not.toContain(post.id)
-    },
-  )
+    expect(await listEntityIds(viewer, { feed_type: 'follow_users' })).not.toContain(post.id)
+  })
+})
+
+describe('getPostFeedIds (joined communities in Following)', () => {
+  let owner: PrivateUser
+
+  // A new author per test: the viewer follows them, so another test's posts would be listed too.
+  beforeEach(async () => {
+    owner = await createTestUser()
+  })
+
+  it.each([
+    { sort: 'new', time_range: '1w' },
+    { sort: 'hot', time_range: '1w' },
+    { sort: 'hot', time_range: 'all' },
+  ] as const)('mixes in joined communities only ($sort, $time_range)', async options => {
+    const viewer = await createTestUser()
+    const [joined, other] = await Promise.all([createCommunity(owner), createCommunity(owner)])
+    await Promise.all([
+      insertTestCommunityMember({ communityId: joined.id, userId: viewer.id }),
+      followUser(viewer, owner),
+    ])
+    const [joinedPost, otherPost, followedPost] = [
+      await createCommunityPost(owner, joined.id),
+      await createCommunityPost(owner, other.id),
+      await createTestPost({ user: owner }),
+    ]
+    for (const post of [joinedPost, otherPost, followedPost]) await setPostVotesScoreUp(post.id, 5)
+
+    const listed = await listEntityIds(viewer, { feed_type: 'any', ...options })
+
+    expect(listed.toSorted()).toEqual([joinedPost.id, followedPost.id].toSorted())
+  })
+
+  it('lists every joined community post in order, across pages', async () => {
+    const viewer = await createTestUser()
+    const community = await createCommunity(owner)
+    await Promise.all([
+      insertTestCommunityMember({ communityId: community.id, userId: viewer.id }),
+      followUser(viewer, owner),
+    ])
+    const posts = [
+      await createTestPost({ user: owner }),
+      await createCommunityPost(owner, community.id),
+      await createCommunityPost(owner, community.id),
+      await createCommunityPost(owner, community.id),
+    ].map(post => post.id)
+    const options = { feed_type: 'any', limit: 2 } as const
+
+    const first = await getPostFeedIds(viewer, options)
+    const second = await getPostFeedIds(viewer, {
+      ...options,
+      after: first.page_info.end_cursor ?? undefined,
+    })
+
+    expect([...first.results, ...second.results].map(result => result.entity_id)).toEqual(
+      posts.toReversed(),
+    )
+    expect(second.page_info.has_next_page).toBe(false)
+  })
+
+  it('leaves out a joined community post below the minimum score', async () => {
+    const viewer = await createTestUser()
+    const community = await createCommunity(owner)
+    await insertTestCommunityMember({ communityId: community.id, userId: viewer.id })
+    const [kept, buried] = [
+      await createCommunityPost(owner, community.id),
+      await createCommunityPost(owner, community.id),
+    ]
+    await setTestPostVoteScores(buried.id, 0, 6)
+
+    expect(await listEntityIds(viewer, { feed_type: 'any' })).toEqual([kept.id])
+  })
 })

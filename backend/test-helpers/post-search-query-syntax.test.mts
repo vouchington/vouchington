@@ -119,7 +119,7 @@ describe('post search SQL composition', () => {
       cursor: null,
       cutoff: new Date('2026-11-01T00:00:00.000Z'),
       eligibilityOptions: {
-        communityScope: 'series_follow_ups',
+        communityScope: 'following',
         currentUser: {
           __entity_type: 'user',
           id: '123e4567-e89b-12d3-a456-426614174000',

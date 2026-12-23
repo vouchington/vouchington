@@ -9,10 +9,14 @@ const WINDOW_POSTS = 7 * 24 * 60
 /** Each inspected post also reads its root post. */
 const PROBES_PER_POST = 2
 
-const pages = {
-  new: { feed_type: 'follow_communities', sort: 'new', time_range: '1w', limit: PAGE },
-  hot: { feed_type: 'follow_communities', sort: 'hot', time_range: '1w', limit: PAGE },
+/** The Communities feed, and Following, which mixes the same posts with everything else. */
+const feeds = {
+  'joined-communities': 'follow_communities',
+  'following-communities': 'any',
 } as const
+
+type Feed = keyof typeof feeds
+type Sort = 'new' | 'hot'
 
 /**
  * The seed records community reviews without setting `posts.community_id`. Place every reviewed
@@ -29,22 +33,24 @@ export async function runPostFeedJoinedCommunityScenarios(): Promise<void> {
   )
   await transaction('/* analyzeJoinedCommunityPosts */ ANALYZE posts')
 
-  for (const sort of ['new', 'hot'] as const) {
-    const id = `post-feed-joined-communities-${sort}`
-    const first = await capturePage(transaction, id, sort)
-    if (!first?.end_cursor) throw new Error(`${id} must have a continuation`)
-    await capturePage(transaction, `${id}-after`, sort, first)
-  }
+  for (const feed of ['joined-communities', 'following-communities'] as const)
+    for (const sort of ['new', 'hot'] as const) {
+      const first = await capturePage(transaction, feed, sort)
+      if (!first?.end_cursor) throw new Error(`${feed}-${sort} must have a continuation`)
+      await capturePage(transaction, feed, sort, first)
+    }
 }
 
 type CapturedPage = { ids: string[]; end_cursor: string | null }
 
 async function capturePage(
   transaction: TransactionQuery,
-  id: string,
-  sort: keyof typeof pages,
+  feed: Feed,
+  sort: Sort,
   previous?: CapturedPage,
 ): Promise<CapturedPage | undefined> {
+  const label = `${feed}-${sort}${previous ? '-after' : ''}`
+  const id = `post-feed-${label}`
   let captured: CapturedPage | undefined
   registerScenarioContract(id, {
     expectations: [
@@ -57,16 +63,22 @@ async function capturePage(
     async () => {
       const page = await getPostFeedIds(
         heavyFollowUser,
-        { ...pages[sort], after: previous?.end_cursor ?? undefined },
+        {
+          feed_type: feeds[feed],
+          sort,
+          time_range: '1w',
+          limit: PAGE,
+          after: previous?.end_cursor ?? undefined,
+        },
         new Date(),
         { query: transaction },
       )
       const ids = page.results.map(row => row.id)
       if (!ids.length || ids.some(row => previous?.ids.includes(row)))
-        throw new Error(`${id} must return new community posts`)
+        throw new Error(`${id} must return new posts`)
       captured = { ids, end_cursor: page.page_info.end_cursor }
     },
-    `joined-communities-${sort}${previous ? '-after' : ''}`,
+    label,
     undefined,
     { transaction },
   )

@@ -687,6 +687,22 @@
     "measured": 32813,
     "reason": "The exact weekly total counts 10,081 eligible posts in the seeded search, including viewer visibility checks, and returns one row. Applying the result page limit before counting would understate the total. A bounded lookup would require counts maintained for the viewer and search filters."
   },
+  "post-feed-following-communities-hot-after|0|getPostFeedIds:following-communities-hot-after:force_custom_plan|force_custom_plan": {
+    "measured": 563,
+    "reason": "The ordered walk tests viewer and category eligibility per candidate. Rejected posts cost lookups before the page fills or the inspection window ends."
+  },
+  "post-feed-following-communities-hot-after|0|getPostFeedIds:following-communities-hot-after:force_generic_plan|force_generic_plan": {
+    "measured": 563,
+    "reason": "The ordered walk tests viewer and category eligibility per candidate. Rejected posts cost lookups before the page fills or the inspection window ends."
+  },
+  "post-feed-following-communities-hot|0|getPostFeedIds:following-communities-hot:force_custom_plan|force_custom_plan": {
+    "measured": 564,
+    "reason": "The ordered walk tests viewer and category eligibility per candidate. Rejected posts cost lookups before the page fills or the inspection window ends."
+  },
+  "post-feed-following-communities-hot|0|getPostFeedIds:following-communities-hot:force_generic_plan|force_generic_plan": {
+    "measured": 564,
+    "reason": "The ordered walk tests viewer and category eligibility per candidate. Rejected posts cost lookups before the page fills or the inspection window ends."
+  },
   "post-feed-heavy-all|0|getPostFeedIds:heavy-all:force_generic_plan|force_generic_plan": {
     "measured": 4493,
     "reason": "The ordered walk tests viewer and category eligibility per candidate. Rejected posts cost lookups before the page fills or the inspection window ends."

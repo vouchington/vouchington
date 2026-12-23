@@ -22,9 +22,9 @@ export function buildDirectMatchCondition({
   currentUserId: string
   communityId?: string
 }): SQLStatement {
+  const joinedCommunityScore = sql`eligible_posts.votes_score_net >= ${MIN_SCORE_JOINED_COMMUNITY}`
   // `eligible_posts` already holds only posts in the viewer's communities for this feed type.
-  if (feedType === 'follow_communities')
-    return sql`eligible_posts.votes_score_net >= ${MIN_SCORE_JOINED_COMMUNITY}`
+  if (feedType === 'follow_communities') return joinedCommunityScore
   // Matching an anonymous post on its author would tell the viewer who wrote it.
   const source = sql`(
     NOT eligible_posts.is_anonymous
@@ -46,8 +46,12 @@ export function buildDirectMatchCondition({
     .append(topics)
     .append(sql`)`)
   if (feedType === 'any' && !communityId) {
-    return sql`((eligible_posts.community_id IS NULL AND `.append(followsSourceOrTopic)
-      .append(sql`) OR (
+    return sql`((eligible_posts.community_id IS NULL AND `
+      .append(followsSourceOrTopic)
+      .append(sql`) OR (`)
+      .append(joinedCommunityScore).append(sql`
+      AND eligible_posts.community_id IN (SELECT community_id FROM joined_communities)
+    ) OR (
       eligible_posts.id > eligible_posts.experience_series_id
       AND EXISTS (
         SELECT 1 FROM relation__user__follow__experience_series AS series_follow

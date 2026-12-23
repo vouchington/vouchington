@@ -57,7 +57,7 @@ export async function getPostFeedIds(
         feed_type === 'follow_communities'
           ? 'joined'
           : feed_type === 'any' && !options.community_id
-            ? 'series_follow_ups'
+            ? 'following'
             : 'none',
       postTypes: post_types,
       sort,
