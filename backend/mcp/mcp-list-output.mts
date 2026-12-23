@@ -84,11 +84,8 @@ async function toMcpList(list: List): Promise<McpList> {
 }
 
 /** Maps readable lists for MCP with their public provenance label, the signed-out one. */
-export async function toMcpLists(
-  lists: List[],
-  options: { readOnly?: boolean } = {},
-): Promise<McpList[]> {
-  return Promise.all((await attachListProvenance(lists, null, options)).map(toMcpList))
+export async function toMcpLists(lists: List[]): Promise<McpList[]> {
+  return Promise.all((await attachListProvenance(lists, null)).map(toMcpList))
 }
 
 /** Labels may contain authored titles or content snippets, so sanitize them at the MCP boundary. */

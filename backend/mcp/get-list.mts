@@ -36,8 +36,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
     async (args: ToolArgs, invocationContext?: ToolInvocationContext): Promise<ToolResult> => {
       const list = await loadReadableList(currentUser, args.list_id, invocationContext)
       if (!list) return LIST_NOT_FOUND
-      // The list came from the primary, so its provenance does too.
-      const [mcpList] = await toMcpLists([list], { readOnly: false })
+      const [mcpList] = await toMcpLists([list])
       return { success: true, list: mcpList! }
     },
 }
