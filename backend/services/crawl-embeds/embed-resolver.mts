@@ -11,18 +11,13 @@ import {
 } from '@vouchington/embeds'
 import { peerTubeProvider, vimeoProvider, youtubeProvider } from '@vouchington/embeds/providers'
 import type { CrawlerHtmlToMarkdownResult } from '@vouchington/crawler-html'
-import { validateUrl, type ResolvedSafeAddress } from 'ssrf-guard/node'
+import { DEFAULT_DNS_TIMEOUT_MS, validateUrl, type ResolvedSafeAddress } from 'ssrf-guard/node'
 import type { Dispatcher } from 'undici'
 
 const PROVIDERS = [youtubeProvider, vimeoProvider, peerTubeProvider] as const
 
 // The resolver's total per-destination fetch budget (unchanged from before this file named it).
 const EMBED_FETCH_TIMEOUT_MS = 5000
-// ssrf-guard@1.0.0's validateUrl short-circuits to no timeout when both `signal` and `timeoutMs`
-// are undefined (mirrors crawl-url/safety.mts:9-12's DEFAULT_DNS_TIMEOUT_MS). This is a *separate*
-// budget from EMBED_FETCH_TIMEOUT_MS above for the resolution phase specifically — the two phases
-// stay independent, matching the #10772 per-phase model.
-const DNS_TIMEOUT_MS = 5000
 
 export interface CrawlEmbedResolverDependencies {
   createEmbedResolver(options: EmbedResolverOptions): EmbedResolver
@@ -50,13 +45,13 @@ export function createCrawlEmbedResolver(
     providers: PROVIDERS,
     // ResolveHttpDestination types `signal` as `AbortSignal | null | undefined` — @vouchington/http-transport's
     // redirecting-fetch.mjs already supplies a live AbortSignal.timeout(EMBED_FETCH_TIMEOUT_MS), which this
-    // used to silently drop. Forward it and pass DNS_TIMEOUT_MS as a second, independent racer, so the
-    // resolution phase stays bounded structurally rather than by the caller's current behavior.
+    // used to silently drop. ssrf-guard applies its default DNS timeout only when it gets no signal, so
+    // pass that default too: the resolution phase stays bounded whatever signal the caller sends.
     resolveDestination: async (url, signal) => ({
       dispatcher: dependencies.getPinnedDispatcher(
         await dependencies.validateUrl(url.toString(), {
           signal: signal ?? undefined,
-          timeoutMs: DNS_TIMEOUT_MS,
+          timeoutMs: DEFAULT_DNS_TIMEOUT_MS,
         }),
       ),
     }),

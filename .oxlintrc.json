@@ -919,20 +919,6 @@
       }
     ],
     "no-mistakes/test-no-shared-state": "error",
-    "no-mistakes/require-options-on-imported-call": [
-      "error",
-      {
-        "targets": [
-          {
-            "sourceSpecifierPatterns": ["/^ssrf-guard\\/node$/"],
-            "calleeNamePatterns": ["/^validateUrl$/"],
-            "optionsPosition": 2,
-            "requiredProperties": ["timeoutMs", "signal"],
-            "propertyMatch": "any"
-          }
-        ]
-      }
-    ],
     "no-mistakes/module-mock-boundary": [
       "error",
       {
@@ -1355,33 +1341,6 @@
               }
             ],
             "message": "Use createWorker or createBatchWorker for retries, timeouts and shutdown registration."
-          }
-        ]
-      }
-    },
-    {
-      // Bound DNS resolution for injected validateUrl as well as direct ssrf-guard imports.
-      "files": ["**/{backend,lambdas}/**/*.{ts,mts,cts}"],
-      "rules": {
-        "no-mistakes/require-options-on-imported-call": [
-          "error",
-          {
-            "targets": [
-              {
-                "sourceSpecifierPatterns": ["/^ssrf-guard\\/node$/"],
-                "calleeNamePatterns": ["/^validateUrl$/"],
-                "optionsPosition": 2,
-                "requiredProperties": ["timeoutMs", "signal"],
-                "propertyMatch": "any"
-              },
-              {
-                "receiverPatterns": ["deps", "dependencies"],
-                "calleeNamePatterns": ["validateUrl"],
-                "optionsPosition": 2,
-                "requiredProperties": ["timeoutMs", "signal"],
-                "propertyMatch": "any"
-              }
-            ]
           }
         ]
       }

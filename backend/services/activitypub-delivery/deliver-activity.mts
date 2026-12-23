@@ -5,10 +5,6 @@ import createHttpError from 'http-errors'
 import type { OutboundActivityJson } from './types.mts'
 
 const DELIVERY_TIMEOUT_MS = 10000
-// ssrf-guard@1.0.0's validateUrl short-circuits to no timeout when both `signal` and `timeoutMs`
-// are undefined (mirrors crawl-url/safety.mts:9-12's DEFAULT_DNS_TIMEOUT_MS), so this option is
-// mandatory, not a tuning knob.
-const DNS_TIMEOUT_MS = 5000
 const ACTIVITY_CONTENT_TYPE = 'application/activity+json'
 
 type DeliverActivityToInboxInput = {
@@ -31,7 +27,7 @@ type DeliverActivityToInboxInput = {
 export async function deliverActivityToInbox(input: DeliverActivityToInboxInput): Promise<void> {
   let resolvedAddresses
   try {
-    resolvedAddresses = await validateUrl(input.inboxUrl, { timeoutMs: DNS_TIMEOUT_MS })
+    resolvedAddresses = await validateUrl(input.inboxUrl)
   } catch (err) {
     if (err instanceof UnsafeUrlError) {
       throw createHttpError(422, `Unsafe delivery inbox URL: ${err.reason}`)

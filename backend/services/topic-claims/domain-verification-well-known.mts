@@ -5,10 +5,6 @@ import { fetchWellKnownText, type SecureHttpTransport } from '@vouchington/domai
 
 const MAX_BODY_BYTES = 4096
 const FETCH_TIMEOUT_MS = 10000
-// ssrf-guard@1.0.0's validateUrl short-circuits to no timeout when both `signal` and `timeoutMs`
-// are undefined (mirrors crawl-url/safety.mts:9-12's DEFAULT_DNS_TIMEOUT_MS), so this option is
-// mandatory, not a tuning knob.
-const DNS_TIMEOUT_MS = 5000
 
 /**
  * Fetches the verification token from a claimant-controlled domain.
@@ -19,7 +15,7 @@ const DNS_TIMEOUT_MS = 5000
 export async function fetchWellKnownToken(hostname: string): Promise<string | null> {
   const transport: SecureHttpTransport = {
     async get(url, options) {
-      const resolvedAddresses = await validateUrl(url, { timeoutMs: DNS_TIMEOUT_MS })
+      const resolvedAddresses = await validateUrl(url)
       const { response, responseSignal } = await fetchWithTimeout({
         url,
         headers: options.headers,
@@ -44,8 +40,7 @@ export async function fetchWellKnownToken(hostname: string): Promise<string | nu
     // Invalid hostnames, SSRF rejections, and network errors all mean verification failed.
     // Upstream @vouchington/domain-verification's well-known.mjs wraps the whole transport.get()
     // call in try { … } catch { return null }, so a validateUrl DNS-timeout rejection never
-    // reaches this catch either — it is swallowed one layer up. Bounding DNS_TIMEOUT_MS above
-    // only changes how long that swallow takes to happen, not this function's return value.
+    // reaches this catch either — it is swallowed one layer up.
     return null
   }
 }

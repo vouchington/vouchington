@@ -1,15 +1,15 @@
-import { validateUrl, UnsafeUrlError, type ResolvedSafeAddress } from 'ssrf-guard/node'
+import {
+  DEFAULT_DNS_TIMEOUT_MS,
+  UnsafeUrlError,
+  validateUrl,
+  type ResolvedSafeAddress,
+} from 'ssrf-guard/node'
 import {
   CrawlerNetworkError,
   CrawlerSsrfError,
   CrawlerTimeoutError,
 } from '@modules/on-error/errors'
 import { isTimeoutError } from '@vouchington/http-transport/fetch'
-
-// ssrf-guard@1.0.0's validateUrl short-circuits to no timeout when both `signal` and `timeoutMs`
-// are undefined, so a caller that passes no `timeoutMs` must still get a bounded DNS/SSRF
-// resolution phase — hence a default applied here, not a raw pass-through of `options?.timeoutMs`.
-const DEFAULT_DNS_TIMEOUT_MS = 5000
 
 type ResolveSafeCrawlerAddressesDependencies = {
   validateUrl: typeof validateUrl
@@ -20,7 +20,7 @@ const defaultDependencies: ResolveSafeCrawlerAddressesDependencies = {
 }
 
 export interface ResolveSafeCrawlerAddressesOptions {
-  /** DNS/SSRF resolution timeout in milliseconds. Default: 5000 (5 seconds). */
+  /** DNS/SSRF resolution timeout in milliseconds. Default: ssrf-guard's DEFAULT_DNS_TIMEOUT_MS. */
   timeoutMs?: number
   dependencies?: Partial<ResolveSafeCrawlerAddressesDependencies>
 }

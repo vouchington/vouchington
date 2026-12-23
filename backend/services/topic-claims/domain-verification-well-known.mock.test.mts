@@ -1,6 +1,6 @@
 import dns from 'node:dns'
 import * as http from '@modules/utils/http'
-import { validateUrl } from 'ssrf-guard/node'
+import { DEFAULT_DNS_TIMEOUT_MS, validateUrl } from 'ssrf-guard/node'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { fetchWellKnownToken } from './domain-verification-well-known.mts'
 
@@ -54,6 +54,7 @@ describe('well-known', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
   })
@@ -68,7 +69,6 @@ describe('well-known', () => {
     expect(validateUrl).toHaveBeenCalledOnce()
     expect(validateUrl).toHaveBeenCalledWith(
       'https://example.com/.well-known/voucha-verification.txt',
-      { timeoutMs: 5000 },
     )
     expect(fetchWithTimeout).toHaveBeenCalledOnce()
     expect(fetchWithTimeout.mock.calls[0]?.[0]).toMatchObject({
@@ -130,6 +130,19 @@ describe('well-known', () => {
     )
 
     expect(await fetchWellKnownToken('example.com')).toBeNull()
+  })
+
+  it('gives up on a resolver that never answers', async () => {
+    vi.useFakeTimers()
+    dnsLookup.mockReturnValueOnce(new Promise(() => {}))
+
+    const [token] = await Promise.all([
+      fetchWellKnownToken('example.com'),
+      vi.advanceTimersByTimeAsync(DEFAULT_DNS_TIMEOUT_MS),
+    ])
+
+    expect(token).toBeNull()
+    expect(fetchWithTimeout).not.toHaveBeenCalled()
   })
 
   it('never throws when DNS resolution times out — resolves null like any other lookup failure', async () => {

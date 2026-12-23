@@ -1,6 +1,7 @@
 import dns from 'node:dns'
 import * as http from '@modules/utils/http'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { DEFAULT_DNS_TIMEOUT_MS } from 'ssrf-guard/node'
 import { generateRsaSha256KeyPair } from '@modules/http-signatures'
 import { deliverActivityToInbox } from './deliver-activity.mts'
 
@@ -39,6 +40,7 @@ describe('deliverActivityToInbox', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
@@ -127,6 +129,19 @@ describe('deliverActivityToInbox', () => {
     await expect(
       deliverActivityToInbox({ inboxUrl: INBOX_URL, activity: {}, keyId: KEY_ID, privateKeyPem }),
     ).resolves.toBeUndefined()
+  })
+
+  it('gives up on a resolver that never answers', async () => {
+    vi.useFakeTimers()
+    lookup.mockReturnValueOnce(new Promise(() => {}) as never)
+
+    const [result] = await Promise.allSettled([
+      deliverActivityToInbox({ inboxUrl: INBOX_URL, activity: {}, keyId: KEY_ID, privateKeyPem }),
+      vi.advanceTimersByTimeAsync(DEFAULT_DNS_TIMEOUT_MS),
+    ])
+
+    expect(result).toMatchObject({ status: 'rejected', reason: { name: 'AbortError' } })
+    expect(fetchWithTimeout).not.toHaveBeenCalled()
   })
 
   it('keeps a DNS resolution timeout status-less and retryable, unlike an SSRF-unsafe rejection', async () => {

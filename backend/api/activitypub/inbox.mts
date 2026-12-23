@@ -6,7 +6,7 @@ import {
   remoteActorsWorkMaxValues,
 } from '@services/remote-actors/work-limits'
 import {
-  DNS_TIMEOUT_MS,
+  DEFAULT_DNS_TIMEOUT_MS,
   FETCH_TIMEOUT_MS,
 } from '@services/remote-actors/fetch-remote-actor-document'
 import {
@@ -135,7 +135,7 @@ app.route('/ap/inbox').post(async (ctx: Context) => {
   const jobId = createActivityPubInboxDeliveryJobId(delivery.requestDigest)
   const ttlMs = getActivityPubInboxDeliveryTtlMs(
     ACTIVITYPUB_INBOX_LIMITS.windowSeconds.max * 1000,
-    DNS_TIMEOUT_MS,
+    DEFAULT_DNS_TIMEOUT_MS,
     FETCH_TIMEOUT_MS,
   )
   let reserved: boolean

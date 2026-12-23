@@ -18,28 +18,6 @@
     "node"
   ],
   "rules": {
-    // Keep both direct and injected DNS checks from the backend override.
-    "no-mistakes/require-options-on-imported-call": [
-      "error",
-      {
-        "targets": [
-          {
-            "sourceSpecifierPatterns": ["/^ssrf-guard\\/node$/"],
-            "calleeNamePatterns": ["/^validateUrl$/"],
-            "optionsPosition": 2,
-            "requiredProperties": ["timeoutMs", "signal"],
-            "propertyMatch": "any"
-          },
-          {
-            "receiverPatterns": ["deps", "dependencies"],
-            "calleeNamePatterns": ["validateUrl"],
-            "optionsPosition": 2,
-            "requiredProperties": ["timeoutMs", "signal"],
-            "propertyMatch": "any"
-          }
-        ]
-      }
-    ],
     // Keep the backend rate-limit policy in sync with the root override.
     "no-mistakes/restricted-api-usage": [
       "error",

@@ -1,5 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { UnsafeUrlError } from 'ssrf-guard/node'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import dns from 'node:dns'
+import {
+  DEFAULT_DNS_TIMEOUT_MS,
+  UnsafeUrlError,
+  validateUrl as validateSafeUrl,
+} from 'ssrf-guard/node'
 import {
   fetchRemoteActorDocument,
   RemoteActorFetchAvailabilityError,
@@ -36,6 +41,11 @@ describe('fetchRemoteActorDocument', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     validateUrl.mockResolvedValue([{ address: '93.184.216.34', family: 4 }])
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it('parses a well-formed actor document', async () => {
@@ -154,18 +164,20 @@ describe('fetchRemoteActorDocument', () => {
     ).rejects.toThrow(/public key/i)
   })
 
-  it('bounds DNS/SSRF resolution with a timeoutMs option', async () => {
-    fetchWithTimeout.mockResolvedValueOnce(
-      fetchWithTimeoutResult(makeJsonResponse(validActorDocument())),
-    )
+  it('gives up on a resolver that never answers', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(dns.promises, 'lookup').mockReturnValue(new Promise(() => {}) as never)
 
-    await fetchRemoteActorDocument(VALID_ACTOR_URI, { fetchWithTimeout, validateUrl })
+    const [result] = await Promise.allSettled([
+      fetchRemoteActorDocument(VALID_ACTOR_URI, { fetchWithTimeout, validateUrl: validateSafeUrl }),
+      vi.advanceTimersByTimeAsync(DEFAULT_DNS_TIMEOUT_MS),
+    ])
 
-    expect(validateUrl).toHaveBeenCalledWith(VALID_ACTOR_URI, {
-      timeoutMs: expect.any(Number),
+    expect(result).toMatchObject({
+      status: 'rejected',
+      reason: expect.any(RemoteActorFetchAvailabilityError),
     })
-    const [, options] = validateUrl.mock.calls[0] as [string, { timeoutMs: number }]
-    expect(options.timeoutMs).toBeGreaterThan(0)
+    expect(fetchWithTimeout).not.toHaveBeenCalled()
   })
 
   it('treats a DNS resolution timeout as availability-failed, not SSRF-unsafe', async () => {
