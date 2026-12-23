@@ -1,25 +1,26 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { openRadixDropdown } from '@vouchington/playwright'
 
-async function selectFeedDropdownItem(
-  page: Page,
-  triggerTestId: 'feed-sub-filter-trigger' | 'feed-title-dropdown-trigger',
-  label: string,
-): Promise<void> {
+export function getFeedSubFilterTab(page: Page, label: string): Locator {
+  return page
+    .getByRole('navigation', { name: 'Feed filters' })
+    .getByRole('link', { name: label, exact: true })
+}
+
+export async function expectActiveFeedSubFilter(page: Page, label: string): Promise<void> {
+  await expect(getFeedSubFilterTab(page, label)).toHaveAttribute('aria-current', 'page')
+}
+
+export async function selectFeedSubFilter(page: Page, label: string): Promise<void> {
+  await getFeedSubFilterTab(page, label).click()
+}
+
+export async function selectFeedCategory(page: Page, label: string): Promise<void> {
   await expect(page.getByRole('menu')).toBeHidden()
-  // oxlint-disable-next-line no-mistakes/playwright-literals -- helper forwards static union of literal test ids
-  const trigger = page.getByTestId(triggerTestId)
+  const trigger = page.getByTestId('feed-title-dropdown-trigger')
   await expect(trigger).toBeVisible()
   await openRadixDropdown(trigger)
   const item = page.getByRole('menu').getByRole('menuitem', { name: label, exact: true })
   await expect(item).toBeAttached()
   await item.click()
-}
-
-export function selectFeedSubFilter(page: Page, label: string): Promise<void> {
-  return selectFeedDropdownItem(page, 'feed-sub-filter-trigger', label)
-}
-
-export function selectFeedCategory(page: Page, label: string): Promise<void> {
-  return selectFeedDropdownItem(page, 'feed-title-dropdown-trigger', label)
 }

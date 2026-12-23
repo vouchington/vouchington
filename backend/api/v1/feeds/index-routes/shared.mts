@@ -71,7 +71,8 @@ export async function loadOptionalFeedCommunityScope(
   feedType: PostFeedType | RssFeedItemFeedType,
   communityParam: string | undefined,
 ) {
-  if (!communityParam || feedType === 'follow_users') return undefined
+  if (!communityParam || feedType === 'follow_users' || feedType === 'follow_communities')
+    return undefined
 
   try {
     return await loadCommunityForViewer(currentUser, communityParam)

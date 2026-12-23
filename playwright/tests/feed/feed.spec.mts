@@ -1,7 +1,11 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { selectFeedCategory, selectFeedSubFilter } from '../../helpers/feed-navigation.mts'
+import {
+  expectActiveFeedSubFilter,
+  selectFeedCategory,
+  selectFeedSubFilter,
+} from '../../helpers/feed-navigation.mts'
 import {
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
@@ -13,11 +17,17 @@ import { withCleanUser } from '../../helpers/auth.mts'
 test.describe('Feed Routes', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('/feed/posts renders with dropdown filters', async ({ page }) => {
+  test('/feed/posts renders with visible filters', async ({ page }) => {
     await navigateTo(page, '/feed/posts')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('My Posts Feed')
     await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Following')
+    await expect(page.getByTestId('feed-sub-filter-tab')).toHaveText([
+      'Following',
+      'People',
+      'Topics',
+      'Communities',
+    ])
+    await expectActiveFeedSubFilter(page, 'Following')
     await expect(page.getByTestId('post-view-toggle-trigger')).toBeVisible()
     await expect(page.getByTestId('post-filters-type-trigger')).toBeHidden()
     await expect(page.getByTestId('community-filter')).toBeHidden()
@@ -26,13 +36,13 @@ test.describe('Feed Routes', () => {
   test('/feed/posts/friends renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/posts/friends')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('My Posts Feed')
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Friends')
+    await expectActiveFeedSubFilter(page, 'People')
   })
 
   test('/feed/posts/topics renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/posts/topics')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('My Posts Feed')
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Topics')
+    await expectActiveFeedSubFilter(page, 'Topics')
   })
 
   test('clean user sees feed discovery actions', async ({ page }) => {
@@ -41,15 +51,22 @@ test.describe('Feed Routes', () => {
     await expect(page.getByTestId('feed-post-list-page-any-browse-topics')).toBeVisible()
     await expect(page.getByTestId('feed-post-list-page-any-find-friends')).toBeVisible()
 
-    await selectFeedSubFilter(page, 'Friends')
+    await selectFeedSubFilter(page, 'People')
     await expect(page).toHaveURL('/feed/posts/friends')
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Friends')
+    await expectActiveFeedSubFilter(page, 'People')
     await expect(page.getByTestId('feed-post-list-page-follow-users-find-friends')).toBeVisible()
 
     await selectFeedSubFilter(page, 'Topics')
     await expect(page).toHaveURL('/feed/posts/topics')
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Topics')
+    await expectActiveFeedSubFilter(page, 'Topics')
     await expect(page.getByTestId('feed-post-list-page-follow-topics-browse-topics')).toBeVisible()
+
+    await selectFeedSubFilter(page, 'Communities')
+    await expect(page).toHaveURL('/feed/posts/communities')
+    await expectActiveFeedSubFilter(page, 'Communities')
+    await expect(
+      page.getByTestId('feed-post-list-page-follow-communities-browse-communities'),
+    ).toHaveAttribute('href', '/communities')
 
     await selectFeedCategory(page, 'My Podcast Episodes Feed')
     await expect(page).toHaveURL('/feed/podcasts')
@@ -57,11 +74,11 @@ test.describe('Feed Routes', () => {
     await expect(page.getByTestId('feed-media-empty-states-action').first()).toBeVisible()
   })
 
-  test('/feed/news renders with dropdown filters', async ({ page }) => {
+  test('/feed/news renders with visible filters', async ({ page }) => {
     await navigateTo(page, '/feed/news')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
     await expect(page.getByTestId('feed-title-dropdown-trigger')).toBeVisible()
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Following')
+    await expectActiveFeedSubFilter(page, 'Following')
     await expect(page.getByTestId('feed-view-toggle-trigger')).toBeVisible()
     await expect(page.getByTestId('community-filter')).toBeHidden()
   })
@@ -93,13 +110,20 @@ test.describe('Feed Routes', () => {
   test('/feed/news/sources renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/news/sources')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Sources')
+    await expectActiveFeedSubFilter(page, 'Sources')
+  })
+
+  test('/feed/news/friends renders with correct active tab', async ({ page }) => {
+    await navigateTo(page, '/feed/news/friends')
+    await expect(page).toHaveURL('/feed/news/friends')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
+    await expectActiveFeedSubFilter(page, 'People')
   })
 
   test('/feed/news/topics renders with correct active tab', async ({ page }) => {
     await navigateTo(page, '/feed/news/topics')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Topics')
+    await expectActiveFeedSubFilter(page, 'Topics')
   })
 
   test.describe('anonymous', () => {

@@ -2,6 +2,9 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 import type { PostFeedOptions } from '../../types.mts'
 import { buildDirectTopicsFilter } from './topic-match-filter.mts'
 
+/** Matches the floor for followed people: a joined community is a source the viewer chose. */
+const MIN_SCORE_JOINED_COMMUNITY = -5
+
 /**
  * The feed-type condition for a direct delivery, written as plain predicates over the
  * `eligible_posts` row so the planner can evaluate it inside the page walk.
@@ -19,6 +22,9 @@ export function buildDirectMatchCondition({
   currentUserId: string
   communityId?: string
 }): SQLStatement {
+  // `eligible_posts` already holds only posts in the viewer's communities for this feed type.
+  if (feedType === 'follow_communities')
+    return sql`eligible_posts.votes_score_net >= ${MIN_SCORE_JOINED_COMMUNITY}`
   // Matching an anonymous post on its author would tell the viewer who wrote it.
   const source = sql`(
     NOT eligible_posts.is_anonymous

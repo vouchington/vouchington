@@ -1,5 +1,5 @@
 export const FEED_CAPABILITY_CATALOG = {
-  postFeedTypes: ['follow_users', 'follow_topics', 'any', 'all'],
+  postFeedTypes: ['follow_users', 'follow_topics', 'follow_communities', 'any', 'all'],
   rssFeedItemFeedTypes: ['follow_users', 'follow_rss_feeds', 'follow_topics', 'any', 'all'],
   communityNewsFeedTypes: ['any', 'follow_rss_feeds', 'follow_topics'],
   filterablePostTypes: [

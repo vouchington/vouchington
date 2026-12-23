@@ -19,6 +19,8 @@ const labels = {
   followSomeTopics: 'Follow topics to see posts.',
   browseTopics: 'Browse topics',
   browseFollowedTopics: 'Browse topics',
+  joinCommunities: 'Join communities to see their posts.',
+  browseCommunities: 'Browse communities',
   findFriends: 'Find friends',
 }
 
@@ -42,6 +44,15 @@ export const FollowedPeople: Story = {
 
 export const FollowedTopics: Story = {
   args: { feedType: 'follow_topics', labels },
+  render: args => (
+    <StoryFrame>
+      <FeedPostEmptyState {...args} />
+    </StoryFrame>
+  ),
+}
+
+export const JoinedCommunities: Story = {
+  args: { feedType: 'follow_communities', labels },
   render: args => (
     <StoryFrame>
       <FeedPostEmptyState {...args} />

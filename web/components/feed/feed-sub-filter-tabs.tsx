@@ -1,0 +1,49 @@
+'use client'
+
+import Link from 'next/link'
+import { entityMenubarTriggerClassName } from '@/components/shared/entity-menubar-classes'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { cn } from '@/lib/utils'
+import { getFeedSubFilters, type FeedCategory } from '@/lib/feed-route-configs'
+
+/**
+ * Every way to split one feed, visible at once. The row scrolls sideways on narrow screens.
+ * Plain links in a `nav`, not a menubar: each one opens another page.
+ */
+export function FeedSubFilterTabs({
+  category,
+  activeFilterPath,
+}: {
+  category: FeedCategory
+  activeFilterPath: string
+}) {
+  const t = useTranslations()
+  return (
+    <nav
+      aria-label={t('extracted.feed.feedSubFilterTabs.feedFilters_57702fa5')}
+      className='flex w-full gap-1 overflow-x-auto rounded-md border border-border/80 bg-background p-0.5 shadow-xs scrollbar-hide'
+    >
+      {getFeedSubFilters(category).map(config => {
+        const active = config.path === activeFilterPath
+        return (
+          <Link
+            key={config.path}
+            href={config.path}
+            prefetch={false}
+            aria-current={active ? 'page' : undefined}
+            data-active={active ? 'true' : 'false'}
+            data-pw='feed-sub-filter-tab'
+            className={cn(
+              'inline-flex shrink-0 items-center',
+              entityMenubarTriggerClassName,
+              // Touch screens need a 44px target; the shared menubar height is 32px.
+              'min-h-11 sm:min-h-8',
+            )}
+          >
+            {t(config.label)}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}

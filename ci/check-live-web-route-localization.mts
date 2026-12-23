@@ -64,7 +64,7 @@ export async function runRouteLocalizationCommand(args: string[]) {
       catalog: { type: 'string' },
       selectors: { type: 'string' },
       labels: { type: 'string' },
-      'expected-routes': { type: 'string', default: '413' },
+      'expected-routes': { type: 'string', default: '414' },
     },
     strict: true,
     allowPositionals: false,

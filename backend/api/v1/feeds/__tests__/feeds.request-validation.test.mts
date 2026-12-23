@@ -70,6 +70,7 @@ describe('feed routes - request contract validation', () => {
         .get('/api/v1/feeds/posts/follow_users')
         .query({ sort: 'hot', min_score_follow_users: 0, min_score_follow_topics: 0 })
         .expect(200)
+      await request.get('/api/v1/feeds/posts/follow_communities').query({ sort: 'hot' }).expect(200)
       await request
         .get('/api/v1/feeds/rss_feed_items/follow_rss_feeds')
         .query({ has_related_posts: 'true', min_score_follow_rss_feeds: 0 })

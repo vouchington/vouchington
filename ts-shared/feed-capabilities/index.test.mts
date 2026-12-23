@@ -14,7 +14,13 @@ import {
 
 describe('feed capability catalogs', () => {
   it('defines surface-specific feed type sets', () => {
-    expect(VALID_POST_FEED_TYPES).toEqual(['follow_users', 'follow_topics', 'any', 'all'])
+    expect(VALID_POST_FEED_TYPES).toEqual([
+      'follow_users',
+      'follow_topics',
+      'follow_communities',
+      'any',
+      'all',
+    ])
     expect(VALID_RSS_FEED_ITEM_FEED_TYPES).toEqual([
       'follow_users',
       'follow_rss_feeds',

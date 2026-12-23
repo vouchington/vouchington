@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 // Absolute import (not sibling-relative) so Storybook's Vite alias can stub this async
 // Server Component (see web/storybook/mocks/feed-page-header.tsx).
 import { FeedPageHeader } from '@/components/feed/feed-page-header'
-import { FeedSubFilterDropdown } from './feed-sub-filter-dropdown'
+import { FeedSubFilterTabs } from './feed-sub-filter-tabs'
 import { FilterBar } from '@/components/shared/filter-bar'
 import type { FeedCategory } from '@/lib/feed-route-configs'
 
@@ -38,13 +38,11 @@ export function FeedTopSection({
           activeFilterPath={activeFilterPath}
         />
       )}
-      <FilterBar viewToggle={viewToggle}>
-        <FeedSubFilterDropdown
-          category={category}
-          activeFilterPath={activeFilterPath}
-        />
-        {filters}
-      </FilterBar>
+      <FeedSubFilterTabs
+        category={category}
+        activeFilterPath={activeFilterPath}
+      />
+      <FilterBar viewToggle={viewToggle}>{filters}</FilterBar>
     </div>
   )
 }

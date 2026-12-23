@@ -39,6 +39,9 @@ export function buildRankedPostFeedPageQueryBody(
     FROM (SELECT posts.id, `)
     .append(score).append(sql` AS rank_score FROM posts
       WHERE posts.deleted_at IS NULL AND posts.votes_score_net > 0`)
+  // Without a joined community nothing can match, so the feed ends instead of paging the whole site.
+  if (options.feedType === 'follow_communities')
+    query.append(sql` AND EXISTS (SELECT 1 FROM joined_communities)`)
   if (cursor && cursor.sort !== 'new') {
     query
       .append(sql` AND (`)

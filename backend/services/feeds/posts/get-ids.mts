@@ -5,6 +5,7 @@ import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getTimeRangeLowerBoundDate } from '../time-range-utils.mts'
 import type { PostFeedWalkSort } from './get-ids/eligible-posts-cte.mts'
+import type { PostFeedPageQueryOptions } from './get-ids/page-options.mts'
 import { mapPostFeedResponse, parsePostFeedCursor } from './get-ids/feed-cursor.mts'
 import { buildRankedPostFeedPageQueryBody } from './get-ids/ranked-walk-query.mts'
 import { buildTopicPostFeedPageQueryBody } from './get-ids/topic-walk-query.mts'
@@ -45,14 +46,19 @@ export async function getPostFeedIds(
   const safeLimit = clampLimit(limit)
   const inspectedRowCap = getPostsWorkLimit('feed_inspected_row_cap')
 
-  const pageOptions = {
+  const pageOptions: PostFeedPageQueryOptions = {
     communityId: options.community_id,
     currentUserId: currentUser.id,
     cursor,
     cutoff,
     eligibilityOptions: {
       currentUser,
-      includeSeriesFollowUps: feed_type === 'any' && !options.community_id,
+      communityScope:
+        feed_type === 'follow_communities'
+          ? 'joined'
+          : feed_type === 'any' && !options.community_id
+            ? 'series_follow_ups'
+            : 'none',
       postTypes: post_types,
       sort,
       textSearchQuery: options.text_search_query,
@@ -67,11 +73,12 @@ export async function getPostFeedIds(
     minScoreFollowUsers: options.min_score_follow_users ?? DEFAULT_MIN_SCORE_FOLLOW_USERS,
     safeLimit,
   }
-  const topicFiltered = hasTopicMembershipFilters(options)
+  // These filters can reject long runs of posts, so eligibility probes only a capped key walk.
+  const isSelective = feed_type === 'follow_communities' || hasTopicMembershipFilters(options)
   const body =
-    sort === 'hot' || (sort === 'best' && topicFiltered)
+    sort === 'hot' || (sort === 'best' && isSelective)
       ? buildRankedPostFeedPageQueryBody(pageOptions, inspectedRowCap)
-      : topicFiltered
+      : isSelective
         ? buildTopicPostFeedPageQueryBody(pageOptions, inspectedRowCap)
         : buildPostFeedPageQueryBody(pageOptions)
   const query = sql`/* getPostFeedIds */

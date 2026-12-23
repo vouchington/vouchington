@@ -128,6 +128,8 @@ function appendNewArm(
         : sql`'direct'::text AS delivery_type, NULL::uuid AS shared_by_id,
           NULL::timestamptz AS shared_at FROM posts WHERE posts.deleted_at IS NULL`,
     )
+  if (!shares && options.feedType === 'follow_communities')
+    query.append(sql` AND posts.community_id IN (SELECT community_id FROM joined_communities)`)
   if (options.cutoff)
     query
       .append(sql` AND `)

@@ -15,6 +15,7 @@ export function buildPostFeedPageQueryBody(options: PostFeedPageQueryOptions): S
   appendPostFeedRelationCTEs(query, {
     communityId: options.communityId,
     currentUserId: options.currentUserId,
+    feedType: options.feedType,
   })
   appendEligiblePostsCTE(query, options.eligibilityOptions)
   if (options.eligibilityOptions.sort === 'best') appendBestWalk(query, options)
