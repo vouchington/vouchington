@@ -18,6 +18,7 @@ import {
   parsePostsSearchParams,
   preparePostsSearchParams,
   resolvePostsSearchParams,
+  toSignedOutSearchQuery,
 } from '@services/search-params'
 import { isAdminUser } from '@services/users'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
@@ -39,7 +40,8 @@ app.route('/api/v1/posts').get(async (ctx: Context) => {
   ctx.set('Cache-Control', 'private, no-store')
   apiQuery('GET:/api/v1/posts', parsePostsSearchParams)
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/posts')
-  const preparedSearchParams = preparePostsSearchParams(ctx.query, getPaginationLimits(25))
+  const query = currentUser ? ctx.query : toSignedOutSearchQuery(ctx.query)
+  const preparedSearchParams = preparePostsSearchParams(query, getPaginationLimits(25))
   validateRequestContract(ctx, 'GET:/api/v1/posts', { query: preparedSearchParams.validationQuery })
   const parsedSearchParams = await resolvePostsSearchParams(preparedSearchParams)
   const { shouldReturnEmpty, searchOptions } = parsedSearchParams

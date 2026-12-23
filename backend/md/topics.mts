@@ -8,7 +8,7 @@ import {
   getTopicMetricsByAnyCachedBatch,
 } from '@services/entity-fetch'
 import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
-import { parseTopicsSearchParams } from '@services/search-params'
+import { parseTopicsSearchParams, toSignedOutSearchQuery } from '@services/search-params'
 
 import { getTopicTypeSlug } from '@voucha/types/entities/topic'
 import { toFrontmatter } from '@modules/utils'
@@ -30,7 +30,7 @@ function parseTypeConstraint(value: unknown): string[] {
 
 app.route('/md/topics').get(async (ctx: Context) => {
   const { shouldReturnEmpty, searchOptions } = await parseTopicsSearchParams(
-    ctx.query,
+    toSignedOutSearchQuery(ctx.query),
     getPaginationLimits(25),
   )
   searchOptions.limit = clampAnonLimit(searchOptions.limit)

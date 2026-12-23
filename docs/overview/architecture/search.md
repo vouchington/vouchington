@@ -6,7 +6,8 @@ Post search is powered by a hybrid approach combining full-text search and seman
 flowchart TD
     Req["GET /api/v1/posts"] --> Auth{"Authenticated?"}
     Auth -- yes --> Direct["getPostIds(currentUser, options)"]
-    Auth -- no --> Cached["getPostIdsCached(options) — Valkey post_ids_anon cache"]
+    Auth -- no --> TextOnly["toSignedOutSearchQuery(): semantic words become a text query"]
+    TextOnly --> Cached["getPostIdsCached(options) — Valkey post_ids_anon cache"]
     Direct --> Sort["detectSearchSort(options)"]
     Cached --> Sort
     Sort --> SemCheck{"semantic_search_query present?"}
@@ -25,6 +26,11 @@ flowchart TD
 Post search combines audience, post-type, topic and text or semantic conditions on the shared
 discovery query. Topic terms are conjunctive; alternate attachment sources satisfy each topic.
 When keyword and semantic signals are both present, they contribute to the same relevance rank.
+
+Semantic search needs a signed-in user, for topics, posts and news items alike. A signed-out request
+searches the same words as text
+([`toSignedOutSearchQuery`](../../../backend/services/search-params/signed-out-search-query.mts)), so
+its results stay cacheable and never cost an embedding call.
 
 ## Time bound
 
