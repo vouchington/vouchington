@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import {
   createTestUserWithAge,
   getTestCommunityMember,

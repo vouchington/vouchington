@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { MOBILE_VIEWPORTS, assertNoHorizontalScroll } from 'vouchington-tooling/playwright'
+import { MOBILE_VIEWPORTS, assertNoHorizontalScroll } from '@vouchington/playwright'
 
 test.describe('Layout spacing', { tag: '@smoke' }, () => {
   test.describe('no horizontal scroll at key viewports', () => {

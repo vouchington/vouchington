@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { assertNoHorizontalScroll, randomSuffix } from 'vouchington-tooling/playwright'
+import { assertNoHorizontalScroll, randomSuffix } from '@vouchington/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { upsertTestArticleUrl } from '../../helpers/rss-article-fixture.mts'

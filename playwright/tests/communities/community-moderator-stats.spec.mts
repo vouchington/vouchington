@@ -1,10 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import {
-  randomSuffix,
-  removeLocalStorageKeysBeforeNavigation,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, removeLocalStorageKeysBeforeNavigation } from '@vouchington/playwright'
 import {
   createTestUser,
   insertTestCommunity,

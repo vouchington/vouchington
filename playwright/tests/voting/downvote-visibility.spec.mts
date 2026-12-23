@@ -1,6 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { signInOnLoginPage } from '../../helpers/sign-in-on-login-page.mts'
 import { chooseVote, voteDownCount, voteTrigger } from '../../helpers/semantic-vote.mts'

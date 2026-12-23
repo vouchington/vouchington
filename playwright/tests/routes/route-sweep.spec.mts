@@ -1,6 +1,6 @@
 import { test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   assertRouteSweepBatch,
   buildPersonaSweepPlan,

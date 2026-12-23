@@ -4,7 +4,7 @@ import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state
 import {
   assertNoHorizontalScroll,
   resetAnonymousBrowserStateBeforeNavigation,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import {

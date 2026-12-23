@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { openRadixDropdown } from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from '@vouchington/playwright'
 
 async function selectFeedDropdownItem(
   page: Page,

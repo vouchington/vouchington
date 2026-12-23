@@ -1,6 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { randomSuffix, generateTotpCode } from 'vouchington-tooling/playwright'
+import { randomSuffix, generateTotpCode } from '@vouchington/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
 import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'

@@ -1,4 +1,4 @@
-import { configureTestPostgresSessions } from 'vouchington-tooling/shared-db-scope-guard'
+import { configureTestPostgresSessions } from '@vouchington/postgres-testing/shared-db-scope-guard'
 import {
   sharedDbScopeGuard,
   VOUCHA_TEST_POSTGRES_SESSION_OPTIONS,

@@ -39,7 +39,7 @@ export const storybookBrowserOptimizeDeps = [
   '@ts-shared/session-jwt > @vouchington/utils/deploy-environment',
   '@ts-shared/url-signing > @vouchington/server-utils/url-signing',
   // The root fake-timer guard setup file imports it in every project, including the browser.
-  'vouchington-tooling/vitest-diagnostics/browser',
+  '@vouchington/vitest/diagnostics/browser',
 ] as const
 
 type OptimizeDepsConfig = { optimizeDeps: { exclude?: string[]; include?: string[] } }

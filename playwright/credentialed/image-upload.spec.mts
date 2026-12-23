@@ -4,7 +4,7 @@
 
 import { navigateTo } from '../helpers/hydration.mts'
 import { test, expect } from '../../playwright/helpers/test.mts'
-import { TEST_PNG, randomSuffix } from 'vouchington-tooling/playwright'
+import { TEST_PNG, randomSuffix } from '@vouchington/playwright'
 import { loginAsTestUser as loginAsAdmin } from '../../playwright/helpers/auth.mts'
 import { insertTestTopic } from '../../playwright/helpers/insert-test-topic.mts'
 

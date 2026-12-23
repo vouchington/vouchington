@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestAmexReferralProgram } from '../../helpers/insert-test-referral-program.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { createTestReferralProgramLink } from '../../../backend/test-helpers/entities/landing-pages.mts'
 
 test.describe('My Referral Links test ids', () => {

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
-import { formatFileProgress } from 'vouchington-tooling/vitest-diagnostics'
+import { formatFileProgress } from '@vouchington/vitest/diagnostics'
 
 const workflow = load(readFileSync('.github/workflows/tests-backend-unit.yml', 'utf8')) as {
   jobs?: Record<string, { steps?: Array<{ name?: string; run?: string }> }>

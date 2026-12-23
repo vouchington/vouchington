@@ -3,7 +3,7 @@ import { expect, test } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { chooseVote, voteTrigger } from '../../helpers/semantic-vote.mts'
 import { createEmailVerificationToken } from '../../../backend/services/my/email-address-verification.mts'
 import {

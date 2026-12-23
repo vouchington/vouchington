@@ -2,7 +2,7 @@ import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
 
 // Computed body backgrounds for the light and dark palettes in globals.css.
 const lightBackground = 'rgb(246, 247, 249)'

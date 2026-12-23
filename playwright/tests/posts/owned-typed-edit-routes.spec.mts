@@ -1,7 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { createTestPost } from '../../../backend/test-helpers/entities/create-test-entities.mts'
 
 async function openPostEditFromDetail(page: Page) {

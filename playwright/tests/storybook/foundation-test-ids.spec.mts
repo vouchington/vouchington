@@ -1,5 +1,5 @@
 import { expect, test } from '../../helpers/test.mts'
-import { navigateTo, storybookBundleHasStory } from 'vouchington-tooling/playwright'
+import { navigateTo, storybookBundleHasStory } from '@vouchington/playwright'
 
 type StoryPage = Parameters<typeof navigateTo>[0]
 

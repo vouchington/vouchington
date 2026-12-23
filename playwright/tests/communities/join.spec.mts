@@ -6,7 +6,7 @@ import {
   randomSuffix,
   requireTestValue,
   resetAnonymousBrowserStateBeforeNavigation,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 import {
   createTestUser,
   insertTestCommunity,

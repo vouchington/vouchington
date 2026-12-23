@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { createTestUser, insertTestModerationReport } from '../../../backend/test-helpers/index.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 

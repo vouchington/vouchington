@@ -15,7 +15,7 @@ import {
   getRegisteredPoolSocketHandles,
   waitForForkLeakHandshakeSettle,
   waitForResourceCloseCallbacks,
-} from 'vouchington-tooling/vitest-diagnostics'
+} from '@vouchington/vitest/diagnostics'
 import { settleSharedBackgroundJobs } from './shared-background-job-settlement.mts'
 import { registerCurrentPsqlPoolMetrics } from '../backend/test-helpers/psql-pool-metrics.mts'
 

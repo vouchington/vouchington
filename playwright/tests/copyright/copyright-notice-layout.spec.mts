@@ -5,7 +5,7 @@ import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestUser } from '../../../backend/test-helpers/entities/users.mts'
 import { encodeScopedPreciseTimestampCursor } from '../../../backend/modules/pagination/index.mts'
 import { copyrightAcceptedNoticeCursorScope } from '../../../backend/services/copyright-notices/read-models.mts'
-import { assertNoHorizontalScroll, requireTestValue } from 'vouchington-tooling/playwright'
+import { assertNoHorizontalScroll, requireTestValue } from '@vouchington/playwright'
 
 async function assertNoticeFormAlignsWithReports(
   page: Page,

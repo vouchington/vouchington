@@ -4,7 +4,7 @@ import {
   insertTestHousehold,
   insertTestHouseholdInvitation,
 } from '../../../backend/test-helpers/entities/households.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { test, expect } from '../../helpers/test.mts'
 

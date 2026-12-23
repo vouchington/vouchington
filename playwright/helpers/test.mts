@@ -8,12 +8,12 @@ import {
 import {
   runnablePlaywrightTest,
   type RunnablePlaywrightTestInfo as TestInfo,
-} from 'vouchington-tooling/playwright-config'
+} from '@vouchington/playwright/config'
 import {
   createBrowserErrorsFixture,
   withMonitoredPage as withBrowserIssueMonitoring,
   type BrowserIssueMonitor,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 import { monitorUiErrors, type ExpectedServerError } from './ui-error-monitor.mts'
 import { browserTestOptions } from './browser-test-options.mts'
 import { guardPlaywrightTestTimeouts, playwrightTestTimeout } from '../config/test-timeout.mts'
@@ -179,5 +179,5 @@ export const test = runnablePlaywrightTest(
 export { protectPlaywrightHookTimeouts } from '../config/test-timeout.mts'
 
 export { expect }
-export type { RunnablePlaywrightTestInfo as TestInfo } from 'vouchington-tooling/playwright-config'
+export type { RunnablePlaywrightTestInfo as TestInfo } from '@vouchington/playwright/config'
 export type { Browser, BrowserContext, Locator, Page, Request } from '@playwright/test'

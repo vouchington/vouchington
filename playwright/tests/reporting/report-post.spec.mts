@@ -4,7 +4,7 @@ import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { selectNewSort } from '../../helpers/list-filters.mts'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 let targetUserId = ''
 let postSlug = ''

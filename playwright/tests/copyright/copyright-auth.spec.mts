@@ -7,7 +7,7 @@ import {
   randomSuffix,
   requireTestValue,
   resetAnonymousBrowserStateBeforeNavigation,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 import { createTestUser } from '../../../backend/test-helpers/entities/users.mts'
 import {
   insertTestImage,

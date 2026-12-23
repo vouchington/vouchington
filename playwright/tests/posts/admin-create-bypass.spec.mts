@@ -1,7 +1,7 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin } from '../../helpers/auth.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 async function logout(page: import('../../helpers/test.mts').Page) {
   await page.evaluate(async () => {

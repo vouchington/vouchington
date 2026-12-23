@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestPost } from '../../../backend/test-helpers/index.mts'
 

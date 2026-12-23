@@ -7,7 +7,7 @@ import {
   beginTransaction,
 } from '@data-stores/psql/setup'
 
-import { parseTestStatementTimeout } from 'vouchington-tooling/shared-db-scope-guard'
+import { parseTestStatementTimeout } from '@vouchington/postgres-testing/shared-db-scope-guard'
 
 /** Session startup deadline; explicit production bounded transactions retain their own budgets. */
 export const TEST_STATEMENT_TIMEOUT_MS = parseTestStatementTimeout(

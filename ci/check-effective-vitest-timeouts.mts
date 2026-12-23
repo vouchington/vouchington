@@ -2,10 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { relative, sep } from 'node:path'
 import { createVitest, type Vitest } from 'vitest/node'
-import {
-  assertCanonicalRootVitestConfig,
-  effectiveTimeoutCap,
-} from 'vouchington-tooling/vitest-effective-timeout'
+import { effectiveTimeoutCap } from '@vouchington/vitest/effective-timeout'
 
 const root = process.cwd()
 let context: Vitest | undefined
@@ -26,7 +23,7 @@ try {
   })
     .split('\0')
     .filter(Boolean)
-  assertCanonicalRootVitestConfig(rootConfigs)
+  assert.deepEqual(rootConfigs, ['vitest.config.mts'])
   context = await createVitest({ root, watch: false, run: true, reporters: [] })
   projects = context.projects.map(project => {
     const guards = project.viteConfig.plugins.filter(

@@ -1,7 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin } from '../../helpers/auth.mts'
-import { openRadixDropdown } from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from '@vouchington/playwright'
 import {
   seedTopicRecommendation,
   searchRecommendations,

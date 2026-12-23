@@ -12,7 +12,7 @@ import {
   insertUnmappedRssFeedItemCategory,
 } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
 import { deleteUnmappedRssFeedItemCategory } from '../../../backend/test-helpers/entities/rss-feed-item-unmapped-category-counts.mts'
-import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from '@vouchington/playwright'
 
 const STATUS_OPTION_TEST_IDS = {
   Pending: 'rss-category-status-pending',

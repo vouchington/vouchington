@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { insertEmailAddressLoginToken } from '../../../backend/test-helpers/entities/email-addresses.mts'
 import { createLoginToken } from '../../../backend/services/users/login-token.mts'
 import { loginAsTestUser } from '../../helpers/auth.mts'
-import { installTurnstileStub } from 'vouchington-tooling/playwright'
+import { installTurnstileStub } from '@vouchington/playwright'
 import type { getConfiguredOAuthProviders } from '../../../backend/services/oauth-accounts/configuration.mts'
 import type { getOAuthAuthorizationBrokerCapabilities } from '../../../backend/services/oauth/broker-config.mts'
 

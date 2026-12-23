@@ -7,7 +7,7 @@ import {
   forceMainScrollableBeforeHydration,
   openRadixDropdown,
   scrollToLoadMore,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createRandomString,

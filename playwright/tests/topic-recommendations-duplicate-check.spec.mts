@@ -1,7 +1,7 @@
 import { navigateTo } from '../helpers/hydration.mts'
 import { expect, test } from '../helpers/test.mts'
 import { AUTH_STATE } from '../helpers/auth-state.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { insertTestTopic } from '../helpers/insert-test-topic.mts'
 
 test.describe('Topic Recommendation Duplicate Check', () => {

@@ -7,7 +7,7 @@ import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import {
   assertNoHorizontalScroll,
   resetAnonymousBrowserStateBeforeNavigation,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 }
 const STAFF_QUEUE_ENDPOINT = '/api/v1/copyright-notices/review-queue'

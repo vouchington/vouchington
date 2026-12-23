@@ -1,4 +1,4 @@
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo } from '@vouchington/playwright'
 import { test, expect } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 

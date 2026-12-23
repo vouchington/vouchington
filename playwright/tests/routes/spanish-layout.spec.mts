@@ -1,7 +1,7 @@
 import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   createTestUser,
   insertTestCommunity,

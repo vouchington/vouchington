@@ -12,6 +12,7 @@
     "@vouchington/localization": "^0.3.1",
     "@vouchington/localization-compiler": "^0.3.1",
     "@vouchington/postgres": "^0.8.0",
+    "@vouchington/vitest": "^0.1.0",
     "jsonc-parser": "^3.3.1",
     "no-mistakes": "^0.116.0",
     "picomatch": "^4.0.4",

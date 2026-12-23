@@ -16,7 +16,7 @@ import {
   forceMainScrollableBeforeHydration,
   randomSuffix,
   scrollToLoadMore,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestRssFeedItem } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
 import { getRssFeedItemFeedIds } from '../../../backend/services/feeds/rss-feed-items/get-ids.mts'

@@ -16,7 +16,7 @@ import {
   makeStructuredDecisionResponse,
 } from '../../../backend/test-helpers/structured-decisions-fixtures.mts'
 import type { StructuredDecisionFetch } from '../../../backend/modules/structured-decisions/types.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   createTestMembership,
   createTestUser,

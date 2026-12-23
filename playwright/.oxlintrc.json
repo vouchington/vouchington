@@ -295,9 +295,9 @@
             "patterns": ["remark-*", "rehype-*", "@mdx-js/*"]
           },
           {
-            "name": "vouchington-tooling/playwright",
+            "name": "@vouchington/playwright",
             "importNames": ["navigateTo", "waitForBelowFoldHydration"],
-            "message": "Import navigateTo and waitForBelowFoldHydration from playwright/helpers/hydration.mts, not vouchington-tooling/playwright. The local helpers also wait for the data-hydrated signal the root app shell sets after hydration. Storybook pages never set it, so Storybook specs and pages outside the app shell are exempt."
+            "message": "Import navigateTo and waitForBelowFoldHydration from playwright/helpers/hydration.mts, not @vouchington/playwright. The local helpers also wait for the data-hydrated signal the root app shell sets after hydration. Storybook pages never set it, so Storybook specs and pages outside the app shell are exempt."
           }
         ]
       }

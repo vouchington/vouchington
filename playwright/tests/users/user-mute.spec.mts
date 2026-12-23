@@ -1,7 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { type Page, expect, test } from '../../helpers/test.mts'
 import { TEST_USER_USERNAME, withCleanUser } from '../../helpers/auth.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { createTestUser, insertTestLocalFollow } from '../../../backend/test-helpers/index.mts'
 

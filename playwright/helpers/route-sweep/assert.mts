@@ -8,7 +8,7 @@ import {
   type Request,
   type Response,
 } from '@playwright/test'
-import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
 import { KNOWN_NARROW_OVERFLOW_BUG_PATTERNS, KNOWN_BARE_TITLE_BUG_PATTERNS } from './aliases.mts'
 import { ROUTE_SWEEP_MOBILE_VIEWPORT, type RouteSweepPersona } from './catalog.mts'

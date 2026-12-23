@@ -4,7 +4,7 @@ import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestRssFeedCrawl } from '../../helpers/insert-test-rss-feed-crawl.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 async function seedSource() {
   const suffix = randomSuffix()

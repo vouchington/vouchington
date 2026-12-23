@@ -1,7 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { openRadixDropdown, requireTestValue } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, requireTestValue } from '@vouchington/playwright'
 import { readFileSync } from 'node:fs'
 
 test.describe('Personal source collections', () => {

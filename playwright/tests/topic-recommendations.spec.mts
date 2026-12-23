@@ -2,11 +2,7 @@ import { navigateTo } from '../helpers/hydration.mts'
 import { expect, test, type Page } from '../helpers/test.mts'
 import { loginAsAdmin, loginAsTestUser, loginAsUser } from '../helpers/auth.mts'
 import { searchRecommendations } from '../helpers/topic-recommendations.mts'
-import {
-  assertNoHorizontalScroll,
-  randomSuffix,
-  requireTestValue,
-} from 'vouchington-tooling/playwright'
+import { assertNoHorizontalScroll, randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { chooseVote, voteBinaryChoice } from '../helpers/semantic-vote.mts'
 import { createEligibleTestUser } from '../helpers/contribution-users.mts'
 import { createTestUser } from '../../backend/test-helpers/index.mts'

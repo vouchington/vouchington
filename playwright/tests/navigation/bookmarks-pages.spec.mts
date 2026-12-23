@@ -1,6 +1,6 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, randomSuffix } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, randomSuffix } from '@vouchington/playwright'
 import { insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'

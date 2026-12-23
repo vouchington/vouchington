@@ -6,7 +6,7 @@ import {
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
   requireTestValue,
-} from 'vouchington-tooling/playwright'
+} from '@vouchington/playwright'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 

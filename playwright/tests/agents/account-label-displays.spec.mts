@@ -1,7 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, type Locator } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { openRadixDropdown } from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from '@vouchington/playwright'
 
 // Seeded by backend/test-helpers/playwright-seed-account-labels.mts: one discussion,
 // one comment and one share per account. Every comment and share targets the member's

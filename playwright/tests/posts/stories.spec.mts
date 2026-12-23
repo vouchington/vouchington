@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { selectNewSort } from '../../helpers/list-filters.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { createTestTopic } from '../../../backend/test-helpers/entities/create-test-entities.mts'

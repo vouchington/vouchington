@@ -5,6 +5,9 @@
   "ignoreWorkspaces": ["backend/test-helpers!"],
   // Exports used inside their own file are live; they need not be private just because only tests import them.
   "ignoreExportsUsedInFile": true,
+  // In CI the config's reporter list holds an absolute path into @vouchington/playwright. The
+  // playwright workspace resolves and declares it; Knip credits it to the root config file.
+  "ignoreIssues": { "playwright.config.mts": ["unlisted"] },
   "workspaces": {
     ".": {
       "entry": [

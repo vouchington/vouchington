@@ -1,6 +1,6 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from '@vouchington/playwright'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 
 test.describe('Footer links', () => {

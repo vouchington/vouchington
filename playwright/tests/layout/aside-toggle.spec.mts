@@ -10,7 +10,7 @@
  */
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Locator, type Page } from '../../helpers/test.mts'
-import { MOBILE_VIEWPORTS, requireTestValue } from 'vouchington-tooling/playwright'
+import { MOBILE_VIEWPORTS, requireTestValue } from '@vouchington/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
 const LG_VIEWPORT = { width: 1024, height: 768 }

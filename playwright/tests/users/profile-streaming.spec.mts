@@ -1,4 +1,4 @@
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { updateUserFields } from '../../../backend/services/users/update-fields.mts'
 import { createTestPost } from '../../../backend/test-helpers/entities/create-test-entities.mts'
 import { bookmarkEntity } from '../../../backend/services/bookmarks/upsert.mts'

@@ -4,7 +4,7 @@ import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, randomSuffix } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, randomSuffix } from '@vouchington/playwright'
 
 test.describe('My Referral Links', () => {
   test('searches for a referral program, creates a referral link, and sees it listed after reload', async ({

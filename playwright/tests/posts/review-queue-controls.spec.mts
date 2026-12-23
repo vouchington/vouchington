@@ -1,7 +1,7 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 
 test.use({ storageState: ADMIN_AUTH_STATE })

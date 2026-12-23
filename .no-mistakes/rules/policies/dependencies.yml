@@ -110,8 +110,12 @@
         reason: First-party pagination primitives published by the repo author.
       - name: '@vouchington/phone-validation'
         reason: First-party phone validation primitives published by the repo author.
+      - name: '@vouchington/playwright'
+        reason: First-party Playwright test helpers and config builder published by the repo author.
       - name: '@vouchington/postgres'
         reason: First-party PostgreSQL runtime published by the repo author.
+      - name: '@vouchington/postgres-testing'
+        reason: First-party Vitest helpers for @vouchington/postgres published by the repo author.
       - name: '@vouchington/queue-errors'
         reason: First-party GlideMQ retry-classification runtime published by the repo author.
       - name: '@vouchington/rate-limit'
@@ -138,6 +142,8 @@
         reason: First-party generic utility primitives published by the repo author.
       - name: '@vouchington/uuid-v7'
         reason: First-party UUIDv7 generation, validation, bounds, and conversion primitives published by the repo author.
+      - name: '@vouchington/vitest'
+        reason: First-party Vitest diagnostics and timeout helpers published by the repo author.
       - name: '@vouchington/worker-runtime'
         reason: First-party generic worker runtime (queue selection, GlideMQ factory and enqueue helpers, SQS consumers, lifecycle, schedule manifests) published by the repo author.
       - name: coverage-check

@@ -7,7 +7,7 @@ import {
   insertTestPostImage,
 } from '../../../backend/test-helpers/index.mts'
 import { allowTestPostImageDelivery } from '../../../backend/test-helpers/entities/post-images.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 let rejectedTitle = ''

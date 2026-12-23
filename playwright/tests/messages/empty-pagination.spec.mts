@@ -5,7 +5,7 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 test('continues an empty inbox automatically and pauses after five empty pages', async ({
   page,

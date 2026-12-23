@@ -211,10 +211,10 @@ describe('Playwright shared config', () => {
 
     expect(workerServer?.env).toMatchObject({ CSP_ASSET_ORIGIN: 'http://localhost:3000' })
   })
-  // pnpm may install separate peer-variant copies of vouchington-tooling per workspace package, so
+  // pnpm may install separate peer-variant copies of @vouchington/playwright per workspace package, so
   // the reporter path can resolve to a sibling copy; match the package-relative path instead.
   const lifecycleReporterPathPattern =
-    /vouchington-tooling\/dist\/playwright\/test-lifecycle-reporter\.mjs$/u
+    /@vouchington\/playwright\/dist\/test-lifecycle-reporter\.mjs$/u
   it.each([
     ['ordinary', () => import('../playwright.config.mts'), ['setup', 'chromium', 'route-sweep']],
     ['credentialed', () => import('../playwright.credentialed.config.mts'), ['chromium']],

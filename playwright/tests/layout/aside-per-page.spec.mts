@@ -1,7 +1,7 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { searchCommunities } from '../../helpers/search-communities.mts'
 import { followTopicById, insertTestCommunity } from '../../../backend/test-helpers/index.mts'

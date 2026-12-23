@@ -6,7 +6,7 @@
  */
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from '@vouchington/playwright'
 
 test.describe('Sticky header', { tag: '@smoke' }, () => {
   test('navbar stays visible after scrolling at desktop viewport', async ({ page }) => {

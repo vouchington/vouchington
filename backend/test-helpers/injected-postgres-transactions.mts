@@ -8,7 +8,7 @@ import {
   beforePostgresTransactionQueryForTest as beforeTargetTransactionQuery,
   interceptPostgresTransactionsForTest as interceptTargetTransactions,
   rewritePostgresTransactionRowsForTest as rewriteTargetTransactionRows,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres-testing/faults'
 
 const rawTransactionTarget = psql.psql as unknown as TransactionBeginTarget
 const ownedTransactionTarget = psql as unknown as TransactionBeginTarget

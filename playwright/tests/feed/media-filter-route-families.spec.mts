@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { selectFeedSubFilter } from '../../helpers/feed-navigation.mts'
-import { openRadixDropdown } from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from '@vouchington/playwright'
 
 test.describe('Media feed filter route families', () => {
   test('podcast filters expose relationship-specific empty states and selected controls', async ({

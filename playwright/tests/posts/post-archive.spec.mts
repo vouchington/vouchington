@@ -1,7 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
-import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix, requireTestValue } from '@vouchington/playwright'
 import {
   createTestUser,
   getPostArchivedFields,

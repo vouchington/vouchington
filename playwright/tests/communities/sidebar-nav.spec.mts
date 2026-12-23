@@ -3,7 +3,7 @@ import { test, expect, type Locator } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { DESKTOP_VIEWPORT, randomSuffix } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, randomSuffix } from '@vouchington/playwright'
 import { insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 
 /**

@@ -1,7 +1,7 @@
 import { navigateTo } from '../helpers/hydration.mts'
 import { test, expect } from '../helpers/test.mts'
 
-import { originOrFallback } from 'vouchington-tooling/playwright-config'
+import { originOrFallback } from '@vouchington/playwright/config'
 
 const expectedAssetOrigin = (() => {
   const origin = originOrFallback(process.env.NEXT_PUBLIC_ASSET_PREFIX ?? '', '')

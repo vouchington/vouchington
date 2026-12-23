@@ -8,7 +8,7 @@
  */
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
 
 const TOLERANCE_PX = 4
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { resetAnonymousBrowserStateBeforeNavigation } from 'vouchington-tooling/playwright'
+import { resetAnonymousBrowserStateBeforeNavigation } from '@vouchington/playwright'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import { userSignalChoice, voteBinaryChoice, voteClear } from '../../helpers/semantic-vote.mts'
 import {

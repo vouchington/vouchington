@@ -3,7 +3,7 @@ import { test, expect, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { cookieOrigin } from '../../helpers/cookie-origin.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 import {
   createTestMembership,
   createTestSku,

@@ -51,7 +51,7 @@ const EXTERNAL_WORKFLOW_ENV_ALLOWLIST = new Set([
   // coverage in the native EXPLAIN preflight; it is not a repository TypeScript environment read.
   'NODE_DISABLE_COMPILE_CACHE',
   'NODE_V8_COVERAGE',
-  // Read by createReporter in vouchington-tooling/playwright-config, whose source is outside the
+  // Read by createReporter in @vouchington/playwright/config, whose source is outside the
   // repository inventory; the Playwright workflows pass it directly.
   'PLAYWRIGHT_JUNIT_OUTPUT_FILE',
   // Standard env var (https://no-color.org) read by wrangler itself, not repo TypeScript code; keeps
@@ -70,7 +70,7 @@ const EXTERNAL_WORKFLOW_ENV_ALLOWLIST = new Set([
   // the published runner implementation is outside the repository source inventory.
   'STORYBOOK_BROWSER_COVERAGE',
   'STORYBOOK_BROWSER_SESSION_BUDGET_MS',
-  // Read by vouchington-tooling/vitest-diagnostics ciReporters() and ciOutputFile(); the
+  // Read by @vouchington/vitest/diagnostics ciReporters() and ciOutputFile(); the
   // published reporter implementations are outside the repository source inventory.
   'VITEST_FILE_PROGRESS_FILE',
   'VITEST_JUNIT_OUTPUT_FILE',

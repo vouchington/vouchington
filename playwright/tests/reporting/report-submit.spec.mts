@@ -2,7 +2,7 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 let targetUserId = ''
 let targetPostId = ''

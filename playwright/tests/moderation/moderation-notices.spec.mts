@@ -6,7 +6,7 @@ import {
   suspendTestUser,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
-import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from '@vouchington/playwright'
 
 let suspendedUserId = ''
 let authorUserId = ''

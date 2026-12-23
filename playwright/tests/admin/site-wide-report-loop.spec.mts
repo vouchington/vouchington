@@ -2,7 +2,7 @@ import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
 import { submitPostReportViaDialog } from '../../helpers/report-post-dialog.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from '@vouchington/playwright'
 import { getCommunityBySlugOnly } from '../../../backend/services/communities/get.mts'
 import {
   createTestUser,

@@ -4,7 +4,7 @@
 import { navigateTo } from '../helpers/hydration.mts'
 import { PLAYWRIGHT_PODCAST_COVER_URL } from '../../lambdas/test-helpers/playwright-image-urls.mts'
 import { test, expect, type Request } from '../helpers/test.mts'
-import { installImageResponseGuard, randomSuffix } from 'vouchington-tooling/playwright'
+import { installImageResponseGuard, randomSuffix } from '@vouchington/playwright'
 import { insertTestTopic } from '../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../helpers/insert-test-rss-feed.mts'
 import { cleanupTestRssFeedFixture, upsertTestArticleUrl } from '../helpers/rss-article-fixture.mts'

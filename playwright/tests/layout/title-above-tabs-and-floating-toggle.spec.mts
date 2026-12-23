@@ -8,11 +8,7 @@
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Locator } from '../../helpers/test.mts'
-import {
-  DESKTOP_VIEWPORT,
-  MOBILE_VIEWPORTS,
-  requireTestValue,
-} from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, requireTestValue } from '@vouchington/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
 const VIEWPORTS = [

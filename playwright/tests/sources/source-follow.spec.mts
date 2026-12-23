@@ -3,7 +3,7 @@ import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
-import { randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from '@vouchington/playwright'
 
 test.describe('Source follow toggle', () => {
   let topicId: string
