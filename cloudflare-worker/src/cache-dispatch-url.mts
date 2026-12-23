@@ -8,22 +8,20 @@ const RSS_PARAMS_BY_PATH: ReadonlyMap<string, readonly string[]> = new Map([
   ['/rss/news', ['apikey', 'category_topic', 'sources', 'topics']],
   ['/rss/posts', ['after', 'apikey', 'post_type', 'topics', 'user']],
 ])
-const NODEINFO_PATHS = new Set(['/.well-known/nodeinfo', '/nodeinfo/2.0'])
+/** Documents that read no parameter. The Worker answers robots.txt, llms.txt and its own files inline. */
+const FIXED_DOCUMENT_PATHS = new Set(['/.well-known/nodeinfo', '/favicon.ico', '/nodeinfo/2.0'])
 
 /** The parameters a route reads, or null when the route does not have a fixed list. */
-const getKnownParams = (
-  pathname: string,
-  staticCachedPaths: ReadonlySet<string>,
-): readonly string[] | null => {
+const getKnownParams = (pathname: string): readonly string[] | null => {
   if (RSS_ROUTE_RE.test(pathname)) {
     return RSS_PARAMS_BY_PATH.get(pathname.toLowerCase().replace(/\/$/, '')) ?? NO_PARAMS
   }
-  return staticCachedPaths.has(pathname) || NODEINFO_PATHS.has(pathname) ? NO_PARAMS : null
+  return FIXED_DOCUMENT_PATHS.has(pathname) ? NO_PARAMS : null
 }
 
 // Normalize URL params so differences the response ignores share one cache entry.
-export const getCacheDispatchUrl = (url: URL, staticCachedPaths: ReadonlySet<string>): URL => {
-  const knownParams = getKnownParams(url.pathname, staticCachedPaths)
+export const getCacheDispatchUrl = (url: URL): URL => {
+  const knownParams = getKnownParams(url.pathname)
   const stripParams = knownParams
     ? [...url.searchParams.keys()].filter(name => !knownParams.includes(name))
     : [...DEFAULT_NO_VARY_SEARCH_PARAM_NAMES, '_rsc']

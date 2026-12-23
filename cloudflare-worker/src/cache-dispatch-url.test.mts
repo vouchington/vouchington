@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { getCacheDispatchUrl } from './cache-dispatch-url.mts'
 
-const STATIC_PATHS = new Set(['/favicon.ico', '/robots.txt'])
-
 const dispatch = (path: string) => {
-  const url = getCacheDispatchUrl(new URL(path, 'https://voucha.ai'), STATIC_PATHS)
+  const url = getCacheDispatchUrl(new URL(path, 'https://voucha.ai'))
   return `${url.pathname}${url.search}`
 }
 
 describe('getCacheDispatchUrl', () => {
-  it.each(['/favicon.ico', '/robots.txt', '/nodeinfo/2.0', '/.well-known/nodeinfo'])(
+  it.each(['/favicon.ico', '/nodeinfo/2.0', '/.well-known/nodeinfo'])(
     'drops every parameter from %s',
     path => {
       expect(dispatch(`${path}?a=1&a=2&b=3`)).toBe(path)

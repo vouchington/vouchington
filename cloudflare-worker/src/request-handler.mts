@@ -107,7 +107,6 @@ export async function fetchInner(
   const sessionToken = cookies.get('st') ?? null
   const tokenPayloads = await verifyBackendSessionTokens(deviceToken, sessionToken, env)
   const { devicePayload, sessionPayload, sessionCachePayload } = tokenPayloads
-  const workerConfig = getWorkerRequestConfig(env)
   const cachePolicy = getCachePolicy({
     pathname,
     botTier,
@@ -115,7 +114,7 @@ export async function fetchInner(
     hasReferralAttributionSignal: hasReferralAttributionSignal(url),
     hasFeatureFlagOverrideCookie: cookies.has('ff'),
     hasUnverifiedSessionCookies: !sessionCachePayload && hasAuthCookies(sessionToken, deviceToken),
-    ...workerConfig,
+    ...getWorkerRequestConfig(env),
   })
 
   const isEffectivelyFullyCachedRoute =
@@ -151,10 +150,7 @@ export async function fetchInner(
   const isProduction = isProductionMode(env)
 
   if (canDispatchToCache && cachePolicy.audience) {
-    const dispatchUrl = getCacheDispatchUrl(
-      canonicalSitemapUrl ?? url,
-      workerConfig.staticCachedPaths,
-    )
+    const dispatchUrl = getCacheDispatchUrl(canonicalSitemapUrl ?? url)
     const dispatchedResponse = await dispatchToCachedOrigin({
       audience: cachePolicy.audience,
       botTier,
