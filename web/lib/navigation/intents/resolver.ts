@@ -1,136 +1,22 @@
+import { EXACT_ROUTE_SECTIONS, ROUTE_SECTIONS, SIGNED_OUT_DEFAULT_ROUTES } from './route-sections'
 import type { NavIntentId } from './types'
 
-const RULES: readonly [string, NavIntentId | null][] = [
-  ['/messages', 'messages'],
-  ['/fediverse', 'fediverse'],
-  ['/posts/review-queue', 'moderation'],
-  ['/copyright/review-queue', 'moderation'],
-  ['/copyright/email-review', 'moderation'],
-  ['/admin/modlog', 'moderation'],
-  ['/admin/moderation-analytics', 'moderation'],
-  ['/admin/oauth-clients', 'moderation'],
-  ['/moderation-transparency', 'settings'],
-  ['/admin/topic-claims', 'topics'],
-  ['/topics/aliases', 'topics'],
-  ['/topics/create', 'topics'],
-  ['/admin/evals', 'engineering'],
-  ['/admin/queues', 'engineering'],
-  ['/admin/postgresql', 'engineering'],
-  ['/admin/valkey', 'engineering'],
-  ['/admin/ai-costs', 'engineering'],
-  ['/admin/dynamic-config', 'engineering'],
-  ['/report-integrity', 'moderation'],
-  ['/feed/news', 'news'],
-  ['/feed/podcasts', 'podcasts'],
-  ['/feed/videos', 'videos'],
-  ['/feed/posts', 'posts'],
-  ['/feed/referral-links', 'referral-links'],
-  ['/news', 'news'],
-  ['/stories', 'posts'],
-  ['/my/news-items', 'news'],
-  ['/my/podcast-episodes', 'podcasts'],
-  ['/my/videos', 'videos'],
-  ['/my/news-sources', 'news'],
-  ['/news-sources', 'news'],
-  ['/podcast-episodes', 'podcasts'],
-  ['/my/podcasts', 'podcasts'],
-  ['/my/channels', 'videos'],
-  ['/channels', 'videos'],
-  ['/my/sources', 'web-search'],
-  ['/sources', 'web-search'],
-  ['/source/', 'web-search'],
-  ['/rss-feed-categories', 'topics'],
-  ['/podcasts', 'podcasts'],
-  ['/videos', 'videos'],
-  ['/posts', 'posts'],
-  ['/post/', 'posts'],
-  ['/discussions', 'posts'],
-  ['/reviews', 'posts'],
-  ['/experiences', 'posts'],
-  ['/explore/', 'posts'],
-  ['/articles', 'posts'],
-  ['/article/', 'posts'],
-  ['/story/', 'posts'],
-  ['/discussion/', 'posts'],
-  ['/review/', 'posts'],
-  ['/experience/', 'posts'],
-  ['/links', 'posts'],
-  ['/link/', 'posts'],
-  ['/blog', 'posts'],
-  ['/curated-asides', 'posts'],
-  ['/topics', 'topics'],
-  ['/topic/', 'topics'],
-  ['/topic-recommendations', 'topics'],
-  ['/compare', 'topics'],
-  ['/topic-claims', 'topics'],
-  ['/card/', 'topics'],
-  ['/referral-program/', 'topics'],
-  ['/rewards-program/', 'topics'],
-  ['/rewards-program-status/', 'topics'],
-  ['/bank-account/', 'topics'],
-  ['/cards', 'topics'],
-  ['/rewards-programs', 'topics'],
-  ['/rewards-program-statuses', 'topics'],
-  ['/spending-categories', 'topics'],
-  ['/referral-programs', 'referral-links'],
-  ['/my/referrals', 'referral-links'],
-  ['/my/referral-links', 'referral-links'],
-  ['/web-search', 'web-search'],
-  ['/domains', 'web-search'],
-  ['/domain/', 'web-search'],
-  ['/urls', 'web-search'],
-  ['/url/', 'web-search'],
-  ['/crawler', 'web-search'],
-  ['/my/posts', 'posts'],
-  ['/my/topics', 'topics'],
-  ['/my/urls', 'web-search'],
-  ['/my/domains', 'web-search'],
-  ['/my/lists', 'lists'],
-  ['/list/', 'lists'],
-  ['/my/communities', 'communities'],
-  ['/my/users', 'friends'],
-  ['/my/friend-recommendations', 'friends'],
-  ['/my/identity-verification', 'settings'],
-  ['/my/identity', 'settings'],
-  ['/my/privacy', 'settings'],
-  ['/my/membership', 'settings'],
-  ['/my/profile', 'settings'],
-  ['/my/cards', 'settings'],
-  ['/my/household', 'settings'],
-  ['/my/spending-categories', 'settings'],
-  ['/my/rewards-program-point-valuations', 'settings'],
-  ['/my/rewards-program-statuses', 'settings'],
-  ['/my/preferences', 'settings'],
-  ['/my/language', 'settings'],
-  ['/my/news-preferences', 'settings'],
-  ['/my/account-status', 'settings'],
-  ['/my/warnings', 'settings'],
-  ['/my/bans', 'settings'],
-  ['/my/removed-posts', 'settings'],
-  ['/my/api-keys', 'settings'],
-  ['/my/connected-apps', 'settings'],
-  ['/my/data', 'settings'],
-  ['/my/appeals', 'moderation'],
-  ['/my/disputes', 'moderation'],
-  ['/my/notifications', 'messages'],
-  ['/notification-redirect', 'messages'],
-  ['/my/landing-pages', 'landing-pages'],
-  ['/my/landing-page', 'landing-pages'],
-  ['/communities', 'communities'],
-  ['/reports', 'moderation'],
-  ['/appeals', 'moderation'],
-  ['/disputes', 'moderation'],
-  ['/users', 'friends'],
-  ['/user/', 'friends'],
-  ['/memberships', 'settings'],
-  ['/growth', 'growth'],
-]
+/** The sidebar shown on pages that have no section. */
+const DEFAULT_SECTION: NavIntentId = 'news'
 
-export function getActiveIntent(pathname: string): NavIntentId | null {
-  for (const [prefix, intent] of RULES) {
-    if (pathname.startsWith(prefix)) {
-      return intent
-    }
+/** The `route-sections` entry that covers `pathname`: itself, else its closest listed parent. */
+export function findRouteEntry(pathname: string): string | undefined {
+  if (EXACT_ROUTE_SECTIONS.has(pathname)) return pathname
+  let path = pathname
+  while (path) {
+    if (ROUTE_SECTIONS.has(path)) return path
+    path = path.slice(0, path.lastIndexOf('/'))
   }
-  return 'news'
+  return undefined
+}
+
+export function getActiveIntent(pathname: string, signedOut = false): NavIntentId | null {
+  const entry = findRouteEntry(pathname)
+  if (!entry || (signedOut && SIGNED_OUT_DEFAULT_ROUTES.has(entry))) return DEFAULT_SECTION
+  return EXACT_ROUTE_SECTIONS.get(entry) ?? ROUTE_SECTIONS.get(entry) ?? DEFAULT_SECTION
 }

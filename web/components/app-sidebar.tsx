@@ -57,7 +57,7 @@ export function AppSidebar({ siteFooter }: { siteFooter?: ReactNode }) {
   const isMac = useIsMac()
   const featureFlags = useFeatureFlags()
   const userRoles: readonly string[] = currentUser?.roles ?? []
-  const activeIntentId = useResolvedIntent(pathname) ?? 'news'
+  const activeIntentId = useResolvedIntent(pathname, !isAuthenticated) ?? 'news'
   const visibleIntents = NAV_INTENTS.filter(
     intent => !intent.featureFlag || featureFlags[intent.featureFlag] === true,
   )

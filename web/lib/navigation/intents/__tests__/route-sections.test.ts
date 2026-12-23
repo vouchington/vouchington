@@ -1,0 +1,64 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { NAV_INTENTS } from '../../intents'
+import { findRouteEntry, getActiveIntent } from '../resolver'
+import {
+  EXACT_ROUTE_SECTIONS,
+  ROUTE_SECTIONS,
+  ROUTE_SECTION_ENTRIES,
+  SIGNED_OUT_DEFAULT_ROUTES,
+} from '../route-sections'
+
+// Route groups such as `(my)` are folders that are not part of the URL.
+const routes = readdirSync(join(import.meta.dirname, '../../../../app'), {
+  recursive: true,
+  encoding: 'utf8',
+})
+  .filter(file => /(^|\/)page\.tsx?$/.test(file))
+  .map(file => {
+    const segments = file.split('/').slice(0, -1)
+    return `/${segments.filter(segment => !segment.startsWith('(')).join('/')}`
+  })
+
+const links = NAV_INTENTS.flatMap(intent =>
+  intent.groups.flatMap(group =>
+    group.items.map(item => ({ section: intent.id, href: item.href })),
+  ),
+)
+
+describe('route sections', () => {
+  it('has an entry for every page', () => {
+    expect(routes.length).toBeGreaterThan(0)
+    expect(routes.filter(route => findRouteEntry(route) === undefined)).toEqual([])
+  })
+
+  it('has no entry that covers no page', () => {
+    const used = new Set(routes.map(route => findRouteEntry(route)))
+    const entries = [...ROUTE_SECTIONS.keys(), ...EXACT_ROUTE_SECTIONS.keys()]
+
+    expect(entries.filter(entry => !used.has(entry))).toEqual([])
+  })
+
+  it('lists each path once', () => {
+    const paths = ROUTE_SECTION_ENTRIES.map(([path]) => path)
+
+    expect(paths.filter((path, index) => paths.indexOf(path) !== index)).toEqual([])
+  })
+
+  it('opens every sidebar link in the section that lists it', () => {
+    expect(links.filter(link => getActiveIntent(link.href) !== link.section)).toEqual([])
+  })
+
+  it('matches whole path segments', () => {
+    expect(getActiveIntent('/urls/anything')).toBe('web-search')
+    expect(getActiveIntent('/urls-anything')).toBe('news')
+  })
+
+  it('gives signed-out visitors the default sidebar only on the listed pages', () => {
+    expect(getActiveIntent('/plans')).toBe('settings')
+    expect(getActiveIntent('/plans', true)).toBe('news')
+    expect(getActiveIntent('/topics', true)).toBe('topics')
+    expect([...SIGNED_OUT_DEFAULT_ROUTES].filter(path => !ROUTE_SECTIONS.has(path))).toEqual([])
+  })
+})
