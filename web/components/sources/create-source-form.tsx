@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { ImportFailuresList } from '@/components/my/import-export/import-failures-list'
 import { ImportProgressBar } from '@/components/my/import-export/import-progress-bar'
 import { createSource } from '@/lib/api/client'
 import { getSourceImportErrorMessages, waitForSourceImport } from '@/lib/api/client/source-import'
-import { importRssFeeds } from '@/lib/api/client/import-export'
-import { streamImportProgress, type ImportProgress } from '@/lib/api/client/import-stream'
 import onError from '@/lib/on-error/on-error'
 import { topicHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -20,6 +19,7 @@ import {
   type ContributionQuotaError,
 } from '@/lib/api/contribution-limit-message'
 import { ContributionQuotaAlert } from '@/components/shared/contribution-limit-alert'
+import { useSourceBatchImport } from './use-source-batch-import'
 
 export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
   const t = useTranslations()
@@ -29,7 +29,8 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const [urls, setUrls] = useState('')
-  const [importProgress, setImportProgress] = useState<ImportProgress | null>(null)
+  const batch = useSourceBatchImport()
+  const urlsRef = useRef<HTMLTextAreaElement>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
 
     setError(null)
     setQuotaError(null)
-    setImportProgress(null)
+    batch.reset()
     setLoading(true)
 
     try {
@@ -71,39 +72,10 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
         const controller = new AbortController()
         abortControllerRef.current = controller
 
-        const data = await importRssFeeds({ urls: parsedUrls, should_follow_imported_feeds: true })
-        setUrls('')
-        setImportProgress({
-          batchId: data.import.id,
-          completed: 0,
-          failed: 0,
-          skipped: 0,
-          total: data.import.total_rows,
-          done: false,
-        })
-        try {
-          await streamImportProgress(
-            data.import.id,
-            progress => {
-              setImportProgress(progress)
-            },
-            controller.signal,
-          )
-          if (!controller.signal.aborted) setLoading(false)
-        } catch (err) {
-          /* c8 ignore next -- error paths require injecting network/abort failures */
-          if (err instanceof Error && err.name === 'AbortError') return
-          if (!controller.signal.aborted) {
-            /* c8 ignore next 2 -- if-aborted branch is untestable in jsdom */
-            setError(
-              onError(err, {
-                fallback: t('extracted.sources.createSourceForm.importStreamDisconnected_2a261662'),
-                display: 'inline',
-              }),
-            )
-            setLoading(false)
-          }
-        }
+        const message = await batch.run(parsedUrls, controller.signal, () => setUrls(''))
+        if (controller.signal.aborted) return
+        setError(message)
+        setLoading(false)
       }
     } catch (err) {
       if (abortControllerRef.current?.signal.aborted) return
@@ -125,6 +97,14 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
     }
   }
 
+  function handlePutBack() {
+    setUrls(current =>
+      [current.trim(), ...batch.failures.map(failure => failure.input)].filter(Boolean).join('\n'),
+    )
+    batch.clearFailures()
+    urlsRef.current?.focus()
+  }
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -144,6 +124,7 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
         </Label>
         <Textarea
           id='rss_feed_urls'
+          ref={urlsRef}
           value={urls}
           onChange={e => {
             setUrls(e.target.value)
@@ -169,14 +150,18 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
           : t('extracted.sources.createSourceForm.submitSource_525f8da6')}
       </Button>
 
-      {importProgress && (
+      {batch.progress && (
         <div
           className='space-y-2'
           data-pw='create-source-form-progress'
         >
-          <ImportProgressBar progress={importProgress} />
+          <ImportProgressBar progress={batch.progress} />
         </div>
       )}
+      <ImportFailuresList
+        failures={batch.failures}
+        onPutBack={handlePutBack}
+      />
     </form>
   )
 }
