@@ -47,16 +47,6 @@
       "max": 32
     },
     {
-      "file": "backend/services/entity-listener-reconciliation/candidates-query.mts",
-      "symbol": "readEntityReconciliationPage",
-      "max": 72
-    },
-    {
-      "file": "backend/services/entity-listener-reconciliation/reporting-candidates.mts",
-      "symbol": "reportingCandidateUnion",
-      "max": 31
-    },
-    {
       "file": "backend/services/eval-runner/story-post-judge.mts",
       "symbol": "judgePendingAttempts",
       "max": 32
@@ -258,10 +248,6 @@
     {
       "file": "backend/services/embeddings/single/request.mts",
       "max": 50
-    },
-    {
-      "file": "backend/services/entity-listener-reconciliation/candidates-query.mts",
-      "max": 72
     },
     {
       "file": "backend/services/entity-references/index.mts",

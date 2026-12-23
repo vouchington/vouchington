@@ -1,4 +1,4 @@
-import { reportingCandidateUnion } from './reporting-candidates.mts'
+import { reconciliationCursorValues, reportingCandidateUnion } from './reporting-candidates.mts'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
@@ -17,6 +17,7 @@ export async function readEntityReconciliationPage(
     ? new Date(Math.max(window.start.getTime(), Number(BigInt(after.changedAtEpochUs) / 1000n)))
     : window.start
   const firstScanId = getMinUuidv7ForDate(scanStart)
+  const cursor = reconciliationCursorValues(after)
   const statement = sql`/* readEntityReconciliationPage */
       SELECT entity_type, entity_id, changed_at_epoch_us, change_id, details
       FROM (
@@ -30,7 +31,7 @@ export async function readEntityReconciliationPage(
         FROM users
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end} AND deleted_at IS NULL
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -41,7 +42,7 @@ export async function readEntityReconciliationPage(
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
           AND deleted_at IS NULL AND merged_into_topic_id IS NULL
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -57,7 +58,7 @@ export async function readEntityReconciliationPage(
         FROM post_revisions
         WHERE id >= ${firstScanId} AND id < ${afterLastRevisionId}
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, entity_type, change_id
         LIMIT ${limit})
         UNION ALL
@@ -68,7 +69,7 @@ export async function readEntityReconciliationPage(
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
           AND deleted_at IS NULL AND upload_completed_at IS NOT NULL
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -78,14 +79,14 @@ export async function readEntityReconciliationPage(
         FROM urls
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
         (SELECT * FROM (
         WITH raw_community_candidates AS MATERIALIZED (
           SELECT id, xmin::text AS row_xmin, updated_at FROM communities WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
-            AND (updated_at, id::text, 'community'::text, true, ''::text) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+            AND (updated_at, id::text, 'community'::text, true, ''::text) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
           ORDER BY updated_at, id::text LIMIT ${limit})
         SELECT 'community', community.id::text, floor(extract(epoch FROM community.updated_at) * 1000000)::text, NULL::text, jsonb_build_object(
             'xmin', community.row_xmin, 'updatedAt', community.updated_at::text,
@@ -104,7 +105,7 @@ export async function readEntityReconciliationPage(
         FROM rss_feed_items
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end} AND deleted_at IS NULL
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -114,7 +115,7 @@ export async function readEntityReconciliationPage(
         FROM api_keys
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end} AND revoked_at IS NULL
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -124,7 +125,7 @@ export async function readEntityReconciliationPage(
         FROM blocklisted_domains
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -134,7 +135,7 @@ export async function readEntityReconciliationPage(
         FROM gemini_embedding_2_embeddings
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -144,7 +145,7 @@ export async function readEntityReconciliationPage(
         FROM post_slugs
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -155,7 +156,7 @@ export async function readEntityReconciliationPage(
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
           AND is_blocked
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -166,7 +167,7 @@ export async function readEntityReconciliationPage(
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
           AND NOT is_crawlable AND NOT is_blocked
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
         UNION ALL
@@ -176,7 +177,7 @@ export async function readEntityReconciliationPage(
         FROM topic_aliases
         WHERE updated_at >= ${scanStart} AND updated_at <= ${window.end}
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
-        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
+        WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${cursor.changedAtEpochUs}::numeric / 1000000)::double precision) + (${cursor.changedAtEpochUs}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${cursor.entityId}::text, ${cursor.entityType}::text, ${cursor.hasNoChangeId}, ${cursor.changeId}::text)
         ORDER BY changed_at, entity_id, change_id
         LIMIT ${limit})
     `
