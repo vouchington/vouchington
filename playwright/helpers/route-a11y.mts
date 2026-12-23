@@ -6,6 +6,7 @@ import {
   discoverAppRoutePatterns,
   ROUTE_SWEEP_MOBILE_VIEWPORT,
   routeA11yCoverage,
+  type RouteA11yViewer,
 } from './route-sweep/index.mts'
 
 const AXE_TAGS = [
@@ -18,8 +19,6 @@ const AXE_TAGS = [
   // Not WCAG failures, but screen reader users move by heading and by landmark.
   'best-practice',
 ]
-
-type RouteA11yViewer = 'signed-out' | 'administrator'
 
 // Pages open to everyone with the global seed are checked at both widths, because both viewers load them.
 const VIEWPORTS = {
@@ -43,8 +42,8 @@ export function routeA11yRoutes(
 ): RouteA11yRoute[] {
   return patterns.flatMap(pattern => {
     const coverage = routeA11yCoverage(pattern)
-    if (coverage.kind !== 'checked') return []
-    return viewer === 'administrator' || coverage.isPublic ? [{ pattern, path: coverage.path }] : []
+    if (coverage.kind !== 'checked' || !coverage.viewers.includes(viewer)) return []
+    return [{ pattern, path: coverage.path }]
   })
 }
 
@@ -58,11 +57,16 @@ export function signedInRouteGroup(pattern: string): 'personal' | 'people' | 'co
 }
 
 /** Checks a page with every rule in the light theme, then its colors in the dark theme. */
-export async function assertNoA11yViolations(page: Page, path: string, viewer: RouteA11yViewer) {
+export async function assertNoA11yViolations(
+  page: Page,
+  route: RouteA11yRoute,
+  viewer: RouteA11yViewer,
+) {
+  const { path } = route
   await page.addInitScript(() => localStorage.setItem('theme', 'light'))
   await page.setViewportSize(VIEWPORTS[viewer])
   await navigateTo(page, path)
-  await assertPageOpened(page, path)
+  await assertPageOpened(page, route)
   // A color caught halfway through a transition fails the contrast rule.
   await page.addStyleTag({ content: '*, ::before, ::after { transition: none !important; }' })
   const html = page.locator('html')
@@ -75,15 +79,28 @@ export async function assertNoA11yViolations(page: Page, path: string, viewer: R
   expectNoViolations(dark.violations, `${path} (dark theme)`)
 }
 
-/** The not-found, error and sign-in pages pass every rule, so they would hide a page that did not open. */
-async function assertPageOpened(page: Page, path: string) {
+/** Whether a URL is served by the page at this route pattern. A slug may replace an id. */
+export function isRoutePath(pathname: string, pattern: string): boolean {
+  const expected = pattern.split('/')
+  const actual = pathname.split('/')
+  return (
+    actual.length === expected.length &&
+    expected.every((part, index) => part.startsWith('[') || part === actual[index])
+  )
+}
+
+/** The not-found and error pages, and the target of a redirect, would hide a page that did not open. */
+async function assertPageOpened(page: Page, { path, pattern }: RouteA11yRoute) {
   // The offline page is the one page that is meant to show the status layout.
   await expect(
     page.getByTestId('status-page-title'),
     `${path} does not open for this viewer`,
   ).toHaveCount(path === '/offline' ? 1 : 0)
   await expect(page.getByTestId('error-page'), `${path} shows an error`).toHaveCount(0)
-  if (path !== '/login') await expect(page).not.toHaveURL(/\/login(?:\?|$)/)
+  // A landing page keeps its public /@name address, which is not its route.
+  await expect(page, `${path} redirects to another page`).toHaveURL(
+    ({ pathname }) => pathname === path || isRoutePath(pathname, pattern),
+  )
 }
 
 type Violations = Awaited<ReturnType<AxeBuilder['analyze']>>['violations']

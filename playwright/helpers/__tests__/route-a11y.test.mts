@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { routeA11yRoutes } from '../route-a11y.mts'
+import { isRoutePath, routeA11yRoutes } from '../route-a11y.mts'
 import { routesWithoutA11yCheck, staleA11yEntries } from '../route-sweep/a11y-coverage.mts'
-import { discoverAppRoutePatterns, routeA11yCoverage } from '../route-sweep/index.mts'
+import { routeA11yCoverage } from '../route-sweep/index.mts'
 
 describe('routeA11yRoutes', () => {
   const PATTERNS = [
     '/admin/queues',
     '/healthz',
     '/list/[id]',
+    '/login',
     '/my/privacy',
     '/my/profile',
     '/plans',
@@ -16,10 +17,10 @@ describe('routeA11yRoutes', () => {
 
   it('gives signed-out visitors only the pages open to them', () => {
     const patterns = routeA11yRoutes('signed-out', PATTERNS).map(route => route.pattern)
-    expect(patterns).toStrictEqual(['/plans', '/review/[id]'])
+    expect(patterns).toStrictEqual(['/login', '/plans', '/review/[id]'])
   })
 
-  it('gives an administrator every page, with its dynamic parts filled in', () => {
+  it('gives an administrator every page that opens signed in, with its dynamic parts filled in', () => {
     const routes = routeA11yRoutes('administrator', PATTERNS)
     expect(routes.map(route => route.pattern)).toStrictEqual([
       '/admin/queues',
@@ -32,7 +33,22 @@ describe('routeA11yRoutes', () => {
   })
 })
 
+describe('isRoutePath', () => {
+  it('accepts a slug in place of an id, and refuses another page', () => {
+    expect(isRoutePath('/card/chase/latest', '/card/[id]/latest')).toBe(true)
+    expect(isRoutePath('/card/chase/experiences', '/card/[id]')).toBe(false)
+    expect(isRoutePath('/feed/news', '/login')).toBe(false)
+  })
+})
+
 describe('routeA11yCoverage', () => {
+  it('counts a page that always redirects as the page it leads to', () => {
+    expect(routeA11yCoverage('/curated-asides')).toStrictEqual({
+      kind: 'same-as',
+      pattern: '/curated-asides/topics',
+    })
+  })
+
   it('opens the settings of one topic type, and the behavior form of each', () => {
     expect(routeA11yCoverage('/card/[id]/settings/domains')).toMatchObject({
       kind: 'checked',
@@ -52,13 +68,13 @@ describe('routeA11yCoverage', () => {
 })
 
 describe('routesWithoutA11yCheck', () => {
-  it('names a page whose only stand-in does not exist', () => {
-    const patterns = [...discoverAppRoutePatterns(), '/source/[id]/settings/new']
-    expect(routesWithoutA11yCheck(patterns)).toStrictEqual(['/source/[id]/settings/new'])
+  it('names a new page of a topic type, even when the card has the same page', () => {
+    const patterns = ['/card/[id]/settings/new', '/topic/[id]/settings/new']
+    expect(routesWithoutA11yCheck(patterns)).toStrictEqual(['/topic/[id]/settings/new'])
   })
 
   it('names an entry whose page was removed', () => {
-    const patterns = discoverAppRoutePatterns().filter(pattern => pattern !== '/list/[id]')
-    expect(staleA11yEntries(patterns)).toStrictEqual(['/list/[id]'])
+    expect(staleA11yEntries([])).toContain('/list/[id]')
+    expect(staleA11yEntries(['/list/[id]'])).not.toContain('/list/[id]')
   })
 })

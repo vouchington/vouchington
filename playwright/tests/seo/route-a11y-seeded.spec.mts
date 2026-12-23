@@ -13,7 +13,7 @@ test.describe('Accessibility of pages with a record of their own', { tag: '@a11y
         const username = `pw-a11y-admin-${randomSuffix()}`
         const { id } = await withCleanUser(page, { username, administrator: true })
         const path = await A11Y_PAGE_SEEDERS[pattern]({ page, admin: { id, username }, cleanup })
-        await assertNoA11yViolations(page, path, 'administrator')
+        await assertNoA11yViolations(page, { pattern, path }, 'administrator')
       })
     })
   }
