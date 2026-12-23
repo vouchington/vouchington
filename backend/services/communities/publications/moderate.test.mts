@@ -99,7 +99,7 @@ describe('rejecting a community post', () => {
       removalAppeal(post.postId),
     )
     await deliverModerationAppealForTest(post.staff.id, appeal.id)
-    await resolveModerationAppealAccept(post.staff.id, appeal.id, 'staff_or_user')
+    await resolveModerationAppealAccept(post.staff, appeal.id, 'staff_or_user')
 
     expect(await getCommunityPostReview(post.communityId, post.postId)).toMatchObject({
       approved_at: expect.any(Date),
