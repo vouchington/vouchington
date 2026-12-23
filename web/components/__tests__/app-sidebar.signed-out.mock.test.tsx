@@ -12,6 +12,23 @@ vi.mock(import('next/navigation'), () => navMockModule)
 
 vi.mock(import('next/link'), () => createNextLinkMock())
 
+// The sidebar loads these on demand, for signed-in people.
+vi.mock(import('../messages/messages-sidebar-group'), () => ({
+  MessagesSidebarGroup: () => null,
+}))
+
+vi.mock(import('../communities/communities-sidebar-group'), () => ({
+  CommunitiesSidebarGroup: () => null,
+}))
+
+vi.mock(
+  import('../lists/lists-sidebar-group'),
+  () =>
+    ({
+      ListsSidebarGroup: () => null,
+    }) as unknown as typeof import('../lists/lists-sidebar-group'),
+)
+
 describe('signed-out sidebar on a public page in a section that needs an account', () => {
   // `/plans` is in Settings. The sidebar and its section switcher each resolve the section.
   it('shows News in the sidebar and in the section switcher', () => {
