@@ -4,6 +4,7 @@ import { grantedFinancialMembershipSql } from '@services/individuals-households/
 import type { UserFinancialProfile } from './types.mts'
 import type { UserFinancialProfileInput } from './validate.mts'
 import { toUserFinancialProfile, type UserFinancialProfileRow } from './get.mts'
+import { financialProfileUpdates } from './profile-updates.mts'
 import assert from 'http-assert'
 import type { CurrencyCode } from '@ts-shared/money'
 
@@ -108,28 +109,7 @@ async function upsertProfile(
     'all financial profile money must use the profile currency',
   )
 
-  // Build UPDATE SET clause only for fields that were explicitly provided (not undefined).
-  // This allows null to clear a field while omitting a key preserves the existing value.
-  const updates: ReturnType<typeof sql>[] = []
-  if (input.credit_score_range !== undefined)
-    updates.push(sql`credit_score_range = ${input.credit_score_range}`)
-  if (input.stated_income_range !== undefined) {
-    updates.push(
-      sql`stated_income_minimum_minor_units = ${input.stated_income_range?.minimum.amount ?? null}`,
-    )
-    updates.push(
-      sql`stated_income_maximum_minor_units = ${input.stated_income_range?.maximum?.amount ?? null}`,
-    )
-  }
-  if (input.total_credit_limit !== undefined)
-    updates.push(sql`total_credit_limit_minor_units = ${input.total_credit_limit?.amount ?? null}`)
-  if (input.currency !== undefined) updates.push(sql`currency_code = ${input.currency}`)
-  if (input.years_of_credit_history !== undefined)
-    updates.push(sql`years_of_credit_history = ${input.years_of_credit_history}`)
-  if (input.hard_inquiries_12m !== undefined)
-    updates.push(sql`hard_inquiries_12m = ${input.hard_inquiries_12m}`)
-  if (input.cards_opened_24m !== undefined)
-    updates.push(sql`cards_opened_24m = ${input.cards_opened_24m}`)
+  const updates = financialProfileUpdates(input)
 
   const statement = sql`/* upsertUserFinancialProfile */
     INSERT INTO individual_financial_profiles (
