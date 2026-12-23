@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import worker from '../index.mts'
 
@@ -12,14 +12,37 @@ import {
 
 import type { Env } from '../types.mts'
 
+const NativeResponse = globalThis.Response
+
+// The Workers runtime accepts a 101 response that carries a `webSocket`. Node rejects the status
+// and Bun drops the socket, so this stands in for the runtime.
+class WorkersResponse extends NativeResponse {
+  constructor(body?: BodyInit | null, init?: ResponseInit) {
+    if (init?.status !== 101) {
+      super(body, init)
+      return
+    }
+    super(body, { ...init, status: 200 })
+    Object.defineProperties(this, {
+      status: { value: 101 },
+      webSocket: { value: init.webSocket },
+    })
+  }
+}
+
 describe('WebSocket handling', () => {
   installWebSocketHandlingHooks()
 
-  it('outer fetch handler bypasses addSecurityHeaders for 101 WebSocket upgrade', async () => {
-    const mockWebSocket = makeMockWebSocket()
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('returns the client socket of a WebSocket upgrade without adding headers', async () => {
+    vi.stubGlobal('Response', WorkersResponse)
+    const originWs = makeMockWebSocket()
     globalThis.fetch = vi.fn<VitestLooseMock>().mockResolvedValue({
       status: 101,
-      webSocket: mockWebSocket,
+      webSocket: originWs,
     }) as unknown as typeof fetch
 
     const clientWs = makeMockWebSocket()
@@ -35,10 +58,6 @@ describe('WebSocket handling', () => {
       DEV_WEBSOCKET_PROXY: 'true',
     }
 
-    // In the test environment, new Response(null, { status: 101 }) throws a RangeError because
-    // the WHATWG Fetch spec disallows status < 200 outside the CF Workers runtime. Production's
-    // Workers runtime supports the 101 response; here the top-level unexpected-error boundary
-    // must convert that environment-only throw into the standard secured error contract.
     const response = await worker.fetch(
       new Request('https://voucha.ai/_next/hmr', {
         headers: { Upgrade: 'websocket', Connection: 'Upgrade' },
@@ -47,15 +66,11 @@ describe('WebSocket handling', () => {
       createContext(env),
     )
 
-    expect(response.status).toBe(500)
-    expect(response.headers.get('cache-control')).toContain('no-store')
-    expect(await response.json()).toEqual({
-      message: 'Internal Server Error',
-      code: 'INTERNAL_ERROR',
-    })
-
+    expect(response.status).toBe(101)
+    expect(response.webSocket).toBe(clientWs)
+    expect([...response.headers.keys()]).toEqual([])
     expect(serverWs.accept).toHaveBeenCalled()
-    expect(mockWebSocket.accept).toHaveBeenCalled()
+    expect(originWs.accept).toHaveBeenCalled()
   })
 
   it('bridges WebSocket message, close, and error events in both directions', async () => {
