@@ -18,7 +18,7 @@ Any site that recommends things should say how it gets paid. Here is how it work
 
 **Ads, as policy.** Free accounts will see ads. Paid members will not. Ads are not live yet, so this is our policy and not a feature you can use today.
 
-Neither ads nor referral links change rankings or trust. Nobody can pay to rank higher.
+Neither ads nor referral links change rankings or trust. Companies and advertisers cannot pay to rank higher. Paid plans do have an effect: they add to a member's vote weight, and they can place a member's referral link above links from free members.
 
 ## How referral links are ordered
 
@@ -55,6 +55,6 @@ Every referral link shows its owner. A link that belongs to Vouchington shows th
 
 ## What we do not do
 
-We do not sell positions in the rankings. A company cannot pay to make its product look better, an advertiser cannot buy trust, and a link owner cannot pay to move up.
+We do not sell positions in the rankings. A company cannot pay to make its product look better, and an advertiser cannot buy trust. The one place a payment changes order directly is a list of referral links. There, people in your network come first, then members who have reviewed the program or shared an experience with it. Among links that are equal on both, Pro members come before Plus members, and Plus members before free members.
 
 Questions about any of this are welcome. Start with [Why Vouchington](https://voucha.ai/explore/vouchington) for the bigger picture, or [Why Editorial Reviews Cannot Be Trusted](./why-editorial-reviews-cant-be-trusted.md) for what we are reacting to.
