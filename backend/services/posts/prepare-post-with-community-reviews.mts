@@ -84,7 +84,7 @@ export const preparePostWithCommunityReviews = async (
       resolvedUrlStrings = [input.url!]
       resolvedUrlHostnameId = viewUrl.canonical_hostname_id ?? viewUrl.hostname.id
       if (!updates.title?.trim()) {
-        updates = { ...updates, title: input.url!.slice(0, 255).trim() }
+        updates = { ...updates, title: input.url!.trim() }
       }
     }
     if (defaults.postType === 'link' && updates.url_id && !updates.title?.trim()) {
@@ -115,7 +115,7 @@ export const preparePostWithCommunityReviews = async (
       )
       const resolvedTitle = titleRows[0]?.resolved_title
       if (resolvedTitle) {
-        updates = { ...updates, title: resolvedTitle.slice(0, 255).trim() }
+        updates = { ...updates, title: resolvedTitle.trim() }
       }
     }
     if (
