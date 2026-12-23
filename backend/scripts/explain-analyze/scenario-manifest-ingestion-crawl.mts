@@ -46,6 +46,8 @@ export const INGESTION_CRAWL_SCENARIO_IDS: readonly string[] = [
   'language-detection-topics-page',
   'entity-reconciliation-page-resumed',
   'account-export-entity-votes-page-resumed',
+  'pending-embedding-images-page-resumed',
+  'pending-embedding-images-replay-page',
   'crawl-hostname-details-point-read',
   'crawl-hostname-failure-reset-noop',
   'crawl-hostname-failure-reset-counters',

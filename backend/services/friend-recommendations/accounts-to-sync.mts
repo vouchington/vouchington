@@ -1,4 +1,5 @@
-import { createAsyncGeneratorFromCursor, read } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
+import { readKeysetPages } from '@data-stores/psql/keyset-pages'
 import { getFriendsDispatchLimits } from './work-limits.mts'
 import { assertFriendSyncProvider, type FriendSyncProvider } from '@voucha/config/friend-sync'
 import type { CursorRunResult } from '@data-stores/psql/bounded-cursor-api'
@@ -51,7 +52,48 @@ async function* streamAccounts(
     options.onComplete?.(result)
     return result
   }
-  return yield* createAsyncGeneratorFromCursor<AccountToSync>(
+  let rowsRead = 0
+  let lastRow: AccountToSync | undefined
+  // The pages' own SQL LIMIT caps physical rows, so an exact-full run needs an empty
+  // continuation instead of an out-of-budget lookahead.
+  const result = (): CursorRunResult<AccountToSync> => ({
+    rowsRead,
+    hasMore: rowsRead === limits.maxRows,
+    ...(lastRow && { lastRow }),
+  })
+  try {
+    // Each page's query finishes before its accounts are yielded, so the consumer holds no
+    // connection while it enqueues and saves progress.
+    const pages = readKeysetPages<AccountToSync>({
+      batchSize: limits.batchSize,
+      maxRows: limits.maxRows,
+      readPage: (after, limit) =>
+        readAccountPage(provider, {
+          upperId,
+          afterId: after?.id ?? options.afterId ?? '00000000-0000-0000-0000-000000000000',
+          sweepStartedAt,
+          limit: Math.min(limit, limits.maxRows - rowsRead),
+        }),
+    })
+    for await (const page of pages) {
+      for (const account of page) {
+        rowsRead += 1
+        lastRow = account
+        yield account
+      }
+    }
+    return result()
+  } finally {
+    options.onComplete?.(result())
+  }
+}
+
+/** One page of the sweep in id order. Ineligible rows are returned so the walk passes them. */
+async function readAccountPage(
+  provider: FriendSyncProvider,
+  page: { upperId: string; afterId: string; sweepStartedAt: string; limit: number },
+): Promise<AccountToSync[]> {
+  const { rows } = await read<AccountToSync>(
     `/* streamAccountsToSync */ SELECT id,
        (created_at <= $3::timestamptz
         AND user_id IS NOT NULL AND access_token_ciphertext IS NOT NULL
@@ -60,22 +102,9 @@ async function* streamAccounts(
      FROM ${provider}_accounts
      WHERE id <= $1::uuid AND id > $2::uuid
      ORDER BY id LIMIT $4`,
-    [
-      upperId,
-      options.afterId ?? '00000000-0000-0000-0000-000000000000',
-      sweepStartedAt,
-      limits.maxRows,
-    ],
-    {
-      batchSize: limits.batchSize,
-      maxRows: limits.maxRows,
-      onComplete: result => {
-        // The inner SQL LIMIT caps physical rows, so an exact-full page needs an empty
-        // continuation instead of the cursor helper's out-of-budget lookahead.
-        options.onComplete?.({ ...result, hasMore: result.rowsRead === limits.maxRows })
-      },
-    },
+    [page.upperId, page.afterId, page.sweepStartedAt, page.limit],
   )
+  return rows
 }
 
 export function streamFacebookAccountsToSync(options: AccountSyncSweepOptions = {}) {

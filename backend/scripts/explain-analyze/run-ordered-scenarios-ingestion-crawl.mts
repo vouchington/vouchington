@@ -6,6 +6,7 @@ import { runImageQuarantineScenarios } from './run-scenarios/image-quarantine.mt
 import { runBloomReconciliationScenarios } from './run-scenarios/bloom-reconciliation.mts'
 import { runJobBackfillPageScenarios } from './run-scenarios/job-backfill-pages.mts'
 import { runAccountExportVotePageScenarios } from './run-scenarios/account-export-vote-pages.mts'
+import { runEmbeddingImagePageScenarios } from './run-scenarios/embedding-image-pages.mts'
 import { runMaterializedViewRefreshScenarios } from './run-scenarios/materialized-view-refreshes.mts'
 import { runIngestionRawPageScenarios } from './run-scenarios/ingestion-raw-pages.mts'
 import { runHostnameBlocklistScenario } from './run-scenarios/hostname-blocklist.mts'
@@ -55,5 +56,11 @@ export const INGESTION_FIXTURES = [
     name: 'account-export-vote-pages',
     run: runAccountExportVotePageScenarios,
     expected: ['account-export-entity-votes-page-resumed'],
+  },
+  // Its pending images would stay in the shared seed.
+  {
+    name: 'embedding-image-pages',
+    run: runEmbeddingImagePageScenarios,
+    expected: ['pending-embedding-images-page-resumed', 'pending-embedding-images-replay-page'],
   },
 ] as const
