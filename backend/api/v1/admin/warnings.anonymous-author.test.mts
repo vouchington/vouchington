@@ -103,7 +103,7 @@ describe('admin warnings: what links a warning to a report', () => {
       expect(listed.body.warnings).toMatchObject([expected])
     })
 
-    it('answers a right and a wrong guess at the author alike', async () => {
+    it('refuses a user ID sent with a report, whoever it names', async () => {
       const { author, reportId } = await reportedPost(isAnonymous)
       const right = await warn(moderator, { reportId, userId: author.id })
       const wrong = await warn(moderator, { reportId, userId: reporter.id })

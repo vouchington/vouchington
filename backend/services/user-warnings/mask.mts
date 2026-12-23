@@ -8,9 +8,8 @@ export type IssuedUserWarning = Omit<UserWarning, 'user_id' | 'case_id'> & {
 }
 
 /**
- * A warning issued through a report names that report's target, which can be the author of an
- * anonymous post. Only administrators see the link. It is cut for every report, because cutting it
- * for anonymous posts alone would show which they are.
+ * Only administrators see whom a warning from a report was issued to, and its case and report,
+ * because the report's target can be the author of an anonymous post. The rule covers every report.
  */
 export function maskIssuedUserWarning(
   warning: IssuedUserWarning,

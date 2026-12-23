@@ -2,7 +2,7 @@ import assert from 'http-assert'
 import { getModerationReportTargetUserId } from '@services/moderation-reports'
 import type { CreateUserWarningInput, CreateUserWarningRequest } from './parse.mts'
 
-/** A report's warning target comes from the report, so a caller cannot test a guess at it. */
+/** A report's warning target comes from the report, never from the caller. */
 export async function resolveWarningTarget(
   request: CreateUserWarningRequest,
 ): Promise<CreateUserWarningInput> {

@@ -107,7 +107,7 @@ describe('community warnings: what links a warning to a report', () => {
     )
   })
 
-  it('answers a right and a wrong guess at the author alike', async () => {
+  it('refuses a user ID sent with a report, whoever it names', async () => {
     const { authorId, reportId } = await reportedPost(true)
     const right = await post(communityModerator, { reportId, userId: authorId })
     const wrong = await post(communityModerator, { reportId, userId: reporterId })

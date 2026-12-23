@@ -87,9 +87,8 @@ export async function listReceivedUserWarnings(
 }
 
 /**
- * Only administrators are listed warnings that came from a report: the reporter's target can be the
- * author of an anonymous post, so finding your own wording in someone's list would name them. They
- * are left out for every report, and in the query so that paging does not count them. Left out when
+ * Only administrators are listed warnings that came from a report, on anonymous and named posts
+ * alike. The query leaves the others out, so paging does not count them. They are also left out when
  * `viewer` is omitted.
  */
 export async function listIssuedUserWarnings(

@@ -54,24 +54,21 @@ describe('admin warnings list: warnings that came from a report', () => {
   it.each([
     ['an anonymous post', true],
     ['a named post', false],
-  ])(
-    'does not let a platform moderator recognise their warning on %s',
-    async (_label, isAnonymous) => {
-      const [author, other] = await Promise.all([createTestUser(), createTestUser()])
-      const reportId = await reportOnPost(author.id, isAnonymous)
-      const reason = `Distinctive ${crypto.randomUUID()}`
-      const warningId = await warn(moderator, { reportId, reason, publicMessage: reason })
+  ])('lists a warning from a report on %s to administrators only', async (_label, isAnonymous) => {
+    const [author, other] = await Promise.all([createTestUser(), createTestUser()])
+    const reportId = await reportOnPost(author.id, isAnonymous)
+    const reason = `Distinctive ${crypto.randomUUID()}`
+    const warningId = await warn(moderator, { reportId, reason, publicMessage: reason })
 
-      const [authorList, otherList] = await Promise.all(
-        [author, other].map(user => list(moderator, { userId: user.id })),
-      )
-      expect(authorList).toEqual(otherList)
-      expect(authorList!.warnings).toEqual([])
+    const [authorList, otherList] = await Promise.all(
+      [author, other].map(user => list(moderator, { userId: user.id })),
+    )
+    expect(authorList).toEqual(otherList)
+    expect(authorList!.warnings).toEqual([])
 
-      const full = await list(admin, { userId: author.id })
-      expect(full.warnings).toMatchObject([{ id: warningId, reason, report_id: reportId }])
-    },
-  )
+    const full = await list(admin, { userId: author.id })
+    expect(full.warnings).toMatchObject([{ id: warningId, reason, report_id: reportId }])
+  })
 
   it('leaves report warnings out when no viewer is given', async () => {
     const target = await createTestUser()
