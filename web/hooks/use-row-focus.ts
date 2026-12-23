@@ -27,7 +27,9 @@ interface RowState {
  * Rows carry `data-focus-row={id}`. After a removal the focus goes to the next row, or else the
  * previous one. `data-focus-fallback` marks the element to use when no row is left, and
  * `data-focus-confirm` the button that confirms a removal. `data-focus-return` marks the button of a
- * row to return to, for rows whose first button does something at once, such as moving the row.
+ * row to return to, for rows whose first button does something at once, such as moving the row. On the
+ * row itself, with a `tabIndex` of -1, the focus always goes to the row and never to one of its
+ * buttons, for rows where every button does something at once.
  */
 export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   editingId,
@@ -63,14 +65,12 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
     }
     const { rowId, selector } = wanted.current
     const focused = document.activeElement
-    const row = container.current.querySelector(`[data-focus-row="${rowId}"]`)
+    const row = container.current.querySelector<HTMLElement>(`[data-focus-row="${rowId}"]`)
     // An edit button that stays on the page keeps the focus, so it has to move to the field.
     const pressed = selector === FIELD && !!focused?.matches('button') && !!row?.contains(focused)
     const lost = !focused || focused === document.body || pressed
     const target = row
-      ? (selector === BUTTON && row.querySelector<HTMLElement>(RETURN)) ||
-        row.querySelector<HTMLElement>(selector) ||
-        row.querySelector<HTMLElement>(BUTTON)
+      ? findTarget(row, selector)
       : container.current.querySelector<HTMLElement>('[data-focus-fallback]')
     if (lost && !target) return
     wanted.current = null
@@ -78,6 +78,15 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   })
 
   return container
+}
+
+function findTarget(row: HTMLElement, selector: string) {
+  if (row.matches(RETURN)) return row
+  return (
+    (selector === BUTTON && row.querySelector<HTMLElement>(RETURN)) ||
+    row.querySelector<HTMLElement>(selector) ||
+    row.querySelector<HTMLElement>(BUTTON)
+  )
 }
 
 /** Where the focus belongs after the rows changed from one state to the next. */

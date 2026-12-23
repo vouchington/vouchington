@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { useRowFocus } from '@/hooks/use-row-focus'
+import { useRemovalFocus } from '@/hooks/use-removal-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { ApiError } from '@vouchington/api-client'
 import { getOAuthGrants, revokeOAuthGrant } from '@/lib/api/client/oauth-grants'
@@ -29,11 +29,7 @@ export function ConnectedAppsManager({ initialData }: { initialData: ListRespons
   }
   const handleLoadMore = pagination.loadMore
   const [revokingId, setRevokingId] = useState<string | null>(null)
-  const listFocus = useRowFocus({
-    editingId: null,
-    confirmingId: null,
-    acting: revokingId ? { rowId: revokingId, selector: 'button:not(:disabled)' } : null,
-  })
+  const listFocus = useRemovalFocus(revokingId)
 
   async function handleRevoke(id: string) {
     setRevokingId(id)

@@ -6,19 +6,17 @@ import { MfaReauthDialog } from './mfa-reauth-dialog'
 import { toast } from 'sonner'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
-import {
-  deleteMyEmailAddress,
-  requestMyEmailAddressVerification,
-  setPrimaryMyEmailAddress,
-  verifyMyEmailAddress,
-} from '@/lib/api/client'
+import { requestMyEmailAddressVerification, verifyMyEmailAddress } from '@/lib/api/client'
 import type { EmailAddress } from '@/types/user'
 import type { ListResponse } from '@/types/api-responses'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { useEmailAddressActions } from './email-manager/use-email-address-actions'
 import { useEmailAddressPagination } from './email-manager/use-email-address-pagination'
 import { AddEmailForm } from './email-manager/add-email-form'
 import { EmailList } from './email-manager/email-list'
 import { VerifyEmailForm } from './email-manager/verify-email-form'
+import { useRemovalFocus } from '@/hooks/use-removal-focus'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
@@ -39,6 +37,13 @@ export function EmailManager({ initialData }: Props) {
   const [token, setToken] = useState('')
   const [loading, setLoading] = useState(false)
   const submitting = useRef(false)
+  const { actingOn, handleRemove, handleSetPrimary } = useEmailAddressActions({
+    requestAuthentication: authentication.requestAuthentication,
+    resetToFirstPage,
+    removeEmail,
+  })
+  const listFocus = useRemovalFocus(actingOn)
+  const formFocus = useRowFocus({ editingId: step, confirmingId: null })
 
   async function handleRequestVerification(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -93,43 +98,13 @@ export function EmailManager({ initialData }: Props) {
     await submitVerify(token)
   }
 
-  async function handleSetPrimary(emailAddress: string) {
-    const reAuthToken = await authentication.requestAuthentication()
-    if (!reAuthToken) return
-    setLoading(true)
-    try {
-      const data = await setPrimaryMyEmailAddress(emailAddress, reAuthToken)
-      resetToFirstPage?.(data)
-      onSuccess(t('extracted.my.emailManager.primaryEmailUpdated_9a61888f'))
-    } catch (err) {
-      onError(err, {
-        fallback: t('extracted.my.emailManager.failedToUpdatePrimaryEmail_a080bb12'),
-        tags: { form: 'my-email-add' },
-      })
-    } finally {
-      setLoading(false)
-    }
+  const busy = loading || actingOn !== null
+  const listProps = {
+    emails,
+    loading: busy,
+    onRemove: handleRemove,
+    onSetPrimary: handleSetPrimary,
   }
-
-  async function handleRemove(emailAddress: string) {
-    const reAuthToken = await authentication.requestAuthentication()
-    if (!reAuthToken) return
-    setLoading(true)
-    try {
-      await deleteMyEmailAddress(emailAddress, reAuthToken)
-      removeEmail(emailAddress)
-      onSuccess(t('extracted.my.emailManager.emailRemoved_89fcd2a8'))
-    } catch (err) {
-      onError(err, {
-        fallback: t('extracted.my.emailManager.failedToRemoveEmailAddress_f0b3111b'),
-        tags: { form: 'my-email-add' },
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const listProps = { emails, loading, onRemove: handleRemove, onSetPrimary: handleSetPrimary }
 
   return (
     <div className='space-y-4'>
@@ -138,59 +113,65 @@ export function EmailManager({ initialData }: Props) {
         {t('extracted.my.emailManager.emailAddresses_33f2b751')}
       </h2>
 
-      <InfiniteScroll
-        hasNextPage={pagination.hasNextPage}
-        endCursor={pagination.endCursor}
-        onLoadMore={handleLoadMore}
-        loadingMore={pagination.loadingMore}
-        fetchError={pagination.fetchError}
-        clearError={pagination.clearError}
-        resetKey={pagination.resetKey}
-        itemCount={emails.length}
-        emptyState={<EmailList {...listProps} />}
-      >
-        <EmailList {...listProps} />
-      </InfiniteScroll>
-
-      {step === 'list' && (
-        <Button
-          data-pw='email-manager-add-email-address'
-          variant='outline'
-          onClick={() => setStep('add')}
+      <div ref={listFocus}>
+        <InfiniteScroll
+          hasNextPage={pagination.hasNextPage}
+          endCursor={pagination.endCursor}
+          onLoadMore={handleLoadMore}
+          loadingMore={pagination.loadingMore}
+          fetchError={pagination.fetchError}
+          clearError={pagination.clearError}
+          resetKey={pagination.resetKey}
+          itemCount={emails.length}
+          emptyState={<EmailList {...listProps} />}
         >
-          {t('extracted.my.emailManager.addEmailAddress_b4ddcc80')}
-        </Button>
-      )}
+          <EmailList {...listProps} />
+        </InfiniteScroll>
+      </div>
 
-      {step === 'add' && (
-        <AddEmailForm
-          loading={loading}
-          newEmail={newEmail}
-          onCancel={() => {
-            setStep('list')
-            setNewEmail('')
-          }}
-          onRequestVerification={handleRequestVerification}
-          setNewEmail={setNewEmail}
-        />
-      )}
+      <div ref={formFocus}>
+        <div data-focus-row={step}>
+          {step === 'list' && (
+            <Button
+              data-pw='email-manager-add-email-address'
+              variant='outline'
+              onClick={() => setStep('add')}
+            >
+              {t('extracted.my.emailManager.addEmailAddress_b4ddcc80')}
+            </Button>
+          )}
 
-      {step === 'verify' && (
-        <VerifyEmailForm
-          loading={loading}
-          pendingEmail={pendingEmail}
-          submitting={submitting}
-          token={token}
-          onCancel={() => {
-            setStep('list')
-            setToken('')
-            setPendingEmail('')
-          }}
-          onSubmit={handleVerify}
-          setToken={setToken}
-          submitVerify={submitVerify}
-        />
-      )}
+          {step === 'add' && (
+            <AddEmailForm
+              loading={busy}
+              newEmail={newEmail}
+              onCancel={() => {
+                setStep('list')
+                setNewEmail('')
+              }}
+              onRequestVerification={handleRequestVerification}
+              setNewEmail={setNewEmail}
+            />
+          )}
+
+          {step === 'verify' && (
+            <VerifyEmailForm
+              loading={busy}
+              pendingEmail={pendingEmail}
+              submitting={submitting}
+              token={token}
+              onCancel={() => {
+                setStep('list')
+                setToken('')
+                setPendingEmail('')
+              }}
+              onSubmit={handleVerify}
+              setToken={setToken}
+              submitVerify={submitVerify}
+            />
+          )}
+        </div>
+      </div>
     </div>
   )
 }
