@@ -83,7 +83,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/communities/[slug]/settings", selectorId: "web.route.b8c121fa4ba695f7.e1cb74083eaf973d", hasMembership: true },
   { pattern: "/communities/[slug]/settings/applications", selectorId: "web.route.1796d9f690929a1f.61659bc78e4d2c80", hasMembership: true },
   { pattern: "/communities/[slug]/settings/invites", selectorId: "web.route.71955e0e28ba3356.d1ba83e68a10dc14", hasMembership: true },
-  { pattern: "/communities/[slug]/settings/moderation", selectorId: "web.route.c9ccccbb2f80f7a0.9e283cf607ff4572", hasMembership: true },
+  { pattern: "/communities/[slug]/settings/moderation", selectorId: "web.route.c9ccccbb2f80f7a0.834aadca4dd5147f", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation/analytics", selectorId: "web.route.0f270001abf34f53.e435de1ec4e4ec2c", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation/evals", selectorId: "web.route.a83e07da5d0e08cc.7baf56a7c61e537d", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation/modmail/[threadId]", selectorId: "web.route.a12c72704d119fae.affc0496b7b07247", hasMembership: true },

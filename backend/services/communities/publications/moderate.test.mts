@@ -8,6 +8,9 @@ import {
 import { listNotifications } from '@services/notifications/list'
 import {
   createTestUser,
+  getPostContentSha256Hex,
+  getTestPostReviewVersion,
+  getPostReviewedContentSha256Hex,
   insertTestCommunity,
   insertTestCommunityAgentPrompt,
   insertTestCommunityMember,
@@ -19,14 +22,16 @@ import {
 import {
   countTestWithdrawalModeratorActions,
   holdTestCommunityPost,
+  holdTestCommunityPostUnder,
   readTestCommunityPostReviewHistory,
 } from '@voucha/test-helpers/entities/community-automod-effects'
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
 import { deliverModerationAppealForTest } from '@voucha/test-helpers/services/moderation-appeals/resolution.fixtures'
 import { getCommunityPostReview, searchPendingPosts } from './get.mts'
 import { listUserRemovedPosts } from './list-user-removed.mts'
-import { rejectPublication } from './moderate.mts'
+import { approvePublication, rejectPublication } from './moderate.mts'
 import { requestCommunityModerationRunForPost } from './moderation-run.mts'
+import { unpublishPost } from './unpublish.mts'
 
 async function communityPost() {
   const [owner, author, staff] = await Promise.all([
@@ -134,4 +139,51 @@ describe('rejecting a community post', () => {
       ).rejects.toMatchObject({ status: 422 })
     },
   )
+})
+
+describe('approving a community post', () => {
+  it.each(rejecters)('applies only to the version %s was shown', async approver => {
+    const post = await heldPost()
+    const moderator = post[approver]
+    const shown = (await searchPendingPosts(post.communityId)).results[0]!.review_version
+    expect(shown).toBe(await getTestPostReviewVersion(post.postId))
+    await setPostLLMModerationContentSha256(post.postId, randomBytes(32))
+    const approve = (reviewVersion: string | undefined) =>
+      approvePublication(moderator, post.communityId, post.postId, { reviewVersion })
+
+    await expect(approve(undefined)).rejects.toMatchObject({ status: 422 })
+    await expect(approve(shown)).rejects.toMatchObject({
+      status: 409,
+      code: 'COMMUNITY_POST_CONTENT_CHANGED',
+    })
+    expect((await searchPendingPosts(post.communityId)).results).toHaveLength(1)
+
+    await approve(await getTestPostReviewVersion(post.postId))
+
+    expect((await searchPendingPosts(post.communityId)).results).toEqual([])
+    expect(await getPostReviewedContentSha256Hex(post.postId)).toBe(
+      await getPostContentSha256Hex(post.postId),
+    )
+  })
+})
+
+describe('removing a community post', () => {
+  it('answers 409, and leaves the post held, when a hold commits first', async () => {
+    const post = await communityPost()
+    const { communityId, postId, contentSha256, author, owner } = post
+    await insertTestCommunityPostReview({ communityId, postId, submittedById: author.id })
+    const rule = await insertTestCommunityAgentPrompt({ communityId, createdById: owner.id })
+    const refused = await holdTestCommunityPostUnder(
+      { communityId, postId, contentSha256, ruleId: rule.id },
+      '/* unpublishPost */',
+      () => unpublishPost(owner, communityId, postId),
+    )
+
+    expect(refused).toMatchObject({ status: 409 })
+    expect(await getCommunityPostReview(communityId, postId)).toMatchObject({
+      approved_at: null,
+      unpublished_at: null,
+      automod_action: 'hold',
+    })
+  })
 })

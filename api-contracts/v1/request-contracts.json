@@ -48709,6 +48709,7 @@
       "body": {
         "additionalProperties": false,
         "properties": {
+          "review_version": {},
           "private_note": {},
           "reason": {},
           "reason_code": {},

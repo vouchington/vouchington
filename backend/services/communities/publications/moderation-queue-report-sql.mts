@@ -67,6 +67,7 @@ export function buildCommunityReportQueueQuery(
       END AS target_is_restricted,
       COALESCE(target_post.is_anonymous, false) AS target_is_anonymous,
       NULL::jsonb AS automod_hold,
+      NULL::text AS review_version,
       'report'::text AS queue_source
     FROM `)
   reportQuery.append(communityReportPageSql(communityId, status, page, excludeAuthorUserId))

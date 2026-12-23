@@ -1,3 +1,4 @@
+import { reviewVersionSql } from '../../services/communities/publications/get.mts'
 import { read, write } from '@data-stores/psql'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import sql from 'sql-template-strings'
@@ -40,6 +41,24 @@ export async function getPostLLMModerationContentSha256(postId: string): Promise
       FROM posts WHERE id = ${postId}`,
   )
   return rows[0]?.llm_moderation_content_sha256 ?? null
+}
+
+/** The post's moderation content digest, as hex. */
+export async function getPostContentSha256Hex(postId: string): Promise<string> {
+  const sha256 = await getPostLLMModerationContentSha256(postId)
+  if (!sha256) throw new Error(`No post ${postId}`)
+  return sha256.toString('hex')
+}
+
+/** The post version a moderator would send back with an approval. */
+export async function getTestPostReviewVersion(postId: string): Promise<string> {
+  const { rows } = await read<{ version: string }>(
+    sql`/* getTestPostReviewVersion */ SELECT `
+      .append(reviewVersionSql('post'))
+      .append(sql` AS version FROM posts post WHERE post.id = ${postId}`),
+  )
+  if (!rows[0]) throw new Error(`No post ${postId}`)
+  return rows[0].version
 }
 
 export async function getPostSpamDetectionState(postId: string): Promise<{
@@ -135,4 +154,14 @@ export async function getTestPostModerationRetentionState(input: {
     attempts: attempts.rows.map(row => row.id),
     dispositions: dispositions.rows,
   }
+}
+
+/** The text the community publication records as reviewed, as hex, or null when none is. */
+export async function getPostReviewedContentSha256Hex(postId: string): Promise<string | null> {
+  const { rows } = await read<{ sha256: string | null }>(
+    sql`/* getPostReviewedContentSha256Hex */
+      SELECT encode(reviewed_content_sha256, 'hex') AS sha256
+      FROM community_post_reviews WHERE post_id = ${postId} LIMIT 1`,
+  )
+  return rows[0]?.sha256 ?? null
 }

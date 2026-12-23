@@ -4,6 +4,7 @@ import { useMemo, useReducer, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { pageHasContinuation } from '@vouchington/api-client'
+import { getPaginatedPage } from '@/lib/api/client'
 import {
   getCommunityPendingModerationReportsClient,
   type ModerationReportSortParam,
@@ -36,10 +37,22 @@ export function useModQueueData({
   const router = useRouter()
   const { refresh } = router
   const endpoint = `/api/v1/communities/${encodeURIComponent(communitySlug)}/posts/pending`
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(data, endpoint, {})
+  const {
+    pages,
+    hasNextPage,
+    endCursor,
+    loadMore,
+    loadingMore,
+    fetchError,
+    clearError,
+    resetKey,
+    refreshLoadedPages,
+  } = usePaginatedList(data, endpoint, {})
+  const refreshPendingPosts = () =>
+    refreshLoadedPages(() => getPaginatedPage<CommunityPostsResponseBody>(endpoint, {}))
   const results = mergePageResultsById(pages)
   const postsById = mergeRecords(pages, page => page.posts)
+  const linkEmbeds = mergeRecords(pages, page => page.post_link_embeds ?? {})
   const [state, dispatch] = useReducer(modQueueReducer, initialModQueueState)
   const [isPending, startTransition] = useTransition()
   const effectiveReportSort = isStaff ? reportSort : communityModeratorVisibleReportSort(reportSort)
@@ -69,7 +82,8 @@ export function useModQueueData({
   const handleLoadMoreReports = reportPagination.loadMore
   const posts = results.flatMap(result => {
     const post = postsById[result.id]
-    return post && !state.resolvedPostIds.has(post.id) ? [post] : []
+    if (!post || state.resolvedPostIds.has(post.id)) return []
+    return [{ ...post, link_url: linkEmbeds[post.id]?.source_url }]
   })
   const reports = useMemo(
     () => mergeVisibleReports(reportPagination.pages, initialReportsPage, state.resolvedReportIds),
@@ -124,6 +138,7 @@ export function useModQueueData({
     pendingReports,
     posts,
     refresh,
+    refreshPendingPosts,
     reportPagination,
     reports,
     reportsById,

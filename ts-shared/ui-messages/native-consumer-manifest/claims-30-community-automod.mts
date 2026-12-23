@@ -58,4 +58,14 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_30_COMMUNITY_AUTOMOD = [
     key: 'native.swift.communityRows.transparencyCategories.hold',
     consumers: ['dotnet', 'swift'],
   },
+  {
+    key: 'extracted.communities.communityAutomodReviewPanel.postNotReinstated_c4a8f631',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.communities.modQueue.postChangedReviewAgain_5b2e9d14',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

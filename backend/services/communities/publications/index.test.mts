@@ -5,6 +5,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPost,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
 import { approvePublication, rejectPublication } from './moderate.mts'
@@ -78,7 +79,9 @@ describe('index', () => {
     it('owner can approve a pending publication', async () => {
       const postId = await insertPendingPost(approvalCommunity.id, member.id)
 
-      await approvePublication(owner, approvalCommunity.id, postId)
+      await approvePublication(owner, approvalCommunity.id, postId, {
+        reviewVersion: await getTestPostReviewVersion(postId),
+      })
 
       const review = await getCommunityPostReview(approvalCommunity.id, postId)
       expect(review?.approved_at).toBeInstanceOf(Date)
@@ -97,7 +100,11 @@ describe('index', () => {
     it('non-mod cannot approve publication', async () => {
       const postId = await insertPendingPost(approvalCommunity.id, member.id)
 
-      await expect(approvePublication(member, approvalCommunity.id, postId)).rejects.toMatchObject({
+      await expect(
+        approvePublication(member, approvalCommunity.id, postId, {
+          reviewVersion: await getTestPostReviewVersion(postId),
+        }),
+      ).rejects.toMatchObject({
         status: 403,
       })
     })

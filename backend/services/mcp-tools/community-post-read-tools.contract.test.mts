@@ -8,6 +8,7 @@ import {
   deleteTestPost,
   insertTestCommunity,
   insertTestCommunityMember,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
@@ -63,7 +64,9 @@ describe('read_community.posts and read_community.pinned_posts — real DB', () 
 
   const publish = async (id: string, user: Caller, attrs: Body = {}) => {
     const post = await createCommunityPostFixture(user, id, attrs)
-    await approvePublication(owner, id, post.id)
+    await approvePublication(owner, id, post.id, {
+      reviewVersion: await getTestPostReviewVersion(post.id),
+    })
     return post.id
   }
 

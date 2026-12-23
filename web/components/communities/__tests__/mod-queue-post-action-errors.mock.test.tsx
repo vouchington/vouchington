@@ -44,7 +44,7 @@ const BASE_PROPS = {
   communitySlug: 'test-community',
   loading: null,
   onActiveChange: vi.fn<(key: string) => void>(),
-  onApprove: vi.fn<(postId: string) => void>(),
+  onApprove: vi.fn<(post: Post) => void>(),
   onCancelReject: vi.fn<() => void>(),
   onClaimToggle,
   onEscalateToggle,

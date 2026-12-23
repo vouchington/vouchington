@@ -5,6 +5,7 @@ import {
   runModerationBulkOperations,
   type ModerationBulkOperation,
 } from '@/components/moderation/bulk-operations'
+import { ApiError } from '@vouchington/api-client'
 import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
 import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
@@ -24,6 +25,7 @@ export async function confirmModQueueBulk({
     dispatch: Dispatch<ModQueueAction>
     isStaff: boolean
     refresh: () => void
+    refreshPendingPosts: () => Promise<void>
     reportsById: ReadonlyMap<string, CommunityModerationReport>
     startTransition: TransitionStartFunction
   }
@@ -36,7 +38,8 @@ export async function confirmModQueueBulk({
     setSelectedKeys: Dispatch<SetStateAction<ReadonlySet<ModQueueSelectionKey>>>
   }
 }) {
-  const { dispatch, isStaff, refresh, reportsById, startTransition } = queue
+  const { dispatch, isStaff, refresh, refreshPendingPosts, reportsById, startTransition } = queue
+  let decidedElsewhere = false
   const {
     bulkReason,
     selectedKeys,
@@ -61,7 +64,10 @@ export async function confirmModQueueBulk({
       postId,
       normalizedBulkReason,
       isStaff ? STAFF_REJECTED_REASON_CODE : undefined,
-    )
+    ).catch((err: unknown) => {
+      if (err instanceof ApiError && err.status === 409) decidedElsewhere = true
+      throw err
+    })
     rejectPromises.set(postId, promise)
     return promise
   }
@@ -174,6 +180,7 @@ export async function confirmModQueueBulk({
       startTransition(() => {
         refresh()
       })
+    if (decidedElsewhere) await refreshPendingPosts()
   } finally {
     setBulkLoading(false)
   }

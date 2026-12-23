@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
+import { toast } from 'sonner'
 import { recordCommunityAutomodFeedback } from '@/lib/api/client/community-automod'
 import onError, { onSuccess } from '@/lib/on-error'
 import type { CommunityAutomodAction, CommunityAutomodTrainingLabel } from '@/types/api-responses'
@@ -56,11 +57,15 @@ export function CommunityAutomodReviewPanel({
         note: noteByKey[action.source_key]?.trim() || null,
       })
       setCompletedLabels(current => ({ ...current, [action.source_key]: outcome }))
-      onSuccess(
-        pendingAction === 'reinstate' && result.applied_action
-          ? t('extracted.communities.communityAutomodReviewPanel.postReinstated_7ba8307f')
-          : t('extracted.communities.communityAutomodReviewPanel.automodLabelSaved_d7bab9fe'),
-      )
+      if (pendingAction !== 'reinstate') {
+        onSuccess(t('extracted.communities.communityAutomodReviewPanel.automodLabelSaved_d7bab9fe'))
+      } else if (result.applied_action) {
+        onSuccess(t('extracted.communities.communityAutomodReviewPanel.postReinstated_7ba8307f'))
+      } else {
+        toast.warning(
+          t('extracted.communities.communityAutomodReviewPanel.postNotReinstated_c4a8f631'),
+        )
+      }
       startRefreshing(() => router.refresh())
     } catch (err) {
       onError(err, {

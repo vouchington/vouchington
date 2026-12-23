@@ -8,12 +8,17 @@ const mocks = vi.hoisted(() => ({
   onError: vi.fn<VitestLooseMock>(),
   onSuccess: vi.fn<VitestLooseMock>(),
   recordCommunityAutomodFeedback: vi.fn<VitestLooseMock>(),
+  warning: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(
   import('next/navigation'),
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
+
+vi.mock(import('sonner'), () => ({
+  toast: { warning: mocks.warning } as unknown as typeof import('sonner').toast,
+}))
 
 vi.mock(import('@/lib/api/client/community-automod'), () => ({
   recordCommunityAutomodFeedback: mocks.recordCommunityAutomodFeedback,
@@ -103,7 +108,7 @@ describe('CommunityAutomodReviewPanel', () => {
     expect(document.body.textContent).not.toContain('Review this post')
   })
 
-  it('reports deferred reinstatement as a saved automod label', async () => {
+  it('warns that the post was not reinstated when the action did not apply', async () => {
     mocks.recordCommunityAutomodFeedback.mockResolvedValueOnce({ applied_action: false })
     render(
       <CommunityAutomodReviewPanel
@@ -116,8 +121,9 @@ describe('CommunityAutomodReviewPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /reinstate/i }))
 
     await waitFor(() => {
-      expect(mocks.onSuccess).toHaveBeenCalledWith('Automod label saved')
+      expect(mocks.warning).toHaveBeenCalledWith('Label saved. The post was not reinstated.')
     })
+    expect(mocks.onSuccess).not.toHaveBeenCalled()
     expect(mockNav.refresh).toHaveBeenCalled()
   })
 

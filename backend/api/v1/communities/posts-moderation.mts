@@ -19,6 +19,7 @@ app.route('/api/v1/communities/:idOrSlug/posts/:postId').patch(async (ctx: Conte
     reason?: unknown
     reason_code?: unknown
     private_note?: unknown
+    review_version?: unknown
   }
   validateRequestContract(ctx, 'PATCH:/api/v1/communities/:idOrSlug/posts/:postId', {
     path: ctx.params,
@@ -40,6 +41,11 @@ app.route('/api/v1/communities/:idOrSlug/posts/:postId').patch(async (ctx: Conte
     422,
     'private_note must be a string',
   )
+  ctx.assert(
+    body.review_version === undefined || typeof body.review_version === 'string',
+    422,
+    'review_version must be a string',
+  )
 
   if (isModerationStaff(currentUser)) {
     const action = statusToPlatformAction(body.status)
@@ -49,9 +55,12 @@ app.route('/api/v1/communities/:idOrSlug/posts/:postId').patch(async (ctx: Conte
       action,
       reasonCode: body.reason_code,
       privateNote: body.private_note,
+      reviewVersion: body.review_version,
     })
   } else if (body.status === 'approved') {
-    await approvePublication(currentUser, community.id, postId)
+    await approvePublication(currentUser, community.id, postId, {
+      reviewVersion: body.review_version,
+    })
   } else if (body.status === 'rejected') {
     await rejectPublication(currentUser, community.id, postId, body.reason)
   } else if (body.status === 'unpublished') {

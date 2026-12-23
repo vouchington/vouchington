@@ -405,7 +405,7 @@
     "isolation": { "global": "No request is made for this exempt route" }
   },
   "GET /api/v1/communities/:idOrSlug/posts/pending": {
-    "cold": 8,
+    "cold": 7,
     "warm": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },

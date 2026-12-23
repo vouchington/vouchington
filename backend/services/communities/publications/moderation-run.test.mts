@@ -11,6 +11,7 @@ import {
   insertTestCommunityMember,
   insertTestPost,
   setPostLLMModerationContentSha256,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import { readClassifierRunDispatcherJobsForTest } from '@voucha/test-helpers/classifier-run-queue-jobs'
 import { getClassifierRunRequestFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
@@ -144,7 +145,9 @@ describe('community moderation requests are written with the publication change'
 
     it('queues the dispatcher only after the owning transaction commits', async () => {
       const postId = await insertPendingPost()
-      await approvePublication(owner, approvalCommunity.id, postId)
+      await approvePublication(owner, approvalCommunity.id, postId, {
+        reviewVersion: await getTestPostReviewVersion(postId),
+      })
 
       expect(await requestsOf(postId)).toMatchObject([{ run_identity_id: null, stale_at: null }])
       expect(await communityDispatchers(postId)).toHaveLength(1)
@@ -156,7 +159,9 @@ describe('community moderation requests are written with the publication change'
       const postId = await insertPendingPost()
       expect(await requestsOf(postId)).toEqual([])
 
-      await approvePublication(owner, approvalCommunity.id, postId)
+      await approvePublication(owner, approvalCommunity.id, postId, {
+        reviewVersion: await getTestPostReviewVersion(postId),
+      })
 
       expect(await requestsOf(postId)).toHaveLength(1)
       expect(await communityDispatchers(postId)).toHaveLength(1)
@@ -164,10 +169,16 @@ describe('community moderation requests are written with the publication change'
 
     it('requests the run once however often the approval is replayed', async () => {
       const postId = await insertPendingPost()
-      await approvePublication(owner, approvalCommunity.id, postId)
+      await approvePublication(owner, approvalCommunity.id, postId, {
+        reviewVersion: await getTestPostReviewVersion(postId),
+      })
 
-      await expect(approvePublication(owner, approvalCommunity.id, postId)).rejects.toMatchObject({
-        status: 422,
+      await expect(
+        approvePublication(owner, approvalCommunity.id, postId, {
+          reviewVersion: await getTestPostReviewVersion(postId),
+        }),
+      ).rejects.toMatchObject({
+        status: 409,
       })
 
       expect(await requestsOf(postId)).toHaveLength(1)
@@ -176,7 +187,9 @@ describe('community moderation requests are written with the publication change'
     it('requests the run for a platform moderator approval, which is a platform override', async () => {
       const postId = await insertPendingPost()
 
-      await approvePublication(siteModerator, approvalCommunity.id, postId)
+      await approvePublication(siteModerator, approvalCommunity.id, postId, {
+        reviewVersion: await getTestPostReviewVersion(postId),
+      })
 
       expect(await requestsOf(postId)).toHaveLength(1)
       expect(await communityDispatchers(postId)).toHaveLength(1)
@@ -200,6 +213,7 @@ describe('community moderation requests are written with the publication change'
       await overridePublication(siteModerator, approvalCommunity.id, approved, {
         action: 'approve',
         reasonCode: 'staff_approved',
+        reviewVersion: await getTestPostReviewVersion(approved),
       })
       await overridePublication(siteModerator, approvalCommunity.id, rejected, {
         action: 'reject',

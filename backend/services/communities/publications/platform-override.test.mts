@@ -6,6 +6,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPost,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 import {
   getTestPublicationReviewChanges,
@@ -107,7 +108,7 @@ describe('platform publication overrides', () => {
     const postId = await insertPost(true)
     await rejectPublication(owner, community.id, postId, 'Not relevant')
     await overridePublication(siteModerator, community.id, postId, {
-      action: 'approve',
+      action: 'restore',
       reasonCode: 'appeal_upheld',
       privateNote: 'Reviewed platform policy context',
     })
@@ -116,7 +117,7 @@ describe('platform publication overrides', () => {
     await expect(getPublicationReview(community.id, postId)).resolves.toMatchObject({
       approved_at: expect.any(Date),
       rejected_at: null,
-      platform_override_action: 'approve',
+      platform_override_action: 'restore',
       platform_override_reason_code: 'appeal_upheld',
     })
   })
@@ -180,7 +181,9 @@ describe('platform publication overrides', () => {
     const rejectPostId = await insertPost(true)
     const unpublishPostId = await insertPost(false)
 
-    await approvePublication(siteModerator, community.id, approvePostId)
+    await approvePublication(siteModerator, community.id, approvePostId, {
+      reviewVersion: await getTestPostReviewVersion(approvePostId),
+    })
     await rejectPublication(siteModerator, community.id, rejectPostId, 'Private staff context')
     await unpublishPost(siteModerator, community.id, unpublishPostId)
 

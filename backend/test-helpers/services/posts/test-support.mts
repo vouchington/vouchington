@@ -11,6 +11,7 @@ import {
   createTestUser,
   approveTestPost,
   setTestPostClearanceStatus,
+  getTestPostReviewVersion,
 } from '@voucha/test-helpers'
 
 export type CreateTestPostOptions = {
@@ -119,7 +120,9 @@ export async function createCommunityWithApprovedPosts(owner: PrivateUser, count
       title: `Pinned API Post ${i} ${random}`,
       markdown: 'content',
     })
-    await approvePublication(owner, community.id, post.id)
+    await approvePublication(owner, community.id, post.id, {
+      reviewVersion: await getTestPostReviewVersion(post.id),
+    })
     postIds.push(post.id)
   }
 

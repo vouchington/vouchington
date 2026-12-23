@@ -1,7 +1,8 @@
 'use client'
 
 import type { Dispatch, TransitionStartFunction } from 'react'
-import { approvePost, rejectPost, unpublishCommunityPost } from '@/lib/api/client'
+import { ApiError } from '@vouchington/api-client'
+import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
 import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
@@ -9,6 +10,7 @@ import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
+import { useModQueueApproval } from './use-mod-queue-approval'
 
 export function useModQueueItemActions({
   clearSelected,
@@ -16,6 +18,7 @@ export function useModQueueItemActions({
   dispatch,
   isStaff,
   refresh,
+  refreshPendingPosts,
   rejectionReason,
   startTransition,
 }: {
@@ -24,32 +27,25 @@ export function useModQueueItemActions({
   dispatch: Dispatch<ModQueueAction>
   isStaff: boolean
   refresh: () => void
+  refreshPendingPosts: () => Promise<void>
   rejectionReason: string
   startTransition: TransitionStartFunction
 }) {
   const t = useTranslations()
+  const handleApprove = useModQueueApproval({
+    clearSelected,
+    communitySlug,
+    dispatch,
+    isStaff,
+    refresh,
+    refreshPendingPosts,
+    startTransition,
+  })
   const staffReasonCode = isStaff ? STAFF_REJECTED_REASON_CODE : undefined
 
-  async function handleApprove(postId: string) {
-    dispatch({ type: 'start', id: postId })
-    try {
-      await approvePost(communitySlug, postId)
-      dispatch({ type: 'post-resolved', postId })
-      clearSelected(`post:${postId}`)
-      startTransition(() => {
-        refresh()
-      })
-    } catch (err) {
-      dispatch({
-        type: 'fail',
-        message: onError(err, {
-          display: 'inline',
-          fallback: t('extracted.communities.modQueue.failedToApprovePost_fe0bb0b7'),
-        }),
-      })
-    } finally {
-      dispatch({ type: 'stop' })
-    }
+  // 409 means someone else decided the post first: drop it from the queue.
+  async function reloadAfterConflict(err: unknown) {
+    if (err instanceof ApiError && err.status === 409) await refreshPendingPosts()
   }
 
   async function handleRejectSubmit(postId: string) {
@@ -70,6 +66,7 @@ export function useModQueueItemActions({
           fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
         }),
       })
+      await reloadAfterConflict(err)
     } finally {
       dispatch({ type: 'stop' })
     }
@@ -93,6 +90,7 @@ export function useModQueueItemActions({
           fallback: t('extracted.communities.modQueue.failedToRejectPost_05661041'),
         }),
       })
+      await reloadAfterConflict(err)
     } finally {
       dispatch({ type: 'stop' })
     }
@@ -166,6 +164,7 @@ export function useModQueueItemActions({
             fallback: t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
           }),
         })
+        await reloadAfterConflict(err)
       }
     } finally {
       dispatch({ type: 'stop' })

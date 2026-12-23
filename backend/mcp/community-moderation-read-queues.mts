@@ -8,7 +8,7 @@ import {
   listCommunityPendingModerationReports,
 } from '@services/moderation-claims'
 import { labelAndMaskPosts } from '@services/content-provenance'
-import { getPostByAnyCachedBatch, getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
+import { getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
 import { getUrlEmbedsByUrlIds } from '@services/rss-feed-items/get-url-embed'
 import { isAdminUser, isModerationStaff } from '@services/users'
 import { buildReportPageInfo } from '@services/moderation-reports'
@@ -21,7 +21,6 @@ import {
 } from '@services/moderation-reports/community-helpers'
 import type { CommunityModerationHandler } from './community-moderation-contract.mts'
 import { staffOrModeratorCommunity } from './community-moderation-guards.mts'
-import type { CommunityAutomodHold } from '@services/communities/publications/automod-hold'
 import {
   sanitizeAutomodHold,
   sanitizePendingPost,
@@ -39,35 +38,23 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
       limit: args.limit as number | undefined,
       after: args.after as string | undefined,
     })
-    const ids = result.results.map(post => post.id as string)
-    const claims = await attachPostClaims(result.results as Array<{ id: string }>)
+    const ids = result.results.map(post => post.id)
+    const claims = await attachPostClaims(result.results)
     const claimByPostId = new Map(claims.map(row => [row.id, row.claim]))
-    const escalatedByPostId = new Map(
-      result.results.map(row => [
-        row.id as string,
-        ((row as Record<string, unknown>).escalated_at as string | null) ?? null,
-      ]),
-    )
     const automodHoldByPostId = new Map(
       await Promise.all(
         result.results.map(
-          async row =>
-            [
-              row.id as string,
-              await sanitizeAutomodHold(
-                (row as { automod_hold?: CommunityAutomodHold | null }).automod_hold ?? null,
-              ),
-            ] as const,
+          async row => [row.id as string, await sanitizeAutomodHold(row.automod_hold)] as const,
         ),
       ),
     )
     const posts = await Promise.all(
-      (await labelAndMaskPosts(await getPostByAnyCachedBatch(ids), null)).map(sanitizePendingPost),
+      // Read with the version the moderator approves by, never from the post cache.
+      (await labelAndMaskPosts(result.results, null)).map(sanitizePendingPost),
     )
     const byId = indexById(posts)
     for (const [id, post] of Object.entries(byId)) {
       ;(post as Record<string, unknown>).claim = claimByPostId.get(id) ?? null
-      ;(post as Record<string, unknown>).escalated_at = escalatedByPostId.get(id) ?? null
       ;(post as Record<string, unknown>).automod_hold = automodHoldByPostId.get(id) ?? null
     }
     const urlIds = [

@@ -131,6 +131,17 @@ waiting posts automod holds and the rule, label the `hold` moderator action type
 moderators pick a waiting post by title to approve or reject it. In Swift they must type its ID
 ([vouchington-clients#1015](https://github.com/vouchington/vouchington-clients/issues/1015)).
 
+Approving a community post now names the version the moderator saw: `PATCH
+/api/v1/communities/:idOrSlug/posts/:postId` with `status: approved` requires `review_version`, and
+MCP `moderate_post` takes the same field. Pending posts and moderation queue entries return it. It
+is opaque and covers the post's moderated content and, for a link post, its link. A post that
+changed since then answers 409 `COMMUNITY_POST_CONTENT_CHANGED`; web reloads the queue and asks the
+moderator to look again. Approving or rejecting a post that was already decided answers 409, and web
+reloads the queue. The web queue card shows a link post's destination. A recent-action reinstate
+that applied nothing (`applied_action: false`) says so. Swift and .NET adoption of the field, the
+409s, the link and both texts is pending (`pending: true` for both texts), so their community
+approval fails with 422 until then.
+
 ## Automod and RSS filters
 
 Automod recent actions use `post_type` (including `comment`) on REST and MCP

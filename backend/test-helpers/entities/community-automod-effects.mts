@@ -3,11 +3,15 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '../dynamic-config.mts'
+import { waitForBlockedTestWriters } from '../postgres-lock-wait.mts'
 import { deleteOldClassifierRuns } from '../../services/data-retention/cleanup-classifier-runs.mts'
 import {
   recordAutomodActionFeedback,
   searchRecentAutomodActions,
 } from '../../services/moderation-training/index.mts'
+import { getAutomodFeedbackContext } from '../../services/moderation-training/automod-feedback-context.mts'
+import { applyAutomodReinstate } from '../../services/moderation-training/automod-feedback-reinstate.mts'
+import { parseAutomodActionSourceKey } from '../../services/moderation-training/recent-actions.mts'
 import { moderatorEvalsConfig } from '../../services/evals/moderator-evals-config.mts'
 import { holdPostForAutomodFlag } from '../../services/communities/publications/agent-moderate.mts'
 import { getModerationSystemUserId } from '../../services/users/system-users.mts'
@@ -70,6 +74,44 @@ export async function holdTestCommunityPost(input: {
   return held
 }
 
+/**
+ * Commits a hold only after `racingWrite` has queued behind it on the review row, so it passed its
+ * own checks before the hold. Returns what it threw.
+ */
+export async function holdTestCommunityPostUnder(
+  input: Parameters<typeof holdTestCommunityPost>[0],
+  marker: string,
+  racingWrite: () => Promise<unknown>,
+): Promise<unknown> {
+  const moderationSystemUserId = await getModerationSystemUserId()
+  await using holder = await beginTransaction()
+  await holdPostForAutomodFlag(holder, { ...input, moderationSystemUserId })
+  const outcome = racingWrite().catch((err: unknown) => err)
+  await waitForBlockedTestWriters(holder, marker, 1)
+  await holder.commit()
+  return await outcome
+}
+
+/**
+ * Commits an approval only after `racingWrite` has queued behind it on the review row, so it passed
+ * its own checks while the post was still waiting. Returns what it threw.
+ */
+export async function approveTestCommunityPostUnder(
+  postId: string,
+  marker: string,
+  racingWrite: () => Promise<unknown>,
+): Promise<unknown> {
+  await using holder = await beginTransaction()
+  await holder(sql`/* approveTestCommunityPostUnder */
+    UPDATE community_post_reviews
+    SET reviewed_at = CURRENT_TIMESTAMP, approved_at = CURRENT_TIMESTAMP
+    WHERE post_id = ${postId}`)
+  const outcome = racingWrite().catch((err: unknown) => err)
+  await waitForBlockedTestWriters(holder, marker, 1)
+  await holder.commit()
+  return await outcome
+}
+
 /** Deletes the post's finished classifier runs through the retention cleanup, as age would. */
 export async function retireTestPostClassifierRuns(postId: string): Promise<void> {
   await using query = await beginTransaction()
@@ -83,25 +125,54 @@ export async function retireTestPostClassifierRuns(postId: string): Promise<void
   await query.commit()
 }
 
-/**
- * Reinstates the community's one rule-removed post through automod feedback. Feedback reinstates
- * only a removal with no recorded remover, so this clears the classifier's system user first.
- */
+/** Reinstates the community's one rule-removed post through automod feedback. */
 export async function reinstateTestRemovedPost(communityId: string, actorUserId: string) {
-  await write(sql`/* reinstateTestRemovedPost */
-    UPDATE community_post_reviews SET unpublished_by_id = NULL
-    WHERE community_id = ${communityId} AND unpublished_at IS NOT NULL`)
   const { actions } = await searchRecentAutomodActions(communityId, {
     sourceType: 'community_prompt',
     limit: 1,
   })
-  await recordAutomodActionFeedback({
+  return recordAutomodActionFeedback({
     communityId,
     actorUserId,
     sourceKey: actions[0]!.source_key,
     outcome: 'false_positive',
     action: 'reinstate',
   })
+}
+
+/**
+ * Reads the community's one rule-removed post as automod feedback would, before anything else
+ * changes it. `submit` sends the reinstate request; `applyAsRead` writes from that earlier read,
+ * as a request racing a later change would.
+ */
+export async function readTestAutomodReinstate(communityId: string, actorUserId: string) {
+  const { actions } = await searchRecentAutomodActions(communityId, {
+    sourceType: 'community_prompt',
+    limit: 1,
+  })
+  const input = {
+    communityId,
+    actorUserId,
+    sourceKey: actions[0]!.source_key,
+    outcome: 'false_positive',
+    action: 'reinstate',
+  } as const
+  const parsed = parseAutomodActionSourceKey(input.sourceKey)!
+  let context: Awaited<ReturnType<typeof getAutomodFeedbackContext>>
+  {
+    await using query = await beginTransaction()
+    const { sourceType, id, inputSha256 } = parsed
+    context = await getAutomodFeedbackContext(communityId, sourceType, id, inputSha256, { query })
+  }
+  return {
+    submit: () => recordAutomodActionFeedback(input),
+    applyAsRead: async () => {
+      await using query = await beginTransaction()
+      const applied = await applyAutomodReinstate(query, input, context!, parsed)
+      await query.commit()
+      return applied
+    },
+  }
 }
 
 /** Turns slot gating on, so a community with no classifier slot has its classifier switched off. */
