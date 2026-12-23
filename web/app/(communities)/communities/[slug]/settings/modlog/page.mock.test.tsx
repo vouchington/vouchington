@@ -90,7 +90,11 @@ describe('CommunityModlogPage', () => {
   })
 
   it('titles the page with a colon, not an em-dash', async () => {
-    getCommunityMock.mockResolvedValue({ community: { name: 'Rewards' } })
+    getCurrentUserMock.mockResolvedValue(mockUser)
+    getCommunityMock.mockResolvedValue({
+      community: { name: 'Rewards' },
+      membership: { role: 'owner', removed_at: null },
+    })
     await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
     expect(createNoIndexMetadata).toHaveBeenCalledWith('Mod Log: Rewards')
   })

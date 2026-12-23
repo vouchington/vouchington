@@ -170,6 +170,8 @@ describe('generateMetadata (communities modmail thread)', () => {
   })
 
   it('returns noindex metadata with community name when community exists', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce(makeModUser())
+    mockIsModerationStaff.mockReturnValueOnce(true)
     mockGetCommunity.mockResolvedValueOnce(
       makeCommunityResponse({
         community: makeCommunity({ id: 'c1', name: 'Test Community' }),

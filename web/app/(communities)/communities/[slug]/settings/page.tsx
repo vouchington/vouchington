@@ -8,6 +8,7 @@ import { CommunitySettingsForm } from '@/components/communities/community-settin
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
+import { findTitleCommunity } from './find-title-community'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 interface PageProps {
@@ -16,10 +17,13 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const [data, t] = await Promise.all([getCommunity(slug), getTranslations()])
-  if (!data) return {}
+  const [community, t] = await Promise.all([
+    findTitleCommunity(slug, ({ role }) => role === 'owner'),
+    getTranslations(),
+  ])
+  if (!community) return {}
   return createNoIndexMetadata(
-    t('shared.pageTitle.communitySettings', { community: data.community.name }),
+    t('shared.pageTitle.communitySettings', { community: community.name }),
   )
 }
 

@@ -19,6 +19,10 @@ vi.mock(import('@/lib/i18n/get-translations'), () => ({
   getTranslations: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('@/lib/api/server'), { spy: true })
+vi.mock(import('@/lib/api/server/modmail'), () => ({
+  getModmailThreadServer: vi.fn<VitestLooseMock>(),
+  getModmailThreadMessagesServer: vi.fn<VitestLooseMock>(),
+}))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: vi.fn<VitestLooseMock>(),
 }))
