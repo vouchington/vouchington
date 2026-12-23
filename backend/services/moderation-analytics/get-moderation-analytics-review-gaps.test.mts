@@ -213,7 +213,7 @@ describe('getModerationAnalytics review regressions', () => {
       communityId: community.id,
     })
     await deliverModerationAppealForTest(staff.id, appeal.id)
-    await resolveModerationAppealAccept(staff.id, appeal.id, 'staff_or_user')
+    await resolveModerationAppealAccept(staff, appeal.id, 'staff_or_user')
 
     const metrics = await getModerationAnalytics('all', {
       type: 'community',

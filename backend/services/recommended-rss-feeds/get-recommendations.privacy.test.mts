@@ -126,14 +126,21 @@ describe('RSS recommendation privacy', () => {
       followDiscoverableFeed(restrictedFriend.id, 'admin-restricted'),
     ])
 
-    const { results } = await getRecommendedRssFeeds(admin.id, {
-      limit: 100,
-      source: 'friends',
-    })
-    const ids = results.map(result => result.id)
+    const [asAdministrator, withoutRole] = await Promise.all(
+      [true, false].map(async viewerIsAdministrator => {
+        const { results } = await getRecommendedRssFeeds(admin.id, {
+          limit: 100,
+          source: 'friends',
+          viewerIsAdministrator,
+        })
+        return results.map(result => result.id)
+      }),
+    )
 
-    expect(ids).toContain(hiddenFeedId)
-    expect(ids).not.toContain(restrictedFeedId)
+    expect(asAdministrator).toContain(hiddenFeedId)
+    expect(asAdministrator).not.toContain(restrictedFeedId)
+    // A stored administrator role alone, as on a session with no second factor, adds nothing.
+    expect(withoutRole).not.toContain(hiddenFeedId)
   })
 })
 

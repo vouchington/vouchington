@@ -11,6 +11,8 @@ export type Progress = {
   completeSuite?: boolean
   pilot: boolean
   keyId: string | null
+  /** Admission authorized this job with the requester's session administrator role. */
+  administratorAdmitted: boolean
   armIndex: number
   round: number
   attempts: Attempt[]

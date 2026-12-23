@@ -6,6 +6,8 @@ export type GetRecommendedRssFeedsOptions = {
   limit: number
   after?: string
   source?: RecommendationSource
+  /** From the request's session roles. Callers with no session leave it unset. */
+  viewerIsAdministrator?: boolean
 }
 
 export type RecommendedRssFeedResult = {

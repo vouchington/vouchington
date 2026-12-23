@@ -39,7 +39,7 @@ export async function applyPostTransactionSideEffects({
   ])
   const communityReview =
     postType !== 'comment' && post.community_id
-      ? createCommunityPostReview(creator.id, post.id, post.community_id, options, 'unfinalized')
+      ? createCommunityPostReview(creator, post.id, post.community_id, options, 'unfinalized')
       : Promise.resolve(null)
   const changes = computePostChanges(null, post)
   const [, , , , review] = await Promise.all([

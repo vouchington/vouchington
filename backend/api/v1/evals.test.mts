@@ -1,4 +1,4 @@
-import { loadEvalJobActor } from '@services/evals/authorization'
+import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -42,7 +42,7 @@ async function completedRun(
   }[] = [],
 ) {
   return recordEvalRun(
-    await loadEvalJobActor(userId),
+    await loadTestEvalActor(userId),
     {
       eval_set_id: evalSetId,
       is_complete_suite: true,

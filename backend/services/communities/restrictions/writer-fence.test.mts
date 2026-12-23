@@ -67,7 +67,7 @@ describe('community restriction writers after committed settings writes', () => 
     const { currentUser, community } = await fixture()
     await expect(
       withAbortedPostgresTransactionForTest(({ query }) =>
-        lockCommunityRestrictionWrites(query, community.id, currentUser.id),
+        lockCommunityRestrictionWrites(query, community.id, currentUser),
       ),
     ).rejects.toMatchObject({ code: '25P02' })
   })

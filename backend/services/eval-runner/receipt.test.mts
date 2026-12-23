@@ -1,4 +1,4 @@
-import { loadEvalJobActor } from '@services/evals/authorization'
+import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
 import { checkpointPaidAttempt } from './usage.mts'
 import { rejectQuery, rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { claimEvalJob, listDueEvalJobs, checkpointEvalJob } from '@services/evals/job-store'
@@ -59,7 +59,7 @@ describe('batch usage recovery', () => {
 
   it('posts both charges without polling a completed receipt again after a write failure', async () => {
     const { id, request, history } = await setupBatch()
-    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
     const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'batch-1')
     const paid = storyResponse()
     const poll = vi.fn<NonNullable<Dependencies['poll']>>(
@@ -87,7 +87,7 @@ describe('batch usage recovery', () => {
 describe('paid eval checkpoints', () => {
   it('posts a synchronous result even when its first checkpoint fails', async () => {
     const { id, request, caseId } = await setup(true, 'openai')
-    const job = await requestEvalRun(await loadEvalJobActor(id), {
+    const job = await requestEvalRun(await loadTestEvalActor(id), {
       ...request,
       pilotCaseId: caseId,
     })
@@ -120,7 +120,7 @@ describe('paid eval checkpoints', () => {
 
   async function judgeAfterCleanup() {
     const { id, request } = await setupBatch()
-    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
     const expired = await ageEvalJob(job)
     const claim = (await claimEvalJob(expired))!
     await listDueEvalJobs(25)
@@ -174,7 +174,7 @@ describe('paid eval checkpoints', () => {
 
   it('keeps expired cancellation history publishable after the final receipt clears', async () => {
     const { id, request, history } = await setupBatch()
-    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
     await processEvalJob(job, { submit: async () => 'paid', checkCap: async () => null })
     const expired = await ageEvalJob(job)
     const claim = (await claimEvalJob(expired))!

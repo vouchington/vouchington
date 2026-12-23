@@ -14,7 +14,7 @@ export const Required: Story = {
   args: { required: true },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByRole('link', { name: 'Set up two-factor sign-in' }),
+      within(canvasElement).getByRole('link', { name: 'Open sign-in settings' }),
     ).toHaveAttribute('href', '/my/identity')
   },
 }

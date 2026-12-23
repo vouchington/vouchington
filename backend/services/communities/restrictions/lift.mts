@@ -17,7 +17,7 @@ export async function liftCommunityRestriction(
   assert(currentUserCanModerateCommunity(currentUser, community, membership), 403, 'Forbidden')
 
   await using query = await beginTransaction()
-  await lockCommunityRestrictionWrites(query, communityId, currentUser.id)
+  await lockCommunityRestrictionWrites(query, communityId, currentUser)
   const { rows } = await write(
     sql`/* liftCommunityRestriction */
     UPDATE community_restrictions

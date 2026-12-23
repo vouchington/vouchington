@@ -116,7 +116,7 @@ async function runModerationAppealScenario(
   if (input.action.type !== 'inspect-actions')
     throw new Error(`Unknown backend moderation lifecycle action: ${input.action.type}`)
   if (input.preconditions.viewerRole === 'moderator') {
-    const status = await resolveModerationAppealAccept(moderator.id, appeal.id, 'staff_or_user')
+    const status = await resolveModerationAppealAccept(moderator, appeal.id, 'staff_or_user')
       .then(() => null)
       .catch((err: unknown) =>
         typeof err === 'object' && err !== null && 'status' in err ? err.status : undefined,
@@ -136,7 +136,7 @@ async function runModerationAppealScenario(
   })
   await approveModerationAppeal(administrator.id, probe.id)
   await sendApprovedModerationAppealResolution(administrator.id, probe.id)
-  await resolveModerationAppealAccept(administrator.id, probe.id, 'staff_or_user')
+  await resolveModerationAppealAccept(administrator, probe.id, 'staff_or_user')
   const resolvedProbe = await getModerationAppealByIdFromPrimary(probe.id)
   if (resolvedProbe?.status !== 'resolved' || resolvedProbe.resolution_action !== 'accept') {
     throw new Error('Administrator acceptance probe did not persist its authoritative final state')

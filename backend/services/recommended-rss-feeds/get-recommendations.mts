@@ -17,7 +17,7 @@ export async function getRecommendedRssFeeds(
   currentUserId: string,
   options: GetRecommendedRssFeedsOptions,
 ): Promise<GetRecommendedRssFeedsResult> {
-  const { source = 'all', after } = options
+  const { source = 'all', after, viewerIsAdministrator = false } = options
   const safeLimit = Math.floor(clampLimit(options.limit, DEFAULT_LIMIT))
 
   let cursorScore: number | undefined
@@ -52,6 +52,7 @@ export async function getRecommendedRssFeeds(
   )
   const topicLimitIdx = params.push(getRecommendedRssFeedsWorkLimit('topic_followed_topic_limit'))
   const topicHardMaxIdx = params.push(recommendedRssFeedsWorkMaxValues.topic_followed_topic_limit)
+  const viewerIsAdministratorIdx = params.push(viewerIsAdministrator)
 
   // Build cursor HAVING condition using parameterized values
   let havingCursor = ''
@@ -65,14 +66,7 @@ export async function getRecommendedRssFeeds(
     `/* getRecommendedRssFeeds */
     WITH
     viewer AS (
-      SELECT EXISTS (
-        SELECT 1
-        FROM user_roles viewer_role
-        JOIN user_role_types viewer_role_type
-          ON viewer_role_type.id = viewer_role.role_type_id
-        WHERE viewer_role.user_id = $1
-          AND viewer_role_type.slug = 'administrator'
-      ) AS is_administrator
+      SELECT $${viewerIsAdministratorIdx}::boolean AS is_administrator
     ),
     -- Feeds the current user already follows (to exclude)
     user_followed_feeds AS (

@@ -16,6 +16,8 @@ rule:
   any:
     - pattern: $ROLE !== 'administrator'
     - pattern: $ROLE !== 'moderator'
+    - pattern: "'administrator' !== $ROLE"
+    - pattern: "'moderator' !== $ROLE"
   inside:
     stopBy: end
     kind: arrow_function
@@ -25,7 +27,8 @@ rule:
         kind: call_expression
         has:
           field: function
-          regex: \.filter$
+          # Only a filter over a role array: `roles`, `owner.roles`, `userRoles`, `user?.roles`.
+          regex: '[Rr]oles\??\.filter$'
 examples:
   - code: |
       const roles = owner.roles.filter(role => role !== 'administrator')
@@ -36,7 +39,15 @@ examples:
     isValid: false
     file: 'backend/services/jwt-session/assurance.mts'
   - code: |
-      const kept = roles.filter(role => role !== 'moderator')
+      const kept = userRoles?.filter(role => role !== 'moderator')
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = user.roles.filter(role => 'moderator' !== role)
+    isValid: false
+    file: 'backend/api/mcp-helpers.mts'
+  - code: |
+      const kept = roles.filter(role => 'administrator' !== role)
     isValid: false
     file: 'backend/api/mcp-helpers.mts'
   - code: |
@@ -47,6 +58,14 @@ examples:
       const staff = roles.filter(role => role === 'moderator')
     isValid: true
     file: 'backend/services/users/authorization.mts'
+  - code: |
+      const others = members.filter(member => member.role !== 'moderator')
+    isValid: true
+    file: 'backend/services/communities/members/batch.mts'
+  - code: |
+      const rest = agents.filter(agent => agent.agentType !== 'moderator')
+    isValid: true
+    file: 'backend/services/communities/members/batch.mts'
   - code: |
       const kept = roles.filter(role => role !== 'administrator')
     isValid: true

@@ -1,24 +1,35 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
+import { withoutMfaRequiredRoles } from '@modules/utils/mfa-required-roles'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import { getEvalConfig } from './config.mts'
+import type { EvalJob } from './job-store.mts'
 
 /**
  * Who is acting. The administrator role comes from the caller's session roles, which drop
  * `administrator` without a second factor, never from `user_roles`. Background jobs have no
- * session; they load the actor with `loadEvalJobActor` after admission checked the session.
+ * session; they load the actor with `loadEvalJobActor`, which carries admission's decision.
  */
 export type EvalActor = Pick<PrivateUser, 'id' | 'roles'>
 
-/** The actor for a queued job: its requester's stored roles, because no session exists there. */
-export async function loadEvalJobActor(userId: string, query: QueryExecutor = write) {
+/**
+ * The actor for a queued job. No session exists there, so a staff role counts only when
+ * admission used it (`administratorAdmitted`, written by the server) and the requester still
+ * holds it.
+ */
+export async function loadEvalJobActor(
+  job: Pick<EvalJob, 'requested_by_id' | 'progress'>,
+  query: QueryExecutor = write,
+) {
   const { rows } = await query<{ roles: string[] }>(
     `/* loadEvalJobActor */
      SELECT COALESCE(array_agg(rt.slug), '{}') AS roles FROM user_roles ur
      JOIN user_role_types rt ON rt.id = ur.role_type_id WHERE ur.user_id = $1`,
-    [userId],
+    [job.requested_by_id],
   )
-  return { id: userId, roles: rows[0]?.roles ?? [] } satisfies EvalActor
+  const stored = rows[0]?.roles ?? []
+  const roles = job.progress.administratorAdmitted ? stored : withoutMfaRequiredRoles(stored)
+  return { id: job.requested_by_id, roles } satisfies EvalActor
 }
 
 export async function authorizeEvalScope(

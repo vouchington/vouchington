@@ -10,6 +10,7 @@ import { proxyRssFeedCoverArt } from '@services/rss-feeds/proxy-cover-art'
 import { defineQueryContract, queryString } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { indexById } from '@modules/utils'
+import { isAdminUser } from '@services/users/authorization'
 import { apiQuery } from '../../api-query-contract.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
@@ -49,6 +50,7 @@ app.route('/api/v1/rss-feeds/recommended').get(async (ctx: Context) => {
   const result = await getRecommendedRssFeeds(currentUser.id, {
     ...paginationOptions,
     source,
+    viewerIsAdministrator: isAdminUser(currentUser),
   })
 
   ctx.set('Cache-Control', 'private, no-store')

@@ -166,7 +166,7 @@ async function runCommunityRestrictionLock(): Promise<void> {
       const locked = await lockCommunityRestrictionWrites(
         transaction,
         loaded.community.id,
-        seedUser.id,
+        seedUser,
       )
       if (locked.archived_at) throw new Error('Seed community must stay unarchived')
     },

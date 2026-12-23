@@ -15,7 +15,7 @@ import {
   insertTestAiUsageRecord,
 } from '@voucha/test-helpers'
 import { onTestFinished } from 'vitest'
-import { loadEvalJobActor } from '../../services/evals/authorization.mts'
+import { loadTestEvalActor } from '../entities/eval-actor.mts'
 import { addEvalCase } from '../../services/evals/cases.mts'
 import { createEvalSet } from '../../services/evals/sets.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
@@ -50,7 +50,7 @@ export async function staffPaths(user: PrivateUser): Promise<Record<string, stri
   const { classifierId, topicCandidateId: candidateId, promptVersionId } = fixture
   await seedGlobalDecision(fixture, { probability: 0.9, at: seedMoment(0) })
   await recordHumanTopicVotes(postSubject(fixture), fixture.topicId, [1])
-  const actor = await loadEvalJobActor(user.id)
+  const actor = await loadTestEvalActor(user.id)
   const evalSetId = await createEvalSet(actor, {
     classifierId,
     communityId: null,

@@ -1,4 +1,4 @@
-import { loadEvalJobActor } from '../../../services/evals/authorization.mts'
+import { loadTestEvalActor } from '../../entities/eval-actor.mts'
 import { recordEvalRun } from '../../../services/evals/runs.mts'
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 
@@ -66,7 +66,7 @@ export async function completedRun(
   }[],
 ) {
   return recordEvalRun(
-    await loadEvalJobActor(userId),
+    await loadTestEvalActor(userId),
     {
       eval_set_id: evalSetId,
       is_complete_suite: true,

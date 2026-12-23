@@ -1,4 +1,4 @@
-import { loadEvalJobActor } from '@services/evals/authorization'
+import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createEvalSet, getEvalCaseForRun, listEvalAttempts, listEvalRuns } from '@services/evals'
@@ -91,7 +91,7 @@ async function runPilotJob(
   caseId: string,
   deps: Parameters<typeof processEvalJob>[1],
 ) {
-  const jobId = await requestEvalRun(await loadEvalJobActor(adminId), {
+  const jobId = await requestEvalRun(await loadTestEvalActor(adminId), {
     evalSetId,
     promptVersionIds: [promptVersionId],
     pilotCaseId: caseId,
@@ -99,8 +99,8 @@ async function runPilotJob(
   await processEvalJob(jobId, { checkCap: async () => null, ...deps })
   const {
     results: [run],
-  } = await listEvalRuns(await loadEvalJobActor(adminId), evalSetId)
-  const { results: attempts } = await listEvalAttempts(await loadEvalJobActor(adminId), {
+  } = await listEvalRuns(await loadTestEvalActor(adminId), evalSetId)
+  const { results: attempts } = await listEvalAttempts(await loadTestEvalActor(adminId), {
     evalSetId,
     runId: run!.id,
     promptVersionId,

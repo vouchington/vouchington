@@ -147,6 +147,7 @@ async function admitEvalRun(
       planned,
       pilot,
       keyId: personal?.id ?? null,
+      administratorAdmitted: set.administrator,
       armIndex: 0,
       round: 1,
       attempts: [],

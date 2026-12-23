@@ -96,7 +96,7 @@ describe('community purge restriction lock order', () => {
 
     async function runRestriction(): Promise<unknown> {
       try {
-        await lockCommunityRestrictionWrites(restrictionQuery, archivedCommunity.id, successor.id)
+        await lockCommunityRestrictionWrites(restrictionQuery, archivedCommunity.id, successor)
         await restrictionTransaction.commit()
         throw new Error('Member unexpectedly received community moderation authority')
       } catch (err) {

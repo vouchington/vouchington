@@ -20,7 +20,7 @@ describe('community hashtag-topic mutes', () => {
   it('rejects a post whose linked hashtag topic is muted in its community', async () => {
     const { community, owner, postId } = await createCommunityPostWithMutedHashtag()
 
-    await expect(createCommunityPostReview(owner.id, postId, community.id)).rejects.toMatchObject({
+    await expect(createCommunityPostReview(owner, postId, community.id)).rejects.toMatchObject({
       status: 422,
     })
   })
@@ -52,7 +52,7 @@ describe('community hashtag-topic mutes', () => {
     const { aliasId, community, owner, postId } = await createCommunityPostWithMutedHashtag()
     await setTopHashtagPostRelationScoreForTest({ postId, topicAliasId: aliasId, score: 0 })
 
-    await expect(createCommunityPostReview(owner.id, postId, community.id)).resolves.toBeDefined()
+    await expect(createCommunityPostReview(owner, postId, community.id)).resolves.toBeDefined()
   })
 
   async function createCommunityPostWithMutedHashtagNoSource() {

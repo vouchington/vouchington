@@ -1,4 +1,4 @@
-import { loadEvalJobActor } from '@services/evals/authorization'
+import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
 import type { Dependencies } from './dispatch.mts'
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
@@ -39,9 +39,9 @@ describe('topic publication recovery', () => {
     const { promptVersionId, classifierId } = await getActiveAgentPrompt('autotagger-agent')
     const {
       results: [first],
-    } = await listEvalCases(await loadEvalJobActor(id), evalSetId)
+    } = await listEvalCases(await loadTestEvalActor(id), evalSetId)
     const { id: caseId, expected_labels: topic_ids } = first!
-    const jobId = await requestEvalRun(await loadEvalJobActor(id), {
+    const jobId = await requestEvalRun(await loadTestEvalActor(id), {
       evalSetId,
       promptVersionIds: [promptVersionId],
       pilotCaseId: caseId,
@@ -63,8 +63,8 @@ describe('topic publication recovery', () => {
     expect(toolTurn).toHaveBeenCalledTimes(1)
     const {
       results: [run],
-    } = await listEvalRuns(await loadEvalJobActor(id), evalSetId)
-    const { results } = await listEvalAttempts(await loadEvalJobActor(id), {
+    } = await listEvalRuns(await loadTestEvalActor(id), evalSetId)
+    const { results } = await listEvalAttempts(await loadTestEvalActor(id), {
       evalSetId,
       caseId,
       runId: run!.id,

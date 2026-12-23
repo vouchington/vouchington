@@ -41,7 +41,7 @@ describe('resolveModerationAppealAccept — suspension', () => {
 
     await deliverModerationAppealForTest(admin.id, appeal.id)
     refreshTopHashtags.mockClear()
-    await resolveModerationAppealAccept(admin.id, appeal.id, 'staff_or_user')
+    await resolveModerationAppealAccept(admin, appeal.id, 'staff_or_user')
 
     const suspension = await getTestUserSuspension(suspensionId)
     expect(suspension?.lifted_at).not.toBeNull()
@@ -67,7 +67,7 @@ describe('resolveModerationAppealAccept — suspension', () => {
 
     await deliverModerationAppealForTest(moderator.id, appeal.id)
     await expect(
-      resolveModerationAppealAccept(moderator.id, appeal.id, 'staff_or_user'),
+      resolveModerationAppealAccept(moderator, appeal.id, 'staff_or_user'),
     ).rejects.toMatchObject({
       status: 403,
     })

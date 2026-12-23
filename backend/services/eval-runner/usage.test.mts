@@ -1,4 +1,4 @@
-import { loadEvalJobActor } from '@services/evals/authorization'
+import { loadTestEvalActor } from '@voucha/test-helpers/entities/eval-actor'
 import { randomUUID } from 'node:crypto'
 import { countAiUsageRecordsForAgent } from '@voucha/test-helpers'
 import { deleteUser } from '../users/delete.mts'
@@ -37,7 +37,7 @@ describe('synchronous usage recovery', () => {
 
   it('recovers unposted usage during a rollout pause after normal cleanup age', async () => {
     const { id, request, history, caseId } = await setup(true, 'openai')
-    const job = await requestEvalRun(await loadEvalJobActor(id), {
+    const job = await requestEvalRun(await loadTestEvalActor(id), {
       ...request,
       pilotCaseId: caseId,
     })
@@ -70,7 +70,7 @@ describe('synchronous usage recovery', () => {
     async provider => {
       const { id, caseId, request, history } =
         provider === 'openai' ? await setup(true, provider) : await setupBatch()
-      const job = await requestEvalRun(await loadEvalJobActor(id), {
+      const job = await requestEvalRun(await loadTestEvalActor(id), {
         ...request,
         pilotCaseId: caseId,
       })
@@ -101,7 +101,7 @@ describe('synchronous usage recovery', () => {
 
   it('resumes a full Decisions run at the next ordinal after recovering paid scores', async () => {
     const { id, request, history } = await setup(true, 'openai')
-    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
     const paid = response('openai')
     const decide = vi
       .fn<typeof runEvalDecision>()
@@ -128,7 +128,7 @@ describe('synchronous usage recovery', () => {
 
   it('preserves usage when the received scores fail grading', async () => {
     const { id, caseId, request, history } = await setup(true, 'openai')
-    const job = await requestEvalRun(await loadEvalJobActor(id), {
+    const job = await requestEvalRun(await loadTestEvalActor(id), {
       ...request,
       pilotCaseId: caseId,
     })
@@ -147,7 +147,7 @@ describe('synchronous usage recovery', () => {
 
   it('rolls back a failed usage transaction and recovers before checking spend again', async () => {
     const { id, request, history } = await setup(true, 'openai')
-    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadTestEvalActor(id), { ...request, attempts: 3 })
     const paid = response('openai')
     const decide = vi
       .fn<typeof runEvalDecision>()
