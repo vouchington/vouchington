@@ -15,9 +15,6 @@ import {
   listReferralLinkValidationsCached,
 } from '@services/referral-program-link-validations/cached'
 import { getReferralProgramValidationInfoCached } from '@services/topics/attributes-cached'
-  })
-
-  it.each([
 import { getListProvenanceFacts } from '@services/content-provenance'
 import { getPublicFediverseInstanceAttributesCachedBatch } from '@services/fediverse-instances/public-attributes'
 import { getHackerNewsUrlIdsByPostIds } from '@services/urls/hacker-news-post-urls'
