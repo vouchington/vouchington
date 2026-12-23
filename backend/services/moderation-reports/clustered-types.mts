@@ -112,7 +112,7 @@ export type ClusterRow = {
 
 export type SelectClusterRowsOptions = Pick<
   ListClusteredModerationReportsOptions,
-  'limit' | 'beforeCursor' | 'cursorDirection'
+  'limit' | 'beforeCursor' | 'cursorDirection' | 'viewer'
 > & { sortAsc: boolean; status: ModerationReportStatus; aboutCommunityModerator?: boolean }
 
 export type PostIndicatorsById = Map<

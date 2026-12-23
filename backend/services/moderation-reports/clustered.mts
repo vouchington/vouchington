@@ -42,6 +42,7 @@ export async function listClusteredModerationReports(
     beforeCursor,
     cursorDirection,
     aboutCommunityModerator,
+    viewer,
   })
   const hasMoreInQueryDirection = rows.length > limit
   let pageRows = hasMoreInQueryDirection ? rows.slice(0, limit) : rows
@@ -60,6 +61,7 @@ export async function listClusteredModerationReports(
   const clusters = pageRows.map(row => {
     const labelled = applyDeletedClusterLabel(row)
     const id = clusterId(row.entity_type, row.entity_id)
+    const targetUserId = visibleTargetUserId(row, viewer)
     return {
       id,
       entity_type: row.entity_type,
@@ -75,10 +77,11 @@ export async function listClusteredModerationReports(
       target_content: labelled.target_content,
       target_path: labelled.target_path,
       admin_action_path: labelled.admin_action_path,
-      target_user_id: visibleTargetUserId(row, viewer),
+      target_user_id: targetUserId,
       target_available: row.target_available,
       target_is_restricted: row.target_is_restricted,
-      about_community_moderator: row.about_community_moderator,
+      // A hidden author must not be narrowed down to the community's moderators.
+      about_community_moderator: row.about_community_moderator && targetUserId !== null,
       indicators:
         row.entity_type === 'post'
           ? (indicatorsByPostId.get(row.entity_id)?.indicators ?? emptyIndicators())

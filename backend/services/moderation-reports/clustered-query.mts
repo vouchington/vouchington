@@ -53,7 +53,7 @@ export function selectEntityClusterRows(options: SelectClusterRowsOptions): Prom
       : sql`c.resolution_action = ${status}::moderation_report_resolution_actions`,
   )
   if (aboutCommunityModerator) {
-    query.append(candidateAboutCommunityModeratorSql())
+    query.append(candidateAboutCommunityModeratorSql(options.viewer))
   }
   if (beforeCursor) appendCandidateCursorClause(query, beforeCursor, sortAsc, cursorDirection)
   query.append(
