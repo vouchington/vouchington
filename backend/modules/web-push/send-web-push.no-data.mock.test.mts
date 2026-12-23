@@ -132,6 +132,7 @@ describe('sendWebPushNotification', () => {
     const server = createSocketServer(socket => {
       socket.write('HTTP/1.1 201 Created\r\nx-slow: ')
       // Never idle long enough for a socket idle timeout to fire.
+      // no-mistakes-disable-next-line forbidden-calls: the fake peer is what trickles, on a timer; the test awaits the send, not the timer.
       const timer = setInterval(() => socket.write('a'), 20)
       socket.on('close', () => clearInterval(timer))
     })
