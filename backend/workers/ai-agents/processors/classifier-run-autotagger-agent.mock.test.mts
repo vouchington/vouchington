@@ -139,7 +139,7 @@ describe('C7 reasoning autotagger through the shared lifecycle (real PG, mocked 
     restoreSpendCap = overrideDynamicConfigFieldsForTest(spendCapConfig, { enabled: false })
   })
   beforeEach(() => {
-    vi.stubEnv('OPENAI_API_KEY', 'test-provider-key')
+    vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
     answerWith(() => 0.9)
     agentSubmits()
   })

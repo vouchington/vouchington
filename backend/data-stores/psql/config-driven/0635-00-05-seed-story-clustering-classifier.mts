@@ -2,14 +2,14 @@ import { STORY_CLUSTERING_CLASSIFIER_SLUG } from '@voucha/types/entities/story-c
 import { STORY_CLUSTERING_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 import { buildSystemUserUpsertSQL } from './utils/system-user-seed.mts'
 
-const MODEL_CLASS = 'openai/luna'
-const MODEL_VERSION = '6'
+const MODEL_CLASS = 'gemini/decision'
+const MODEL_VERSION = '2'
 
 /**
  * A Choice answer's `probabilities` sum to 1 across every criterion, including the unbound `none`
  * option, so with at most six criteria (five candidates plus `none`) a lower threshold above 0.5
  * makes it impossible for two bound criteria to clear it at once: two probabilities of at least
- * 0.65 would already total 1.3. 0.65 mirrors tagging's "confident yes" bar. The story-clustering
+ * 0.65 would already total 1.3. 0.65 is checked against Gemini Decision 2. The story-clustering
  * selection joins a candidate only when its probability reaches the row's own lower threshold,
  * and anything below it (like `none`, a malformed answer or a partial answer) joins nothing.
  *

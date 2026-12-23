@@ -35454,7 +35454,7 @@
       "type": "object"
     },
     "StaffClassifierModelProvider": {
-      "enum": ["anthropic", "openai"],
+      "enum": ["anthropic", "openai", "gemini"],
       "type": "string"
     },
     "StaffClassifierSummary": {

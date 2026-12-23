@@ -92,7 +92,7 @@ describe('C6 classifier run through the shared lifecycle (real PG, mocked provid
   })
   beforeEach(() => {
     askedQuestionSets = []
-    vi.stubEnv('OPENAI_API_KEY', 'test-provider-key')
+    vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
     answerEveryQuestion()
   })
   afterEach(() => {

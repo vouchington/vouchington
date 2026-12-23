@@ -1,5 +1,5 @@
 import { loadEvalJobActor } from '@services/evals/authorization'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { evalVertex } from '@voucha/test-helpers/gemini-eval'
@@ -14,7 +14,7 @@ describe('Gemini evals', () => {
       ...request,
       pilotCaseId: caseId,
     })
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: false }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: false }))
     const pilot = vi.fn<() => Promise<never>>().mockRejectedValue(new Error('unexpected call'))
     await processEvalJob(job, { checkCap: async () => null, pilot })
     expect(pilot).not.toHaveBeenCalled()

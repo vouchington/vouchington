@@ -5,12 +5,18 @@ import {
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 import { buildSystemUserUpsertSQL } from './utils/system-user-seed.mts'
 
-const MODEL_CLASS = 'openai/luna'
-const MODEL_VERSION = '6'
+const MODEL_CLASS = 'gemini/decision'
+const MODEL_VERSION = '2'
+// Calibrated for Gemini Decision 2. Recalibrate before changing the model.
 const LOWER = '0.2500'
-const UPPER = '0.7500'
+const UPPER = '0.7000'
+// Gemini Decision 2 over-scores `vague-post`, so that label needs a higher bar to be applied.
+const UPPER_BY_TOPIC_SLUG: Readonly<Record<string, string>> = { 'vague-post': '0.9000' }
 const topicSlugs = POST_CLASSIFIER_REMOTE_QUESTIONS.map(question => question.topicSlug)
 const topicValues = topicSlugs.map(slug => `('${slug}')`).join(', ')
+const thresholdValues = topicSlugs
+  .map(slug => `('${slug}', ${UPPER_BY_TOPIC_SLUG[slug] ?? UPPER}::numeric)`)
+  .join(', ')
 
 /** loaded by path by the config-driven migration runner */
 export default function generateSeedPostClassifierSQL(): string {
@@ -78,11 +84,33 @@ WHERE classifier.slug = '${POST_CLASSIFIER_SYSTEM_USERNAME}'
   )
 ON CONFLICT DO NOTHING;
 
+-- A changed seeded bound replaces the revision this seed wrote. Staff revisions have another
+-- author and are kept.
+UPDATE classifier_candidate_thresholds threshold
+SET deactivated_at = GREATEST(clock_timestamp(), threshold.activated_at), deactivated_by_id = actor.id
+FROM classifiers classifier
+JOIN classifier_prompt_versions prompt ON prompt.classifier_id = classifier.id
+  AND prompt.activated_at IS NOT NULL AND prompt.deactivated_at IS NULL
+  AND prompt.deleted_at IS NULL
+JOIN classifier_candidates candidate ON candidate.classifier_id = classifier.id
+  AND candidate.community_id IS NULL AND candidate.deleted_at IS NULL
+JOIN topics topic ON topic.id = candidate.topic_id
+JOIN (VALUES ${thresholdValues}) AS seeded(slug, upper) ON seeded.slug = topic.slug
+JOIN users actor ON actor.username = '${POST_CLASSIFIER_SYSTEM_USERNAME}'
+  AND actor.platform_account_kind = 'system'
+WHERE classifier.slug = '${POST_CLASSIFIER_SYSTEM_USERNAME}'
+  AND threshold.candidate_id = candidate.id AND threshold.prompt_version_id = prompt.id
+  AND threshold.deactivated_at IS NULL AND threshold.created_by_id = actor.id
+  AND (
+    threshold.lower_threshold_override IS DISTINCT FROM ${LOWER}
+    OR threshold.upper_threshold_override IS DISTINCT FROM seeded.upper
+  );
+
 INSERT INTO classifier_candidate_thresholds (
   classifier_id, candidate_id, prompt_version_id,
   lower_threshold_override, upper_threshold_override, created_by_id
 )
-SELECT classifier.id, candidate.id, prompt.id, ${LOWER}, ${UPPER}, actor.id
+SELECT classifier.id, candidate.id, prompt.id, ${LOWER}, seeded.upper, actor.id
 FROM classifiers classifier
 JOIN classifier_prompt_versions prompt ON prompt.classifier_id = classifier.id
   AND prompt.activated_at IS NOT NULL AND prompt.deactivated_at IS NULL
@@ -91,8 +119,8 @@ JOIN classifier_candidates candidate ON candidate.classifier_id = classifier.id
   AND candidate.candidate_kind = 'topic' AND candidate.community_id IS NULL
   AND candidate.deleted_at IS NULL
 JOIN topics topic ON topic.id = candidate.topic_id
-  AND topic.slug IN (${topicSlugs.map(slug => `'${slug}'`).join(', ')})
   AND topic.deleted_at IS NULL AND topic.merged_into_topic_id IS NULL
+JOIN (VALUES ${thresholdValues}) AS seeded(slug, upper) ON seeded.slug = topic.slug
 JOIN users actor ON actor.username = '${POST_CLASSIFIER_SYSTEM_USERNAME}'
   AND actor.platform_account_kind = 'system'
 WHERE classifier.slug = '${POST_CLASSIFIER_SYSTEM_USERNAME}'

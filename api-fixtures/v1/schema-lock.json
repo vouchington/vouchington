@@ -102,7 +102,7 @@
     },
     "GET:/api/v1/admin/classifiers": {
       "fixtureIds": ["engineering.admin.classifiers.list"],
-      "hash": "17f51806bdf691632171216f4bca4c8e1e719f495f2fed829ee8444aca37c46a"
+      "hash": "25561b348652d5bfb5cadc39eb8f763e739062113bda0166025dea3a1e5b0903"
     },
     "GET:/api/v1/admin/classifiers/:classifierId/candidates": {
       "fixtureIds": ["engineering.admin.classifiers.candidates"],

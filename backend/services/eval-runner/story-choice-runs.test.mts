@@ -1,4 +1,4 @@
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { createEvalSet } from '@services/evals/sets'
 import { listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
@@ -44,7 +44,7 @@ describe('story choice eval runs (real PG)', () => {
   it.each(['openai', 'gemini'] as const)(
     'calibrates the lower bound with %s Decisions',
     async provider => {
-      onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+      onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
       const { admin, promptVersionId, evalSetId } = await createRunSuite(provider)
       const { unit, at } = makeStoryClusteringVectors()
       const feed = await createTestRssFeed({})

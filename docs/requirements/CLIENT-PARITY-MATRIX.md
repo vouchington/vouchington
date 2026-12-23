@@ -679,8 +679,8 @@ native controls; client adoption and UI evidence remain tracked under
 
 ## Staff classifier list
 
-`GET /api/v1/admin/classifiers` lists the active prompt provider (`anthropic` or
-`openai`) and includes the `agent` and `generate` primitives. The staff-only
+`GET /api/v1/admin/classifiers` lists the active prompt provider (`anthropic`,
+`openai` or `gemini`) and includes the `agent` and `generate` primitives. The staff-only
 `engineering.admin.classifiers.list` fixture has no Swift or .NET consumers.
 Released native clients do not read this route. Native adoption remains pending.
 

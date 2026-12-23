@@ -1,12 +1,12 @@
 import { GEMINI_DECISION_MODEL } from '@modules/structured-decisions'
 import { expect, onTestFinished } from 'vitest'
-import { geminiTextConfig } from '../../../services/ai-usage/gemini-config.mts'
+import { geminiConfig } from '../../../services/ai-usage/gemini-config.mts'
 import { overrideDynamicConfigFieldsForTest } from '../../dynamic-config.mts'
 import { failing } from '../../classifier-provider-failure-scenarios.mts'
 
 export async function geminiSelection(enabled = true) {
-  await geminiTextConfig.waitForInitialization()
-  onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled }))
+  await geminiConfig.waitForInitialization()
+  onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled }))
   return { provider: 'gemini' as const, model: GEMINI_DECISION_MODEL }
 }
 export async function geminiOutage(enabled = true) {

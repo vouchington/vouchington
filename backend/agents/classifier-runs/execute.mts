@@ -74,7 +74,7 @@ export async function executeClassifierRun<C, L, E>(
       throw new Error('Remote classifier run requires a pre-reserved decision batch')
     const phase = { reserved: false, returned: false }
     const unavailable = async (err: unknown) => {
-      // A disabled provider or missing credential fails identically on every retry, so it
+      // A disabled provider switch or a missing API key fails identically on every retry, so it
       // ends the remote half through the recorded path instead of looping the sweep.
       const failure = await failClassifierClientUnavailable(adapter, { lease, local })
       if (failure === 'terminal') {

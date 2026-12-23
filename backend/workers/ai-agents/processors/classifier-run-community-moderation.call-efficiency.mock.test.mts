@@ -66,7 +66,7 @@ describeClassifierCallEfficiency(communityModerationEfficiencyDriver)
 
 describe('C8 community moderation content and rule versions (real PG, deterministic provider)', () => {
   beforeEach(() => {
-    vi.stubEnv('OPENAI_API_KEY', 'test-provider-key')
+    vi.stubEnv('GEMINI_API_KEY', 'test-provider-key')
   })
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -175,7 +175,7 @@ describe('C8 replayed final page action (real PG, mocked provider)', () => {
     await spendCapConfig.waitForInitialization()
     restoreSpendCap = overrideDynamicConfigFieldsForTest(spendCapConfig, { enabled: false })
   })
-  beforeEach(() => vi.stubEnv('OPENAI_API_KEY', 'test-provider-key'))
+  beforeEach(() => vi.stubEnv('GEMINI_API_KEY', 'test-provider-key'))
   afterEach(() => {
     vi.unstubAllEnvs()
     provider.mockReset()

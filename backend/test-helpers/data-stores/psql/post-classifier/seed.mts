@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import { POST_CLASSIFIER_REMOTE_QUESTIONS } from '@voucha/types/entities/post-classifier'
 import sql from 'sql-template-strings'
 
@@ -10,8 +10,8 @@ type CandidateRow = {
   upper: number
 }
 
-export async function getPostClassifierSeedState() {
-  const { rows: promptRows } = await write<{
+export async function getPostClassifierSeedState(query: QueryExecutor = write) {
+  const { rows: promptRows } = await query<{
     classifier_slug: string
     prompt_id: string
     prompt: string
@@ -28,8 +28,8 @@ export async function getPostClassifierSeedState() {
     WHERE classifier.slug = 'post-classifier'
     ORDER BY prompt.id
   `)
-  const { rows: candidateRows } = await write<CandidateRow>(sql`
-    /* getPostClassifierSeedCandidateState */
+  const { rows: candidateRows } =
+    await query<CandidateRow>(sql`/* getPostClassifierSeedCandidateState */
     SELECT candidate.id AS candidate_id, topic.slug AS topic_slug,
       threshold.id AS threshold_id,
       COALESCE(threshold.lower_threshold_override, prompt.default_lower_threshold)::float8 AS lower,

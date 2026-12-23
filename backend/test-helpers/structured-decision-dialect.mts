@@ -29,17 +29,39 @@ export function isOpenAIDecisionRequest(init: RequestInit | undefined): boolean 
   return Array.isArray(readBody(init).questions)
 }
 
-/** The post text the provider was asked to judge. OpenAI calls it `input`; TypeSafe calls it `state`. */
+/** The post text the provider was asked to judge. TypeSafe calls it `state`, the others `input`. */
 export function readDecisionState(init: RequestInit | undefined): string {
   const body = readBody(init)
-  const value = Array.isArray(body.questions) ? body.input : body.state
+  const value = body.input ?? body.state
   if (typeof value !== 'string') throw new Error('Expected a string decision state')
   return value
 }
 
-/** The asked questions keyed by id, with OpenAI questions mapped onto the Jev shape. */
+type GeminiQuestion = {
+  type: string
+  instructions: string
+  criteria?: Record<string, string>
+}
+
+/** Whether a provider request was sent in the Gemini `/v1beta/decisions` dialect. */
+export function isGeminiDecisionRequest(init: RequestInit | undefined): boolean {
+  const { questions } = readBody(init)
+  if (Array.isArray(questions)) return false
+  return Object.values(questions as Record<string, object>).some(q => 'instructions' in q)
+}
+
+/** The asked questions keyed by id, with OpenAI and Gemini questions mapped onto the Jev shape. */
 export function readAskedQuestions(init: RequestInit | undefined): Record<string, AskedQuestion> {
   const { questions } = readBody(init)
+  if (isGeminiDecisionRequest(init))
+    return Object.fromEntries(
+      Object.entries(questions as Record<string, GeminiQuestion>).map(
+        ([id, { type, instructions, criteria }]) => [
+          id,
+          { type, question: instructions, criteria: criteria ?? {} },
+        ],
+      ),
+    )
   if (!Array.isArray(questions)) return questions as Record<string, AskedQuestion>
   return Object.fromEntries(
     (questions as OpenAIQuestion[]).map(question => {
@@ -69,7 +91,7 @@ function toOpenAIAnswer(answer: JevAnswer): Record<string, unknown> {
 /**
  * A provider response body in the request's dialect, built from a Jev-shaped body. Jev bodies
  * default to TypeSafe's `typesafe/jev-1.13`; OpenAI reports no passthrough cost and always serves
- * `gpt-6-luna`, so those Jev fields are replaced.
+ * `gpt-6-luna`, and Gemini reports only its token count, so those Jev fields are replaced.
  */
 export function decisionResponseBody(
   init: RequestInit | undefined,
@@ -78,6 +100,12 @@ export function decisionResponseBody(
     unknown
   >,
 ): Record<string, unknown> {
+  if (isGeminiDecisionRequest(init))
+    return {
+      id: body.id,
+      usage: { total_input_tokens: body.usage.input_tokens },
+      answers: Object.fromEntries(body.answers.map(({ id, ...answer }) => [id, answer])),
+    }
   if (!isOpenAIDecisionRequest(init))
     return { model: 'typesafe/jev-1.13', provider: 'TypeSafe', ...body }
   const { cost: _cost, ...usage } = body.usage

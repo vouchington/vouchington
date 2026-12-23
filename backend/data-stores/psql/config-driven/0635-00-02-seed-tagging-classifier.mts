@@ -2,10 +2,12 @@ import { AUTOTAGGER_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/us
 import { buildSystemUserUpsertSQL } from './utils/system-user-seed.mts'
 
 const CLASSIFIER_SLUG = 'tagging'
-const MODEL_CLASS = 'openai/luna'
-const MODEL_VERSION = '6'
+const MODEL_CLASS = 'gemini/decision'
+const MODEL_VERSION = '2'
+// Calibrated for Gemini Decision 2, which scores right topics lower than other decision models do
+// while keeping wrong ones low. Recalibrate before changing the model.
 const DEFAULT_LOWER_THRESHOLD = '0.1500'
-const DEFAULT_UPPER_THRESHOLD = '0.6500'
+const DEFAULT_UPPER_THRESHOLD = '0.2500'
 
 /**
  * Rendered per candidate topic by substituting this placeholder with the topic's

@@ -7,7 +7,7 @@ import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { downloadGcsObject, uploadGcsFile } from './gcs.mts'
 import { pollGeminiTextBatch, submitGeminiTextBatch } from './gemini-text.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 
 const model = 'gemini-3.5-flash'
 const request = {
@@ -22,7 +22,7 @@ const name = 'projects/123456/locations/us/batchPredictionJobs/text-job'
 
 describe('Gemini text batches', () => {
   it('rejects empty and oversized inputs before uploading', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const requests = new Map<string, GenerateJsonRequest<unknown>>()
     const batch = { id: randomUUID(), model, requests }
     await expect(submitGeminiTextBatch(batch)).rejects.toThrow('request count')
@@ -34,7 +34,7 @@ describe('Gemini text batches', () => {
     ['JOB_STATE_PARTIALLY_SUCCEEDED', 'completed_at'],
     ['JOB_STATE_CANCELLED', 'cancelled_at'],
   ])('preserves billed results and identifies omitted keys for %s', async (state, status) => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const { endpoint } = inject('gcsEmulator')
     const bucket = `gemini-${randomUUID()}`
     await createGcsTestBucket(endpoint, bucket)
@@ -215,7 +215,7 @@ describe('Gemini text batches', () => {
   })
 
   it('rejects mixed response schemas before uploading an input file', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const fixture = createVertexHttpFixture()
     const { uploads } = fixture.batchCreationResponses()
     const requests = new Map<string, GenerateJsonRequest<unknown>>([
@@ -248,7 +248,7 @@ describe('Gemini text batches', () => {
   })
 
   it('rejects Pro before uploading a platform batch', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     await expect(
       submitGeminiTextBatch({
         id: 'no-pro',
@@ -259,7 +259,7 @@ describe('Gemini text batches', () => {
   })
 
   it('refuses new submissions before contacting Google while disabled', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: false }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: false }))
     await expect(
       submitGeminiTextBatch({ id: 'disabled', model, requests: new Map([['ok', request]]) }),
     ).rejects.toMatchObject({ code: 'client-unavailable' })

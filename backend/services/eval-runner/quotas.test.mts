@@ -1,7 +1,7 @@
 import { loadEvalJobActor } from '@services/evals/authorization'
 import { listEvalSets } from '@services/evals/management'
 import { claimEvalJob } from '@services/evals/job-store'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import type { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { makeStructuredDecisionResponse } from '@voucha/test-helpers/structured-decisions-fixtures'
@@ -183,7 +183,7 @@ describe('community eval quota', () => {
   })
 
   it('bills one complete three-attempt Gemini Decisions run to the community', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const { communityId, id, claim, add, enqueue, request } = await setup('gemini')
     expect(await claim()).toBe('ok')
     await add()

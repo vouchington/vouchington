@@ -33,16 +33,16 @@ describe('model routing config', () => {
 })
 
 describe('Gemini text generation', () => {
-  it('blocks Gemini by default and admits it only during rollout', async () => {
-    const { geminiTextConfig } = await import('../gemini-config.mts')
+  it('admits Gemini by default and rejects it while a developer has it off', async () => {
+    const { geminiConfig } = await import('../gemini-config.mts')
     const { assertGeminiEnabled } = await import('../gemini-rollout.mts')
-    await expect(assertGeminiEnabled()).rejects.toMatchObject({
-      code: 'client-unavailable',
-      retryClass: 'permanent',
-    })
-    const restore = overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true })
+    await expect(assertGeminiEnabled()).resolves.toBeUndefined()
+    const restore = overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: false })
     try {
-      await expect(assertGeminiEnabled()).resolves.toBeUndefined()
+      await expect(assertGeminiEnabled()).rejects.toMatchObject({
+        code: 'client-unavailable',
+        retryClass: 'permanent',
+      })
     } finally {
       restore()
     }

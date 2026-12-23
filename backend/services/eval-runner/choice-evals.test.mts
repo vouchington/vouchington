@@ -1,4 +1,4 @@
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { addEvalCase, listEvalAttempts, listEvalRuns } from '@services/evals'
 import { createEvalSet } from '@services/evals/sets'
@@ -135,7 +135,7 @@ describe('choice classifier evals', () => {
     const matchPilotRun = await runOpenAIPilot(matchCaseId, storyKey, [0.82, 0.1, 0.08])
     const nonePilotRun = await runOpenAIPilot(emptyNoneCaseId, 'none', [0.12, 0.1, 0.78])
 
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const draftJob = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [draftChoicePrompt],

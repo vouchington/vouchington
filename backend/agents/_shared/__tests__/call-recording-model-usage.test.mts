@@ -1,5 +1,5 @@
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { makeModelCallResult } from '@voucha/test-helpers/agents/model-call-result'
 import { ModelProviderError, type ModelProviderErrorCode } from '@vouchington/ai/providers'
@@ -32,7 +32,7 @@ function providerError(
 
 describe('callRecordingModelUsage', () => {
   it('alarms before reserving or dispatching a disabled Gemini call', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: false }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: false }))
     const { record, alarm, deps } = setup()
     const beforeDispatch = vi.fn<() => Promise<void>>()
     const run = vi.fn<() => Promise<never>>()

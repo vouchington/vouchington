@@ -3,7 +3,7 @@ import metadata from './package.json' with { type: 'json' }
 import { runGeminiBatchCli } from './check-gemini-batch.mts'
 
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { geminiConfig } from '@services/ai-usage/gemini-config'
 
 function command() {
   const output = { log: vi.fn<Console['log']>(), error: vi.fn<Console['error']>() }
@@ -37,7 +37,7 @@ describe('local Gemini batch smoke check', () => {
   )
 
   it('reads a fake prediction with batch usage and restores the environment', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiConfig, { enabled: true }))
     const original = process.env.VERTEX_PROJECT_ID
     const { output, shutdown, run } = command()
     expect(await run(['gemini-3.5-flash'])).toBe(0)

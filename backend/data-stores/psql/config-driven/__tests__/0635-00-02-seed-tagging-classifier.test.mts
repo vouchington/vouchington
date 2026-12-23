@@ -5,6 +5,7 @@ import {
   getLocalClassifierBySlug,
   listLocalActiveClassifierPromptVersions,
   countLocalAgentsForSystemUsername,
+  reseedFromLunaRevision,
 } from '../../../../test-helpers/data-stores/psql/classifiers-seed.mts'
 import { getLocalTestUserRawByUsername } from '../../../../test-helpers/data-stores/psql/users.mts'
 import generateSeedTaggingClassifierSQL from '../0635-00-02-seed-tagging-classifier.mts'
@@ -54,7 +55,7 @@ describe('0635-00-02-seed-tagging-classifier (real DB)', () => {
 
     const promptRows = await listLocalActiveClassifierPromptVersions(classifier!.id)
     expect(promptRows).toHaveLength(1)
-    expect(promptRows[0]!.model_class).toBe('openai/luna')
+    expect(promptRows[0]!.model_class).toBe('gemini/decision')
 
     const user = await getLocalTestUserRawByUsername('autotagger-classifier')
     expect(user).not.toBeNull()
@@ -62,5 +63,28 @@ describe('0635-00-02-seed-tagging-classifier (real DB)', () => {
 
     const agentCount = await countLocalAgentsForSystemUsername('autotagger-classifier')
     expect(agentCount).toBe(1)
+  })
+
+  it('moves an already seeded Luna classifier to Gemini Decision 2 on the next run', async () => {
+    const { before, after } = await reseedFromLunaRevision(
+      'tagging',
+      generateSeedTaggingClassifierSQL(),
+      {
+        lower: 0.15,
+        upper: 0.65,
+      },
+    )
+
+    expect(before).toMatchObject({ model_class: 'openai/luna', model_version: '6' })
+    expect(after[0]).toMatchObject({
+      model_class: 'gemini/decision',
+      model_version: '2',
+      lower: 0.15,
+      upper: 0.25,
+      prompt: before.prompt,
+      active_prompts: 1,
+    })
+    expect(after[0]!.prompt_version_id).not.toBe(before.prompt_version_id)
+    expect(after[1]).toEqual(after[0])
   })
 })

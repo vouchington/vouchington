@@ -119,9 +119,9 @@ export async function failClassifierRunAttempt<C, L, E>(
 }
 
 /**
- * Stops the remote half for good when the provider client cannot be built, so no provider attempt
- * starts and the sweep stops recovering the run. The local outcome is retained by the same write;
- * effects stay unapplied because the outcomes never became durable.
+ * Stops the remote half for good when the provider is unavailable (switch off or key missing), so
+ * no provider attempt starts and the sweep stops recovering the run. The local outcome is retained
+ * by the same write; effects stay unapplied because the outcomes never became durable.
  */
 export async function failClassifierClientUnavailable<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,

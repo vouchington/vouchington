@@ -5,17 +5,33 @@ import {
 } from '@voucha/types/entities/post-classifier'
 import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 import { runConfigDrivenStatementsInTransaction } from '@vouchington/postgres'
-import { beginTransaction } from '@voucha/test-helpers'
+import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import {
   getPostClassifierSeedState,
   replacePostClassifierThreshold,
   rotatePostClassifierPrompt,
 } from '../../../../test-helpers/data-stores/psql/post-classifier/seed.mts'
+import {
+  reseedPostClassifierFromLuna,
+  reseedPostClassifierOverOutdatedBounds,
+} from '../../../../test-helpers/data-stores/psql/post-classifier/reseed.mts'
 import { getLocalTestUserRawByUsername } from '../../../../test-helpers/data-stores/psql/users.mts'
 import { countLocalAgentsForSystemUsername } from '../../../../test-helpers/data-stores/psql/classifiers-seed.mts'
 import generateSeedPostClassifierSQL from '../0635-00-03-seed-post-classifier.mts'
 import { SEEDED_TOPICS } from '../utils/seeded-topics.mts'
 import { acquirePostClassifierSeedTestLock } from '../../../../test-helpers/data-stores/psql/post-classifier/seed-lock.mts'
+
+function expectSeededBounds(
+  candidates: readonly { topicSlug: string; lower: number; upper: number }[],
+) {
+  expect(candidates.map(({ topicSlug, lower, upper }) => [topicSlug, lower, upper])).toEqual(
+    POST_CLASSIFIER_REMOTE_QUESTIONS.map(({ topicSlug }) => [
+      topicSlug,
+      0.25,
+      topicSlug === 'vague-post' ? 0.9 : 0.7,
+    ]),
+  )
+}
 
 describe('post classifier config-driven seed (real DB)', () => {
   let releaseSeedLock: (() => Promise<void>) | undefined
@@ -41,14 +57,12 @@ describe('post classifier config-driven seed (real DB)', () => {
 
     expect(second).toEqual(first)
     expect(second.classifierSlug).toBe(POST_CLASSIFIER_SYSTEM_USERNAME)
-    expect(second.modelClass).toBe('openai/luna')
+    expect(second.modelClass).toBe('gemini/decision')
     expect(second.activePromptIds).toHaveLength(1)
     expect(second.candidates.map(candidate => candidate.topicSlug)).toEqual(
       POST_CLASSIFIER_REMOTE_QUESTIONS.map(question => question.topicSlug),
     )
-    expect(
-      second.candidates.every(candidate => candidate.lower === 0.25 && candidate.upper === 0.75),
-    ).toBe(true)
+    expectSeededBounds(second.candidates)
     expect(second.prompt).toContain(POST_CLASSIFIER_POLICY_PROMPT)
     let previousQuestionOffset = -1
     for (const question of POST_CLASSIFIER_REMOTE_QUESTIONS) {
@@ -82,14 +96,38 @@ describe('post classifier config-driven seed (real DB)', () => {
       expect(restored.activePromptIds).toHaveLength(1)
       expect(restored.activePromptIds[0]).not.toBe(before.activePromptIds[0])
       expect(restored.historicPromptIds).toContain(before.activePromptIds[0])
-      expect(
-        restored.candidates.every(
-          candidate => candidate.lower === 0.25 && candidate.upper === 0.75,
-        ),
-      ).toBe(true)
+      expectSeededBounds(restored.candidates)
     } finally {
       await rotatePostClassifierPrompt('temporary cleanup prompt')
       await runConfigDrivenStatementsInTransaction(statements, { beginTransaction })
     }
+  })
+
+  it('moves an already seeded Luna classifier and its label bounds to Gemini Decision 2', async () => {
+    const { before, after, again } = await reseedPostClassifierFromLuna(
+      generateSeedPostClassifierSQL(),
+    )
+
+    expect(before.modelClass).toBe('openai/luna')
+    expect(before.candidates.every(candidate => candidate.upper === 0.75)).toBe(true)
+    expect(after.modelClass).toBe('gemini/decision')
+    expect(after.prompt).toBe(before.prompt)
+    expect(after.activePromptIds).toHaveLength(1)
+    expect(after.activePromptIds).not.toEqual(before.activePromptIds)
+    expectSeededBounds(after.candidates)
+    expect(again).toEqual(after)
+  })
+
+  it('replaces an outdated seeded label bound and keeps a staff bound', async () => {
+    const staff = await createTestUser()
+    const { seeded, after } = await reseedPostClassifierOverOutdatedBounds(
+      generateSeedPostClassifierSQL(),
+      { topicSlug: 'vague-post', upper: 0.7 },
+      { topicSlug: 'click-bait', upper: 0.8, userId: staff!.id },
+    )
+
+    expect(after.activePromptIds).toEqual(seeded.activePromptIds)
+    expect(after.candidates.find(row => row.topicSlug === 'vague-post')?.upper).toBe(0.9)
+    expect(after.candidates.find(row => row.topicSlug === 'click-bait')?.upper).toBe(0.8)
   })
 })
