@@ -24,7 +24,8 @@ import {
   MAXIMUM_ACTIVITY_AGE_DAYS_LIMIT,
 } from '@services/ap-inbox-activities/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { getActorUri, getPostUri } from '@modules/activitypub-uris'
+import { getPostUri } from '@voucha/test-helpers/activitypub-post-uri'
+import { getActorUri } from '@modules/activitypub-uris'
 import { cleanupActivityPubTerminalIdentityPage } from '../cleanup-activitypub-tombstones.mts'
 
 const activityId = () => `https://remote.example/activities/${randomUUID()}`
