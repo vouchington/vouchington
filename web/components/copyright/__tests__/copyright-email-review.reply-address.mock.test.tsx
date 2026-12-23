@@ -48,6 +48,7 @@ describe('CopyrightEmailReview reply address', () => {
     fireEvent.change(screen.getByLabelText('Review rationale'), {
       target: { value: 'The message is not a copyright notice.' },
     })
+    screen.getByRole('button', { name: 'Reject email intake' }).focus()
     fireEvent.click(screen.getByRole('button', { name: 'Reject email intake' }))
 
     await waitFor(() => {
@@ -59,9 +60,8 @@ describe('CopyrightEmailReview reply address', () => {
         'reporter@example.test',
       )
     })
-    expect(
-      await screen.findByText('The email intake was rejected. A reply was queued.'),
-    ).toBeInTheDocument()
+    const success = await screen.findByText('The email intake was rejected. A reply was queued.')
+    expect(success.closest('[role="alert"]')).toHaveFocus()
   })
 
   it('tells staff when the rejection queued no reply', async () => {

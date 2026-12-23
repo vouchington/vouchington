@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { approveApplication, rejectApplication } from '@/lib/api/client'
@@ -48,7 +48,9 @@ function review(ids: string[]) {
 }
 
 function press(name: string) {
-  const button = screen.getAllByRole('button', { name })[0]!
+  const button = screen
+    .getAllByRole('button', { name })
+    .find(candidate => !candidate.hasAttribute('disabled'))!
   button.focus()
   fireEvent.click(button)
 }
@@ -95,5 +97,31 @@ describe('ApplicationReview focus', () => {
     rerender(review([]))
     const empty = await screen.findByText('No applications to review')
     expect(empty.closest('[data-focus-fallback]')).toHaveFocus()
+  })
+
+  it.each([
+    { name: 'Approve', open: [] },
+    { name: 'Confirm Reject', open: ['Reject'] },
+  ])('returns to $name when its request fails', async ({ name, open }) => {
+    vi.mocked(approveApplication).mockRejectedValue(new Error('offline'))
+    vi.mocked(rejectApplication).mockRejectedValue(new Error('offline'))
+    render(review(['a', 'b']))
+    for (const opener of open) press(opener)
+    press(name)
+    // A browser drops the focus from a disabled button, which jsdom does not do.
+    act(() => (document.activeElement as HTMLElement).blur())
+    await screen.findByText(/^Failed to/)
+    await waitFor(() => {
+      expect(firstButton(name)).toHaveFocus()
+    })
+  })
+
+  it('returns to the card whose form was cancelled while another is being approved', () => {
+    vi.mocked(approveApplication).mockReturnValue(new Promise(() => {}) as never)
+    render(review(['a', 'b']))
+    press('Approve')
+    press('Reject')
+    press('Cancel')
+    expect(screen.getAllByRole('button', { name: 'Reject' })[1]).toHaveFocus()
   })
 })

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { EmptyState } from '@/components/shared/empty-state'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
+import { useRemovalFocus } from '@/hooks/use-removal-focus'
 import { useRowFocus } from '@/hooks/use-row-focus'
 import { approveApplication, rejectApplication } from '@/lib/api/client'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
@@ -46,12 +47,13 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
     Readonly<Record<string, CommunityApplicationStatus>>
   >({})
   const [reviewedId, setReviewedId] = useState<string | null>(null)
-  // The list holds only pending applications, so a reviewed one goes away with the next refresh.
-  const listFocus = useRowFocus({
+  const actionFocus = useRowFocus({
     editingId: null,
-    confirmingId: activeAction?.applicationId ?? loading,
-    acting: reviewedId ? { rowId: reviewedId, selector: 'button:not(:disabled)' } : null,
+    confirmingId: activeAction?.applicationId ?? null,
+    acting: loading ? { rowId: loading, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
+  // The list holds only pending applications, so a reviewed one goes away with the next refresh.
+  const removalFocus = useRemovalFocus(reviewedId)
   const [openApplicationId, setOpenApplicationId] = useState<string | null>(null)
 
   const applications = results.flatMap(result => {
@@ -109,7 +111,7 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
 
   return (
     <div
-      ref={listFocus}
+      ref={removalFocus}
       className='space-y-4'
     >
       {error && (
@@ -140,7 +142,10 @@ export function ApplicationReview({ data, communitySlug }: ApplicationReviewProp
           </div>
         }
       >
-        <div className='space-y-4'>
+        <div
+          ref={actionFocus}
+          className='space-y-4'
+        >
           {applications.map(application => (
             <ApplicationReviewCard
               key={application.id}

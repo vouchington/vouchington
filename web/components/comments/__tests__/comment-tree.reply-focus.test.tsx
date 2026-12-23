@@ -13,7 +13,7 @@ import type { User } from '@/types/user'
 function openReply() {
   renderWithAuth(
     <CommentTree
-      data={makeData([makeComment('1', 'root-1', 'alice')])}
+      data={makeData([makeComment('1', 'root-1', 'alice'), makeComment('2', 'root-1', 'bob')])}
       rootPostId='root-1'
       rootPostType='discussion'
       rootLockedAt={null}
@@ -22,7 +22,7 @@ function openReply() {
     />,
     { id: 'user-1' } as User,
   )
-  const opener = screen.getByTestId('comment-reply-button')
+  const opener = screen.getAllByTestId('comment-reply-button')[0]!
   opener.focus()
   fireEvent.click(opener)
   return { opener, form: within(screen.getByTestId('comment-reply-textarea').closest('form')!) }
@@ -44,7 +44,7 @@ describe('CommentTree reply focus', () => {
   })
 
   it('returns to the Reply button after the reply is posted', async () => {
-    vi.mocked(createPost).mockResolvedValueOnce({ post: makeComment('2', '1', 'bob') })
+    vi.mocked(createPost).mockResolvedValueOnce({ post: makeComment('3', '1', 'carol') })
     vi.mocked(previewMarkdown).mockResolvedValueOnce({ html: '<p>Reply</p>' })
     const { opener, form } = openReply()
     fireEvent.change(form.getByTestId('comment-reply-textarea'), { target: { value: 'Reply' } })
@@ -58,4 +58,16 @@ describe('CommentTree reply focus', () => {
     })
     expect(opener).toHaveFocus()
   })
+
+  it.each(['comment-reply-button', 'comment-node-actions-quote'])(
+    'does not go back to the first comment when %s opens a reply on another',
+    name => {
+      const { opener } = openReply()
+      // Safari does not focus a button on click, so the focus is on the page.
+      opener.blur()
+      fireEvent.click(screen.getAllByTestId(name)[1]!)
+      expect(screen.getAllByTestId('comment-reply-textarea')).toHaveLength(1)
+      expect(opener).not.toHaveFocus()
+    },
+  )
 })

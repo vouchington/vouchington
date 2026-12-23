@@ -49,9 +49,8 @@ export function CommentNode({
   const rowFocus = useRowFocus({
     editingId: isEditing ? localPost.id : null,
     confirmingId: null,
-    acting: isReplying
-      ? { rowId: localPost.id, selector: '[data-focus-opener]:not(:disabled)' }
-      : null,
+    // The open reply of any comment, so that moving it to another comment does not count as closing it.
+    acting: replyToId ? { rowId: replyToId, selector: '[data-focus-opener]:not(:disabled)' } : null,
   })
 
   const { children } = node

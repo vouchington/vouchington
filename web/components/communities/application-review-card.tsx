@@ -113,6 +113,7 @@ export function ApplicationReviewCard({
             />
             <div className='flex gap-2'>
               <Button
+                data-focus-opener
                 data-pw='application-review-confirm-reject'
                 size='sm'
                 variant='destructive'
@@ -137,6 +138,7 @@ export function ApplicationReviewCard({
         ) : (
           <div className='mt-4 flex gap-2'>
             <Button
+              data-focus-opener
               data-pw='application-review-approve'
               size='sm'
               loading={isLoading}
