@@ -29,9 +29,16 @@ require_clean_shutdown() {
   fi
 }
 
-# Containerd retries interrupted reads, but a failed open can escape before
-# the first read (#8264). Retry failed opens and timeouts before streaming
-# into the volume. Allow 105s for pulls and backoff in the 4-minute wait.
+# Containerd retries interrupted reads, but a dropped connection can still fail the pull: a failed
+# open before the first read (#8264), an EOF from a manifest or token request (#7053), or a reset
+# (#5513). Retry those and timeouts before streaming into the volume. Every other error, such as a
+# missing image, a refused login or a wrong digest, fails at once. Allow 105s for pulls and backoff
+# in the 4-minute wait.
+dropped_connection() {
+  [[ "$1" == *'httpReadSeeker: failed open: failed to do request:'* || "$1" == *': EOF'* ||
+    "$1" == *'unexpected EOF'* || "$1" == *'connection reset by peer'* ]]
+}
+
 pull_postgres() {
   local attempt output pull_status
   for attempt in 1 2 3; do
@@ -43,7 +50,7 @@ pull_postgres() {
     fi
     printf '%s\n' "$output" >&2
     # timeout returns 124 even when Docker only printed progress.
-    if [[ "$attempt" == 3 || ( "$pull_status" != 124 && "$output" != *"httpReadSeeker: failed open: failed to do request:"* ) ]]; then
+    if [[ "$attempt" == 3 ]] || { [[ "$pull_status" != 124 ]] && ! dropped_connection "$output"; }; then
       return 1
     fi
     echo "PostgreSQL image pull failed (attempt $attempt/3), retrying in $((5 * attempt))s" >&2
