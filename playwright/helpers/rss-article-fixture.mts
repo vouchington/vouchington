@@ -1,5 +1,7 @@
 import { allowUnannotatedQuery } from '@vouchington/postgres'
 import { write } from '../../backend/data-stores/psql/clients.mts'
+import { advanceAnonymousCacheGeneration } from '../../backend/services/entity-cache/anonymous-cache-generation.mts'
+import { insertTestRssFeed } from '../../backend/test-helpers/entities/rss-feeds.mts'
 
 export async function upsertTestArticleUrl(input: {
   url: string
@@ -15,6 +17,19 @@ export async function upsertTestArticleUrl(input: {
     [input.url, input.hostnameId, input.pathname],
   )
   return result.rows[0].id as string
+}
+
+// Inserts a feed that the next load of a source list shows.
+// Source and news lists are cached for 60 s, for signed-in viewers too, and fixtures write rows
+// directly, so no product invalidation runs. A new cache generation makes the next page load read
+// the database. Dropping the current keys instead would let a load that started before the write put
+// the old list back.
+export async function insertListedTestRssFeed(
+  input: Parameters<typeof insertTestRssFeed>[0],
+): Promise<string> {
+  const feedId = await insertTestRssFeed(input)
+  await advanceAnonymousCacheGeneration()
+  return feedId
 }
 
 export async function cleanupTestRssFeedFixture(input: {
@@ -64,6 +79,13 @@ export async function cleanupTestRssFeedFixture(input: {
   if (input.topicId) {
     try {
       await write(allowUnannotatedQuery('DELETE FROM topics WHERE id = $1'), [input.topicId])
+    } catch (err) {
+      errors.push(err)
+    }
+  }
+  if (input.feedId || input.rssItemId) {
+    try {
+      await advanceAnonymousCacheGeneration()
     } catch (err) {
       errors.push(err)
     }

@@ -1,71 +1,81 @@
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { cleanupTestRssFeedFixture } from '../../helpers/rss-article-fixture.mts'
-import { insertTestRssFeed } from '../../../backend/test-helpers/entities/rss-feeds.mts'
+import {
+  cleanupTestRssFeedFixture,
+  insertListedTestRssFeed,
+} from '../../helpers/rss-article-fixture.mts'
 
 test.describe('All News Sources page', () => {
   test('signed-in user can follow source and topic, verify on /my/news-sources, and unfollow', async ({
     page,
   }) => {
-    await withCleanUser(page)
-    await navigateTo(page, '/news-sources')
+    const suffix = randomSuffix()
+    const sourceTitle = `PW News Source ${suffix}`
+    // Follow a source this test owns: other specs add and delete the sources around it.
+    const topic = await insertTestTopic(sourceTitle, `pw-news-source-${suffix}`, 'rss_feed')
+    const feedId = await insertListedTestRssFeed({
+      topicId: topic.id,
+      title: sourceTitle,
+      feedType: 'article',
+    })
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('News Sources')
+    try {
+      await withCleanUser(page)
+      await navigateTo(page, '/news-sources')
 
-    const list = page.getByTestId('news-sources-list')
-    await expect(list).toBeVisible()
-    await expect(page.getByTestId('source-subscribe-news')).toHaveCount(0)
-    await expect(page.getByTestId('source-list-follow-source-button').first()).toBeVisible()
-    await expect(page.getByTestId('source-list-follow-topic-button').first()).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('News Sources')
 
-    const firstItem = list.getByTestId('source-list-item').first()
-    await expect(firstItem).toBeVisible()
+      const list = page.getByTestId('news-sources-list')
+      await expect(list).toBeVisible()
+      await expect(page.getByTestId('source-subscribe-news')).toHaveCount(0)
 
-    const sourceTitle = requireTestValue(
-      (await firstItem.getByRole('heading', { level: 2 }).getByRole('link').textContent())?.trim(),
-      'Expected source title',
-    )
+      const sourceCard = list.getByTestId('source-list-item').filter({ hasText: sourceTitle })
+      await expect(sourceCard).toBeVisible()
 
-    const followSourceButton = firstItem.getByTestId('source-list-follow-source-button')
-    const followSourceResponse = page.waitForResponse(
-      response =>
-        response.request().method() === 'PUT' &&
-        /\/api\/v1\/bookmarks\/rss_feed\/[^/]+\/follow/.test(response.url()) &&
-        response.status() < 400,
-    )
-    await followSourceButton.click()
-    await followSourceResponse
-    await expect(followSourceButton).toHaveAttribute('aria-pressed', 'true')
+      const followSourceButton = sourceCard.getByTestId('source-list-follow-source-button')
+      const followSourceResponse = page.waitForResponse(
+        response =>
+          response.request().method() === 'PUT' &&
+          /\/api\/v1\/bookmarks\/rss_feed\/[^/]+\/follow/.test(response.url()) &&
+          response.status() < 400,
+      )
+      await followSourceButton.click()
+      await followSourceResponse
+      await expect(followSourceButton).toHaveAttribute('aria-pressed', 'true')
 
-    const followTopicButton = firstItem.getByTestId('source-list-follow-topic-button')
-    const followTopicResponse = page.waitForResponse(
-      response =>
-        response.request().method() === 'PUT' &&
-        /\/api\/v1\/bookmarks\/topic\/[^/]+\/follow/.test(response.url()) &&
-        response.status() < 400,
-    )
-    await followTopicButton.click()
-    await followTopicResponse
-    await expect(followTopicButton).toHaveAttribute('aria-pressed', 'true')
+      const followTopicButton = sourceCard.getByTestId('source-list-follow-topic-button')
+      const followTopicResponse = page.waitForResponse(
+        response =>
+          response.request().method() === 'PUT' &&
+          /\/api\/v1\/bookmarks\/topic\/[^/]+\/follow/.test(response.url()) &&
+          response.status() < 400,
+      )
+      await followTopicButton.click()
+      await followTopicResponse
+      await expect(followTopicButton).toHaveAttribute('aria-pressed', 'true')
 
-    await page.getByTestId('sidebar-nav-my-news-sources').click()
-    await expect(page).toHaveURL('/my/news-sources')
+      await page.getByTestId('sidebar-nav-my-news-sources').click()
+      await expect(page).toHaveURL('/my/news-sources')
 
-    const followedCard = page.getByTestId('source-list-item').filter({ hasText: sourceTitle })
-    await expect(followedCard).toBeVisible()
+      const followedCard = page.getByTestId('source-list-item').filter({ hasText: sourceTitle })
+      await expect(followedCard).toBeVisible()
 
-    const unfollowSourceResponse = page.waitForResponse(
-      response =>
-        response.request().method() === 'DELETE' &&
-        /\/api\/v1\/bookmarks\/rss_feed\/[^/]+\/follow/.test(response.url()) &&
-        response.status() < 400,
-    )
-    await followedCard.getByTestId('source-list-follow-source-button').click()
-    await unfollowSourceResponse
-    await expect(followedCard).toHaveCount(0)
+      const unfollowSourceResponse = page.waitForResponse(
+        response =>
+          response.request().method() === 'DELETE' &&
+          /\/api\/v1\/bookmarks\/rss_feed\/[^/]+\/follow/.test(response.url()) &&
+          response.status() < 400,
+      )
+      await followedCard.getByTestId('source-list-follow-source-button').click()
+      await unfollowSourceResponse
+      await expect(followedCard).toHaveCount(0)
+    } finally {
+      // Omit topicId: the feed insert links url_hostnames.topic_id (ON DELETE RESTRICT).
+      await cleanupTestRssFeedFixture({ feedId, errorContext: 'all sources news feed cleanup' })
+    }
   })
 
   test('signed-out user clicking follow redirects to login', async ({ page }) => {
@@ -97,7 +107,7 @@ test.describe('All Channels page', () => {
     const channelTitle = `${feedTitle} (Video)`
 
     const topic = await insertTestTopic(feedTitle, channelSlug, 'rss_feed')
-    const channelFeedId = await insertTestRssFeed({
+    const channelFeedId = await insertListedTestRssFeed({
       topicId: topic.id,
       title: feedTitle,
       feedType: 'video',
