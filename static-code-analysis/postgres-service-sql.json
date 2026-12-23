@@ -164,6 +164,7 @@
     "backend/services/vote-weight/gather-factors.mts:16#1"
   ],
   "materialized": [
+    "backend/services/account-data-requests/stream-entity-votes.mts:50#1",
     "backend/services/comments/descendant-probe.mts:95#1",
     "backend/services/communities/applications/questions.mts:75#1",
     "backend/services/communities/ban-evasion/history-page.mts:42#1",
