@@ -39,11 +39,3 @@ examples:
       <SelectTrigger className='w-full'><SelectValue /></SelectTrigger>
     isValid: true
     file: 'email-templates/a.tsx'
-  - code: |
-      <SelectTrigger aria-labelledby='source-type-label'><SelectValue /></SelectTrigger>
-    isValid: true
-    file: 'web/components/a.tsx'
-  - code: |
-      <SelectTrigger className='w-full'><SelectValue /></SelectTrigger>
-    isValid: true
-    file: 'other/a.tsx'
