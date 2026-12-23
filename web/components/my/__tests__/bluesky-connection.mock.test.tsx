@@ -78,6 +78,17 @@ describe('BlueskyConnection', () => {
     expect(container.firstChild).toBeNull()
   })
 
+  it('can still disconnect a linked account when the fediverse flag is off', async () => {
+    mocks.fediverseEnabled.mockReturnValue(false)
+    mocks.disconnectBlueskyAccount.mockResolvedValue(undefined)
+    const { container } = render(<BlueskyConnection initialAccount={mockAccount} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /disconnect/i }))
+
+    await waitFor(() => expect(container.firstChild).toBeNull())
+    expect(mocks.disconnectBlueskyAccount).toHaveBeenCalledExactlyOnceWith('reauth-token')
+  })
+
   it('renders the heading when the flag is on', () => {
     render(<BlueskyConnection initialAccount={null} />)
     expect(screen.getByRole('heading', { level: 2, name: 'Bluesky' })).toBeInTheDocument()

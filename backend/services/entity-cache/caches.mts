@@ -13,6 +13,7 @@ import { topicPageCaches } from './topic-page-caches.mts'
 import { referenceCaches } from './reference-caches.mts'
 import { postSidecarCaches } from './post-sidecar-caches.mts'
 import { detailReadCaches } from './detail-read-caches.mts'
+import { profileCaches } from './profile-caches.mts'
 
 const CANONICAL_REFERENCE_NULL_TTL_SECONDS = 5
 const hashCaseSensitiveKey = (key: string) => createHash('sha256').update(key.trim()).digest('hex')
@@ -86,12 +87,6 @@ export const caches = {
     prefix: 'user_metrics_owner:v2',
     ttlSeconds: CACHE_TTLS_SECONDS.user_metrics_owner,
   }),
-  // A user's profile links by user id, without image placements (see @services/my/profile-links-cached).
-  profile_links: new ValkeyCache({
-    prefix: 'profile_links',
-    ttlSeconds: CACHE_TTLS_SECONDS.profile_links,
-    staleRefresh: false,
-  }),
   topics: new EntityBloomCache('topics', {
     prefix: `topics:${TOPIC_PLACEMENT_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.topics,
@@ -104,6 +99,7 @@ export const caches = {
   ...referenceCaches,
   ...postSidecarCaches,
   ...detailReadCaches,
+  ...profileCaches,
   agent_moderation_elections: new ValkeyCache({
     prefix: 'agent_moderation_elections',
     ttlSeconds: CACHE_TTLS_SECONDS.agent_moderation_elections,

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { BlueskyConnection } from '@/components/my/bluesky-connection'
+import { FeatureFlagsProvider } from '@/lib/feature-flags/context'
 
 const meta = {
   title: 'Shared/BlueskyConnection',
@@ -11,7 +12,9 @@ type Story = StoryObj<typeof meta>
 
 const Frame = ({ children }: { children: ReactNode }) => (
   <main className='min-h-screen bg-background p-6 text-foreground'>
-    <div className='mx-auto max-w-2xl space-y-4'>{children}</div>
+    <FeatureFlagsProvider globalFlags={{ fediverse: true }}>
+      <div className='mx-auto max-w-2xl space-y-4'>{children}</div>
+    </FeatureFlagsProvider>
   </main>
 )
 

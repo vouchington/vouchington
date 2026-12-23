@@ -10,6 +10,7 @@ export const CACHE_GROUPS = [
       'user_metrics_owner',
       'markdown_admin',
       'profile_links',
+      'public_bluesky_accounts',
     ],
   },
   {

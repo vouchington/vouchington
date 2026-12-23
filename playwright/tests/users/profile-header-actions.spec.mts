@@ -5,6 +5,7 @@ import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_USER_USERNAME } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import { setUserVerificationFields } from '../../../backend/test-helpers/entities/identity-verification.mts'
+import { insertTestBlueskyLinkedAccount } from '../../../backend/test-helpers/entities/bluesky-linked-accounts.mts'
 import { invalidate } from '../../../backend/services/entity-cache/invalidate.mts'
 
 test.describe('Profile header actions', () => {
@@ -35,6 +36,23 @@ test.describe('Profile header actions', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog).toContainText('ID Verified')
+  })
+
+  test('profile links the verified Bluesky account', async ({ page }) => {
+    const user = requireTestValue(
+      await createTestUser({ username: `bluesky-profile-${randomSuffix()}` }),
+      'Failed to create Bluesky test user',
+    )
+    const linked = await insertTestBlueskyLinkedAccount({
+      userId: user.id,
+      handle: 'playwright-profile.bsky.social',
+    })
+
+    await navigateTo(page, `/user/${user.username}`)
+
+    const link = page.getByTestId('profile-bluesky-link')
+    await expect(link).toContainText('@playwright-profile.bsky.social')
+    await expect(link).toHaveAttribute('href', `https://bsky.app/profile/${linked.bluesky_did}`)
   })
 
   test.describe('owner and admin profile header controls', () => {

@@ -1478,7 +1478,7 @@
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/users/:idOrSlug": {
-    "cold": 11,
+    "cold": 12,
     "warm": 3,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },

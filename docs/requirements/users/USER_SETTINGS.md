@@ -41,6 +41,9 @@ OAuth redirect flow. Swift and .NET render the same account-linking state and ac
 settings, launch authorization in the system browser, and finish through a one-time app handoff.
 The native handoff binds the authenticated user, a purpose-bound completion token, and an
 app-retained SHA-256 proof verifier; an intercepted custom-scheme token is insufficient by itself.
+A linked account appears on the user's public profile with the handle Bluesky verified, and links by
+DID so a later handle change cannot point it at someone else. Without a verified handle it stays off
+the profile.
 Bluesky account linking is distinct from the ActivityPub federation opt-in.
 
 ## Data Display Rules

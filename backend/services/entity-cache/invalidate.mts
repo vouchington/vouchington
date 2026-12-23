@@ -169,6 +169,7 @@ async function invalidateUserCaches(keys: unknown[], includeMetrics: boolean): P
     { cache: caches.markdown_admin, keys: userKeys },
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
+    { cache: caches.public_bluesky_accounts, keys: userKeys },
     ...(includeMetrics
       ? [
           { cache: caches.user_metrics, keys: userKeys },

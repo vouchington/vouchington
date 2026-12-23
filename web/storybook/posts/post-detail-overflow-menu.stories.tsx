@@ -10,6 +10,7 @@ import {
   clearStoryMutationFixture,
   setStoryMutationFixture,
 } from '@/storybook/mocks/story-mutation-fixture'
+import { FeatureFlagsProvider } from '@/lib/feature-flags/context'
 import { StoryFrame } from '@/storybook/story-frame'
 import { creditCardCommunity, discussionPost, postAuthor } from './fixtures'
 
@@ -47,6 +48,19 @@ export const Reader: Story = {
     <StoryFrame width='max-w-sm'>
       <PostDetailOverflowMenu post={discussionPost} />
     </StoryFrame>
+  ),
+  play: openOverflow,
+}
+
+export const ShareOnBluesky: Story = {
+  render: () => (
+    <FeatureFlagsProvider globalFlags={{ fediverse: true }}>
+      <StoryFrame width='max-w-sm'>
+        <PostDetailOverflowMenu
+          post={{ ...discussionPost, broadcast: 'everyone', clearance_status: 'approved' }}
+        />
+      </StoryFrame>
+    </FeatureFlagsProvider>
   ),
   play: openOverflow,
 }

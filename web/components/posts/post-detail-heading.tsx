@@ -65,6 +65,8 @@ export function PostDetailHeading({
               post={{
                 id: post.id,
                 slug: post.slug,
+                title: trimmedTitle,
+                clearance_status: post.clearance_status,
                 post_type: post.post_type,
                 privacy: post.privacy,
                 broadcast: post.broadcast,
