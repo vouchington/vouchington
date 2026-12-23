@@ -5908,7 +5908,7 @@
 {"id":"copy.native.swift.engineeringValkey.flushRecentlyViewedDescription","value":"Limpa todo o histórico de itens vistos recentemente."},
 {"id":"copy.native.swift.engineeringValkey.flushSessionsDescription","value":"Limpa os registos em cache de fins de sessão e de alterações de função. Ninguém perde a sessão, e as sessões terminadas continuam terminadas. As alterações de função recentes podem demorar mais a ser aplicadas. Esta ação não pode ser desfeita."},
 {"id":"copy.native.swift.engineeringValkey.forceFlush","value":"Forçar limpeza"},
-{"id":"copy.native.swift.engineeringValkey.forceLogoutConfirm","value":"Forçar o encerramento de sessão de todos"},
+{"id":"copy.native.swift.engineeringValkey.forceLogoutConfirm","value":"Limpar sessões"},
 {"id":"copy.native.swift.engineeringValkey.rebuildBloomFilterConfirmationTitle","value":"Reconstruir o filtro de Bloom?"},
 {"id":"copy.native.swift.engineeringValkey.rebuildFilterConfirmation","value":"Esta ação reconstruirá o filtro de Bloom {filter}."},
 {"id":"copy.native.swift.engineeringValkey.urlBlocklist","value":"Lista de bloqueio de URLs"},

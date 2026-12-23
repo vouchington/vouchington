@@ -5914,7 +5914,7 @@
 {"id":"copy.native.swift.engineeringValkey.flushRecentlyViewedDescription","value":"Clears all recently-viewed history entries."},
 {"id":"copy.native.swift.engineeringValkey.flushSessionsDescription","value":"Clears cached records of sign-outs and role changes. Nobody is signed out, and ended sessions stay ended. Recent role changes can take longer to apply. This cannot be undone."},
 {"id":"copy.native.swift.engineeringValkey.forceFlush","value":"Force Flush"},
-{"id":"copy.native.swift.engineeringValkey.forceLogoutConfirm","value":"Force Logout Everyone"},
+{"id":"copy.native.swift.engineeringValkey.forceLogoutConfirm","value":"Flush Sessions"},
 {"id":"copy.native.swift.engineeringValkey.rebuildBloomFilterConfirmationTitle","value":"Rebuild bloom filter?"},
 {"id":"copy.native.swift.engineeringValkey.rebuildFilterConfirmation","value":"This will rebuild the {filter} bloom filter."},
 {"id":"copy.native.swift.engineeringValkey.urlBlocklist","value":"URL blocklist"},

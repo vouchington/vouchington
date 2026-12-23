@@ -5908,7 +5908,7 @@
 {"id":"copy.native.swift.engineeringValkey.flushRecentlyViewedDescription","value":"Borra todo el historial de elementos vistos recientemente."},
 {"id":"copy.native.swift.engineeringValkey.flushSessionsDescription","value":"Borra los registros en caché de cierres de sesión y cambios de rol. No se cierra la sesión de nadie, y las sesiones terminadas siguen terminadas. Los cambios de rol recientes pueden tardar más en aplicarse. Esta acción no se puede deshacer."},
 {"id":"copy.native.swift.engineeringValkey.forceFlush","value":"Forzar vaciado"},
-{"id":"copy.native.swift.engineeringValkey.forceLogoutConfirm","value":"Forzar cierre de sesión de todos"},
+{"id":"copy.native.swift.engineeringValkey.forceLogoutConfirm","value":"Vaciar sesiones"},
 {"id":"copy.native.swift.engineeringValkey.rebuildBloomFilterConfirmationTitle","value":"¿Reconstruir el filtro de Bloom?"},
 {"id":"copy.native.swift.engineeringValkey.rebuildFilterConfirmation","value":"Esto reconstruirá el filtro de Bloom {filter}."},
 {"id":"copy.native.swift.engineeringValkey.urlBlocklist","value":"Lista de bloqueo de URL"},

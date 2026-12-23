@@ -28,10 +28,18 @@ rule:
       all:
         - has:
             field: source
-            regex: /idempotency-key['"]$
+            regex: /idempotency-key(\.mts)?['"]$
         - has:
             stopBy: end
             kind: namespace_import
+    - kind: export_statement
+      all:
+        - has:
+            field: source
+            regex: /idempotency-key(\.mts)?['"]$
+        - not:
+            has:
+              kind: export_clause
     - kind: call_expression
       all:
         - has:
@@ -41,7 +49,7 @@ rule:
             field: arguments
             has:
               kind: string
-              regex: /idempotency-key['"]$
+              regex: /idempotency-key(\.mts)?['"]$
     - kind: call_expression
       has:
         field: function
@@ -78,6 +86,26 @@ examples:
     code: |
       const keys = await import('@data-stores/valkey/idempotency-key')
     isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      import * as keys from '../../data-stores/valkey/idempotency-key.mts'
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      const keys = await import('../../data-stores/valkey/idempotency-key.mts')
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      export * from '@data-stores/valkey/idempotency-key'
+    isValid: false
+  - file: backend/services/example/challenge.mts
+    code: |
+      export * as keys from '../../data-stores/valkey/idempotency-key.mts'
+    isValid: false
+  - file: backend/services/example/keys.mts
+    code: |
+      export { reserveIdempotencyKey } from '@data-stores/valkey/idempotency-key'
+    isValid: true
   - file: backend/services/example/challenge.mts
     code: |
       export { getAndDelete as take } from '@data-stores/valkey/idempotency-key'
