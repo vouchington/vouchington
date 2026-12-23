@@ -7,8 +7,8 @@ SERVER_CONTAINER="voucha-api-server-$$"
 POSTGRES_CONTAINER="voucha-api-postgres-$$"
 
 cleanup() {
-  docker stop "$SERVER_CONTAINER" 2>/dev/null || true
-  docker rm "$SERVER_CONTAINER" 2>/dev/null || true
+  # NODE_ENV=test registers no signal handlers, so `docker stop` only waits out its grace period.
+  docker rm -f "$SERVER_CONTAINER" 2>/dev/null || true
   docker rm -f "$POSTGRES_CONTAINER" 2>/dev/null || true
 }
 trap cleanup EXIT

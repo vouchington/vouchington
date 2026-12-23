@@ -5,13 +5,20 @@ set -euo pipefail
 # trigger. Keep the SBOM free of vulnerability filters so it remains a
 # complete OS and language package component inventory, not a truncated
 # copy of the gate.
+sboms=()
 for target in api $ACTIVE_WORKER_IMAGES; do
-  image="$IMAGE_REPOSITORY/$target:$IMAGE_TAG"
   TRIVY_TIMEOUT=15s trivy image \
+    --cache-backend memory \
     --quiet \
     --skip-db-update \
     --exit-code 0 \
     --format cyclonedx \
     --output "sbom-${target}.cdx.json" \
-    "$image"
+    "$IMAGE_REPOSITORY/$target:$IMAGE_TAG" &
+  sboms+=("$!")
 done
+sbom_exit=0
+for sbom in "${sboms[@]}"; do
+  wait "$sbom" || sbom_exit=$?
+done
+exit "$sbom_exit"

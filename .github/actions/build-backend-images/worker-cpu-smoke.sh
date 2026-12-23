@@ -5,8 +5,8 @@ IMAGE="$IMAGE_REPOSITORY/worker-cpu:$IMAGE_TAG"
 WORKER_CONTAINER="voucha-worker-cpu-$$"
 
 cleanup() {
-  docker stop "$WORKER_CONTAINER" 2>/dev/null || true
-  docker rm "$WORKER_CONTAINER" 2>/dev/null || true
+  # NODE_ENV=test registers no signal handlers, so `docker stop` only waits out its grace period.
+  docker rm -f "$WORKER_CONTAINER" 2>/dev/null || true
 }
 trap cleanup EXIT
 

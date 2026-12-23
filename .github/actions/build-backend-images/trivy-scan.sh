@@ -2,10 +2,13 @@
 set -euo pipefail
 findings_detected=0
 scan_error_exit=0
+targets=()
+scans=()
+# Images scan at the same time so the phase costs one scan, not one per image. The memory cache
+# backend keeps the processes off the single-writer cache file.
 for target in api $ACTIVE_WORKER_IMAGES; do
-  image="$IMAGE_REPOSITORY/$target:$IMAGE_TAG"
-  target_exit=0
   TRIVY_TIMEOUT=15s trivy image \
+    --cache-backend memory \
     --scanners vuln \
     --quiet \
     --pkg-types os \
@@ -17,7 +20,15 @@ for target in api $ACTIVE_WORKER_IMAGES; do
     --format table \
     --table-mode detailed \
     --output "trivy-${target}-os-table.txt" \
-    "$image" 2> "trivy-${target}-os-stderr.txt" || target_exit=$?
+    "$IMAGE_REPOSITORY/$target:$IMAGE_TAG" 2> "trivy-${target}-os-stderr.txt" &
+  targets+=("$target")
+  scans+=("$!")
+done
+for i in "${!targets[@]}"; do
+  target="${targets[$i]}"
+  image="$IMAGE_REPOSITORY/$target:$IMAGE_TAG"
+  target_exit=0
+  wait "${scans[$i]}" || target_exit=$?
   if [ "$target_exit" -eq "$TRIVY_FINDINGS_EXIT_CODE" ]; then
     findings_detected=1
     echo "::error title=Trivy OS vulnerability findings::$target contains CRITICAL/HIGH fixable OS vulnerabilities."

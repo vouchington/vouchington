@@ -107,7 +107,9 @@ describe('image Trivy and publication shell programs', () => {
 
     expect(result.status).toBe(status)
     const log = readFileSync(fixture.log, 'utf8')
-    expect(log).toContain('image --scanners vuln --quiet --pkg-types os --skip-db-update')
+    expect(log).toContain(
+      'image --cache-backend memory --scanners vuln --quiet --pkg-types os --skip-db-update',
+    )
     expect(log).toContain('local/fixture/api:sha-1')
     expect(log).toContain('local/fixture/worker-cpu:sha-1')
     expect(result.stdout).toContain(marker)
@@ -121,11 +123,36 @@ describe('image Trivy and publication shell programs', () => {
     })
 
     expect(result.status).toBe(0)
-    expect(readFileSync(fixture.log, 'utf8')).toBe(
-      'image --quiet --skip-db-update --exit-code 0 --format cyclonedx --output sbom-api.cdx.json local/fixture/api:sha-1\n' +
-        'image --quiet --skip-db-update --exit-code 0 --format cyclonedx --output sbom-worker-io.cdx.json local/fixture/worker-io:sha-1\n',
+    const sbom = (target: string) =>
+      `image --cache-backend memory --quiet --skip-db-update --exit-code 0 --format cyclonedx --output sbom-${target}.cdx.json local/fixture/${target}:sha-1`
+    expect(readFileSync(fixture.log, 'utf8').trim().split('\n').sort()).toEqual(
+      [sbom('api'), sbom('worker-io')].sort(),
     )
   })
+
+  it.each(['trivy-scan.sh', 'trivy-sbom.sh'])(
+    'runs every backend image at once and fails when the last one fails (%s)',
+    script => {
+      const fixture = createFixture()
+      // api succeeds only once the later image has started, so a serial loop fails it.
+      executable(
+        fixture.bin,
+        'trivy',
+        [
+          'case "$*" in',
+          '  *worker-cpu:sha-1) touch "$TRIVY_LOG.started"; exit 3 ;;',
+          'esac',
+          'for _ in $(seq 1 100); do [ -e "$TRIVY_LOG.started" ] && exit 0; sleep 0.05; done',
+          'exit 9',
+        ].join('\n'),
+      )
+      const result = execute(runFile(backend, script), fixture, {
+        ACTIVE_WORKER_IMAGES: 'worker-cpu',
+      })
+
+      expect(result.status).toBe(3)
+    },
+  )
 
   it.each([
     ['0', 0, ''],
