@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { withTestEntityListenerCompletion } from '@voucha/test-helpers/entity-listener-transition'
 import { withPrivateIdentityCacheFill } from '@voucha/test-helpers/private-identity-cache'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -13,7 +13,6 @@ import type { NodeOAuthClient } from '@modules/bluesky-oauth'
 
 const beginBlueskyAuthorizationMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const completeBlueskyCallbackMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
-const revokeBlueskySessionMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 // SDK client metadata requires HTTPS and rejects localhost test origins.
 // Mock only the @modules/bluesky-oauth provider boundary (see backend/AGENTS.md).
 const createBlueskyOAuthClientMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -23,14 +22,12 @@ vi.mock<typeof import('@modules/bluesky-oauth')>(
     ...(await importOriginal()),
     beginBlueskyAuthorization: beginBlueskyAuthorizationMock,
     completeBlueskyCallback: completeBlueskyCallbackMock,
-    revokeBlueskySession: revokeBlueskySessionMock,
     createBlueskyOAuthClient: createBlueskyOAuthClientMock,
   }),
 )
 // The client is memoized; configure one stable fake for this file.
 createBlueskyOAuthClientMock.mockReturnValue({} as NodeOAuthClient)
 
-const { BlueskySessionStore } = await import('@services/bluesky-accounts')
 const { connectBlueskyAccountToUser } = await import('@services/bluesky-accounts')
 const { getBlueskyLinkedAccountForUser } = await import('@services/bluesky-accounts')
 
@@ -45,11 +42,6 @@ function fakeHandle(): string {
 // Callback route cases live in auth-bluesky-callback.mock.test.mts.
 
 describe('DELETE /api/v1/auth/bluesky/link', () => {
-  beforeEach(() => {
-    revokeBlueskySessionMock.mockReset()
-    revokeBlueskySessionMock.mockResolvedValue(undefined)
-  })
-
   it('returns 401 when unauthenticated', async () => {
     const request = createRequest()
     const response = await request.delete('/api/v1/auth/bluesky/link').expect(401)
@@ -74,10 +66,9 @@ describe('DELETE /api/v1/auth/bluesky/link', () => {
       .delete('/api/v1/auth/bluesky/link')
       .send({ re_auth_token: await createTestAccountChangeProof(user.id, request) })
       .expect(404)
-    expect(revokeBlueskySessionMock).not.toHaveBeenCalled()
   })
 
-  it('records the unlink request without synchronous provider cleanup', async () => {
+  it('removes the link immediately', async () => {
     const request = createRequest()
     const user = await createTestUser()
     await request.authenticateAs(user)
@@ -88,7 +79,7 @@ describe('DELETE /api/v1/auth/bluesky/link', () => {
       linkingUserId: user.id,
       initiatingSessionId: request.sid,
     })
-    await connectBlueskyAccountToUser(user.id, did, fakeHandle(), {
+    await connectBlueskyAccountToUser(user.id, did, {
       linkAuthorizationId: linked.link_authorization_id,
     })
 
@@ -96,25 +87,12 @@ describe('DELETE /api/v1/auth/bluesky/link', () => {
       .delete('/api/v1/auth/bluesky/link')
       .send({ re_auth_token: await createTestAccountChangeProof(user.id, request) })
       .expect(204)
-    expect(revokeBlueskySessionMock).not.toHaveBeenCalled()
-    expect(await getTestBlueskyLinkedAccountRow(did)).not.toBeNull()
+    expect(await getTestBlueskyLinkedAccountRow(did)).toBeNull()
     expect(await getBlueskyLinkedAccountForUser(user.id)).toBeNull()
   })
 })
 
 describe('bluesky_account on GET /api/v1/my/identity', () => {
-  beforeEach(() => {
-    revokeBlueskySessionMock.mockReset()
-    // Real revokeBlueskySession deletes the bluesky_linked_accounts row as a side effect (see
-    // session-store.mts's BlueskySessionStore.del doc comment: "Called by client.revoke() during
-    // unlink"). The mock only replaces the OAuth-server I/O (@modules/bluesky-oauth SDK
-    // boundary) — it must still perform that same deletion so the identity-clears-on-disconnect
-    // assertion below reflects real behavior rather than the SDK call's absence.
-    revokeBlueskySessionMock.mockImplementation(async (_client: unknown, did: string) => {
-      await new BlueskySessionStore().del(did)
-    })
-  })
-
   it('reflects the linked account before the user update is queued', async () => {
     const request = createRequest()
     const user = await createTestUser()
@@ -129,6 +107,7 @@ describe('bluesky_account on GET /api/v1/my/identity', () => {
     const linked = await insertTestBlueskyLinkedAccount({
       userId: null,
       did,
+      handle,
       linkingUserId: user.id,
       initiatingSessionId: request.sid,
     })
@@ -138,7 +117,7 @@ describe('bluesky_account on GET /api/v1/my/identity', () => {
       'processUserUpdated',
       user.id,
       () =>
-        connectBlueskyAccountToUser(user.id, did, handle, {
+        connectBlueskyAccountToUser(user.id, did, {
           linkAuthorizationId: linked.link_authorization_id,
         }),
       {
@@ -179,7 +158,7 @@ describe('bluesky_account on GET /api/v1/my/identity', () => {
       initiatingSessionId: request.sid,
     })
     await withTestEntityListenerCompletion('processUserUpdated', user.id, () =>
-      connectBlueskyAccountToUser(user.id, did, fakeHandle(), {
+      connectBlueskyAccountToUser(user.id, did, {
         linkAuthorizationId: account.link_authorization_id,
       }),
     )

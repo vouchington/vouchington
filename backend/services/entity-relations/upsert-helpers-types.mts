@@ -52,3 +52,8 @@ export type UpsertEntityRelationsOptions = QueryOptions & {
     readonly assertAllowed: (query: TransactionQuery) => Promise<void>
   }
 }
+
+export type DeletedEntityRelation = {
+  subject_id: string
+  object_id: string
+}

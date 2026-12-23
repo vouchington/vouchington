@@ -9,11 +9,9 @@ import {
   suspendTestUser,
 } from '@voucha/test-helpers'
 import {
-  countTestBlueskyFollowReceiptsForUser,
   getTestBlueskyCompletionProofVerifier,
   getTestBlueskyLinkAuthorizationRow,
   getTestBlueskyLinkedAccountRow,
-  insertTestBlueskyFollowReceipt,
   insertTestBlueskyLinkedAccount,
   insertTestBlueskyLinkCompletion,
   testBlueskyLinkCompletionExists,
@@ -76,7 +74,6 @@ describe('deleteUser Bluesky cleanup', () => {
           flowId: flowIds[index]!,
           userId: user.id,
           did: pending.bluesky_did,
-          handle: `${v7()}.bsky.social`,
         }),
       ),
     )
@@ -94,7 +91,7 @@ describe('deleteUser Bluesky cleanup', () => {
     expect(await testBlueskyLinkCompletionExists(flowIds[1 - winningIndex]!)).toBe(false)
   })
 
-  it('cleans the provider session when completion creation finds a deleted user', async () => {
+  it('removes the claimed account when completion creation finds a deleted user', async () => {
     const user = await createTestUser()
     const flowId = v7()
     const pending = await insertTestBlueskyLinkedAccount({
@@ -111,7 +108,6 @@ describe('deleteUser Bluesky cleanup', () => {
         flowId,
         userId: user.id,
         did: pending.bluesky_did,
-        handle: `${v7()}.bsky.social`,
       }),
     ).rejects.toMatchObject({ status: 404 })
     expect(await getTestBlueskyLinkedAccountRow(pending.bluesky_did)).toBeNull()
@@ -122,7 +118,7 @@ describe('deleteUser Bluesky cleanup', () => {
     })
   })
 
-  it('cleans the provider session when completion creation finds a suspended user', async () => {
+  it('removes the claimed account when completion creation finds a suspended user', async () => {
     const user = await createTestUser()
     const flowId = v7()
     const pending = await insertTestBlueskyLinkedAccount({
@@ -139,7 +135,6 @@ describe('deleteUser Bluesky cleanup', () => {
         flowId,
         userId: user.id,
         did: pending.bluesky_did,
-        handle: `${v7()}.bsky.social`,
       }),
     ).rejects.toMatchObject({ status: 403, code: 'ACCOUNT_SUSPENDED' })
     expect(await getTestBlueskyLinkedAccountRow(pending.bluesky_did)).toBeNull()
@@ -163,7 +158,6 @@ describe('deleteUser Bluesky cleanup', () => {
         flowId,
         userId: user.id,
         did: pending.bluesky_did,
-        handle: `${v7()}.bsky.social`,
       }),
     ])
 
@@ -176,10 +170,8 @@ describe('deleteUser Bluesky cleanup', () => {
     expect(await testBlueskyLinkCompletionExists(flowId)).toBe(false)
   })
 
-  it('removes linked and pending encrypted sessions plus local follow receipts', async () => {
+  it('removes linked and pending accounts', async () => {
     const user = await createTestUser()
-    const follower = await createTestUser()
-    const followee = await createTestUser()
     const linked = await insertTestBlueskyLinkedAccount({ userId: user.id })
     const flowId = v7()
     const pending = await insertTestBlueskyLinkedAccount({
@@ -192,10 +184,7 @@ describe('deleteUser Bluesky cleanup', () => {
       flowId,
       userId: user.id,
       did: pending.bluesky_did,
-      handle: `${v7()}.bsky.social`,
     })
-    await insertTestBlueskyFollowReceipt(user.id, followee.id)
-    await insertTestBlueskyFollowReceipt(follower.id, user.id)
 
     await deleteUserAndDrainForTest(user, user)
 
@@ -203,7 +192,6 @@ describe('deleteUser Bluesky cleanup', () => {
     expect(await getTestBlueskyLinkedAccountRow(linked.bluesky_did)).toBeNull()
     expect(await getTestBlueskyLinkedAccountRow(pending.bluesky_did)).toBeNull()
     expect(await testBlueskyLinkCompletionExists(flowId)).toBe(false)
-    expect(await countTestBlueskyFollowReceiptsForUser(user.id)).toBe(0)
   })
 
   it('rejects native completion after the user deletion commits', async () => {
@@ -221,7 +209,6 @@ describe('deleteUser Bluesky cleanup', () => {
       flowId,
       userId: user.id,
       did: pending.bluesky_did,
-      handle: `${v7()}.bsky.social`,
     })
 
     const deletion = await deleteUserForTest(user, user)

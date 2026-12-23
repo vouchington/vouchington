@@ -29,10 +29,10 @@ describe('getBlueskyClientMetadata', () => {
     expect('jwks_uri' in metadata).toBe(false)
   })
 
-  it('advertises DPoP-bound tokens and the atproto scope', async () => {
+  it('asks for identity only, with DPoP-bound tokens', async () => {
     const metadata = await getBlueskyClientMetadata()
     expect(metadata.dpop_bound_access_tokens).toBe(true)
-    expect(metadata.scope).toContain('atproto')
+    expect(metadata.scope).toBe('atproto')
   })
 
   it('client_id is a self-referencing URL to the metadata document it describes', async () => {
@@ -46,8 +46,8 @@ describe('getBlueskyClientMetadata', () => {
     expect(metadata.redirect_uris).toEqual([getBlueskyRedirectUri()])
   })
 
-  it('grant_types cover both the initial code exchange and token refresh', async () => {
+  it('cannot refresh tokens', async () => {
     const metadata = await getBlueskyClientMetadata()
-    expect(metadata.grant_types).toEqual(['authorization_code', 'refresh_token'])
+    expect(metadata.grant_types).toEqual(['authorization_code'])
   })
 })

@@ -200,5 +200,3 @@ Recheck this workaround when upgrading GlideMQ.
   execution while embed enrichment keeps its destination-host-limited I/O path.
 - [AI platform](../ai-platform.md) describes model and embedding work.
 - [Fediverse federation](../fediverse-federation.md) describes federation work.
-- [Bluesky disconnect](../bluesky-disconnect.md) describes credential cleanup that survives lost
-  queue progress.

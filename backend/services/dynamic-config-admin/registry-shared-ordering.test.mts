@@ -14,10 +14,10 @@ import { defineBoundedWorkNamespace } from './registry-bounded-work-entry.mts'
 
 describe('shared queue DynamicConfig admin fields', () => {
   it('bounds singleton lanes and keeps lane defaults', () => {
-    const fields = new Map<string, string | number | boolean>([['bluesky_follow_propagation', 2]])
-    const limits = getBackgroundOrderingLimits('bluesky-follow-propagation')
+    const fields = new Map<string, string | number | boolean>([['rss_feeds_dispatcher', 2]])
+    const limits = getBackgroundOrderingLimits('rss-feeds:dispatcher')
     expect(
-      getBoundedPositiveIntegerField({ fields }, 'bluesky_follow_propagation', {
+      getBoundedPositiveIntegerField({ fields }, 'rss_feeds_dispatcher', {
         defaultValue: limits.defaultValue,
         maxValue: limits.maxValue,
       }),
@@ -59,7 +59,7 @@ describe('shared queue DynamicConfig admin fields', () => {
       Object.keys(fields.defaultFields).toSorted(),
     )
     expect(
-      entry.fields['ordering_bluesky_follow_propagation']?.maxValue ??
+      entry.fields['ordering_rss_feeds_dispatcher']?.maxValue ??
         entry.fields['ordering_ai_spend_cap']?.maxValue,
     ).toBe(1)
   })

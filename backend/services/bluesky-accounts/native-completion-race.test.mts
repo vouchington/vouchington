@@ -41,7 +41,6 @@ describe('native Bluesky callback timeout race', () => {
         flowId,
         userId: user.id,
         did,
-        handle: 'pending.bsky.social',
         tokenHash,
       }),
     ).rejects.toMatchObject({ status: 409 })
@@ -264,7 +263,6 @@ async function createClaimedNativeFixture() {
     flowId,
     userId: user.id,
     did: account.bluesky_did,
-    handle: account.handle!,
     tokenHash,
   }
 }

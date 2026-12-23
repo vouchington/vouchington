@@ -8,8 +8,6 @@ import { upsertElectionVotesShared } from '../shared/vote-upsert.mts'
 import { enqueueBulkUpdateUserVouchElectionVoteStats } from '@queues/vote-aggregation/enqueues/elections'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { softDeleteUserFollowRelations, upsertUserMuteRelations } from '@services/entity-relations'
-import { enqueueUndoFollowSideEffects } from '@services/entity-relations/enqueue-undo-follow-side-effects'
-import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
 import { USER_VOUCH_ELECTION_CONFIG } from './config.mts'
 
 const NULL_VOTE_CONTEXT: VoteEventContext = {
@@ -38,25 +36,14 @@ export async function upsertUserVouchElectionVotes(
   const disengageTargetIds = insertedVotesInTransaction.flatMap(vote =>
     vote.score === -2 ? [vote.entity_id] : [],
   )
-  const deletedFollowRelationsInTransaction =
-    disengageTargetIds.length > 0
-      ? await softDeleteUserFollowRelations(userId, disengageTargetIds, { query })
-      : []
-  if (disengageTargetIds.length > 0)
+  if (disengageTargetIds.length > 0) {
+    await softDeleteUserFollowRelations(userId, disengageTargetIds, { query })
     await upsertUserMuteRelations(userId, disengageTargetIds, { query })
+  }
   await query.commit()
 
-  const undoAdmission = enqueueUndoFollowSideEffects(
-    getEntityRelationMetadataOrThrow({
-      subjectType: 'user',
-      predicate: 'follow',
-      objectType: 'user',
-    }),
-    deletedFollowRelationsInTransaction,
-  )
-  const statsAdmission = awaitReportedEnqueueAdmission(() =>
+  await awaitReportedEnqueueAdmission(() =>
     enqueueBulkUpdateUserVouchElectionVoteStats([...new Set(votes.map(vote => vote.entityId))]),
   )
-  await Promise.all([undoAdmission, statsAdmission])
   return insertedVotesInTransaction
 }

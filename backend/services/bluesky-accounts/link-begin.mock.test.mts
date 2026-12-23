@@ -7,7 +7,6 @@ import {
   createRandomString,
   createTestUserDirect,
   insertTestBlueskyLinkedAccount,
-  requestTestBlueskyDisconnect,
 } from '@voucha/test-helpers'
 import type { NodeOAuthClient } from '@modules/bluesky-oauth'
 
@@ -65,26 +64,13 @@ describe('beginBlueskyAccountLink', () => {
     const reAuthToken = await createTestAccountChangeProof(user.id, actor.session)
     const did = fakeDid()
     const linked = await insertTestBlueskyLinkedAccount({ userId: user.id, did })
-    await connectBlueskyAccountToUser(user.id, did, fakeHandle(), {
+    await connectBlueskyAccountToUser(user.id, did, {
       linkAuthorizationId: linked.link_authorization_id,
     })
 
     await expect(
       beginBlueskyAccountLink(user.id, fakeHandle(), { session: actor.session, reAuthToken }),
     ).rejects.toThrow(/already have a Bluesky account linked/)
-    expect(beginBlueskyAuthorizationMock).not.toHaveBeenCalled()
-  })
-
-  it('does not begin a new flow while the previous exact generation is disconnecting', async () => {
-    const user = await createTestUserDirect()
-    const actor = await createTestAccountChangeActor(user.id)
-    const reAuthToken = await createTestAccountChangeProof(user.id, actor.session)
-    const linked = await insertTestBlueskyLinkedAccount({ userId: user.id })
-    await requestTestBlueskyDisconnect(linked.bluesky_did)
-
-    await expect(
-      beginBlueskyAccountLink(user.id, fakeHandle(), { session: actor.session, reAuthToken }),
-    ).rejects.toThrow(/still disconnecting/)
     expect(beginBlueskyAuthorizationMock).not.toHaveBeenCalled()
   })
 })

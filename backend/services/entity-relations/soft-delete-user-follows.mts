@@ -1,16 +1,15 @@
 import { write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
-import type { DeletedEntityRelation } from './deleted-relation-results.mts'
-import type { DeletedFollowPair } from './enqueue-undo-follow-side-effects.mts'
+import type { DeletedEntityRelation } from './upsert-helpers-types.mts'
 import { evictOwnerMetricsAfterWrite } from './owner-metrics-eviction.mts'
 
 export async function softDeleteUserFollowRelations(
   subjectUserId: string,
   objectUserIds: string[],
   options: QueryOptions = {},
-): Promise<DeletedFollowPair[]> {
-  if (objectUserIds.length === 0) return []
+): Promise<void> {
+  if (objectUserIds.length === 0) return
 
   const run = options.query ?? write
   const { rows } = await run<DeletedEntityRelation>(sql`/* softDeleteUserFollowRelations */
@@ -27,5 +26,4 @@ export async function softDeleteUserFollowRelations(
     'relation__user__follow__user',
     rows.flatMap(row => [row.subject_id, row.object_id]),
   )
-  return rows.map(row => ({ subjectId: row.subject_id, objectId: row.object_id }))
 }

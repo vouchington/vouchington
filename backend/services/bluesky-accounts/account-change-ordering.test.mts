@@ -56,12 +56,9 @@ describe('Bluesky attachment and account-change ordering', () => {
         },
       },
       async waitForLock => {
-        const attachment = connectBlueskyAccountToUser(
-          user.id,
-          linked.bluesky_did,
-          'owned.bsky.social',
-          { linkAuthorizationId: linked.link_authorization_id },
-        )
+        const attachment = connectBlueskyAccountToUser(user.id, linked.bluesky_did, {
+          linkAuthorizationId: linked.link_authorization_id,
+        })
         const outcome = Promise.allSettled([attachment])
         await waitForLock(attachment)
         release.resolve()

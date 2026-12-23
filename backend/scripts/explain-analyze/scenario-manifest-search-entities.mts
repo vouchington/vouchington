@@ -64,8 +64,6 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'github-friend-owner-snapshot',
   'x-friend-owner-snapshot',
   'x-refresh-active-owner',
-  'bluesky-live-receipt-write',
-  'bluesky-live-receipt-read',
   'bluesky-initiating-authority-snapshot',
   'bluesky-missing-session-actor-snapshot',
   'search-topic-aliases-cursor',

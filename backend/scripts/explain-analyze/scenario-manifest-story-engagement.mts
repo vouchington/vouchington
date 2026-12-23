@@ -1,5 +1,4 @@
 import { DELEGATED_WRITE_SCENARIO_IDS } from './delegated-write-scenario-ids.mts'
-import { BLUESKY_FOLLOWER_SCENARIO_IDS } from './bluesky-follower-scenario-ids.mts'
 
 export const STORY_ENGAGEMENT_SCENARIO_IDS: readonly string[] = [
   ...DELEGATED_WRITE_SCENARIO_IDS,
@@ -8,9 +7,6 @@ export const STORY_ENGAGEMENT_SCENARIO_IDS: readonly string[] = [
   'engagement-follow-topics',
   'engagement-post-referral-link',
   'engagement-follow-news-sources',
-  'bluesky-followee-receipts-page',
-  'bluesky-followee-receipts-continuation',
-  ...BLUESKY_FOLLOWER_SCENARIO_IDS,
   'feed-shared-by-users-batch-at-cap',
   'rss-item-elections-batch-at-cap',
   'topic-redirect-batch',

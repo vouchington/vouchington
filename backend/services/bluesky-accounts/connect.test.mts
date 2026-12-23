@@ -19,22 +19,24 @@ function fakeHandle(): string {
   return `user-${createRandomString(6)}.bsky.social`
 }
 
-// connectBlueskyAccountToUser only ever attaches user_id/handle to a row that already exists —
-// the row itself is created by BlueskySessionStore.set() during the OAuth callback, before
-// connect ever runs (see link.mts). Seed it the same way here rather than inserting raw SQL.
-async function seedLinkedAccountRow(did: string, linkingUserId: string): Promise<string> {
-  const row = await insertTestBlueskyLinkedAccount({ userId: null, did, linkingUserId })
+// connectBlueskyAccountToUser only ever attaches user_id to a row claimBlueskyIdentity created.
+async function seedLinkedAccountRow(
+  did: string,
+  linkingUserId: string,
+  handle?: string,
+): Promise<string> {
+  const row = await insertTestBlueskyLinkedAccount({ userId: null, did, linkingUserId, handle })
   return row.link_authorization_id
 }
 
 describe('connectBlueskyAccountToUser', () => {
-  it('attaches the linking user and handle to an existing session row', async () => {
+  it('attaches the linking user to the claimed row and keeps its handle', async () => {
     const user = await createTestUserDirect()
     const did = fakeDid()
     const handle = fakeHandle()
-    const authorizationId = await seedLinkedAccountRow(did, user.id)
+    const authorizationId = await seedLinkedAccountRow(did, user.id, handle)
 
-    await connectBlueskyAccountToUser(user.id, did, handle, {
+    await connectBlueskyAccountToUser(user.id, did, {
       linkAuthorizationId: authorizationId,
     })
 
@@ -43,13 +45,13 @@ describe('connectBlueskyAccountToUser', () => {
     expect(linked?.handle).toBe(handle)
   })
 
-  it('throws 404 when no session row exists for the DID yet', async () => {
+  it('throws 404 when the DID was never claimed', async () => {
     const user = await createTestUserDirect()
     const authorizationId = v7()
     await ensureTestBlueskyLinkAuthorization({ authorizationId, userId: user.id })
 
     await expect(
-      connectBlueskyAccountToUser(user.id, fakeDid(), fakeHandle(), {
+      connectBlueskyAccountToUser(user.id, fakeDid(), {
         linkAuthorizationId: authorizationId,
       }),
     ).rejects.toThrow(/complete the Bluesky sign-in step/)
@@ -60,18 +62,16 @@ describe('connectBlueskyAccountToUser', () => {
     const did = fakeDid()
     const authorizationId = await seedLinkedAccountRow(did, user.id)
 
-    await connectBlueskyAccountToUser(user.id, did, fakeHandle(), {
+    await connectBlueskyAccountToUser(user.id, did, {
       linkAuthorizationId: authorizationId,
     })
     const attachedAt = await getTestBlueskyLinkAttachmentTime(authorizationId)
     expect(attachedAt).toBeTypeOf('string')
-    const secondHandle = fakeHandle()
-    await connectBlueskyAccountToUser(user.id, did, secondHandle, {
+    await connectBlueskyAccountToUser(user.id, did, {
       linkAuthorizationId: authorizationId,
     })
 
-    const linked = await getBlueskyLinkedAccountForUser(user.id)
-    expect(linked?.handle).toBe(secondHandle)
+    expect((await getBlueskyLinkedAccountForUser(user.id))?.bluesky_did).toBe(did)
     expect(await getTestBlueskyLinkAttachmentTime(authorizationId)).toBe(attachedAt)
   })
 
@@ -80,12 +80,12 @@ describe('connectBlueskyAccountToUser', () => {
     const other = await createTestUserDirect()
     const did = fakeDid()
     const authorizationId = await seedLinkedAccountRow(did, owner.id)
-    await connectBlueskyAccountToUser(owner.id, did, fakeHandle(), {
+    await connectBlueskyAccountToUser(owner.id, did, {
       linkAuthorizationId: authorizationId,
     })
 
     await expect(
-      connectBlueskyAccountToUser(other.id, did, fakeHandle(), {
+      connectBlueskyAccountToUser(other.id, did, {
         linkAuthorizationId: authorizationId,
       }),
     ).rejects.toMatchObject({ code: 'SESSION_RELOGIN_REQUIRED', status: 401 })
@@ -97,13 +97,13 @@ describe('connectBlueskyAccountToUser', () => {
     const firstDid = fakeDid()
     const secondDid = fakeDid()
     const firstAuthorizationId = await seedLinkedAccountRow(firstDid, user.id)
-    await connectBlueskyAccountToUser(user.id, firstDid, fakeHandle(), {
+    await connectBlueskyAccountToUser(user.id, firstDid, {
       linkAuthorizationId: firstAuthorizationId,
     })
     const secondAuthorizationId = await seedLinkedAccountRow(secondDid, user.id)
 
     await expect(
-      connectBlueskyAccountToUser(user.id, secondDid, fakeHandle(), {
+      connectBlueskyAccountToUser(user.id, secondDid, {
         linkAuthorizationId: secondAuthorizationId,
       }),
     ).rejects.toThrow(/already have a Bluesky account linked/)
@@ -125,29 +125,5 @@ describe('getBlueskyLinkedAccountForUser', () => {
     await deactivate(user.id)
 
     expect(await getBlueskyLinkedAccountForUser(user.id)).toBeNull()
-  })
-
-  // bluesky_did uniquely identifies the AT Protocol account; handle is
-  // mutable cached display data (see the bluesky_linked_accounts migration's column comment).
-  // Resolution must stay keyed on the DID even after Bluesky's own handle for the account changes.
-  it('still resolves the same bluesky_did after the linked handle changes', async () => {
-    const user = await createTestUserDirect()
-    const did = fakeDid()
-    const authorizationId = await seedLinkedAccountRow(did, user.id)
-    await connectBlueskyAccountToUser(user.id, did, fakeHandle(), {
-      linkAuthorizationId: authorizationId,
-    })
-
-    const beforeHandleChange = await getBlueskyLinkedAccountForUser(user.id)
-    expect(beforeHandleChange?.bluesky_did).toBe(did)
-
-    const changedHandle = fakeHandle()
-    await connectBlueskyAccountToUser(user.id, did, changedHandle, {
-      linkAuthorizationId: authorizationId,
-    })
-
-    const afterHandleChange = await getBlueskyLinkedAccountForUser(user.id)
-    expect(afterHandleChange?.bluesky_did).toBe(did)
-    expect(afterHandleChange?.handle).toBe(changedHandle)
   })
 })

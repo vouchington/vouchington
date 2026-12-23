@@ -45,12 +45,12 @@ async function runBlueskyCompletionPick(): Promise<void> {
        RETURNING id, handle, claimed_did, expires_at
      ), accounts AS (
        INSERT INTO bluesky_linked_accounts
-         (link_authorization_id, bluesky_did, user_id, handle, session_ciphertext)
-       SELECT id, claimed_did, NULL, handle, 'synthetic-ciphertext' FROM auths
+         (link_authorization_id, bluesky_did, user_id, handle)
+       SELECT id, claimed_did, NULL, handle FROM auths
      )
      INSERT INTO bluesky_link_completions
-       (account_link_authorization_id, user_id, handle, token_hash, expires_at)
-     SELECT id, $1::uuid, handle, repeat('a', 64), expires_at FROM auths`,
+       (account_link_authorization_id, user_id, token_hash, expires_at)
+     SELECT id, $1::uuid, repeat('a', 64), expires_at FROM auths`,
     [seedUser.id, HANDLE_PREFIX, new Date(now.getTime() - 400 * DAY_MS)],
   )
   await runAndCapture(

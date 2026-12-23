@@ -28,7 +28,7 @@ describe('Bluesky account-change session admission', () => {
       initiatingSessionId: actor.session.sid,
     })
     const connect = () =>
-      connectBlueskyAccountToUser(user.id, linked.bluesky_did, 'owned.bsky.social', {
+      connectBlueskyAccountToUser(user.id, linked.bluesky_did, {
         linkAuthorizationId: linked.link_authorization_id,
       })
     await captureTestAccountSecurityEmail(user.email_address!, connect)
@@ -56,7 +56,7 @@ describe('Bluesky account-change session admission', () => {
         await clearTestDeviceAuthority(user.id, actor.session.sid)
       else await invalidateTestUserSession(actor.session.sid, invalid)
       await expect(
-        connectBlueskyAccountToUser(user.id, linked.bluesky_did, 'owned.bsky.social', {
+        connectBlueskyAccountToUser(user.id, linked.bluesky_did, {
           linkAuthorizationId: linked.link_authorization_id,
         }),
       ).rejects.toMatchObject({ status: 401 })
@@ -77,7 +77,7 @@ describe('Bluesky account-change session admission', () => {
     await observeTestPostgresClientQueries(
       () =>
         expect(
-          connectBlueskyAccountToUser(user.id, linked.bluesky_did, 'owned.bsky.social', {
+          connectBlueskyAccountToUser(user.id, linked.bluesky_did, {
             linkAuthorizationId: linked.link_authorization_id,
           }),
         ).rejects.toMatchObject({ status: 401, code: 'SESSION_RELOGIN_REQUIRED' }),

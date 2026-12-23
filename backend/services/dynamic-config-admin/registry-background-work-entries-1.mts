@@ -4,10 +4,6 @@ import {
 } from '@services/user-referral-program-links/work-limits'
 import { defineBoundedWorkNamespace } from './registry-bounded-work-entry.mts'
 import { aiUsageWorkConfig, aiUsageWorkMaxValues } from '@services/ai-usage/work-limits'
-import {
-  blueskyFollowsWorkConfig,
-  blueskyFollowsWorkMaxValues,
-} from '@services/bluesky-follows/work-limits'
 import { crawlEmbedsWorkConfig, crawlEmbedsWorkMaxValues } from '@services/crawl-embeds/work-limits'
 import {
   languageDetectionWorkConfig,
@@ -35,16 +31,6 @@ export const backgroundWorkEntries1 = [
     maxValues: aiUsageWorkMaxValues,
     descriptions: {
       release_batch_size: 'Release batch size for ai usage processing.',
-    },
-  }),
-  defineBoundedWorkNamespace({
-    namespace: 'bluesky-follows-work-config',
-    config: blueskyFollowsWorkConfig,
-    label: 'Bluesky Follows',
-    maxValues: blueskyFollowsWorkMaxValues,
-    descriptions: {
-      backfill_batch_size: 'Backfill batch size for bluesky follows processing.',
-      disconnect_batch_size: 'Maximum follower-owned remote records attempted per disconnect run.',
     },
   }),
   defineBoundedWorkNamespace({

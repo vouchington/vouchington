@@ -220,8 +220,6 @@
         reason: 'Opaque notification enqueue identity of the completed snapshot; has no owning entity row and survives acknowledgement of the pending reconciliation.'
       - object: 'column:activitypub_inbox_activities.actor_uri'
         reason: "Decision 13 allowed URL group: The activity's `actor` field (the sending remote actor's ActivityPub id), recorded for operational visibility."
-      - object: 'column:bluesky_follow_records.record_uri'
-        reason: "Decision 13 allowed URL group: The full AT-URI (at://<follower_did>/app.bsky.graph.follow/<rkey>) returned by createRecord, passed verbatim to deleteRecord on unfollow. Not decomposed into repo/rkey columns — @atproto/api's Agent.deleteFollow(uri) parses it directly."
       - object: 'column:copyright_notice_targets.hosted_use_url'
         reason: 'Decision 13 allowed URL group: Immutable URL snapshot supplied or resolved for the identified hosted use.'
       - object: 'column:copyright_territorial_notice_receipts.hosted_use_url'

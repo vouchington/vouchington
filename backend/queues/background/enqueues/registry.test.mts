@@ -96,7 +96,7 @@ describe('background registry', () => {
         BACKGROUND_JOBS.filter(job => job.domain === domain).map(job => job.name),
       )
     }
-    expect(getBackgroundWorkerBaseline()).toBe(125)
+    expect(getBackgroundWorkerBaseline()).toBe(124)
     expect(isBackgroundDomain('ses-inbound')).toBe(true)
     expect(isBackgroundDomain('emails')).toBe(false)
   })

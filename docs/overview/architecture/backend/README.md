@@ -25,9 +25,9 @@ page says which layer owns what.
   email identity and audit recipients, and response-body lifetime. Keeping the body timeout at this
   boundary prevents a response that has delivered headers from holding a worker indefinitely.
 - **Bluesky OAuth is a confidential client.** Token requests are signed with a private key only the
-  app holds, and the public key set is embedded in the served client metadata. This earns the longer
-  refresh-token lifetime authorization servers grant confidential clients, since a public client's
-  refresh tokens cannot be tied to this app.
+  app holds, and the public key set is embedded in the served client metadata, so no other client
+  can redeem a sign-in issued to Voucha. Voucha asks for identity only and revokes the tokens as soon
+  as it knows which account signed in.
 - **Images ship Bun standalone executables, not a `node_modules` tree.** The image build compiles
   each entrypoint with `bun build --compile`, which embeds the module graph, the native addons, and
   the files the code reads at run time, so a runtime image is one executable plus the shared

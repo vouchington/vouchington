@@ -44,7 +44,6 @@
     "@services/articles": "workspace:^",
     "@services/autotagger": "workspace:^",
     "@services/bloom-filter-config": "workspace:^",
-    "@services/bluesky-follows": "workspace:^",
     "@services/bookmarks": "workspace:^",
     "@services/captcha": "workspace:^",
     "@services/classifier-runs": "workspace:^",

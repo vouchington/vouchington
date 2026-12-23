@@ -261,7 +261,6 @@ async function createCompletion(userId: string, session?: { sid: string; did: st
     flowId,
     userId,
     did: account.bluesky_did,
-    handle: `${uuidv7()}.bsky.social`,
   })
   return {
     flowId,

@@ -14,11 +14,10 @@ export async function resolveNativeBlueskyCallbackFailure(
   const { rows } = await query<{
     user_id: string
     claimed_did: string | null
-    handle: string | null
     status: FiniteValue<'bluesky_link_authorization_statuses'>
     expires_at: Date
   }>(sql`/* resolveNativeBlueskyCallbackFailure:lock */
-    SELECT user_id, claimed_did, handle, status, expires_at
+    SELECT user_id, claimed_did, status, expires_at
     FROM bluesky_link_authorizations
     WHERE id = ${flowId} AND callback_mode = 'native'
     FOR UPDATE`)
@@ -57,16 +56,15 @@ export async function resolveNativeBlueskyCallbackFailure(
     } else if (
       authorization.status === 'callback_claimed' &&
       authorization.claimed_did &&
-      authorization.handle &&
       authorization.expires_at > new Date() &&
       (await getActiveNativeLinkUserState(authorization.user_id, query)) === 'active'
     ) {
       const expiresAt = new Date(Date.now() + COMPLETION_TTL_MS)
       const { rowCount } = await query(sql`/* resolveNativeBlueskyCallbackFailure:persist */
         INSERT INTO bluesky_link_completions (
-          account_link_authorization_id, user_id, handle, token_hash, expires_at
+          account_link_authorization_id, user_id, token_hash, expires_at
         )
-        SELECT ${flowId}, ${authorization.user_id}, ${authorization.handle}, ${tokenHash}, ${expiresAt}
+        SELECT ${flowId}, ${authorization.user_id}, ${tokenHash}, ${expiresAt}
         WHERE EXISTS (
           SELECT 1 FROM bluesky_linked_accounts account
           WHERE account.bluesky_did = ${authorization.claimed_did}

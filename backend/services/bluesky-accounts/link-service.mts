@@ -22,7 +22,7 @@ export async function completeBlueskyAccountLink(
   params: URLSearchParams,
   currentUserId: string,
   flowId: string,
-): Promise<{ did: string; handle: string }> {
+): Promise<{ did: string }> {
   return completeWebBlueskyAccountLinkDurably({
     params: params.toString(),
     flowId,

@@ -93,7 +93,6 @@ export const REGISTRY_ORDER = [
   'rss-feed-item-ingestion-config',
   'post-publication-work-config',
   'ai-usage-work-config',
-  'bluesky-follows-work-config',
   'crawl-embeds-work-config',
   'language-detection-work-config',
   'report-integrity-work-config',

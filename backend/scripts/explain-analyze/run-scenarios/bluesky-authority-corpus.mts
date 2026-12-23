@@ -13,8 +13,8 @@ export async function seedBlueskyAuthorityCorpus(): Promise<string[]> {
       'did:plc:explain' || uuidv7()::text, CURRENT_TIMESTAMP + INTERVAL '1 day'
     FROM generate_series(1, $2::integer) RETURNING id, claimed_did
   ), accounts AS (
-    INSERT INTO bluesky_linked_accounts (link_authorization_id, bluesky_did, session_ciphertext)
-    SELECT id, claimed_did, 'synthetic-ciphertext' FROM flows RETURNING link_authorization_id
+    INSERT INTO bluesky_linked_accounts (link_authorization_id, bluesky_did)
+    SELECT id, claimed_did FROM flows RETURNING link_authorization_id
   ) SELECT id FROM flows`,
     [seedUuid(19_991, '01'), BLUESKY_AUTHORITY_CORPUS_ROWS],
   )

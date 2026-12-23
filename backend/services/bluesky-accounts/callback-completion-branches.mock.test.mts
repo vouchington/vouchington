@@ -5,9 +5,8 @@ import {
   ensureTestBlueskyLinkAuthorization,
   getTestBlueskyLinkAuthorizationRow,
   getTestBlueskyLinkedAccountRow,
-  insertTestBlueskyLinkedAccount,
 } from '@voucha/test-helpers'
-import type { NodeOAuthClient, NodeSavedState, OAuthSession } from '@modules/bluesky-oauth'
+import type { NodeOAuthClient, NodeSavedState } from '@modules/bluesky-oauth'
 import { v7 } from 'uuid'
 import { BlueskyStateStore } from './state-store.mts'
 
@@ -66,20 +65,16 @@ describe('durable Bluesky callback rejection branches', () => {
     })
   })
 
-  it('deletes a returned web generation when it differs from the requested flow', async () => {
+  it('claims nothing when the provider returns another web flow', async () => {
     const user = await createTestUserDirect()
     const requestedFlowId = v7()
     const returnedFlowId = v7()
-    const returned = await insertTestBlueskyLinkedAccount({
-      userId: null,
-      linkingUserId: user.id,
-      authorizationId: returnedFlowId,
-    })
+    const did = fakeDid()
     await ensureTestBlueskyLinkAuthorization({
       authorizationId: requestedFlowId,
       userId: user.id,
     })
-    mockCallbackResult(returned.bluesky_did, returnedFlowId)
+    mockCallbackResult(did, returnedFlowId)
 
     await expect(
       completeWebBlueskyAccountLinkDurably({
@@ -89,7 +84,7 @@ describe('durable Bluesky callback rejection branches', () => {
       }),
     ).rejects.toMatchObject({ status: 400 })
 
-    expect(await getTestBlueskyLinkedAccountRow(returned.bluesky_did)).toBeNull()
+    expect(await getTestBlueskyLinkedAccountRow(did)).toBeNull()
   })
 
   it('rejects a web authorization passed to native completion', async () => {
@@ -107,22 +102,17 @@ describe('durable Bluesky callback rejection branches', () => {
     expect(await getTestBlueskyLinkAuthorizationRow(flowId)).toMatchObject({ status: 'rejected' })
   })
 
-  it('deletes a returned native generation when it differs from the requested flow', async () => {
+  it('claims nothing when the provider returns another native flow', async () => {
     const user = await createTestUserDirect()
     const requestedFlowId = v7()
     const returnedFlowId = v7()
-    const returned = await insertTestBlueskyLinkedAccount({
-      userId: null,
-      linkingUserId: user.id,
-      authorizationId: returnedFlowId,
-      nativeFlowId: returnedFlowId,
-    })
+    const did = fakeDid()
     await ensureTestBlueskyLinkAuthorization({
       authorizationId: requestedFlowId,
       userId: user.id,
       callbackMode: 'native',
     })
-    mockCallbackResult(returned.bluesky_did, returnedFlowId)
+    mockCallbackResult(did, returnedFlowId)
 
     await expect(
       completeNativeBlueskyAccountLinkDurably({
@@ -132,33 +122,14 @@ describe('durable Bluesky callback rejection branches', () => {
       }),
     ).rejects.toMatchObject({ status: 400 })
 
-    expect(await getTestBlueskyLinkedAccountRow(returned.bluesky_did)).toBeNull()
-  })
-
-  it('rejects native completion when the callback did not persist a provider session', async () => {
-    const user = await createTestUserDirect()
-    const flowId = v7()
-    await ensureTestBlueskyLinkAuthorization({
-      authorizationId: flowId,
-      userId: user.id,
-      callbackMode: 'native',
-    })
-    mockCallbackResult(fakeDid(), flowId)
-
-    await expect(
-      completeNativeBlueskyAccountLinkDurably({
-        params: 'code=abc',
-        flowId,
-        completionTokenHash: 'token-hash',
-      }),
-    ).rejects.toMatchObject({ status: 404 })
-    expect(await getTestBlueskyLinkAuthorizationRow(flowId)).toMatchObject({ status: 'rejected' })
+    expect(await getTestBlueskyLinkedAccountRow(did)).toBeNull()
   })
 })
 
 function mockCallbackResult(did: string, flowId: string): void {
   completeBlueskyCallbackMock.mockResolvedValueOnce({
-    session: { did } as OAuthSession,
+    did,
+    handle: null,
     state: JSON.stringify({ authorizationId: flowId }),
   })
 }

@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { completeBlueskyCallback } from './callback.mts'
 import type { NodeOAuthClient, OAuthSession } from '@atproto/oauth-client-node'
 
-describe('completeBlueskyCallback', () => {
-  afterEach(() => vi.useRealTimers())
+const DID = 'did:plc:test'
 
+describe('completeBlueskyCallback', () => {
   it('classifies an aborted SDK callback as a Bluesky provider timeout with its cause', async () => {
     const controller = new AbortController()
     controller.abort()
@@ -37,38 +37,55 @@ describe('completeBlueskyCallback', () => {
     ).rejects.toBe(err)
   })
 
-  it('returns the SDK callback result through the bounded operation wrapper', async () => {
-    const result = { session: { did: 'did:plc:test' } as unknown as OAuthSession, state: 'state' }
-    const callback = vi.fn<(typeof NodeOAuthClient.prototype)['callback']>(async () => result)
-    const client = { callback } as Pick<NodeOAuthClient, 'callback'> as NodeOAuthClient
-    const getClient = vi.fn<(signal: AbortSignal) => Promise<NodeOAuthClient>>(
-      async (_signal: AbortSignal) => client,
-    )
+  it('returns the verified identity and signs out, keeping no session', async () => {
+    const { client, callback, resolve, signOut } = fakeClient({ handle: 'alice.example' })
+    const getClient = vi.fn<(signal: AbortSignal) => Promise<NodeOAuthClient>>(async () => client)
     const params = new URLSearchParams({ code: 'code' })
 
-    await expect(completeBlueskyCallback(getClient, params)).resolves.toBe(result)
+    await expect(completeBlueskyCallback(getClient, params)).resolves.toEqual({
+      did: DID,
+      handle: 'alice.example',
+      state: 'state',
+    })
     expect(getClient).toHaveBeenCalledWith(expect.any(AbortSignal))
     expect(callback).toHaveBeenCalledWith(params)
+    expect(resolve).toHaveBeenCalledWith(DID, expect.objectContaining({ noCache: true }))
+    expect(signOut).toHaveBeenCalledOnce()
   })
 
-  it('waits for SDK persistence to settle after the provider deadline', async () => {
-    vi.useFakeTimers()
-    const result = { session: { did: 'did:plc:test' } as unknown as OAuthSession, state: 'state' }
-    let settleCallback!: () => void
-    const callback = vi.fn<(typeof NodeOAuthClient.prototype)['callback']>(
-      async () =>
-        new Promise(resolve => {
-          settleCallback = () => resolve(result)
-        }),
-    )
-    const client = { callback } as Pick<NodeOAuthClient, 'callback'> as NodeOAuthClient
-    const promise = completeBlueskyCallback(async () => client, new URLSearchParams({ code: 'x' }))
+  it('returns no handle when the account has none that resolves back to it', async () => {
+    const { client } = fakeClient({ handle: 'handle.invalid' })
 
-    await vi.advanceTimersByTimeAsync(10_000)
-    const pending = Symbol('pending')
-    expect(await Promise.race([promise, Promise.resolve(pending)])).toBe(pending)
+    await expect(
+      completeBlueskyCallback(async () => client, new URLSearchParams({ code: 'code' })),
+    ).resolves.toEqual({ did: DID, handle: null, state: 'state' })
+  })
 
-    settleCallback()
-    await expect(promise).resolves.toBe(result)
+  it('signs out when the identity cannot be resolved', async () => {
+    const { client, resolve, signOut } = fakeClient({ handle: 'alice.example' })
+    const err = new Error('DID document unavailable')
+    resolve.mockRejectedValueOnce(err)
+
+    await expect(
+      completeBlueskyCallback(async () => client, new URLSearchParams({ code: 'code' })),
+    ).rejects.toBe(err)
+    expect(signOut).toHaveBeenCalledOnce()
   })
 })
+
+function fakeClient({ handle }: { handle: string }) {
+  const signOut = vi.fn<OAuthSession['signOut']>(async () => {})
+  const session = { did: DID, signOut } as unknown as OAuthSession
+  const callback = vi.fn<(typeof NodeOAuthClient.prototype)['callback']>(async () => ({
+    session,
+    state: 'state',
+  }))
+  const resolve = vi.fn<NodeOAuthClient['identityResolver']['resolve']>(
+    async () =>
+      ({ did: DID, handle }) as unknown as Awaited<
+        ReturnType<NodeOAuthClient['identityResolver']['resolve']>
+      >,
+  )
+  const client = { callback, identityResolver: { resolve } } as unknown as NodeOAuthClient
+  return { client, callback, resolve, signOut }
+}

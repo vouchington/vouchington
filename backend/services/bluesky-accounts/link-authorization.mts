@@ -1,4 +1,9 @@
-import { runWithTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import {
+  beginTransaction,
+  runWithTransaction,
+  write,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import type { QueryExecutor } from '@data-stores/psql/types'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
@@ -72,14 +77,36 @@ function assertUsableBlueskyLinkAuthorization(
   return authorization
 }
 
+export async function lockAuthorization(
+  authorizationId: string,
+  userId: string,
+  query: TransactionQuery,
+): Promise<void> {
+  // lock-reason: prevents: attaching an account while its authorization is being rejected; writer: connectBlueskyAccountToUser vs rejectBlueskyLinkAuthorization.
+  await query(sql`/* lockBlueskyLinkAuthorization */
+    SELECT id
+    FROM bluesky_link_authorizations
+    WHERE id = ${authorizationId} AND user_id = ${userId}
+    FOR UPDATE`)
+}
+
+// Ends an unattached sign-in and removes the account it claimed, if any. An attached link stays.
 export async function rejectBlueskyLinkAuthorization(
   authorizationId: string,
   userId: string,
 ): Promise<void> {
-  await write(sql`/* rejectBlueskyLinkAuthorization */
+  await using query = await beginTransaction()
+  // The update waits for a claim or attachment in progress on this authorization, so the delete
+  // sees the account that claim created.
+  const { rowCount: rejected } = await query(sql`/* rejectBlueskyLinkAuthorization */
     UPDATE bluesky_link_authorizations
     SET rejected_at = clock_timestamp(), handle = NULL
     WHERE id = ${authorizationId}
       AND user_id = ${userId}
-      AND status = 'pending'`)
+      AND status IN ('pending', 'callback_claimed', 'handoff_ready')`)
+  if (!rejected) return
+  await query(sql`/* rejectBlueskyLinkAuthorization:account */
+    DELETE FROM bluesky_linked_accounts
+    WHERE link_authorization_id = ${authorizationId} AND user_id IS NULL`)
+  await query.commit()
 }

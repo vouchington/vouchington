@@ -414,4 +414,4 @@
       # Chunk loop: Promise.all over chunkArray chunks of sql_batch_size (getRssFeedItemsWorkLimit) guids, one SELECT per chunk.
       - { file: backend/services/rss-feed-items/upsert-existing.mts, callee: 'read', line: 16 }
       # Closed set: loops the fixed literal statements array of processUserDeletionCredentialsBatch; each statement deletes at most batchSize rows and the first non-empty one ends the page.
-      - { file: backend/services/users/delete-phase-credentials.mts, callee: 'query', line: 63 }
+      - { file: backend/services/users/delete-phase-credentials.mts, callee: 'query', line: 57 }

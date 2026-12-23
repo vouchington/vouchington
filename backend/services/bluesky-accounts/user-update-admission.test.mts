@@ -9,36 +9,18 @@ import {
   getTestBlueskyLinkedAccountRow,
   getTestBlueskyLinkAuthorizationRow,
   insertTestBlueskyLinkedAccount,
-  requestTestBlueskyDisconnect,
   testBlueskyLinkCompletionExists,
 } from '@voucha/test-helpers'
-import { createNativeBlueskyLinkCompletion } from '@voucha/test-helpers/bluesky-native-completion-fixtures'
+import {
+  createNativeBlueskyLinkCompletion,
+  unlinkTestBlueskyAccount,
+} from '@voucha/test-helpers/bluesky-native-completion-fixtures'
 import { createTestAccountChangeActor } from '@voucha/test-helpers/account-change'
 import { withEntityListenerAdmissionRead } from '@voucha/test-helpers/entity-listener-admission-read'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
-import type { NodeOAuthClient } from '@modules/bluesky-oauth'
 
-const revokeBlueskySessionMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
-const createBlueskyOAuthClientMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock<typeof import('@modules/bluesky-oauth')>(
-  import('@modules/bluesky-oauth'),
-  async importOriginal => ({
-    ...(await importOriginal()),
-    revokeBlueskySession: revokeBlueskySessionMock,
-    createBlueskyOAuthClient: createBlueskyOAuthClientMock,
-  }),
-)
-createBlueskyOAuthClientMock.mockReturnValue({} as NodeOAuthClient)
-
-import { disconnectAcceptedBlueskyGeneration } from './disconnect.mts'
 import { connectBlueskyAccountToUser, getBlueskyLinkedAccountForUser } from './connect.mts'
 import { finalizeNativeBlueskyAccountLink } from './native-completion.mts'
-import { BlueskySessionStore } from './session-store.mts'
-import { requestBlueskyDisconnect } from '../bluesky-follows/disconnect-request.mts'
-
-vi.mocked(revokeBlueskySessionMock).mockImplementation(
-  async (_client: NodeOAuthClient, did: string) => new BlueskySessionStore().del(did),
-)
 
 function fakeDid(): string {
   return `did:plc:${createRandomString(24)}`
@@ -84,13 +66,14 @@ describe('Bluesky user updates settle after their durable mutation', () => {
     const account = await insertTestBlueskyLinkedAccount({
       userId: null,
       did,
+      handle,
       linkingUserId: user.id,
     })
 
     await expectPendingUserUpdatedAdmission(
       user.id,
       () =>
-        connectBlueskyAccountToUser(user.id, did, handle, {
+        connectBlueskyAccountToUser(user.id, did, {
           linkAuthorizationId: account.link_authorization_id,
         }),
       async () => {
@@ -120,7 +103,6 @@ describe('Bluesky user updates settle after their durable mutation', () => {
       flowId,
       userId: user.id,
       did,
-      handle: `user-${createRandomString(6)}.bsky.social`,
     })
 
     await expectPendingUserUpdatedAdmission(
@@ -141,49 +123,25 @@ describe('Bluesky user updates settle after their durable mutation', () => {
     )
   })
 
-  it('waits for disconnect-request admission after recording the request', async () => {
+  it('waits for unlink admission after the link is removed', async () => {
     const user = await createTestUserDirect()
     const did = await seedLinkedAccount(user.id)
-
-    const request = await expectPendingUserUpdatedAdmission(
-      user.id,
-      () => requestBlueskyDisconnect(user.id),
-      async () => {
-        expect(await getBlueskyLinkedAccountForUser(user.id, {}, true)).toMatchObject({
-          bluesky_did: did,
-          disconnect_requested_at: expect.any(Date),
-        })
-      },
-    )
-
-    expect(request).toMatchObject({ userId: user.id, blueskyDid: did })
-  })
-
-  it('waits for accepted-revoke admission after revoking the exact linked generation', async () => {
-    const user = await createTestUserDirect()
-    const did = await seedLinkedAccount(user.id)
-    await requestTestBlueskyDisconnect(did)
-    const linked = await getBlueskyLinkedAccountForUser(user.id, {}, true)
-    if (!linked) throw new Error('Expected a pending Bluesky disconnect')
+    const linked = await getBlueskyLinkedAccountForUser(user.id)
 
     await expectPendingUserUpdatedAdmission(
       user.id,
-      () =>
-        disconnectAcceptedBlueskyGeneration(user.id, {
-          blueskyDid: did,
-          linkAuthorizationId: linked.link_authorization_id,
-        }),
+      () => unlinkTestBlueskyAccount(user.id),
       async () => {
         expect(await getTestBlueskyLinkedAccountRow(did)).toBeNull()
         expect(
-          await getTestBlueskyLinkAuthorizationRow(linked.link_authorization_id),
+          await getTestBlueskyLinkAuthorizationRow(linked!.link_authorization_id),
         ).toMatchObject({ status: 'revoked', handle: null })
       },
     )
   })
 
   it.each(['synchronous throw', 'rejected admission'] as const)(
-    'keeps disconnect success and reports one %s user-update admission failure',
+    'keeps unlink success and reports one %s user-update admission failure',
     async failureMode => {
       const user = await createTestUserDirect()
       const did = await seedLinkedAccount(user.id)
@@ -203,14 +161,8 @@ describe('Bluesky user updates settle after their durable mutation', () => {
         return Promise.reject(failure)
       })
       try {
-        await expect(requestBlueskyDisconnect(user.id)).resolves.toMatchObject({
-          userId: user.id,
-          blueskyDid: did,
-        })
-        expect(await getBlueskyLinkedAccountForUser(user.id, {}, true)).toMatchObject({
-          bluesky_did: did,
-          disconnect_requested_at: expect.any(Date),
-        })
+        await expect(unlinkTestBlueskyAccount(user.id)).resolves.toBeUndefined()
+        expect(await getTestBlueskyLinkedAccountRow(did)).toBeNull()
         expect(ownedAttempts).toBe(1)
         const reports = sentryCaptureExceptionMock.mock.calls.filter(([error]) => error === failure)
         expect(reports).toHaveLength(1)
