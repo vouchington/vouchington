@@ -95,7 +95,7 @@ type CacheDispatchInput = {
   ip: string | null
   isProduction: boolean
   isRsc: boolean
-  /** UI locale for anonymous requests and agent-facing experience Markdown. Omitted at the default. */
+  /** UI locale for anonymous requests and agent-facing `/md/explore` Markdown. Omitted at the default. */
   lang?: UiLocale
   method: string
   /** Gateway's own request ID (the one echoed to the client as x-request-id).

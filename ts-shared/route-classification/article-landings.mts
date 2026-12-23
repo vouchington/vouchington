@@ -1,3 +1,5 @@
+export const EXPLORE_INDEX_PATH = '/explore'
+
 /**
  * Topic landing pages. Each has its own copy in `article-landing-pages/`.
  * Name a page after its topic, never after its audience.

@@ -8,12 +8,12 @@ import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import {
   articleLandingPath,
-  EXPLORE_GROUPS,
   EXPLORE_INDEX_PATH,
   experienceLandingPath,
   findExperienceLandingSlug,
   type ExperienceLandingSlug,
 } from '@ts-shared/route-classification'
+import { EXPLORE_GROUPS } from '@ts-shared/route-classification/explore-index'
 import {
   articleLandingCopy,
   type ArticleLandingDefinition,

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { EXPLORE_GROUPS, EXPLORE_INDEX_PATH } from '@ts-shared/route-classification'
+import { EXPLORE_INDEX_PATH } from '@ts-shared/route-classification'
+import { EXPLORE_GROUPS } from '@ts-shared/route-classification/explore-index'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { getCurrentUser } from '@/lib/auth/get-current-user'

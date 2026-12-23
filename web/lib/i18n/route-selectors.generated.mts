@@ -1,7 +1,7 @@
 // GENERATED FILE - do not edit by hand.
 // Regenerate: node static-code-analysis/i18n-extract/route-selector-map.mts
 // Verify:     node static-code-analysis/i18n-extract/route-selector-map.mts --check
-export const WEB_CHROME_SELECTOR = 'web.chrome.43cad27088769775'
+export const WEB_CHROME_SELECTOR = 'web.chrome.9f2309f455a9567a'
 // oxfmt-ignore
 export const ROUTE_SELECTORS = [
   { pattern: "/", selectorId: "web.route.af63a24c860189fe.bf86939dcab08545", hasMembership: true },
@@ -22,7 +22,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/article/[id]/comment/[commentId]", selectorId: "web.route.8a3dc0c7a5506775.23e1cbd784b281d4", hasMembership: true },
   { pattern: "/article/[id]/edit", selectorId: "web.route.ff3bddd948599213.6e4b500bc1f61300", hasMembership: true },
   { pattern: "/article/[id]/tags/[objectType]", selectorId: "web.route.79f57262aad19312.6e4b500bc1f61300", hasMembership: true },
-  { pattern: "/articles", selectorId: "web.route.af6eb0f810e87085.e7a0cb325d90e6c9", hasMembership: true },
+  { pattern: "/articles", selectorId: "web.route.af6eb0f810e87085.bcb1a4b0618d9a7b", hasMembership: true },
   { pattern: "/articles/create", selectorId: "web.route.7263d4b9ccb0c5ba.7b4429e68bdc7231", hasMembership: true },
   { pattern: "/auth/callback/apple", selectorId: "web.route.65127a814d7a704d.db77473768d642e9", hasMembership: true },
   { pattern: "/auth/callback/broker", selectorId: "web.route.76fede79cd7a2fc2.eac213b52f70975d", hasMembership: true },
@@ -130,21 +130,20 @@ export const ROUTE_SELECTORS = [
   { pattern: "/experience/[id]/tags/[objectType]", selectorId: "web.route.963d14170d5124fc.6e4b500bc1f61300", hasMembership: true },
   { pattern: "/experiences", selectorId: "web.route.b1b3d1b0ef18fadf.e2b3a84faaf6df83", hasMembership: true },
   { pattern: "/experiences/create", selectorId: "web.route.f100e488f6899974.3e6ab437e20473cd", hasMembership: true },
+  { pattern: "/explore", selectorId: "web.route.462a18474a8ca421.2058574594c8a26b", hasMembership: true },
   { pattern: "/explore/[vertical]", selectorId: "web.route.13047b60ac68f2e8.5a8a884a2f336f9c", hasMembership: true },
-  { pattern: "/explore/chase-5-24-rule", selectorId: "web.route.13ed742895400e24.a97a86e53858f0fc", hasMembership: true },
-  { pattern: "/explore/community-creators", selectorId: "web.route.8dbe4ee8fd30be43.7765acfa02a20242", hasMembership: true },
-  { pattern: "/explore/credit-card-annual-fee", selectorId: "web.route.da9913f3a5a3acd5.364498e9a7eee2ce", hasMembership: true },
-  { pattern: "/explore/credit-card-churning", selectorId: "web.route.a62b6b4f208a5a25.c4b17f03d30ee066", hasMembership: true },
-  { pattern: "/explore/curators", selectorId: "web.route.1ce2ef0e8bf99b8d.ebd86c4b1d741c42", hasMembership: true },
-  { pattern: "/explore/developers", selectorId: "web.route.5f8c4c292474d45d.b50ca2a8bbb0d09f", hasMembership: true },
-  { pattern: "/explore/families", selectorId: "web.route.1a9968e7e43199e6.b0fb16ee1536bdfe", hasMembership: true },
-  { pattern: "/explore/first-rewards-credit-card", selectorId: "web.route.c8a63aa58c9f2272.5762b44428c2c1d6", hasMembership: true },
-  { pattern: "/explore/hacker-news-readers", selectorId: "web.route.ac30f8d3ff7ae0f5.514a5daceb4bc597", hasMembership: true },
-  { pattern: "/explore/lifelong-learners", selectorId: "web.route.6251ec7bf014ede3.0d8b8bd787a2ae6f", hasMembership: true },
-  { pattern: "/explore/podcast-listeners", selectorId: "web.route.8b1f9a3139839c1a.72d3c1d2db6a4ae1", hasMembership: true },
-  { pattern: "/explore/referral-landing-page", selectorId: "web.route.1d0fe30c13ab00ab.d095d57159c42f45", hasMembership: true },
-  { pattern: "/explore/voucha-vs-reddit", selectorId: "web.route.9a4150626f59c8a9.aee9f5119d7b6f2e", hasMembership: true },
-  { pattern: "/explore/why-voucha", selectorId: "web.route.27d0d4757488e94f.2791fe214ef77946", hasMembership: true },
+  { pattern: "/explore/ai", selectorId: "web.route.f75b320e9700a668.7c7a0890013e51d8", hasMembership: true },
+  { pattern: "/explore/chase-5-24-rule", selectorId: "web.route.13ed742895400e24.5c20cd27b7a038a6", hasMembership: true },
+  { pattern: "/explore/communities", selectorId: "web.route.bd4b1bb7eda634b7.ed6a232bcff80e4b", hasMembership: true },
+  { pattern: "/explore/credit-card-annual-fee", selectorId: "web.route.da9913f3a5a3acd5.f5563b0381fc9fb3", hasMembership: true },
+  { pattern: "/explore/credit-card-churning", selectorId: "web.route.a62b6b4f208a5a25.e38f286f517e4cc2", hasMembership: true },
+  { pattern: "/explore/first-rewards-credit-card", selectorId: "web.route.c8a63aa58c9f2272.242b1b9670cd1f92", hasMembership: true },
+  { pattern: "/explore/home-and-family", selectorId: "web.route.e57cfeee3ff9274c.d5ac4c518550efe5", hasMembership: true },
+  { pattern: "/explore/learning", selectorId: "web.route.130f5bd7299877cc.163c711276591d01", hasMembership: true },
+  { pattern: "/explore/podcasts", selectorId: "web.route.cf21bb5158a2c3b7.115b775390249db7", hasMembership: true },
+  { pattern: "/explore/referral-links", selectorId: "web.route.c73900a513757c2b.e0a13ef78a15926a", hasMembership: true },
+  { pattern: "/explore/software-engineering", selectorId: "web.route.37306881f6045f31.4b1113bd8fc49d6b", hasMembership: true },
+  { pattern: "/explore/vouchington", selectorId: "web.route.aac6417e4eda9612.04e1850e79ba4b5a", hasMembership: true },
   { pattern: "/fediverse", selectorId: "web.route.3c101cbf7c3ca9f5.a514a60b4b2e8632", hasMembership: true },
   { pattern: "/feed/news", selectorId: "web.route.f86e50c91e09a9e8.9fc493e29b77857d", hasMembership: true },
   { pattern: "/feed/news/friends", selectorId: "web.route.eb4438746e46665a.8ae4d7a2032b0ed5", hasMembership: true },

@@ -1,5 +1,3 @@
-export const EXPLORE_INDEX_PATH = '/explore'
-
 /** Every landing page, grouped for the `/explore` index. Strings other than `href` are catalog keys. */
 export const EXPLORE_GROUPS = [
   {

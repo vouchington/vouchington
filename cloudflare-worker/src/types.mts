@@ -17,7 +17,7 @@ export interface CachedOriginProps {
   audience: CacheAudience
   isRsc: boolean
   /**
-   * UI locale partition for the anonymous audience and agent-facing experience Markdown.
+   * UI locale partition for the anonymous audience and agent-facing `/md/explore` Markdown.
    * Omitted at DEFAULT_UI_LOCALE.
    */
   lang?: UiLocale

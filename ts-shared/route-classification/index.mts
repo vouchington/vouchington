@@ -6,6 +6,7 @@ export {
 export {
   ARTICLE_LANDING_SLUGS,
   articleLandingPath,
+  EXPLORE_INDEX_PATH,
   type ArticleLandingSlug,
 } from './article-landings.mts'
 export { isPrivateDiscoveryPath } from './discovery.mts'
@@ -16,7 +17,6 @@ export {
   findExperienceLandingSlug,
   type ExperienceLandingSlug,
 } from './experience-landings.mts'
-export { EXPLORE_GROUPS, EXPLORE_INDEX_PATH } from './explore-index.mts'
 export { isLandingMarkdownPath, LANDING_PATHS } from './landing-paths.mts'
 export {
   COMMUNITY_PUBLIC_RESERVED_SEGMENTS,

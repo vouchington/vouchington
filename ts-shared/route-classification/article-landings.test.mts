@@ -4,8 +4,12 @@ import { articleLandingCopy } from './article-landing-copy.mts'
 import { vouchingtonLanding } from './article-landing-pages/vouchington.mts'
 import { findArticleLanding } from './article-landing-registry.mts'
 import { ARTICLE_LANDING_TITLE_KEYS } from './article-landing-titles.mts'
-import { ARTICLE_LANDING_SLUGS, articleLandingPath } from './article-landings.mts'
-import { EXPLORE_GROUPS, EXPLORE_INDEX_PATH } from './explore-index.mts'
+import {
+  ARTICLE_LANDING_SLUGS,
+  articleLandingPath,
+  EXPLORE_INDEX_PATH,
+} from './article-landings.mts'
+import { EXPLORE_GROUPS } from './explore-index.mts'
 import { isLandingMarkdownPath, LANDING_PATHS } from './landing-paths.mts'
 
 describe('article landing pages', () => {

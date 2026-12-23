@@ -1,6 +1,9 @@
-import { ARTICLE_LANDING_SLUGS, articleLandingPath } from './article-landings.mts'
+import {
+  ARTICLE_LANDING_SLUGS,
+  articleLandingPath,
+  EXPLORE_INDEX_PATH,
+} from './article-landings.mts'
 import { EXPERIENCE_LANDING_PATHS } from './experience-landings.mts'
-import { EXPLORE_INDEX_PATH } from './explore-index.mts'
 
 /** The `/explore` index and every public `/explore/<term>` page. Each has a `/md` version. */
 export const LANDING_PATHS: readonly string[] = [
