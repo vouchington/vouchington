@@ -41,7 +41,8 @@ read_manifest() {
     return 0
   fi
   printf 'Could not read %s: %s\n' "$image" "$error" >&2
-  case "${error,,}" in
+  # tr rather than ${error,,}: macOS ships bash 3.2.
+  case "$(printf '%s' "$error" | tr '[:upper:]' '[:lower:]')" in
     *unauthorized*|*denied*|*forbidden*|*'authentication required'*|*'insufficient_scope'*) return 1 ;;
     *'manifest unknown'*|*'manifest_unknown'*|*'no such manifest'*|*"$image: not found"*) return 2 ;;
   esac
