@@ -1,7 +1,14 @@
 'use client'
 
 import { useEffect, useRef, type RefObject } from 'react'
-import { BUTTON, CONFIRM, FIELD, findTarget, followOutsideButton } from './row-focus-target'
+import {
+  BUTTON,
+  CONFIRM,
+  FIELD,
+  findTarget,
+  followOutsideButton,
+  isOutsideButton,
+} from './row-focus-target'
 
 export interface RowTarget {
   rowId: string
@@ -27,7 +34,8 @@ interface RowState {
  * buttons, for rows where every button does something at once.
  *
  * A button outside the rows, such as Load more or Retry, can disappear once it has done its work. The
- * focus then goes to the first new row, or else to the fallback.
+ * focus then goes to the first new row, else the last row, or else to the fallback. A press anywhere
+ * else means the person has moved on, and leaves the focus alone.
  */
 export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   editingId,
@@ -39,6 +47,15 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
   const order = useRef<string[]>([])
   const wanted = useRef<RowTarget | null>(null)
   const outside = useRef<Element | null>(null)
+
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      const button = event.target instanceof Element ? event.target.closest('button') : null
+      outside.current = button && isOutsideButton(container.current, button) ? button : null
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [])
 
   // Runs after every render, because the row's buttons are disabled until its request has settled.
   useEffect(() => {

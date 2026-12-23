@@ -7529,6 +7529,7 @@
 {"id":"copy.shared.landingPageEditor.noReferralLinks","value":"Aucun lien de parrainage actif disponible. Activez-en un dans Parrainages."},
 {"id":"copy.shared.landingPageEditor.noReviews","value":"Aucun avis public disponible. Publiez d’abord un avis."},
 {"id":"copy.shared.landingPageEditor.noTopics","value":"Aucun sujet disponible. Ajoutez d’abord un avis ou un lien de parrainage à un sujet."},
+{"id":"copy.shared.listEnd","value":"Fin de la liste"},
 {"id":"copy.shared.login.follow","value":"Connectez-vous pour suivre. Vous reviendrez ensuite sur cette page."},
 {"id":"copy.shared.login.subtitle","value":"Pour commencer, utilisez votre adresse e-mail ou un service de connexion. C’est gratuit."},
 {"id":"copy.shared.login.vote","value":"Connectez-vous pour voter. Vous reviendrez ensuite sur cette page."},

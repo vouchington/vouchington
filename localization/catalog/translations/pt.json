@@ -7529,6 +7529,7 @@
 {"id":"copy.shared.landingPageEditor.noReferralLinks","value":"Nenhum link de referência ativo disponível. Ative um em Referências."},
 {"id":"copy.shared.landingPageEditor.noReviews","value":"Nenhuma avaliação pública disponível. Publique uma avaliação primeiro."},
 {"id":"copy.shared.landingPageEditor.noTopics","value":"Nenhum tópico disponível. Adicione primeiro uma avaliação ou um link de referência a um tópico."},
+{"id":"copy.shared.listEnd","value":"Fim da lista"},
 {"id":"copy.shared.login.follow","value":"Entre para seguir. Você voltará a esta página."},
 {"id":"copy.shared.login.subtitle","value":"Use seu e-mail ou um provedor de login para começar. É grátis."},
 {"id":"copy.shared.login.vote","value":"Entre para votar. Você voltará a esta página."},

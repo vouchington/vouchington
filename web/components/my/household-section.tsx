@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRowFocus } from '@/hooks/use-row-focus'
+import { focusIfLost } from '@/lib/focus/focus-if-lost'
 import { HouseholdFinancialAccess } from './household-financial-access'
 import type { HouseholdMembership, HouseholdSection } from '@/types/my'
 
@@ -15,6 +16,8 @@ interface Props {
   /** The member's own latest choice for this owner; it replaces the loaded state. */
   financialAccess?: boolean
   onFinancialAccessChange: (granted: boolean) => void
+  /** This section replaced the button the person has just used, so its heading takes the focus. */
+  isArrival?: boolean
   onRetry: () => void
   pagination: Omit<ComponentProps<typeof InfiniteScroll>, 'children' | 'itemCount' | 'emptyState'>
   retrying: boolean
@@ -35,6 +38,7 @@ export function HouseholdSectionView({
   onCancelRemove,
   onConfirmRemove,
   onRequestRemove,
+  isArrival = false,
   onRetry,
   pagination,
   retrying,
@@ -58,6 +62,8 @@ export function HouseholdSectionView({
     >
       <div>
         <h2
+          ref={isArrival ? focusIfLost : undefined}
+          tabIndex={isArrival ? -1 : undefined}
           className='text-lg font-semibold'
           data-pw='household-members-heading'
         >

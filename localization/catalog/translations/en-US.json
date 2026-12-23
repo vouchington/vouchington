@@ -7535,6 +7535,7 @@
 {"id":"copy.shared.landingPageEditor.noReferralLinks","value":"No active referral links available. Activate one in Referrals."},
 {"id":"copy.shared.landingPageEditor.noReviews","value":"No public reviews available. Publish a review first."},
 {"id":"copy.shared.landingPageEditor.noTopics","value":"No topics available. Add a review or referral link to a topic first."},
+{"id":"copy.shared.listEnd","value":"End of list"},
 {"id":"copy.shared.login.follow","value":"Sign in to follow. We'll send you right back."},
 {"id":"copy.shared.login.subtitle","value":"Use your email or a provider to get started. It's free."},
 {"id":"copy.shared.login.vote","value":"Sign in to cast your vote. We'll send you right back."},

@@ -400,10 +400,6 @@
       "max": 50
     },
     {
-      "file": "web/components/shared/infinite-scroll.tsx",
-      "max": 49
-    },
-    {
       "file": "web/lib/podcast-player/context.tsx",
       "max": 58
     },

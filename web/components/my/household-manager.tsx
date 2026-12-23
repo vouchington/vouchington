@@ -4,6 +4,7 @@ import { sharedSections as projectSharedSections } from '@/lib/household-list'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { ListEnd } from '@/components/shared/list-end'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import { HouseholdSectionController } from './household-section-controller'
 import type { Household, HouseholdSection, HouseholdSectionListItem } from '@/types/my'
@@ -50,6 +51,8 @@ export function HouseholdManager({
   const [retryingShared, setRetryingShared] = useState(false)
   const [accessByOwner, setAccessByOwner] = useState<Record<string, boolean>>({})
   const [creating, setCreating] = useState(false)
+  // The household that replaced a pressed button and takes its focus, or 'none' when none was found.
+  const [arrival, setArrival] = useState<string | null>(null)
   const createInFlight = useRef(false)
   const sharedRetryVersion = useRef(0)
   const pagination = usePaginatedList(
@@ -78,6 +81,7 @@ export function HouseholdManager({
         membershipPageInfo: TERMINAL_PAGE_INFO,
         membershipLoadError: false,
       })
+      setArrival(household.id)
       onHouseholdCreated?.(household)
       onSuccess(t('extracted.actions.householdCreated_a6f94d37'))
     } catch (err) {
@@ -99,6 +103,7 @@ export function HouseholdManager({
       if (sharedRetryVersion.current !== requestVersion) return
       setSharedPage(page)
       setSharedLoadError(false)
+      setArrival(page.results[0]?.section.household.id ?? 'none')
     } catch (err) {
       if (sharedRetryVersion.current !== requestVersion) return
       onError(err, { fallback: t('extracted.actions.failedToLoadSharedHouseholds_73b62b1b') })
@@ -138,6 +143,7 @@ export function HouseholdManager({
         <HouseholdSectionController
           key={section.household.id}
           initialSection={section}
+          isArrival={arrival === section.household.id}
           financialAccess={
             section.isOwner ? undefined : accessByOwner[section.household.owner_user_id]
           }
@@ -174,6 +180,7 @@ export function HouseholdManager({
           {null}
         </InfiniteScroll>
       )}
+      {arrival === 'none' && <ListEnd />}
     </div>
   )
 }

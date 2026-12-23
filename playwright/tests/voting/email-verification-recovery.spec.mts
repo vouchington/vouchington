@@ -54,6 +54,11 @@ test.describe('Email verification recovery', () => {
     await expect(recoveryDialog).toBeVisible()
     await expect(voteButton).toBeVisible()
 
+    await recoveryDialog.getByTestId('add-email-form-cancel').click()
+    await expect(recoveryDialog).toBeHidden()
+    await chooseVote(page, 'topic-vouch-disavow-vote', 'vouch')
+    await expect(recoveryDialog).toBeVisible()
+
     await recoveryDialog.getByLabel('New email address').pressSequentially(emailAddress)
     const requestCompleted = page.waitForResponse(
       response =>
