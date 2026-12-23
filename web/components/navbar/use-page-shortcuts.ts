@@ -49,12 +49,12 @@ function openItem() {
 
 /** Saves the item that has the focus, or else the one the page is about. */
 function saveItem() {
-  const row = document.activeElement?.closest('[data-shortcut-row]')
-  const button = row
-    ? row.querySelector<HTMLElement>('[data-shortcut-save]')
-    : [...document.querySelectorAll<HTMLElement>('main [data-shortcut-save]')].find(
-        save => !save.closest('[data-shortcut-row]'),
-      )
+  const row = document.activeElement?.closest('[data-shortcut-row]') ?? null
+  const scope = row ?? document.querySelector('main')
+  // Rows nest: a comment holds its replies, whose buttons must not stand in for its own.
+  const button = [...(scope?.querySelectorAll<HTMLElement>('[data-shortcut-save]') ?? [])].find(
+    save => save.closest('[data-shortcut-row]') === row,
+  )
   button?.click()
 }
 

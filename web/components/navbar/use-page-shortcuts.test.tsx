@@ -77,6 +77,41 @@ describe('usePageShortcuts', () => {
     expect(onSave.mock.calls).toEqual([['second']])
   })
 
+  it('saves the focused comment, never its replies or the post', () => {
+    function Comments() {
+      usePageShortcuts({ isAuthenticated: true, onOpenWrite, push })
+      const save = (id: string) => (
+        <button
+          type='button'
+          data-shortcut-save=''
+          onClick={() => onSave(id)}
+        >
+          Save {id}
+        </button>
+      )
+      return (
+        <main>
+          {save('post')}
+          <div data-shortcut-row=''>
+            <button type='button'>Reply to comment</button>
+            {save('comment')}
+            <div data-shortcut-row=''>
+              <button type='button'>Expand deleted reply</button>
+              <div data-shortcut-row=''>{save('nested reply')}</div>
+            </div>
+          </div>
+        </main>
+      )
+    }
+    render(<Comments />)
+    press('s')
+    screen.getByRole('button', { name: 'Reply to comment' }).focus()
+    press('s')
+    screen.getByRole('button', { name: 'Expand deleted reply' }).focus()
+    press('s')
+    expect(onSave.mock.calls).toEqual([['post'], ['comment']])
+  })
+
   it('goes to a page with two keys, and forgets the first after another key', () => {
     render(<Page />)
     press('g')

@@ -87,6 +87,7 @@ export function CommentNode({
     <div
       className={depth > 0 ? 'border-l border-border pl-4' : ''}
       data-pw='comment-node'
+      data-shortcut-row=''
     >
       <div className='py-1'>
         <CommentNodeHeader

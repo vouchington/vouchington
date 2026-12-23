@@ -7563,7 +7563,6 @@
 {"alias":"extracted.lib.keyboardShortcuts.goToPreferencesSignedInUsers_f9f292e4","consumer":"web","copyId":"copy.extracted.lib.keyboardShortcuts.goToPreferencesSignedInUsers_f9f292e4"},
 {"alias":"extracted.lib.keyboardShortcuts.listsAndPosts","consumer":"web","copyId":"copy.extracted.lib.keyboardShortcuts.listsAndPosts"},
 {"alias":"extracted.lib.keyboardShortcuts.moderationQueue_50d92231","consumer":"web","copyId":"copy.extracted.lib.keyboardShortcuts.moderationQueue_50d92231"},
-{"alias":"extracted.lib.keyboardShortcuts.moderation_126d4415","consumer":"web","copyId":"copy.extracted.communities.communityNav.moderation_126d4415"},
 {"alias":"extracted.lib.keyboardShortcuts.moveToTheNextModerationQueue_dc323330","consumer":"web","copyId":"copy.extracted.lib.keyboardShortcuts.moveToTheNextModerationQueue_dc323330"},
 {"alias":"extracted.lib.keyboardShortcuts.moveToThePreviousModerationQueue_2f413fbd","consumer":"web","copyId":"copy.extracted.lib.keyboardShortcuts.moveToThePreviousModerationQueue_2f413fbd"},
 {"alias":"extracted.lib.keyboardShortcuts.navigation_3db65f8c","consumer":"web","copyId":"copy.extracted.lib.keyboardShortcuts.navigation_3db65f8c"},
