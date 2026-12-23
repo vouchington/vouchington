@@ -5,6 +5,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
 
+import { useReturnFocus } from '@/hooks/use-return-focus'
 import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -67,6 +68,7 @@ function SheetContent({
   hideOverlay?: boolean
 }) {
   const t = useTranslations()
+  const returnFocus = useReturnFocus(props)
   return (
     <SheetPortal>
       {hideOverlay ? null : <SheetOverlay />}
@@ -74,6 +76,7 @@ function SheetContent({
         ref={ref}
         className={cn(sheetVariants({ side }), className)}
         {...props}
+        {...returnFocus}
       >
         <SheetPrimitive.Close
           data-pw='sheet-close-button'

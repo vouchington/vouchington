@@ -142,8 +142,6 @@ export function UsernameRequiredDialog({
               autoComplete='username'
               spellCheck={false}
               autoCapitalize='none'
-              // eslint-disable-next-line jsx-a11y/no-autofocus
-              autoFocus
               disabled={loading}
               data-pw='username-required-dialog-input'
             />
