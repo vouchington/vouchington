@@ -2,8 +2,8 @@ id: no-local-code-parsing
 language: Tsx
 severity: error
 message: >-
-  Do not parse code or SQL in this repository. Use an ast-grep or no-mistakes rule, or add the
-  parsing to vouchington-tooling. Ask a human before adding an exception (AGENTS.md).
+  Do not parse code or SQL in this repository. Use an ast-grep or no-mistakes rule, or request the
+  parsing upstream in no-mistakes. Ask a human before adding an exception (AGENTS.md).
 ignores:
   # Checks over SQL that TypeScript generates, which no-mistakes cannot read as source.
   - 'backend/data-stores/psql/config-driven/__tests__/0000-00-01b-entity-relation-indexes.test.mts'
