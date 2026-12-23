@@ -36,7 +36,7 @@ function getSourceKindKey({
     }
   }
   if (feedType === 'podcast') return 'shared.sourceKind.podcast'
-  if (feedType === 'video') return 'extracted.feed.videoEmbed.video_d534be82'
+  if (feedType === 'video') return 'shared.sourceKind.video'
   return 'shared.sourceKind.newsSource'
 }
 
@@ -77,7 +77,7 @@ export function getRssFeedDisplayTitle(feed: RssFeedDisplayProps, t: Translator)
   const base =
     feed.title?.trim() ||
     parseSourceTopicName(feed.topic.name).title ||
-    t('extracted.similarity.similarityPanels.untitled_f59ab8d1')
+    t('shared.sourceKind.untitled')
   const label = t(
     getSourceKindKey({
       url: feed.home_page_url?.url ?? feed.rss_feed_url.url,

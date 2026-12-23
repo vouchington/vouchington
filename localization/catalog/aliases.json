@@ -10635,6 +10635,8 @@
 {"alias":"shared.signInMethodRemoval.lastMethod","consumer":"web","copyId":"copy.shared.signInMethodRemoval.lastMethod"},
 {"alias":"shared.sourceKind.newsSource","consumer":"web","copyId":"copy.shared.sourceKind.newsSource"},
 {"alias":"shared.sourceKind.podcast","consumer":"web","copyId":"copy.native.dotnet.newsFeeds.podcast"},
+{"alias":"shared.sourceKind.untitled","consumer":"web","copyId":"copy.extracted.chat.chatsSidebarGroupConversationItem.untitled_f59ab8d1"},
+{"alias":"shared.sourceKind.video","consumer":"web","copyId":"copy.extracted.feed.videoEmbed.video_d534be82"},
 {"alias":"shared.sourceKind.youtubeChannel","consumer":"web","copyId":"copy.shared.sourceKind.youtubeChannel"},
 {"alias":"shared.timeAgo.relativeDuration","consumer":"web","copyId":"copy.shared.timeAgo.relativeDuration"},
 {"alias":"shared.topic.unavailable","consumer":"web","copyId":"copy.shared.topic.unavailable"},
