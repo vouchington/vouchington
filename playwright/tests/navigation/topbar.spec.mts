@@ -133,19 +133,19 @@ test.describe('Topbar of a signed-in member on a narrow phone', () => {
     await navigateTo(page, '/discussions')
     await expect(page.getByTestId('navbar-profile-menu-button')).toBeVisible()
 
-    const logo = requireTestValue(
-      await page.getByTestId('navbar-logo').boundingBox(),
-      'Expected navbar logo box',
-    )
-    const search = requireTestValue(
-      await page.getByTestId('navbar-search-button').boundingBox(),
-      'Expected navbar search box',
-    )
-    const inbox = requireTestValue(
-      await page.getByTestId('inbox-open-button').boundingBox(),
-      'Expected inbox button box',
-    )
+    const boxOf = async (testId: string) =>
+      requireTestValue(await page.getByTestId(testId).boundingBox(), `Expected a box for ${testId}`)
+    const logo = await boxOf('navbar-logo')
+    const search = await boxOf('navbar-search-button')
+    const inbox = await boxOf('inbox-open-button')
+    const write = await boxOf('navbar-write-button')
+    const profile = await boxOf('navbar-profile-menu-button')
+
+    expect(logo.width).toBeGreaterThanOrEqual(44)
     expect(logo.x + logo.width).toBeLessThanOrEqual(search.x)
+    expect(search.width).toBeGreaterThanOrEqual(44)
     expect(inbox.width).toBeGreaterThanOrEqual(32)
+    expect(write.width).toBeGreaterThanOrEqual(40)
+    expect(profile.width).toBeGreaterThanOrEqual(32)
   })
 })
