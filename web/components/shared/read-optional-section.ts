@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/nextjs'
+import { ApiError } from '@vouchington/api-client'
 import { unstable_rethrow } from 'next/navigation'
 
 /**
@@ -9,7 +10,8 @@ export async function readOptionalSection<T>(request: Promise<T>, context: strin
   try {
     return await request
   } catch (err) {
-    unstable_rethrow(err)
+    // An API 401, 403 or 404 carries Next's notFound digest: it is a failed read, not a signal.
+    if (!(err instanceof ApiError)) unstable_rethrow(err)
     Sentry.captureException(err, { tags: { context } })
     return null
   }

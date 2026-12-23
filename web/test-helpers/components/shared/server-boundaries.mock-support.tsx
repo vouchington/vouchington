@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { vi } from 'vitest'
 
 // React Testing Library cannot render async Server Components. Import this from a test that renders
 // a server tree: it keeps the boundaries a signed-in viewer gets, without the session check.
-// The session gate itself is covered by session-suspense.test.tsx and sequential-suspense.test.tsx.
-vi.mock(import('@/components/shared/session-suspense'), async () => {
-  const { Suspense } = await import('react')
+// The session gate itself is covered by session-suspense.mock.test.tsx and
+// sequential-suspense.mock.test.tsx.
+vi.mock(import('@/components/shared/session-suspense'), () => {
   return {
     SessionSuspense: (({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) => (
       <Suspense fallback={fallback}>{children}</Suspense>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense } from 'react'
 import {
   Select,
   SelectContent,
@@ -12,6 +13,14 @@ import type { UnmappedCategoryStatus } from '@/types/rss-feed-categories'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function RssFeedCategoryStatusFilter() {
+  return (
+    <Suspense fallback={null}>
+      <RssFeedCategoryStatusFilterContent />
+    </Suspense>
+  )
+}
+
+function RssFeedCategoryStatusFilterContent() {
   const t = useTranslations()
   const { push } = useRouter()
   const searchParams = useSearchParams()
