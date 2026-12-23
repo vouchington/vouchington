@@ -49,7 +49,9 @@ export function IdentityProfileImageSection({
               onUploadStart={handleImageUploadStart}
               onUploadEnd={handleImageUploadEnd}
               disabled={imageLoading}
-              label={profileImageId ? 'Change image' : 'Upload image'}
+              label={
+                profileImageId ? t('shared.imageUpload.change') : t('shared.imageUpload.upload')
+              }
               data-pw='identity-profile-image-upload'
             />
             {profileImageId && (

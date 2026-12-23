@@ -47,7 +47,7 @@ export function AnalyticsUtmBreakdownChart({ utmSources }: Props) {
             <Tooltip formatter={value => formatNumber(Number(value), uiLocale)} />
             <Bar
               dataKey='visits'
-              name='Visits'
+              name={t('extracted.my.analyticsConversionFunnel.visits_f514c310')}
               fill='#8b5cf6'
               radius={[0, 4, 4, 0]}
             />

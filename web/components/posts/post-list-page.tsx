@@ -77,6 +77,7 @@ export async function PostListPage({ config, searchParams, beforePosts }: PostLi
       config={config}
       isAuthenticated={!!currentUser}
       hasSearch={!!q || !!topics}
+      t={t}
     />
   )
 

@@ -14,7 +14,7 @@ interface EmailListProps {
 export function EmailList({ emails, loading, onRemove, onSetPrimary }: EmailListProps) {
   const t = useTranslations()
   if (emails.length === 0) {
-    return <p className='text-sm text-muted-foreground'>No email addresses yet</p>
+    return <p className='text-sm text-muted-foreground'>{t('shared.emailList.empty')}</p>
   }
   return (
     <ul className='space-y-2'>

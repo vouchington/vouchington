@@ -184,8 +184,6 @@ web/components/appeals/appeal-reasons.ts 'The penalty is disproportionate'
 web/components/appeals/appeal-reasons.ts 'The rule applied does not cover my content'
 web/components/auth/login-code-step.tsx 'Log in'
 web/components/auth/login-code-step.tsx 'Verifying...'
-web/components/auth/oauth-broker-button.tsx 'Connecting...'
-web/components/auth/oauth-broker-button.tsx `Continue with ${label}`
 web/components/comments/comment-node.tsx 'replies'
 web/components/comments/comment-node.tsx 'reply'
 web/components/comments/comment-node.tsx See
@@ -345,14 +343,8 @@ web/components/my/bluesky-connection.tsx 'Connecting...'
 web/components/my/bluesky-connection.tsx 'Disconnect'
 web/components/my/bluesky-connection.tsx 'Disconnecting...'
 web/components/my/bluesky-connection.tsx Bluesky handle
-web/components/my/email-manager/email-list.tsx No email addresses yet
 web/components/my/email-verification-recovery-dialog.tsx Add and verify an email address, then try your action again.
 web/components/my/email-verification-recovery-dialog.tsx Verify your email
-web/components/my/identity-profile-image-section.tsx 'Change image'
-web/components/my/identity-profile-image-section.tsx 'Upload image'
-web/components/my/landing-page-analytics-dashboard.tsx 'Click-Through Rate'
-web/components/my/landing-page-analytics-dashboard.tsx 'Total Visits'
-web/components/my/landing-page-analytics-dashboard.tsx 'Unique Visitors (30 days)'
 web/components/my/notification-settings-days-field.tsx 'Fri'
 web/components/my/notification-settings-days-field.tsx 'Mon'
 web/components/my/notification-settings-days-field.tsx 'Sat'
@@ -438,16 +430,6 @@ web/components/posts/experience-detail.tsx 'Stated Income'
 web/components/posts/experience-detail.tsx 'Total Credit Limit (all cards)'
 web/components/posts/post-image-lightbox.tsx 'View full-size post image.'
 web/components/posts/post-image-lightbox.tsx 'View full-size post images.'
-web/components/posts/post-list-empty-state.tsx 'No results found'
-web/components/posts/post-list-empty-state.tsx 'Try adjusting your search or filters'
-web/components/posts/post-list-empty-state.tsx 'Try adjusting your search or filters'
-web/components/posts/post-list-empty-state.tsx Create
-web/components/posts/post-list-empty-state.tsx Sign in
-web/components/posts/post-list-empty-state.tsx `Be the first to share a ${singularLabel}.`
-web/components/posts/post-list-empty-state.tsx `No ${config.pluralPath.replace(/-/g, ' ')} found`
-web/components/posts/post-list-empty-state.tsx `No ${config.pluralPath.replace(/-/g, ' ')} yet`
-web/components/posts/post-list-empty-state.tsx `No ${config.pluralPath.replace(/-/g, ' ')} yet`
-web/components/posts/post-list-empty-state.tsx `Sign in to share a ${singularLabel}.`
 web/components/posts/review-content-counter.tsx 'sentence'
 web/components/posts/review-content-counter.tsx 'sentences'
 web/components/posts/review-content-counter.tsx 'word'
@@ -481,16 +463,3 @@ web/components/ui/command.tsx Search across topics, posts, news, and domains
 web/components/ui/spinner.tsx 'Loading'
 web/components/urls/url-crawls-page.tsx 'No'
 web/components/urls/url-crawls-page.tsx 'Yes'
-web/lib/keyboard-shortcuts.ts 'Approve'
-web/lib/keyboard-shortcuts.ts 'Dismiss report'
-web/lib/keyboard-shortcuts.ts 'Next queue item'
-web/lib/keyboard-shortcuts.ts 'Open search'
-web/lib/keyboard-shortcuts.ts 'Open settings'
-web/lib/keyboard-shortcuts.ts 'Previous queue item'
-web/lib/keyboard-shortcuts.ts 'Remove or review'
-web/lib/keyboard-shortcuts.ts 'Show moderation shortcuts'
-web/lib/keyboard-shortcuts.ts 'Show shortcuts'
-web/lib/keyboard-shortcuts.ts 'Toggle aside'
-web/lib/keyboard-shortcuts.ts 'Toggle moderation selection'
-web/lib/keyboard-shortcuts.ts 'Toggle selection'
-web/lib/keyboard-shortcuts.ts 'Toggle sidebar'
