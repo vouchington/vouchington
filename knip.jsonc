@@ -30,9 +30,8 @@
         "gitleaks", // GitHub Actions runs the real scanner in gitleaks-scanner.test.mts
         "lychee", // Real Lychee matcher exercised by the CI tooling test suite
       ],
-      // `oxlint --type-aware` spawns tsrs's `tsrs-lint` binary at runtime, outside the import graph.
       // The root zod declaration is how pnpm resolves the zod peer of the AI and MCP SDKs.
-      "ignoreDependencies": ["tsrs", "zod"],
+      "ignoreDependencies": ["zod"],
       // Hook modules are loaded by the harness outside the import graph.
       "includeEntryExports": false,
     },
