@@ -28,6 +28,7 @@ export async function readUserRssFeedsForExport(
           WHEN uh.hostname IS NOT NULL THEN CONCAT('https://', uh.hostname, '/')
           ELSE NULL
         END AS home_page_url
+      -- no-mistakes-disable-next-line postgres-required-predicates: merge repoints rss_feeds.topic_id to the destination, so a followed feed stays in the export while a merge is still running.
       FROM relation__user__follow__rss_feed r
       JOIN rss_feeds rf ON rf.id = r.object_id
       JOIN urls u ON u.id = rf.rss_feed_url_id

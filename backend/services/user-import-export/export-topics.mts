@@ -17,6 +17,7 @@ export async function readUserTopicsForExport(
         t.name,
         t.slug,
         t.topic_type
+      -- no-mistakes-disable-next-line postgres-required-predicates: merge moves followed-topic object_id to the destination, so a follow stays in the export while a merge is still running.
       FROM relation__user__follow__topic r
       JOIN topics t ON t.id = r.object_id
       WHERE r.subject_id = ${currentUserId}
