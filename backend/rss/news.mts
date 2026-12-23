@@ -4,9 +4,13 @@ import type { Context } from '@jongleberry/api-server'
 import { validateApiKey } from '@services/api-keys/validate'
 import { buildNewsFeed } from '@services/rss-xml/news-feed'
 import { checkRssRateLimit } from '@services/rss-xml/rate-limiter'
+import { readFeedParam, readFeedSlugs } from './feed-params.mts'
 
 app.route('/rss/news').get(async (ctx: Context) => {
-  const apikey = ctx.query.apikey as string | undefined
+  const apikey = readFeedParam(ctx, 'apikey')
+  const topicSlugs = readFeedSlugs(ctx, 'topics')
+  const sourceTopicSlugs = readFeedSlugs(ctx, 'sources')
+  const categoryTopicSlugs = readFeedSlugs(ctx, 'category_topic')
   let rateLimitId: string
 
   if (apikey) {
@@ -21,23 +25,10 @@ app.route('/rss/news').get(async (ctx: Context) => {
   const limited = await checkRssRateLimit(rateLimitId, ctx.ip, 'rss-news')
   if (limited) ctx.throw(429, 'Too Many Requests')
 
-  const topics = ctx.query.topics as string | undefined
-  const sources = ctx.query.sources as string | undefined
-  const categoryTopic = ctx.query.category_topic as string | undefined
-
   const xml = await buildNewsFeed({
-    topicSlugs: topics
-      ?.split(',')
-      .flatMap(s => (s.trim() ? [s.trim()] : []))
-      .toSorted(),
-    sourceTopicSlugs: sources
-      ?.split(',')
-      .flatMap(s => (s.trim() ? [s.trim()] : []))
-      .toSorted(),
-    categoryTopicSlugs: categoryTopic
-      ?.split(',')
-      .flatMap(s => (s.trim() ? [s.trim()] : []))
-      .toSorted(),
+    topicSlugs,
+    sourceTopicSlugs,
+    categoryTopicSlugs,
   })
 
   if (apikey) {

@@ -4,9 +4,14 @@ import type { Context } from '@jongleberry/api-server'
 import { validateApiKey } from '@services/api-keys/validate'
 import { buildPostsRssFeed } from '@services/rss-xml/posts-feed'
 import { checkRssRateLimit } from '@services/rss-xml/rate-limiter'
+import { readFeedParam, readFeedSlugs } from './feed-params.mts'
 
 app.route('/rss/posts').get(async (ctx: Context) => {
-  const apikey = ctx.query.apikey as string | undefined
+  const apikey = readFeedParam(ctx, 'apikey')
+  const topicSlugs = readFeedSlugs(ctx, 'topics')
+  const postType = readFeedParam(ctx, 'post_type')
+  const username = readFeedParam(ctx, 'user')
+  const after = readFeedParam(ctx, 'after')
   let rateLimitId: string
 
   if (apikey) {
@@ -21,19 +26,10 @@ app.route('/rss/posts').get(async (ctx: Context) => {
   const limited = await checkRssRateLimit(rateLimitId, ctx.ip, 'rss-posts')
   if (limited) ctx.throw(429, 'Too Many Requests')
 
-  const topics = ctx.query.topics as string | undefined
-  const postType = ctx.query.post_type as string | undefined
-  const user = ctx.query.user as string | undefined
-  const after = ctx.query.after
-  if (after !== undefined && typeof after !== 'string') ctx.throw(400, 'Invalid after cursor')
-
   const xml = await buildPostsRssFeed({
-    topicSlugs: topics
-      ?.split(',')
-      .flatMap(s => (s.trim() ? [s.trim()] : []))
-      .toSorted(),
+    topicSlugs,
     postType,
-    username: user,
+    username,
     after,
     apiKey: apikey,
   })

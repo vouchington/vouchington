@@ -5,7 +5,13 @@ import './index.mts'
 import { registerRssFeedRouteTests } from '../test-helpers/rss-feed-route-tests.mts'
 
 describe('GET /rss/posts', () => {
-  const { freshKey } = registerRssFeedRouteTests('/rss/posts', 'RSS Test Key')
+  const { freshKey } = registerRssFeedRouteTests('/rss/posts', 'RSS Test Key', [
+    'apikey',
+    'topics',
+    'post_type',
+    'user',
+    'after',
+  ])
 
   it('returns 400 for invalid post_type', async () => {
     const rawKey = await freshKey()
