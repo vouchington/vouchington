@@ -48,7 +48,7 @@ export function PostDetailBadges({
   labels,
 }: PostDetailBadgesProps) {
   return (
-    <div className='scrollbar-hide flex items-center gap-1.5 overflow-x-auto'>
+    <div className='flex flex-wrap items-center gap-1.5'>
       <Badge
         variant={postType}
         // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
@@ -70,13 +70,13 @@ export function PostDetailBadges({
         <Link
           href={communityHref(community)}
           prefetch={false}
-          className='flex-shrink-0'
+          className='max-w-full'
         >
           <Badge
             variant='outline'
-            className='whitespace-nowrap text-xs'
+            className='text-xs wrap-anywhere'
           >
-            <Users className='mr-1 h-3 w-3' />
+            <Users className='mr-1 h-3 w-3 shrink-0' />
             {community.name}
           </Badge>
         </Link>
@@ -87,7 +87,7 @@ export function PostDetailBadges({
           className='text-xs'
           data-pw='post-detail-badge-private'
         >
-          <Lock className='mr-1 h-3 w-3' />
+          <Lock className='mr-1 h-3 w-3 shrink-0' />
           {labels.private}
         </Badge>
       )}
@@ -98,7 +98,7 @@ export function PostDetailBadges({
           data-pw='post-detail-badge-locked'
         >
           <Lock
-            className='mr-1 h-3 w-3'
+            className='mr-1 h-3 w-3 shrink-0'
             aria-hidden='true'
           />
           {labels.locked}
@@ -111,7 +111,7 @@ export function PostDetailBadges({
               key={r.topicId}
               topic={r.topic}
               tab={topicTabForPostType(postType)}
-              className='flex-shrink-0 whitespace-nowrap text-xs'
+              className='max-w-full text-xs wrap-anywhere'
               ariaLabel={r.ariaLabel}
             >
               <span aria-hidden='true'>
@@ -127,7 +127,7 @@ export function PostDetailBadges({
           topic={t}
           tab={topicTabForPostType(postType)}
           variant='outline'
-          className='flex-shrink-0 whitespace-nowrap text-xs'
+          className='max-w-full text-xs wrap-anywhere'
         />
       ))}
     </div>
@@ -174,7 +174,7 @@ function IconBadge({ icon, label }: { icon: 'user-check' | 'users'; label: strin
       className='text-xs'
       data-pw='post-detail-broadcast-badge'
     >
-      <Icon className='mr-1 h-3 w-3' />
+      <Icon className='mr-1 h-3 w-3 shrink-0' />
       {label}
     </Badge>
   )

@@ -37,7 +37,7 @@ export function PostCardBadges({
     rating => rating.topic?.referral_program_id || rating.topic?.topic_type === 'referral_program',
   )
   return (
-    <div className='scrollbar-hide relative z-10 flex items-center gap-1.5 overflow-x-auto'>
+    <div className='relative z-10 flex flex-wrap items-center gap-1.5'>
       <Badge
         variant={post.post_type}
         className='text-xs'
@@ -57,14 +57,14 @@ export function PostCardBadges({
         <Link
           href={communityHref(community)}
           prefetch={false}
-          className='flex-shrink-0'
+          className='max-w-full'
           data-pw='post-card-community-label'
         >
           <Badge
             variant='outline'
-            className='whitespace-nowrap text-xs'
+            className='text-xs wrap-anywhere'
           >
-            <Users className='mr-1 h-3 w-3' />
+            <Users className='mr-1 h-3 w-3 shrink-0' />
             {community.name}
           </Badge>
         </Link>
@@ -74,7 +74,7 @@ export function PostCardBadges({
           variant='outline'
           className='text-xs'
         >
-          <Lock className='mr-1 h-3 w-3' />
+          <Lock className='mr-1 h-3 w-3 shrink-0' />
           {t('extracted.postCard.postCardBadges.private_c63eb672')}
         </Badge>
       ) : null}
@@ -85,7 +85,7 @@ export function PostCardBadges({
               key={rating.topic_id}
               topic={rating.topic}
               tab={topicTabForPostType(post.post_type)}
-              className='flex-shrink-0 whitespace-nowrap text-xs'
+              className='max-w-full text-xs wrap-anywhere'
               ariaLabel={t('extracted.postCard.postCardBadges.nameRatingOutOf5Stars_0af58dda', {
                 name: rating.topic.name,
                 rating: rating.rating,
@@ -104,20 +104,20 @@ export function PostCardBadges({
           topic={topic}
           tab={topicTabForPostType(post.post_type)}
           variant='outline'
-          className='flex-shrink-0 whitespace-nowrap text-xs'
+          className='max-w-full text-xs wrap-anywhere'
         />
       ))}
       {post.post_type === 'review' && hasReferralProgram ? (
         <Link
           href={reviewHref(post)}
           prefetch={false}
-          className='flex-shrink-0'
+          className='max-w-full'
         >
           <Badge
             variant='outline'
-            className='whitespace-nowrap text-xs'
+            className='text-xs wrap-anywhere'
           >
-            <Link2 className='mr-1 h-3 w-3' />
+            <Link2 className='mr-1 h-3 w-3 shrink-0' />
             {t('extracted.postCard.postCardBadges.referral_aeb7b004')}
           </Badge>
         </Link>
@@ -134,7 +134,7 @@ function BroadcastBadge({ post }: { post: Post }) {
         variant='outline'
         className='text-xs'
       >
-        <Users className='mr-1 h-3 w-3' />
+        <Users className='mr-1 h-3 w-3 shrink-0' />
         {t('extracted.postCard.postCardBadges.followers_a145ab34')}
       </Badge>
     )
@@ -145,7 +145,7 @@ function BroadcastBadge({ post }: { post: Post }) {
         variant='outline'
         className='text-xs'
       >
-        <Users className='mr-1 h-3 w-3' />
+        <Users className='mr-1 h-3 w-3 shrink-0' />
         {t('extracted.postCard.postCardBadges.signedIn_f44ee573')}
       </Badge>
     )
@@ -156,7 +156,7 @@ function BroadcastBadge({ post }: { post: Post }) {
         variant='outline'
         className='text-xs'
       >
-        <UserCheck className='mr-1 h-3 w-3' />
+        <UserCheck className='mr-1 h-3 w-3 shrink-0' />
         {t('extracted.postCard.postCardBadges.mutual_1f363d20')}
       </Badge>
     )
