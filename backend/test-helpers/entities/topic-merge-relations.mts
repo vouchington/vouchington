@@ -1,3 +1,5 @@
+import { entityRelationMetadatum } from '@voucha/types/entities/entity-relations-metadata'
+import { topicMergeRelationScratchNames } from '@voucha/types/entities/topic-merge-relation-scratch'
 import type { TransactionQuery } from '@data-stores/psql'
 
 type VoteInput = { parent: 'source' | 'destination'; userId: string; score: number | null }
@@ -110,4 +112,39 @@ export async function readBoundedTopicMergeRelationState(
     [operationId],
   )
   return { parents, votes, mappings, owners }
+}
+
+/** One mapping row of an unfinished merge; the caller's rollback transaction owns it. */
+export async function insertTestTopicMergeRelationMapping(
+  query: TransactionQuery,
+  input: {
+    relationTable: string
+    operationId: string
+    priority: number
+    oldSubjectId: string
+    oldRelationId: string
+  },
+): Promise<void> {
+  const metadata = entityRelationMetadatum.find(item => item.table_name === input.relationTable)
+  if (!metadata) throw new Error(`Unknown relation table: ${input.relationTable}`)
+  const { mappings } = topicMergeRelationScratchNames(metadata)
+  await query(
+    `/* insertTestTopicMergeRelationMapping */
+    INSERT INTO ${mappings} (operation_id, priority, old_subject_id, old_relation_id)
+    VALUES ($1::uuid, $2::smallint, $3::uuid, $4::uuid)`,
+    [input.operationId, input.priority, input.oldSubjectId, input.oldRelationId],
+  )
+}
+
+export async function insertTestTopicMergeOperation(
+  query: TransactionQuery,
+  input: { sourceId: string; destinationId: string; requesterId: string },
+): Promise<string> {
+  const { rows } = await query<{ id: string }>(
+    `/* insertTestTopicMergeOperation */
+    INSERT INTO topic_merge_operations (source_topic_id, destination_topic_id, requested_by_id)
+    VALUES ($1::uuid, $2::uuid, $3::uuid) RETURNING id`,
+    [input.sourceId, input.destinationId, input.requesterId],
+  )
+  return rows[0]!.id
 }

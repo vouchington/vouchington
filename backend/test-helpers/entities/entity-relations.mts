@@ -4,7 +4,7 @@
  * The catalog exceeds the analyzer’s 16-variant limit even for a single statement.
  */
 
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import { getTestEntityRelationTable } from './entity-relation-fixture-tables.mts'
 import sql from 'sql-template-strings'
 
@@ -16,6 +16,7 @@ export async function insertEntityRelation(
   tableName: string,
   subjectId: string,
   objectId: string,
+  options: QueryOptions = {},
 ): Promise<void> {
   const relationTable = getTestEntityRelationTable(tableName)
   await write(
@@ -24,6 +25,7 @@ export async function insertEntityRelation(
       .append(
         sql` (subject_id, object_id) VALUES (${subjectId}, ${objectId}) ON CONFLICT DO NOTHING`,
       ),
+    options,
   )
 }
 
