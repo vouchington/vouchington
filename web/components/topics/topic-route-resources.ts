@@ -6,7 +6,9 @@ import { getDescendantRssFeeds, getOwnRssFeeds } from '@/lib/navigation/source-n
 import { canCurrentUserViewCrawlHistory } from '@/lib/permissions/can-view-crawl-history'
 import { getTopicTypeSlug, type Topic, type TopicTypes } from '@/types/topics'
 import type { User } from '@/types/user'
+import type { SourceFollow } from './topic-detail-header'
 import { observeSectionRequest } from '@/components/shared/stream-section'
+import { readOptionalSection } from '@/components/shared/read-optional-section'
 
 export function shouldStreamTopicRoute(topic: Topic, pathname: string | null) {
   // Root, discussions, management and crawl detail routes still have downstream gates.
@@ -35,7 +37,8 @@ export async function loadTopicResources(
       : null
   if (stream && membership) observeSectionRequest(membership, 'topic-membership')
   const [readyFeeds, ownRssFeedResult, fediverseInstanceData, readyMembership] = await Promise.all([
-    stream ? null : feeds,
+    // The page stands without the feeds: a failed read only costs what they would have filled in.
+    stream ? null : readOptionalSection(feeds, 'topic-feeds'),
     ownFeed,
     topicType === 'fediverse_instance' ? getFediverseInstance(topicId) : null,
     stream ? null : membership,
@@ -54,17 +57,17 @@ export async function loadTopicResources(
         ?.then(result => canCurrentUserViewCrawlHistory(currentUser, result.membership))
         .catch(() => null)
     : undefined
-  const sourceFollow =
-    stream && topicType === 'rss_feed'
-      ? feeds
-          .then(data => {
-            const feed = data.results[0]
-            return feed
-              ? { id: feed.id, following: data.bookmarks?.[feed.id]?.follow ?? false }
-              : null
-          })
-          .catch(() => 'error' as const)
-      : undefined
+  let sourceFollow: SourceFollow | undefined
+  if (stream && topicType === 'rss_feed') {
+    sourceFollow = feeds
+      .then(data => {
+        const feed = data.results[0]
+        return feed ? { id: feed.id, following: data.bookmarks?.[feed.id]?.follow ?? false } : null
+      })
+      .catch(() => 'error' as const)
+  } else if (topicType === 'rss_feed' && currentUser && !readyFeeds) {
+    sourceFollow = 'error'
+  }
   return {
     feeds,
     rssFeeds,

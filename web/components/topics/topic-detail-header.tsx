@@ -27,7 +27,8 @@ const FollowButton = dynamic<Parameters<typeof FollowButtonComponent>[0]>(() =>
   import('@/components/shared/follow-button').then(mod => mod.FollowButton),
 )
 
-export type SourceFollow = Promise<{ id: string; following: boolean } | null | 'error'>
+/** `'error'` is a follow state already known to be unreadable; a promise is one still loading. */
+export type SourceFollow = 'error' | Promise<{ id: string; following: boolean } | null | 'error'>
 
 interface TopicDetailHeaderProps {
   sourceFollow?: SourceFollow
@@ -138,7 +139,7 @@ export function TopicDetailHeader({
             signedOut={!currentUserId}
           />
         )}
-        {sourceFollow ? (
+        {typeof sourceFollow === 'object' ? (
           <Suspense fallback={<SourceFollowSkeleton />}>{actions}</Suspense>
         ) : (
           actions
@@ -159,7 +160,7 @@ function FollowActions({
   'isFollowing' | 'sourceFollow' | 'rssFeedId' | 'isFollowingRssFeed'
 > & { topicId: string }) {
   const t = useTranslations()
-  const source = sourceFollow ? use(sourceFollow) : null
+  const source = typeof sourceFollow === 'object' ? use(sourceFollow) : (sourceFollow ?? null)
   const state = source === 'error' ? null : source
   const feedId = state?.id ?? rssFeedId
   const topicButton = {

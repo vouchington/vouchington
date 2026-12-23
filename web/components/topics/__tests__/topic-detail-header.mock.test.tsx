@@ -235,4 +235,18 @@ describe('TopicDetailHeader', () => {
     expect(rssFeedLink).toBeNull()
     await screen.findAllByTestId('follow-button')
   })
+
+  it('offers no source follow button when the follow state could not be read', async () => {
+    mockCurrentUser = { id: 'user-1' } as User
+    const { container } = render(
+      <TopicDetailHeader
+        topic={makeTopic({ topic_type: 'rss_feed' })}
+        sourceFollow='error'
+      />,
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong')
+    await screen.findByTestId('follow-button')
+    expect(container.querySelector('[data-pw="follow-source-button"]')).toBeNull()
+  })
 })

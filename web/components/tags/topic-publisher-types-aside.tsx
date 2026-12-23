@@ -1,4 +1,4 @@
-import { readOptionalSection } from '@/components/shared/read-optional-section'
+import { renderOptionalSection } from '@/components/shared/stream-section'
 import { projectTopicTagPreview } from '@/lib/api/merge-entity-relations'
 import { getTopicRelationPreview } from '@/lib/api/server'
 import { topicApiId } from '@/lib/links/entity-href'
@@ -26,22 +26,23 @@ export async function TopicPublisherTypesAside({
 }: TopicPublisherTypesAsideProps) {
   if (topic.topic_type !== 'rss_feed') return null
 
-  const response = await readOptionalSection(
+  return renderOptionalSection(
     getTopicRelationPreview(topicApiId(topic), 'publisher_type'),
     'topic-publisher-types',
-  )
-  if (!response) return null
-  const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
-  if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
+    async response => {
+      const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
+      if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 
-  return (
-    <TopicPublisherTypesAsideView
-      continuingPage={continuingPage}
-      electionVotes={electionVotes}
-      enumOptions={await getPublisherTypeOptions(isAuthenticated)}
-      isAuthenticated={isAuthenticated}
-      relations={relations}
-      topic={topic}
-    />
+      return (
+        <TopicPublisherTypesAsideView
+          continuingPage={continuingPage}
+          electionVotes={electionVotes}
+          enumOptions={await getPublisherTypeOptions(isAuthenticated)}
+          isAuthenticated={isAuthenticated}
+          relations={relations}
+          topic={topic}
+        />
+      )
+    },
   )
 }

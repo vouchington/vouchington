@@ -17,11 +17,11 @@ export async function TopicRouteSources({ topicId, t, rssFeeds, stream }: Props)
     searchParams: { topic: topicId, include_descendants: true, limit: 6 },
   })
   if (stream) observeSectionRequest(request, 'topic-hostnames')
-  const reads = Promise.all([rssFeeds, request])
-  // A streaming viewer's failure is already reported by `observeSectionRequest`.
-  const result = stream
-    ? await reads.catch(() => null)
-    : await readOptionalSection(reads, 'topic-sources')
+  const reads = Promise.all([rssFeeds, request]).catch(() => null)
+  // The layout reports a failed feeds read, and `observeSectionRequest` a streaming viewer's
+  // hostnames. Only a page that does not stream still has the hostnames read to report.
+  if (!stream) await readOptionalSection(request, 'topic-sources')
+  const result = await reads
   if (!result) return sectionError(t)
   const [feeds, hostnames] = result
   return (

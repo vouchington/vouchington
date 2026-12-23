@@ -1,5 +1,8 @@
 import { unstable_rethrow } from 'next/navigation'
 import type { User } from '@/types/user'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { getTranslations } from '@/lib/i18n/get-translations'
+import { readOptionalSection } from './read-optional-section'
 import { RequestSection } from './request-section'
 import * as Sentry from '@sentry/nextjs'
 import type { ReactNode } from 'react'
@@ -36,6 +39,25 @@ export function sectionError(t: Translator) {
       {t('extracted.app.error.somethingWentWrong_ab827e3f')}
     </div>
   )
+}
+
+/**
+ * For a sidebar section that reads for itself. When the read fails, a signed-in viewer gets the
+ * inline error and a signed-out page leaves the section out.
+ */
+export async function renderOptionalSection<T>(
+  request: Promise<T>,
+  context: string,
+  render: (data: T) => ReactNode,
+) {
+  // Wrapped, because a read may answer `null` for a section with nothing to show.
+  const result = await readOptionalSection(
+    request.then(data => ({ data })),
+    context,
+  )
+  if (result) return render(result.data)
+  if (!(await getCurrentUser())) return null
+  return sectionError(await getTranslations())
 }
 
 export function renderStreamedSection<T>(

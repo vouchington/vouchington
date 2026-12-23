@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'

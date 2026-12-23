@@ -30,8 +30,7 @@ export async function loadSourceNavIntent(pathname: string): Promise<NavIntentOv
     }
     const ownFeeds = getOwnRssFeeds(topicData.topic.id)
     // Started here so the page, which always reads both, finds it already in flight. Only a source
-    // with no feed of its own waits for it. A failed read then counts as no feed here; the page does
-    // the same when it streams, and otherwise fails.
+    // with no feed of its own waits for it. A failed read counts as no feed here and on the page.
     const descendantFeeds = getDescendantRssFeeds(topicData.topic.id).catch(() => null)
     const ownFeed = (await ownFeeds).results[0]
     const descendantFeed = ownFeed ? undefined : (await descendantFeeds)?.results[0]
