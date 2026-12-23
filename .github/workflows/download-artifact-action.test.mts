@@ -192,6 +192,7 @@ describe('download-artifact composite action', () => {
       ARTIFACT_NAME: env?.ARTIFACT_NAME ?? '',
       ARTIFACT_EXPECTED_NAMES: env?.ARTIFACT_EXPECTED_NAMES ?? '',
       ARTIFACT_LIST_TIMEOUT_SECONDS: env?.ARTIFACT_LIST_TIMEOUT_SECONDS ?? '',
+      ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND: env?.ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND ?? '',
       ARTIFACT_RESUME: env?.ARTIFACT_RESUME ?? '',
       CI_DOWNLOAD_ATTEMPTS: env?.CI_DOWNLOAD_ATTEMPTS ?? '',
       ARTIFACT_POLL_INTERVAL_SECONDS: '0',
@@ -203,6 +204,7 @@ describe('download-artifact composite action', () => {
     expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('5')
     const requests = readFileSync(join(root, 'curl.log'), 'utf8')
     expect(requests).toContain('--continue-at -')
+    expect(requests).toContain('--speed-limit 524288 --speed-time 20')
     expect(requests).toMatch(/--max-time 5 .*\/artifacts\?/)
   })
 

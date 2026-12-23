@@ -4,7 +4,7 @@
 #   proceed  true only when the tests gate passed and the tested commit strictly descends from the
 #            last processed commit (so a re-run or late completion of an older run cannot roll back)
 #   base     the last deployed commit, for the caller's path filter; empty means the area counts as
-#            changed (no deploy has been recorded)
+#            changed (the built commit of the last deploy is unknown)
 # The last deployed commit is the one built by the run that uploaded the newest valid
 # `deploy-intent-<area>` artifact. The artifact's JSON is never trusted for the SHA: the entry must
 # be unexpired, from main, and from a run of this very workflow triggered by workflow_run.
