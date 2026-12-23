@@ -20,10 +20,10 @@ export async function upsertTestArticleUrl(input: {
 }
 
 // Inserts a feed that the next load of a source list shows.
-// Source and news lists are cached for 60 s, for signed-in viewers too, and fixtures write rows
-// directly, so no product invalidation runs. A new cache generation makes the next page load read
-// the database. Dropping the current keys instead would let a load that started before the write put
-// the old list back.
+// Source lists are cached for 60 s, for signed-in viewers too (unless mutes apply); news lists
+// only for signed-out ones. Fixtures write rows directly, so no product invalidation runs. A new
+// cache generation makes the next page load read the database. Dropping the current keys instead
+// would let a load that started before the write put the old list back.
 export async function insertListedTestRssFeed(
   input: Parameters<typeof insertTestRssFeed>[0],
 ): Promise<string> {

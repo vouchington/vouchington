@@ -1,45 +1,26 @@
 import { createHash } from 'node:crypto'
-import { spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { delimiter, join, resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
-const backend = resolve('.github/actions/build-backend-images')
+import {
+  backend,
+  createFixture,
+  environment,
+  executable,
+  fakeSmokeTools,
+  removed,
+  removeFixtures,
+  smokeEnvironment,
+  terminateWhileWaiting,
+} from './backend-image-script-deadlines.helpers.mts'
+
 const action = parse(readFileSync(join(backend, 'action.yml'), 'utf8')) as {
   runs: { steps: { id?: string; env?: Record<string, string> }[] }
 }
-const fixtures: string[] = []
-
-function createFixture() {
-  const root = mkdtempSync(join(tmpdir(), 'image-script-deadlines-'))
-  fixtures.push(root)
-  mkdirSync(join(root, 'bin'))
-  return root
-}
-
-function executable(root: string, name: string, lines: string[]) {
-  writeFileSync(join(root, 'bin', name), `#!/usr/bin/env bash\n${lines.join('\n')}\n`, {
-    mode: 0o755,
-  })
-}
-
-function environment(root: string, env: Record<string, string>) {
-  return {
-    ...process.env,
-    FIXTURE: root,
-    RUNNER_TEMP: root,
-    ...env,
-    PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}`,
-  }
-}
-
-function removeFixtures() {
-  for (const root of fixtures.splice(0)) rmSync(root, { recursive: true, force: true })
-}
-
 describe('Trivy install under its step deadline', () => {
   const deadline = Number(
     action.runs.steps.find(step => step.id === 'install-trivy')?.env?.DEADLINE_SECONDS,
@@ -128,57 +109,89 @@ describe('Trivy install under its step deadline', () => {
   })
 })
 
-// The step's `timeout` signals the script's process group, so the test signals the group itself:
-// the exit status of a signalled `timeout` differs between GNU coreutils and uutils.
-async function terminateWhileWaiting(script: string, root: string, env: Record<string, string>) {
-  const child = spawn('/bin/bash', [join(backend, script), 'fixture-image', 'never logged'], {
-    detached: true,
-    env: environment(root, env),
-  })
-  let output = ''
-  let signalled = false
-  const read = (chunk: Buffer) => {
-    output += chunk.toString()
-    if (signalled || !output.includes('WAITING')) return
-    signalled = true
-    spawnSync('kill', ['-s', 'TERM', '--', `-${child.pid}`])
-  }
-  child.stdout.on('data', read)
-  child.stderr.on('data', read)
-  const status = await new Promise(done => {
-    child.on('close', done)
-  })
-  return { output, signalled, status }
-}
-
 describe.each([
   ['api-smoke.sh', ['voucha-api-server-', 'voucha-api-postgres-']],
   ['worker-cpu-smoke.sh', ['voucha-worker-cpu-']],
   ['worker-io-smoke.sh', ['voucha-worker-io-']],
   ['deployed-boot-smoke.sh', ['voucha-deployed-boot-']],
-])('%s when its deadline terminates it', (script, containers) => {
+])('%s when its deadline terminates it between containers', (script, containers) => {
   afterEach(removeFixtures)
 
   it('prints the container logs before removing the containers', async () => {
     const root = createFixture()
+    fakeSmokeTools(root)
+    // Never ready, so the script is terminated inside its first wait.
     executable(root, 'docker', [
       'case "$1" in',
       '  inspect) echo true ;;',
       '  logs) if [ ! -e "$FIXTURE/removed-$2" ]; then echo "log of $2"; fi ;;',
-      '  rm) touch "$FIXTURE/removed-$3" ;;',
+      '  rm) for name in "${@:3}"; do touch "$FIXTURE/removed-$name"; done ;;',
       'esac',
     ])
-    executable(root, 'sleep', ['echo WAITING >&2', 'exec /bin/sleep 30'])
+    executable(root, 'sleep', ['echo WAITING >&4', 'exec 4>&- /bin/sleep 30'])
     executable(root, 'curl', ['exit 7'])
-    executable(root, 'python3', ['echo 40000'])
 
-    const result = await terminateWhileWaiting(script, root, {
-      GITHUB_ACTION_PATH: backend,
-      IMAGE_REPOSITORY: 'local/fixture',
-      IMAGE_TAG: 'sha-1',
-    })
+    const result = await terminateWhileWaiting(script, smokeEnvironment(root))
 
     expect(result).toMatchObject({ signalled: true, status: 143 })
     for (const container of containers) expect(result.output).toContain(`log of ${container}`)
+  })
+})
+
+describe.each([
+  ['api-smoke.sh', 'valkey-admin.mts diagnose', ['voucha-api-server-']],
+  ['api-smoke.sh', 'schema-reset.mts', ['voucha-api-server-', 'voucha-api-postgres-']],
+  ['api-smoke.sh', 'migrate.mts', ['voucha-api-server-', 'voucha-api-postgres-']],
+  ['api-smoke.sh', '--eval x', ['voucha-api-server-', 'voucha-api-postgres-']],
+  ['worker-cpu-smoke.sh', 'enqueue-heartbeat.mts', ['voucha-worker-cpu-']],
+  ['worker-cpu-smoke.sh', 'check-native-addons.mts', ['voucha-worker-cpu-']],
+  ['worker-io-smoke.sh', 'enqueue-heartbeat.mts', ['voucha-worker-io-']],
+])('%s with a `docker run` of %s', (script, command, servers) => {
+  afterEach(removeFixtures)
+
+  it('that ignores SIGTERM still prints the logs and removes the containers', async () => {
+    const root = createFixture()
+    fakeSmokeTools(root)
+
+    const result = await terminateWhileWaiting(script, smokeEnvironment(root, { HANG: command }))
+
+    expect(result).toMatchObject({ signalled: true, status: 143 })
+    const oneOff = readFileSync(join(root, 'hung'), 'utf8').trim()
+    expect(oneOff).toMatch(/^voucha-.+-oneoff-\d+$/)
+    for (const container of [...servers, oneOff]) {
+      expect(result.output).toContain(`log of ${container}`)
+      expect(removed(root).some(name => name.startsWith(container))).toBe(true)
+    }
+  })
+
+  it('that fails passes its exit status on', () => {
+    const root = createFixture()
+    fakeSmokeTools(root)
+
+    const result = spawnSync('/bin/bash', [join(backend, script)], {
+      encoding: 'utf8',
+      env: smokeEnvironment(root, { FAIL: command }),
+    })
+
+    // The unknown command check reports its own failure when the run exits without rejecting it.
+    expect(result.status).toBe(command === '--eval x' ? 1 : 3)
+  })
+})
+
+describe.each(['api-smoke.sh', 'worker-cpu-smoke.sh', 'worker-io-smoke.sh'])('%s', script => {
+  afterEach(removeFixtures)
+
+  it('passes when every step succeeds', () => {
+    const root = createFixture()
+    fakeSmokeTools(root)
+
+    const result = spawnSync('/bin/bash', [join(backend, script)], {
+      encoding: 'utf8',
+      env: smokeEnvironment(root),
+    })
+
+    expect(result).toMatchObject({ status: 0 })
+    expect(result.stdout).toContain('smoke test passed')
+    expect(result.stdout).not.toContain('terminated before finishing')
   })
 })

@@ -90,6 +90,7 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
     [paginate, dynamicConfig, childProcess],
   ],
   ['backend/services/probe/imports.ts', importSource, [dynamicConfig, childProcess]],
+  ['backend/services/probe/imports.test.mts', importSource, [paginate, dynamicConfig]],
   ['backend/agents/imports.mts', importSource, [paginate, dynamicConfig]],
   ['backend/scripts/imports.mts', importSource, [paginate, dynamicConfig]],
   ['backend/test-helpers/entities/imports.mts', importSource, [paginate, dynamicConfig]],

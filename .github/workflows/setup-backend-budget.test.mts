@@ -28,7 +28,9 @@ const emulator = yaml('.github/actions/restore-aws-emulator/action.yml') as {
 
 function stallSeconds(steps: Step[], id: string) {
   const env = steps.find(step => step.id === id)?.env
-  return Number(env?.SEGMENT_DOWNLOAD_TIMEOUT_MINS) * 60
+  const minutes = Number(env?.SEGMENT_DOWNLOAD_TIMEOUT_MINS)
+  // The cache action reads '0' or '' as its one hour default, which is no bound.
+  return minutes > 0 ? minutes * 60 : Number.NaN
 }
 
 const lingua = stallSeconds(action.runs.steps, 'lingua')

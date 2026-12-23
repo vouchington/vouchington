@@ -5,19 +5,23 @@ IMAGE="$IMAGE_REPOSITORY/api:$IMAGE_TAG"
 PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
 SERVER_CONTAINER="voucha-api-server-$$"
 POSTGRES_CONTAINER="voucha-api-postgres-$$"
+ONE_OFF_CONTAINER="voucha-api-oneoff-$$"
+ONE_OFF_OUTPUT=$(mktemp)
 
 source "$GITHUB_ACTION_PATH/smoke-termination-logs.sh"
 
 cleanup() {
-  print_logs_if_terminated "$SERVER_CONTAINER" "$POSTGRES_CONTAINER"
+  print_logs_if_terminated "$SERVER_CONTAINER" "$POSTGRES_CONTAINER" "$ONE_OFF_CONTAINER"
   # NODE_ENV=test registers no signal handlers, so `docker stop` only waits out its grace period.
   docker rm -f "$SERVER_CONTAINER" 2>/dev/null || true
   docker rm -f "$POSTGRES_CONTAINER" 2>/dev/null || true
+  docker rm -f "$ONE_OFF_CONTAINER" 2>/dev/null || true
+  rm -f "$ONE_OFF_OUTPUT"
 }
 trap cleanup EXIT
 
 echo "Starting API container on port $PORT..."
-docker run -d --name "$SERVER_CONTAINER" --network host \
+run_interruptibly docker run -d --name "$SERVER_CONTAINER" --network host \
   --env-file "$GITHUB_ACTION_PATH/s3-test-buckets.env" \
   -e NODE_ENV=test -e PORT="$PORT" -e VALKEY_URL \
   -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
@@ -65,9 +69,11 @@ echo "✓ ECS health check command failed without a listener"
 docker exec "$SERVER_CONTAINER" /app/backend/api image-smoke.mts
 
 echo "Running deployed Valkey diagnostic in a fresh container..."
-DIAGNOSTIC_OUTPUT=$(docker run --rm --network host \
+# Not a command substitution: the trap could not interrupt the script while it waits for one.
+run_interruptibly docker run --rm --name "$ONE_OFF_CONTAINER" --network host \
   -e NODE_ENV=test -e ENVIRONMENT=test -e VALKEY_URL \
-  "$IMAGE" valkey-admin.mts diagnose)
+  "$IMAGE" valkey-admin.mts diagnose >"$ONE_OFF_OUTPUT"
+DIAGNOSTIC_OUTPUT=$(cat "$ONE_OFF_OUTPUT")
 printf '%s\n' "$DIAGNOSTIC_OUTPUT" | jq -s -e '
   length == 1 and
   (.[0] |
@@ -90,7 +96,7 @@ echo "✓ Deployed Valkey diagnostic returned schema-version 1 JSON"
 # both against a disposable database that exists only for this step.
 echo "Starting disposable PostgreSQL for the schema reset and migrate entrypoints..."
 POSTGRES_PORT=$(python3 "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py" 1)
-docker run -d --name "$POSTGRES_CONTAINER" -p "127.0.0.1:$POSTGRES_PORT:5432" \
+run_interruptibly docker run -d --name "$POSTGRES_CONTAINER" -p "127.0.0.1:$POSTGRES_PORT:5432" \
   -e POSTGRES_USER=postgres -e POSTGRES_DB=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
   ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 >/dev/null
 for i in $(seq 1 60); do
@@ -108,7 +114,7 @@ RESET_DATABASE_URL="postgres://postgres@127.0.0.1:$POSTGRES_PORT/postgres"
 # The second reset runs over the fully migrated schema at PostgreSQL's default lock
 # settings, which is where an unbatched DROP SCHEMA CASCADE runs out of shared memory.
 for ENTRYPOINT in schema-reset.mts schema-reset.mts migrate.mts; do
-  docker run --rm --network host \
+  run_interruptibly docker run --rm --name "$ONE_OFF_CONTAINER" --network host \
     -e NODE_ENV=staging -e ENVIRONMENT=staging -e ALLOW_STAGING_SCHEMA_RESET=true \
     -e DATABASE_URL="$RESET_DATABASE_URL" -e VALKEY_URL \
     "$IMAGE" "$ENTRYPOINT"
@@ -122,13 +128,15 @@ fi
 echo "✓ schema-reset.mts (twice) and migrate.mts ran on the compiled image and public.users exists"
 
 # A command that names no entrypoint (the Node shape of an --eval override) must fail
-# instead of serving. The timeout turns a regression that serves into a failed check.
-# --foreground keeps it in this process group, so the step's SIGTERM reaches it too.
+# instead of serving. The timeout turns a regression that serves into a failed check. A serving
+# container ignores SIGTERM, so -k kills the client. --foreground keeps it in this process group,
+# so the step's SIGTERM reaches it too.
 STATUS=0
-UNKNOWN_OUTPUT=$(timeout --foreground 30 docker run --rm --network host \
-  -e NODE_ENV=test -e ENVIRONMENT=test -e VALKEY_URL \
-  "$IMAGE" --experimental-strip-types --input-type=module --eval 'x' 2>&1) || STATUS=$?
-if [ "$STATUS" = 0 ] || [ "$STATUS" = 124 ] || ! grep -qF 'Unknown executable command' <<<"$UNKNOWN_OUTPUT"; then
+run_interruptibly timeout --foreground -k 5s 30 docker run --rm --name "$ONE_OFF_CONTAINER" \
+  --network host -e NODE_ENV=test -e ENVIRONMENT=test -e VALKEY_URL \
+  "$IMAGE" --experimental-strip-types --input-type=module --eval 'x' >"$ONE_OFF_OUTPUT" 2>&1 || STATUS=$?
+UNKNOWN_OUTPUT=$(cat "$ONE_OFF_OUTPUT")
+if [ "$STATUS" = 0 ] || [ "$STATUS" = 124 ] || [ "$STATUS" = 137 ] || ! grep -qF 'Unknown executable command' <<<"$UNKNOWN_OUTPUT"; then
   echo "✗ the API image did not reject an unknown command (exit $STATUS). Output:"
   echo "$UNKNOWN_OUTPUT"
   exit 1
