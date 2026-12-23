@@ -546,6 +546,7 @@
 {"file":"backend/services/user-deletions/create.mts","key":"85c44a15563014e47c7b1e708f43a2d1#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/user-referral-program-links/create-child-write.mts","key":"85e4545182dad92cab4bd06674ae9bfc#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/stories/story-expansions.mts","key":"8619577452c3189c60c2b27e389701b7#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/review-disputes/annotations.mts","key":"861c6bcf3568a3e23c700db98a2b7b7d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/hold-resolution.mts","key":"86a60e2f9f92396620f18f7b7fa365ed#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"86e074aa29f451e9fbd45faa017fa522#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"for-update"}
 {"file":"backend/services/data-retention/cleanup-security-records.mts","key":"86f0a8bb482f1367701da52d4a10a873#1","reason":"executor SQL could not be resolved","count":1}
