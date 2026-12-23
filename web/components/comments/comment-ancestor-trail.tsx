@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { MarkdownContent } from '@/components/shared/markdown-content'
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -42,7 +43,10 @@ export function CommentAncestorTrail({
 
   return (
     <>
-      {pagination.hasNextPage && (
+      <ListContinuation
+        isShown={pagination.hasNextPage}
+        endLabel={t('shared.repliesStart')}
+      >
         <div className='flex flex-col items-center gap-2 py-2'>
           {pagination.fetchError && (
             <p
@@ -70,7 +74,7 @@ export function CommentAncestorTrail({
                 : t('extracted.comments.commentAncestorTrail.showEarlierReplies_56b87971')}
           </Button>
         </div>
-      )}
+      </ListContinuation>
 
       {ancestorPosts.map(ancestor => (
         <AncestorComment

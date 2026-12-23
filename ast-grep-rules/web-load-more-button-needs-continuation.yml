@@ -1,0 +1,80 @@
+id: web-load-more-button-needs-continuation
+language: Tsx
+severity: error
+message: Put a Load more button in ListContinuation or use PaginatedListFooter.
+note: |
+  A button that is shown only while a next page exists disappears once the last page has loaded, and
+  the keyboard focus falls to the top of the page. Render
+  <ListContinuation isShown={hasNextPage}> around it: it moves the focus to the end of the list.
+  Links to a next page are fine, because they open another page.
+files:
+  - '**/web/{app,components}/**/*.tsx'
+ignores:
+  - '**/*.{test,spec,stories,story}.tsx'
+  - '**/{__tests__,test-helpers,storybook}/**'
+utils:
+  # Not when the name is negated, as in !hasNextPage.
+  next-page-condition:
+    regex: '(^|[^!\w.?])[\w.?]*(hasNextPage|has_next_page|hasMore|canLoadMore|[nN]extCursor|next_cursor)'
+  click-button:
+    any:
+      - kind: jsx_opening_element
+      - kind: jsx_self_closing_element
+    all:
+      - has: { field: name, regex: '^(Button|button)$' }
+      - has:
+          kind: jsx_attribute
+          has: { kind: property_identifier, regex: '^onClick$' }
+rule:
+  matches: click-button
+  any:
+    - inside:
+        stopBy: end
+        kind: binary_expression
+        field: right
+        all:
+          - has: { field: operator, regex: '^&&$' }
+          - has: { field: left, matches: next-page-condition }
+    - inside:
+        stopBy: end
+        kind: ternary_expression
+        field: consequence
+        has: { field: condition, matches: next-page-condition }
+  not:
+    any:
+      - inside:
+          stopBy: end
+          kind: jsx_element
+          has:
+            field: open_tag
+            has: { field: name, regex: '^(ListContinuation|PaginatedListFooter)$' }
+      # These hooks move the focus to the first new row.
+      - inside:
+          stopBy: end
+          kind: program
+          has: { stopBy: end, kind: identifier, regex: '^use(Row|Removal)Focus$' }
+examples:
+  - file: web/components/example.tsx
+    code: '<>{list.hasNextPage && <Button onClick={more}>{label}</Button>}</>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<>{suite.versions_next_cursor && <div><button onClick={more}>{label}</button></div>}</>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<>{hasMore && !failed ? <Button onClick={more} /> : null}</>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<ListContinuation isShown={hasNextPage}><Button onClick={more}>{label}</Button></ListContinuation>'
+    isValid: true
+  - file: web/components/example.tsx
+    code: 'function List() { const list = useRemovalFocus(null); return <div ref={list}>{hasMore && <Button onClick={more} />}</div> }'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<>{page.has_next_page && <Link href={next}>{label}</Link>}</>'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<>{!list.hasNextPage && <Button onClick={create}>{label}</Button>}</>'
+    isValid: true
+  - file: web/components/example.tsx
+    code: '<>{hasNextPage ? null : <Button onClick={create}>{label}</Button>}</>'
+    isValid: true

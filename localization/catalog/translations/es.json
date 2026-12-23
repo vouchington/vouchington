@@ -7663,6 +7663,7 @@
 {"id":"copy.shared.relationLimit.importResult","value":"Listo. {completed} importados, {failed} fallidos, {skipped} omitidos."},
 {"id":"copy.shared.relationLimit.importSkipped","value":"{count} omitidos porque se alcanzó el límite de seguimientos."},
 {"id":"copy.shared.relationLimit.subscribe","value":"Límite de suscripciones alcanzado. Cancela otra suscripción de este tipo para continuar."},
+{"id":"copy.shared.repliesStart","value":"No hay respuestas anteriores"},
 {"id":"copy.shared.reports.judgementFailed","value":"No se pudo completar la evaluación de la IA. Puedes volver a ejecutarla."},
 {"id":"copy.shared.reports.judgementSlow","value":"La evaluación de la IA está tardando más de lo esperado. Actualiza esta página para volver a comprobarlo."},
 {"id":"copy.shared.reports.noReasons","value":"Sin motivos"},
