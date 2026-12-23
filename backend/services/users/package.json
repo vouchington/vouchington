@@ -34,6 +34,7 @@
     "@modules/token-secrets": "workspace:^",
     "@modules/utils": "workspace:^",
     "@queues/account-lifecycle": "workspace:^",
+    "@queues/activitypub": "workspace:^",
     "@queues/bloom-filters": "workspace:^",
     "@queues/emails": "workspace:^",
     "@queues/entity-listeners": "workspace:^",

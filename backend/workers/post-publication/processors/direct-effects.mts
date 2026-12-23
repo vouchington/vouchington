@@ -8,6 +8,7 @@ import {
   processLiveScopePostContinuation,
 } from './direct-scope-post-effects.mts'
 import type { PostPublicationEffectsJobData } from '@voucha/types/post-publication'
+import { enqueueActivityPubPostSyncs } from './direct-activitypub-effects.mts'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import {
   enqueueUpdateLandingPagesSitemapForReconciliation,
@@ -122,6 +123,7 @@ async function processPublicationKeys(
     postIds.length > 0
       ? enqueueBulkReconcilePostNotifications(postIds, data.changeId)
       : Promise.resolve(),
+    enqueueActivityPubPostSyncs(postIds, data.changeId),
     selected.rssFeedItemIds.length > 0
       ? enqueueBulkReconcileRssFeedItemNotifications(selected.rssFeedItemIds, data.changeId)
       : Promise.resolve(),

@@ -47,8 +47,9 @@ the profile.
 Bluesky account linking is distinct from the ActivityPub opt-in.
 
 "Let people on other servers follow me" on `/my/identity` is off by default and shows the person's
-`@username@domain` address. It needs a username to turn on, never to turn off. The setting is behind
-the `fediverse` flag. See [federation](../../overview/architecture/fediverse-federation.md).
+`@username@domain` address. It needs a username to turn on, never to turn off. New public posts are
+sent to followers' servers; turning it off asks those servers to delete the profile and its posts.
+The setting is behind the `fediverse` flag. See [federation](../../overview/architecture/fediverse-federation.md).
 
 ## Data Display Rules
 

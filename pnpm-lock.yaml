@@ -2786,6 +2786,9 @@ importers:
 
   backend/queues/activitypub:
     dependencies:
+      '@data-stores/valkey-glide-mq':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey-glide-mq
       '@modules/scheduled-job-manifest':
         specifier: workspace:^
         version: link:../../modules/scheduled-job-manifest
@@ -2795,6 +2798,9 @@ importers:
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
+      '@vouchington/worker-runtime':
+        specifier: ^0.3.2
+        version: 0.3.2(@aws-sdk/client-sqs@3.1191.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2))
@@ -4188,6 +4194,9 @@ importers:
       '@modules/activitypub-uris':
         specifier: workspace:^
         version: link:../../modules/activitypub-uris
+      '@modules/feed-query-builders':
+        specifier: workspace:^
+        version: link:../../modules/feed-query-builders
       '@modules/http-signatures':
         specifier: workspace:^
         version: link:../../modules/http-signatures
@@ -4200,9 +4209,18 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../users
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
+      '@vouchington/utils':
+        specifier: ^0.16.0
+        version: 0.16.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
+      sql-template-strings:
+        specifier: ^2.2.2
+        version: 2.2.2
       ssrf-guard:
         specifier: ^2.3.0
         version: 2.3.0
@@ -12893,6 +12911,9 @@ importers:
       '@queues/account-lifecycle':
         specifier: workspace:^
         version: link:../../queues/account-lifecycle
+      '@queues/activitypub':
+        specifier: workspace:^
+        version: link:../../queues/activitypub
       '@queues/bloom-filters':
         specifier: workspace:^
         version: link:../../queues/bloom-filters
@@ -13545,6 +13566,9 @@ importers:
 
   backend/workers/activitypub:
     dependencies:
+      '@data-stores/valkey-glide-mq':
+        specifier: workspace:^
+        version: link:../../data-stores/valkey-glide-mq
       '@modules/activitypub-uris':
         specifier: workspace:^
         version: link:../../modules/activitypub-uris
@@ -13566,6 +13590,12 @@ importers:
       '@services/fediverse-instances':
         specifier: workspace:^
         version: link:../../services/fediverse-instances
+      '@services/remote-actors':
+        specifier: workspace:^
+        version: link:../../services/remote-actors
+      '@services/users':
+        specifier: workspace:^
+        version: link:../../services/users
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
@@ -13582,15 +13612,9 @@ importers:
       '@services/bookmarks':
         specifier: workspace:^
         version: link:../../services/bookmarks
-      '@services/remote-actors':
-        specifier: workspace:^
-        version: link:../../services/remote-actors
       '@services/route-rate-limits':
         specifier: workspace:^
         version: link:../../services/route-rate-limits
-      '@services/users':
-        specifier: workspace:^
-        version: link:../../services/users
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -15152,6 +15176,9 @@ importers:
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
+      '@queues/activitypub':
+        specifier: workspace:^
+        version: link:../../queues/activitypub
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
@@ -15173,6 +15200,9 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
+      '@services/activitypub-delivery':
+        specifier: workspace:^
+        version: link:../../services/activitypub-delivery
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../../services/entity-cache

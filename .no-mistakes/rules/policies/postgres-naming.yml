@@ -188,6 +188,8 @@
               reason: 'Device and session ids are issued in signed tokens, not stored in a table',
             }
     allow:
+      - object: column:activitypub_post_publications.activity_id
+        reason: Protocol id of the latest activity sent about the post. Remote servers hold it; no local row owns it.
       - object: column:eval_runs.job_id
         reason: 'The submission ID outlives the consumed job and never authorizes access.'
       - object: column:eval_jobs.byo_key_id
@@ -238,6 +240,8 @@
         reason: 'Decision 13 allowed URL group: HTTPS URL of the Client ID Metadata Document for a client identified by URL; NULL for clients registered through dynamic client registration.'
       - object: 'column:podcast_shows.cover_art_url'
         reason: 'Decision 13 allowed URL group: Raw <itunes:image href> value. Proxied to /sideload/ at API-response time.'
+      - object: 'column:activitypub_recipient_inboxes.inbox_url'
+        reason: "Decision 13 allowed URL group: A remote server's inbox URL for outbound deliveries; enrolling unknown remote hosts in crawlable urls would change federation behavior."
       - object: 'column:remote_actor_identities.actor_uri'
         reason: "Decision 13 allowed URL group: The remote actor's stable ActivityPub id is retained for exact replay after its live cache expires; enrolling unknown remote hosts in crawlable urls would change federation behavior."
       - object: 'column:remote_actors.inbox_url'

@@ -1,3 +1,4 @@
+import { enqueueFarewellBestEffort } from '@queues/activitypub/enqueues/publishing'
 import { enqueueOnUserUpdatedBestEffort } from '@queues/entity-listeners/enqueues'
 import { getRequestCurrentUser, setRequestCurrentUser } from '@modules/utils/request-context'
 import { getPrivateUserByAny } from './get.mts'
@@ -145,7 +146,11 @@ export async function updateUserFields(
   const invalidateUser = invalidatesUserMetrics ? invalidate.usersWithMetrics : invalidate.users
   await invalidateUser(userId, previousUsername, validatedUsername)
 
-  await Promise.all([bloomUpdate, enqueueOnUserUpdatedBestEffort(userId)])
+  await Promise.all([
+    bloomUpdate,
+    enqueueOnUserUpdatedBestEffort(userId),
+    is_fediverse_federation_enabled === false ? enqueueFarewellBestEffort(userId) : undefined,
+  ])
   return updatedUser
 }
 

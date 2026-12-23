@@ -73,6 +73,8 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/dispatchXFriends',
   'background/dispatchGithubFriends',
   'heartbeat/publish-glidemq-stats',
+  'background/activitypub-posts-recovery',
+  'background/activitypub-departures-recovery',
   'background/imports-recover-stalled',
   'memberships/dispatchMembershipPauseCollection',
   'memberships/dispatchMembershipRefundReconciliation',

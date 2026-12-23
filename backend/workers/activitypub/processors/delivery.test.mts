@@ -73,7 +73,8 @@ describe('deliverActivity', () => {
     const routing = await observePostgresReadRoutingForTest()
     try {
       expect(await routing.run(() => deliverActivity(accept))).toEqual({ delivered: true })
-      expect(routing.primaryAcquisitions()).toBe(2)
+      // The third remembers the server, for the day the member leaves.
+      expect(routing.primaryAcquisitions()).toBe(3)
       // Only the server block check may lag: a late block costs one more delivery.
       expect(routing.replicaAcquisitions()).toBe(1)
     } finally {

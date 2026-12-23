@@ -1,9 +1,13 @@
-import { PRIORITY_TASK } from '../config.mts'
+import { pagedDispatchJobOptions } from '@data-stores/valkey-glide-mq/paged-dispatcher'
+import { PRIORITY_DISPATCH, PRIORITY_TASK } from '../config.mts'
 import { defineBackgroundJob } from './define-job.mts'
 import {
   ACTIVITYPUB_DOMAIN as DOMAIN,
   type ActivityPubInboxDeliveryJob,
   type DeliverActivityData,
+  type DistributeActivityData,
+  type RecoverDistributionsData,
+  type SyncPostData,
 } from './activitypub-domain.mts'
 
 const DELIVERY = {
@@ -19,6 +23,7 @@ export const ACTIVITYPUB_INBOX_JOB_POLICY = {
   removeOnFail: 100,
 } as const
 const OUTBOUND_ORDERING = { key: 'activitypub:outbound' } as const
+const PUBLISHING_ORDERING = { key: 'activitypub:publishing' } as const
 const INBOUND_ORDERING = { key: 'activitypub:inbound' } as const
 
 export const ACTIVITYPUB_DELIVER_ACTIVITY_JOB = defineBackgroundJob<DeliverActivityData>(DOMAIN, {
@@ -27,6 +32,32 @@ export const ACTIVITYPUB_DELIVER_ACTIVITY_JOB = defineBackgroundJob<DeliverActiv
   ordering: OUTBOUND_ORDERING,
   ...DELIVERY,
 })
+export const ACTIVITYPUB_SYNC_POST_JOB = defineBackgroundJob<SyncPostData>(DOMAIN, {
+  name: 'syncPost',
+  priority: PRIORITY_TASK,
+  ordering: PUBLISHING_ORDERING,
+  ...DELIVERY,
+})
+export const ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB = defineBackgroundJob<DistributeActivityData>(
+  DOMAIN,
+  {
+    name: 'distributeActivity',
+    priority: PRIORITY_DISPATCH,
+    ordering: PUBLISHING_ORDERING,
+    ...DELIVERY,
+    ...pagedDispatchJobOptions('activitypub'),
+  },
+)
+export const ACTIVITYPUB_RECOVER_DISTRIBUTIONS_JOB = defineBackgroundJob<RecoverDistributionsData>(
+  DOMAIN,
+  {
+    name: 'recoverDistributions',
+    priority: PRIORITY_DISPATCH,
+    ordering: PUBLISHING_ORDERING,
+    ...DELIVERY,
+    ...pagedDispatchJobOptions('activitypub'),
+  },
+)
 export const ACTIVITYPUB_PROCESS_DELIVERY_JOB = defineBackgroundJob<ActivityPubInboxDeliveryJob>(
   DOMAIN,
   {
@@ -39,6 +70,9 @@ export const ACTIVITYPUB_PROCESS_DELIVERY_JOB = defineBackgroundJob<ActivityPubI
   },
 )
 export const ACTIVITYPUB_JOBS = [
+  ACTIVITYPUB_SYNC_POST_JOB,
+  ACTIVITYPUB_DISTRIBUTE_ACTIVITY_JOB,
+  ACTIVITYPUB_RECOVER_DISTRIBUTIONS_JOB,
   ACTIVITYPUB_DELIVER_ACTIVITY_JOB,
   ACTIVITYPUB_PROCESS_DELIVERY_JOB,
 ] as const

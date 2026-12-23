@@ -6,6 +6,7 @@ import { settleUserDeletionOperations } from './settle-deletion-operations.mts'
 import onError from '@modules/on-error'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { enqueueUserDeletion } from '@queues/account-lifecycle/enqueues/user-deletions'
+import { enqueueFarewellBestEffort } from '@queues/activitypub/enqueues/publishing'
 import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
 import { advanceAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import { invalidate } from '@services/entity-cache/invalidate'
@@ -86,7 +87,10 @@ export async function finishUserDeletion({
     ],
     'User deletion follow-ups failed',
   )
-  await enqueueDeleteUserBookmarkBloomFilterBestEffort(userId)
+  await Promise.all([
+    enqueueDeleteUserBookmarkBloomFilterBestEffort(userId),
+    enqueueFarewellBestEffort(userId),
+  ])
   // Delivery denial is post-commit: the scheduled reconciliation repairs a missed enqueue.
   try {
     await enqueueReconcileMediaDeliveryRegistry()

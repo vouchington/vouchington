@@ -37,6 +37,11 @@ GlideMQ. PostgreSQL does not retain a second copy for recovery: Valkey loss can 
 accepted delivery. Exhausting a job's retries also drops its sensitive envelope after acceptance,
 and remote senders are not expected to retry after `202`.
 
+Outbound ActivityPub publishing recovers from PostgreSQL rows, not from jobs. The hourly
+`activitypub-posts-recovery` and `activitypub-departures-recovery` jobs restart an unfinished fan-out
+and an unfinished departure. A repeated delivery is safe: servers ignore an activity id or object they
+already have. There is no historical backfill, because posts older than the opt-in are never sent.
+
 See also the [backend queue reference](../../overview/architecture/queues/README.md).
 
 The `find-your-friends` domain on `background` recovers lost syncs from eligible OAuth account

@@ -56,6 +56,10 @@ in [worker performance](../../../development/worker-performance.md).
   accepted Valkey job is accepted because remote senders do not retry after acceptance. Sensitive
   envelopes are removed after terminal failure as well as completion, so retry exhaustion can
   discard a delivery that was already acknowledged.
+- **ActivityPub publishing.** A lost check of one changed post is accepted: servers keep the older text
+  until its next change. A server that is down for longer than the delivery retries (about 18 hours)
+  misses that one edit or deletion. Hourly jobs restart a fan-out that stopped halfway and every
+  unfinished goodbye of a person who left, for 30 days.
 - **Mark-all-read continuation.** If its retries exhaust or Valkey loses the job, remaining unread
   PostgreSQL rows persist; another mark-all request resumes bounded work from those rows. There is
   no durable request intent or automatic recovery for this user mutation.

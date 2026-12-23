@@ -1,0 +1,64 @@
+import { randomUUID } from 'node:crypto'
+import { write } from '@data-stores/psql'
+import sql from 'sql-template-strings'
+import { getOrCreateActorKeyPair } from '../services/ap-actor-keys/index.mts'
+import { createFederatedUser, createRemoteActorFixture } from './ap-inbox-activity-fixtures.mts'
+import { insertTestPost } from './entities/posts.mts'
+
+type TestPost = Parameters<typeof insertTestPost>[0]
+
+/** A member who opted in and has a signing key. */
+export async function createPublishingMember() {
+  const member = await createFederatedUser()
+  await getOrCreateActorKeyPair(member.id)
+  return member
+}
+
+/** An approved public discussion, unless the test overrides that. */
+export function insertPublishablePost(memberId: string, overrides: Partial<TestPost> = {}) {
+  const suffix = randomUUID()
+  return insertTestPost({
+    title: `Post ${suffix}`,
+    slug: `post-${suffix}`,
+    markdown: 'Original text.',
+    createdById: memberId,
+    clearanceStatus: 'approved',
+    ...overrides,
+  })
+}
+
+export async function followFromRemoteServer(memberId: string) {
+  const actor = await createRemoteActorFixture()
+  await write(sql`/* followFromRemoteServer */
+    INSERT INTO relation__remote_actor__follow__user (subject_id, object_id)
+    VALUES (${actor.id}, ${memberId})
+  `)
+  return actor
+}
+
+export async function editTestPostText(postId: string, markdown: string): Promise<void> {
+  await write(sql`/* editTestPostText */
+    UPDATE posts SET markdown = ${markdown} WHERE id = ${postId}
+  `)
+}
+
+/** Moves a post between the review states an edit or a moderator puts it in. */
+export async function setTestPostReview(
+  postId: string,
+  state: 'approved' | 'in_review' | 'rejected',
+): Promise<void> {
+  await write(sql`/* setTestPostReview */
+    UPDATE posts SET
+      approved_at = CASE WHEN ${state} = 'approved' THEN NOW() END,
+      in_review_at = CASE WHEN ${state} = 'in_review' THEN NOW() END,
+      rejected_at = CASE WHEN ${state} = 'rejected' THEN NOW() END
+    WHERE id = ${postId}
+  `)
+}
+
+export async function ageTestDeparture(memberId: string, days: number): Promise<void> {
+  await write(sql`/* ageTestDeparture */
+    UPDATE users SET fediverse_federation_changed_at = NOW() - make_interval(days => ${days})
+    WHERE id = ${memberId}
+  `)
+}

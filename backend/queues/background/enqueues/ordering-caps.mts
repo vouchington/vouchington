@@ -39,6 +39,8 @@ export const BACKGROUND_ORDERING_CAPS = {
   'notifications:copyright-action-reconcile': 1,
   'notifications:post-proof-expiry': 1,
   'activitypub:outbound': 5,
+  // Decides what to send and lists servers. Kept apart so slow servers cannot delay it.
+  'activitypub:publishing': 2,
   'activitypub:inbound': 4,
   'follower-distributions': 5,
   'rss-feeds': 5,
