@@ -79,7 +79,7 @@ describe('TagAutocomplete', () => {
         onSelect={vi.fn<VitestLooseMock>()}
       />,
     )
-    expect(screen.getByPlaceholderText('Search urls...')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search URLs...')).toBeInTheDocument()
   })
 
   it('searches URLs and shows results by hostname + pathname', async () => {
@@ -103,7 +103,7 @@ describe('TagAutocomplete', () => {
       />,
     )
     await settleInitialQuery()
-    fireEvent.change(screen.getByPlaceholderText('Search urls...'), {
+    fireEvent.change(screen.getByPlaceholderText('Search URLs...'), {
       target: { value: 'example' },
     })
 

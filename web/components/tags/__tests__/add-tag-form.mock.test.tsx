@@ -33,18 +33,15 @@ vi.mock(import('../tag-autocomplete'), () => ({
     onSelect,
     objectType,
     disabled,
-    placeholder,
   }: {
     onSelect: (id: string) => void
     objectType: string
     disabled?: boolean
-    placeholder?: string
   }) => (
     <div>
       <input
         data-testid='autocomplete-input'
-        placeholder={placeholder}
-        aria-label={placeholder ?? 'Autocomplete'}
+        aria-label='Autocomplete'
         disabled={disabled}
         onChange={() => {}}
       />
@@ -84,7 +81,7 @@ describe('AddTagForm', () => {
         objectType='topic'
       />,
     )
-    expect(screen.getByPlaceholderText('Search for topics to tag...')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Select topic' })).toBeInTheDocument()
   })
   it('renders a TagAutocomplete for posts', () => {
     render(
@@ -95,7 +92,7 @@ describe('AddTagForm', () => {
         objectType='post'
       />,
     )
-    expect(screen.getByPlaceholderText('Search for posts to tag...')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Select post' })).toBeInTheDocument()
   })
 
   it('renders a TagAutocomplete for urls', () => {
@@ -107,7 +104,7 @@ describe('AddTagForm', () => {
         objectType='url'
       />,
     )
-    expect(screen.getByPlaceholderText('Search for urls to tag...')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Select url' })).toBeInTheDocument()
   })
 
   it('calls createEntityRelation when item is selected', async () => {

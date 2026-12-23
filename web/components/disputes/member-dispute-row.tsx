@@ -4,6 +4,7 @@ import { PostContentText } from '@/components/posts/post-content-text'
 import { TimeAgo } from '@/components/shared/time-ago'
 import type { ReviewDisputeSummary } from '@/types/review-disputes'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { DISPUTE_REASON_LABEL_KEYS } from './dispute-reasons'
 
 interface MemberDisputeRowProps {
   dispute: ReviewDisputeSummary
@@ -46,7 +47,7 @@ export function MemberDisputeRow({ dispute }: MemberDisputeRowProps) {
           </span>
         )}
       </td>
-      <td className='px-4 py-3 text-sm'>{dispute.reason.replace(/_/g, ' ')}</td>
+      <td className='px-4 py-3 text-sm'>{t(DISPUTE_REASON_LABEL_KEYS[dispute.reason])}</td>
       <td className='px-4 py-3 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
           {status}

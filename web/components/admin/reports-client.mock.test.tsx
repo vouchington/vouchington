@@ -267,7 +267,9 @@ describe('ReportsClient', () => {
         />,
       )
 
-      expect(screen.getByText('remove')).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: 'View AI judgement details: Remove' }),
+      ).toBeInTheDocument()
     })
   })
 })

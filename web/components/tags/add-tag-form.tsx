@@ -115,9 +115,6 @@ export function AddTagForm({
       objectType={objectType}
       excludeIds={excludeIds}
       onSelect={submitTag}
-      placeholder={t('extracted.tags.addTagForm.searchForObjecttypeSToTag_43b71fff', {
-        objectType,
-      })}
       disabled={isBusy}
     />
   )

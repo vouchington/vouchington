@@ -12,6 +12,12 @@ import { EntityAutocomplete } from '@/components/shared/entity-autocomplete'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { PostContentText } from '@/components/posts/post-content-text'
 
+const SEARCH_LABEL_KEYS = {
+  topic: 'shared.communityList.searchTopics',
+  post: 'shared.communityList.searchPosts',
+  url: 'shared.communityList.searchUrls',
+} as const
+
 type SearchResult = Topic | Post | UrlListResult
 
 interface Props {
@@ -61,8 +67,7 @@ export function TagAutocomplete({
     return item.id
   }
 
-  const placeholderText =
-    placeholder || t('extracted.tags.tagAutocomplete.searchObjecttypeS_3b39bff4', { objectType })
+  const placeholderText = placeholder || t(SEARCH_LABEL_KEYS[objectType])
 
   return (
     <EntityAutocomplete
@@ -70,11 +75,8 @@ export function TagAutocomplete({
       getKey={(item: SearchResult) => item.id}
       getItemValue={(item: SearchResult) => item.id}
       placeholder={placeholderText}
-      ariaLabel={
-        placeholder ||
-        t('extracted.tags.tagAutocomplete.searchObjecttypeS_95708584', { objectType })
-      }
-      emptyText={t('extracted.tags.tagAutocomplete.noObjecttypeSFound_26a7e900', { objectType })}
+      ariaLabel={placeholderText}
+      emptyText={t('extracted.components.commandSearch.noResultsFound_7ecdbfee')}
       disabled={disabled}
       clearResultsOnSelect
       minQueryLength={objectType === 'url' ? URL_QUERY_MIN_LENGTH : undefined}

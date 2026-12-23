@@ -9,6 +9,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 import { TagAutocomplete } from '../../tag-autocomplete'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 
 describe('TagAutocomplete', () => {
   afterEach(() => {
@@ -23,6 +26,23 @@ describe('TagAutocomplete', () => {
       />,
     )
     expect(screen.getByPlaceholderText('Search topics...')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['topic', 'Buscar temas...'],
+    ['post', 'Buscar publicaciones...'],
+    ['url', 'Buscar URL...'],
+  ] as const)('names what a %s search looks for in the interface language', (objectType, label) => {
+    mergeMessages('es', esMessages)
+    render(
+      <UiLocaleProvider uiLocale='es'>
+        <TagAutocomplete
+          objectType={objectType}
+          onSelect={vi.fn<VitestLooseMock>()}
+        />
+      </UiLocaleProvider>,
+    )
+    expect(screen.getByLabelText(label)).toHaveAttribute('placeholder', label)
   })
 
   it('renders with custom placeholder', () => {

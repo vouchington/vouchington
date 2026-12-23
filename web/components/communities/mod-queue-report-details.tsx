@@ -3,6 +3,7 @@
 import { Badge } from '@/components/ui/badge'
 import { ReportJudgementCounts } from '@/components/moderation/report-judgement-counts'
 import { judgementLabel, judgementVariant } from '@/components/admin/report-judgement-format'
+import { moderationTransparencyCategoryLabel } from '@/components/moderation/moderation-transparency-labels'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import type { CommunityModerationReport } from '@/types/api-responses'
@@ -25,7 +26,7 @@ export function ModQueueReportDetails({
           <span className='font-medium'>
             {t('extracted.communities.modQueueReports.reason_3425d108')}
           </span>{' '}
-          {report.reason}
+          {moderationTransparencyCategoryLabel(report.reason, t)}
         </p>
       )}
       {isStaff && report.note ? (
@@ -38,7 +39,7 @@ export function ModQueueReportDetails({
       {report.judgement ? (
         <div className='mt-2 flex flex-wrap items-center gap-2'>
           <Badge variant={judgementVariant(report.judgement.recommended_action)}>
-            {judgementLabel(report.judgement.recommended_action)}
+            {judgementLabel(report.judgement.recommended_action, t)}
           </Badge>
           {report.judgement.is_stale ? (
             <Badge variant='outline'>

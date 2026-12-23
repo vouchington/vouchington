@@ -14,20 +14,8 @@ import {
 import { TurnstileField } from '@/components/shared/turnstile-field'
 import type { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useTranslations } from '@/lib/i18n/use-translations'
-
-const DISPUTE_REASONS = [
-  {
-    value: 'factually_inaccurate',
-    labelKey: 'extracted.disputes.disputeForm.factuallyInaccurate_d5e5ace7',
-  },
-  { value: 'defamatory', labelKey: 'extracted.disputes.disputeForm.defamatory_171d85c2' },
-  { value: 'impersonation', labelKey: 'extracted.disputes.disputeForm.impersonation_05955157' },
-  {
-    value: 'privacy_violation',
-    labelKey: 'extracted.disputes.disputeForm.privacyViolation_a9d167e4',
-  },
-  { value: 'other', labelKey: 'extracted.disputes.disputeForm.other_f97e9da0' },
-] as const
+import { REVIEW_DISPUTE_REASONS } from '@ts-shared/utils/moderation-catalogs'
+import { DISPUTE_REASON_LABEL_KEYS } from './dispute-reasons'
 
 interface DisputeFormProps {
   submitted: boolean
@@ -103,12 +91,12 @@ export function DisputeForm({
             <SelectValue placeholder={t('extracted.disputes.disputeForm.selectAReason_8f60b865')} />
           </SelectTrigger>
           <SelectContent>
-            {DISPUTE_REASONS.map(r => (
+            {REVIEW_DISPUTE_REASONS.map(value => (
               <SelectItem
-                key={r.value}
-                value={r.value}
+                key={value}
+                value={value}
               >
-                {t(r.labelKey)}
+                {t(DISPUTE_REASON_LABEL_KEYS[value])}
               </SelectItem>
             ))}
           </SelectContent>

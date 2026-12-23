@@ -116,7 +116,7 @@ describe('AdminReportRow judgement', () => {
 
     expect(screen.queryByRole('button', { name: /reviewed/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^dismiss /i })).not.toBeInTheDocument()
-    expect(screen.queryByText('Warn')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /issue warning/i })).not.toBeInTheDocument()
   })
 
   it('renders the stale judgement badge as phrasing content', () => {

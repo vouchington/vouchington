@@ -1,4 +1,12 @@
+import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 import type { ModerationJudgementAction } from './reports-client-types'
+
+const JUDGEMENT_LABEL_KEYS: Record<ModerationJudgementAction, MessageKey> = {
+  escalate: 'extracted.communities.modQueueReports.escalate_d563aaf7',
+  no_action: 'extracted.disputes.memberDisputeRow.noAction',
+  remove: 'extracted.communities.modQueueReports.remove_c3812fc4',
+  warn: 'extracted.communities.modQueueWarnButton.warn_8448814d',
+}
 
 export function judgementVariant(
   action: ModerationJudgementAction,
@@ -8,7 +16,6 @@ export function judgementVariant(
   return 'secondary'
 }
 
-export function judgementLabel(action: ModerationJudgementAction): string {
-  if (action === 'no_action') return 'no action'
-  return action
+export function judgementLabel(action: ModerationJudgementAction, t: Translator): string {
+  return t(JUDGEMENT_LABEL_KEYS[action])
 }
