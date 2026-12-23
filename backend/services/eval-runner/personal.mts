@@ -4,7 +4,11 @@ import { addCommunityRevisionCase, type RevisionCaseInput } from '@services/eval
 import { getEvalConfig } from '@services/evals/config'
 import { evalPage, evalPageSize } from '@services/evals/pagination'
 import { getActiveClassifierConfigurationBySlugFromPrimary } from '@services/classifiers'
-import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
+import {
+  COMMUNITY_MODERATION_CLASSIFIER_SLUG,
+  communityRuleQuestion,
+} from '@voucha/types/entities/community-moderation-classifier'
+import type { CommunityAutomodAction } from '@voucha/types'
 import { write } from '@data-stores/psql'
 import { resolvePromptModel } from '@modules/model-providers/prompt-model'
 import { validatePersonalCredential } from '@modules/model-providers/validate-key'
@@ -137,7 +141,9 @@ export async function startPersonalRun(
 export async function createPersonalSuite(
   actor: EvalActor,
   communityId: string,
-  input: { rule: string; text: string; matches: boolean } | RevisionCaseInput,
+  input:
+    | { rule: string; text: string; matches: boolean; automod_action?: CommunityAutomodAction }
+    | RevisionCaseInput,
 ) {
   if (!('revision_ids' in input)) await authorizeEvalScope(actor, communityId)
   const classifier = await getActiveClassifierConfigurationBySlugFromPrimary(
@@ -165,7 +171,14 @@ export async function createPersonalSuite(
       actor.id,
       JSON.stringify({ title: '', body: input.text }),
       input.matches ? ['a'] : [],
-      JSON.stringify([{ key: 'a', title: '', body: input.rule }]),
+      JSON.stringify([
+        {
+          key: 'a',
+          title: '',
+          body: input.rule,
+          ruleQuestion: communityRuleQuestion(input.automod_action ?? 'record_only'),
+        },
+      ]),
     ],
   )
   assert(rows[0], 409, 'Eval suite unavailable')

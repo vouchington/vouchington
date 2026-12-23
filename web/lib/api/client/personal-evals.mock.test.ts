@@ -21,11 +21,12 @@ describe('personal eval client', () => {
     const api = personalEvals('books')
     await api.save('anthropic', 'test-credential')
     expect(put).toHaveBeenCalledWith(path, { provider: 'anthropic', api_key: 'test-credential' })
-    await api.create('Mentions dogs', 'A cat', false)
+    await api.create('Mentions dogs', 'A cat', false, 'approve')
     expect(post).toHaveBeenCalledWith(`${path}/suites`, {
       rule: 'Mentions dogs',
       text: 'A cat',
       matches: false,
+      automod_action: 'approve',
     })
     await api.load('cursor')
     expect(get).toHaveBeenCalledWith(path, { searchParams: { before: 'cursor' } })

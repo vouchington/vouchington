@@ -13,8 +13,9 @@ export type StoredCommunityVerdict = 'applied' | 'rules-changed' | null
  * matched against a hold or remove rule. The caller has already ruled out text a person approved.
  * The rule's current action then applies in the caller's transaction, from the stored matches:
  * they outlive the run, and no classifier or provider is needed. A match acts only while its rule
- * keeps the wording it was made against, and never approves. When nothing applies and a rule was
- * added or reworded since the text was classified, the caller classifies it again.
+ * keeps the wording and question it was made with, and never approves. When nothing applies and a
+ * rule was added, reworded or given an action that asks the other question since the text was
+ * classified, the caller classifies it again.
  */
 export async function applyStoredCommunityVerdict(
   query: TransactionQuery,

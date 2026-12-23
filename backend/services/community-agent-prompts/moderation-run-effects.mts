@@ -1,5 +1,6 @@
 import { write, type OwnedTransaction } from '@data-stores/psql'
 import type { ClassifierRunLease, ClassifierRunOutcomes } from '@services/classifier-runs'
+import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import {
   applyCommunityModerationAction,
   type AppliedCommunityAutomodAction,
@@ -15,13 +16,20 @@ export type CommunityModerationEffects = {
   appliedAction: AppliedCommunityAutomodAction
 }
 
-type PromptResult = { promptId: string; flagged: boolean; probability: number; upper: number }
+type PromptResult = {
+  promptId: string
+  question: CommunityRuleQuestion
+  flagged: boolean
+  probability: number
+  upper: number
+}
 
 /**
  * Applies the durable community moderation decision in the completion transaction: the per-prompt
  * `agent_moderations` projection first, then the strongest matched rule action after the final
  * page if a newly evaluated decision occurred and any page flagged the post. The action is read
- * here, not pinned in the run, so changing it never re-bills a classification.
+ * here. The run pins only the question the action asks, so changing between actions that ask the
+ * same question never re-bills a classification.
  */
 export async function applyCommunityModerationEffects(
   query: OwnedTransaction,
@@ -30,7 +38,7 @@ export async function applyCommunityModerationEffects(
 ): Promise<CommunityModerationEffects> {
   const { postId } = lease.subject
   if (postId === null) throw new Error('community moderation run subject must be a post')
-  const results = readPromptResults(outcomes)
+  const results = readPromptResults(outcomes, lease.resolved.configuration.prompts)
   await recordAgentModerations(query, { postId, inputSha256: lease.inputSha256, results })
   const flaggedPromptIds = results.flatMap(result => (result.flagged ? [result.promptId] : []))
   const requestId = await advanceCommunityModerationRequest(query, {
@@ -56,14 +64,21 @@ export async function applyCommunityModerationEffects(
   return { flaggedPromptIds, appliedAction }
 }
 
-function readPromptResults(outcomes: ClassifierRunOutcomes<never>): PromptResult[] {
+function readPromptResults(
+  outcomes: ClassifierRunOutcomes<never>,
+  prompts: CommunityModerationRunConfiguration['prompts'],
+): PromptResult[] {
+  const questions = new Map(prompts.map(prompt => [prompt.id, prompt.question]))
   const results: PromptResult[] = []
   for (const result of outcomes.remoteDecision?.results ?? []) {
     if (result.candidateKind !== 'community_prompt') {
       throw new Error('community moderation decision must hold only community prompt results')
     }
+    const question = questions.get(result.communityPromptId)
+    if (!question) throw new Error('community moderation result must answer a pinned prompt')
     results.push({
       promptId: result.communityPromptId,
+      question,
       flagged: isCommunityPromptFlagged(result.probability, result.effectiveThresholds),
       probability: result.probability,
       upper: result.effectiveThresholds.upper,
@@ -73,9 +88,10 @@ function readPromptResults(outcomes: ClassifierRunOutcomes<never>): PromptResult
 }
 
 /**
- * Keep the first result for each post, content digest and rule, with one exception: a later
- * flagged result replaces an unflagged one. An edited rule can match text it had passed, and the
- * action it then takes needs that result to show in Recent actions.
+ * Keep the first result for each post, content digest and rule, with two exceptions. A later
+ * flagged result replaces an unflagged one: an edited rule can match text it had passed, and the
+ * action it then takes needs that result to show in Recent actions. An answer to the other
+ * question replaces the stored one, which no longer says anything about the rule.
  */
 async function recordAgentModerations(
   query: OwnedTransaction,
@@ -86,6 +102,7 @@ async function recordAgentModerations(
     prompt_id: result.promptId,
     flagged: result.flagged,
     results: {
+      question: result.question,
       flagged: result.flagged,
       confidence_score: result.probability,
       confidence_threshold: result.upper,
@@ -107,7 +124,8 @@ async function recordAgentModerations(
       projected.prompt_id ASC NULLS LAST
     ON CONFLICT (post_id, input_sha256, prompt_id) DO UPDATE
       SET results = EXCLUDED.results, is_flagged = EXCLUDED.is_flagged
-      WHERE agent_moderations.is_flagged IS FALSE AND EXCLUDED.is_flagged
+      WHERE (agent_moderations.is_flagged IS FALSE AND EXCLUDED.is_flagged)
+        OR agent_moderations.results->>'question' IS DISTINCT FROM EXCLUDED.results->>'question'
     `,
     { query },
   )

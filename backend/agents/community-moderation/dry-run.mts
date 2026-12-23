@@ -11,6 +11,7 @@ import {
   type CommunityPromptDryRunConfiguration,
 } from '@services/community-agent-prompts'
 import type { ClassifierModelProvider } from '@voucha/types'
+import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import { buildCommunityModerationBindings } from './classifier-run-bindings.mts'
 import { createCommunityPromptDryRunClient } from './dry-run-client.mts'
 
@@ -51,7 +52,10 @@ export type CommunityPromptDryRun = {
  * cost ledger records that it ran.
  */
 export async function prepareCommunityPromptDryRun(
-  input: { communityId: string; prompt: { id: string; text: string } },
+  input: {
+    communityId: string
+    prompt: { id: string; text: string; question: CommunityRuleQuestion }
+  },
   dependencies: CommunityPromptDryRunDependencies = {},
 ): Promise<CommunityPromptDryRun> {
   const getConfiguration = dependencies.getConfiguration ?? getCommunityPromptDryRunConfiguration

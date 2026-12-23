@@ -6,19 +6,19 @@ import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/com
 import type { ClassifierModelProvider } from '@voucha/types'
 import sql from 'sql-template-strings'
 import { getActiveCommunityModerationClassifier } from './active-community-moderation-classifier.mts'
+import {
+  selectCommunityModerationPrompts,
+  type CommunityModerationPrompt,
+} from './moderation-run-prompt-selection.mts'
 import { getCommunityModerationPageSize } from './config.mts'
 import {
   getActiveCommunityAgentPromptPage,
   type ActiveCommunityAgentPromptCursor,
 } from './get-active-prompts.mts'
 
-const MAX_COMMUNITY_MODERATION_RULE_CHARACTERS = 40_000
-
-type CommunityModerationPrompt = { id: string; text: string }
-
 /** One durable page of a post's moderation traversal. Each page pins its exact provider input. */
 export type CommunityModerationRunConfiguration = {
-  revision: 2
+  revision: 3
   actorId: string
   communityId: string
   classifierId: string
@@ -30,29 +30,6 @@ export type CommunityModerationRunConfiguration = {
   endCursor: ActiveCommunityAgentPromptCursor | null
   nextCursor: ActiveCommunityAgentPromptCursor | null
   prompts: readonly CommunityModerationPrompt[]
-}
-
-/**
- * Selects a nonempty prefix fitting one provider call. Creation limits every stored prompt to
- * 10,000 characters, but a directly written oversized first rule is still attempted
- * alone instead of being silently skipped.
- */
-function selectCommunityModerationPrompts(
-  prompts: readonly CommunityModerationPrompt[],
-): CommunityModerationPrompt[] {
-  const selected: CommunityModerationPrompt[] = []
-  let ruleCharacters = 0
-  for (const prompt of prompts) {
-    if (
-      selected.length > 0 &&
-      ruleCharacters + prompt.text.length > MAX_COMMUNITY_MODERATION_RULE_CHARACTERS
-    ) {
-      break
-    }
-    selected.push({ id: prompt.id, text: prompt.text })
-    ruleCharacters += prompt.text.length
-  }
-  return selected
 }
 
 type RequestProgress = {
@@ -127,7 +104,8 @@ async function readCommunityModerationProgress(
 
 /**
  * Empty pages advance the cursor so later eligible prompts remain reachable.
- * The page hash includes the cursor and exact prompt text for replay.
+ * The page hash includes the cursor, exact prompt text and the question asked about it, so an
+ * action change that asks the other question never reuses a receipt.
  */
 export async function resolveCommunityModerationRunConfiguration(
   communityId: string,
@@ -145,9 +123,7 @@ export async function resolveCommunityModerationRunConfiguration(
     query,
     endCursor,
   )
-  const selected = selectCommunityModerationPrompts(
-    page.items.map(row => ({ id: row.id, text: row.prompt })),
-  )
+  const selected = selectCommunityModerationPrompts(page.items)
   if (selected.length === 0 && page.next === null && afterCursor === null) return null
   const lastSelected = page.items[selected.length - 1]
   const nextCursor =
@@ -160,7 +136,7 @@ export async function resolveCommunityModerationRunConfiguration(
     left.id < right.id ? -1 : left.id > right.id ? 1 : 0,
   )
   const configuration: CommunityModerationRunConfiguration = {
-    revision: 2,
+    revision: 3,
     actorId,
     communityId,
     classifierId: classifier.classifierId,

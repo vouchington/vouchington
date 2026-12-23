@@ -123,9 +123,13 @@ describe('Personal evals', () => {
     expect(put).toHaveBeenCalledWith('openai', 'test-credential')
     fireEvent.change(screen.getByLabelText('Rule to test'), { target: { value: 'Mentions dogs' } })
     fireEvent.change(screen.getByLabelText('Sample text'), { target: { value: 'A cat' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Approve' }))
+    expect(
+      screen.getByText(/Write the rule as a description of the posts to approve/),
+    ).toBeVisible()
     await click('Create a shared community suite')
     expect(await screen.findByText('Suite created. Choose a key to run it.')).toBeVisible()
-    expect(create).toHaveBeenCalledWith('Mentions dogs', 'A cat', false)
+    expect(create).toHaveBeenCalledWith('Mentions dogs', 'A cat', false, 'approve')
     await click('Remove key')
     await waitFor(() => expect(remove).toHaveBeenCalledWith('credential'))
   })

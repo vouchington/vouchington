@@ -118,9 +118,9 @@ export function PersonalEvals({ slug }: { slug: string }) {
           </form>
           <CustomEvalSuite
             busy={busy}
-            create={(rule, text, matches, form) =>
+            create={(rule, text, matches, automodAction, form) =>
               perform(async () => {
-                await api.create(rule, text, matches)
+                await api.create(rule, text, matches, automodAction)
                 form.reset()
               }, t('extracted.communities.personalEvals.created'))
             }

@@ -5,6 +5,7 @@ import sql from 'sql-template-strings'
 import { recordWithdrawalEffects } from './agent-moderate.mts'
 import { automodFlagAssignments } from './automod-flag-assignments.mts'
 import { reviewVersionSql } from './get.mts'
+import { communityRuleMatchSha256 } from './rule-match-sha256.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
 import { recordPublicationReviewChange } from './review-change.mts'
 
@@ -15,7 +16,7 @@ import { recordPublicationReviewChange } from './review-change.mts'
  * classifier run: the post was just classified.
  *
  * Every condition is in the write. It approves only a post that is still waiting, in the version
- * that was checked, under a rule that still approves with the same wording, and never one that a
+ * that was checked, under a rule that still approves with the wording it matched, and never one that a
  * person has decided or escalated, that automod held, or that a platform override, rejected
  * clearance, ban, suspension or community restriction covers. As with a moderator's approval,
  * pending platform clearance does not block the decision: readers still require it.
@@ -28,7 +29,8 @@ export async function approvePostForAutomodRule(
     contentSha256: Buffer
     reviewVersion: string
     ruleId: string
-    ruleTextSha256: Buffer
+    /** The stored match's digest; see `communityRuleMatchSha256`. */
+    ruleMatchSha256: Buffer
     moderationSystemUserId: string
   },
 ): Promise<boolean> {
@@ -66,7 +68,11 @@ export async function approvePostForAutomodRule(
           WHERE rule.id = ${ruleId} AND rule.community_id = ${communityId}
             AND rule.automod_action = 'approve'
             AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
-            AND sha256(convert_to(prompt.prompt, 'UTF8')) = ${input.ruleTextSha256}
+            AND `,
+      )
+      .append(communityRuleMatchSha256('prompt.prompt', "rule.automod_action = 'approve'"))
+      .append(
+        sql` = ${input.ruleMatchSha256}
         )
         AND EXISTS (
           SELECT 1 FROM communities community

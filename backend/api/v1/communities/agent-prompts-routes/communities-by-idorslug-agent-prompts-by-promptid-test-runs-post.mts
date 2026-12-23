@@ -5,6 +5,7 @@ import { currentUserCanModerateCommunity, loadCommunityWithViewer } from '@servi
 import { getCommunityAgentPrompt } from '@services/community-agent-prompts'
 import { recordModerationTrainingFeedback } from '@services/moderation-training'
 import { getPromptTestTrainingLabel } from '@services/moderation-training/prompt-test-label'
+import { communityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import app from '../../../app.mts'
 import {
   parseJsonBody,
@@ -54,9 +55,10 @@ app
     // no receipt, attempt or moderation row. It records its own usage against the cost ledger, so
     // recording it again here would double-count every test run in /admin/ai-costs. A cap breach
     // after the pre-check is a `SpendCapBreachError`, which carries status 429.
+    const question = communityRuleQuestion(prompt.automod_action)
     const dryRun = await prepareCommunityPromptDryRun({
       communityId: community.id,
-      prompt: { id: prompt.id, text: prompt.prompt },
+      prompt: { id: prompt.id, text: prompt.prompt, question },
     })
     const verdict = await dryRun.classify([{ content: body.text }])
 
@@ -74,6 +76,7 @@ app
         inputSha256: null,
         metadata: {
           prompt_id: promptId,
+          rule_question: question,
           classifier_model_name: dryRun.modelName,
           classifier_model_provider: dryRun.modelProvider,
           test_text: body.text,

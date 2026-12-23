@@ -9,6 +9,7 @@ import {
   insertTestCommunityMember,
   insertTestCommunityAgentPrompt,
 } from '@voucha/test-helpers'
+import { setTestCommunityAutomodAction } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { withLiveAiUsageCapBreach } from '@voucha/test-helpers/with-reserved-ai-usage-day'
@@ -112,6 +113,19 @@ describe('POST /api/v1/communities/:idOrSlug/agent-prompts/:promptId/test-runs',
     })
   })
 
+  it('asks an approve rule whether the test text fits its description', async () => {
+    await withSpendCapDisabled(async () => {
+      const { community, testRun } = await createPrompt()
+      await setTestCommunityAutomodAction(community.id, 'approve')
+
+      await testRun({ text: 'Sample content to moderate' }).expect(200)
+
+      expect(stringFromUnknown(provider.mock.calls[0]![1]!.body)).toContain(
+        "clearly fit this community rule's description",
+      )
+    })
+  })
+
   it('records the call against the community in the ai usage ledger', async () => {
     await withSpendCapDisabled(async () => {
       const responseId = `decision-${randomUUID()}`
@@ -145,6 +159,7 @@ describe('POST /api/v1/communities/:idOrSlug/agent-prompts/:promptId/test-runs',
       expect(feedback?.label).toBe('false_positive')
       expect(feedback?.metadata).toEqual({
         prompt_id: prompt.id,
+        rule_question: 'breaks',
         classifier_model_name: expect.any(String),
         classifier_model_provider: 'gemini',
         test_text: 'Sample content to moderate',

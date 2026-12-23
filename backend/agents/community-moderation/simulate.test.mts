@@ -46,11 +46,16 @@ const post = (
 })
 
 describe('simulateCommunityPromptOnPosts', () => {
-  let rule: { id: string; community_id: string; prompt: string }
+  let rule: Parameters<typeof simulateCommunityPromptOnPosts>[0]
   beforeAll(async () => {
     const owner = await createTestUser()
     const community = await insertTestCommunity({ createdById: owner.id })
-    rule = { id: randomUUID(), community_id: community.id, prompt: 'No spam' }
+    rule = {
+      id: randomUUID(),
+      community_id: community.id,
+      prompt: 'No spam',
+      automod_action: 'record_only',
+    }
   })
 
   const options = (fetch: StructuredDecisionFetch, extra: { callTimeoutMs?: number } = {}) => ({

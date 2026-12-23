@@ -1,6 +1,7 @@
 'use client'
 
 import { clientApi } from './instance'
+import type { CommunityAutomodActionSetting } from '@/types/api-responses'
 
 export type PersonalOptions = {
   next_cursor: string | null
@@ -39,13 +40,19 @@ export function setsForKey(sets: PersonalOptions['sets'], key: string) {
 
 export function personalEvals(slug: string) {
   return {
-    create: (rule: string, text: string, matches: boolean) =>
+    create: (
+      rule: string,
+      text: string,
+      matches: boolean,
+      automodAction: CommunityAutomodActionSetting,
+    ) =>
       clientApi.post<{ id: string }>(
         `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals/suites`,
         {
           rule,
           text,
           matches,
+          automod_action: automodAction,
         },
       ),
     load: (before?: string) =>

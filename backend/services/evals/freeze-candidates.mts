@@ -1,3 +1,4 @@
+import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import assert from 'http-assert'
 import type { ScoreCriterion } from './case-candidates.mts'
 import type { DirectSource } from './case-source.mts'
@@ -31,6 +32,7 @@ export type FrozenCandidateSnapshot = (StoryChoiceCandidate & {
   topicRole?: 'acceptable' | 'forbidden'
   candidateId?: string
   criteria?: ScoreCriterion[]
+  ruleQuestion?: CommunityRuleQuestion
 })[]
 
 export type StoryChoiceCapture = (rssFeedItemId: string) => Promise<{

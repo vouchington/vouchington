@@ -211,15 +211,17 @@ describe('personal eval controls', () => {
     await request.put(path).send({}).expect(404)
   })
   it('allows a free moderator to list their keys and rejects invalid credentials without echoing them', async () => {
-    const { request, path } = await setupModerator(true)
+    const { request, path, moderator } = await setupModerator(true)
     const response = await request.get(path).expect(200)
     expect(response.body).toMatchObject({ keys: [], sets: [] })
     await request
       .post(`${path}/suites`)
-      .send({ rule: 'Mentions dogs', text: 'A dog', matches: true })
+      .send({ rule: 'Mentions dogs', text: 'A dog', matches: true, automod_action: 'approve' })
       .expect(200)
     const updated = await request.get(path).expect(200)
     expect(updated.body.sets).toHaveLength(1)
+    const { results } = await listEvalCases(moderator, updated.body.sets[0].id)
+    expect(results).toMatchObject([{ candidate_snapshot: [{ ruleQuestion: 'fits' }] }])
     const key = 'invalid credential containing spaces'
     const failure = await request.put(path).send({ provider: 'openai', api_key: key }).expect(400)
     expect(failure.text).not.toContain(key)

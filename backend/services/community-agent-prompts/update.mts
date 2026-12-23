@@ -8,6 +8,7 @@ import {
   recordCommunityAgentPromptChange,
   snapshotCommunityAgentPrompt,
 } from '@services/community-agent-prompt-audit'
+import { communityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import { getCommunityAgentPrompt } from './get.mts'
 import type { CommunityMemberRole } from '@services/communities/types'
 
@@ -74,6 +75,19 @@ export async function updateCommunityAgentPrompt(
     )
     assert(result.rows[0], 404, 'Prompt not found')
     previous.automod_action = result.rows[0].previous_action
+    // A new question makes the rule one that stored results have not answered, as a rewording does.
+    if (
+      communityRuleQuestion(previous.automod_action) !==
+      communityRuleQuestion(updates.automod_action)
+    ) {
+      await write(
+        sql`/* touchCommunityAgentPromptQuestion */
+        UPDATE agent_prompts SET updated_by_id = ${currentUser.id}
+        WHERE id = ${promptId} AND deleted_at IS NULL
+      `,
+        options,
+      )
+    }
   }
   if (trimmedPrompt !== undefined) {
     const result = await write<{ previous_prompt: string }>(

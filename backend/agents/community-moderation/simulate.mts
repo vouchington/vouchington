@@ -3,6 +3,7 @@ import type {
   CommunityAgentPrompt,
   CommunityAgentPromptSimulationPost,
 } from '@services/community-agent-prompts'
+import { communityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import pMap from 'p-map'
 import { prepareCommunityPromptDryRun, type CommunityPromptDryRunDependencies } from './dry-run.mts'
 
@@ -28,7 +29,7 @@ type SimulationOptions = CommunityPromptDryRunDependencies & {
  * whole preview and cancels the calls still in flight.
  */
 export async function simulateCommunityPromptOnPosts(
-  prompt: Pick<CommunityAgentPrompt, 'id' | 'community_id' | 'prompt'>,
+  prompt: Pick<CommunityAgentPrompt, 'id' | 'community_id' | 'prompt' | 'automod_action'>,
   posts: readonly CommunityAgentPromptSimulationPost[],
   options: SimulationOptions = {},
 ): Promise<CommunityPromptSimulationResult[]> {
@@ -37,7 +38,11 @@ export async function simulateCommunityPromptOnPosts(
   const dryRun = await prepareCommunityPromptDryRun(
     {
       communityId: prompt.community_id,
-      prompt: { id: prompt.id, text: promptOverride ?? prompt.prompt },
+      prompt: {
+        id: prompt.id,
+        text: promptOverride ?? prompt.prompt,
+        question: communityRuleQuestion(prompt.automod_action),
+      },
     },
     dependencies,
   )

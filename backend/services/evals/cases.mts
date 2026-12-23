@@ -1,4 +1,5 @@
 import { freezeCommunityRevisions } from './community-revisions.mts'
+import { freezeCommunityRuleQuestions } from './community-rule-questions.mts'
 import { freezeClassifierCandidates } from './case-candidates.mts'
 import { insertEvalSet } from './sets.mts'
 import { caseSource, type DirectSource } from './case-source.mts'
@@ -46,7 +47,9 @@ export async function addEvalCase(
       query,
       set,
       source,
-      candidates,
+      candidates: set.community_id
+        ? await freezeCommunityRuleQuestions(set.community_id, candidates, { query })
+        : candidates,
       storyCapture,
       isRevisionCase: false,
     },
@@ -99,7 +102,11 @@ export async function addCommunityRevisionCase(
       set,
       source: input.source,
       isRevisionCase: true,
-      candidates: freezeClassifierCandidates(candidates, set.classifier_primitive),
+      candidates: await freezeCommunityRuleQuestions(
+        communityId,
+        freezeClassifierCandidates(candidates, set.classifier_primitive),
+        { query },
+      ),
     },
   )
   assert(jobId, 500, 'Missing community pilot')

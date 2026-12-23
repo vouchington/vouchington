@@ -107,7 +107,7 @@ export async function getCommunityAgentPromptFalsePositiveEstimate(
 ): Promise<CommunityAgentPromptFalsePositiveEstimate> {
   const { rows } = await read(sql`/* getCommunityAgentPromptFalsePositiveEstimate */
     WITH sampled_moderations AS MATERIALIZED (
-      SELECT am.post_id, cap.community_id
+      SELECT am.post_id, cap.community_id, am.results->>'question' AS question
       FROM agent_moderations am
       JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       WHERE cap.community_id = ${communityId}
@@ -130,6 +130,8 @@ export async function getCommunityAgentPromptFalsePositiveEstimate(
     LEFT JOIN community_post_reviews cpr
       ON cpr.post_id = sample.post_id
       AND cpr.community_id = sample.community_id
+    -- A match of the question Approve rules ask says nothing about wrong flags.
+    WHERE sample.question IS DISTINCT FROM 'fits'
   `)
 
   const row = rows[0] as

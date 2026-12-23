@@ -205,6 +205,20 @@ describe('community agent prompt simulations', () => {
       results: { flagged: true },
     })
 
+    const fittingPostId = await insertCommunityPost(`fits-${suffix}`)
+    await insertTestCommunityPostReview({
+      communityId: community.id,
+      postId: fittingPostId,
+      submittedById: owner.id,
+    })
+    await insertTestAgentModeration({
+      postId: fittingPostId,
+      promptId: prompt.id,
+      agentId: prompt.agent_id,
+      flagged: true,
+      results: { flagged: true, question: 'fits' },
+    })
+
     const estimate = await getCommunityAgentPromptFalsePositiveEstimate(community.id, prompt.id)
     expect(estimate.sampled_flagged_count).toBe(3)
     expect(estimate.sampled_approved_count).toBe(1)

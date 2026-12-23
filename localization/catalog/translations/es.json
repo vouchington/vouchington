@@ -1549,7 +1549,7 @@
 {"id":"copy.extracted.communities.communityAiAgentsPanel.failedToUpdateCommunityAiAgent_e8326c8a","value":"Error al actualizar agente de IA comunitario"},
 {"id":"copy.extracted.communities.communityAiAgentsPanel.nameDisabled_79e3c2ff","value":"{name} deshabilitado"},
 {"id":"copy.extracted.communities.communityAiAgentsPanel.nameEnabled_52997ef0","value":"{name} habilitado"},
-{"id":"copy.extracted.communities.communityAutomodActionForm.approveAPostThatIsWaitingFor_b83c5e17","value":"Aprueba una publicación que está pendiente de aprobación. No afecta a una publicación ya publicada."},
+{"id":"copy.extracted.communities.communityAutomodActionForm.approveAPostThatIsWaitingFor_b83c5e17","value":"Aprueba una publicación que está pendiente de aprobación. No afecta a una publicación ya publicada. Redacta la regla como una descripción de las publicaciones que se deben aprobar."},
 {"id":"copy.extracted.communities.communityAutomodActionForm.approve_6a1d9f04","value":"Aprobar"},
 {"id":"copy.extracted.communities.communityAutomodActionForm.automodAction_83211784","value":"Acción de la regla"},
 {"id":"copy.extracted.communities.communityAutomodActionForm.hideThePostUntilAModeratorApproves_4d7a9e12","value":"Oculta la publicación y devuélvela a la cola de publicaciones hasta que un moderador la apruebe o la rechace."},

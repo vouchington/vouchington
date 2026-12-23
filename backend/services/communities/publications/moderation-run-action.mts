@@ -6,6 +6,7 @@ import {
   approvePostForAutomodRule,
   removeWaitingPostForAutomodRule,
 } from './automod-waiting-decisions.mts'
+import { communityRuleMatchSha256 } from './rule-match-sha256.mts'
 
 /** The action applied to the post, or null if none was. */
 export type AppliedCommunityAutomodAction = Exclude<CommunityAutomodAction, 'record_only'> | null
@@ -27,7 +28,7 @@ export async function applyCommunityModerationAction(
   },
 ): Promise<AppliedCommunityAutomodAction> {
   const winner = await readCommunityAutomodAction(query, input.communityId, input.requestId)
-  if (!winner?.is_current_wording) return null
+  if (!winner?.is_current_match) return null
   const action = winner.automod_action
   const target = {
     ruleId: winner.id,
@@ -52,7 +53,7 @@ export async function applyCommunityModerationAction(
   const approved = await approvePostForAutomodRule(query, {
     ...target,
     reviewVersion: winner.input_review_version,
-    ruleTextSha256: winner.rule_text_sha256,
+    ruleMatchSha256: winner.rule_text_sha256,
   })
   return approved ? 'approve' : null
 }
@@ -61,29 +62,30 @@ type WinningRule = {
   id: string
   automod_action: CommunityAutomodAction
   rule_text_sha256: Buffer
-  is_current_wording: boolean
+  is_current_match: boolean
   input_review_version: string | null
 }
 
 /**
- * The strongest match: a current removal, then a current hold. A withdrawing rule that matched
- * under wording it no longer has ranks next, so it never acts and nothing weaker publishes the
- * post.
+ * The strongest match: a current removal, then a current hold. A match is current while its rule
+ * keeps the wording and asks the question it was made with. A withdrawing rule whose match is no
+ * longer current ranks next, so it never acts and nothing weaker publishes the post.
  */
 async function readCommunityAutomodAction(
   query: TransactionQuery,
   communityId: string,
   requestId: string,
 ): Promise<WinningRule | null> {
-  const { rows } = await query<WinningRule>(sql`
+  const statement = sql`
     /* readCommunityAutomodAction */
     SELECT rule.id, rule.automod_action, matched.rule_text_sha256, request.input_review_version,
       rule.automod_action IN ('hold', 'unpublish') AS is_withdrawal,
       EXISTS (
         SELECT 1 FROM agent_prompts prompt
         WHERE prompt.id = rule.id AND prompt.deleted_at IS NULL
-          AND sha256(convert_to(prompt.prompt, 'UTF8')) = matched.rule_text_sha256
-      ) AS is_current_wording
+          AND `.append(communityRuleMatchSha256('prompt.prompt', "rule.automod_action = 'approve'"))
+    .append(sql` = matched.rule_text_sha256
+      ) AS is_current_match
     FROM classifier_run_requests request
     JOIN classifier_run_request_matches matched ON matched.request_id = request.id
       AND matched.traversal = request.community_prompt_traversal
@@ -91,8 +93,9 @@ async function readCommunityAutomodAction(
     WHERE request.id = ${requestId} AND rule.community_id = ${communityId}
       AND rule.deleted_at IS NULL AND rule.is_slot_allocated AND rule.deactivated_at IS NULL
     -- The action enum is declared weakest first: record only, approve, hold, unpublish.
-    ORDER BY is_withdrawal DESC, is_current_wording DESC, rule.automod_action DESC, rule.id ASC
+    ORDER BY is_withdrawal DESC, is_current_match DESC, rule.automod_action DESC, rule.id ASC
     LIMIT 1
   `)
+  const { rows } = await query<WinningRule>(statement)
   return rows[0] ?? null
 }

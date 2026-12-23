@@ -61,7 +61,7 @@ describe('community moderation prompt selection', () => {
     const { community, active } = await communityWithPrompts(10, 10)
     const resolved = await resolveCommunityModerationRunConfiguration(community.id)
     const expected = active
-      .map(row => ({ id: row.id, text: row.prompt }))
+      .map(row => ({ id: row.id, text: row.prompt, question: 'breaks' }))
       .toSorted((a, b) => a.id.localeCompare(b.id))
 
     expect(resolved?.configuration.prompts).toEqual(expected)
@@ -167,7 +167,9 @@ describe('resolveCommunityModerationRunConfiguration', () => {
 
     const resolved = await resolveCommunityModerationRunConfiguration(community.id)
 
-    expect(resolved?.configuration.prompts).toEqual([{ id: rule.id, text: 'Be kind' }])
+    expect(resolved?.configuration.prompts).toEqual([
+      { id: rule.id, text: 'Be kind', question: 'breaks' },
+    ])
     expect(resolved?.remote).toMatchObject({
       candidateKind: 'community_prompt',
       promptIds: [rule.id],
@@ -175,15 +177,29 @@ describe('resolveCommunityModerationRunConfiguration', () => {
     })
   })
 
-  it('does not include the community action, so changing it never re-keys the run', async () => {
+  it.each(['hold', 'unpublish'] as const)(
+    'keeps the run key when the action changes to %s, which asks the same question',
+    async action => {
+      const { community } = await communityWithPrompt()
+      const before = await resolveCommunityModerationRunConfiguration(community.id)
+
+      await setTestCommunityAutomodAction(community.id, action)
+      const after = await resolveCommunityModerationRunConfiguration(community.id)
+
+      expect(JSON.stringify(before?.configuration)).not.toContain('automod')
+      expect(after?.configurationSha256.equals(before!.configurationSha256)).toBe(true)
+    },
+  )
+
+  it('re-keys the run when the action changes to approve, which asks the other question', async () => {
     const { community } = await communityWithPrompt()
     const before = await resolveCommunityModerationRunConfiguration(community.id)
 
-    await setTestCommunityAutomodAction(community.id, 'unpublish')
+    await setTestCommunityAutomodAction(community.id, 'approve')
     const after = await resolveCommunityModerationRunConfiguration(community.id)
 
-    expect(JSON.stringify(before?.configuration)).not.toContain('automod')
-    expect(after?.configurationSha256.equals(before!.configurationSha256)).toBe(true)
+    expect(after?.configuration.prompts.map(rule => rule.question)).toEqual(['fits'])
+    expect(after?.configurationSha256.equals(before!.configurationSha256)).toBe(false)
   })
 
   it('is stable across resolutions of an unchanged community', async () => {

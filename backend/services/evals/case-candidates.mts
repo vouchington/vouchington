@@ -1,4 +1,5 @@
 import { isUUID } from '@modules/utils/ids'
+import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 import assert from 'http-assert'
 import { CANDIDATE_KEY_PATTERN } from './candidate-keys.mts'
 
@@ -19,6 +20,8 @@ export type FrozenClassifierCandidate = {
   topicRole?: 'acceptable' | 'forbidden'
   candidateId?: string
   criteria?: ScoreCriterion[]
+  /** The question a community rule is asked; absent means `breaks`. */
+  ruleQuestion?: CommunityRuleQuestion
 }
 
 export function isValidScoreCriteria(criteria: unknown): criteria is readonly ScoreCriterion[] {
