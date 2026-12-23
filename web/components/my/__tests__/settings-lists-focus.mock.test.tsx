@@ -26,7 +26,9 @@ vi.mock(import('@/lib/api/client/referral-links'), () => ({
   getMyReferralLinksClient: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/components/posts/topic-autocomplete'), () => ({ TopicAutocomplete: () => null }))
+vi.mock(import('@/components/posts/topic-autocomplete'), () => ({
+  TopicAutocomplete: () => <div />,
+}))
 
 vi.mock(
   import('@/components/my/mfa-reauth-dialog'),
