@@ -9,7 +9,7 @@ import {
 
 describe('experience landing guides', () => {
   it('admits only the published Markdown paths', () => {
-    expect(EXPERIENCE_LANDING_PATHS).toHaveLength(8)
+    expect(EXPERIENCE_LANDING_PATHS).toHaveLength(11)
     expect(isExperienceLandingMarkdownPath('/md/explore/credit-card-data-points')).toBe(true)
     expect(isExperienceLandingMarkdownPath('/md/experiences/credit-card-data-points')).toBe(false)
     expect(isExperienceLandingMarkdownPath('/md/experiences/credit-cards')).toBe(false)
@@ -42,12 +42,16 @@ describe('experience landing guides', () => {
       'shared.experienceLanding.shared.privacy': 'Leave out private details',
       'shared.experienceLanding.shared.exampleHeading': 'Example',
       'shared.experienceLanding.shared.browse': 'Browse accounts',
+      'shared.experienceLanding.shared.share': 'Share yours',
     }
     expect(experienceLandingTitleKey('credit-cards')).toBe(
       'shared.experienceLanding.creditCards.title',
     )
     expect(experienceLandingCopy('credit-cards', key => translated[key] ?? '')).toEqual({
       title: 'Card applications',
+      guideSlug: 'credit-cards',
+      guideLink: undefined,
+      share: 'Share yours',
       description: 'Application outcomes',
       details: 'Application context',
       outcome: 'Issuer response',

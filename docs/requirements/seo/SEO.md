@@ -36,7 +36,7 @@ those. The landing-page API reports this as `is_search_indexable`.
 
 ## Machine-Readable Discovery
 
-- The search page at `/explore/credit-card-data-points` has a matching `/md/explore/credit-card-data-points` document. Discovery is limited to search, the sitemap and llms.txt.
+- Search landing pages under `/explore/<term>` (for example `/explore/credit-card-data-points`) each answer one search intent, link to the guide that covers it, and have a matching `/md/explore/<term>` document. Discovery is limited to search, the sitemap and llms.txt. Add one only for an intent the existing pages do not answer: several pages for rewordings of the same query are scaled content abuse.
 - Public experience guides under `/explore/<vertical>` have matching `/md/explore/<vertical>` documents from the same catalog copy. The guides use one canonical URL per vertical. Signed-out browsers and Markdown clients select a translation through `Accept-Language`.
 - An indexable topic's Experiences tab enters the sitemap and allows indexing once its public experiences reach `topic-experience-insights-config.index_minimum`. The sitemap and page metadata use the same setting. The page stays accessible with `noindex` below that minimum.
 - `/llms.txt`, `/.well-known/api-catalog`, and HTTP `Link` headers must advertise only public unauthenticated resources. The one exception is the exact-path agent-interface allowlist in [Agent Access](../platform/agent-access.md): discovery documents may name those authenticated interfaces, and `Link` headers never do.

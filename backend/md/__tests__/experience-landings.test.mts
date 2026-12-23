@@ -52,6 +52,18 @@ describe('experience guide Markdown', () => {
     expect(response.text).toContain('](https://voucha.ai/experiences/create?template=credit_card)')
   })
 
+  it.each([
+    ['credit-card-reconsideration', 'credit-cards', 'credit_card'],
+    ['bank-bonus-data-points', 'bank-accounts', 'bank_account'],
+    ['visa-processing-times', 'citizenship-visas', 'citizenship_visa'],
+  ])('links %s to its guide and posting template', async (slug, guide, template) => {
+    const response = await createRequest().get(`/md/explore/${slug}`).expect(200)
+
+    expect(response.text).toContain(`url: "https://voucha.ai/explore/${slug}"`)
+    expect(response.text).toContain(`](https://voucha.ai/explore/${guide})`)
+    expect(response.text).toContain(`](https://voucha.ai/experiences/create?template=${template})`)
+  })
+
   it('returns 404 for the private contribution slug', async () => {
     const request = createRequest()
     await request.get('/md/explore/create').expect(404)

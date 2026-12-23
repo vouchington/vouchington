@@ -8,11 +8,34 @@ export const EXPERIENCE_GUIDE_SLUGS = [
   'property-management',
 ] as const
 
-// Only the search landing page uses community terminology. Keep it out of guide navigation.
-export const CREDIT_CARD_DATA_POINTS_SLUG = 'credit-card-data-points'
-const EXPERIENCE_LANDING_SLUGS = [...EXPERIENCE_GUIDE_SLUGS, CREDIT_CARD_DATA_POINTS_SLUG] as const
+type ExperienceGuideSlug = (typeof EXPERIENCE_GUIDE_SLUGS)[number]
 
-export type ExperienceLandingSlug = (typeof EXPERIENCE_LANDING_SLUGS)[number]
+// Each search landing page answers one search intent and links to the guide that covers it. They may
+// use community terminology such as "data points", so keep them out of guide navigation.
+export const EXPERIENCE_SEARCH_LANDING_GUIDES = {
+  'credit-card-data-points': 'credit-cards',
+  'credit-card-reconsideration': 'credit-cards',
+  'bank-bonus-data-points': 'bank-accounts',
+  'visa-processing-times': 'citizenship-visas',
+} as const satisfies Record<string, ExperienceGuideSlug>
+
+type ExperienceSearchLandingSlug = keyof typeof EXPERIENCE_SEARCH_LANDING_GUIDES
+
+export type ExperienceLandingSlug = ExperienceGuideSlug | ExperienceSearchLandingSlug
+
+const EXPERIENCE_LANDING_SLUGS: readonly ExperienceLandingSlug[] = [
+  ...EXPERIENCE_GUIDE_SLUGS,
+  ...(Object.keys(EXPERIENCE_SEARCH_LANDING_GUIDES) as ExperienceSearchLandingSlug[]),
+]
+
+/** The guide a search landing page links to, or `undefined` when `slug` is itself a guide. */
+export function findSearchLandingGuide(
+  slug: ExperienceLandingSlug,
+): ExperienceGuideSlug | undefined {
+  return slug in EXPERIENCE_SEARCH_LANDING_GUIDES
+    ? EXPERIENCE_SEARCH_LANDING_GUIDES[slug as ExperienceSearchLandingSlug]
+    : undefined
+}
 
 export function experienceLandingPath(
   slug: ExperienceLandingSlug,

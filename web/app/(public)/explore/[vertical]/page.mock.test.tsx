@@ -68,6 +68,25 @@ describe('experience landing page', () => {
     )
   })
 
+  it.each([
+    ['credit-card-reconsideration', '/explore/credit-cards', 'credit_card'],
+    ['bank-bonus-data-points', '/explore/bank-accounts', 'bank_account'],
+    ['visa-processing-times', '/explore/citizenship-visas', 'citizenship_visa'],
+  ])('connects %s to its guide and posting template', async (vertical, guideHref, template) => {
+    const props = { params: Promise.resolve({ vertical }) }
+    const metadata = await generateMetadata(props)
+
+    expect(metadata.alternates?.canonical).toBe(`/explore/${vertical}`)
+    render(await ExperienceLandingPage(props))
+    expect(screen.getAllByRole('link').some(link => link.getAttribute('href') === guideHref)).toBe(
+      true,
+    )
+    expect(screen.getByRole('link', { name: 'Share your experience' })).toHaveAttribute(
+      'href',
+      `/login?next=${encodeURIComponent(`/experiences/create?template=${template}`)}`,
+    )
+  })
+
   it('offers browsing when the guide has no registered posting template', async () => {
     vi.mocked(findExperienceTemplateForGuide).mockReturnValueOnce(undefined)
     render(await ExperienceLandingPage({ params: Promise.resolve({ vertical: 'universities' }) }))
