@@ -12,8 +12,8 @@ import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enq
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { getUserProfileLinksMax } from '@services/user-product-limits'
 import {
-  assertProfileLinkTextLengths,
   assertProfileLinkType,
+  normalizeProfileLinkText,
   validateProfileLinkFields,
   validateProfileUrl,
   type CreateProfileLinkInput,
@@ -36,11 +36,11 @@ async function resolveUrlId(
 }
 export async function createProfileLink(
   userId: string,
-  input: CreateProfileLinkInput,
+  rawInput: CreateProfileLinkInput,
 ): Promise<ProfileLink> {
+  const input = normalizeProfileLinkText(rawInput)
   assertProfileLinkType(input.link_type)
   validateProfileLinkFields(input.link_type, input.url, input.handle)
-  assertProfileLinkTextLengths(input)
   const maxProfileLinks = getUserProfileLinksMax()
   const urlId = await resolveUrlId(userId, input.url)
   // Atomic INSERT: compute next sort_order and enforce per-user limit in one query.
@@ -100,9 +100,9 @@ export async function createProfileLink(
 export async function updateProfileLink(
   userId: string,
   linkId: string,
-  input: UpdateProfileLinkInput,
+  rawInput: UpdateProfileLinkInput,
 ): Promise<ProfileLink> {
-  assertProfileLinkTextLengths(input)
+  const input = normalizeProfileLinkText(rawInput)
   if (typeof input.url === 'string' && input.url.length > 0) {
     validateProfileUrl(input.url)
   }
@@ -149,7 +149,7 @@ export async function updateProfileLink(
   void enqueueReconcileMediaDeliveryRegistry()
   // For partial updates without url field, fetch the existing url from database
   if (input.url === undefined) {
-    const { rows: urlRows } = await read<{ url: string }>(sql`/* updateProfileLink */
+    const { rows: urlRows } = await read<{ url: string }>(sql`/* updateProfileLink:existingUrl */
       SELECT u.url
       FROM urls u
       WHERE u.id = ${row.url_id}

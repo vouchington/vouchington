@@ -8,9 +8,9 @@ import {
   reorderMyProfileLinks,
   updateMyProfileLink,
 } from '@/lib/api/client'
-import { ProfileLinkForm } from './profile-link-form'
+import { ProfileLinkForm, type ProfileLinkFormData } from './profile-link-form'
 import { ProfileLinkRow } from './profile-link-row'
-import type { ProfileLink, ProfileLinkType } from '@/types/user'
+import type { ProfileLink } from '@/types/user'
 import { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   initialLinks: ProfileLink[]
@@ -21,12 +21,7 @@ export function ProfileLinks({ initialLinks }: Props) {
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  async function handleCreate(data: {
-    link_type: ProfileLinkType
-    url?: string
-    handle?: string
-    name?: string
-  }) {
+  async function handleCreate(data: ProfileLinkFormData) {
     setLoading(true)
     try {
       const { profile_link: link } = await createMyProfileLink(data)
@@ -44,7 +39,8 @@ export function ProfileLinks({ initialLinks }: Props) {
   }
   async function handleUpdate(
     linkId: string,
-    data: { url?: string; handle?: string; name?: string },
+    // The kind of a link cannot change, so the server refuses the field.
+    { link_type: _linkType, ...data }: ProfileLinkFormData,
   ) {
     setLoading(true)
     try {

@@ -42,7 +42,7 @@ describe('ProfileLinkForm keyboard submit', () => {
       expect(onSubmit).toHaveBeenCalledWith({
         link_type: 'url',
         url: 'https://example.com',
-        name: undefined,
+        name: null,
       })
     })
   })

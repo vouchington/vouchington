@@ -10,14 +10,17 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { PROFILE_LINK_TEXT_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { ProfileLinkTypeSelect } from './profile-link-type-select'
 
+export interface ProfileLinkFormData {
+  link_type: ProfileLinkType
+  url?: string
+  /** Null removes the text. A field left out keeps its old value. */
+  handle?: string | null
+  name: string | null
+}
+
 interface Props {
   link?: ProfileLink
-  onSubmit: (data: {
-    link_type: ProfileLinkType
-    url?: string
-    handle?: string
-    name?: string
-  }) => Promise<void>
+  onSubmit: (data: ProfileLinkFormData) => Promise<void>
   onCancel: () => void
   loading: boolean
 }
@@ -149,8 +152,8 @@ export function ProfileLinkForm({ link, onSubmit, onCancel, loading }: Props) {
     try {
       await onSubmit({
         link_type: linkType,
-        ...(linkType === 'url' ? { url: url || undefined } : { handle: handle || undefined }),
-        name: name || undefined,
+        ...(linkType === 'url' ? { url: url || undefined } : { handle: handle.trim() || null }),
+        name: name.trim() || null,
       })
     } catch (err) {
       onError(err, {

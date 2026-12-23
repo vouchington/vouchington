@@ -139,6 +139,20 @@ describe('Profile links CRUD', () => {
     }
   })
 
+  it('drops spaces around a link label and handle, and removes an empty label', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const created = await request
+      .post('/api/v1/my/profile/links')
+      .send({ link_type: 'github', handle: ' octocat ', name: ' My code ' })
+      .expect(201)
+    expect(created.body.profile_link).toMatchObject({ handle: 'octocat', name: 'My code' })
+    const path = `/api/v1/my/profile/links/${created.body.profile_link.id}`
+
+    const cleared = await request.patch(path).send({ name: '  ' }).expect(200)
+    expect(cleared.body.profile_link).toMatchObject({ handle: 'octocat', name: null })
+  })
+
   it('PATCH /api/v1/my/profile/links/:id updates a link', async () => {
     const request = createRequest()
     await request.authenticateAs(user)

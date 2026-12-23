@@ -55,16 +55,20 @@ export function validateProfileLinkFields(
   }
 }
 
-export function assertProfileLinkTextLengths(
-  input: Pick<UpdateProfileLinkInput, 'handle' | 'name'>,
-): void {
+/** Drops the spaces around a link's label and handle, and refuses text the columns cannot hold. */
+export function normalizeProfileLinkText<T extends UpdateProfileLinkInput>(input: T): T {
+  const normalized = { ...input }
   for (const field of ['handle', 'name'] as const) {
+    const text = input[field]?.trim()
+    if (text === undefined) continue
     assert(
-      Array.from(input[field] ?? '').length <= PROFILE_LINK_TEXT_MAX_LENGTH,
+      Array.from(text).length <= PROFILE_LINK_TEXT_MAX_LENGTH,
       422,
       `${field} must be ${PROFILE_LINK_TEXT_MAX_LENGTH} characters or fewer`,
     )
+    normalized[field] = text || null
   }
+  return normalized
 }
 
 export function validateProfileUrl(url: string): void {
