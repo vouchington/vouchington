@@ -1,14 +1,12 @@
 import app from '../app.mts'
 import type { Context } from '@jongleberry/api-server'
+import { DEFAULT_DNS_TIMEOUT_MS } from 'ssrf-guard/node'
 import { getRemoteActorByKeyId, isRemoteActorFresh } from '@services/remote-actors'
 import {
   getRemoteActorsWorkLimit,
   remoteActorsWorkMaxValues,
 } from '@services/remote-actors/work-limits'
-import {
-  DNS_TIMEOUT_MS,
-  FETCH_TIMEOUT_MS,
-} from '@services/remote-actors/fetch-remote-actor-document'
+import { FETCH_TIMEOUT_MS } from '@services/remote-actors/fetch-remote-actor-document'
 import {
   releaseActivityPubInboxDelivery,
   reserveActivityPubInboxDelivery,
@@ -135,7 +133,7 @@ app.route('/ap/inbox').post(async (ctx: Context) => {
   const jobId = createActivityPubInboxDeliveryJobId(delivery.requestDigest)
   const ttlMs = getActivityPubInboxDeliveryTtlMs(
     ACTIVITYPUB_INBOX_LIMITS.windowSeconds.max * 1000,
-    DNS_TIMEOUT_MS,
+    DEFAULT_DNS_TIMEOUT_MS,
     FETCH_TIMEOUT_MS,
   )
   let reserved: boolean

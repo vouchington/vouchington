@@ -1,10 +1,7 @@
 import { cancelResponseBody, fetchWithTimeout } from '@modules/utils/http'
 import { isTimeoutError } from '@vouchington/http-transport/fetch'
-import { UnsafeUrlError, validateUrl } from 'ssrf-guard/node'
+import { DEFAULT_DNS_TIMEOUT_MS, UnsafeUrlError, validateUrl } from 'ssrf-guard/node'
 
-// ssrf-guard@1.0.0's validateUrl short-circuits to no timeout when both `signal` and `timeoutMs`
-// are undefined, so every lookup passes an explicit bound.
-const DNS_TIMEOUT_MS = 5000
 const MAX_ROBOTS_REDIRECT_HOPS = 5
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
@@ -82,7 +79,7 @@ async function resolveRobotsAddresses(
 ) {
   try {
     return await dependencies.validateUrl(url, {
-      timeoutMs: Math.min(DNS_TIMEOUT_MS, hopBudgetMs),
+      timeoutMs: Math.min(DEFAULT_DNS_TIMEOUT_MS, hopBudgetMs),
     })
   } catch (err) {
     if (err instanceof dependencies.unsafeUrlError) {
