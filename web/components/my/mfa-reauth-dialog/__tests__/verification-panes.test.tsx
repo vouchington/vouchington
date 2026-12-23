@@ -66,6 +66,38 @@ describe('MFA re-authentication verification panes', () => {
     expect(verify).toHaveBeenCalledWith('ABCDEFG234')
   })
 
+  it('focuses the email code field and submits a complete code with Enter, inside its own form', () => {
+    const verify = vi.fn<(code: string) => void>()
+    const outerSubmit = vi.fn<() => void>()
+    const pane = (loading: boolean) => (
+      <div onSubmit={outerSubmit}>
+        <EmailVerificationPane
+          emailCode='ABCDEFG234'
+          emailSent
+          loading={loading}
+          resendSecondsLeft={0}
+          sentToEmail='tests+mfa-reauth@voucha.ai'
+          handleEmailVerify={verify}
+          handleSendEmail={vi.fn<() => void>()}
+          setEmailCode={vi.fn<(code: string) => void>()}
+        />
+      </div>
+    )
+    const { rerender } = render(pane(false))
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Verification code' })
+    expect(input).toHaveFocus()
+
+    input.form!.requestSubmit()
+    expect(verify).toHaveBeenCalledExactlyOnceWith('ABCDEFG234')
+    expect(outerSubmit).not.toHaveBeenCalled()
+
+    rerender(pane(true))
+    expect(input).toHaveFocus()
+    expect(input).toHaveAttribute('readonly')
+    fireEvent.submit(input.form!)
+    expect(verify).toHaveBeenCalledOnce()
+  })
+
   it('uses unique label ids when repeated verification panes render', () => {
     render(
       <>
