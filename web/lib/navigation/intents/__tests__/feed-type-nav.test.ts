@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { feedTypeNav } from '../feed-type-nav'
+import { feedTypeNav, sourceFeedNav } from '../feed-type-nav'
 import { getActiveIntent } from '../resolver'
 import { NAV_INTENTS } from '../../intents'
 
@@ -83,4 +83,21 @@ describe('feedTypeNav', () => {
       })
     },
   )
+})
+
+describe('sourceFeedNav', () => {
+  const video = { feed_type: 'video', is_discoverable: true } as const
+  const podcast = { feed_type: 'podcast', is_discoverable: true } as const
+
+  it("uses the source's own feed before a feed below it", () => {
+    expect(sourceFeedNav(video, podcast).intent).toBe('videos')
+  })
+
+  it('uses a feed below the source when it has none of its own', () => {
+    expect(sourceFeedNav(undefined, podcast).intent).toBe('podcasts')
+  })
+
+  it('treats a source with no feed as News', () => {
+    expect(sourceFeedNav(undefined, undefined).intent).toBe('news')
+  })
 })

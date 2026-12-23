@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import { getTopic } from '@/lib/api/server'
 import { getRssFeeds } from '@/lib/api/server/rss-feeds'
-import { feedTypeNav } from './intents'
+import { sourceFeedNav } from './intents/feed-type-nav'
 import type { NavIntentOverride } from './intents/nav-intent-context'
 
 // A source's section depends on its feed type, so the root layout reads the feeds the source page
@@ -30,10 +30,12 @@ export async function loadSourceNavIntent(pathname: string): Promise<NavIntentOv
     }
     const ownFeeds = getOwnRssFeeds(topicData.topic.id)
     // Started here so the page, which always reads both, finds it already in flight. Only a source
-    // with no feed of its own waits for it, and a failed read then counts as no feed, as on the page.
+    // with no feed of its own waits for it. A failed read then counts as no feed here; the page does
+    // the same when it streams, and otherwise fails.
     const descendantFeeds = getDescendantRssFeeds(topicData.topic.id).catch(() => null)
-    const feed = (await ownFeeds).results[0] ?? (await descendantFeeds)?.results[0]
-    const { intent } = feedTypeNav(feed?.feed_type, feed?.is_discoverable)
+    const ownFeed = (await ownFeeds).results[0]
+    const descendantFeed = ownFeed ? undefined : (await descendantFeeds)?.results[0]
+    const { intent } = sourceFeedNav(ownFeed, descendantFeed)
     return { pathname: `/source/${id}`, intent }
   } catch {
     // The page awaits the same reads and owns their errors; the root layout must still render.

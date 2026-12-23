@@ -22,7 +22,7 @@ export const NavIntentContext = createContext<NavIntentContextValue | null>(null
  * Falls back to getActiveIntent() (pathname-only resolver).
  * Preserves null for /messages (chrome routes).
  */
-export function useResolvedIntent(pathname: string): NavIntentId | null {
+export function useResolvedIntent(pathname: string, signedOut = false): NavIntentId | null {
   const ctx = use(NavIntentContext)
   if (ctx?.override) {
     const { pathname: overridePath, intent } = ctx.override
@@ -30,7 +30,7 @@ export function useResolvedIntent(pathname: string): NavIntentId | null {
       return intent
     }
   }
-  return getActiveIntent(pathname)
+  return getActiveIntent(pathname, signedOut)
 }
 
 /**

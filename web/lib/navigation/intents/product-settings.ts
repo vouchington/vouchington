@@ -102,16 +102,6 @@ export const SETTINGS_INTENT: NavIntent = {
           dataPw: 'settings-sidebar-account-status',
         },
         {
-          href: '/my/disputes',
-          label: 'extracted.intents.productSettings.disputes_110fa2bb',
-          dataPw: 'settings-sidebar-disputes',
-        },
-        {
-          href: '/my/appeals',
-          label: 'extracted.intents.productSettings.appeals_03e8c5a5',
-          dataPw: 'settings-sidebar-appeals',
-        },
-        {
           href: '/my/warnings',
           label: 'extracted.intents.productSettings.warnings_0e04cd10',
           dataPw: 'settings-sidebar-warnings',

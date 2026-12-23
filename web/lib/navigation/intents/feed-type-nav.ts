@@ -38,3 +38,14 @@ export function feedTypeNav(
   }
   return { intent: 'news', listTitleKey: 'nav.newsSources', listPath: '/news-sources' }
 }
+
+type SourceFeed = Pick<ViewRssFeed, 'feed_type' | 'is_discoverable'>
+
+/** A source's section: from its own feed, else from a feed below it. */
+export function sourceFeedNav(
+  ownFeed: SourceFeed | null | undefined,
+  descendantFeed: SourceFeed | null | undefined,
+): FeedTypeNav {
+  const feed = ownFeed ?? descendantFeed
+  return feedTypeNav(feed?.feed_type, feed?.is_discoverable)
+}

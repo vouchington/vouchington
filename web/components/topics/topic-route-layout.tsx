@@ -15,7 +15,7 @@ import { TopicDetailLayout } from './topic-detail-layout'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
-import { feedTypeNav } from '@/lib/navigation/intents'
+import { sourceFeedNav } from '@/lib/navigation/intents/feed-type-nav'
 import { SetNavIntent } from '@/lib/navigation/intents/nav-intent-provider'
 import { RssFeedViewTracker } from '@/components/sources/rss-feed-view-tracker'
 import TopicFollowContext from './topic-follow-context'
@@ -100,9 +100,7 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
     : slugPlural.charAt(0).toUpperCase() + slugPlural.slice(1)
   const topicPath = topicHref({ topic_type: topicType, slug: topic.slug, id: topic.id })
   const rssNav =
-    topicType === 'rss_feed'
-      ? feedTypeNav(ownRssFeed?.feed_type, ownRssFeed?.is_discoverable)
-      : null
+    topicType === 'rss_feed' ? sourceFeedNav(ownRssFeedResult?.results[0], firstRssFeed) : null
   const intentOverridePath = `/${getTopicTypeSlug(topicType)}/${id}`
   const sourceRssFeedId = topicType === 'rss_feed' ? ownRssFeed?.id : undefined
   const breadcrumbItems = buildBreadcrumbsForPath(topicPath, {
