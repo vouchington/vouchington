@@ -53,6 +53,7 @@
     "@services/community-member-vacations": "workspace:^",
     "@services/conversations-messages": "workspace:^",
     "@services/copyright-notices": "workspace:^",
+    "@services/crawl-embeds": "workspace:^",
     "@services/crawler-referral-links": "workspace:^",
     "@services/crawlers": "workspace:^",
     "@services/crawls": "workspace:^",

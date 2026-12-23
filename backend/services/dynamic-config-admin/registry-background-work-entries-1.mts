@@ -40,6 +40,7 @@ export const backgroundWorkEntries1 = [
     maxValues: crawlEmbedsWorkMaxValues,
     descriptions: {
       backfill_batch_size: 'Backfill batch size for crawl embeds processing.',
+      backfill_max_rows_per_run: 'Maximum crawls read by one retained oEmbed backfill pass.',
     },
   }),
   defineBoundedWorkNamespace({

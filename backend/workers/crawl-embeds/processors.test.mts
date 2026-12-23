@@ -15,7 +15,7 @@ describe('processCrawlEmbedsJob', () => {
   it('routes backfill and crawl resolution jobs', async () => {
     const backfillSpy = vi
       .spyOn(crawlEmbedServices, 'backfillPendingCrawlEmbeds')
-      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ enqueued: 0, hasMore: false })
     const resolveSpy = vi
       .spyOn(crawlEmbedServices, 'resolveCrawlOEmbed')
       .mockResolvedValueOnce('resolved')
@@ -25,6 +25,28 @@ describe('processCrawlEmbedsJob', () => {
 
     expect(backfillSpy).toHaveBeenCalledOnce()
     expect(resolveSpy).toHaveBeenCalledWith('crawl-id')
+  })
+
+  it('keeps the backfill job live, with its cursor, while crawls remain', async () => {
+    const cursor = { sweepStartedAt: '2026-01-01T00:00:00.000Z', afterId: 'crawl-id' }
+    vi.spyOn(crawlEmbedServices, 'backfillPendingCrawlEmbeds').mockImplementationOnce(
+      async (saved, save) => {
+        expect(saved).toEqual(cursor)
+        await save!({ ...cursor, afterId: 'next-crawl-id' })
+        return { enqueued: 1, hasMore: true }
+      },
+    )
+    const updateData = vi.fn<VitestLooseMock>()
+    const moveToDelayed = vi.fn<VitestLooseMock>()
+
+    await processCrawlEmbedsJob(
+      Object.assign(job('backfill_crawl_embeds', { cursor }), { updateData, moveToDelayed }),
+    )
+
+    expect(updateData).toHaveBeenCalledExactlyOnceWith({
+      cursor: { ...cursor, afterId: 'next-crawl-id' },
+    })
+    expect(moveToDelayed).toHaveBeenCalledOnce()
   })
 
   it('rejects malformed and unknown jobs', async () => {

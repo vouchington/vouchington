@@ -3759,6 +3759,9 @@ importers:
       '@services/copyright-notices':
         specifier: workspace:^
         version: link:../services/copyright-notices
+      '@services/crawl-embeds':
+        specifier: workspace:^
+        version: link:../services/crawl-embeds
       '@services/crawler-referral-links':
         specifier: workspace:^
         version: link:../services/crawler-referral-links
@@ -14222,6 +14225,9 @@ importers:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@26.6.12)
     devDependencies:
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../../services/entity-cache
       '@services/urls':
         specifier: workspace:^
         version: link:../../services/urls

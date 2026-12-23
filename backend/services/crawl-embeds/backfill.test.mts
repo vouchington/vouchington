@@ -37,7 +37,9 @@ describe('backfillPendingCrawlEmbeds', () => {
     const validCrawlId = valid.id
     const invalidCrawlId = invalid.id
 
-    await backfillPendingCrawlEmbeds()
+    await backfillPendingCrawlEmbeds(undefined, undefined, {
+      crawlIds: [validCrawlId, invalidCrawlId],
+    })
 
     const enqueued = await readAllQueueJobs(crawlEmbedsQueue)
     expect(enqueued).toContainEqual(

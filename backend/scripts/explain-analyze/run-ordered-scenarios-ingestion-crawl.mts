@@ -4,6 +4,7 @@ import { runSitemapPageScenarios } from './run-scenarios/sitemap-pages.mts'
 import { runStoryProjectionWorkScenarios } from './run-scenarios/story-projection-work.mts'
 import { runImageQuarantineScenarios } from './run-scenarios/image-quarantine.mts'
 import { runBloomReconciliationScenarios } from './run-scenarios/bloom-reconciliation.mts'
+import { runJobBackfillPageScenarios } from './run-scenarios/job-backfill-pages.mts'
 import { runMaterializedViewRefreshScenarios } from './run-scenarios/materialized-view-refreshes.mts'
 import { runIngestionRawPageScenarios } from './run-scenarios/ingestion-raw-pages.mts'
 import { runHostnameBlocklistScenario } from './run-scenarios/hostname-blocklist.mts'
@@ -30,6 +31,22 @@ export const INGESTION_FIXTURES = [
       ...POST_URL_CAPACITY_SCENARIOS,
       'story-projection-global-claim',
       'story-projection-stale-receipts-at-cap',
+    ],
+  },
+  // Its URL, crawls and users would stay in the shared seed. One extra URL was enough to flip the
+  // hostname anti join of the later feed story expansion to a sequential scan of urls.
+  {
+    name: 'job-backfill-pages',
+    run: runJobBackfillPageScenarios,
+    expected: [
+      'crawl-embed-backfill-page',
+      'language-detection-posts-page',
+      'language-detection-rss-feed-items-page',
+      'language-detection-crawls-page',
+      'language-detection-communities-page',
+      'language-detection-users-page',
+      'language-detection-topics-page',
+      'entity-reconciliation-page-resumed',
     ],
   },
 ] as const

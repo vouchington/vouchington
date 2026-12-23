@@ -24,6 +24,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@services/entity-cache": "workspace:^",
     "@services/urls": "workspace:^",
     "@voucha/test-helpers": "workspace:^"
   }

@@ -9,8 +9,9 @@ callers also provide a DynamicConfig `maxRows` budget so one run reads a bounded
 A cursor holds its connection until it closes. A job that enqueues jobs, calls another service, or
 saves progress for each batch reads keyset pages with `executeHandlerWithKeysetPages`
 ([keyset-pages.mts](../../../backend/data-stores/psql/keyset-pages.mts)) instead: each page is its
-own query, so no connection is held while the batch is handled. Pages do not share a snapshot, so
-the job must tolerate rows changing between them.
+own query, so no connection is held while the batch is handled. `readKeysetPages` is the same walk
+for a caller that consumes the batches as an async iterable. Pages do not share a snapshot, so the
+job must tolerate rows changing between them.
 
 ## Retained queue sweeps
 

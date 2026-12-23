@@ -14,14 +14,15 @@ export async function insertTestReconciliationRevisionClocks(
   postId: string,
   actorId: string,
   msecs: number,
+  revisionTypes: readonly ('create' | 'update')[] = ['update', 'update'],
 ) {
-  const ids = [0, 1].map(seq => v7({ msecs, seq }))
+  const ids = revisionTypes.map((_, seq) => v7({ msecs, seq }))
   await write(
     `/* insertTestReconciliationRevisionClocks */
     INSERT INTO post_revisions (id, post_id, revision_type, revised_by_id, changes)
-    SELECT id, $2::uuid, 'update', $3::uuid, '{"markdown":{"before":"old","after":"new"}}'::jsonb
-    FROM unnest($1::uuid[]) id ORDER BY id`,
-    [ids, postId, actorId],
+    SELECT id, $2::uuid, revision_type, $3::uuid, '{"markdown":{"before":"old","after":"new"}}'::jsonb
+    FROM unnest($1::uuid[], $4::revision_types[]) fixture(id, revision_type) ORDER BY id`,
+    [ids, postId, actorId, revisionTypes],
   )
   const { rows } = await write<{ id: string; epoch_us: string }>(
     `/* getTestReconciliationRevisionClocks */
@@ -52,4 +53,11 @@ export async function insertTestReconciliationUrlClocks(
   return rows.toSorted(
     (a, b) => Number(BigInt(a.epoch_us) - BigInt(b.epoch_us)) || a.id.localeCompare(b.id),
   )
+}
+
+/** Moves a URL's clock to now, as a write by a reconciliation side effect does. */
+export async function touchTestReconciliationUrl(urlId: string): Promise<void> {
+  await write(`/* touchTestReconciliationUrl */ UPDATE urls SET updated_at = NOW() WHERE id = $1`, [
+    urlId,
+  ])
 }

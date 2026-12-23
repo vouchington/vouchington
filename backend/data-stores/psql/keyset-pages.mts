@@ -10,15 +10,14 @@ export type KeysetPagesOptions<Row> = {
 export type KeysetPagesResult<Row> = { hasMore: boolean; lastRow?: Row }
 
 /**
- * Walk a keyset in batches, finishing each page's query before its handler runs, so the handler
- * can call other services without holding a connection. `readPage` must order by a unique key.
+ * Walk a keyset in batches, finishing each page's query before its batch is yielded, so the
+ * consumer holds no connection while it works. `readPage` must order by a unique key.
  */
-export async function executeHandlerWithKeysetPages<Row>({
+export async function* readKeysetPages<Row>({
   batchSize,
   maxRows,
   readPage,
-  handler,
-}: KeysetPagesOptions<Row>): Promise<KeysetPagesResult<Row>> {
+}: Omit<KeysetPagesOptions<Row>, 'handler'>): AsyncGenerator<Row[], KeysetPagesResult<Row>, void> {
   let remaining = maxRows
   let lastRow: Row | undefined
   for (;;) {
@@ -27,14 +26,28 @@ export async function executeHandlerWithKeysetPages<Row>({
     // oxlint-disable-next-line no-await-in-loop -- each page starts after the previous page's last row
     const rows = await readPage(lastRow, limit)
     const batch = rows.slice(0, remaining)
+    const exhausted = rows.length < limit
     if (batch.length > 0) {
-      // oxlint-disable-next-line no-await-in-loop -- a batch is handled before the next one is read
-      await handler(batch)
       lastRow = batch.at(-1)
       remaining -= batch.length
+      yield batch
     }
-    const exhausted = rows.length < limit
     if (exhausted || remaining === 0)
       return { hasMore: !exhausted, ...(lastRow !== undefined && { lastRow }) }
+  }
+}
+
+/** `readKeysetPages` for a caller with one handler: each batch is handled before the next read. */
+export async function executeHandlerWithKeysetPages<Row>({
+  handler,
+  ...pageOptions
+}: KeysetPagesOptions<Row>): Promise<KeysetPagesResult<Row>> {
+  const pages = readKeysetPages(pageOptions)
+  for (;;) {
+    // oxlint-disable-next-line no-await-in-loop -- a batch is handled before the next one is read
+    const page = await pages.next()
+    if (page.done) return page.value
+    // oxlint-disable-next-line no-await-in-loop -- a batch is handled before the next one is read
+    await handler(page.value)
   }
 }
