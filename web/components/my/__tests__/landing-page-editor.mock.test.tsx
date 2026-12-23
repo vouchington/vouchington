@@ -182,7 +182,7 @@ describe('LandingPageEditor', () => {
     await waitFor(() => expect(mockSetDefault).toHaveBeenCalledWith('page-1'))
   })
 
-  it('deletes the page and navigates back to the index', async () => {
+  it('deletes the page only after a confirmation, then navigates back to the index', async () => {
     render(
       <LandingPageEditor
         initialPage={makePage()}
@@ -190,6 +190,10 @@ describe('LandingPageEditor', () => {
         username='tester'
       />,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.getByRole('alertdialog', { name: 'Delete this page?' })).toBeInTheDocument()
+    expect(mockDelete).not.toHaveBeenCalled()
+
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('page-1'))
     expect(routerMock.push).toHaveBeenCalledWith('/my/landing-pages')

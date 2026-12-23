@@ -97,7 +97,8 @@ export interface PublicLandingPage {
 
 export interface LandingPageItemClickStats {
   item_id: string
-  item_type: string
+  /** `unknown` when the item has since been removed from the page. */
+  item_type: LandingPageItem['type'] | 'unknown'
   click_count: number
 }
 

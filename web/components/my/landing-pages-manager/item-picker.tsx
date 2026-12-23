@@ -94,7 +94,7 @@ export function LandingPageItemEditor({
       selectedGroupReviewIds,
       selectedGroupReferralIds,
     )
-  const emptyMessage = hasNextPage ? null : emptyCandidateMessage(addType, options)
+  const emptyMessage = hasNextPage ? null : emptyCandidateMessage(addType, options, selectedTopicId)
 
   return (
     <div className='space-y-4 rounded-lg border p-4'>
@@ -165,7 +165,7 @@ export function LandingPageItemEditor({
             className='text-xs text-muted-foreground'
             data-pw='landing-page-add-item-empty-hint'
           >
-            {emptyMessage}
+            {t(emptyMessage)}
           </p>
         ) : null}
         <Button

@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button'
 import { PostContentText } from '@/components/posts/post-content-text'
 import type { LandingPageItem } from '@/types/landing-pages'
+import { LANDING_PAGE_ITEM_TYPE_LABELS } from './item-type-labels'
 import { landingPageItemLabel } from '../landing-pages-manager-utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -46,9 +47,11 @@ export function DraftItemsList({
                   className='text-sm font-medium'
                 />
               ) : (
-                <p className='text-sm font-medium'>{landingPageItemLabel(item)}</p>
+                <p className='text-sm font-medium'>{landingPageItemLabel(item, t)}</p>
               )}
-              <p className='text-xs text-muted-foreground'>{item.type}</p>
+              <p className='text-xs text-muted-foreground'>
+                {t(LANDING_PAGE_ITEM_TYPE_LABELS[item.type])}
+              </p>
             </div>
             <ItemActions
               onMoveUp={() => moveItem(index, -1)}
@@ -82,7 +85,9 @@ export function DraftItemsList({
                         {entry.referral_link.label || entry.referral_link.referral_program_name}
                       </p>
                     )}
-                    <p className='text-xs text-muted-foreground'>{entry.type}</p>
+                    <p className='text-xs text-muted-foreground'>
+                      {t(LANDING_PAGE_ITEM_TYPE_LABELS[entry.type])}
+                    </p>
                   </div>
                   <ItemActions
                     onMoveUp={() => moveGroupEntry(index, entryIndex, -1)}

@@ -42,6 +42,7 @@
     "@services/urls": "workspace:^",
     "@services/user-product-limits": "workspace:^",
     "@services/users": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "@vouchington/postgres": "^0.8.0",
     "@vouchington/sentry": "^0.10.0",
     "http-assert": "^1.5.0",

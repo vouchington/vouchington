@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 import { LandingPagesIndex } from '../landing-pages-index'
 import type { LandingPage } from '@/types/landing-pages'
 
@@ -16,9 +17,14 @@ vi.mock(
 )
 
 vi.mock(import('@/lib/on-error'), () => ({
-  default: (_err: unknown, options: { fallback: string }) => {
-    toastMock.error(options.fallback)
-    return options.fallback
+  default: (
+    err: unknown,
+    options: { fallback: string; displayMessageByCode?: Readonly<Record<string, string>> },
+  ) => {
+    const message =
+      options.displayMessageByCode?.[(err as { code?: string }).code ?? ''] ?? options.fallback
+    toastMock.error(message)
+    return message
   },
   onSuccess: (message: string) => toastMock.success(message),
 }))
@@ -124,6 +130,28 @@ describe('LandingPagesIndex', () => {
     fireEvent.click(pw(container, 'landing-pages-create-button'))
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith('Failed to create landing page'),
+    )
+  })
+
+  it('says in the page language that the slug is already in use', async () => {
+    mockCreate.mockRejectedValue(
+      new ApiError('You already have a landing page with this slug', 409, {
+        code: 'LANDING_PAGE_SLUG_TAKEN',
+      }),
+    )
+    const { container } = render(
+      <LandingPagesIndex
+        username='tester'
+        initialPages={[makeRow()]}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Again' } })
+    fireEvent.change(screen.getByLabelText('Slug'), { target: { value: 'default-page' } })
+    fireEvent.click(pw(container, 'landing-pages-create-button'))
+    await waitFor(() =>
+      expect(toastMock.error).toHaveBeenCalledWith(
+        'You already have a landing page with this slug. Choose another one.',
+      ),
     )
   })
 })

@@ -6,6 +6,10 @@ export const postTitleLength = (title: string) => Array.from(title).length
 export const USERNAME_MIN_LENGTH = 3
 export const USERNAME_MAX_LENGTH = 50
 
+export const LANDING_PAGE_TITLE_MAX_LENGTH = 100
+export const LANDING_PAGE_SUBTITLE_MAX_LENGTH = 280
+export const LANDING_PAGE_SLUG_MAX_LENGTH = 100
+
 /** Minimum character count for review markdown body. */
 export const REVIEW_MIN_CHARACTERS = 150
 /** Minimum word count for review markdown body. */

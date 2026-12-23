@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { LANDING_PAGE_ITEM_TYPE_LABELS } from './item-type-labels'
 import type { LandingPageAddType } from './options'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -38,21 +39,14 @@ export function AddTypeSelect({
           />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value='link'>
-            {t('extracted.landingPagesManager.itemPickerAddType.link_a6a32dbc')}
-          </SelectItem>
-          <SelectItem value='profile_link'>
-            {t('extracted.landingPagesManager.itemPickerAddType.profileLink_bdb5518e')}
-          </SelectItem>
-          <SelectItem value='review'>
-            {t('extracted.landingPagesManager.itemPickerAddType.review_aff0766a')}
-          </SelectItem>
-          <SelectItem value='referral_link'>
-            {t('extracted.landingPagesManager.itemPickerAddType.referralLink_441c6d0e')}
-          </SelectItem>
-          <SelectItem value='topic_group'>
-            {t('extracted.landingPagesManager.itemPickerAddType.topicGroup_dfa81373')}
-          </SelectItem>
+          {Object.entries(LANDING_PAGE_ITEM_TYPE_LABELS).map(([type, label]) => (
+            <SelectItem
+              key={type}
+              value={type}
+            >
+              {t(label)}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </div>

@@ -56,6 +56,17 @@ describe('AnalyticsItemClicksTable', () => {
     expect(title).toHaveAttribute('dir', 'rtl')
   })
 
+  it('names the item type instead of showing its internal name', () => {
+    render(
+      <AnalyticsItemClicksTable
+        items={[]}
+        itemClicks={[{ item_id: 'item-1', item_type: 'topic_group', click_count: 3 }]}
+      />,
+    )
+
+    expect(screen.getByRole('cell', { name: 'Topic group' })).toBeInTheDocument()
+  })
+
   it('shows a generic item label when the item was removed', () => {
     const itemClicks: LandingPageItemClickStats[] = [
       { item_id: '0123456789abcdef', item_type: 'link', click_count: 1 },

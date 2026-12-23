@@ -1,11 +1,17 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import type { LandingPageWithItems } from '@/types/landing-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import {
+  LANDING_PAGE_SUBTITLE_MAX_LENGTH,
+  LANDING_PAGE_TITLE_MAX_LENGTH,
+} from '@ts-shared/utils/validation-core'
+import { DeletePageButton } from './delete-page-button'
+import { SlugInput, TextInput } from './page-form-inputs'
+import { isAllowedSlug } from './slug'
 
 interface CreatePageFormProps {
   loading: boolean
@@ -40,20 +46,21 @@ export function CreatePageForm({
       <div className='grid gap-3 md:grid-cols-3'>
         <TextInput
           id='new-landing-page-title'
+          maxLength={LANDING_PAGE_TITLE_MAX_LENGTH}
           label={t('extracted.landingPagesManager.pageForms.title_7e8cd205')}
           value={newTitle}
           onChange={setNewTitle}
           placeholder={t('extracted.landingPagesManager.pageForms.pageTitle_02660ffe')}
         />
-        <TextInput
+        <SlugInput
           id='new-landing-page-slug'
-          label={t('extracted.landingPagesManager.pageForms.slug_d15387ec')}
           value={newSlug}
           onChange={setNewSlug}
           placeholder={t('extracted.landingPagesManager.pageForms.slug_cd03861f')}
         />
         <TextInput
           id='new-landing-page-subtitle'
+          maxLength={LANDING_PAGE_SUBTITLE_MAX_LENGTH}
           label={t('extracted.landingPagesManager.pageForms.subtitle_383cd6c0')}
           value={newSubtitle}
           onChange={setNewSubtitle}
@@ -63,7 +70,7 @@ export function CreatePageForm({
       <Button
         type='submit'
         loading={loading}
-        disabled={loading}
+        disabled={loading || !isAllowedSlug(newSlug)}
         data-pw='landing-pages-create-button'
       >
         {t('extracted.landingPagesManager.pageForms.createLandingPage_e5d92193')}
@@ -121,27 +128,22 @@ export function PageDetailsForm({
               {t('extracted.landingPagesManager.pageForms.makeDefault_f43b9425')}
             </Button>
           ) : null}
-          <Button
-            data-pw='page-forms-delete'
-            type='button'
-            variant='destructive'
-            onClick={onDelete}
+          <DeletePageButton
             disabled={loading}
-          >
-            {t('extracted.landingPagesManager.pageForms.delete_e2d0a549')}
-          </Button>
+            onDelete={onDelete}
+          />
         </div>
       </div>
       <TextInput
         id='landing-page-title'
+        maxLength={LANDING_PAGE_TITLE_MAX_LENGTH}
         label={t('extracted.landingPagesManager.pageForms.title_7e8cd205')}
         value={title}
         onChange={setTitle}
         placeholder={t('extracted.landingPagesManager.pageForms.pageTitle_02660ffe')}
       />
-      <TextInput
+      <SlugInput
         id='landing-page-slug'
-        label={t('extracted.landingPagesManager.pageForms.slug_d15387ec')}
         value={slug}
         onChange={setSlug}
         placeholder={t('extracted.landingPagesManager.pageForms.pageSlug_5a1d7fb6')}
@@ -152,6 +154,7 @@ export function PageDetailsForm({
         </Label>
         <Textarea
           id='landing-page-subtitle'
+          maxLength={LANDING_PAGE_SUBTITLE_MAX_LENGTH}
           value={subtitle}
           onChange={event => setSubtitle(event.target.value)}
           placeholder={t('extracted.landingPagesManager.pageForms.optionalSubtitle_544e248f')}
@@ -162,36 +165,10 @@ export function PageDetailsForm({
         data-pw='page-forms-save-page-details'
         type='submit'
         loading={loading}
-        disabled={loading}
+        disabled={loading || !isAllowedSlug(slug)}
       >
         {t('extracted.landingPagesManager.pageForms.savePageDetails_c382b016')}
       </Button>
     </form>
-  )
-}
-
-function TextInput({
-  id,
-  label,
-  value,
-  onChange,
-  placeholder,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  placeholder: string
-}) {
-  return (
-    <div className='space-y-1'>
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        value={value}
-        onChange={event => onChange(event.target.value)}
-        placeholder={placeholder}
-      />
-    </div>
   )
 }
