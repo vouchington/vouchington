@@ -26,16 +26,18 @@ export function PublicLandingPageView({ data, canonicalPath, t }: Props) {
 
   return (
     <>
-      <AnonymousStructuredDataScript
-        data={createProfilePageSchema({
-          username: data.user.username,
-          displayName,
-          path: canonicalPath,
-          identifier: data.user.id,
-          imagePath: profileImagePath ?? null,
-          dateCreated: data.landing_page.created_at,
-        })}
-      />
+      {data.is_search_indexable ? (
+        <AnonymousStructuredDataScript
+          data={createProfilePageSchema({
+            username: data.user.username,
+            displayName,
+            path: canonicalPath,
+            identifier: data.user.id,
+            imagePath: profileImagePath ?? null,
+            dateCreated: data.landing_page.created_at,
+          })}
+        />
+      ) : null}
       <div className='mx-auto max-w-lg space-y-4 px-4 py-8 wrap-anywhere'>
         <PublicLandingPageHeader
           canonicalHref={canonicalPath}

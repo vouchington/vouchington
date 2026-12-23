@@ -107,4 +107,5 @@ export const publicLandingPage: PublicLandingPage = {
     markdown: 'I publish practical card reviews and keep my referral links current.',
   },
   landing_page: landingPageWithItems,
+  is_search_indexable: true,
 }

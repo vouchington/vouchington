@@ -47,6 +47,7 @@ function buildLandingPage(items: LandingPageItem[]): PublicLandingPage {
       updated_at: '2026-01-01T00:00:00.000Z',
       items,
     },
+    is_search_indexable: true,
   }
 }
 

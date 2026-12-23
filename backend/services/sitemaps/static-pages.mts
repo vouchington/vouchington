@@ -39,12 +39,10 @@ const STATIC_PAGE_PATHS = [
   ...EXPERIENCE_LANDING_PATHS,
 ] as const
 
+// No `lastmod`: these pages have no content timestamp, and stamping each rebuild would teach
+// crawlers to ignore the accurate `lastmod` values in the other sitemaps.
 function buildStaticPageUrlEntries() {
-  const now = new Date().toISOString()
-  return STATIC_PAGE_PATHS.map(path => ({
-    loc: buildSitemapUrl(path),
-    lastmod: now,
-  }))
+  return STATIC_PAGE_PATHS.map(path => ({ loc: buildSitemapUrl(path) }))
 }
 
 export async function generateStaticPagesSitemap(): Promise<void> {

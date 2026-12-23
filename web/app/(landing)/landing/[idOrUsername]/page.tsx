@@ -4,7 +4,11 @@ import { PublicLandingPageView } from '@/components/landing-pages/public-landing
 import { getUserLandingPage } from '@/lib/api/server'
 import { landingPageHref } from '@/lib/links/entity-href'
 import { createExcerpt } from '@vouchington/utils/seo-metadata'
-import { createNoIndexMetadata, createPageMetadata } from '@/lib/seo/metadata'
+import {
+  createNoIndexMetadata,
+  createPageMetadata,
+  createUnlistedPageMetadata,
+} from '@/lib/seo/metadata'
 import {
   buildLandingOgImageUrl,
   extractTopCategories,
@@ -29,7 +33,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     data.landing_page.subtitle ||
     createExcerpt(data.user.markdown || `Landing page for ${data.user.username}`)
 
-  return createPageMetadata({
+  const createMetadata = data.is_search_indexable ? createPageMetadata : createUnlistedPageMetadata
+  return createMetadata({
     title,
     description,
     path: landingPageHref(data.user.username),

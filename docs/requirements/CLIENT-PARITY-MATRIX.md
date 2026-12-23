@@ -315,6 +315,10 @@ handling remains partial until those flows and their behavioral evidence are com
 account or one without a username. The profile stays reachable. Web marks it `noindex`. Swift and
 .NET adoption of the response model field is pending (`pending: true`).
 
+`GET /api/v1/users/:username/landing-page` and `GET /api/v1/users/:username/landing-pages/:slug` return
+the same field, which is `false` for a suspended owner or a page with no public items. Swift and .NET
+adoption is pending (`pending: true`).
+
 ## Profile counts
 
 `GET /api/v1/users/:idOrSlug` returns `user_metrics.count` (reviews, discussions, comments, users

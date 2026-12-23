@@ -5,7 +5,8 @@ export type SitemapFamilyType = (typeof SITEMAP_CONFIG.FAMILY_TYPES)[number]
 
 export interface SitemapUrl {
   loc: string
-  lastmod: string
+  /** Omitted when the page has no content timestamp of its own. */
+  lastmod?: string
 }
 
 export type TrackedDayRange = {

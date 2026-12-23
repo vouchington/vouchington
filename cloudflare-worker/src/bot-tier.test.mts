@@ -33,6 +33,16 @@ describe('getBotTier', () => {
   describe('known bots — AI search engines', () => {
     it.each<[string, string]>([
       ['ChatGPT-User', 'ChatGPT-User/1.0'],
+      [
+        'GPTBot',
+        'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.1; +https://openai.com/gptbot)',
+      ],
+      ['OAI-SearchBot', 'OAI-SearchBot/1.0; +https://openai.com/searchbot'],
+      ['Claude-User', 'Mozilla/5.0 (compatible; Claude-User/1.0; +Claude-User@anthropic.com)'],
+      ['Claude-SearchBot', 'Mozilla/5.0 (compatible; Claude-SearchBot/1.0)'],
+      ['Perplexity-User', 'Mozilla/5.0 (compatible; Perplexity-User/1.0)'],
+      ['meta-externalagent', 'meta-externalagent/1.1'],
+      ['DuckAssistBot', 'DuckAssistBot/1.2; (+http://duckduckgo.com/duckassistbot.html)'],
       ['PerplexityBot', 'PerplexityBot/1.0 (+https://perplexity.ai/perplexitybot)'],
       ['ClaudeBot', 'ClaudeBot/0.1 (+https://anthropic.com)'],
       ['anthropic-ai', 'anthropic-ai/1.0'],

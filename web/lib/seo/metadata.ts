@@ -70,5 +70,20 @@ export function createPageMetadata({
 }
 
 export function createNoIndexMetadata(title?: string): Metadata {
-  return noIndexMetadata(site, title)
+  // Next.js would otherwise inherit the root layout's canonical, which names the homepage.
+  return { ...noIndexMetadata(site, title), alternates: { canonical: null } }
+}
+
+/**
+ * `noindex` for a page people may still share by direct link: it keeps the page's share card, with no
+ * canonical, `og:url` or discovery alternates.
+ */
+export function createUnlistedPageMetadata(options: PageMetadataOptions): Metadata {
+  const { openGraph, twitter } = createPageMetadata(options)
+  return {
+    ...createNoIndexMetadata(options.title),
+    description: options.description,
+    openGraph: { ...openGraph, url: undefined },
+    twitter,
+  }
 }

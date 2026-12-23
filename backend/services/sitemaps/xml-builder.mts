@@ -12,7 +12,8 @@ function buildSitemapIndexEntryXml(sitemap: { loc: string }): string {
 }
 
 export function buildUrlEntryXml(url: SitemapUrl): string {
-  return `<url><loc>${escapeHtml(url.loc)}</loc><lastmod>${url.lastmod}</lastmod></url>`
+  const lastmod = url.lastmod === undefined ? '' : `<lastmod>${url.lastmod}</lastmod>`
+  return `<url><loc>${escapeHtml(url.loc)}</loc>${lastmod}</url>`
 }
 
 export function* iterateSitemapIndexXml(sitemaps: Iterable<{ loc: string }>): Iterable<string> {

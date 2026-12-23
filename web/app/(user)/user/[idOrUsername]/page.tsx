@@ -8,7 +8,11 @@ import { UserBioCopy } from '@/components/users/user-bio-copy'
 import { getUserProfile, GET_USER_PROFILE_WITH_BIO } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { createUserPathname } from '@/lib/links/entity-href'
-import { createNoIndexMetadata, createPageMetadata } from '@/lib/seo/metadata'
+import {
+  createNoIndexMetadata,
+  createPageMetadata,
+  createUnlistedPageMetadata,
+} from '@/lib/seo/metadata'
 import { createProfilePageSchema } from '@/lib/seo/profile-page-schema'
 import { resolveProfileLinkUrls } from '@/lib/users/profile-link-href'
 import { getUserLabel, isProfileOwner } from '@/lib/users/user-helpers'
@@ -41,27 +45,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     path: createUserPathname(user),
     imagePath: buildPlacementImagePath(user.profile_image_placement),
   }
-  if (!profileData.is_search_indexable) return createUnlistedProfileMetadata(shared)
+  if (!profileData.is_search_indexable) return createUnlistedPageMetadata(shared)
 
   return createPageMetadata({
     ...shared,
     ...(user.username ? { rssUrl: `/rss/posts?user=${encodeURIComponent(user.username)}` } : {}),
   })
-}
-
-/**
- * `noindex` with no canonical, `og:url` or discovery alternates, keeping the profile's share card.
- * Next.js inherits any of these the page omits from the root layout, which describes the homepage.
- */
-function createUnlistedProfileMetadata(shared: Parameters<typeof createPageMetadata>[0]): Metadata {
-  const { openGraph, twitter } = createPageMetadata(shared)
-  return {
-    ...createNoIndexMetadata(shared.title),
-    description: shared.description,
-    alternates: { canonical: null },
-    openGraph: { ...openGraph, url: undefined },
-    twitter,
-  }
 }
 
 export default async function UserProfilePage({ params }: PageProps) {

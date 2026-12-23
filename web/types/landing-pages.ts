@@ -93,6 +93,8 @@ export type LandingPageItemInput =
 export interface PublicLandingPage {
   user: PublicLandingPageUser
   landing_page: LandingPageWithItems
+  /** False when the page must be `noindex`: a suspended owner or no public items. */
+  is_search_indexable: boolean
 }
 
 export interface LandingPageItemClickStats {

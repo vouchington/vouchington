@@ -73,14 +73,8 @@ describe('static pages sitemap', () => {
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].flatMap(match =>
       match[1] === undefined ? [] : [match[1]],
     )
-    const lastmods = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].flatMap(match =>
-      match[1] === undefined ? [] : [match[1]],
-    )
     expect(locs.toSorted()).toEqual(expectedPaths.map(path => `https://test.com${path}`).toSorted())
-    expect(lastmods).toHaveLength(expectedPaths.length)
-    for (const lastmod of lastmods) {
-      expect(new Date(lastmod).toISOString()).toBe(lastmod)
-    }
+    expect(xml).not.toContain('<lastmod>')
   })
 
   it('writes a gzip urlset sitemap containing the static pages', async () => {

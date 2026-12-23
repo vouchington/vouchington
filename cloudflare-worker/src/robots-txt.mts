@@ -1,23 +1,5 @@
 import { ROBOTS_DISALLOW_PREFIXES } from '@ts-shared/route-classification'
-
-// Major AI crawler user-agents to explicitly allow.
-const AI_CRAWLERS = [
-  'GPTBot',
-  'PerplexityBot',
-  'Claude-Web',
-  'anthropic-ai',
-  'ClaudeBot',
-  'OAI-SearchBot',
-  'Google-Extended',
-  'Bingbot',
-  'Applebot',
-  'Amazonbot',
-  'CCBot',
-  'Meta-ExternalAgent',
-  'DuckAssistBot',
-  'Google-CloudVertexBot',
-  'Bytespider',
-]
+import { AI_CRAWLERS } from './ai-crawlers.mts'
 
 type GenerateRobotsTxtOptions = {
   noIndex?: boolean

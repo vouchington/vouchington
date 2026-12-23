@@ -1460,13 +1460,13 @@
     "isolation": { "global": "No request is made for this exempt route" }
   },
   "GET /api/v1/users/:username/landing-page": {
-    "cold": 4,
-    "warm": 4,
+    "cold": 5,
+    "warm": 5,
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/users/:username/landing-pages/:slug": {
-    "cold": 4,
-    "warm": 4,
+    "cold": 5,
+    "warm": 5,
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/valkey/cache-groups": {
