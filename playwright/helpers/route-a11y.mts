@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
-import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
 import { navigateTo } from './hydration.mts'
 import {
   classifyAppRoutePattern,
