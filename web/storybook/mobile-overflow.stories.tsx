@@ -147,7 +147,7 @@ export const StaffReview: Story = {
     await expect(revoke.getBoundingClientRect().right).toBeLessThanOrEqual(
       guests.getBoundingClientRect().right,
     )
-    const review = canvas.getByRole('region', { name: `Restriction review for ${hostedUrl}` })
+    const review = canvas.getByRole('group', { name: `Restriction review for ${hostedUrl}` })
     await expect(within(review).getByRole('link', { name: hostedUrl })).toBeVisible()
     await expect(within(review).getByRole('button', { name: 'Confirm restriction' })).toBeVisible()
     const reverse = within(review).getByRole('button', { name: 'Reverse restriction' })
