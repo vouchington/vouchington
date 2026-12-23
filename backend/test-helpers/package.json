@@ -72,7 +72,7 @@
     "@vouchington/http-transport": "^0.2.2",
     "@vouchington/localization": "^0.3.1",
     "@vouchington/localization-compiler": "^0.3.1",
-    "@vouchington/mcp-server": "^0.2.1",
+    "@vouchington/mcp-server": "^0.2.2",
     "@vouchington/postgres": "^0.8.0",
     "@vouchington/rate-limit": "^0.5.0",
     "@vouchington/server-utils": "^0.2.0",
