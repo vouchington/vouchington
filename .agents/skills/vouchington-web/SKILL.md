@@ -37,6 +37,8 @@ When a pressed button disappears or is disabled, the browser drops the focus to 
 - A dialog opened from a dropdown item uses `useMenuDialog`. The item is gone once the menu closes, so the shared dialogs cannot return to it; this returns the focus to the menu's button.
 - A button that is only disabled while its request runs needs no code: after a keyboard press, `BusyButtonFocus` in the app shell returns the focus once the button is enabled again.
 - Tabs without a dropdown use `MenubarAction`. A panel that holds buttons, links or fields is a `Popover`, not a menu.
+- A row of badges or labels wraps (`flex-wrap`); it does not scroll sideways. A container that must scroll either always holds a link or button, or takes `tabIndex={0}` and a name, as `TableScrollRegion` does. Otherwise a keyboard user cannot reach the hidden part.
+- Inside a list item, group fields with `<fieldset aria-label>`. A labelled `<section>` is a landmark, and a second item repeats it under the same name.
 
 ## Layout while loading
 
