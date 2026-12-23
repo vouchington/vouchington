@@ -45,31 +45,32 @@ describe('Trivy install under its step deadline', () => {
     action.runs.steps.find(step => step.id === 'install-trivy')?.env?.DEADLINE_SECONDS,
   )
   const archiveBytes = 50_304_278
-  // The slowest transfer a healthy download may need to finish inside one attempt.
-  const slowestHealthyBytesPerSecond = 6_000_000
+  // The slowest link whose archive download must still finish across both attempts.
+  const slowestHealthyBytesPerSecond = 2_600_000
   // The other download and the extraction, which take about 2 s together on a healthy run.
   const healthySeconds = 5
   afterEach(removeFixtures)
 
-  it.each(['checksums.txt', '.tar.gz'])('retries a stalled %s download in time', stalled => {
+  const archive = 'first half\nsecond half\n'
+  const digest = createHash('sha256').update(archive).digest('hex')
+
+  // Runs the install with a curl that records each attempt's effective cap, then serves the file.
+  function install(curl: string[]) {
     const root = createFixture()
-    const archive = 'archive\n'
-    const digest = createHash('sha256').update(archive).digest('hex')
-    // Records each attempt's effective cap, then stalls the first attempt at the chosen file.
     executable(root, 'curl', [
+      'resume=no',
       'while [ "$#" -gt 1 ]; do',
-      '  case "$1" in --output) out=$2 ;; --max-time) cap=$2 ;; esac',
+      '  case "$1" in --output) out=$2 ;; --max-time) cap=$2 ;; --continue-at) resume=yes ;; esac',
       '  shift',
       'done',
-      'echo "$cap $1" >> "$FIXTURE/attempts"',
-      `if [[ "$1" == *${stalled} ]] && [ ! -e "$FIXTURE/stalled" ]; then`,
-      '  touch "$FIXTURE/stalled"; printf 000; exit 28',
-      'fi',
+      'echo "$cap $1 $resume" >> "$FIXTURE/attempts"',
       'if [[ "$1" == *checksums.txt ]]; then',
-      `  for os in Linux macOS; do for arch in ARM64 64bit; do echo "${digest}  trivy_0.0.0-test_$os-$arch.tar.gz"; done; done > "$out"`,
+      `  body() { for os in Linux macOS; do for arch in ARM64 64bit; do echo "${digest}  trivy_0.0.0-test_$os-$arch.tar.gz"; done; done; }`,
       'else',
-      '  printf \'archive\\n\' > "$out"',
+      "  body() { printf 'first half\\nsecond half\\n'; }",
       'fi',
+      ...curl,
+      'body > "$out"',
       'printf 200',
     ])
     executable(root, 'sleep', ['echo "$1" >> "$FIXTURE/sleeps"'])
@@ -84,20 +85,46 @@ describe('Trivy install under its step deadline', () => {
         TRIVY_VERSION: '0.0.0-test',
       }),
     })
-
-    expect(result).toMatchObject({ status: 0 })
     const attempts = readFileSync(join(root, 'attempts'), 'utf8')
       .trim()
       .split('\n')
-      .map(line => ({ cap: Number(line.split(' ')[0]), url: line.split(' ')[1] ?? '' }))
-    const retried = attempts.filter(attempt => attempt.url.endsWith(stalled))
+      .map(line => {
+        const [cap, url = '', resume] = line.split(' ')
+        return { cap: Number(cap), url, resume }
+      })
     const backoff = Number(readFileSync(join(root, 'sleeps'), 'utf8').trim())
+    return { result, attempts, backoff }
+  }
+
+  it.each(['checksums.txt', '.tar.gz'])('retries a stalled %s download in time', stalled => {
+    const { result, attempts, backoff } = install([
+      `if [[ "$1" == *${stalled} ]] && [ ! -e "$FIXTURE/stalled" ]; then`,
+      '  touch "$FIXTURE/stalled"; printf 000; exit 28',
+      'fi',
+    ])
+
+    expect(result).toMatchObject({ status: 0 })
+    const retried = attempts.filter(attempt => attempt.url.endsWith(stalled))
     expect(retried).toHaveLength(2)
     expect(retried[0]!.cap + backoff + retried[1]!.cap + healthySeconds).toBeLessThanOrEqual(
       deadline,
     )
-    for (const attempt of attempts.filter(({ url }) => url.endsWith('.tar.gz')))
-      expect(attempt.cap * slowestHealthyBytesPerSecond).toBeGreaterThanOrEqual(archiveBytes)
+  })
+
+  it('continues a partly saved archive on a slow link and verifies it', () => {
+    // Every attempt saves half the archive and times out, unless it continues from the saved half.
+    const { result, attempts } = install([
+      'if [[ "$1" == *.tar.gz ]]; then',
+      '  if [ "$resume" = yes ]; then body | tail -n 1 >> "$out"; printf 206; exit 0; fi',
+      '  body | head -n 1 > "$out"; printf 200; exit 28',
+      'fi',
+    ])
+
+    expect(result).toMatchObject({ status: 0 })
+    const downloads = attempts.filter(attempt => attempt.url.endsWith('.tar.gz'))
+    expect(downloads.map(attempt => attempt.resume)).toEqual(['no', 'yes'])
+    const transferSeconds = downloads.reduce((sum, attempt) => sum + attempt.cap, 0)
+    expect(transferSeconds * slowestHealthyBytesPerSecond).toBeGreaterThanOrEqual(archiveBytes)
   })
 })
 
