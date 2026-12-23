@@ -11,3 +11,15 @@ export async function readOwnPredicateLockedTables(query: QueryExecutor): Promis
   `)
   return rows.map(row => row.table_name)
 }
+
+/** Names the tables the current transaction has inserted into, updated or deleted from. */
+export async function readOwnWrittenTables(query: QueryExecutor): Promise<string[]> {
+  const { rows } = await query<{ table_name: string }>(`
+    /* readOwnWrittenTables */
+    SELECT lock.relation::regclass::text AS table_name
+    FROM pg_locks lock
+    JOIN pg_class class ON class.oid = lock.relation AND class.relkind IN ('r', 'p')
+    WHERE lock.pid = pg_backend_pid() AND lock.mode = 'RowExclusiveLock'
+  `)
+  return rows.map(row => row.table_name)
+}

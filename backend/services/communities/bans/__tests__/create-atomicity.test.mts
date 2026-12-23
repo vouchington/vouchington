@@ -155,7 +155,7 @@ describe('banUserFromCommunity transaction atomicity', () => {
     expect(actions.filter(action => action.target_user_id === member.id)).toHaveLength(0)
   })
 
-  it('rolls back ban, kick, and modlog when maybeResolveCase fails inside the transaction', async () => {
+  it('keeps the committed ban when resolving its open case fails', async () => {
     const [admin, member] = await Promise.all([
       createTestUser({ administrator: true }),
       createTestUser(),
@@ -170,20 +170,15 @@ describe('banUserFromCommunity transaction atomicity', () => {
       new Error('injected case resolution failure'),
       values => values.some(value => value === admin.id),
     )
-    await expect(
-      banUserFromCommunity(admin, community.id, member.id, { reason: 'atomic case' }).finally(
-        restore,
-      ),
-    ).rejects.toThrow('injected case resolution failure')
+    const firstBan = await banUserFromCommunity(admin, community.id, member.id, {
+      reason: 'atomic case',
+    }).finally(restore)
 
-    expect(await getActiveCommunityBan(community.id, member.id)).toBeNull()
-    expect(await getCommunityMember(community.id, member.id)).not.toBeNull()
+    expect(firstBan).toMatchObject({ user_id: member.id, case_id: openCaseId })
+    expect(await getActiveCommunityBan(community.id, member.id)).not.toBeNull()
+    expect(await getCommunityMember(community.id, member.id)).toBeNull()
+    // Nothing is pending, so the case stays open until later activity on the user resolves it.
     expect(await findOpenCaseForEntity(entity)).toMatchObject({ id: openCaseId })
-    const actions = await getModeratorActionRowsForTest({
-      actorId: admin.id,
-      communityId: community.id,
-    })
-    expect(actions.filter(action => action.target_user_id === member.id)).toHaveLength(0)
 
     const ban = await banUserFromCommunity(admin, community.id, member.id, {
       reason: 'atomic case',
