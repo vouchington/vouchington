@@ -3,7 +3,8 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
 const FIELD = 'input:not(:disabled), textarea:not(:disabled), button:not(:disabled)'
-const BUTTON = 'button:not(:disabled)'
+// Never the button that confirms a removal: one more Enter would remove a row nobody chose.
+const BUTTON = 'button:not(:disabled):not([data-focus-confirm])'
 const CONFIRM = '[data-focus-confirm]'
 const RETURN = '[data-focus-return]:not(:disabled)'
 

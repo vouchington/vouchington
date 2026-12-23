@@ -51,6 +51,7 @@ import { revokeApiKey } from '@/lib/api/client/api-keys'
 import { revokeOAuthApp } from '@/lib/api/client/oauth-apps'
 import { revokeOAuthGrant } from '@/lib/api/client/oauth-grants'
 import { makeMembership, makeSection } from '@/test-helpers/components/my/household-manager'
+import { BusyButtonFocus } from '@/lib/focus/busy-button-focus'
 import { ApiKeysManager } from '../api-keys-manager'
 import { ConnectedAppsManager } from '../connected-apps-manager'
 import { HouseholdSectionController } from '../household-section-controller'
@@ -80,6 +81,7 @@ const apiKey: ApiKey = {
 function press(name: string, index = 0) {
   const button = screen.getAllByRole('button', { name })[index]!
   button.focus()
+  fireEvent.keyDown(button, { key: 'Enter' })
   fireEvent.click(button)
   if (button.matches(':disabled')) button.blur()
 }
@@ -127,6 +129,25 @@ describe('keyboard focus on app, key and household lists', () => {
     press('Revoke access')
     press('Confirm')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Revoke access' })).toHaveFocus())
+  })
+
+  it('does not land on the confirm button of another app', async () => {
+    render(
+      <ConnectedAppsManager
+        initialData={{
+          results: [
+            { ...grant, id: 'one' },
+            { ...grant, id: 'two' },
+          ],
+          page_info: lastPage,
+        }}
+      />,
+    )
+    press('Revoke access', 1)
+    press('Revoke access')
+    press('Confirm')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus())
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument()
   })
 
   it('follows editing and revoking OAuth apps', async () => {
@@ -183,6 +204,24 @@ describe('keyboard focus on app, key and household lists', () => {
     expect(screen.getByRole('radio', { name: 'RSS feed' })).toHaveFocus()
     press('Cancel')
     expect(screen.getByRole('button', { name: 'Create API Key' })).toHaveFocus()
+  })
+
+  it('stays on the confirm button of an API key that could not be revoked', async () => {
+    vi.mocked(revokeApiKey).mockRejectedValue(new Error('offline'))
+    render(
+      <>
+        {/* Part of every page; it gives the focus back to a button that a request disabled. */}
+        <BusyButtonFocus />
+        <ApiKeysManager
+          initialData={{ results: [apiKey], page_info: lastPage }}
+          scopeCatalog={scopeCatalog}
+        />
+      </>,
+    )
+    press('Revoke')
+    press('Confirm')
+    expect(document.body).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus())
   })
 
   it('follows removing household members down to the empty list', () => {
