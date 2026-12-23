@@ -14,6 +14,12 @@ A user profile follows the same rule. A suspended account, or one without a user
 the sitemap and its profile must be `noindex`. The page stays reachable by direct link. The API
 reports this as `is_search_indexable`.
 
+A public landing page (`/@username` and `/@username/<slug>`) is indexable only when its owner's profile
+is and it shows at least one public item. Accounts get an empty default page, so the web must not index
+those. The landing-page API reports this as `is_search_indexable`.
+
+`lastmod` appears only where the page has a content timestamp. Static pages omit it.
+
 ## Structured Data
 
 - Anonymous posts and comments must omit the `author` field entirely.
@@ -25,6 +31,7 @@ reports this as `is_search_indexable`.
 - `robots.txt` must reference the sitemap
 - `robots.txt` should disallow obvious internal route prefixes
 - `/md/` is intentionally crawlable because `/llms.txt` advertises public markdown endpoints for agents; non-public markdown responses must still return 404 from the backend.
+- AI crawlers named in `robots.txt` and the Worker's known-bot tier share one list, so a crawler we invite is not rate limited as unknown
 - Route-level `noindex` is still required even when `robots.txt` disallows a path
 
 ## Machine-Readable Discovery

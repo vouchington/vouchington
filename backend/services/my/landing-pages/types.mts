@@ -101,6 +101,7 @@ type LandingPageUser = PublicUser & {
 export type PublicLandingPage = {
   user: LandingPageUser
   landing_page: LandingPageWithItems
+  is_search_indexable: boolean
 }
 
 export type LandingPageItemRow = {

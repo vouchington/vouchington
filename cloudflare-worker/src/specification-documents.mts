@@ -98,7 +98,6 @@ Spec reference: ${SPEC_LINKS.llmsFull}
 export function buildSecurityTxt(env: Env): string {
   const siteOrigin = getSiteOrigin(env)
   return `Contact: mailto:security@voucha.ai
-Policy: ${siteOrigin}/article/security-policy
 Preferred-Languages: en
 Canonical: ${siteOrigin}/.well-known/security.txt
 Expires: 2027-12-31T23:59:59Z

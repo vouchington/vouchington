@@ -65,6 +65,7 @@ describe('createTopicSectionMetadata', () => {
     // Literal shape createNoIndexMetadata() produces (see web/lib/seo/metadata.ts) — asserted
     // directly rather than by re-invoking the production helper.
     expect(result).toEqual({
+      alternates: { canonical: null },
       metadataBase: new URL('https://voucha.ai'),
       description:
         'Voucha is a social trust network. News, reviews, and recommendations from the people and sources you trust.',

@@ -498,15 +498,15 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/users/:username/landing-page": {
-    "cold": 4,
-    "warm": 4,
-    "reason": "Uncached reads via getPublicUserByAny, getUserMarkdown, getPublicLandingPage, getLandingPageItemRows",
+    "cold": 5,
+    "warm": 5,
+    "reason": "Uncached reads via getPublicUserByAny, getUserMarkdown, getPublicLandingPage, getLandingPageItemRows, isUserSearchIndexable",
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/users/:username/landing-pages/:slug": {
-    "cold": 4,
-    "warm": 4,
-    "reason": "Uncached reads via getPublicUserByAny, getUserMarkdown, getPublicLandingPage, getLandingPageItemRows",
+    "cold": 5,
+    "warm": 5,
+    "reason": "Uncached reads via getPublicUserByAny, getUserMarkdown, getPublicLandingPage, getLandingPageItemRows, isUserSearchIndexable",
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/web-search": {

@@ -1,5 +1,6 @@
 import { createBotTierClassifier } from '@vouchington/edge'
 import { isbot } from 'isbot'
+import { AI_CRAWLERS } from './ai-crawlers.mts'
 
 export type BotTier = 'known' | 'unknown'
 
@@ -11,20 +12,13 @@ const KNOWN_BOT_UA_SUBSTRINGS: string[] = [
   'Google-InspectionTool',
   'Storebot-Google',
   'GoogleOther',
-  'Bingbot',
   'msnbot',
   'YandexBot',
   'Baiduspider',
   'DuckDuckBot',
-  'Applebot',
   'Slurp',
   'ia_archiver',
-  // AI search engines
-  'ChatGPT-User',
-  'PerplexityBot',
-  'ClaudeBot',
-  'anthropic-ai',
-  'Amazonbot',
+  ...AI_CRAWLERS,
   // Social previewers
   'facebookexternalhit',
   'Twitterbot',

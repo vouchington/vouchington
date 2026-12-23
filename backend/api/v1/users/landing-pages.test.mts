@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser } from '@voucha/test-helpers'
+import { createTestUser, suspendTestUser } from '@voucha/test-helpers'
 import { createMyLandingPage, replaceMyLandingPageItems } from '@services/my'
 import { createProfileLink } from '@services/my/profile-links'
 import type { PrivateUser } from '@services/users/types'
@@ -52,5 +52,41 @@ describe('Public landing pages API', () => {
   it('returns 404 for unknown landing pages', async () => {
     const request = createRequest()
     await request.get(`/api/v1/users/${user.username}/landing-pages/not-real`).expect(404)
+  })
+
+  it('reports a page with a public item as search indexable', async () => {
+    const response = await createRequest()
+      .get(`/api/v1/users/${user.username}/landing-pages/public-links`)
+      .expect(200)
+
+    expect(response.body.is_search_indexable).toBe(true)
+  })
+
+  it('reports a page without items as not search indexable', async () => {
+    const owner = await createTestUser()
+    await createMyLandingPage(owner.id, { title: 'Empty page', slug: 'empty-page' })
+
+    const response = await createRequest()
+      .get(`/api/v1/users/${owner.username}/landing-pages/empty-page`)
+      .expect(200)
+
+    expect(response.body.landing_page.items).toEqual([])
+    expect(response.body.is_search_indexable).toBe(false)
+  })
+
+  it('reports the page of a suspended owner as not search indexable', async () => {
+    const owner = await createTestUser()
+    const page = await createMyLandingPage(owner.id, { title: 'Suspended', slug: 'suspended' })
+    await replaceMyLandingPageItems(owner.id, page.id, [
+      { type: 'link', label: 'Newsletter', url: 'https://example.com/newsletter' },
+    ])
+    await suspendTestUser(owner.id)
+
+    const response = await createRequest()
+      .get(`/api/v1/users/${owner.username}/landing-pages/suspended`)
+      .expect(200)
+
+    expect(response.body.landing_page.items).toHaveLength(1)
+    expect(response.body.is_search_indexable).toBe(false)
   })
 })

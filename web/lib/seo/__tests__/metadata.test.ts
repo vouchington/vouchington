@@ -122,5 +122,6 @@ describe('seo metadata helpers', () => {
       index: false,
       follow: false,
     })
+    expect(metadata.alternates).toEqual({ canonical: null })
   })
 })
