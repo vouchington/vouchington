@@ -7,6 +7,10 @@ import { enqueueClassifierRunDispatcher } from '@queues/ai-agents/enqueues/class
 import { requestClassifierRuns, type CurrentClassifierRunInput } from '@services/classifier-runs'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import sql, { type SQLStatement } from 'sql-template-strings'
+import {
+  hasUnappliedCommunityVerdict,
+  markCommunityVerdictUnapplied,
+} from './moderation-run-unapplied-verdict.mts'
 
 /**
  * SQL over `post`: the post has text the classifier can read, the same fields as
@@ -30,19 +34,21 @@ const POST_HAS_MODERATION_TEXT = `(
     )`
 
 /**
- * SQL over `review` and `post`: automod has not already held this content. A held post is only
- * published again by a moderator, whose decision on that content stands, so it is neither
- * classified nor paid for again until the content changes.
+ * SQL over `review` and `post`: this is not held text that a moderator then approved. That
+ * decision stands, so the text is neither classified nor paid for again. Being held is not a
+ * decision: held text that is published without one is checked like any other.
  */
-const CONTENT_NOT_ALREADY_HELD = `(
+const NOT_HELD_TEXT_A_MODERATOR_APPROVED = `(
       review.automod_action IS DISTINCT FROM 'hold'
       OR review.automod_flagged_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
+      OR review.reviewed_content_sha256 IS DISTINCT FROM post.llm_moderation_content_sha256
     )`
 
 /**
  * Selects a post that is still approved, unrejected and published in its community and reads the
  * moderation-content digest the community moderation run keys its receipt on. Null otherwise, so
- * an unpublished, rejected, deleted, textless or community-less post is never classified or acted on.
+ * an unpublished, rejected, deleted, textless or community-less post, or held text a moderator then
+ * approved, is never classified or acted on.
  */
 export async function readCommunityModerationInput(
   query: TransactionQuery,
@@ -60,7 +66,7 @@ export async function readCommunityModerationInput(
       AND review.rejected_at IS NULL
       AND review.unpublished_at IS NULL
       AND `
-      .append(CONTENT_NOT_ALREADY_HELD)
+      .append(NOT_HELD_TEXT_A_MODERATOR_APPROVED)
       .append(' AND ')
       .append(POST_HAS_MODERATION_TEXT),
   )
@@ -81,7 +87,7 @@ export function communityModerationRequestEligibility(): SQLStatement {
         AND review.unpublished_at IS NULL
         AND post.llm_moderation_content_sha256 = request.input_sha256
         AND `
-    .append(CONTENT_NOT_ALREADY_HELD)
+    .append(NOT_HELD_TEXT_A_MODERATOR_APPROVED)
     .append(' AND ')
     .append(POST_HAS_MODERATION_TEXT).append(sql`
     )`)
@@ -102,12 +108,14 @@ export async function requestCommunityModerationRun(
   const subject = { postId, rssFeedItemId: null }
   const current = await readCommunityModerationInput(query, subject)
   if (!current) return false
+  const unapplied = await hasUnappliedCommunityVerdict(query, postId, current.inputSha256)
   await requestClassifierRuns(query, {
     subject,
     inputSha256: current.inputSha256,
     classifierSlugs: [COMMUNITY_MODERATION_CLASSIFIER_SLUG],
-    rearmOnSameContent: intent === 'approval',
+    rearmOnSameContent: unapplied || intent === 'approval',
   })
+  if (unapplied) await markCommunityVerdictUnapplied(query, postId, current.inputSha256)
   registerPostCommitAction(query, async () => {
     await enqueueClassifierRunDispatcher({
       classifier: COMMUNITY_MODERATION_CLASSIFIER_SLUG,

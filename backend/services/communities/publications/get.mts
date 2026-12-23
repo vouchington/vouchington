@@ -13,6 +13,15 @@ type CommunityFeedPost = {
   [key: string]: unknown
 }
 
+/** The `automod_hold` column, SQL over a `community_post_reviews` row aliased `cpr`. */
+export const AUTOMOD_HOLD_COLUMN = `CASE WHEN cpr.automod_action = 'hold' THEN jsonb_build_object(
+      'rule_id', cpr.automod_community_agent_prompt_id,
+      'rule_text', (
+        SELECT LEFT(hold_rule.prompt, 200) FROM agent_prompts hold_rule
+        WHERE hold_rule.id = cpr.automod_community_agent_prompt_id
+      )
+    ) END AS automod_hold`
+
 export async function searchPendingPosts(
   communityId: string,
   options?: QueryOptions & {
@@ -24,13 +33,7 @@ export async function searchPendingPosts(
 
   const query = sql`/* searchPendingPosts */
     SELECT hydrated.*, cpr.escalated_at, cpr.escalated_by_id,
-      CASE WHEN cpr.automod_action = 'hold' THEN jsonb_build_object(
-        'rule_id', cpr.automod_community_agent_prompt_id,
-        'rule_text', (
-          SELECT LEFT(hold_rule.prompt, 200) FROM agent_prompts hold_rule
-          WHERE hold_rule.id = cpr.automod_community_agent_prompt_id
-        )
-      ) END AS automod_hold
+      `.append(AUTOMOD_HOLD_COLUMN).append(sql`
     FROM community_post_reviews cpr
     INNER JOIN posts live_post ON live_post.id = cpr.post_id
     INNER JOIN view_posts hydrated ON hydrated.id = live_post.id
@@ -40,7 +43,7 @@ export async function searchPendingPosts(
       AND cpr.unpublished_at IS NULL
       AND live_post.community_id = ${communityId}
       AND live_post.deleted_at IS NULL
-  `
+  `)
   if (cursorId !== undefined) query.append(sql` AND cpr.post_id > ${cursorId}`)
   query.append(sql` ORDER BY cpr.post_id ASC LIMIT ${limit + 1}`)
 

@@ -28,6 +28,7 @@ export async function updateTestCommunityPostReviewState(options: {
   approvedAt?: Date | null
   rejectedAt?: Date | null
   unpublishedAt?: Date | null
+  reviewedContentSha256?: Buffer
 }): Promise<void> {
   await write(
     sql`/* updateTestCommunityPostReviewState */
@@ -48,7 +49,8 @@ export async function updateTestCommunityPostReviewState(options: {
           WHEN ${options.approvedAt !== undefined && options.approvedAt !== null} THEN ${options.approvedAt === undefined ? null : options.approvedAt}::timestamptz
           WHEN ${options.rejectedAt !== undefined && options.rejectedAt !== null} THEN ${options.rejectedAt === undefined ? null : options.rejectedAt}::timestamptz
           ELSE reviewed_at
-        END
+        END,
+        reviewed_content_sha256 = COALESCE(${options.reviewedContentSha256 ?? null}::bytea, reviewed_content_sha256)
     WHERE community_id = ${options.communityId}
       AND post_id = ${options.postId}
     `,
@@ -86,7 +88,7 @@ export async function insertTestCommunityReviewChange(options: {
 
 /**
  * Records an automod flag on the post's review row for the post's current content digest, the
- * way the community classifier's hold and unpublish effects will. Change the digest
+ * way the community classifier's hold and unpublish effects do. Change the digest
  * afterwards with `setPostLLMModerationContentSha256` to simulate an edit.
  */
 export async function setTestCommunityPostReviewAutomodFlag(options: {

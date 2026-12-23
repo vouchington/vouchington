@@ -17,6 +17,7 @@ import {
   createCommunityModerationFixture,
   reserveCommunityModerationFixtureRun,
   reviseCommunityModerationFixturePost,
+  setTestCommunityAutomodAction,
   type CommunityModerationFixture,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-provider'
@@ -148,4 +149,45 @@ describe('community automod after a moderator approval (real PG, mocked provider
     expect(await statusOf(added)).toMatchObject({ approved_at: null })
     expect(await countTestWithdrawalModeratorActions(postId, 'hold')).toBe(1)
   })
+
+  it.each([
+    ['approved once', ['B'], 'hold'],
+    ['held and approved twice', ['B', 'C', 'D'], 'hold'],
+    ['approved once and the rule now removes', ['B'], 'unpublish'],
+  ] as const)(
+    'applies the stored verdict when an edit returns to held text: %s',
+    async (_, edits, finalAction) => {
+      const fixture = await createCommunityModerationFixture({ automodAction: 'hold' })
+      flagAll(fixture)
+      await processRun(await reserveCommunityModerationFixtureRun(fixture))
+      const original = 'A post under the community rules.'
+
+      for (const text of edits) {
+        await reviseCommunityModerationFixturePost(fixture, `Edit ${text}`)
+        if (text === 'C') {
+          await requestCommunityModerationRunForPost(fixture.postId)
+          await classify(fixture)
+        } else {
+          await approve(fixture)
+          await classify(fixture)
+        }
+      }
+      expect(await statusOf(fixture)).toMatchObject({ approved_at: expect.any(Date) })
+      const paidCalls = provider.mock.calls.length
+      await setTestCommunityAutomodAction(fixture.community.id, finalAction)
+
+      await reviseCommunityModerationFixturePost(fixture, original)
+      await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(true)
+      await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(true)
+      await expect(handler.reserve(fixture.subject)).resolves.toEqual({ kind: 'no-work' })
+
+      const applied = {
+        hold: { approved_at: null },
+        unpublish: { unpublished_at: expect.any(Date) },
+      }
+      expect(await statusOf(fixture)).toMatchObject(applied[finalAction])
+      await expect(requestCommunityModerationRunForPost(fixture.postId)).resolves.toBe(false)
+      expect(provider).toHaveBeenCalledTimes(paidCalls)
+    },
+  )
 })

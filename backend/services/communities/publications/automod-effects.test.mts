@@ -126,6 +126,7 @@ describe('holdPostForAutomodFlag', () => {
       communityId: post.communityId,
       postId: post.postId,
       approvedAt: new Date(),
+      reviewedContentSha256: post.contentSha256,
     })
 
     await expect(hold(post)).resolves.toMatchObject({ held: false })

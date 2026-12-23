@@ -1,4 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import { AUTOMOD_HOLD_COLUMN } from './get.mts'
 import type { CommunityModerationQueuePage } from './moderation-queue-cursor.mts'
 
 /** Pre-publication reviews: posts waiting for a moderator decision, held posts included. */
@@ -27,7 +28,8 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
         ELSE 'discussion'
       END || '/' || ps.slug`
   const query = sql``
-  query.append(`/* searchCommunityModerationQueue:reviews */
+  query
+    .append(`/* searchCommunityModerationQueue:reviews */
     SELECT
       cpr.post_id AS id,
       cpr.created_at,
@@ -69,13 +71,8 @@ function buildCommunityPostQueueQuery(page: CommunityModerationQueuePage, where:
       false AS automatic_judgement_enabled,
       (rp.broadcast <> 'everyone' OR rp.privacy <> 'public') AS target_is_restricted,
       rp.is_anonymous AS target_is_anonymous,
-      CASE WHEN cpr.automod_action = 'hold' THEN jsonb_build_object(
-        'rule_id', cpr.automod_community_agent_prompt_id,
-        'rule_text', (
-          SELECT LEFT(hold_rule.prompt, 200) FROM agent_prompts hold_rule
-          WHERE hold_rule.id = cpr.automod_community_agent_prompt_id
-        )
-      ) END AS automod_hold,
+      `)
+    .append(AUTOMOD_HOLD_COLUMN).append(`,
       'community_review'::text AS queue_source
     FROM community_post_reviews cpr
     JOIN posts rp ON rp.id = cpr.post_id

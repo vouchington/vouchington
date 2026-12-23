@@ -35,9 +35,20 @@ author sees it waiting for approval. Moderators see that automod held it, and th
 approval queue. Approving publishes it through the normal approval steps without another
 classification of the same content. A post already waiting is left as it is.
 
+A held post was public, so a community moderator or platform staff rejecting it is a removal: the
+author gets the removal notice, finds it under My Removed Posts and can appeal it. An accepted appeal
+publishes it again and records the reinstated text as approved, as reinstating from automod feedback
+does. Rejecting a post that was never public gives no notice and no appeal.
+
 A moderator's approval records the digest of the approved text, and a hold rule leaves that text
-published. The approval's classification still runs, so a removal rule can remove the post. Automatic
-approval at publish records no digest, and an edit changes the digest, so both can be held.
+published. The approval's classification still runs, so a removal rule can remove the post. Approving
+held text is the exception: that text is not classified again. Automatic approval at publish records
+no digest, and an edit changes the digest, so both can be held.
+
+Only the latest approval is recorded. An edit can therefore return a published post to text that
+matched a hold or removal rule and that no moderator approved, for example held text A, approved edit
+B, then A again. The stored results for A then apply without another paid classification, so the post
+goes back to the queue, or is removed if the rule now removes.
 
 ### Classifier slots
 

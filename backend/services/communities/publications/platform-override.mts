@@ -32,7 +32,7 @@ export async function overridePublication(
   assert(await getPublicationReview(communityId, postId), 404, 'Community post review not found')
 
   await using query = await beginTransaction()
-  const { rows } = await write<{ already_unpublished: boolean }>(
+  const { rows } = await write<{ already_unpublished: boolean; removed_held: boolean }>(
     createPlatformOverrideUpdate(communityId, postId, currentUser.id, override),
     { query },
   )
@@ -43,11 +43,13 @@ export async function overridePublication(
       ? 'Cannot reject a post that is published or has already been removed'
       : 'Community post review changed concurrently',
   )
+  // Rejecting a held post removes it, because it was public.
+  const applied = rows[0].removed_held ? 'unpublish' : override.action
   await recordPublicationReviewChange(query, {
     communityId,
     postId,
     actorUserId: currentUser.id,
-    action: override.action,
+    action: applied,
     platformOverride: true,
     alreadyUnpublished: rows[0].already_unpublished,
     reasonCode: override.reasonCode,
@@ -60,7 +62,7 @@ export async function overridePublication(
   await query.commit()
 
   const actionType =
-    override.action === 'reject' ? 'reject' : override.action === 'unpublish' ? 'remove' : 'approve'
+    applied === 'reject' ? 'reject' : applied === 'unpublish' ? 'remove' : 'approve'
   await recordModeratorAction(currentUser.id, {
     actionType,
     communityId,
@@ -79,24 +81,44 @@ function createPlatformOverrideUpdate(
   const action = override.action
   const isApprove = action === 'approve' || action === 'restore'
   const isReject = action === 'reject'
+  // Rejecting a held post removes it instead: see rejectPublication. The WHERE below already
+  // limits a rejection to a post that is waiting for approval and not removed.
   return sql`/* overridePublication */
     UPDATE community_post_reviews
     SET reviewed_at = CURRENT_TIMESTAMP,
         reviewed_by_id = ${actorUserId},
-        approved_at = CASE WHEN ${isApprove} THEN CURRENT_TIMESTAMP WHEN ${isReject} THEN NULL ELSE approved_at END,
-        rejected_at = CASE WHEN ${isReject} THEN CURRENT_TIMESTAMP WHEN ${isApprove} THEN NULL ELSE rejected_at END,
+        approved_at = CASE
+          WHEN ${isApprove} OR (${isReject} AND rejected_at IS NULL AND automod_action = 'hold')
+            THEN CURRENT_TIMESTAMP
+          WHEN ${isReject} THEN NULL ELSE approved_at END,
+        rejected_at = CASE
+          WHEN ${isReject} AND rejected_at IS NULL AND automod_action = 'hold' THEN NULL
+          WHEN ${isReject} THEN CURRENT_TIMESTAMP
+          WHEN ${isApprove} THEN NULL ELSE rejected_at END,
         rejection_reason = CASE WHEN ${isReject} THEN ${override.reasonCode} ELSE NULL END,
-        unpublished_at = CASE WHEN ${action === 'unpublish'} THEN CURRENT_TIMESTAMP WHEN ${isApprove || isReject} THEN NULL ELSE unpublished_at END,
-        unpublished_by_id = CASE WHEN ${action === 'unpublish'} THEN ${actorUserId} WHEN ${isApprove || isReject} THEN NULL ELSE unpublished_by_id END,
+        unpublished_at = CASE
+          WHEN ${action === 'unpublish'}
+            OR (${isReject} AND rejected_at IS NULL AND automod_action = 'hold')
+            THEN CURRENT_TIMESTAMP
+          WHEN ${isApprove || isReject} THEN NULL ELSE unpublished_at END,
+        unpublished_by_id = CASE
+          WHEN ${action === 'unpublish'}
+            OR (${isReject} AND rejected_at IS NULL AND automod_action = 'hold')
+            THEN ${actorUserId}::uuid
+          WHEN ${isApprove || isReject} THEN NULL ELSE unpublished_by_id END,
         platform_override_at = CURRENT_TIMESTAMP,
         platform_override_by_id = ${actorUserId},
-        platform_override_action = ${action},
+        platform_override_action = CASE
+          WHEN ${isReject} AND rejected_at IS NULL AND automod_action = 'hold'
+            THEN 'unpublish'::community_post_review_platform_override_actions
+          ELSE ${action}::community_post_review_platform_override_actions END,
         platform_override_reason_code = ${override.reasonCode},
         platform_override_private_note = ${override.privateNote ?? null}
     WHERE community_id = ${communityId}
       AND post_id = ${postId}
       AND (NOT ${isReject} OR (approved_at IS NULL AND unpublished_at IS NULL))
-    RETURNING OLD.unpublished_at IS NOT NULL AS already_unpublished`
+    RETURNING OLD.unpublished_at IS NOT NULL AS already_unpublished,
+      ${isReject} AND NEW.unpublished_at IS NOT NULL AS removed_held`
 }
 
 function assertReasonCode(reasonCode: string): void {

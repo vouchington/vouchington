@@ -21,7 +21,11 @@ import {
 } from '@services/moderation-reports/community-helpers'
 import type { CommunityModerationHandler } from './community-moderation-contract.mts'
 import { staffOrModeratorCommunity } from './community-moderation-guards.mts'
-import { sanitizePendingPost } from './community-moderation-pending-post-text.mts'
+import type { CommunityAutomodHold } from '@services/communities/publications/automod-hold'
+import {
+  sanitizeAutomodHold,
+  sanitizePendingPost,
+} from './community-moderation-pending-post-text.mts'
 
 const reportParser = createPaginationParser({
   cursor: { type: 'simple' },
@@ -45,10 +49,17 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
       ]),
     )
     const automodHoldByPostId = new Map(
-      result.results.map(row => [
-        row.id as string,
-        (row as Record<string, unknown>).automod_hold ?? null,
-      ]),
+      await Promise.all(
+        result.results.map(
+          async row =>
+            [
+              row.id as string,
+              await sanitizeAutomodHold(
+                (row as { automod_hold?: CommunityAutomodHold | null }).automod_hold ?? null,
+              ),
+            ] as const,
+        ),
+      ),
     )
     const posts = await Promise.all(
       (await labelAndMaskPosts(await getPostByAnyCachedBatch(ids), null)).map(sanitizePendingPost),

@@ -144,13 +144,13 @@ describe('processClassifierRun holding a community post (real PG, mocked provide
     expect(await statusOf(fixture)).toMatchObject({ approved_at: null })
   })
 
-  it('stays rejected when a moderator rejects the held post', async () => {
+  it('stays removed when a moderator rejects the held post', async () => {
     const { fixture, run } = await heldFixture()
 
     await rejectPublication(fixture.creator, fixture.community.id, fixture.postId)
     await expect(processRun(run)).resolves.toEqual({ kind: 'replay' })
 
-    expect(await statusOf(fixture)).toMatchObject({ approved_at: null })
+    expect(await statusOf(fixture)).toMatchObject({ unpublished_by_id: fixture.creator.id })
     expect((await searchPendingPosts(fixture.community.id)).results).toEqual([])
     expect(await countTestWithdrawalModeratorActions(fixture.postId, 'hold')).toBe(1)
   })

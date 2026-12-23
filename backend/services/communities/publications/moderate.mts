@@ -7,6 +7,7 @@ import { recordModeratorAction } from '@services/moderator-actions'
 import {
   recordPublicationApprovedFeedback,
   recordPublicationRejectedFeedback,
+  recordPublicationUnpublishedFeedback,
   type PublicationTrainingOptions,
 } from './training-feedback.mts'
 import { recordCommunityPublicationChange } from './publication-change.mts'
@@ -120,34 +121,48 @@ export async function rejectPublication(
   )
 
   await using query = await beginTransaction()
-  const { rowCount } = await write(
+  // A held post was public, so rejecting it is a removal: the row is written as published and then
+  // removed by this moderator, which gives the author the removal notice and appeal.
+  const { rows } = await write<{ removed: boolean }>(
     sql`/* rejectPublication */
       UPDATE community_post_reviews
       SET reviewed_at = CURRENT_TIMESTAMP,
           reviewed_by_id = ${currentUser.id},
-          rejected_at = CURRENT_TIMESTAMP,
-          rejection_reason = ${reason ?? null}
+          rejection_reason = ${reason ?? null},
+          approved_at = CASE WHEN automod_action = 'hold' AND unpublished_at IS NULL
+            THEN CURRENT_TIMESTAMP END,
+          rejected_at = CASE WHEN automod_action = 'hold' AND unpublished_at IS NULL
+            THEN NULL ELSE CURRENT_TIMESTAMP END,
+          unpublished_at = CASE WHEN automod_action = 'hold' AND unpublished_at IS NULL
+            THEN CURRENT_TIMESTAMP ELSE unpublished_at END,
+          unpublished_by_id = CASE WHEN automod_action = 'hold' AND unpublished_at IS NULL
+            THEN ${currentUser.id}::uuid ELSE unpublished_by_id END
       WHERE community_id = ${communityId}
         AND post_id = ${postId}
         AND approved_at IS NULL
         AND rejected_at IS NULL
-        AND platform_override_at IS NULL`,
+        AND platform_override_at IS NULL
+      RETURNING rejected_at IS NULL AS removed`,
     { query },
   )
-  const changed = (rowCount ?? 0) > 0
+  const changed = rows[0] !== undefined
+  const removed = rows[0]?.removed ?? false
   if (changed) {
     await recordPublicationReviewChange(query, {
       communityId,
       postId,
       actorUserId: currentUser.id,
-      action: 'reject',
+      action: removed ? 'unpublish' : 'reject',
     })
     await recordCommunityPublicationChange(query, communityId, postId)
   }
   await query.commit()
 
   if (changed) {
-    await recordPublicationRejectedFeedback({
+    const recordFeedback = removed
+      ? recordPublicationUnpublishedFeedback
+      : recordPublicationRejectedFeedback
+    await recordFeedback({
       actorUserId: currentUser.id,
       communityId,
       postId,
@@ -155,7 +170,7 @@ export async function rejectPublication(
       trainingEvidence: evidenceOptions.trainingEvidence ?? 'staff_or_user',
     })
     await recordModeratorAction(currentUser.id, {
-      actionType: 'reject',
+      actionType: removed ? 'remove' : 'reject',
       communityId,
       postId,
       reason: reason ?? null,
