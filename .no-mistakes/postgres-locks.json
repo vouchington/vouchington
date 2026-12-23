@@ -213,6 +213,7 @@
 {"file":"backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts","key":"35a77e1d31eb9edd632d7df8c24e0e51#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/submissions.mts","key":"35c513ccf943dbb045fd2d5c2f0d760b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth/authorization-completion-transaction.mts","key":"35ebc617a9cfba2c077b32751c938db7#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/communities/publications/moderation-run.mts","key":"360550ec09479b233679f0c2f6661e96#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/operational-retention.mts","key":"366f6088a77b1636e33e2209178ee568#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"36846295a70e6dc7277ec5df90d990fb#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-update"}
 {"key":"36e3074b6794ec8413d488c15aae2b59#1","file":"backend/services/contribution-gating/admission.mts","category":"for-update"}
@@ -1071,7 +1072,6 @@
 {"key":"f35b9fb53264cb6e226e9099f0352741#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-update"}
 {"key":"f4e37448da4d3706e0518d8cd1884950#1","file":"backend/services/user-deletions/advance-attempt.mts","category":"for-no-key-update"}
 {"key":"f4ea19b7a98f6e13e08d523d8f30608e#1","file":"backend/services/data-retention/cleanup-moderation-candidates.mts","category":"for-update"}
-{"file":"backend/services/communities/publications/moderation-run.mts","key":"f502356b1d960193f686042322b9efcd#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-claims/release.mts","key":"f5b546937658e86e14cd7b657920cb7e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/delivery-intents.mts","key":"f6325a401fb914dfd558dd66552251d5#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"f63d7fad10a0215c14b8493ee0a17d87#1","file":"backend/services/user-deletions/lifecycle.mts","category":"for-update"}
