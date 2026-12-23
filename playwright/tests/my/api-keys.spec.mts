@@ -94,6 +94,9 @@ test.describe('My API Keys Page', () => {
     await page.getByTestId('api-keys-create-button').click()
     await page.getByTestId('api-keys-create-label-input').pressSequentially('Unconfirmed key')
     await page.getByTestId('api-keys-create-confirm-button').click()
+    await expect(page.getByTestId('mfa-reauth-dialog-description')).toContainText(
+      'before creating or rotating an API key',
+    )
     await page.getByTestId('mfa-reauth-dialog-cancel-button').click()
 
     await expect(page.getByTestId('mfa-reauth-dialog')).toBeHidden()
