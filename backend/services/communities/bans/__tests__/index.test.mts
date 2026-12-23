@@ -7,6 +7,7 @@ import {
   insertTestCommunityBan,
   softDeleteUser,
 } from '@voucha/test-helpers'
+import { findMostRecentCaseForEntity } from '@services/moderation-cases'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../../types.mts'
 import { banUserFromCommunity } from '../create.mts'
@@ -112,6 +113,14 @@ describe('banUserFromCommunity', () => {
     const outsider = await createTestUser()
     const ban = await banUserFromCommunity(admin, community.id, outsider.id)
     expect(ban.user_id).toBe(outsider.id)
+
+    // With no open case, the ban records its own, already resolved by the banner.
+    const moderationCase = await findMostRecentCaseForEntity({
+      entityType: 'user',
+      entityId: outsider.id,
+    })
+    expect(moderationCase).toMatchObject({ id: ban.case_id, resolved_by_id: admin.id })
+    expect(moderationCase?.resolved_at).toEqual(expect.any(Date))
   })
 
   it('cannot ban yourself', async () => {

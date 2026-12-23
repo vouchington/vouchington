@@ -15,7 +15,11 @@ import onError from '@modules/on-error'
 import type { PrivateUser } from '@services/users/types'
 import type { CommunityBan, CommunityMemberRole } from '../types.mts'
 import { recordModeratorAction } from '@services/moderator-actions'
-import { openOrGetOpenCase, maybeResolveCase } from '@services/moderation-cases'
+import {
+  findOpenCaseForEntity,
+  insertResolvedUserCase,
+  maybeResolveCase,
+} from '@services/moderation-cases'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
 import { recordCommunityBanReconciliation } from './reconcile-membership.mts'
 import { enqueueCommunityBanReconciliation } from '@queues/community-ban-reconciliation/enqueues'
@@ -36,10 +40,19 @@ export async function banUserFromCommunity(
   ])
   assert(target, 404, 'User not found')
 
+  // Keep this lookup outside the serializable transaction. Whichever index the planner picks,
+  // reading it inside makes unrelated bans conflict. A case resolved since then still takes the ban.
+  const entity = { entityType: 'user', entityId: targetUserId } as const
+  const openCase = await findOpenCaseForEntity(entity, { query: write })
+
   const result = await conflictOnSerializationFailure(async () => {
     await using query = await beginTransaction({ serializable: true })
     const options = { query }
-    const caseId = await openOrGetOpenCase({ entityType: 'user', entityId: targetUserId }, options)
+    // A ban leaves nothing pending, so without an open case it records a resolved one. Inserting
+    // it open and resolving it later writes index pages that unrelated bans also read, which
+    // failed them with 40001.
+    const caseId =
+      openCase?.id ?? (await insertResolvedUserCase(targetUserId, currentUser.id, options))
 
     // A community range scan can predicate-lock unrelated memberships. Recheck by primary
     // key, falling back to the active pair lookup for missing, removed or replaced rows.
@@ -137,7 +150,7 @@ export async function banUserFromCommunity(
       },
       options,
     )
-    await maybeResolveCase(caseId, currentUser.id, options)
+    if (openCase) await maybeResolveCase(openCase.id, currentUser.id, options)
 
     await query.commit()
     return { ban, targetRoleBeforeBan, reconciliationId }

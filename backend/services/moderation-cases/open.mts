@@ -31,6 +31,24 @@ export async function openOrGetOpenCase(
   return winnerRows[0].id
 }
 
+/**
+ * Records a user case for a decision that nothing is pending on. It is inserted resolved, so it
+ * never enters the one-open-case index and needs no later update.
+ */
+export async function insertResolvedUserCase(
+  userId: string,
+  resolvedById: string,
+  queryOptions?: QueryOptions,
+): Promise<string> {
+  const { rows } = await write<{ id: string }>(
+    sql`/* insertResolvedUserCase */
+    INSERT INTO moderation_cases (reported_user_id, resolved_at, resolved_by_id)
+    VALUES (${userId}, CURRENT_TIMESTAMP, ${resolvedById}) RETURNING id`,
+    queryOptions,
+  )
+  return rows[0]!.id
+}
+
 export async function findOpenCaseForEntity(
   entity: ModerationCaseEntity,
   queryOptions?: QueryOptions,
