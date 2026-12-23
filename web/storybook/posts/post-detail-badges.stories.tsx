@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { PostDetailBadges } from '@/components/posts/post-detail-badges'
 import { StoryFrame } from '@/storybook/story-frame'
+import { expectBadgesInsideRow, LONG_TOPIC, WIDE_PLAIN_BADGES } from './badge-row-fixtures'
 import { badgeLabels, creditCardCommunity, discussionPost, reviewPost } from './fixtures'
 
 const meta = {
@@ -59,4 +60,41 @@ export const PrivateDiscussion: Story = {
       />
     </StoryFrame>
   ),
+}
+
+export const WiderThanPage: Story = {
+  render: () => (
+    <StoryFrame width='max-w-60'>
+      <PostDetailBadges
+        categoryTopics={[]}
+        postType={discussionPost.post_type}
+        broadcast={WIDE_PLAIN_BADGES.broadcast}
+        privacy={WIDE_PLAIN_BADGES.privacy}
+        locked
+        reviewRatings={[]}
+        staffProvenance={WIDE_PLAIN_BADGES.staff_provenance}
+        labels={{ ...badgeLabels, postType: 'Discussion' }}
+      />
+    </StoryFrame>
+  ),
+  play: ({ canvasElement }) =>
+    expectBadgesInsideRow(canvasElement, 'post-detail-type-badge-discussion'),
+}
+
+export const LongTopicName: Story = {
+  render: () => (
+    <StoryFrame width='max-w-60'>
+      <PostDetailBadges
+        categoryTopics={[LONG_TOPIC]}
+        postType={discussionPost.post_type}
+        broadcast={discussionPost.broadcast}
+        privacy={discussionPost.privacy}
+        locked={false}
+        reviewRatings={[]}
+        labels={{ ...badgeLabels, postType: 'Discussion' }}
+      />
+    </StoryFrame>
+  ),
+  play: ({ canvasElement }) =>
+    expectBadgesInsideRow(canvasElement, 'post-detail-type-badge-discussion'),
 }
