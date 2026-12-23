@@ -5,7 +5,7 @@ import type { EntityReconciliationWindow, EntityReconciliationCandidate } from '
 export function reportingCandidateUnion(
   window: EntityReconciliationWindow,
   after: EntityReconciliationCandidate | undefined,
-  maxRows: number,
+  limit: number,
 ) {
   const firstRevisionId = getMinUuidv7ForDate(window.start)
   const afterLastRevisionId = getMinUuidv7ForDate(new Date(window.end.getTime() + 1))
@@ -18,7 +18,7 @@ export function reportingCandidateUnion(
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
         WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
         ORDER BY changed_at, entity_id, change_id
-        LIMIT ${maxRows + 1})
+        LIMIT ${limit})
         UNION ALL
         (SELECT * FROM (
         SELECT 'reporting_growth'::text, (created_at AT TIME ZONE 'UTC')::date::text,
@@ -27,7 +27,7 @@ export function reportingCandidateUnion(
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
         WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
         ORDER BY changed_at, entity_id, change_id
-        LIMIT ${maxRows + 1})
+        LIMIT ${limit})
         UNION ALL
         (SELECT * FROM (
         SELECT 'reporting_growth'::text, (created_at AT TIME ZONE 'UTC')::date::text,
@@ -36,7 +36,7 @@ export function reportingCandidateUnion(
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
         WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
         ORDER BY changed_at, entity_id, change_id
-        LIMIT ${maxRows + 1})
+        LIMIT ${limit})
         UNION ALL
         (SELECT * FROM (
         SELECT 'reporting_growth'::text, (created_at AT TIME ZONE 'UTC')::date::text,
@@ -45,7 +45,7 @@ export function reportingCandidateUnion(
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
         WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
         ORDER BY changed_at, entity_id, change_id
-        LIMIT ${maxRows + 1})
+        LIMIT ${limit})
         UNION ALL
         (SELECT * FROM (
         SELECT 'reporting_workload'::text, (created_at AT TIME ZONE 'UTC')::date::text,
@@ -54,7 +54,7 @@ export function reportingCandidateUnion(
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
         WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
         ORDER BY changed_at, entity_id, change_id
-        LIMIT ${maxRows + 1})
+        LIMIT ${limit})
         UNION ALL
         (SELECT * FROM (
         SELECT CASE WHEN source_type IN ('moderator_action_deletion', 'moderator_action_creation') THEN 'reporting_workload' ELSE 'reporting_growth' END,
@@ -63,7 +63,7 @@ export function reportingCandidateUnion(
         FROM reporting_source_day_events WHERE id >= ${firstRevisionId} AND id < ${afterLastRevisionId}
         ) repair_source(entity_type, entity_id, changed_at_epoch_us, change_id, details, changed_at)
         WHERE (changed_at, entity_id, entity_type, change_id IS NULL, COALESCE(change_id, '')) > (COALESCE(to_timestamp(floor(${after?.changedAtEpochUs ?? null}::numeric / 1000000)::double precision) + (${after?.changedAtEpochUs ?? null}::numeric % 1000000)::double precision * INTERVAL '1 microsecond', '-infinity'::timestamptz), ${after?.entityId ?? ''}::text, ${after?.entityType ?? ''}::text, ${after?.changeId === undefined}, ${after?.changeId ?? ''}::text)
-        ORDER BY changed_at, entity_id, change_id
-        LIMIT ${maxRows + 1})
+        ORDER BY changed_at, entity_id, entity_type, change_id
+        LIMIT ${limit})
 `
 }

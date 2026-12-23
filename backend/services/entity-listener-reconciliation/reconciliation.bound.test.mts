@@ -72,6 +72,23 @@ describe('exact entity reconciliation continuation', () => {
     expect(third.hasMore).toBe(false)
   })
 
+  it('pages through one instant that holds two revision types', async () => {
+    const actor = await createTestUser()
+    const post = await createTestPost({ user: actor })
+    const msecs = createTestReconciliationClock()
+    // The update has the lower change id, but the create sorts first in the merged order.
+    await insertTestReconciliationRevisionClocks(post.id, actor.id, msecs, ['update', 'create'])
+    overrideDynamicConfigFieldsForTest(entityReconciliationConfig, {
+      batch_size: 1,
+      max_rows_per_run: 100,
+    })
+    const { rows } = await collect({ start: new Date(msecs), end: new Date(msecs + 1) })
+    expect(rows.filter(row => row.entityId === post.id).map(row => row.entityType)).toEqual([
+      'post_created',
+      'post_updated',
+    ])
+  })
+
   it('orders a NULL change after a non-NULL cursor with the same prefix', async () => {
     const user = await createTestUser()
     const url = (await insertTestUrlDirect(user.id, `https://null-${user.id}.example.com/base`))!

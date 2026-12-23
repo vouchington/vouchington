@@ -48,8 +48,8 @@
     },
     {
       "file": "backend/services/entity-listener-reconciliation/candidates-query.mts",
-      "symbol": "streamEntityReconciliationRows",
-      "max": 71
+      "symbol": "readEntityReconciliationPage",
+      "max": 72
     },
     {
       "file": "backend/services/entity-listener-reconciliation/reporting-candidates.mts",
@@ -261,7 +261,7 @@
     },
     {
       "file": "backend/services/entity-listener-reconciliation/candidates-query.mts",
-      "max": 71
+      "max": 72
     },
     {
       "file": "backend/services/entity-references/index.mts",

@@ -153,6 +153,7 @@
 {"key":"268f57298c7c75a0209d040f487c7b2c#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"for-update"}
 {"file":"backend/services/hostname-blocking/soft-delete-relation-page.mts","key":"26c4aa2d26be34f997759052c1e0ec33#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/refund-reconciliation/administrator-request.mts","key":"26c7e6d5e294091a4a57d41bc66b27ba#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/language-detection/backfill.mts","key":"26ebf8c625ad8ec6d44279a3ec476daa#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/messaging/create.mts","key":"270f5de295aef7c70241052c178ee4db#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/post-clearance/moderation-ledger-attempts.mts","key":"275b30420d439718c144e4d32eb48c3f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/crawlers/update-crawler.mts","key":"277cb4594dc056c8a7c813259733d7cd#1","reason":"executor SQL alternatives are incomplete","count":1}
@@ -1052,6 +1053,7 @@
 {"file":"backend/services/media-delivery-safety/surface-placement-sync.mts","key":"edf1b6e805efd3e787d0efb7e84e1284#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/review-disputes/get.mts","key":"ee2dde64d0961173fb07f67e5f4ec807#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"eed4f91d8d74527202cae0a8c9131389#1","file":"backend/services/media-delivery-safety/delivery-registry-reconciliation.mts","category":"for-update"}
+{"file":"backend/services/entity-listener-reconciliation/candidates-query.mts","key":"ef5676b60c931955a7d46b3954f983a4#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"ef91f5ec9e662310574b98bdc6be0e9f#1","file":"backend/services/oauth-authorization-server/retention-tokens.mts","category":"for-update"}
 {"file":"backend/services/users/get-relation-vote-candidates.mts","key":"efbe4a5af2b9b9cf2c95410cb9041162#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-histories.mts","key":"f00802b8c3e6fbd364bed2fe44f5c34e#1","reason":"executor SQL could not be resolved","count":1}

@@ -4,6 +4,7 @@ import { runSitemapPageScenarios } from './run-scenarios/sitemap-pages.mts'
 import { runStoryProjectionWorkScenarios } from './run-scenarios/story-projection-work.mts'
 import { runImageQuarantineScenarios } from './run-scenarios/image-quarantine.mts'
 import { runBloomReconciliationScenarios } from './run-scenarios/bloom-reconciliation.mts'
+import { runJobBackfillPageScenarios } from './run-scenarios/job-backfill-pages.mts'
 import { runMaterializedViewRefreshScenarios } from './run-scenarios/materialized-view-refreshes.mts'
 import { runIngestionRawPageScenarios } from './run-scenarios/ingestion-raw-pages.mts'
 import { runHostnameBlocklistScenario } from './run-scenarios/hostname-blocklist.mts'
@@ -15,6 +16,7 @@ export const INGESTION_CRAWL_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runSitemapPageScenarios,
   runImageQuarantineScenarios,
   runBloomReconciliationScenarios,
+  runJobBackfillPageScenarios,
   runMaterializedViewRefreshScenarios,
   runIngestionRawPageScenarios,
   runHostnameBlocklistScenario,

@@ -1,7 +1,10 @@
 export type CrawlEmbedsJobPayloads = {
-  backfill_crawl_embeds: Record<string, never>
+  backfill_crawl_embeds: { cursor?: CrawlEmbedBackfillCursor }
   resolve_crawl_oembed: ResolveCrawlOembedData
 }
+
+/** Retained in the backfill job: the sweep's fence and the last crawl of the last enqueued page. */
+export type CrawlEmbedBackfillCursor = { sweepStartedAt: string; afterId?: string }
 
 export type ResolveCrawlOembedData = { crawl_id: string }
 
