@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { sendModmailMessage, type ModmailMessage } from '@/lib/api/client/modmail'
@@ -19,6 +19,7 @@ export function ModmailThreadComposeForm({
   const t = useTranslations()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   async function handleSend() {
     const trimmed = text.trim()
@@ -26,10 +27,13 @@ export function ModmailThreadComposeForm({
 
     setText('')
     setSending(true)
+    // An empty form disables the Send button, which would drop the keyboard focus.
+    inputRef.current?.focus()
     try {
       const result = await sendModmailMessage(communitySlug, threadId, trimmed)
       onSent(result.message)
     } catch (err) {
+      setText(text)
       onError(err, {
         fallback: t('extracted.threadid.modmailThreadClient.failedToSendMessage_66b8e077'),
       })
@@ -47,10 +51,11 @@ export function ModmailThreadComposeForm({
       }}
     >
       <Textarea
+        ref={inputRef}
         placeholder={t('extracted.threadid.modmailThreadClient.writeAReply_182fe0aa')}
         value={text}
         onChange={event => setText(event.target.value)}
-        disabled={sending}
+        readOnly={sending}
         data-pw='modmail-compose-input'
       />
       <Button
