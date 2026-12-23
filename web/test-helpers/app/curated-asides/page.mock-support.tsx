@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 
 import { vi } from 'vitest'
 
-import '@/test-helpers/app/curated-asides/tabs.mock-support'
 import { Button } from '@/components/ui/button'
 import {
   adminCreateCuratedAside,

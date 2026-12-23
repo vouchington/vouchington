@@ -45,6 +45,18 @@ describe('CuratedAsidesPage', () => {
     expect(screen.queryByText('topic-entity')).not.toBeInTheDocument()
   })
 
+  it('gives every tab its own panel and fills only the selected one', async () => {
+    render(<CuratedAsidesPage activeAsideType='source' />)
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs).toHaveLength(3)
+    for (const tab of tabs) {
+      expect(document.getElementById(tab.getAttribute('aria-controls')!)).toHaveRole('tabpanel')
+    }
+    expect(await screen.findByRole('tabpanel', { name: 'Sources' })).toBeVisible()
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    expect(mockList).toHaveBeenCalledExactlyOnceWith('source')
+  })
+
   it('deletes an item and removes it from the list', async () => {
     render(<CuratedAsidesPage activeAsideType='topic' />)
     await screen.findByText('Premium Travel Cards')

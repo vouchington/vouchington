@@ -1,4 +1,3 @@
-import '@/test-helpers/app/curated-asides/tabs.mock-support'
 import type { ReactNode } from 'react'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
