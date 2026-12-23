@@ -66,6 +66,7 @@ export async function TopicUrlTagAside({
             />
           ) : relations.length > 0 ? (
             <TagList
+              t={t}
               relations={relations}
               electionVotes={electionVotes}
               objectType='url'

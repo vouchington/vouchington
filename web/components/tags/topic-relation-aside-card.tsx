@@ -129,6 +129,7 @@ export function TopicRelationAsideCard({
         />
       ) : (
         <TagList
+          t={t}
           relations={relations}
           electionVotes={electionVotes}
           objectType={objectType}

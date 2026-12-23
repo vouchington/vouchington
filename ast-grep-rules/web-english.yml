@@ -87,9 +87,9 @@ utils:
     all:
       - any:
           - kind: string
-            regex: "^.[A-Z][A-Za-z'’-]*[,:]? [A-Za-z0-9(]"
+            regex: "^.[A-Z][A-Za-z'’-]*[,:.!?…]? [A-Za-z0-9(“‘#@]"
           - kind: template_string
-            regex: "^.[A-Z][A-Za-z'’-]*[,:]? [A-Za-z0-9($]"
+            regex: "^.[A-Z][A-Za-z'’-]*[,:.!?…]? [A-Za-z0-9(“‘#@$]"
       - not:
           any:
             - inside: { kind: throw_statement, stopBy: end }
@@ -376,3 +376,12 @@ examples:
   - file: web/lib/labels.ts
     code: 'const label = kind === "a" ? "one" : "many"'
     isValid: true
+  - file: web/lib/labels.ts
+    code: 'const sent = "Thanks! Your report was sent."'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const failed = "Sorry. Try again"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const saved = `Add “${name}” list`'
+    isValid: false

@@ -63,6 +63,7 @@ export function ManageTagsContent({
   const excludeIds = relations.flatMap(r => (r.object_id ? [r.object_id] : []))
   const tagList = (
     <TagList
+      t={t}
       relations={relations}
       electionVotes={election_votes}
       objectType={objectType}
