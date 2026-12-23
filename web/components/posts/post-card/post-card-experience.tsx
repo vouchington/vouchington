@@ -9,12 +9,8 @@ export function PostCardExperience({ post, t }: { post: Post; t: Translator }) {
     <>
       {post.experience_template_key && (
         <ExperienceDetail
-          vertical={post.experience_template_key as ExperienceTemplateKey}
+          templateKey={post.experience_template_key as ExperienceTemplateKey}
           structuredData={post.structured_data}
-          labels={{
-            creditCard: t('extracted.posts.experienceDetail.creditCardExperience_7ab2e7d7'),
-            bankAccount: t('extracted.posts.experienceDetail.bankAccountExperience_06847f5e'),
-          }}
         />
       )}
       {post.experience_series_preview && (

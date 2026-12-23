@@ -9,7 +9,7 @@ import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
 import { ListSearchError } from '@/components/shared/list-search-error'
 import { TitleRouteDropdown } from '@/components/shared/title-route-dropdown'
 import { ViewModeDropdown } from '@/components/shared/view-mode-dropdown'
-import { ExperienceResultBadge, ExperienceRow } from '@/components/posts/experience-detail-fields'
+import { ExperienceRow } from '@/components/posts/experience-detail-fields'
 import { ReviewContentCounter } from '@/components/posts/review-content-counter'
 import { TopicVouchDisavowVote } from '@/components/topics/topic-vouch-disavow-vote'
 import { HostnameVouchDisavowVote } from '@/components/hostnames/hostname-vouch-disavow-vote'
@@ -109,12 +109,6 @@ export const ExperienceDetails: Story = {
         label='Annual fee'
         value='$95'
       />
-      <ExperienceRow label='Result'>
-        <ExperienceResultBadge
-          result='approved'
-          label='Approved'
-        />
-      </ExperienceRow>
       <ReviewContentCounter
         charCount={280}
         wordCount={55}

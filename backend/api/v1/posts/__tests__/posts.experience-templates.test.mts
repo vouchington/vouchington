@@ -5,10 +5,7 @@ import {
   createTestUserWithAge,
   insertTestTopic,
 } from '@voucha/test-helpers'
-import {
-  clearTestExperienceDateAndAttempt,
-  readTestExperienceRow,
-} from '@voucha/test-helpers/entities/experiences'
+import { readTestExperienceRow } from '@voucha/test-helpers/entities/experiences'
 import { getTopicExperienceInsights } from '@services/experiences/insights'
 import { topicExperienceInsightsConfig } from '@services/experiences/insights-config'
 import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
@@ -147,19 +144,17 @@ describe('experience submission', () => {
       restore()
     }
 
-    await clearTestExperienceDateAndAttempt(created.body.post.id)
     await authorRequest
       .patch(`/api/v1/posts/${created.body.post.id}`)
       .send({
-        title: 'My studio interview',
         experience_template_key: 'employer',
-        structured_data: { topic_ids: [topic.body.topic.id], result: 'offer' },
+        structured_data: {
+          topic_ids: [topic.body.topic.id],
+          result: 'offer',
+          application_date: '2026-11-12',
+        },
       })
-      .expect(200)
-    expect(await readTestExperienceRow(created.body.post.id)).toMatchObject({
-      occurred_on: null,
-      occurred_precision: null,
-    })
+      .expect(422)
 
     authorRequest.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })
     const native = await authorRequest.get(`/api/v1/posts/${created.body.post.id}`).expect(200)
@@ -167,7 +162,7 @@ describe('experience submission', () => {
       post_type: 'experience',
       markdown: post.markdown,
       experience_template_key: 'employer',
-      structured_data: { topic_ids: [topic.body.topic.id], result: 'offer' },
+      structured_data: { topic_ids: [topic.body.topic.id], attempt: 'apply', result: 'offer' },
       experience_series_neighbors: { previous: [], next: [] },
     })
   })

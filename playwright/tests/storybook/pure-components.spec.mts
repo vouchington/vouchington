@@ -38,8 +38,7 @@ test.describe('Storybook pure component stories', { tag: '@smoke' }, () => {
     await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-pure-components--experience-details')
 
-    await expect(page.getByTestId('experience-row')).toHaveCount(2)
-    await expect(page.getByTestId('experience-result-badge')).toBeVisible()
+    await expect(page.getByTestId('experience-row')).toBeVisible()
     await expect(page.getByTestId('review-content-counter')).toBeVisible()
   })
 
