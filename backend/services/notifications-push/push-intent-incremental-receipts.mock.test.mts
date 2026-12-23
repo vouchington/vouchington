@@ -1,6 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import type { Agent } from 'node:https'
-import * as webpush from 'web-push'
+import { sendWebPushNotification } from '@modules/web-push'
 import {
   answerPostgresWritesForTest,
   rejectNextPostgresTransactionForTest,
@@ -22,13 +21,16 @@ const shortLeasePolicy: NotificationPushDeliveryPolicy = {
   leaseSeconds: 1,
   renewalMs: 50,
   endpointConcurrency: 2,
-  socketTimeoutMs: 30_000,
+  requestDeadlineMs: 30_000,
 }
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mockedModule = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
   return mockedModule
@@ -40,14 +42,14 @@ describe('incremental notification push receipts', () => {
     process.env.WEB_PUSH_SUBJECT = 'mailto:tests+push-incremental@voucha.ai'
   })
   beforeEach(() => {
-    vi.mocked(webpush.sendNotification).mockReset()
+    vi.mocked(sendWebPushNotification).mockReset()
   })
   it('persists a prompt endpoint before a slow peer settles', async () => {
     const { intent, prompt, slow } = await createDelivery()
     const promptPersisted = Promise.withResolvers<void>()
     const releaseSlow = Promise.withResolvers<void>()
     let slowSettled = false
-    vi.mocked(webpush.sendNotification).mockImplementation(async subscription => {
+    vi.mocked(sendWebPushNotification).mockImplementation(async subscription => {
       if (subscription.endpoint === prompt) return successfulSendResult()
       await releaseSlow.promise
       slowSettled = true
@@ -57,7 +59,7 @@ describe('incremental notification push receipts', () => {
     const delivery = deliverClaimedNotificationPushIntent(intent)
     try {
       await promptPersisted.promise
-      expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+      expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
       expect(slowSettled).toBe(false)
     } finally {
       releaseSlow.resolve()
@@ -82,7 +84,7 @@ describe('incremental notification push receipts', () => {
       }),
     )
     onTestFinished(afterNextPostgresCommitForTest(promptPersisted.resolve))
-    vi.mocked(webpush.sendNotification).mockImplementation(async subscription => {
+    vi.mocked(sendWebPushNotification).mockImplementation(async subscription => {
       if (subscription.endpoint === prompt) return successfulSendResult()
       await slowSend.promise
       throw Object.assign(new Error('provider unavailable'), { statusCode: 500 })
@@ -107,7 +109,7 @@ describe('incremental notification push receipts', () => {
     expect(await deliveryRejection).toMatchObject({
       message: expect.stringContaining(expectedError),
     })
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
     const retry = await claimNotificationPushIntent(
       { user_id: intent.user_id, notification_id: intent.notification_id },
       1,
@@ -116,16 +118,16 @@ describe('incremental notification push receipts', () => {
       delivered: 1,
       suppressed: false,
     })
-    expect(vi.mocked(webpush.sendNotification).mock.calls[2]?.[0].endpoint).toBe(slow)
+    expect(vi.mocked(sendWebPushNotification).mock.calls[2]?.[0].endpoint).toBe(slow)
   })
-  it('destroys the agent, settles active work, and suppresses queued sends after persistence loss', async () => {
+  it('aborts in-flight sends, settles active work, and suppresses queued sends after persistence loss', async () => {
     const { intent, prompt } = await createDelivery()
     const rejectSlow = Promise.withResolvers<never>()
     let slowStarted = false
-    const agent = watchSendAgent(() => rejectSlow.reject(new Error('agent destroyed')))
-    vi.mocked(webpush.sendNotification).mockImplementation(
+    const send = watchSendAbort(() => rejectSlow.reject(new Error('send aborted')))
+    vi.mocked(sendWebPushNotification).mockImplementation(
       async (subscription, _payload, options) => {
-        agent.watch(options)
+        send.watch(options)
         if (subscription.endpoint === prompt) {
           await releaseNotificationPushIntent(intent)
           return successfulSendResult()
@@ -140,28 +142,28 @@ describe('incremental notification push receipts', () => {
       suppressed: false,
     })
     expect(slowStarted).toBe(true)
-    expect(agent.destroy).toHaveBeenCalled()
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+    expect(send.abort).toHaveBeenCalled()
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
   })
 
   it('suppresses queued mappers after a first persistence loss', async () => {
     const { intent } = await createDelivery(120, 3)
-    vi.mocked(webpush.sendNotification).mockImplementation(async () => {
+    vi.mocked(sendWebPushNotification).mockImplementation(async () => {
       await releaseNotificationPushIntent(intent)
       return successfulSendResult()
     })
     await expect(
       deliverClaimedNotificationPushIntent(intent, { ...shortLeasePolicy, endpointConcurrency: 1 }),
     ).resolves.toEqual({ delivered: 0, suppressed: false })
-    expect(webpush.sendNotification).toHaveBeenCalledOnce()
+    expect(sendWebPushNotification).toHaveBeenCalledOnce()
   })
 
-  it('rethrows persistence failures after settling and destroys the agent', async () => {
+  it('rethrows persistence failures after settling and aborts the sends', async () => {
     const { intent } = await createDelivery()
-    const agent = watchSendAgent(() => {})
-    vi.mocked(webpush.sendNotification).mockImplementation(
+    const send = watchSendAbort(() => {})
+    vi.mocked(sendWebPushNotification).mockImplementation(
       async (_subscription, _payload, options) => {
-        agent.watch(options)
+        send.watch(options)
         return successfulSendResult()
       },
     )
@@ -169,12 +171,12 @@ describe('incremental notification push receipts', () => {
     await expect(deliverClaimedNotificationPushIntent(intent, shortLeasePolicy)).rejects.toThrow(
       'persist failed',
     )
-    expect(agent.destroy).toHaveBeenCalled()
+    expect(send.abort).toHaveBeenCalled()
   })
 
   it('treats a rejected final delivered transition as ownership loss', async () => {
     const { intent } = await createDelivery()
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
     onTestFinished(
       answerPostgresWritesForTest('markNotificationPushIntentDelivered', [[{ completed: false }]]),
     )
@@ -182,12 +184,12 @@ describe('incremental notification push receipts', () => {
       delivered: 0,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
   })
 
   it('treats a rejected retry release as ownership loss', async () => {
     const { intent } = await createDelivery()
-    vi.mocked(webpush.sendNotification).mockRejectedValue(
+    vi.mocked(sendWebPushNotification).mockRejectedValue(
       Object.assign(new Error('retry'), { statusCode: 500 }),
     )
     onTestFinished(answerPostgresWritesForTest('releaseNotificationPushIntent', [[]]))
@@ -195,7 +197,7 @@ describe('incremental notification push receipts', () => {
       delivered: 0,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
   })
 
   it.each([false, new Error('renew failed')])(
@@ -204,10 +206,10 @@ describe('incremental notification push receipts', () => {
       const { intent } = await createDelivery()
       const before = await getIntentState(intent)
       const rejectSend = Promise.withResolvers<never>()
-      const agent = watchSendAgent(() => rejectSend.reject(new Error('agent destroyed')))
-      vi.mocked(webpush.sendNotification).mockImplementation(
+      const send = watchSendAbort(() => rejectSend.reject(new Error('send aborted')))
+      vi.mocked(sendWebPushNotification).mockImplementation(
         async (_subscription, _payload, options) => {
-          agent.watch(options)
+          send.watch(options)
           return rejectSend.promise
         },
       )
@@ -236,27 +238,24 @@ describe('incremental notification push receipts', () => {
           ? { value: undefined, errorMessage: 'renew failed' }
           : { value: { delivered: 0, suppressed: false }, errorMessage: undefined },
       )
-      expect(agent.destroy).toHaveBeenCalled()
+      expect(send.abort).toHaveBeenCalled()
       await expect(getIntentState(intent)).resolves.toEqual(before)
     },
   )
 })
 
-/** Spies on the real agent production hands to `sendNotification`, calling through to destroy it. */
-function watchSendAgent(onDestroy: () => void) {
-  const destroy = vi.fn<() => void>()
+/** Watches the abort signal production hands to every send of one delivery run. */
+function watchSendAbort(onAbort: () => void) {
+  const abort = vi.fn<() => void>()
   let watched = false
   return {
-    destroy,
-    watch(options: unknown) {
+    abort,
+    watch({ signal }: { signal: AbortSignal }) {
       if (watched) return
       watched = true
-      const agent = (options as { agent: Agent }).agent
-      const realDestroy = agent.destroy
-      vi.spyOn(agent, 'destroy').mockImplementation(() => {
-        destroy()
-        onDestroy()
-        Reflect.apply(realDestroy, agent, [])
+      signal.addEventListener('abort', () => {
+        abort()
+        onAbort()
       })
     },
   }

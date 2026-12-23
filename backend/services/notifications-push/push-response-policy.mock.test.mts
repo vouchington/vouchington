@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as webpush from 'web-push'
+import { sendWebPushNotification } from '@modules/web-push'
+import { DNS_NULL_ROUTE_CODE } from 'ssrf-guard'
 import type { SendResult } from 'web-push'
 import {
   createTestUserDirect,
@@ -11,11 +12,14 @@ import { upsertWebPushSubscription } from '@services/notifications/push-subscrip
 import { deliverClaimedNotificationPushIntent } from './push-intent-delivery.mts'
 import { claimNotificationPushIntent } from './push-intents.mts'
 
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mockedModule = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
   return mockedModule
@@ -29,13 +33,13 @@ describe('notification push response policy', () => {
   })
 
   beforeEach(() => {
-    vi.mocked(webpush.sendNotification).mockReset()
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockReset()
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
   })
 
   it.each([404, 410])('invalidates status %s endpoints', async statusCode => {
     const { notificationId, recipient, subscription } = await createDelivery('terminal')
-    vi.mocked(webpush.sendNotification).mockRejectedValueOnce(providerError(statusCode))
+    vi.mocked(sendWebPushNotification).mockRejectedValueOnce(providerError(statusCode))
 
     await expect(deliverIntent(recipient.id, notificationId)).resolves.toEqual({
       delivered: 0,
@@ -52,7 +56,7 @@ describe('notification push response policy', () => {
     'terminalizes status %s without invalidating its endpoint',
     async statusCode => {
       const { notificationId, recipient, subscription } = await createDelivery('terminal')
-      vi.mocked(webpush.sendNotification).mockRejectedValueOnce(providerError(statusCode))
+      vi.mocked(sendWebPushNotification).mockRejectedValueOnce(providerError(statusCode))
 
       await expect(deliverIntent(recipient.id, notificationId)).resolves.toEqual({
         delivered: 0,
@@ -68,6 +72,30 @@ describe('notification push response policy', () => {
     },
   )
 
+  it('terminalizes a null-routed host, keeps its endpoint and logs no endpoint', async () => {
+    const { notificationId, recipient, subscription } = await createDelivery('null-route')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(sendWebPushNotification).mockRejectedValueOnce(
+      Object.assign(new Error(`null route ${subscription.endpoint}`), {
+        code: DNS_NULL_ROUTE_CODE,
+      }),
+    )
+
+    await expect(deliverIntent(recipient.id, notificationId)).resolves.toEqual({
+      delivered: 0,
+      suppressed: false,
+    })
+    await expectTerminalReceipt(recipient.id, notificationId, subscription.id)
+    await expect(getTestWebPushSubscription(recipient.id, subscription.id)).resolves.toMatchObject({
+      deleted_at: null,
+    })
+    expect(warn).toHaveBeenCalledWith('notification_push_delivery_blocked', {
+      subscriptionId: subscription.id,
+      code: DNS_NULL_ROUTE_CODE,
+    })
+    warn.mockRestore()
+  })
+
   it.each([
     [{ statusCode: 408 }],
     [{ statusCode: 429 }],
@@ -81,7 +109,7 @@ describe('notification push response policy', () => {
     [{ statusCode: 200 }],
   ])('retries transport, transient, and malformed provider failures', async error => {
     const { notificationId, recipient, subscription } = await createDelivery('retryable')
-    vi.mocked(webpush.sendNotification).mockRejectedValueOnce(error)
+    vi.mocked(sendWebPushNotification).mockRejectedValueOnce(error)
 
     await expect(deliverIntent(recipient.id, notificationId)).rejects.toThrow(
       'Transient web push delivery failure',
@@ -98,7 +126,7 @@ describe('notification push response policy', () => {
   it('retries only retryable endpoints after terminal outcomes persist', async () => {
     const { notificationId, recipient, subscription } = await createDelivery('terminal-mixed')
     const retryable = await addSubscription(recipient.id, 'retryable-mixed')
-    vi.mocked(webpush.sendNotification).mockImplementation(async subscriptionInput => {
+    vi.mocked(sendWebPushNotification).mockImplementation(async subscriptionInput => {
       if (subscriptionInput.endpoint === subscription.endpoint) throw providerError(400)
       throw providerError(500)
     })
@@ -109,19 +137,19 @@ describe('notification push response policy', () => {
     await expect(
       getTestNotificationPushReceipt(recipient.id, notificationId, subscription.id),
     ).resolves.toMatchObject({ status: 'permanently_failed' })
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
 
     await expect(deliverIntent(recipient.id, notificationId)).resolves.toEqual({
       delivered: 1,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(3)
-    expect(vi.mocked(webpush.sendNotification).mock.calls[2]?.[0].endpoint).toBe(retryable.endpoint)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(3)
+    expect(vi.mocked(sendWebPushNotification).mock.calls[2]?.[0].endpoint).toBe(retryable.endpoint)
   })
 
   it('preserves notification-terminal subscriptions for later notifications', async () => {
     const { notificationId, recipient, subscription } = await createDelivery('preserved')
-    vi.mocked(webpush.sendNotification).mockRejectedValueOnce({ statusCode: 413 })
+    vi.mocked(sendWebPushNotification).mockRejectedValueOnce({ statusCode: 413 })
     await expect(deliverIntent(recipient.id, notificationId)).resolves.toEqual({
       delivered: 0,
       suppressed: false,
@@ -129,7 +157,7 @@ describe('notification push response policy', () => {
     await expect(
       claimNotificationPushIntent({ user_id: recipient.id, notification_id: notificationId }, 120),
     ).resolves.toBeUndefined()
-    expect(webpush.sendNotification).toHaveBeenCalledOnce()
+    expect(sendWebPushNotification).toHaveBeenCalledOnce()
 
     const nextFollower = await createTestUserDirect()
     const [next] = await createFollowNotification(
@@ -137,12 +165,12 @@ describe('notification push response policy', () => {
       nextFollower.id,
       nextFollower.username,
     )
-    vi.mocked(webpush.sendNotification).mockResolvedValueOnce(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockResolvedValueOnce(successfulSendResult())
     await expect(deliverIntent(recipient.id, next!.id)).resolves.toEqual({
       delivered: 1,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
     await expect(getTestWebPushSubscription(recipient.id, subscription.id)).resolves.toMatchObject({
       deleted_at: null,
       last_success_at: expect.any(Date),

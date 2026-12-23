@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sendWebPushNotification } from '@modules/web-push'
 import * as webpush from 'web-push'
 import type { SendResult } from 'web-push'
 import {
@@ -14,11 +15,14 @@ import { upsertWebPushSubscription } from '@services/notifications/push-subscrip
 import { deliverClaimedNotificationPushIntent } from './push-intent-delivery.mts'
 import { claimNotificationPushIntent } from './push-intents.mts'
 
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mockedModule = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
   return mockedModule
@@ -26,7 +30,7 @@ vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
 
 describe('deliverClaimedNotificationPushIntent lease and configuration branches', () => {
   beforeEach(() => {
-    vi.mocked(webpush.sendNotification).mockReset()
+    vi.mocked(sendWebPushNotification).mockReset()
     vi.mocked(webpush.setVapidDetails).mockReset()
   })
 
@@ -70,7 +74,7 @@ describe('deliverClaimedNotificationPushIntent lease and configuration branches'
       { user_id: recipient.id, notification_id: notificationId },
       120,
     )
-    vi.mocked(webpush.sendNotification).mockImplementationOnce(async () => {
+    vi.mocked(sendWebPushNotification).mockImplementationOnce(async () => {
       await expireTestNotificationPushIntentLease(recipient.id, notificationId)
       return successfulSendResult()
     })
@@ -100,7 +104,7 @@ describe('deliverClaimedNotificationPushIntent lease and configuration branches'
       120,
     )
     let replacementId: string | undefined
-    vi.mocked(webpush.sendNotification).mockImplementationOnce(async () => {
+    vi.mocked(sendWebPushNotification).mockImplementationOnce(async () => {
       const replacement = await upsertWebPushSubscription({
         userId: recipient.id,
         endpoint,
@@ -149,7 +153,7 @@ describe('deliverClaimedNotificationPushIntent lease and configuration branches'
       delivered: 0,
       suppressed: true,
     })
-    expect(webpush.sendNotification).not.toHaveBeenCalled()
+    expect(sendWebPushNotification).not.toHaveBeenCalled()
   })
 })
 

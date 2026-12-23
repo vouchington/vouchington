@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as webpush from 'web-push'
+import { sendWebPushNotification } from '@modules/web-push'
 import type { SendResult } from 'web-push'
 import {
   claimTestNotificationPush,
@@ -21,11 +21,14 @@ import { upsertWebPushSubscription } from '@services/notifications/push-subscrip
 import { deliverClaimedNotificationPushIntent } from './push-intent-delivery.mts'
 import { claimNotificationPushIntent } from './push-intents.mts'
 
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mockedModule = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
   return mockedModule
@@ -39,8 +42,8 @@ describe('durable notification push regressions', () => {
   })
 
   beforeEach(() => {
-    vi.mocked(webpush.sendNotification).mockReset()
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockReset()
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
   })
 
   it('rotates a direct-message notification intent and clears prior endpoint receipts', async () => {
@@ -81,7 +84,7 @@ describe('durable notification push regressions', () => {
       delivered: 1,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
   })
 
   it('delivers a valid manual send for a registered-audience post', async () => {
@@ -104,7 +107,7 @@ describe('durable notification push regressions', () => {
       delivered: 1,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledOnce()
+    expect(sendWebPushNotification).toHaveBeenCalledOnce()
   })
 
   it('delivers a subscription notification to its registered-audience recipient', async () => {
@@ -125,7 +128,7 @@ describe('durable notification push regressions', () => {
       delivered: 1,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledOnce()
+    expect(sendWebPushNotification).toHaveBeenCalledOnce()
   })
 
   it('suppresses an orphaned RSS notification without a retained publication target', async () => {
@@ -146,7 +149,7 @@ describe('durable notification push regressions', () => {
       delivered: 0,
       suppressed: true,
     })
-    expect(webpush.sendNotification).not.toHaveBeenCalled()
+    expect(sendWebPushNotification).not.toHaveBeenCalled()
   })
 
   it('keeps the notification claim fence after suppressing ineligible content', async () => {
@@ -188,7 +191,7 @@ describe('durable notification push regressions', () => {
         120,
       ),
     ).resolves.toBeUndefined()
-    expect(webpush.sendNotification).not.toHaveBeenCalled()
+    expect(sendWebPushNotification).not.toHaveBeenCalled()
     await expect(
       getTestNotificationPushIntent(recipient.id, notification!.id),
     ).resolves.toMatchObject({

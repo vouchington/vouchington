@@ -3,6 +3,7 @@ import app from '../../app.mts'
 import { enqueueDeleteNotification } from '@queues/notifications/enqueues'
 import type { Context } from '@jongleberry/api-server'
 import { createPaginationParser } from '@modules/pagination'
+import { isPublicHostname } from 'ssrf-guard'
 import {
   parseJsonBody,
   requireAuth,
@@ -136,7 +137,7 @@ app.route('/api/v1/my/notifications/push-subscriptions').post(async (ctx: Contex
   // The schema fixes types; length, scheme and integer bounds are semantic checks.
   const endpoint = parseEndpointUrl(body.endpoint)
   ctx.assert(
-    endpoint?.protocol === 'https:' && endpoint.host.length > 0,
+    endpoint?.protocol === 'https:' && isPublicHostname(endpoint.hostname),
     400,
     'endpoint must be a valid HTTPS URL',
   )

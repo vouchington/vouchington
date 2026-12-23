@@ -2732,6 +2732,25 @@ importers:
         specifier: ^11.4.1
         version: 11.4.1(supports-color@10.2.2)
 
+  backend/modules/web-push:
+    dependencies:
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../utils
+      ssrf-guard:
+        specifier: ^2.3.0
+        version: 2.3.0
+      web-push:
+        specifier: ^4.0.0
+        version: 4.0.0(supports-color@10.2.2)
+    devDependencies:
+      '@types/web-push':
+        specifier: ^3.6.4
+        version: 3.6.4
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   backend/modules/worker-queue-inventory:
     dependencies:
       '@vouchington/worker-runtime':
@@ -9338,6 +9357,9 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@modules/web-push':
+        specifier: workspace:^
+        version: link:../../modules/web-push
       '@services/notifications':
         specifier: workspace:^
         version: link:../notifications
@@ -9350,6 +9372,9 @@ importers:
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
+      ssrf-guard:
+        specifier: ^2.3.0
+        version: 2.3.0
       web-push:
         specifier: ^4.0.0
         version: 4.0.0(supports-color@10.2.2)
@@ -15150,6 +15175,9 @@ importers:
       '@data-stores/valkey-core':
         specifier: workspace:^
         version: link:../../data-stores/valkey-core
+      '@modules/web-push':
+        specifier: workspace:^
+        version: link:../../modules/web-push
       '@services/bookmarks':
         specifier: workspace:^
         version: link:../../services/bookmarks

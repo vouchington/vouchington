@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as webpush from 'web-push'
+import { sendWebPushNotification } from '@modules/web-push'
 import type { SendResult } from 'web-push'
 import {
   createTestUserDirect,
@@ -15,11 +15,14 @@ import { upsertWebPushSubscription } from '@services/notifications/push-subscrip
 import { deliverClaimedNotificationPushIntent } from './push-intent-delivery.mts'
 import { claimNotificationPushIntent } from './push-intents.mts'
 
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mocked = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
   return mocked
@@ -30,8 +33,8 @@ describe('household invitation push delivery', () => {
     vi.stubEnv('WEB_PUSH_PUBLIC_KEY', 'test-public-key')
     vi.stubEnv('WEB_PUSH_PRIVATE_KEY', 'test-private-key')
     vi.stubEnv('WEB_PUSH_SUBJECT', 'mailto:tests+household-invitations@voucha.ai')
-    vi.mocked(webpush.sendNotification).mockReset()
-    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    vi.mocked(sendWebPushNotification).mockReset()
+    vi.mocked(sendWebPushNotification).mockResolvedValue(successfulSendResult())
   })
 
   afterEach(() => {
@@ -49,7 +52,7 @@ describe('household invitation push delivery', () => {
       delivered: 1,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(1)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(1)
     await expect(
       getTestNotificationPushIntent(fixture.invitee.id, fixture.notificationId),
     ).resolves.toMatchObject({ status: 'delivered' })
@@ -71,7 +74,7 @@ describe('household invitation push delivery', () => {
         delivered: 0,
         suppressed: true,
       })
-      expect(webpush.sendNotification).not.toHaveBeenCalled()
+      expect(sendWebPushNotification).not.toHaveBeenCalled()
       await expect(
         getTestNotificationPushIntent(fixture.invitee.id, fixture.notificationId),
       ).resolves.toMatchObject({ status: 'suppressed' })
@@ -90,7 +93,7 @@ describe('household invitation push delivery', () => {
       delivered: 0,
       suppressed: true,
     })
-    expect(webpush.sendNotification).not.toHaveBeenCalled()
+    expect(sendWebPushNotification).not.toHaveBeenCalled()
     await expect(
       listHouseholdInvitationNotificationIdsForTest(fixture.invitee.id, fixture.invitationId),
     ).resolves.toEqual([])

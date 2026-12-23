@@ -13,7 +13,8 @@ code is the source of truth for headers, limits, and routes.
   [OAuth authorization server](./OAUTH-AUTHORIZATION-SERVER.md).
 - **SSRF.** Every outbound fetch of a user-supplied URL (URL addition, crawling, image sideloads,
   OAuth metadata documents) goes through the shared SSRF-safe, DNS-pinned HTTP boundary, and
-  creation is gated before any fetch.
+  creation is gated before any fetch. Web Push endpoints are user-supplied too: registration rejects
+  plainly private hosts, and delivery re-resolves them behind the same boundary.
 - **Honeypots and scraping.** Public forms carry honeypot fields, and pagination depth and robots
   directives limit scraping.
 - **Telemetry.** Least-data collection and mandatory scrubbing: see

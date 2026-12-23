@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sendWebPushNotification } from '@modules/web-push'
 import * as webpush from 'web-push'
 import type { SendResult } from 'web-push'
 import {
@@ -21,11 +22,14 @@ import {
   createCommunityLifecycleNotifications,
 } from '@services/notifications'
 
+vi.mock<typeof import('@modules/web-push')>(import('@modules/web-push'), async importActual => {
+  const actual = await importActual()
+  return { ...actual, sendWebPushNotification: vi.fn<typeof actual.sendWebPushNotification>() }
+})
 vi.mock<typeof import('web-push')>(import('web-push'), async importActual => {
   const actual = await importActual()
   const mockedModule = {
     ...actual,
-    sendNotification: vi.fn<typeof actual.sendNotification>(),
     setVapidDetails: vi.fn<typeof actual.setVapidDetails>(),
   }
 
@@ -40,8 +44,8 @@ describe('deliverClaimedNotificationPushIntent', () => {
   })
 
   beforeEach(() => {
-    vi.mocked(webpush.sendNotification).mockReset()
-    vi.mocked(webpush.sendNotification).mockResolvedValue(createSuccessfulSendResult())
+    vi.mocked(sendWebPushNotification).mockReset()
+    vi.mocked(sendWebPushNotification).mockResolvedValue(createSuccessfulSendResult())
     vi.mocked(webpush.setVapidDetails).mockClear()
   })
 
@@ -67,15 +71,15 @@ describe('deliverClaimedNotificationPushIntent', () => {
       suppressed: false,
     })
 
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(1)
-    expect(
-      parseWebPushPayload(vi.mocked(webpush.sendNotification).mock.calls[0]![1]),
-    ).toMatchObject({
-      unread_count: 1,
-      unread_count_observed_at_us: expect.any(Number),
-      unread_count_capped: false,
-    })
-    expect(webpush.sendNotification).toHaveBeenCalledWith(
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(1)
+    expect(parseWebPushPayload(vi.mocked(sendWebPushNotification).mock.calls[0]![1])).toMatchObject(
+      {
+        unread_count: 1,
+        unread_count_observed_at_us: expect.any(Number),
+        unread_count_capped: false,
+      },
+    )
+    expect(sendWebPushNotification).toHaveBeenCalledWith(
       {
         endpoint: 'https://push.example.com/active-subscription',
         keys: {
@@ -84,7 +88,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
         },
       },
       expect.stringContaining(`${follower.username} started following you`),
-      expect.objectContaining({ agent: expect.anything(), timeout: 30_000 }),
+      expect.objectContaining({ deadlineMs: 30_000, signal: expect.any(AbortSignal) }),
     )
   })
 
@@ -118,7 +122,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
       delivered: 1,
       suppressed: false,
     })
-    const payload = vi.mocked(webpush.sendNotification).mock.calls[0]![1]
+    const payload = vi.mocked(sendWebPushNotification).mock.calls[0]![1]
     expect(parseWebPushPayload(payload)).toMatchObject({
       notification_id: notification!.notificationId,
       target_intent: null,
@@ -166,7 +170,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
     await expect(
       deliverNotificationIntent(recipient.id, notification.notificationId),
     ).resolves.toEqual({ delivered: 1, suppressed: false })
-    const payload = vi.mocked(webpush.sendNotification).mock.calls[0]![1]
+    const payload = vi.mocked(sendWebPushNotification).mock.calls[0]![1]
     expect(parseWebPushPayload(payload)).toMatchObject({
       notification_id: notification.notificationId,
       target_intent: 'notifications_inbox',
@@ -196,7 +200,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
       suppressed: false,
     })
 
-    expect(webpush.sendNotification).not.toHaveBeenCalled()
+    expect(sendWebPushNotification).not.toHaveBeenCalled()
     await expect(listSubscriptionResults(recipient.id)).resolves.toEqual([])
   })
 
@@ -216,14 +220,14 @@ describe('deliverClaimedNotificationPushIntent', () => {
       expirationTimeMs: null,
       userAgent: 'vitest',
     })
-    vi.mocked(webpush.sendNotification).mockRejectedValueOnce({ statusCode: 410 })
+    vi.mocked(sendWebPushNotification).mockRejectedValueOnce({ statusCode: 410 })
 
     await expect(deliverNotificationIntent(recipient.id, notification!.id)).resolves.toEqual({
       delivered: 0,
       suppressed: false,
     })
 
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(1)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(1)
     await expect(listSubscriptionResults(recipient.id)).resolves.toEqual([])
     await expect(getTestWebPushSubscription(recipient.id, subscription.id)).resolves.toMatchObject({
       deleted_at: expect.any(Date),
@@ -247,24 +251,24 @@ describe('deliverClaimedNotificationPushIntent', () => {
       expirationTimeMs: null,
       userAgent: 'vitest',
     })
-    vi.mocked(webpush.sendNotification).mockRejectedValueOnce({ statusCode: 500 })
+    vi.mocked(sendWebPushNotification).mockRejectedValueOnce({ statusCode: 500 })
 
     await expect(deliverNotificationIntent(recipient.id, notification!.id)).rejects.toThrow(
       'Transient web push delivery failure',
     )
 
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(1)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(1)
     await expect(getNotificationById(notification!.id)).resolves.toMatchObject({
       pushed_at: expect.any(Date),
     })
     await expect(claimTestNotificationPush(recipient.id, notification!.id)).resolves.toBe(false)
 
-    vi.mocked(webpush.sendNotification).mockResolvedValueOnce(createSuccessfulSendResult())
+    vi.mocked(sendWebPushNotification).mockResolvedValueOnce(createSuccessfulSendResult())
     await expect(deliverNotificationIntent(recipient.id, notification!.id)).resolves.toEqual({
       delivered: 1,
       suppressed: false,
     })
-    expect(webpush.sendNotification).toHaveBeenCalledTimes(2)
+    expect(sendWebPushNotification).toHaveBeenCalledTimes(2)
   })
 })
 

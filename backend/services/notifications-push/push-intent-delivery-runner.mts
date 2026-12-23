@@ -1,6 +1,7 @@
-import { Agent } from 'node:https'
+import { sendWebPushNotification } from '@modules/web-push'
 import pMap from 'p-map'
-import * as webpush from 'web-push'
+import { DNS_NULL_ROUTE_CODE } from 'ssrf-guard'
+import { UnsafeUrlError } from 'ssrf-guard/node'
 import type { NotificationPushDeliveryPolicy } from './push-intent-delivery-policy.mts'
 import { createNotificationPushIntentLeaseKeeper } from './push-intent-lease-keeper.mts'
 import {
@@ -24,14 +25,14 @@ export async function runNotificationPushDelivery(input: {
   notification: PushPayloadNotification
   policy: NotificationPushDeliveryPolicy
 }): Promise<PushDeliveryRun> {
-  const agent = new Agent({ keepAlive: true })
+  const abort = new AbortController()
   let subscriptionStale = false
   const keeper = createNotificationPushIntentLeaseKeeper({
     intent: input.intent,
     leaseSeconds: input.policy.leaseSeconds,
     renewalMs: input.policy.renewalMs,
     renew: renewNotificationPushIntentLease,
-    onLost: () => agent.destroy(),
+    onLost: () => abort.abort(),
   })
   try {
     await keeper.renewNow()
@@ -52,7 +53,7 @@ export async function runNotificationPushDelivery(input: {
         const outcome = await sendSubscription(
           subscription,
           buildNotificationPushPayload(input.notification, subscription),
-          agent,
+          abort.signal,
           input.policy,
         )
         if (!keeper.ownershipLost) {
@@ -85,27 +86,34 @@ export async function runNotificationPushDelivery(input: {
       fatalError: keeper.fatalError,
     }
   } finally {
-    agent.destroy()
+    abort.abort()
   }
 }
 
 async function sendSubscription(
   subscription: PushSubscriptionRow,
   payload: string,
-  agent: Agent,
+  signal: AbortSignal,
   policy: NotificationPushDeliveryPolicy,
 ): Promise<NotificationPushEndpointOutcome> {
   try {
-    await webpush.sendNotification(
+    await sendWebPushNotification(
       {
         endpoint: subscription.endpoint,
         keys: { p256dh: subscription.p256dh, auth: subscription.auth },
       },
       payload,
-      { agent, timeout: policy.socketTimeoutMs },
+      { deadlineMs: policy.requestDeadlineMs, signal },
     )
     return { kind: 'delivered', subscription }
   } catch (err) {
+    if (isBlockedEndpointError(err)) {
+      // The id and code only: the endpoint is a capability URL, and the message repeats it.
+      console.warn('notification_push_delivery_blocked', {
+        subscriptionId: subscription.id,
+        code: (err as { code?: string }).code,
+      })
+    }
     return { kind: getFailureKind(err), subscription }
   }
 }
@@ -113,6 +121,9 @@ async function sendSubscription(
 function getFailureKind(
   error: unknown,
 ): Exclude<NotificationPushEndpointOutcome['kind'], 'delivered'> {
+  // A blocked address: retrying this notification cannot help, but DNS can change, so the
+  // subscription stays and the next notification checks it again.
+  if (isBlockedEndpointError(error)) return 'notification_terminal_failure'
   const statusCode =
     typeof error === 'object' && error && 'statusCode' in error
       ? (error as { statusCode?: unknown }).statusCode
@@ -125,4 +136,12 @@ function getFailureKind(
   return statusCode >= 300 && statusCode <= 499
     ? 'notification_terminal_failure'
     : 'retryable_failure'
+}
+
+function isBlockedEndpointError(error: unknown): boolean {
+  if (error instanceof UnsafeUrlError) return true
+  // ssrf-guard reports a host that resolves only to 0.0.0.0 or :: with this code instead.
+  return (
+    typeof error === 'object' && !!error && 'code' in error && error.code === DNS_NULL_ROUTE_CODE
+  )
 }
