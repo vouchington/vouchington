@@ -8,6 +8,7 @@ import {
 } from '@voucha/test-helpers'
 import { addUrl } from '@services/urls'
 import { updateRssFeedTiming } from '@voucha/test-helpers/entities/rss-feeds'
+import { getTopicSearchTermLimit } from '@services/search-params/config'
 import { buildNewsFeed } from './news-feed.mts'
 
 const randomHex = () => randomBytes(4).toString('hex')
@@ -19,6 +20,22 @@ function extractDescriptions(xml: string): string[] {
   ]
   return matches.map(m => m[1] ?? m[2] ?? '')
 }
+
+describe('news feed topic limit', () => {
+  it('counts all three topic lists against one limit', async () => {
+    const slugs = Array.from({ length: getTopicSearchTermLimit() - 1 }, (_, i) => `missing-${i}`)
+    await expect(
+      buildNewsFeed({ topicSlugs: slugs, sourceTopicSlugs: ['missing-source'] }),
+    ).resolves.toContain('<rss')
+    await expect(
+      buildNewsFeed({
+        topicSlugs: slugs,
+        sourceTopicSlugs: ['missing-source'],
+        categoryTopicSlugs: ['missing-category'],
+      }),
+    ).rejects.toMatchObject({ status: 400 })
+  })
+})
 
 describe('news feed sanitization', () => {
   let sourceTopicSlug: string
