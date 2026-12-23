@@ -36,7 +36,7 @@ async function generate(
     { path: repoPath('api-fixtures/v1/mcp-date-time.json'), raw: toJson(mcpDateTimeFixtures) },
     {
       path: repoPath('api-fixtures/v1/mcp-results.json'),
-      raw: toJson(buildMcpResultFixtures(catalog, cases)),
+      raw: toJson(buildMcpResultFixtures(catalog, tools, cases)),
     },
     {
       path: markdownPath,

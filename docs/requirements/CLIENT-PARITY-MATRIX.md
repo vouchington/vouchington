@@ -785,8 +785,9 @@ adoption is a dependent issue in the clients repository; the producer lands firs
 
 `tools/list` publishes no `oneOf` at the root of an input schema. A tool with options lists their names in
 `properties.option.enum` and its argument sets under `properties.arguments`, either one object or
-an `anyOf` whose entries are titled with their options. `discover_communities` and `read_hostnames`
-take their arguments directly, without `option`. Calls to every other tool are unchanged.
+an `anyOf` whose entries are titled with their options. `discover_communities`, `read_hostnames`,
+`review_integrity_flag`, `apply_integrity_penalty` and `lift_integrity_penalty` take their arguments
+directly, without `option`. Calls to every other tool are unchanged.
 
 Swift and .NET read option names from the root `oneOf` to pick the output schema, so both need to
 read `properties.option.enum` instead (`pending: true`). The producer lands first.
