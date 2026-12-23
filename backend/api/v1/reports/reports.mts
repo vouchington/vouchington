@@ -81,7 +81,7 @@ app.route('/api/v1/reports').get(async (ctx: Context) => {
     ctx.assert(!mine, 422, 'mine cannot be combined with cluster')
     ctx.assert(status !== 'all', 422, 'status=all cannot be combined with cluster=entity')
     const page = await withPrimaryReads(() =>
-      listModerationReportPage('staff', null, {
+      listModerationReportPage('staff', currentUser!, {
         ...options,
         status,
         cluster: 'entity',
@@ -105,7 +105,9 @@ app.route('/api/v1/reports').get(async (ctx: Context) => {
       ),
     )
   } else if (isStaff && !mine) {
-    const page = await withPrimaryReads(() => listModerationReportPage('staff', null, options))
+    const page = await withPrimaryReads(() =>
+      listModerationReportPage('staff', currentUser!, options),
+    )
     ctx.json(
       apiResponse(
         'GET:/api/v1/reports#staff',

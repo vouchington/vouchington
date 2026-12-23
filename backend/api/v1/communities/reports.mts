@@ -30,6 +30,7 @@ import {
   redactCommunityBanEvasionContext,
   redactCommunityReport,
 } from '@services/moderation-reports/community-helpers'
+import { visibleTargetUserId } from '@services/moderation-reports/target-author'
 
 const pendingReportsPaginationParser = createPaginationParser({
   cursor: { type: 'simple' },
@@ -94,7 +95,8 @@ app.route('/api/v1/communities/:idOrSlug/reports/pending').get(async (ctx: Conte
   })
 
   // Community moderators must not see reporter identity, reporter notes, note-derived
-  // judgements, or anonymous-post author UUIDs — only site staff can deanonymize.
+  // judgements: only site staff see those. An anonymous post's author is visible only to
+  // administrators and the author.
   ctx.json({
     reports: reports.map(
       ({
@@ -132,7 +134,10 @@ app.route('/api/v1/communities/:idOrSlug/reports/pending').get(async (ctx: Conte
                 ? redactCommunityBanEvasionContext(community_ban_evasion)
                 : community_ban_evasion,
             }),
-        target_user_id: isStaff || !target_is_anonymous ? report.target_user_id : null,
+        target_user_id: visibleTargetUserId(
+          { target_user_id: report.target_user_id, target_is_anonymous },
+          currentUser,
+        ),
       }),
     ),
     page_info: buildReportPageInfo(reports, hasNextPage, Boolean(cursor), {

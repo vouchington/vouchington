@@ -10,6 +10,7 @@ import {
   type CommunityModerationQueueSource,
 } from '@services/communities/publications/moderation-queue'
 import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
+import { visibleTargetUserId } from '@services/moderation-reports/target-author'
 import { communityModerationQueueQuery } from './query-contracts-helpers.mts'
 
 /**
@@ -111,10 +112,12 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
             const { cursor_report_count: _crc, cursor_severity_rank: _csr, ...publicEntry } = entry
             // Community moderators/owners review reports without reporter identity or reporter
             // notes (matching /communities/:idOrSlug/reports/pending). Only site staff see
-            // reporter-only context.
-            // Null out target_user_id for anonymous posts when viewer is not site staff,
-            // to prevent deanonymizing authors before they are approved.
-            const anonymityRedacted = !isStaff && target_is_anonymous
+            // reporter-only context. An anonymous post's author is visible only to
+            // administrators and the author.
+            const target_user_id = visibleTargetUserId(
+              { target_user_id: publicEntry.target_user_id, target_is_anonymous },
+              currentUser,
+            )
             if (!isStaff) {
               const {
                 reporter_user_id: _rid,
@@ -123,16 +126,11 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
                 note: _note,
                 judgement: _judgement,
                 automatic_judgement_enabled: _aje,
-                target_user_id,
                 ...rest
               } = publicEntry
-              return {
-                ...rest,
-                target_user_id: anonymityRedacted ? null : target_user_id,
-                judgement: null,
-              }
+              return { ...rest, target_user_id, judgement: null }
             }
-            return publicEntry
+            return { ...publicEntry, target_user_id }
           },
         )
 

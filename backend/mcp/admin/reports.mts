@@ -39,7 +39,7 @@ export const adminReportTools = [
       ],
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
-    run: (_user, args) => listModerationReportPage('staff', null, args),
+    run: (user, args) => listModerationReportPage('staff', user, args),
   }),
   createAdminTool<{ id: string }>({
     name: 'read_moderation_report',

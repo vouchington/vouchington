@@ -115,8 +115,8 @@ app.route('/api/v1/disputes/:id').get(async (ctx: Context) => {
 
   const isStaff = isModerationStaff(currentUser)
   const dispute = await (isStaff && ctx.query.consistency === 'primary'
-    ? getReviewDisputeByIdFromPrimary(id)
-    : getReviewDisputeById(id))
+    ? getReviewDisputeByIdFromPrimary(id, { viewer: currentUser })
+    : getReviewDisputeById(id, currentUser))
   ctx.assert(
     dispute && (isStaff || dispute.disputant_user_id === currentUser.id),
     404,

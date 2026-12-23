@@ -2,11 +2,13 @@ import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { ReviewDisputeResponse } from './types.mts'
+import type { PrivateUser } from '@services/users/types'
 import { getReviewDisputeAfterMutation } from './get.mts'
 
 export async function approveReviewDispute(
   staffUserId: string,
   disputeId: string,
+  viewer?: PrivateUser | null,
 ): Promise<ReviewDisputeResponse> {
   const now = new Date()
   const { rows } = await write(sql`/* approveReviewDispute */
@@ -38,5 +40,5 @@ export async function approveReviewDispute(
   `)
   const result = rows[0] as { id: string } | undefined
   assert(result, 404, 'Dispute not found, already sent, or has no public response to approve')
-  return getReviewDisputeAfterMutation(disputeId)
+  return getReviewDisputeAfterMutation(disputeId, { viewer })
 }

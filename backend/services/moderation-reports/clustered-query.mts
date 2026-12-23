@@ -79,6 +79,7 @@ export function selectEntityClusterRows(options: SelectClusterRowsOptions): Prom
       `)
   query.append(reportTargetIsRestrictedSql())
   query.append(sql` AS target_is_restricted,
+      COALESCE(target_post.is_anonymous, false) AS target_is_anonymous,
       `)
   query.append(reportAboutCommunityModeratorSql())
   query.append(sql` AS about_community_moderator FROM paged_entities g
@@ -166,7 +167,8 @@ export async function selectReportsByCluster(
       `)
   query.append(reportAutomaticJudgementEnabledSql()).append(sql` AS automatic_judgement_enabled, `)
   query.append(reportTargetIsRestrictedSql())
-  query.append(sql` AS target_is_restricted
+  query.append(sql` AS target_is_restricted,
+      COALESCE(target_post.is_anonymous, false) AS target_is_anonymous
     FROM selected_reports selected
     JOIN `)
   query.append(moderationReportsWithEntitySql())

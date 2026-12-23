@@ -6,6 +6,7 @@ import {
   type ModerationTrainingEvidence,
 } from '@services/moderation-training'
 import type { ReviewDisputeResponse } from './types.mts'
+import type { PrivateUser } from '@services/users/types'
 import { getReviewDisputeAfterMutation } from './get.mts'
 import { appendLifecycleChange } from './lifecycle.mts'
 import { logDisputeResolution } from './resolution-modlog.mts'
@@ -15,6 +16,7 @@ export async function dismissReviewDispute(
   staffUserId: string,
   disputeId: string,
   trainingEvidence: ModerationTrainingEvidence,
+  viewer?: PrivateUser | null,
 ): Promise<ReviewDisputeResponse> {
   const now = new Date()
   return runWithTransaction(undefined, async (query: TransactionQuery) => {
@@ -48,6 +50,6 @@ export async function dismissReviewDispute(
       { query },
     )
     await logDisputeResolution(staffUserId, 'dismiss_report', disputeId, row.post_id, { query })
-    return getReviewDisputeAfterMutation(disputeId, { query })
+    return getReviewDisputeAfterMutation(disputeId, { query, viewer })
   })
 }

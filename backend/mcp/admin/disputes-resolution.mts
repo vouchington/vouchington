@@ -39,10 +39,10 @@ export const resolveReviewDisputeTool = createAdminTool<{
     if (action === 'annotate') assert(body_text, 422, 'body_text is required for annotate')
     return {
       dispute: await (action === 'remove'
-        ? resolveReviewDisputeRemove(user.id, id, 'agent')
+        ? resolveReviewDisputeRemove(user.id, id, 'agent', user)
         : action === 'annotate'
-          ? resolveReviewDisputeAnnotate(user.id, id, body_text!, 'agent')
-          : dismissReviewDispute(user.id, id, 'agent')),
+          ? resolveReviewDisputeAnnotate(user.id, id, body_text!, 'agent', user)
+          : dismissReviewDispute(user.id, id, 'agent', user)),
     }
   },
 })
