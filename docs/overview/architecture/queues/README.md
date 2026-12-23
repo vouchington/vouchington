@@ -168,6 +168,16 @@ own durable external-work receipts. See the
 [caching strategy](../reference-caching-strategy-client-side-personalization.md#cache-invalidation)
 for why legal removal uses broad eviction while ordinary freshness follows the Worker TTL.
 
+## AI agent pacing
+
+The `ai_agents` queue has one jobs-per-minute and one tokens-per-minute limit, set in the
+`ai-agents-queue-config` DynamicConfig. A GlideMQ worker limit covers its whole queue, and one
+classifier run job can call whichever provider its prompt revision names, so the limits are not
+split by provider. Their ceilings are Google's
+[paid Tier 1 quota](https://ai.google.dev/gemini-api/docs/rate-limits) for Gemini Decision 2,
+which the live classifiers call. The limit counts job starts, not provider requests, and does not
+enforce a daily provider quota; raising it speeds up every provider's jobs in the queue.
+
 ## Vote aggregation recovery
 
 GlideMQ 0.20.0 advances at most 128 debounce skips per pass. A later arrival can

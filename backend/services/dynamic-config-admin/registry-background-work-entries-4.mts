@@ -38,6 +38,10 @@ export const backgroundWorkEntries4 = [
     descriptions: {
       background_response_recovery_concurrency:
         'Maximum concurrent inline background response recovery jobs across all workers.',
+      jobs_per_minute:
+        'Maximum AI agent jobs started per minute across all workers, for every provider the queue calls. The ceiling is the Gemini Decision 2 paid Tier 1 request limit.',
+      tokens_per_minute:
+        'Maximum model tokens per minute across all AI agent workers, for every provider the queue calls. The ceiling is the Gemini Decision 2 paid Tier 1 token limit.',
     },
   }),
   defineBoundedWorkNamespace({
