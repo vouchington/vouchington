@@ -14,10 +14,11 @@ import {
   getMyReferralLinksClient,
 } from '@/lib/api/client/referral-links'
 import onError, { onSuccess } from '@/lib/on-error'
+import { useRowFocus } from '@/hooks/use-row-focus'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import type { UserReferralLinkWithDetails, PageInfo } from '@/types/api-responses'
 import { topicHref } from '@/lib/links/entity-href'
-import { isActive, isChildLink, groupByProgram } from './referral-links-manager-utils'
+import { groupByProgram, isActive, listedLinks } from './referral-links-manager-utils'
 import { AddReferralLink } from './referral-links-manager/add-referral-link'
 import { ReferralLinkGroups } from './referral-links-manager/referral-link-groups'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -58,18 +59,10 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editLabel, setEditLabel] = useState('')
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null)
+  const rowFocus = useRowFocus({ editingId, confirmingId: confirmingDeleteId })
   const { loadingIds, runWithLoadingId } = useLoadingIds()
 
-  // Group links by program, sorted alphabetically by program name. Amex-unfurled per-card
-  // children are lifecycle-managed via their parent and excluded from this list entirely.
-  const links = pages.flatMap(page =>
-    page.results.flatMap(link => {
-      if (deletedIds.has(link.id)) return []
-      const resolved = linkOverrides[link.id] ?? link
-      return isChildLink(resolved) ? [] : [resolved]
-    }),
-  )
-  const groups = groupByProgram(links)
+  const groups = groupByProgram(listedLinks(pages, linkOverrides, deletedIds))
 
   async function handleSaveLabel(link: UserReferralLinkWithDetails) {
     const newLabel = editLabel.trim() || null
@@ -172,7 +165,10 @@ export function ReferralLinksManager({ initialLinks, initialPageInfo, hasPlusTie
   )
 
   return (
-    <div className='space-y-4'>
+    <div
+      ref={rowFocus}
+      className='space-y-4'
+    >
       <InfiniteScroll
         hasNextPage={hasNextPage}
         endCursor={endCursor}

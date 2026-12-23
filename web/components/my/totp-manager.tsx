@@ -22,6 +22,7 @@ export function TotpManager({ initialData, mfaStatus }: Props) {
           ? { handleAdd: () => totp.setStep('setup'), kind: 'list' }
           : { kind: 'setup', panel: <TotpManagerSetup totp={totp} /> }
       }
+      confirmingId={totp.confirmingDeleteId}
       credential='totp'
       itemCount={totp.authenticators.length}
       list={<TotpManagerList totp={totp} />}
@@ -30,6 +31,7 @@ export function TotpManager({ initialData, mfaStatus }: Props) {
       onReauthVerified={totp.handleRemoveWithReauth}
       pagination={totp.pagination}
       reauthOpen={totp.reauthDialogOpen}
+      renamingId={totp.renamingId}
     />
   )
 }

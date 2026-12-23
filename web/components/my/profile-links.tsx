@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
+import { useRowFocus, type RowTarget } from '@/hooks/use-row-focus'
 import {
   createMyProfileLink,
   deleteMyProfileLink,
@@ -21,6 +22,9 @@ export function ProfileLinks({ initialLinks }: Props) {
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [acting, setActing] = useState<RowTarget | null>(null)
+  const rowFocus = useRowFocus({ editingId, confirmingId: null, acting })
+  const addFocus = useRowFocus({ editingId: showAddForm ? 'new' : null, confirmingId: null })
   async function handleCreate(data: ProfileLinkFormData) {
     setLoading(true)
     try {
@@ -59,6 +63,7 @@ export function ProfileLinks({ initialLinks }: Props) {
   }
   async function handleDelete(linkId: string) {
     setLoading(true)
+    setActing({ rowId: linkId, selector: 'button:not(:disabled)' })
     try {
       await deleteMyProfileLink(linkId)
       setLinks(prev => prev.filter(l => l.id !== linkId))
@@ -70,22 +75,16 @@ export function ProfileLinks({ initialLinks }: Props) {
       })
     } finally {
       setLoading(false)
+      setActing(null)
     }
   }
-  async function handleMoveUp(index: number) {
-    if (index === 0) return
+  async function handleMove(index: number, direction: 'up' | 'down') {
+    const target = direction === 'up' ? index - 1 : index + 1
     const newLinks = [...links]
     const moved = newLinks.splice(index, 1)[0]!
-    newLinks.splice(index - 1, 0, moved)
+    newLinks.splice(target, 0, moved)
     setLinks(newLinks)
-    await saveOrder(newLinks, links)
-  }
-  async function handleMoveDown(index: number) {
-    if (index === links.length - 1) return
-    const newLinks = [...links]
-    const moved = newLinks.splice(index, 1)[0]!
-    newLinks.splice(index + 1, 0, moved)
-    setLinks(newLinks)
+    setActing({ rowId: moved.id, selector: `[data-focus-move="${direction}"]:not(:disabled)` })
     await saveOrder(newLinks, links)
   }
   async function saveOrder(orderedLinks: ProfileLink[], prevLinks: ProfileLink[]) {
@@ -102,11 +101,15 @@ export function ProfileLinks({ initialLinks }: Props) {
       })
     } finally {
       setLoading(false)
+      setActing(null)
     }
   }
 
   return (
-    <div className='space-y-4'>
+    <div
+      ref={rowFocus}
+      className='space-y-4'
+    >
       <h2 className='text-lg font-semibold'>
         {t('extracted.my.profileLinks.profileLinks_38ab5b4c')}
       </h2>
@@ -119,7 +122,10 @@ export function ProfileLinks({ initialLinks }: Props) {
 
       <ul className='space-y-2'>
         {links.map((link, index) => (
-          <li key={link.id}>
+          <li
+            key={link.id}
+            data-focus-row={link.id}
+          >
             {editingId === link.id ? (
               <ProfileLinkForm
                 link={link}
@@ -133,8 +139,8 @@ export function ProfileLinks({ initialLinks }: Props) {
                 loading={loading}
                 canMoveUp={index > 0}
                 canMoveDown={index < links.length - 1}
-                onMoveUp={() => handleMoveUp(index)}
-                onMoveDown={() => handleMoveDown(index)}
+                onMoveUp={() => handleMove(index, 'up')}
+                onMoveDown={() => handleMove(index, 'down')}
                 onEdit={() => setEditingId(link.id)}
                 onDelete={() => handleDelete(link.id)}
               />
@@ -143,21 +149,25 @@ export function ProfileLinks({ initialLinks }: Props) {
         ))}
       </ul>
 
-      {showAddForm ? (
-        <ProfileLinkForm
-          onSubmit={handleCreate}
-          onCancel={() => setShowAddForm(false)}
-          loading={loading}
-        />
-      ) : (
-        <Button
-          data-pw='profile-links-add-link'
-          variant='outline'
-          onClick={() => setShowAddForm(true)}
-        >
-          {t('extracted.my.profileLinks.addLink_dfe9ca4d')}
-        </Button>
-      )}
+      <div ref={addFocus}>
+        <div data-focus-row='new'>
+          {showAddForm ? (
+            <ProfileLinkForm
+              onSubmit={handleCreate}
+              onCancel={() => setShowAddForm(false)}
+              loading={loading}
+            />
+          ) : (
+            <Button
+              data-pw='profile-links-add-link'
+              variant='outline'
+              onClick={() => setShowAddForm(true)}
+            >
+              {t('extracted.my.profileLinks.addLink_dfe9ca4d')}
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

@@ -31,6 +31,7 @@ export const Passkeys: Story = {
     <StoryFrame width='max-w-xl'>
       <MfaCredentialManagerShell
         action={{ handleAdd: () => undefined, kind: 'list' }}
+        confirmingId={null}
         credential='passkey'
         itemCount={1}
         list={<p>MacBook Pro</p>}
@@ -39,6 +40,7 @@ export const Passkeys: Story = {
         onReauthVerified={() => undefined}
         pagination={pagination}
         reauthOpen={false}
+        renamingId={null}
       />
     </StoryFrame>
   ),
@@ -49,6 +51,7 @@ export const Authenticators: Story = {
     <StoryFrame width='max-w-xl'>
       <MfaCredentialManagerShell
         action={{ handleAdd: () => undefined, kind: 'list' }}
+        confirmingId={null}
         credential='totp'
         itemCount={1}
         list={<p>1Password</p>}
@@ -57,6 +60,7 @@ export const Authenticators: Story = {
         onReauthVerified={() => undefined}
         pagination={pagination}
         reauthOpen={false}
+        renamingId={null}
       />
     </StoryFrame>
   ),
@@ -67,6 +71,7 @@ export const AuthenticatorSetup: Story = {
     <StoryFrame width='max-w-xl'>
       <MfaCredentialManagerShell
         action={{ kind: 'setup', panel: <p>Scan the setup QR code.</p> }}
+        confirmingId={null}
         credential='totp'
         itemCount={1}
         list={<p>1Password</p>}
@@ -75,6 +80,7 @@ export const AuthenticatorSetup: Story = {
         onReauthVerified={() => undefined}
         pagination={pagination}
         reauthOpen={false}
+        renamingId={null}
       />
     </StoryFrame>
   ),

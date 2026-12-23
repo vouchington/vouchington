@@ -42,6 +42,7 @@ export function ProfileLinkRow({
       <div className='flex shrink-0 gap-1'>
         <Button
           data-pw='profile-link-row-move-up'
+          data-focus-move='up'
           variant='ghost'
           size='sm'
           onClick={onMoveUp}
@@ -52,6 +53,7 @@ export function ProfileLinkRow({
         </Button>
         <Button
           data-pw='profile-link-row-move-down'
+          data-focus-move='down'
           variant='ghost'
           size='sm'
           onClick={onMoveDown}

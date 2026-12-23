@@ -22,6 +22,7 @@ export function PasskeyManager({ initialData, mfaStatus }: Props) {
           ? { handleAdd: () => passkey.setStep('add'), kind: 'list' }
           : { kind: 'setup', panel: <PasskeyManagerSetup passkey={passkey} /> }
       }
+      confirmingId={passkey.confirmingDeleteId}
       credential='passkey'
       itemCount={passkey.passkeys.length}
       list={<PasskeyManagerList passkey={passkey} />}
@@ -30,6 +31,7 @@ export function PasskeyManager({ initialData, mfaStatus }: Props) {
       onReauthVerified={passkey.handleRemoveWithReauth}
       pagination={passkey.pagination}
       reauthOpen={passkey.reauthDialogOpen}
+      renamingId={passkey.renamingId}
     />
   )
 }
