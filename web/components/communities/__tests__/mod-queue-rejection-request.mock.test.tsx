@@ -1,24 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 
 const mockNav = createNavMock()
-const { mockPatch } = vi.hoisted(() => ({ mockPatch: vi.fn<VitestLooseMock>() }))
+const mockFetch = vi.fn<typeof fetch>()
 
 vi.mock(
   import('next/navigation'),
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
-// Only the transport is replaced, so these cover the request each rejection control really sends.
-vi.mock(
-  import('@/lib/api/client/instance'),
-  () =>
-    ({
-      clientApi: { get: () => new Promise(() => {}), patch: mockPatch },
-    }) as unknown as typeof import('@/lib/api/client/instance'),
-)
-
 import { ModQueue } from '../mod-queue'
 
 const POST_PATH = '/api/v1/communities/credit-cards/posts/post-1'
@@ -27,7 +18,20 @@ const PRIVATE_NOTE_LABEL = 'Private note (the author does not see it)'
 describe('ModQueue rejection requests', () => {
   beforeEach(() => {
     mockNav.reset()
-    mockPatch.mockReset().mockResolvedValue(undefined)
+    // Only the transport is replaced, so these cover the request each control really sends. Reads
+    // made on render never settle.
+    mockFetch
+      .mockReset()
+      .mockImplementation((_url, init) =>
+        init?.method === 'PATCH'
+          ? Promise.resolve(new Response(null, { status: 204 }))
+          : new Promise(() => {}),
+      )
+    vi.stubGlobal('fetch', mockFetch)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it.each([
@@ -66,8 +70,8 @@ describe('ModQueue rejection requests', () => {
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Reject' }))
 
-      await waitFor(() => expect(mockPatch).toHaveBeenCalled())
-      expect(mockPatch.mock.calls).toEqual([[POST_PATH, { status: 'rejected', ...body }]])
+      await waitFor(() => expect(sentPatches()).not.toHaveLength(0))
+      expect(sentPatches()).toEqual([[POST_PATH, { status: 'rejected', ...body }]])
     },
   )
 
@@ -108,11 +112,19 @@ describe('ModQueue rejection requests', () => {
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
 
-      await waitFor(() => expect(mockPatch).toHaveBeenCalled())
-      expect(mockPatch.mock.calls).toEqual([[POST_PATH, { status: 'rejected', ...body }]])
+      await waitFor(() => expect(sentPatches()).not.toHaveLength(0))
+      expect(sentPatches()).toEqual([[POST_PATH, { status: 'rejected', ...body }]])
     },
   )
 })
+
+function sentPatches() {
+  return mockFetch.mock.calls.flatMap(([url, init]) =>
+    init?.method === 'PATCH'
+      ? [[new URL(url as string, window.location.origin).pathname, JSON.parse(init.body as string)]]
+      : [],
+  )
+}
 
 function renderPostsTab(isStaff: boolean) {
   const post = {
