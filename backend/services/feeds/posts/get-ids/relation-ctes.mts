@@ -17,7 +17,7 @@ export function appendPostFeedRelationCTEs(
     feedType,
   }: { communityId?: string; currentUserId: string; feedType: PostFeedOptions['feed_type'] },
 ): SQLStatement {
-  if (feedType === 'follow_communities')
+  if (feedType === 'follow_communities' || (feedType === 'any' && !communityId))
     query.append(buildJoinedCommunitiesCTE(currentUserId)).append(sql`,
     `)
   return query

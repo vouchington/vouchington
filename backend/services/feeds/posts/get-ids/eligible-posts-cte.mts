@@ -4,6 +4,7 @@ import {
   buildViewerPostDiscoveryEligibilityFilter,
   buildHostnameExclusionExists,
 } from '@modules/feed-query-builders'
+import { buildCommunityPublicationStateClause } from '@modules/feed-query-builders/post-publication-eligibility-clauses'
 import {
   keyedTopicMembershipExists,
   keyedTopicAliasMembershipExists,
@@ -55,10 +56,11 @@ export function appendEligiblePostsSelect(
   }: PostFeedEligibilityOptions,
   targetPostId?: SQLStatement,
 ): void {
+  const isAdministrator = currentUser.roles.includes('administrator')
   const discoveryEligibility = buildViewerPostDiscoveryEligibilityFilter('posts', 'root_post', {
     currentUserId: currentUser.id,
     // Staff access skips community approval, so the Communities feed reads as an ordinary member.
-    isAdministrator: communityScope !== 'joined' && currentUser.roles.includes('administrator'),
+    isAdministrator: communityScope !== 'joined' && isAdministrator,
   })
   query.append(sql`
       SELECT
@@ -133,9 +135,11 @@ export function appendEligiblePostsSelect(
       ), FALSE))
       AND `)
   query.append(buildCommunityScopeFilter(communityScope))
+  query.append(sql` AND `).append(discoveryEligibility)
+  // Following keeps staff access for its other posts, so only community approval is added back.
+  if (communityScope === 'following' && isAdministrator)
+    query.append(sql` AND `).append(buildCommunityPublicationStateClause('root_post', true))
   query
-    .append(sql` AND `)
-    .append(discoveryEligibility)
     .append(sql`
       AND NOT EXISTS (
         SELECT 1

@@ -1,5 +1,9 @@
 export const POST_FEED_SCENARIO_IDS = [
   'post-feed',
+  'post-feed-following-communities-hot',
+  'post-feed-following-communities-hot-after',
+  'post-feed-following-communities-new',
+  'post-feed-following-communities-new-after',
   'post-feed-heavy-all',
   'post-feed-heavy-follow-topics',
   'post-feed-heavy-follow-users',
