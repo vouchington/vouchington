@@ -1,0 +1,171 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  MfaReauthDialogMock,
+  mfaReauthOnErrorModule,
+  mfaReauthStatus as mfaStatus,
+} from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
+
+vi.mock(import('next/navigation'), () => ({
+  useRouter: vi.fn<VitestLooseMock>(() => ({ push: vi.fn<VitestLooseMock>() })),
+}))
+
+vi.mock(import('@/lib/api/client'), () => ({
+  createMyProfileLink: vi.fn<VitestLooseMock>(),
+  deleteMyProfileLink: vi.fn<VitestLooseMock>(),
+  reorderMyProfileLinks: vi.fn<VitestLooseMock>(),
+  updateMyProfileLink: vi.fn<VitestLooseMock>(),
+}))
+
+vi.mock(import('@/lib/api/client/referral-links'), () => ({
+  updateReferralLink: vi.fn<VitestLooseMock>(),
+  deleteReferralLink: vi.fn<VitestLooseMock>(),
+  activateReferralLink: vi.fn<VitestLooseMock>(),
+  deactivateReferralLink: vi.fn<VitestLooseMock>(),
+  unfurlReferralLink: vi.fn<VitestLooseMock>(),
+  getMyReferralLinksClient: vi.fn<VitestLooseMock>(),
+}))
+
+vi.mock(import('@/components/posts/topic-autocomplete'), () => ({ TopicAutocomplete: () => null }))
+
+vi.mock(
+  import('@/components/my/mfa-reauth-dialog'),
+  () =>
+    ({
+      MfaReauthDialog: MfaReauthDialogMock,
+    }) as unknown as typeof import('@/components/my/mfa-reauth-dialog'),
+)
+
+vi.mock(import('@/lib/on-error'), () => mfaReauthOnErrorModule())
+
+import { deleteMyProfileLink, reorderMyProfileLinks } from '@/lib/api/client'
+import type { UserReferralLinkWithDetails } from '@/types/api-responses'
+import type { Passkey, ProfileLink, TotpAuthenticator } from '@/types/user'
+import { PasskeyManager } from '../passkey-manager'
+import { ProfileLinks } from '../profile-links'
+import { ReferralLinksManager } from '../referral-links-manager'
+import { TotpManager } from '../totp-manager'
+
+const onePage = { has_next_page: false, end_cursor: null, start_cursor: null }
+
+/** Presses a button the way a keyboard does. jsdom keeps the focus on a button that is disabled. */
+function press(name: string | RegExp, index = 0) {
+  const button = screen.getAllByRole('button', { name })[index]!
+  button.focus()
+  fireEvent.click(button)
+  if (button.matches(':disabled')) button.blur()
+}
+
+function renderProfileLinks() {
+  const links = ['a', 'b', 'c'].map(name => ({
+    id: name,
+    link_type: 'url',
+    url: `https://${name}.example.com`,
+    handle: null,
+    name,
+    sort_order: 0,
+  }))
+  render(<ProfileLinks initialLinks={links as ProfileLink[]} />)
+}
+
+describe('keyboard focus on profile links', () => {
+  beforeEach(() => {
+    vi.mocked(deleteMyProfileLink).mockResolvedValue(undefined as never)
+    vi.mocked(reorderMyProfileLinks).mockResolvedValue(undefined as never)
+  })
+
+  it('moves to the form and back', () => {
+    renderProfileLinks()
+    press('Edit b link')
+    expect(screen.getByLabelText('URL')).toHaveFocus()
+    press('Cancel')
+    expect(screen.getAllByRole('button', { name: 'Move up' })[1]).toHaveFocus()
+    press('Add link')
+    press('Cancel')
+    expect(screen.getByRole('button', { name: 'Add link' })).toHaveFocus()
+  })
+
+  it('stays on the move button while a link moves, and changes direction at the end', async () => {
+    renderProfileLinks()
+    press('Move down', 0)
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Move down' })[1]).toHaveFocus(),
+    )
+    press('Move down', 1)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Move up' })[2]).toHaveFocus())
+  })
+
+  it('moves to the next link after one is deleted', async () => {
+    renderProfileLinks()
+    press('Delete b link')
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Move up' })[1]).toHaveFocus())
+    expect(screen.queryByText('https://b.example.com')).not.toBeInTheDocument()
+  })
+})
+
+describe('keyboard focus on sign-in methods', () => {
+  const row = { id: 'one', name: 'One', created_at: '2026-01-01T00:00:00Z' }
+
+  it.each([
+    [
+      'passkey',
+      () => (
+        <PasskeyManager
+          initialData={{ results: [row as Passkey], page_info: onePage }}
+          mfaStatus={mfaStatus}
+        />
+      ),
+    ],
+    [
+      'authenticator',
+      () => (
+        <TotpManager
+          initialData={{ results: [row as TotpAuthenticator], page_info: onePage }}
+          mfaStatus={mfaStatus}
+        />
+      ),
+    ],
+  ])('follows renaming, removing and adding a %s', (_kind, manager) => {
+    render(manager())
+    press('Rename')
+    expect(screen.getByRole('textbox')).toHaveFocus()
+    press('Cancel')
+    expect(screen.getByRole('button', { name: 'Rename' })).toHaveFocus()
+    press('Remove')
+    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus()
+    press('Cancel')
+    expect(screen.getByRole('button', { name: 'Rename' })).toHaveFocus()
+    press(/^Add/)
+    expect(screen.getByRole('textbox')).toHaveFocus()
+  })
+})
+
+describe('keyboard focus on referral links', () => {
+  it('moves to the label field and to the confirm button', () => {
+    const link = {
+      id: 'one',
+      url: 'https://bank.example.com/ref',
+      label: 'Mine',
+      referral_program_id: 'program',
+      referral_program_name: 'Bank',
+      referral_program_slug: 'bank',
+      parent_link_id: null,
+      activated_at: null,
+      deactivated_at: null,
+      unfurl_requested_at: null,
+    } as UserReferralLinkWithDetails
+    render(
+      <ReferralLinksManager
+        initialLinks={[link]}
+        initialPageInfo={null}
+        hasPlusTier={false}
+      />,
+    )
+    press('Edit label')
+    expect(screen.getByRole('textbox')).toHaveFocus()
+    press('Cancel')
+    expect(screen.getByRole('button', { name: 'Edit label' })).toHaveFocus()
+    press('Delete')
+    expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus()
+  })
+})
