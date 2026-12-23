@@ -1216,7 +1216,8 @@ The owner reads or changes a member's financial profile only after that member a
 consent. Household memberships carry `financial_access_granted` (null when it does not apply to the
 viewer), and experience subjects carry `awaiting_financial_access`; while it is true, web neither
 prefills nor offers to save that member's profile. Swift and .NET controls, states, and the
-`settings.householdFinancialAccess.*` copy are pending native claims.
+`settings.householdFinancialAccess.*` copy are pending native claims, tracked in
+[vouchington-clients#1036](https://github.com/vouchington/vouchington-clients/issues/1036).
 
 Web supports the household chooser and profile sync. Swift and .NET adoption is pending. Released
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its

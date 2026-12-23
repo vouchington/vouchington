@@ -49,7 +49,6 @@ function experienceSubjectStatement(userId: string, experiencePostId: string) {
       grantedFinancialMembershipSql({
         ownerUserId: userId,
         subjectIndividualId: sql`experience.subject_individual_id`,
-        membershipId: sql`experience.subject_household_member_id`,
       }),
     )
     .append(sql` FOR SHARE OF granting_member NOWAIT))`)

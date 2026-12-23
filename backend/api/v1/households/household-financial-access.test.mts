@@ -6,6 +6,7 @@ import { setupHousehold } from '@voucha/test-helpers/experience-subject-fixtures
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
+  insertTestHousehold,
   insertTestHouseholdMembership,
 } from '@voucha/test-helpers'
 import { suspendTestUser } from '@voucha/test-helpers/entities/users-lifecycle'
@@ -49,6 +50,12 @@ async function refusedScore(fixture: Awaited<ReturnType<typeof setupReportAboutM
   return stored.body.financial_profile.credit_score_range as string
 }
 
+type MembershipRow = { individual: { user_id: string }; financial_access_granted: boolean | null }
+
+function accessByUser(rows: MembershipRow[]) {
+  return Object.fromEntries(rows.map(row => [row.individual.user_id, row.financial_access_granted]))
+}
+
 describe('household member financial access', () => {
   it('refuses the owner by default, for read and for write', async () => {
     expect(await refusedScore(await setupReportAboutMember())).toBe('670-739')
@@ -75,6 +82,34 @@ describe('household member financial access', () => {
     await fixture.record(200)
 
     await fixture.memberRequest.delete(fixture.accessPath).expect(204)
+    await fixture.read(404)
+    await fixture.save(404)
+    await fixture.record(404)
+  })
+
+  it('accepts a grant in only the newer of two shared households for every use', async () => {
+    const fixture = await setupReportAboutMember()
+    const { member, ownerRequest, memberRequest } = fixture
+    const { id: newerHouseholdId } = await insertTestHousehold(fixture.owner.id)
+    await insertTestHouseholdMembership({
+      householdId: newerHouseholdId,
+      individualId: member.individual_id!,
+    })
+    const newerAccessPath = `/api/v1/households/${newerHouseholdId}/financial-access`
+    await memberRequest.put(newerAccessPath).expect(204)
+
+    const subjects = await ownerRequest.get('/api/v1/my/experience-subjects').expect(200)
+    expect(subjects.body.results).toEqual([
+      expect.objectContaining({
+        individual_id: member.individual_id,
+        awaiting_financial_access: false,
+      }),
+    ])
+    await fixture.read(200)
+    await fixture.save(200)
+    await fixture.record(200)
+
+    await memberRequest.delete(newerAccessPath).expect(204)
     await fixture.read(404)
     await fixture.save(404)
     await fixture.record(404)
@@ -120,14 +155,7 @@ describe('household member financial access', () => {
       const response = await ownerRequest
         .get(`/api/v1/households/${householdId}/memberships`)
         .expect(200)
-      return Object.fromEntries(
-        response.body.results.map(
-          (row: { individual: { user_id: string }; financial_access_granted: boolean | null }) => [
-            row.individual.user_id,
-            row.financial_access_granted,
-          ],
-        ),
-      )
+      return accessByUser(response.body.results)
     }
     expect(await stateOfMember()).toEqual({
       [fixture.owner.id]: null,
@@ -147,11 +175,11 @@ describe('household member financial access', () => {
       .get('/api/v1/households')
       .query({ access: 'member' })
       .expect(200)
-    expect(
-      preview.body.membership_pages[householdId].results.map(
-        (row: { financial_access_granted: boolean | null }) => row.financial_access_granted,
-      ),
-    ).toEqual(expect.arrayContaining([true, null, null]))
+    expect(accessByUser(preview.body.membership_pages[householdId].results)).toEqual({
+      [fixture.owner.id]: null,
+      [member.id]: true,
+      [bystander.id]: null,
+    })
   })
 
   it.each([

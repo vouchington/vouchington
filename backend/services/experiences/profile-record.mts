@@ -44,7 +44,6 @@ function approvedTopicStatement(userId: string, postId: string) {
     grantedFinancialMembershipSql({
       ownerUserId: userId,
       subjectIndividualId: sql`subject.individual_id`,
-      membershipId: sql`experience.subject_household_member_id`,
     }),
   ).append(sql` FOR SHARE OF granting_member NOWAIT))
     LIMIT 1`)

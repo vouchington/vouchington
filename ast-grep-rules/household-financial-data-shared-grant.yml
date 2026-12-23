@@ -11,8 +11,13 @@ ignores:
   - '**/*.test.mts'
   - '**/*.spec.mts'
 rule:
-  kind: template_string
-  regex: '(?i)\bowner_user_id\b'
+  any:
+    - kind: template_string
+      regex: '(?i)\bowner_user_id\b'
+    - kind: property_identifier
+      regex: '^owner_user_id$'
+    - kind: identifier
+      regex: '^(currentUserCanUpdateHousehold|readHouseholdMemberManageAccess)$'
   inside:
     stopBy: end
     kind: program
@@ -30,6 +35,21 @@ examples:
     code: |
       await query(sql`SELECT 1 FROM households WHERE owner_user_id = ${userId}`)
       await query(sql`INSERT INTO individual_cards (individual_id) VALUES (${id})`)
+    isValid: false
+  - file: backend/services/user-financial-profiles/get.mts
+    code: |
+      const allowed = household.owner_user_id === currentUser.id
+      const profile = sql`SELECT 1 FROM individual_financial_profiles`
+    isValid: false
+  - file: backend/services/user-financial-profiles/get.mts
+    code: |
+      assert(await currentUserCanUpdateHousehold(currentUser, householdId), 404)
+      await read(sql`SELECT 1 FROM individual_cards`)
+    isValid: false
+  - file: backend/services/user-financial-profiles/get.mts
+    code: |
+      const access = await readHouseholdMemberManageAccess(currentUser, membershipId)
+      await read(sql`SELECT 1 FROM individual_cards`)
     isValid: false
   - file: backend/services/user-financial-profiles/get.mts
     code: |

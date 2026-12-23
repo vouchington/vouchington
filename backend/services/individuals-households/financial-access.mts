@@ -6,22 +6,20 @@ import sql, { type SQLStatement } from 'sql-template-strings'
 
 /**
  * The one condition under which a user may read or change another person's financial data: the
- * user owns a household in which that person, who has their own account, allowed it. It selects
- * the granting memberships and belongs inside the statement that reads or writes, so that a
+ * user owns a household in which that person, who has their own account, allowed it. A grant in any
+ * of the user's households counts, for reading and for writing alike. It selects the granting
+ * memberships and belongs inside the statement that reads or writes, so that a
  * withdrawal cannot slip between the check and the use.
  */
 export function grantedFinancialMembershipSql({
   ownerUserId,
   subjectIndividualId,
-  membershipId,
 }: {
   ownerUserId: string
   /** A bound value (sql`${id}`) or a column of the surrounding statement. */
   subjectIndividualId: SQLStatement
-  /** Restricts the grant to one membership, as a column of the surrounding statement. */
-  membershipId?: SQLStatement
 }): SQLStatement {
-  const statement = sql`
+  return sql`
     SELECT granting_member.id
     FROM household_members granting_member
     JOIN households granting_household ON granting_household.id = granting_member.household_id
@@ -31,8 +29,6 @@ export function grantedFinancialMembershipSql({
     WHERE granting_household.owner_user_id = ${ownerUserId}
       AND granting_member.financial_access_granted_at IS NOT NULL
       AND granting_member.individual_id = `.append(subjectIndividualId)
-  if (membershipId) statement.append(sql` AND granting_member.id = `).append(membershipId)
-  return statement
 }
 
 /** Grants or withdraws the caller's own consent. There is no way to name another member. */

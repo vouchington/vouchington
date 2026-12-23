@@ -111,13 +111,16 @@ did every membership that existed before this rule.
 
 - The member's row in a shared household says whether the owner has access and holds the control.
   The owner's member list shows the same state without a control. Other members see neither.
+- When a member shares several households with the same owner, allowing access in any one of them is
+  enough, for seeing and for changing alike.
 - A refused owner gets the same answer whether or not a profile exists.
 - A suspended member can still remove access.
 - People without an account of their own have no control here; their profiles are not reachable
   through household ownership.
 - Every query that reaches another person's financial data takes its condition from
   [`financial-access.mts`](../../../backend/services/individuals-households/financial-access.mts).
-  An ast-grep rule rejects a separate ownership test beside a financial table.
+  An ast-grep rule rejects a separate ownership test in a file that names a financial table. It
+  does not see a test and a query kept in different files.
 
 ### Spending Categories
 

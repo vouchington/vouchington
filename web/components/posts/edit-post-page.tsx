@@ -58,7 +58,7 @@ export async function EditPostPage({ id, postType, title }: Props) {
   const [communityData, experienceTopicData, experienceSubjectOptions] = await Promise.all([
     post.community_id ? getCommunity(post.community_id) : Promise.resolve(null),
     experienceTopicId ? getTopic(experienceTopicId).catch(() => null) : Promise.resolve(null),
-    canManageExperienceProfile && experienceProfileSubject
+    canManageExperienceProfile && experienceProfileSubject && !experienceProfileSubject.is_self
       ? getMyExperienceSubjects()
           .then(page => page.results)
           .catch(() => [])
