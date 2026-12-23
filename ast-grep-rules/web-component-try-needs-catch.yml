@@ -1,0 +1,30 @@
+id: web-component-try-needs-catch
+language: Tsx
+severity: error
+message: 'A component that ends a loading state in `finally` must also catch the failure and show it, for example with onError(err, { fallback }). Without a `catch` the button just becomes active again, and nobody learns that the action failed.'
+files:
+  - 'web/app/**/*.tsx'
+  - 'web/components/**/*.tsx'
+ignores:
+  - 'web/**/*.test.tsx'
+rule:
+  kind: try_statement
+  has:
+    kind: finally_clause
+  not:
+    has:
+      kind: catch_clause
+examples:
+  - code: |
+      async function open() { try { await start() } finally { setLoading(false) } }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      async function open() { try { await start() } catch (err) { onError(err, { fallback }) } finally { setLoading(false) } }
+    isValid: true
+    file: 'web/components/a.tsx'
+  # A helper can leave the failure to its caller.
+  - code: |
+      async function open() { try { await start() } finally { release() } }
+    isValid: true
+    file: 'web/components/a.ts'

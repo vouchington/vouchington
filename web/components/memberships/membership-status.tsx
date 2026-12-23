@@ -1,10 +1,8 @@
 'use client'
 
-import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { createBillingPortalSession } from '@/lib/api/client'
 import type {
   EffectiveMembership,
   MembershipProviderManagement,
@@ -14,6 +12,7 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { formatMoney } from '@/lib/money'
 import { ExternalLink } from '@/components/ui/external-link'
+import { BillingPortalButton } from './billing-portal-button'
 
 interface MembershipStatusProps {
   membership: SubscriptionMembership | EffectiveMembership
@@ -37,17 +36,6 @@ function formatDate(dateString: string, locale: string): string {
 export function MembershipStatus({ membership, management = null }: MembershipStatusProps) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
-  const [portalLoading, setPortalLoading] = useState(false)
-
-  async function handleManageBilling() {
-    setPortalLoading(true)
-    try {
-      const { portal_session } = await createBillingPortalSession('/my/membership')
-      window.location.href = portal_session.url
-    } finally {
-      setPortalLoading(false)
-    }
-  }
 
   const managementHref =
     management && management.destination !== 'billing_portal'
@@ -132,17 +120,7 @@ export function MembershipStatus({ membership, management = null }: MembershipSt
           </Button>
         ) : management?.provider === 'stripe' ||
           ('has_stripe_subscription' in membership && membership.has_stripe_subscription) ? (
-          <Button
-            data-pw='membership-status-manage-billing-portal'
-            variant='outline'
-            loading={portalLoading}
-            disabled={portalLoading}
-            onClick={handleManageBilling}
-          >
-            {portalLoading
-              ? t('extracted.memberships.membershipStatus.loading_47d2a515')
-              : t('extracted.memberships.membershipStatus.manageBilling_6d3a16f5')}
-          </Button>
+          <BillingPortalButton returnPath='/my/membership' />
         ) : null}
       </div>
     </Card>

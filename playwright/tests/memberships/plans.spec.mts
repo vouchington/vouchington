@@ -238,7 +238,7 @@ test.describe('Plans Page', () => {
     })
 
     await navigateTo(page, '/my/membership')
-    await expect(page.getByTestId('membership-status-manage-billing-portal')).toBeVisible()
+    await expect(page.getByTestId('billing-portal-button-open-billing-portal')).toBeVisible()
 
     const sidebar = await ensureSidebarOpen(page)
     await sidebar.getByTestId('footer-site-link-plans').click()

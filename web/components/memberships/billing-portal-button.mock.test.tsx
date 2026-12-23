@@ -36,7 +36,7 @@ describe('BillingPortalButton', () => {
     mockCreateBillingPortalSession.mockResolvedValue({
       portal_session: { url: 'https://billing.stripe.com/session/test_123' },
     })
-    render(<BillingPortalButton />)
+    render(<BillingPortalButton returnPath='/plans' />)
     await clickButton()
     await waitFor(() => {
       expect(mockLocationAssign).toHaveBeenCalledWith('https://billing.stripe.com/session/test_123')
@@ -49,9 +49,10 @@ describe('BillingPortalButton', () => {
     mockCreateBillingPortalSession.mockRejectedValueOnce(new ApiError('Internal Server Error', 500))
     render(
       <UiLocaleProvider uiLocale='es'>
-        <BillingPortalButton />
+        <BillingPortalButton returnPath='/plans' />
       </UiLocaleProvider>,
     )
+    expect(screen.getByRole('button')).toHaveTextContent('Administrar facturación')
     await clickButton()
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Algo ha salido mal. Inténtalo de nuevo.',
@@ -63,7 +64,7 @@ describe('BillingPortalButton', () => {
     mockCreateBillingPortalSession.mockResolvedValue({
       portal_session: { url: null },
     })
-    render(<BillingPortalButton />)
+    render(<BillingPortalButton returnPath='/plans' />)
     await clickButton()
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toMatch(/failed to open/i)
@@ -75,7 +76,7 @@ describe('BillingPortalButton', () => {
     mockCreateBillingPortalSession.mockResolvedValue({
       portal_session: { url: 'http://billing.stripe.com/session/test_123' },
     })
-    render(<BillingPortalButton />)
+    render(<BillingPortalButton returnPath='/plans' />)
     await clickButton()
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toMatch(/not secure/i)
