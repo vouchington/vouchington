@@ -1,3 +1,4 @@
+import { expectActiveFeedSubFilter } from '../../helpers/feed-navigation.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { navigateTo, storybookBundleHasStory } from '@vouchington/playwright'
 
@@ -102,15 +103,14 @@ test.describe('Storybook design system component stories', { tag: '@smoke' }, ()
     await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-feed--feed-posts-top-section')
     await expect(page.getByTestId('feed-top-section')).toBeVisible()
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toBeVisible()
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Following')
+    await expectActiveFeedSubFilter(page, 'Following')
   })
 
   test('renders feed news top section', async ({ page }) => {
     await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-feed--feed-news-top-section')
     await expect(page.getByTestId('feed-top-section')).toBeVisible()
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Following')
+    await expectActiveFeedSubFilter(page, 'Following')
   })
 
   test('renders all posts top section', async ({ page }) => {

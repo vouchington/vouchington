@@ -703,6 +703,22 @@
     "measured": 1240,
     "reason": "The ordered walk tests viewer and category eligibility per candidate. Rejected posts cost lookups before the page fills or the inspection window ends."
   },
+  "post-feed-joined-communities-hot-after|0|getPostFeedIds:joined-communities-hot-after:force_custom_plan|force_custom_plan": {
+    "measured": 1386,
+    "reason": "The ranked walk inspects a capped run of posts across the site. Posts outside the viewer's communities cost lookups before the page fills or the inspection window ends."
+  },
+  "post-feed-joined-communities-hot-after|0|getPostFeedIds:joined-communities-hot-after:force_generic_plan|force_generic_plan": {
+    "measured": 1985,
+    "reason": "The ranked walk inspects a capped run of posts across the site. Posts outside the viewer's communities cost lookups before the page fills or the inspection window ends."
+  },
+  "post-feed-joined-communities-hot|0|getPostFeedIds:joined-communities-hot:force_custom_plan|force_custom_plan": {
+    "measured": 1412,
+    "reason": "The ranked walk inspects a capped run of posts across the site. Posts outside the viewer's communities cost lookups before the page fills or the inspection window ends."
+  },
+  "post-feed-joined-communities-hot|0|getPostFeedIds:joined-communities-hot:force_generic_plan|force_generic_plan": {
+    "measured": 2083,
+    "reason": "The ranked walk inspects a capped run of posts across the site. Posts outside the viewer's communities cost lookups before the page fills or the inspection window ends."
+  },
   "post-feed-walk-hot-after|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 1219,
     "reason": "The ordered walk tests viewer and category eligibility per candidate. Rejected posts cost lookups before the page fills or the inspection window ends."

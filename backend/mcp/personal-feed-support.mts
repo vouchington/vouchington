@@ -83,7 +83,7 @@ export const commonProperties = {
   ...pageProperties,
   community: {
     ...communityReferenceSchema,
-    description: 'Community id or slug, ignored for follow_users as on REST.',
+    description: 'Community id or slug, ignored for follow_users and follow_communities.',
   },
   q: { type: 'string', description: 'Keyword or hashtag search.' },
   text_search_query: { type: 'string' },
@@ -120,7 +120,8 @@ export async function getCommunityId(
   feedType: PostFeedType | RssFeedItemFeedType,
   community: string | undefined,
 ): Promise<string | undefined> {
-  if (!community || feedType === 'follow_users') return undefined
+  if (!community || feedType === 'follow_users' || feedType === 'follow_communities')
+    return undefined
   try {
     return (await loadCommunityForViewer(currentUser, community)).community.id
   } catch (err: unknown) {

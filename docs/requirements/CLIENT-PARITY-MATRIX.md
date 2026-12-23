@@ -408,6 +408,15 @@ per `private_count` key with the same meaning as `count_capped`. The earlier `us
 `count.topics_following`, `count.users_following`, `count.users_followers` and
 `private_count.posts_following`. Swift and .NET drop those fields from their models and fixtures.
 
+## Joined communities post feed
+
+`GET /api/v1/feeds/posts/:feed_type` and MCP `read_feed(posts)` accept `follow_communities`: approved
+posts from the communities the viewer has joined, without shares. The `community` parameter is ignored,
+as it is for `follow_users`. Pages may be short or empty while `has_next_page` is true. Web shows it at
+`/feed/posts/communities` and labels the `follow_users` feeds "People" instead of "Friends". Referral
+links keep "Mutual Friends". Swift and .NET have not adopted the feed or the label, and this section
+makes no native claim.
+
 ## Feed nudge signals
 
 `GET /api/v1/my/nudge-signals` returns `nudge_signals` with `has_posted`, `follows_users` and

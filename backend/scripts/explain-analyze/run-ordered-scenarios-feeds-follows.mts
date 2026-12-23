@@ -7,6 +7,7 @@ import { runToolsSemanticTopicSearchScenario } from './run-scenarios/tools-seman
 import { runModerationRerunOutcomeScenarios } from './run-scenarios/moderation-rerun-outcomes.mts'
 import { runHeavyFollowScenarios } from './run-scenarios/heavy-follows.mts'
 import { runPostFeedShareScenarios } from './run-scenarios/post-feed-shares.mts'
+import { runPostFeedJoinedCommunityScenarios } from './run-scenarios/post-feed-joined-communities.mts'
 import { runStoryMemberPageScenarios } from './run-scenarios/story-member-pages.mts'
 import { runStoryByIdScenario } from './run-scenarios/story-by-id.mts'
 
@@ -18,6 +19,7 @@ export const FEEDS_FOLLOWS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runModerationRerunOutcomeScenarios,
   runHeavyFollowScenarios,
   runPostFeedShareScenarios,
+  runPostFeedJoinedCommunityScenarios,
   runStoryMemberPageScenarios,
   runStoryByIdScenario,
 ]

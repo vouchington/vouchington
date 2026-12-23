@@ -10,50 +10,52 @@ import { feedRouteConfigData } from './feed-route-config-data'
 import { VALID_POST_FEED_TYPES, VALID_RSS_FEED_ITEM_FEED_TYPES } from '@ts-shared/feed-capabilities'
 
 const FOLLOWING_LABEL_KEY = 'extracted.lib.feedRouteConfigData.following_344b4271'
-const FRIENDS_LABEL_KEY = 'extracted.lib.feedRouteConfigData.friends_bd104d1b'
+const PEOPLE_LABEL_KEY = 'extracted.lib.feedRouteConfigData.people_7db20897'
 const SOURCES_LABEL_KEY = 'extracted.lib.feedRouteConfigData.sources_caf85b08'
+const COMMUNITIES_LABEL_KEY = 'extracted.lib.feedRouteConfigData.communities_c864f329'
 const TOPICS_LABEL_KEY = 'extracted.lib.feedRouteConfigData.topics_e22820fc'
 const MUTUAL_FRIENDS_LABEL_KEY = 'extracted.lib.feedRouteConfigData.mutualFriends_dddbc842'
 
 describe('getFeedSubFilters', () => {
-  // `label` is a MessageKey — translation happens at the render site (FeedSubFilterDropdown),
+  // `label` is a MessageKey — translation happens at the render site (FeedSubFilterTabs),
   // not inside this plain config function — so these assertions check key identity, not text.
-  it('returns posts sub-filters in display order: Following, Friends, Topics', () => {
+  it('returns posts sub-filters in display order: Following, People, Topics, Communities', () => {
     const filters = getFeedSubFilters('posts')
     expect(filters.map(f => f.label)).toEqual([
       FOLLOWING_LABEL_KEY,
-      FRIENDS_LABEL_KEY,
+      PEOPLE_LABEL_KEY,
       TOPICS_LABEL_KEY,
+      COMMUNITIES_LABEL_KEY,
     ])
   })
 
-  it('returns news sub-filters in display order: Following, Friends, Sources, Topics', () => {
+  it('returns news sub-filters in display order: Following, Sources, Topics, People', () => {
     const filters = getFeedSubFilters('news')
     expect(filters.map(f => f.label)).toEqual([
       FOLLOWING_LABEL_KEY,
-      FRIENDS_LABEL_KEY,
       SOURCES_LABEL_KEY,
       TOPICS_LABEL_KEY,
+      PEOPLE_LABEL_KEY,
     ])
   })
 
-  it('returns podcasts sub-filters in display order: Following, Friends, Sources, Topics', () => {
+  it('returns podcasts sub-filters in display order: Following, Sources, Topics, People', () => {
     const filters = getFeedSubFilters('podcasts')
     expect(filters.map(f => f.label)).toEqual([
       FOLLOWING_LABEL_KEY,
-      FRIENDS_LABEL_KEY,
       SOURCES_LABEL_KEY,
       TOPICS_LABEL_KEY,
+      PEOPLE_LABEL_KEY,
     ])
   })
 
-  it('returns videos sub-filters in display order: Following, Friends, Sources, Topics', () => {
+  it('returns videos sub-filters in display order: Following, Sources, Topics, People', () => {
     const filters = getFeedSubFilters('videos')
     expect(filters.map(f => f.label)).toEqual([
       FOLLOWING_LABEL_KEY,
-      FRIENDS_LABEL_KEY,
       SOURCES_LABEL_KEY,
       TOPICS_LABEL_KEY,
+      PEOPLE_LABEL_KEY,
     ])
   })
 
@@ -68,6 +70,7 @@ describe('getFeedSubFilters', () => {
       '/feed/posts',
       '/feed/posts/friends',
       '/feed/posts/topics',
+      '/feed/posts/communities',
     ])
   })
 
@@ -75,9 +78,9 @@ describe('getFeedSubFilters', () => {
     const filters = getFeedSubFilters('news')
     expect(filters.map(f => f.path)).toEqual([
       '/feed/news',
-      '/feed/news/friends',
       '/feed/news/sources',
       '/feed/news/topics',
+      '/feed/news/friends',
     ])
   })
 
@@ -85,9 +88,9 @@ describe('getFeedSubFilters', () => {
     const filters = getFeedSubFilters('podcasts')
     expect(filters.map(f => f.path)).toEqual([
       '/feed/podcasts',
-      '/feed/podcasts/friends',
       '/feed/podcasts/sources',
       '/feed/podcasts/topics',
+      '/feed/podcasts/friends',
     ])
   })
 
@@ -95,9 +98,9 @@ describe('getFeedSubFilters', () => {
     const filters = getFeedSubFilters('videos')
     expect(filters.map(f => f.path)).toEqual([
       '/feed/videos',
-      '/feed/videos/friends',
       '/feed/videos/sources',
       '/feed/videos/topics',
+      '/feed/videos/friends',
     ])
   })
 

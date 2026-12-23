@@ -67,6 +67,7 @@ import { generateMetadata as feedPodcastsFriends } from '@/app/feed/podcasts/fri
 import { generateMetadata as feedPodcastsSources } from '@/app/feed/podcasts/sources/page'
 import { generateMetadata as feedPodcastsTopics } from '@/app/feed/podcasts/topics/page'
 import { generateMetadata as feedPosts } from '@/app/feed/posts/page'
+import { generateMetadata as feedPostsCommunities } from '@/app/feed/posts/communities/page'
 import { generateMetadata as feedPostsFriends } from '@/app/feed/posts/friends/page'
 import { generateMetadata as feedPostsTopics } from '@/app/feed/posts/topics/page'
 import { generateMetadata as feedReferralLinks } from '@/app/feed/referral-links/page'
@@ -110,6 +111,7 @@ const generators = [
   feedPodcastsSources,
   feedPodcastsTopics,
   feedPosts,
+  feedPostsCommunities,
   feedPostsFriends,
   feedPostsTopics,
   feedReferralLinks,

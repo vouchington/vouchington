@@ -12,8 +12,8 @@ vi.mock(
     }) as unknown as typeof import('@/components/feed/feed-page-header'),
 )
 
-vi.mock(import('../feed-sub-filter-dropdown'), () => ({
-  FeedSubFilterDropdown: () => <div data-testid='sub-filter' />,
+vi.mock(import('../feed-sub-filter-tabs'), () => ({
+  FeedSubFilterTabs: () => <div data-testid='sub-filter' />,
 }))
 
 vi.mock(

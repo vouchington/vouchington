@@ -73,6 +73,8 @@ export async function FeedPostListPage({ config, searchParams }: FeedPostListPag
         followSomeTopics: t('extracted.feed.feedPostListPage.followSomeTopicsToSeePosts_75c6faaf'),
         browseTopics: t('extracted.feed.feedPostListPage.browseTopics_58b290ad'),
         browseFollowedTopics: t('extracted.feed.feedPostListPage.browseTopics_5a51754b'),
+        joinCommunities: t('extracted.feed.feedPostListPage.joinCommunitiesToSeePosts_bf81c6f4'),
+        browseCommunities: t('extracted.feed.feedPostListPage.browseCommunities_4f63de11'),
         findFriends: t('extracted.feed.feedPostListPage.findFriends_d4864039'),
       }}
     />

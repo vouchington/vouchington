@@ -4937,7 +4937,7 @@
                 },
                 "S2": {
                   "type": "string",
-                  "description": "Community id or slug, ignored for follow_users as on REST."
+                  "description": "Community id or slug, ignored for follow_users and follow_communities."
                 },
                 "S3": {
                   "type": "string",
@@ -4982,7 +4982,13 @@
                         },
                         "feed_type": {
                           "type": "string",
-                          "enum": ["follow_users", "follow_topics", "any", "all"]
+                          "enum": [
+                            "follow_users",
+                            "follow_topics",
+                            "follow_communities",
+                            "any",
+                            "all"
+                          ]
                         },
                         "post_types": {
                           "type": "array",

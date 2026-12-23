@@ -17,6 +17,8 @@ export function FeedPostEmptyState({
     followSomeTopics: string
     browseTopics: string
     browseFollowedTopics: string
+    joinCommunities: string
+    browseCommunities: string
     findFriends: string
   }
 }) {
@@ -99,6 +101,29 @@ export function FeedPostEmptyState({
             prefetch={false}
           >
             {labels.browseFollowedTopics}
+          </Link>
+        </Button>
+      </EmptyState>
+    )
+  }
+  if (feedType === 'follow_communities') {
+    return (
+      <EmptyState
+        icon='message-square'
+        title={labels.noPostsYet}
+        description={labels.joinCommunities}
+      >
+        <Button
+          asChild
+          variant='outline'
+          size='default'
+        >
+          <Link
+            data-pw='feed-post-list-page-follow-communities-browse-communities'
+            href='/communities'
+            prefetch={false}
+          >
+            {labels.browseCommunities}
           </Link>
         </Button>
       </EmptyState>

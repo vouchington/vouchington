@@ -1,4 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import type { PostFeedOptions } from '../../types.mts'
 import {
   buildCommunityListProxyFollowedTopicsCTE,
   buildCommunityListProxyMutedTopicsCTE,
@@ -10,8 +11,15 @@ import {
 
 export function appendPostFeedRelationCTEs(
   query: SQLStatement,
-  { communityId, currentUserId }: { communityId?: string; currentUserId: string },
+  {
+    communityId,
+    currentUserId,
+    feedType,
+  }: { communityId?: string; currentUserId: string; feedType: PostFeedOptions['feed_type'] },
 ): SQLStatement {
+  if (feedType === 'follow_communities')
+    query.append(buildJoinedCommunitiesCTE(currentUserId)).append(sql`,
+    `)
   return query
     .append(
       buildFollowedCTE(currentUserId, {
@@ -38,6 +46,23 @@ export function appendPostFeedRelationCTEs(
         cteAlias: 'hidden_posts',
       }),
     )
+}
+
+/** A ban does not end the membership row, so an active one is excluded here. */
+function buildJoinedCommunitiesCTE(currentUserId: string): SQLStatement {
+  return sql`/* buildJoinedCommunitiesCTE:fragment */
+    joined_communities AS (
+      SELECT member.community_id
+      FROM community_members member
+      WHERE member.user_id = ${currentUserId}
+        AND member.removed_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM community_bans ban
+          WHERE ban.community_id = member.community_id AND ban.user_id = member.user_id
+            AND ban.lifted_at IS NULL
+            AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+        )
+    )`
 }
 
 function buildFollowedTopicsCTE({

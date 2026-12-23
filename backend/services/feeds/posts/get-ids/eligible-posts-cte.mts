@@ -11,6 +11,7 @@ import {
 } from '@modules/feed-query-builders/topic-membership-probes'
 import type { PrivateUser } from '@services/users/types'
 import type { PostFeedOptions } from '../../types.mts'
+import { buildCommunityScopeFilter, type PostFeedCommunityScope } from './community-scope.mts'
 import {
   POST_TOPIC_CATEGORY_RELATION_TABLE,
   POST_TOPIC_ALIAS_CATEGORY_RELATION_TABLE,
@@ -20,7 +21,7 @@ export type PostFeedWalkSort = 'new' | 'hot' | 'best'
 
 export type PostFeedEligibilityOptions = {
   currentUser: Pick<PrivateUser, '__entity_type' | 'id' | 'roles'>
-  includeSeriesFollowUps: boolean
+  communityScope: PostFeedCommunityScope
   postTypes: PostFeedOptions['post_types']
   sort: PostFeedWalkSort
   textSearchQuery: PostFeedOptions['text_search_query']
@@ -43,7 +44,7 @@ export function appendEligiblePostsSelect(
   query: SQLStatement,
   {
     currentUser,
-    includeSeriesFollowUps,
+    communityScope,
     postTypes,
     sort,
     textSearchQuery,
@@ -130,11 +131,7 @@ export function appendEligiblePostsSelect(
         LIMIT 1
       ), FALSE))
       AND `)
-  query.append(
-    includeSeriesFollowUps
-      ? sql`(posts.community_id IS NULL OR posts.id > posts.experience_series_id)`
-      : sql`posts.community_id IS NULL`,
-  )
+  query.append(buildCommunityScopeFilter(communityScope))
   query
     .append(sql` AND `)
     .append(discoveryEligibility)

@@ -3,6 +3,7 @@ import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 
 import { withCleanUser } from '../../helpers/auth.mts'
+import { expectActiveFeedSubFilter, selectFeedSubFilter } from '../../helpers/feed-navigation.mts'
 
 // The seeded test user follows test-friend (00000000-...-001).
 // test-friend has an active referral link on chase-sapphire-referral (seeded in
@@ -21,23 +22,20 @@ test.describe('/feed/referral-links', () => {
     await expect(page.getByTestId('referral-link-feed-card-open').first()).toBeVisible()
   })
 
-  test('sub-filter dropdown switches between Following and Mutual Friends', async ({ page }) => {
+  test('sub-filter tabs switch between Following and Mutual Friends', async ({ page }) => {
     await navigateTo(page, '/feed/referral-links')
     await expect(page).toHaveURL('/feed/referral-links')
-    const subFilter = page.getByTestId('feed-sub-filter-trigger')
-    await expect(subFilter).toContainText('Following')
+    await expectActiveFeedSubFilter(page, 'Following')
 
-    await subFilter.click()
-    const menu = page.getByRole('menu')
-    await menu.getByRole('menuitem', { name: 'Mutual Friends' }).click()
+    await selectFeedSubFilter(page, 'Mutual Friends')
     await expect(page).toHaveURL('/feed/referral-links/mutual')
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Mutual Friends')
+    await expectActiveFeedSubFilter(page, 'Mutual Friends')
   })
 
   test('mutual sub-filter is accessible directly', async ({ page }) => {
     await navigateTo(page, '/feed/referral-links/mutual')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('My Referral Link Feed')
-    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Mutual Friends')
+    await expectActiveFeedSubFilter(page, 'Mutual Friends')
   })
 
   test.describe('anonymous', () => {

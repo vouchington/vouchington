@@ -36,10 +36,10 @@ type AnyFeedRouteConfig = FeedRouteConfig
 type FeedRouteKey = keyof typeof feedRouteConfigData
 
 const feedSubFilterOrder: Record<FeedCategory, FeedRouteKey[]> = {
-  posts: ['posts', 'posts/friends', 'posts/topics'],
-  news: ['news', 'news/friends', 'news/sources', 'news/topics'],
-  podcasts: ['podcasts', 'podcasts/friends', 'podcasts/sources', 'podcasts/topics'],
-  videos: ['videos', 'videos/friends', 'videos/sources', 'videos/topics'],
+  posts: ['posts', 'posts/friends', 'posts/topics', 'posts/communities'],
+  news: ['news', 'news/sources', 'news/topics', 'news/friends'],
+  podcasts: ['podcasts', 'podcasts/sources', 'podcasts/topics', 'podcasts/friends'],
+  videos: ['videos', 'videos/sources', 'videos/topics', 'videos/friends'],
   'referral-links': ['referral-links', 'referral-links/mutual'],
 }
 

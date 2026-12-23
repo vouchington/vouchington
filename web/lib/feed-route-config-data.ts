@@ -27,12 +27,12 @@ export const feedRouteConfigData = {
     label: 'extracted.lib.feedRouteConfigData.following_344b4271',
   },
   'posts/friends': {
-    title: 'extracted.lib.feedRouteConfigData.friendsPosts_e50471b1',
+    title: 'extracted.lib.feedRouteConfigData.postsFromPeople_f59bffed',
     description: 'extracted.lib.feedRouteConfigData.postsFromPeopleYouFollow_3d900ec0',
     category: 'posts',
     feedType: 'follow_users',
     path: '/feed/posts/friends',
-    label: 'extracted.lib.feedRouteConfigData.friends_bd104d1b',
+    label: 'extracted.lib.feedRouteConfigData.people_7db20897',
   },
   'posts/topics': {
     title: 'extracted.lib.feedRouteConfigData.topicPosts_2f8cc007',
@@ -41,6 +41,14 @@ export const feedRouteConfigData = {
     feedType: 'follow_topics',
     path: '/feed/posts/topics',
     label: 'extracted.lib.feedRouteConfigData.topics_e22820fc',
+  },
+  'posts/communities': {
+    title: 'extracted.lib.feedRouteConfigData.communityPosts_d7b5dd37',
+    description: 'extracted.lib.feedRouteConfigData.postsFromCommunitiesYouJoined_bc1ac1e1',
+    category: 'posts',
+    feedType: 'follow_communities',
+    path: '/feed/posts/communities',
+    label: 'extracted.lib.feedRouteConfigData.communities_c864f329',
   },
   news: {
     title: 'extracted.lib.feedRouteConfigData.newsFeed_adca3118',
@@ -59,12 +67,12 @@ export const feedRouteConfigData = {
     label: 'extracted.lib.feedRouteConfigData.sources_caf85b08',
   },
   'news/friends': {
-    title: 'extracted.lib.feedRouteConfigData.friendsNews_d3c6671f',
+    title: 'extracted.lib.feedRouteConfigData.newsFromPeople_2e5acc4d',
     description: 'extracted.lib.feedRouteConfigData.articlesSharedByPeopleYouFollow_3a3fb748',
     category: 'news',
     feedType: 'follow_users',
     path: '/feed/news/friends',
-    label: 'extracted.lib.feedRouteConfigData.friends_bd104d1b',
+    label: 'extracted.lib.feedRouteConfigData.people_7db20897',
   },
   'news/topics': {
     title: 'extracted.lib.feedRouteConfigData.topicNews_efc3e789',
@@ -83,12 +91,12 @@ export const feedRouteConfigData = {
     label: 'extracted.lib.feedRouteConfigData.following_344b4271',
   },
   'podcasts/friends': {
-    title: 'extracted.lib.feedRouteConfigData.friendsPodcastEpisodes_cb24e1a1',
+    title: 'extracted.lib.feedRouteConfigData.podcastEpisodesFromPeople_7c6f0de1',
     description: 'extracted.lib.feedRouteConfigData.podcastEpisodesSharedByPeopleYou_3d5f9c3b',
     category: 'podcasts',
     feedType: 'follow_users',
     path: '/feed/podcasts/friends',
-    label: 'extracted.lib.feedRouteConfigData.friends_bd104d1b',
+    label: 'extracted.lib.feedRouteConfigData.people_7db20897',
   },
   'podcasts/sources': {
     title: 'extracted.lib.feedRouteConfigData.sourcesPodcastEpisodes_7a3a0ea0',
@@ -115,12 +123,12 @@ export const feedRouteConfigData = {
     label: 'extracted.lib.feedRouteConfigData.following_344b4271',
   },
   'videos/friends': {
-    title: 'extracted.lib.feedRouteConfigData.friendsVideos_83093657',
+    title: 'extracted.lib.feedRouteConfigData.videosFromPeople_12f13dac',
     description: 'extracted.lib.feedRouteConfigData.videosSharedByPeopleYouFollow_6f5f7ca5',
     category: 'videos',
     feedType: 'follow_users',
     path: '/feed/videos/friends',
-    label: 'extracted.lib.feedRouteConfigData.friends_bd104d1b',
+    label: 'extracted.lib.feedRouteConfigData.people_7db20897',
   },
   'videos/sources': {
     title: 'extracted.lib.feedRouteConfigData.sourcesVideos_d5fdb4b3',

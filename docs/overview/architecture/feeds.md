@@ -40,6 +40,14 @@ flowchart TD
 - **RSS-specific**: The [RSS page query](../../../backend/services/feeds/rss-feed-items/get-ids/build-page-query.mts) composes `appendRssFeedItemLocalFilters` and `appendRssFeedItemRelatedFilters` for direct and shared deliveries. It requires a nondeleted item and at least one active, nondeleted source that is neither muted nor excluded by publisher topic. It applies hidden item, topic, and hostname exclusions and related-post, media, text, source-topic, and hashtag filters. A `topic_ids` source match itself must be active and nondeleted, so an item with an unrelated active source cannot pass through a disabled or deleted matching source. This intentionally does not require global discoverability: users can still receive items from feeds they follow when those feeds are hidden from public discovery. `has_related_posts` shows only items with/without linked discussion posts.
 - **RSS suppression (global feed only)**: Items whose every source feed is globally suppressed — either by admin flag or because the owning topic's `votes_score_net` is below the global threshold — are hidden from the global feed. Personal feeds are **not** filtered this way: users who follow a suppressed feed still see items in their personal feed. See Admin Suppression for threshold configuration.
 
+## Community posts
+
+The Communities feed (`follow_communities`) lists approved posts from every community the viewer has joined, including private ones. Membership is the signal because there is no separate "follow community" action: a virtual follow brings in the topics and sources on a community's lists, not its posts. An active ban hides the community even while the membership row remains. Shares are left out, since a shared post reaches the viewer through a person.
+
+The other post feeds leave community posts out, apart from later posts in a followed experience series. A viewer in one busy community would otherwise see little else in Following.
+
+Membership can reject long runs of posts, so newest-first reads capped post keys from the joined communities and checks eligibility only until the page fills. Checking eligibility first read every joined community's posts in the window for each page. Hot ranks across the whole site under the same cap, so a viewer in quiet communities can get a short or empty page with a continuation.
+
 ## Share Actions
 
 Users can share posts or RSS feed items with their followers. Share requests persist a bounded follower-distribution intent and workers fan it out in chunks to `post_feed_shares` and `rss_feed_item_feed_shares`. Only public, broadly-visible posts can be shared, users cannot share their own posts, and shared post deliveries still respect the post's current broadcast audience if the creator later tightens visibility.

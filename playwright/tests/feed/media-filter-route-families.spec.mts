@@ -1,8 +1,7 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { selectFeedSubFilter } from '../../helpers/feed-navigation.mts'
-import { openRadixDropdown } from '@vouchington/playwright'
+import { expectActiveFeedSubFilter, selectFeedSubFilter } from '../../helpers/feed-navigation.mts'
 
 test.describe('Media feed filter route families', () => {
   test('podcast filters expose relationship-specific empty states and selected controls', async ({
@@ -10,7 +9,7 @@ test.describe('Media feed filter route families', () => {
   }) => {
     await withCleanUser(page)
     await navigateTo(page, '/feed/podcasts/friends')
-    await expectSelectedFilter(page, 'Friends')
+    await expectSelectedFilter(page, 'People')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No shared podcast episodes yet')
     await expect(
       page.getByTestId('empty-state').getByRole('link', { name: 'Find Friends' }),
@@ -38,7 +37,7 @@ test.describe('Media feed filter route families', () => {
   }) => {
     await withCleanUser(page)
     await navigateTo(page, '/feed/videos/friends')
-    await expectSelectedFilter(page, 'Friends')
+    await expectSelectedFilter(page, 'People')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No shared videos yet')
     await expect(
       page.getByTestId('empty-state').getByRole('link', { name: 'Find Friends' }),
@@ -63,13 +62,6 @@ test.describe('Media feed filter route families', () => {
 })
 
 async function expectSelectedFilter(page: Page, label: string): Promise<void> {
-  const trigger = page.getByTestId('feed-sub-filter-trigger')
-  await expect(trigger).toHaveText(label)
-  await openRadixDropdown(trigger)
-  const activeItem = page.getByRole('menuitem', { name: label, exact: true })
-  await expect(activeItem).toBeAttached()
-  await expect(activeItem).toHaveAttribute('aria-current', 'page')
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('menu')).toBeHidden()
+  await expectActiveFeedSubFilter(page, label)
   await expect(page.getByTestId('list-filters-search-input')).toBeVisible()
 }
