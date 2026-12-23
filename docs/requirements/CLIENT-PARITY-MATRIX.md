@@ -1248,7 +1248,7 @@ and [native empty-page handling](https://github.com/vouchington/vouchington-clie
 
 ## Community ban moderation
 
-Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim.
+Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim. The Lifted and Expired labels in ban history are pending on both apps (`pending: true`, [clients #1002](https://github.com/vouchington/vouchington-clients/issues/1002)).
 
 ## Unified post writes
 

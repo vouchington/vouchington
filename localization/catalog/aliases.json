@@ -2557,6 +2557,7 @@
 {"alias":"moderation.communityBans.liftAllLimit","consumer":"swift","copyId":"copy.community-bans.liftAllLimit"},
 {"alias":"moderation.communityBans.liftAllLimitUnknown","consumer":"swift","copyId":"copy.community-bans.liftAllLimitUnknown"},
 {"alias":"moderation.communityBans.liftFailed","consumer":"swift","copyId":"copy.community-bans.liftFailed"},
+{"alias":"moderation.communityBans.lifted","consumer":"swift","copyId":"copy.moderation.communityBans.lifted"},
 {"alias":"moderation.penaltyReviews.confirm","consumer":"swift","copyId":"copy.moderation.penaltyReviews.confirm"},
 {"alias":"moderation.penaltyReviews.description","consumer":"swift","copyId":"copy.moderation.penaltyReviews.description"},
 {"alias":"moderation.penaltyReviews.due","consumer":"swift","copyId":"copy.moderation.penaltyReviews.due"},
