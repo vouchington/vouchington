@@ -10,7 +10,7 @@ import {
 } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
-import { KNOWN_390PX_OVERFLOW_BUG_PATTERNS, KNOWN_BARE_TITLE_BUG_PATTERNS } from './aliases.mts'
+import { KNOWN_NARROW_OVERFLOW_BUG_PATTERNS, KNOWN_BARE_TITLE_BUG_PATTERNS } from './aliases.mts'
 import { ROUTE_SWEEP_MOBILE_VIEWPORT, type RouteSweepPersona } from './catalog.mts'
 import { PageLoadApiRequests } from './duplicate-api-requests.mts'
 
@@ -67,7 +67,7 @@ async function assertSingleRoute(
     ).toBe(true)
   }
 
-  // The load ends here; the 390px resize below may remount components and refetch.
+  // The load ends here; the 320px resize below may remount components and refetch.
   expect(
     buffers.loadApiRequests.stop(),
     `[${persona}] ${route.path}: the load sent the same API request more than once; fetch shared data once (server render or a shared store) or allow-list it in KNOWN_DUPLICATE_API_REQUESTS`,
@@ -76,10 +76,10 @@ async function assertSingleRoute(
   await page.setViewportSize(ROUTE_SWEEP_MOBILE_VIEWPORT)
   await expect(
     page.locator('main'),
-    `[${persona}] ${route.path} (390px): expected exactly one <main>`,
+    `[${persona}] ${route.path} (320px): expected exactly one <main>`,
   ).toHaveCount(1)
 
-  if (!KNOWN_390PX_OVERFLOW_BUG_PATTERNS[route.pattern]) {
+  if (!KNOWN_NARROW_OVERFLOW_BUG_PATTERNS[route.pattern]) {
     await expect
       .poll(
         () =>
@@ -107,7 +107,7 @@ async function assertSingleRoute(
             return `scrollWidth=${scrollWidth} > innerWidth=${innerWidth}; offenders=[${offenders.join(', ')}]`
           }),
         {
-          message: `[${persona}] ${route.path} (390px): horizontal overflow detected`,
+          message: `[${persona}] ${route.path} (320px): horizontal overflow detected`,
           timeout: SHORT_WAIT_TIMEOUT_MS,
           intervals: [50, 100],
         },

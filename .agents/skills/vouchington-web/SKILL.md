@@ -32,4 +32,4 @@ Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratche
 - For changed data flows, count browser requests separately from server API calls. Check hydration, pagination, same-pattern navigation and idle tabs. Follow the [RSS bookmark test](../../../playwright/tests/news/rss-feed-bookmark-batching.spec.mts) for per-row request assertions.
 - For boundary changes compare production initial JavaScript and Flight bytes on the same route, locale and viewer state. Check first interaction after deferring code.
 
-- A new or changed page is covered by the route sweep: no app console errors, one `main`, a page-specific title, and no horizontal overflow at 390px.
+- A new or changed page is covered by the route sweep: no app console errors, one `main`, a page-specific title, and no horizontal overflow at 320px (1280px at 400% zoom).

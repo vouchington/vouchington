@@ -69,7 +69,7 @@ export default async function ExperienceLandingPage({ params }: PageProps) {
           <p className='max-w-prose text-lg text-muted-foreground'>{copy.description}</p>
           <p className='max-w-prose'>{copy.whatIsExperience}</p>
           <Link
-            className='text-sm underline underline-offset-4'
+            className='inline-block py-1 text-sm underline underline-offset-4'
             href={EXPERIENCE_EXPLAINER_PATH}
           >
             {copy.explainerTitle}

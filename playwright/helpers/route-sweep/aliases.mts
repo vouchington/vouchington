@@ -79,4 +79,4 @@ export const COMMUNITY_OWNER_SETTINGS_PATTERNS = new Set([
  */
 export const KNOWN_BARE_TITLE_BUG_PATTERNS: Readonly<Record<string, string>> = {}
 
-export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>> = {}
+export const KNOWN_NARROW_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>> = {}
