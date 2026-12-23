@@ -32,6 +32,7 @@ describe('getCacheGroups', () => {
       'user_metrics_owner',
       'markdown_admin',
       'profile_links',
+      'public_bluesky_accounts',
     ])
   })
 
@@ -77,6 +78,7 @@ describe('cache clearing', () => {
         'user_metrics_owner',
         'markdown_admin',
         'profile_links',
+        'public_bluesky_accounts',
       ],
       cacheValkeyClient,
     )
