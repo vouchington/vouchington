@@ -31,7 +31,6 @@ interface CreateExperiencePageProps {
 }
 
 export default async function CreateExperiencePage({ searchParams }: CreateExperiencePageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const topicId = typeof params.topic_id === 'string' ? params.topic_id : undefined
   const initialExperienceTemplateKey = toBuiltInExperienceTemplateKey(params.template) ?? undefined
@@ -42,8 +41,9 @@ export default async function CreateExperiencePage({ searchParams }: CreateExper
   if (!user) redirect(await requestLoginHref())
 
   const followUpPromise = followUpId ? getPost(followUpId) : Promise.resolve(null)
-  const [profileResult, subjectsData, contributionData, topicData, communityData, followUpData] =
+  const [t, profileResult, subjectsData, contributionData, topicData, communityData, followUpData] =
     await Promise.all([
+      getTranslations(),
       followUpPromise.then(anchor => {
         const subject = anchor?.experience_subject
         if (followUpId && (!anchor?.post.can_add_experience_follow_up || !subject)) notFound()

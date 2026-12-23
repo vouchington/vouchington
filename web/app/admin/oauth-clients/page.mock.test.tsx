@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -149,5 +150,16 @@ describe('AdminOAuthClientsPage', () => {
       'data-next',
       '/admin/oauth-clients?verification=all&after=fixture-admin-oauth-client-end-cursor',
     )
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the app list read before translations resolve', async () => {
+    requireAdminMock.mockResolvedValue(undefined)
+    await renderWhileTranslationsPend(getAdminOAuthClientsMock, () =>
+      AdminOAuthClientsPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(getAdminOAuthClientsMock).toHaveBeenCalled()
   })
 })

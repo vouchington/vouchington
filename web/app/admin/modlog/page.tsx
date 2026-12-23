@@ -39,7 +39,6 @@ export default async function AdminModlogPage({
   }>
 }) {
   await requireAdmin()
-  const t = await getTranslations()
   const params = await searchParams
   const requestedCommunity = params.community === undefined ? params.community_id : params.community
   const requestedActor = params.actor === undefined ? params.actor_user_id : params.actor
@@ -74,14 +73,17 @@ export default async function AdminModlogPage({
   )
     permanentRedirect(buildPageUrl(filters, params.after))
 
-  const data = await serverApi.get<ModlogResponseBody>('/api/v1/admin/modlog', {
-    searchParams: {
-      after: params.after,
-      community_id: communityId,
-      actor_user_id: actorId,
-      limit: 25,
-    },
-  })
+  const [t, data] = await Promise.all([
+    getTranslations(),
+    serverApi.get<ModlogResponseBody>('/api/v1/admin/modlog', {
+      searchParams: {
+        after: params.after,
+        community_id: communityId,
+        actor_user_id: actorId,
+        limit: 25,
+      },
+    }),
+  ])
 
   const breadcrumbItems = buildBreadcrumbsForPath('/admin/modlog', {
     isAuthenticated: true,

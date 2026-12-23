@@ -75,10 +75,8 @@ export default async function CommunityModerationAnalyticsPage({
     redirect(`/login?next=${encodeURIComponent(next)}`)
   }
 
-  const t = await getTranslations()
-
   const isSiteModerationStaff = isModerationStaff(currentUser)
-  const communityData = await getCommunity(slug)
+  const [t, communityData] = await Promise.all([getTranslations(), getCommunity(slug)])
 
   if (!communityData && !isSiteModerationStaff) {
     notFound()

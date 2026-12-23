@@ -19,8 +19,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CopyrightNoticePage({ params }: { params: Promise<{ id: string }> }) {
   await requireCurrentUser()
   const { id } = await params
-  const [uiLocale, t] = await Promise.all([getResolvedUiLocale(), getTranslations()])
-  const participant = await getCopyrightParticipantNoticeServer(id)
+  const [uiLocale, t, participant] = await Promise.all([
+    getResolvedUiLocale(),
+    getTranslations(),
+    getCopyrightParticipantNoticeServer(id),
+  ])
   if (participant?.jurisdiction === 'eu_dsa') {
     return (
       <PageWithAside>

@@ -19,10 +19,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function CommunityApplicationsPage({ params }: PageProps) {
-  const t = await getTranslations()
   const { slug } = await params
   const community = await requireCommunityStaff(slug)
-  const applicationsData = await getCommunityApplications(slug)
+  const [t, applicationsData] = await Promise.all([
+    getTranslations(),
+    getCommunityApplications(slug),
+  ])
 
   return (
     <div className='space-y-6'>

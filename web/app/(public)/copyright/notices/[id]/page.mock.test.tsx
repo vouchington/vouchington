@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
@@ -46,5 +47,15 @@ describe('CopyrightNoticePage EU participant projection', () => {
       title: 'Copyright case',
       robots: { index: false },
     })
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the case read before translations resolve', async () => {
+    await renderWhileTranslationsPend(vi.mocked(getCopyrightParticipantNoticeServer), () =>
+      CopyrightNoticePage(params),
+    )
+
+    expect(vi.mocked(getCopyrightParticipantNoticeServer)).toHaveBeenCalled()
   })
 })

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminModerationAnalyticsPage from './page'
@@ -113,3 +114,14 @@ function makeMetrics(): ModerationAnalytics {
     },
   }
 }
+
+describe('read ordering', () => {
+  it('starts the metrics read before translations resolve', async () => {
+    requireAdminMock.mockResolvedValue(undefined)
+    await renderWhileTranslationsPend(getAdminModerationAnalyticsMock, () =>
+      AdminModerationAnalyticsPage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(getAdminModerationAnalyticsMock).toHaveBeenCalled()
+  })
+})

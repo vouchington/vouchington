@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import CommunityApplyPage, { generateMetadata } from './page'
@@ -100,5 +101,16 @@ describe('CommunityApplyPage', () => {
     mockGetCommunity.mockResolvedValue({ application: { id: 'original', name: 'Rewards' } })
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
     expect(metadata.title).toBe('Apply to Join Rewards')
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the community read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'visitor' })
+    await renderWhileTranslationsPend(mockGetCommunity, () =>
+      CommunityApplyPage({ params: Promise.resolve({ slug: 'rewards' }) }),
+    )
+
+    expect(mockGetCommunity).toHaveBeenCalled()
   })
 })

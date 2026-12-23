@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -244,5 +245,18 @@ describe('CreateExperiencePage', () => {
       CreateExperiencePage({ searchParams: Promise.resolve({ follow_up_to: 'anchor-1' }) }),
     ).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
     expect(mockGetMyFinancialProfile).not.toHaveBeenCalled()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the form reads before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue(createPostPageUser)
+    mockGetMyExperienceSubjects.mockResolvedValue({ results: [] })
+    mockGetMyFinancialProfile.mockResolvedValue(null)
+    await renderWhileTranslationsPend(mockGetMyContributionStatus, () =>
+      CreateExperiencePage({ searchParams: Promise.resolve({}) }),
+    )
+
+    expect(mockGetMyContributionStatus).toHaveBeenCalled()
   })
 })

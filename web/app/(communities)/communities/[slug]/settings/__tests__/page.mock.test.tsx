@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -177,5 +178,17 @@ describe('CommunitySettingsPage', () => {
       CommunitySettingsPage({ params: Promise.resolve({ slug: 'test-community' }) }),
     ).rejects.toThrow('not found')
     expect(notFoundMock).toHaveBeenCalled()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the community read before translations resolve', async () => {
+    getCurrentUserMock.mockResolvedValue(mockUser)
+    headersMock.mockResolvedValue(new Headers())
+    await renderWhileTranslationsPend(getCommunityMock, () =>
+      CommunitySettingsPage({ params: Promise.resolve({ slug: 'test-community' }) }),
+    )
+
+    expect(getCommunityMock).toHaveBeenCalled()
   })
 })

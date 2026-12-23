@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -77,5 +78,16 @@ describe('TopicAliasesPage', () => {
     expect(screen.getByText('amx')).toBeInTheDocument()
     const link = screen.getByRole('link', { name: 'Edit Aliases' })
     expect(link.getAttribute('href')).toContain('/settings/aliases')
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the alias search before translations resolve', async () => {
+    mockRequireAdmin.mockResolvedValue({ id: 'admin', roles: ['administrator'] })
+    await renderWhileTranslationsPend(mockGetTopicAliasesSearch, () =>
+      Page({ searchParams: Promise.resolve({ q: 'amex' }) }),
+    )
+
+    expect(mockGetTopicAliasesSearch).toHaveBeenCalled()
   })
 })

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ApiError } from '@vouchington/api-client'
@@ -139,5 +140,14 @@ describe('CommunityModerationAnalyticsPage', () => {
       expect.objectContaining({ transparency: null, showTitle: false }),
       undefined,
     )
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the community read before translations resolve', async () => {
+    resetModerationAnalyticsPageMocks()
+    await renderWhileTranslationsPend(getCommunityMock, () => renderModerationAnalyticsPage())
+
+    expect(getCommunityMock).toHaveBeenCalled()
   })
 })

@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   makeCommunity,
@@ -72,5 +73,17 @@ describe('CommunityApplicationsPage', () => {
       'redirect:/login?next=%2Fcommunities%2Ftest-community%2Fsettings%2Fapplications',
     )
     expect(getCommunityApplicationsMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the staff list read before translations resolve', async () => {
+    getCurrentUserMock.mockResolvedValue({ id: 'user-1' })
+    getCommunityMock.mockResolvedValue(
+      makeCommunityResponse({ community, membership: makeCommunityMember({ role: 'owner' }) }),
+    )
+    await renderWhileTranslationsPend(getCommunityApplicationsMock, () => Page(params))
+
+    expect(getCommunityApplicationsMock).toHaveBeenCalled()
   })
 })

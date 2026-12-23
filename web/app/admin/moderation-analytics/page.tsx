@@ -30,11 +30,13 @@ interface PageProps {
 }
 
 export default async function AdminModerationAnalyticsPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
   await requireAdmin()
   const { range: rawRange } = await searchParams
   const range = parseRange(rawRange)
-  const metrics = await getAdminModerationAnalytics({ range })
+  const [t, metrics] = await Promise.all([
+    getTranslations(),
+    getAdminModerationAnalytics({ range }),
+  ])
 
   const breadcrumbItems = buildBreadcrumbsForPath('/admin/moderation-analytics', {
     isAuthenticated: true,

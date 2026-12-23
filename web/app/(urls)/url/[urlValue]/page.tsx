@@ -24,7 +24,6 @@ export const metadata = createNoIndexMetadata()
 export default async function UrlDetailPage({ params }: { params: Promise<{ urlValue: string }> }) {
   const currentUser = await getCurrentUser()
   if (!currentUser) redirect(await requestLoginHref())
-  const t = await getTranslations()
 
   const { urlValue } = await params
   let urlInput: string
@@ -33,7 +32,7 @@ export default async function UrlDetailPage({ params }: { params: Promise<{ urlV
   } catch {
     notFound()
   }
-  const data = await getUrl(urlInput)
+  const [t, data] = await Promise.all([getTranslations(), getUrl(urlInput)])
   if (!data) notFound()
   if (!data.can_view_crawl_history) notFound()
   if (isUUID(urlInput)) permanentRedirect(urlHref(data.url))

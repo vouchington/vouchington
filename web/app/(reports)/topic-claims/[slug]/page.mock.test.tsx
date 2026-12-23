@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { renderWhileTranslationsPend } from '@/test-helpers/i18n/read-before-translations'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
@@ -177,5 +178,16 @@ describe('ClaimTopicPage', () => {
     )
     expect(mockPermanentRedirect).toHaveBeenCalledWith('/topic-claims/my-topic')
     expect(mockGetTopicClaims).not.toHaveBeenCalled()
+  })
+})
+
+describe('read ordering', () => {
+  it('starts the claims read before translations resolve', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'user-1', roles: [] })
+    await renderWhileTranslationsPend(mockGetTopicClaims, () =>
+      ClaimTopicPage({ params: Promise.resolve({ slug: 'acme' }) }),
+    )
+
+    expect(mockGetTopicClaims).toHaveBeenCalled()
   })
 })

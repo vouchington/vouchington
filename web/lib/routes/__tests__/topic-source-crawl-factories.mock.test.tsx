@@ -190,3 +190,24 @@ describe('createTopicSourceCrawlsPage', () => {
     })
   })
 })
+
+describe('crawl history read ordering', () => {
+  it('starts the source reads before translations resolve', async () => {
+    const translations = Promise.withResolvers<typeof mockTranslate>()
+    const started = Promise.withResolvers<void>()
+    mockGetTranslations.mockReturnValueOnce(translations.promise)
+    mockGetCurrentUser.mockResolvedValue(adminUser)
+    mockGetTopic.mockImplementationOnce(() => {
+      started.resolve()
+      return Promise.resolve({ topic: baseTopic })
+    })
+    mockGetTopicRssFeeds.mockResolvedValue({ results: [] })
+
+    const page = CrawlsPage({ params: Promise.resolve({ id: 'topic-1' }) })
+    await started.promise
+    translations.resolve(mockTranslate)
+    await page
+
+    expect(mockGetTopic).toHaveBeenCalledWith('topic-1')
+  })
+})

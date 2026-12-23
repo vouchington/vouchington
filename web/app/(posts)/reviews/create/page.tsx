@@ -23,7 +23,6 @@ interface CreateReviewPageProps {
 }
 
 export default async function CreateReviewPage({ searchParams }: CreateReviewPageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const topicId = typeof params.topic_id === 'string' ? params.topic_id : undefined
   const requestedCommunitySlug = typeof params.community === 'string' ? params.community : undefined
@@ -31,7 +30,8 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
   const user = await getCurrentUser()
   if (!user) redirect(await requestLoginHref())
 
-  const [contributionData, topicData, communityData] = await Promise.all([
+  const [t, contributionData, topicData, communityData] = await Promise.all([
+    getTranslations(),
     getMyContributionStatus({ action: 'review' }).catch(() => null),
     topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
     getEligibleCommunityPostOptions('review', requestedCommunitySlug),

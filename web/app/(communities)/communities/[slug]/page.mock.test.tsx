@@ -222,8 +222,13 @@ describe('CommunityPage', () => {
       started.resolve()
       return posts.promise
     })
+    const contributionStarted = Promise.withResolvers<void>()
+    mockContribution.mockImplementationOnce(() => {
+      contributionStarted.resolve()
+      return Promise.resolve(null)
+    })
     const page = CommunityPage({ params: Promise.resolve({ slug: 'rewards' }) })
-    await started.promise
+    await Promise.all([started.promise, contributionStarted.promise])
     expect(mockContribution).toHaveBeenCalledWith({ action: 'discussion' })
     posts.resolve(postsData)
     await page

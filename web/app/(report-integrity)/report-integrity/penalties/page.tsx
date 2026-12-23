@@ -21,10 +21,11 @@ export default async function ReportIntegrityPenaltiesPage({
   searchParams: Promise<{ status?: string }>
 }) {
   await requireAdmin()
-  const [params, t] = await Promise.all([searchParams, getTranslations()])
+  const params = await searchParams
   const status: IntegrityPenaltyStatusFilter =
     params.status === 'revoked' || params.status === 'all' ? params.status : 'active'
-  const [initialData, initialDuePage] = await Promise.all([
+  const [t, initialData, initialDuePage] = await Promise.all([
+    getTranslations(),
     getReportIntegrityPenalties<ReportIntegrityPenaltiesResponse>({
       searchParams: { status: status === 'all' ? undefined : status },
     }),
