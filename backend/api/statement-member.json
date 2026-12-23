@@ -1076,7 +1076,7 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/posts/:postId/dispute-annotation": {
-    "cold": 1,
+    "cold": 2,
     "warm": 1,
     "isolation": { "owned": "Fixture postId path parameter" }
   },

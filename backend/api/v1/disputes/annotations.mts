@@ -2,10 +2,11 @@ import {
   disputeAnnotationsMaxValues,
   getDisputeAnnotationPostLimit,
 } from '@services/review-disputes/annotation-limits'
-import { setPublicCacheHeaders } from '../../cache-headers.mts'
+import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
+  getOptionalAuthAndRateLimit,
   parseJsonBody,
   requireAuth,
   requireAuthAndRateLimit,
@@ -35,12 +36,16 @@ type RemoveDisputeAnnotationRequest = { annotation_id: ApiUuidContract }
 
 // GET /api/v1/posts/:postId/dispute-annotation — public endpoint for review detail
 app.route('/api/v1/posts/:postId/dispute-annotation').get(async (ctx: Context) => {
+  const currentUser = await getOptionalAuthAndRateLimit(
+    ctx,
+    'GET:/api/v1/posts/:postId/dispute-annotation',
+  )
   const postId = validateUUIDParam(ctx, 'postId')
   validateRequestContract(ctx, 'GET:/api/v1/posts/:postId/dispute-annotation', {
     path: ctx.params,
   })
-  const annotation = await getActiveAnnotationForPost(postId)
-  setPublicCacheHeaders(ctx)
+  const annotation = await getActiveAnnotationForPost(currentUser, postId)
+  setAnonymousPublicCacheHeaders(ctx, currentUser)
   ctx.json({ annotation: annotation ?? null })
 })
 
@@ -56,12 +61,12 @@ app.route('/api/v1/posts/:postId/disputes').get(async (ctx: Context) => {
 
 // GET /api/v1/posts/batch-dispute-annotations — batch annotation lookup for post lists
 app.route('/api/v1/posts/batch-dispute-annotations').post(async (ctx: Context) => {
-  await requireAuth(ctx, 'POST:/api/v1/posts/batch-dispute-annotations')
+  const currentUser = await requireAuth(ctx, 'POST:/api/v1/posts/batch-dispute-annotations')
   const body = (await parseJsonBody(ctx, '100kb')) as BatchDisputeAnnotationsRequest
   validateRequestContract(ctx, 'POST:/api/v1/posts/batch-dispute-annotations', { body })
   const limit = getDisputeAnnotationPostLimit()
   ctx.assert(body.post_ids.length <= limit, 422, `Too many post IDs (max ${limit})`)
-  const annotations = await getActiveAnnotationsForPosts(body.post_ids)
+  const annotations = await getActiveAnnotationsForPosts(currentUser, body.post_ids)
   ctx.json({ annotations })
 })
 

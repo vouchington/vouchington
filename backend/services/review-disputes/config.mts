@@ -46,3 +46,9 @@ export interface PostDisputeAnnotation {
   removed_by_id: string | null
   created_at: Date
 }
+
+/** What a reader of the post gets. */
+export type PublicPostDisputeAnnotation = Pick<
+  PostDisputeAnnotation,
+  'id' | 'post_id' | 'review_dispute_id' | 'body_text'
+>
