@@ -106,9 +106,12 @@ describe('ImportExportManager', () => {
     })
   })
 
-  it('dropdown is present for non-topics feedType', () => {
+  it('dropdown is present and named for non-topics feedType', () => {
     render(<ImportExportManager feedType='article' />)
-    expect(document.querySelector('[data-pw="import-export-type-select"]')).not.toBeNull()
+    expect(screen.getByRole('combobox', { name: 'Source type' })).toHaveAttribute(
+      'data-pw',
+      'import-export-type-select',
+    )
   })
 
   it('topics feedType does not show source-type dropdown', () => {

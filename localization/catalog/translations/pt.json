@@ -2245,6 +2245,7 @@
 {"id":"copy.extracted.importExport.importExportManager.newsSources_238ad263","value":"Fontes de Notícias"},
 {"id":"copy.extracted.importExport.importExportManager.pasteSourceUrlsOnePerLine_f2d86f1f","value":"Cole URLs de fontes (uma por linha) ou envie um arquivo."},
 {"id":"copy.extracted.importExport.importExportManager.pasteTopicNamesOnePerLine_b5f09ce4","value":"Cole nomes de tópicos (um por linha). Máximo 500 nomes por importação."},
+{"id":"copy.extracted.importExport.importExportManager.sourceType","value":"Tipo de fonte"},
 {"id":"copy.extracted.importExport.importExportManager.sourceUrlsToImport_6ccfa2d9","value":"URLs de fontes para importar"},
 {"id":"copy.extracted.importExport.importExportManager.technologyFinanceHealthcare_f91b4f35","value":"Tecnologia\nFinanças\nSaúde"},
 {"id":"copy.extracted.importExport.importExportManager.topicNamesToImport_468c96a8","value":"Nomes de tópicos para importar"},

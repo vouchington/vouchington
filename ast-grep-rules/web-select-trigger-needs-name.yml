@@ -1,0 +1,33 @@
+id: web-select-trigger-needs-name
+language: Tsx
+severity: error
+message: 'Name the select with aria-label or aria-labelledby, or give it the id that a Label points to. Without one, a screen reader only announces the current value.'
+files:
+  - 'web/**/*.tsx'
+rule:
+  any:
+    - kind: jsx_opening_element
+    - kind: jsx_self_closing_element
+  all:
+    - has:
+        field: name
+        regex: '^SelectTrigger$'
+    - not:
+        has:
+          kind: jsx_attribute
+          has:
+            kind: property_identifier
+            regex: '^(aria-label|aria-labelledby|id)$'
+examples:
+  - code: |
+      <SelectTrigger className='w-full'><SelectValue /></SelectTrigger>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <SelectTrigger aria-label='Source type'><SelectValue /></SelectTrigger>
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      <SelectTrigger id='source-type'><SelectValue /></SelectTrigger>
+    isValid: true
+    file: 'web/components/a.tsx'

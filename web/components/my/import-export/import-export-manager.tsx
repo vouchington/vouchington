@@ -75,7 +75,10 @@ export function ImportExportManager({ feedType }: Props) {
                 value={selectedType}
                 onValueChange={v => setSelectedType(v as RssFeedContentType | 'all')}
               >
-                <SelectTrigger data-pw='import-export-type-select'>
+                <SelectTrigger
+                  aria-label={t('extracted.importExport.importExportManager.sourceType')}
+                  data-pw='import-export-type-select'
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
