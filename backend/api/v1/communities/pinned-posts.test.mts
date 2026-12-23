@@ -2,7 +2,7 @@ import { makeTestPostPrivate, setTestPostMarkdown } from '@voucha/test-helpers/p
 import { caches } from '@services/entity-cache/caches'
 import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import { countCapturedQueriesByAnnotation } from '@voucha/test-helpers/query-capture'
-import { captureAnonymousRoutePair } from '@voucha/test-helpers/api/capture-route-queries'
+import { isolateAnonymousCache } from '@voucha/test-helpers/api/capture-route-queries'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { callRejectedMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
@@ -175,12 +175,12 @@ describe('Community Pinned Posts Routes', () => {
       await setRequest.authenticateAs(owner!)
       await setRequest
         .put(`/api/v1/communities/${community.slug}/pinned-posts`)
-        .set('Content-Type', 'application/json')
         .send({ post_ids: [postIds[0]!] })
         .expect(200)
 
       const path = `/api/v1/communities/${community.slug}/posts`
-      const { cold, warm } = await captureAnonymousRoutePair(path)
+      using anonymous = isolateAnonymousCache()
+      const { cold, warm } = await anonymous.captureRoutePair(path)
       expect(cold.response.body.pinned_post_ids).toEqual([postIds[0]])
       expect(warm.response.body.pinned_post_ids).toEqual([postIds[0]])
       expect(warm.response.body.results).toEqual([{ __entity_type: 'post', id: postIds[1] }])
