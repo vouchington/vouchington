@@ -23,12 +23,12 @@ export function TrendingTopicsAside() {
       className='p-4'
       data-pw='trending-topics-aside'
     >
-      <h3
+      <h2
         data-pw='trending-topics-aside-heading'
         className='mb-2 text-sm font-semibold'
       >
         {t('extracted.asides.trendingTopicsAside.trendingTopics_e84e730e')}
-      </h3>
+      </h2>
       <ul className='space-y-1.5'>
         {trendingTopics.map(topic => (
           <li key={topic.href}>
