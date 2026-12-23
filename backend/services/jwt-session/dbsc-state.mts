@@ -61,8 +61,8 @@ export async function issueDbscChallenge(challenge: DbscChallenge): Promise<stri
 /**
  * PostgreSQL owns the binding; Valkey holds only a consumable proof challenge.
  * The session check finishes before the Valkey call, so a slow Valkey holds no connection or lock.
- * A session revoked or renewed in between is refused by `rotateAuthenticatedDeviceToken`, which
- * rechecks the same authority in the statement that writes the credential.
+ * `rotateAuthenticatedDeviceToken` rechecks the session afterwards: it refuses one revoked in between.
+ * After a renewal in between, it returns the current credential within the grace window.
  */
 export async function consumeDbscChallenge(options: {
   nonce: string
