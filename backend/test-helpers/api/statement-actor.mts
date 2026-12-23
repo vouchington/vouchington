@@ -32,6 +32,14 @@ export async function clearInvalidationMarkers(userKeys: Iterable<string>) {
   ].flatMap(cache => ids.map(key => `cache:${cache.prefix}:invalidation:{${key}}`))
   await caches.users_private.getClient().del(markers)
 }
+/** Fixtures write curated rows, whose eviction would otherwise refuse the measured refill. */
+async function clearCuratedAsideMarkers() {
+  const { prefix } = caches.curated_aside_items
+  const markers = ['topic', 'source', 'community'].map(
+    type => `cache:${prefix}:invalidation:{${type}}`,
+  )
+  await caches.users_private.getClient().del(markers)
+}
 // Drain the fixture keys together, including users created by individual cases.
 async function clearFixtureMarkers() {
   await clearInvalidationMarkers(keys)
@@ -48,7 +56,7 @@ export async function checkBudget(
   budget: { cold: number; warm: number },
   send: (id: string) => Promise<unknown>,
 ) {
-  await clearFixtureMarkers()
+  await Promise.all([clearFixtureMarkers(), clearCuratedAsideMarkers()])
   if (!testCacheReads) throw new Error('Test only')
   let cold
   testCacheReads.setBypass(true)

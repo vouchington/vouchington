@@ -46,6 +46,14 @@ Topic pages share two entries by topic UUID across viewers, both filled from the
 
 The publisher type seed migrations write parent edges without evicting; those entries expire by TTL.
 
+`GET /api/v1/curated-aside-items` shares `curated_aside_items` by aside type across viewers. A
+primary query fills each miss with that type's curated rows. Names, visibility and deletion are not
+in the entry: each read takes them from the topic, community and feed entity caches. Creating,
+removing and reordering an item, a topic merge that moves one, deleting its feed and purging its
+curator evict the entry after commit.
+
+`countries` holds the country list. Only migrations write that table, so its entry expires by TTL.
+
 Profile and post detail pages share `profile_links` by user UUID across viewers. A primary query
 fills each miss with the user's links and their URLs. Creating, editing, deleting and reordering a
 link, and purging the account, evict the entry after commit. Image placements stay out of the entry

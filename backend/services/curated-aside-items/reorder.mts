@@ -1,4 +1,5 @@
 import { beginTransaction, write } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
 import createHttpError from 'http-errors'
 import { currentUserCanManageCuratedAsides } from './authorization.mts'
@@ -22,6 +23,7 @@ export async function reorderCuratedItems(
         AND aside_type = ${asideType}
         AND deleted_at IS NULL
     `)
+    await invalidate.curated_aside_items(asideType)
     return
   }
 
@@ -50,4 +52,5 @@ export async function reorderCuratedItems(
   )
 
   await query.commit()
+  await invalidate.curated_aside_items(asideType)
 }

@@ -51,6 +51,10 @@ export const invalidate = {
   profile_links: wrap(async (...userIds: string[]) => {
     await deleteFromCachesInChunks([{ cache: caches.profile_links, keys: userIds }])
   }),
+  // Keyed by aside type: `topic`, `source` or `community`.
+  curated_aside_items: wrap(async (...asideTypes: string[]) => {
+    await deleteFromCachesInChunks([{ cache: caches.curated_aside_items, keys: asideTypes }])
+  }),
   // A list write also changes the community page's `list_item_count`.
   community_list_item_counts: wrap(async (...ids: string[]) => {
     await deleteFromCachesInChunks([

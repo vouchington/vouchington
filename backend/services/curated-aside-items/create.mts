@@ -1,4 +1,5 @@
 import { read, beginTransaction, write, type QueryOptions } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
 import createHttpError from 'http-errors'
 import { currentUserCanManageCuratedAsides } from './authorization.mts'
@@ -53,6 +54,7 @@ export async function createCuratedItem(
   }
 
   await query.commit()
+  await invalidate.curated_aside_items(asideType)
   return result
 }
 

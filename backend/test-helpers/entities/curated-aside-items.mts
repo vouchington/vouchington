@@ -1,4 +1,5 @@
 import { write } from '@data-stores/psql'
+import { invalidate } from '../../services/entity-cache/invalidate.mts'
 import sql from 'sql-template-strings'
 import type { CuratedAsideItem, CuratedAsideType } from '@voucha/types/entities/curated-aside-item'
 import { commitRelationWriteDuringCompetingMutationForTest } from '../relation-write-interleaving.mts'
@@ -30,6 +31,7 @@ export async function insertTestCuratedAsideItem(data: {
       RETURNING id, aside_type, entity_id, position, created_by_id, created_at
     `,
   )
+  await invalidate.curated_aside_items(data.asideType)
   return rows[0]!
 }
 

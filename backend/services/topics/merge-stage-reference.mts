@@ -1,4 +1,5 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import { invalidateResolvedEntityRelationElectionKeysStrict } from '@services/entity-cache/invalidate-strict'
 import { relationReferences } from './merge-relations.mts'
 import { derivedReferences, deleteMergedTopicDerivedPage } from './merge-derived.mts'
@@ -82,16 +83,18 @@ export async function processTopicMergeReferenceStagePage(
               ? 'bookmarks'
               : 'relations',
       )
-    return (await processTopicMergeReferencePage(
+    const consumed = await processTopicMergeReferencePage(
       query,
       operation.id,
       reference,
       source,
       destination,
       limit,
-    ))
-      ? { progress: operation }
-      : nextTable()
+    )
+    // Moving or dropping a curated row changes the cached topic aside.
+    if (consumed && reference.table === 'curated_aside_items')
+      registerPostCommitAction(query, () => invalidate.curated_aside_items('topic'))
+    return consumed ? { progress: operation } : nextTable()
   }
   if (operation.stage === 'relations') {
     if (position >= Object.keys(relationReferences).length) return advance('subtype_delete')

@@ -523,7 +523,7 @@
   },
   "GET /api/v1/countries": {
     "cold": 2,
-    "warm": 1,
+    "warm": 0,
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/crawlers": {
@@ -535,8 +535,8 @@
     "isolation": { "global": "No request is made for this exempt route" }
   },
   "GET /api/v1/curated-aside-items": {
-    "cold": 2,
-    "warm": 1,
+    "cold": 3,
+    "warm": 0,
     "isolation": { "global": "Shared topic placements, no specific order or cardinality required" }
   },
   "GET /api/v1/currencies": {

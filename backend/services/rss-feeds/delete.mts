@@ -23,7 +23,7 @@ export async function softDeleteRssFeedById(id: string): Promise<boolean> {
   await query.commit()
   const affected = (rowCount ?? 0) > 0
   if (affected) {
-    await invalidate.rss_feeds(id)
+    await Promise.all([invalidate.rss_feeds(id), invalidate.curated_aside_items('source')])
     void enqueueReconcileRssFeedItemCategorySnapshots()
     void enqueueRefreshTopHashtags()
   }
@@ -83,6 +83,7 @@ export async function hardDeleteRssFeedById(id: string): Promise<boolean> {
     registerPostCommitAction(query, async () => {
       await Promise.all([
         invalidate.rss_feeds(id),
+        invalidate.curated_aside_items('source'),
         enqueueNextHardDeleteRssFeedPages([id]),
         enqueueRefreshTopHashtags(),
       ])

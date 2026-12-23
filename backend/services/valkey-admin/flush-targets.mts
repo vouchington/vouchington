@@ -21,6 +21,8 @@ export const CACHE_GROUPS = [
       'topic_elections',
       'topic_hierarchy',
       'topic_content_updates',
+      'curated_aside_items',
+      'countries',
     ],
   },
   {
