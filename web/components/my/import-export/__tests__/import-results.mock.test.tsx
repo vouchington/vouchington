@@ -46,26 +46,24 @@ function submit(label: string, value: string): HTMLTextAreaElement {
   return box
 }
 
+function finishWith({ failed }: { failed: number }) {
+  vi.mocked(streamImportProgress).mockImplementation(async (batchId, onProgress) => {
+    onProgress({ batchId, completed: 2 - failed, failed, skipped: 0, total: 2, done: true })
+  })
+}
+
 describe('import results', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(importRssFeeds).mockResolvedValue({ import: summary, status_url: '/status' })
-    vi.mocked(streamImportProgress).mockImplementation(
-      async (_id, _onProgress, _signal, onCompleted) => {
-        onCompleted?.({
-          import: summary,
-          rows: [],
-          page_info: { has_next_page: false, end_cursor: null },
-        } as unknown as Parameters<NonNullable<typeof onCompleted>>[0])
-      },
-    )
+    finishWith({ failed: 1 })
   })
 
   it('lists each address that failed with its reason and adds them back to the box', async () => {
-    vi.mocked(loadImportFailures).mockResolvedValue([
-      { id: 'row-2', input: 'not a url', status: 'error', error_code: 'INVALID_URL' },
-      { id: 'row-3', input: 'https://example.com', status: 'error' },
-    ])
+    vi.mocked(loadImportFailures).mockImplementation(async (_id, _signal, onPage) => {
+      onPage([{ id: 'row-2', input: 'not a url', status: 'error', error_code: 'INVALID_URL' }])
+      onPage([{ id: 'row-3', input: 'https://example.com', status: 'error' }])
+    })
     render(<ImportExportManager feedType='article' />)
     const box = submit('Source URLs to import', 'not a url\nhttps://example.com')
 
@@ -78,9 +76,21 @@ describe('import results', () => {
     expect(screen.queryByText('This is not a valid web address.')).toBeNull()
   })
 
-  it('says so when the failed addresses cannot be loaded', async () => {
+  it('reads no failures after an import where every address worked', async () => {
+    finishWith({ failed: 0 })
+    render(<ImportExportManager feedType='article' />)
+    submit('Source URLs to import', 'https://example.com/feed')
+
+    expect(await screen.findByText('Done. 2 imported, 0 failed, 0 skipped.')).toBeVisible()
+    expect(loadImportFailures).not.toHaveBeenCalled()
+  })
+
+  it('keeps the failed addresses it found when a later page cannot be loaded', async () => {
     const error = new Error('offline')
-    vi.mocked(loadImportFailures).mockRejectedValue(error)
+    vi.mocked(loadImportFailures).mockImplementation(async (_id, _signal, onPage) => {
+      onPage([{ id: 'row-2', input: 'not a url', status: 'error', error_code: 'INVALID_URL' }])
+      throw error
+    })
     render(<ImportExportManager feedType='article' />)
     submit('Source URLs to import', 'not a url')
 
@@ -89,6 +99,7 @@ describe('import results', () => {
         fallback: 'Could not load the addresses that failed.',
       }),
     )
+    expect(screen.getByText('This is not a valid web address.')).toBeVisible()
   })
 
   it('stays quiet when the page closes while the failed addresses load', async () => {

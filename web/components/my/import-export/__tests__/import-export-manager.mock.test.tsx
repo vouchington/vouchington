@@ -153,7 +153,6 @@ describe('ImportExportManager', () => {
         mockImport.id,
         expect.any(Function),
         expect.anything(), // AbortSignal
-        expect.any(Function),
       )
     })
   })

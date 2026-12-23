@@ -10,7 +10,6 @@ import {
   importTopics,
   preflightExport,
   type RssFeedContentType,
-  type RssFeedImportStatus,
 } from '@/lib/api/client/import-export'
 import { loadImportFailures } from '@/lib/api/client/import-failures'
 import { streamImportProgress } from '@/lib/api/client/import-stream'
@@ -42,16 +41,16 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
       importProgress: { batchId, completed: 0, failed: 0, skipped: 0, total, done: false },
     })
     try {
-      let finished: RssFeedImportStatus | undefined
+      let notImported = 0
       await streamImportProgress(
         batchId,
-        progress => dispatch({ importProgress: progress }),
-        controller.signal,
-        status => {
-          finished = status
+        progress => {
+          notImported = progress.failed + progress.skipped
+          dispatch({ importProgress: progress })
         },
+        controller.signal,
       )
-      if (finished) await showFailures(finished, controller.signal)
+      if (notImported > 0) await showFailures(batchId, controller.signal)
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return
       onError(err, {
@@ -62,9 +61,11 @@ export function useImportExportActions({ isTopics, selectedType, state, dispatch
     }
   }
 
-  async function showFailures(status: RssFeedImportStatus, signal: AbortSignal) {
+  async function showFailures(batchId: string, signal: AbortSignal) {
     try {
-      dispatch({ importFailures: await loadImportFailures(status, signal) })
+      await loadImportFailures(batchId, signal, failures =>
+        dispatch(({ importFailures }) => ({ importFailures: [...importFailures, ...failures] })),
+      )
     } catch (err) {
       if (signal.aborted) return
       onError(err, { fallback: t('shared.importResult.failuresNotLoaded') })

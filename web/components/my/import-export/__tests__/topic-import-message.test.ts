@@ -20,6 +20,15 @@ describe('summarizeTopicImport', () => {
     })
   })
 
+  it('does not report a name as failed when a repeat in other capitals was sent', () => {
+    expect(
+      summarizeTopicImport(t, [
+        { input: 'New Idea', status: 'recommendation_created', recommendation_post_id: 'p1' },
+        { input: 'new idea', status: 'error', error: 'boom' },
+      ]),
+    ).toStrictEqual({ message: 'Sent as suggestions: 1.', unfinished: [] })
+  })
+
   it('returns each name that failed or was skipped once, and says why some were skipped', () => {
     expect(
       summarizeTopicImport(t, [
