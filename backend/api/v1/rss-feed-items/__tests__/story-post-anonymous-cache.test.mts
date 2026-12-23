@@ -17,7 +17,7 @@ import {
 import { createPostStory } from '@services/stories/update'
 import { makeTestPostPrivate } from '@voucha/test-helpers/post-write-context'
 import { caches } from '@services/entity-cache/caches'
-import { captureAnonymousRoutePair } from '@voucha/test-helpers/api/capture-route-queries'
+import { isolateAnonymousCache } from '@voucha/test-helpers/api/capture-route-queries'
 import { countCapturedQueriesByAnnotation } from '@voucha/test-helpers/query-capture'
 
 describe('anonymous story post mapping routes', () => {
@@ -56,17 +56,18 @@ describe('anonymous story post mapping routes', () => {
       entityId: feedId,
       addedById: author.id,
     })
+    using anonymous = isolateAnonymousCache()
     const request = createRequest()
     const feedPath = `/api/v1/rss-feed-items?rss_feeds=${feedId}`
     const newsPath = `/api/v1/communities/${community.slug}/news`
     const {
       cold: { response: firstFeed, queries: feedQueries },
       warm: feed,
-    } = await captureAnonymousRoutePair(feedPath)
+    } = await anonymous.captureRoutePair(feedPath)
     const {
       cold: { response: firstNews, queries: newsQueries },
       warm: news,
-    } = await captureAnonymousRoutePair(newsPath)
+    } = await anonymous.captureRoutePair(newsPath)
     expect(countCapturedQueriesByAnnotation(feedQueries, 'searchRssFeedItems')).toBeGreaterThan(0)
     expect(countCapturedQueriesByAnnotation(newsQueries, 'getRssFeedItemFeedIds')).toBeGreaterThan(
       0,

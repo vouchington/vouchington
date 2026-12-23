@@ -1,7 +1,7 @@
 import { countCapturedQueriesByAnnotation } from '@voucha/test-helpers/query-capture'
 import { describe, expect, it } from 'vitest'
 import { createTestUser, insertTestTopic, insertTestRssFeed } from '@voucha/test-helpers'
-import { captureAnonymousRoutePair } from '@voucha/test-helpers/api/capture-route-queries'
+import { isolateAnonymousCache } from '@voucha/test-helpers/api/capture-route-queries'
 
 describe('anonymous hostname lists', () => {
   it('reuses hostname browse and detail lists', async () => {
@@ -16,10 +16,11 @@ describe('anonymous hostname lists', () => {
       rssFeedUrl: `https://${hostname}/feed.xml`,
     })
     const browse = `/api/v1/hostnames?query=${hostname}`
-    const { cold: coldBrowse, warm: warmBrowse } = await captureAnonymousRoutePair(browse)
+    using anonymous = isolateAnonymousCache()
+    const { cold: coldBrowse, warm: warmBrowse } = await anonymous.captureRoutePair(browse)
     const hostnameId = coldBrowse.response.body.results[0].id
     const detail = `/api/v1/hostnames/${hostnameId}`
-    const { cold: coldDetail, warm: warmDetail } = await captureAnonymousRoutePair(detail)
+    const { cold: coldDetail, warm: warmDetail } = await anonymous.captureRoutePair(detail)
     expect(warmBrowse.response.body).toEqual(coldBrowse.response.body)
     expect(warmDetail.response.body).toEqual(coldDetail.response.body)
     for (const annotation of ['searchUrlHostnames', 'getTopUrlsByHostnameIds']) {

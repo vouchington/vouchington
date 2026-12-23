@@ -1,6 +1,8 @@
-import type supertest from 'supertest'
-import { getAnonymousCacheGeneration } from '../../services/entity-cache/anonymous-cache-generation.mts'
+import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
+import type supertest from 'supertest'
+import { vi } from 'vitest'
+import * as anonymousCache from '../../services/entity-cache/anonymous-cache-generation.mts'
 import { listenOnLoopbackEphemeralPort } from '../ephemeral-listener.mts'
 import app, { createApiRequestGuardedListener } from '../../api/app.mts'
 import { captureScopedTestQueries, type CapturedTestQuery } from '../query-capture.mts'
@@ -29,19 +31,21 @@ async function captureRouteQueries(path: string) {
   return { response, queries }
 }
 
-// Other tests may advance the shared generation between requests. Replay only
-// after a generation change so an actual cache miss always fails the assertion.
-export async function captureAnonymousRoutePair(
-  path: string,
-): Promise<{ cold: CapturedRoute; warm: CapturedRoute }> {
-  let generation = await getAnonymousCacheGeneration()
-  const cold = await captureRouteQueries(path)
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const warm = await captureRouteQueries(path)
-    const current = await getAnonymousCacheGeneration()
-    if (current === generation) return { cold, warm }
-    generation = current
-    await captureRouteQueries(path)
+/**
+ * Pins this process to a private anonymous cache generation until disposed. Legal removals in other
+ * test processes advance the shared one, which would turn a warm read into a miss (#9816). Later
+ * requests in the same scope still read what the captured pairs cached.
+ */
+export function isolateAnonymousCache() {
+  const generation = vi
+    .spyOn(anonymousCache, 'getAnonymousCacheGeneration')
+    .mockResolvedValue(randomUUID())
+  return {
+    async captureRoutePair(path: string): Promise<{ cold: CapturedRoute; warm: CapturedRoute }> {
+      const cold = await captureRouteQueries(path)
+      const warm = await captureRouteQueries(path)
+      return { cold, warm }
+    },
+    [Symbol.dispose]: () => generation.mockRestore(),
   }
-  throw new Error(`Anonymous cache generation kept changing for ${path}`)
 }
