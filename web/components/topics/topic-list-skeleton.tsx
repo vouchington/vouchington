@@ -2,7 +2,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 export function TopicListRows() {
   return (
-    <div className='space-y-4'>
+    <div
+      className='space-y-4'
+      data-pw='topic-list-rows-skeleton'
+    >
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}

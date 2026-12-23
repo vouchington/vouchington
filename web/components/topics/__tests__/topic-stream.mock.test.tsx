@@ -4,6 +4,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { captureException } from '@sentry/nextjs'
+import { ApiError } from '@vouchington/api-client'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { TopicRouteSources } from '../topic-route-sources'
 import { getHostnames } from '@/lib/api/server/hostnames'
@@ -123,6 +124,15 @@ describe('topic list streaming', () => {
       expect(captureException).not.toHaveBeenCalled()
     },
   )
+
+  // The API client gives these Next's notFound digest, which must not turn the page into a 404.
+  it.each([401, 403, 404])('renders the error node for an API %i', async status => {
+    const request = Promise.reject(new ApiError('unavailable', status))
+
+    await expect(RequestSection({ request, render: () => null, error: 'failed' })).resolves.toBe(
+      'failed',
+    )
+  })
 
   it('reports a rejected request once and renders a translated alert', async () => {
     const error = new Error('unavailable')

@@ -25,6 +25,17 @@ test.describe('Signed-out documents', () => {
   })
 })
 
+test.describe('Signed-out list documents', () => {
+  test('has no list fallback', async ({ page }) => {
+    const response = await page.goto('/topics')
+
+    expect(response?.status()).toBe(200)
+    expect(await response?.text()).not.toContain('topic-list-rows-skeleton')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByTestId('topic-list-rows-skeleton')).toHaveCount(0)
+  })
+})
+
 test.describe('Signed-in documents', () => {
   test.use({ storageState: AUTH_STATE })
 
@@ -34,6 +45,7 @@ test.describe('Signed-in documents', () => {
 
     expect(response.status()).toBe(200)
     expect(body).not.toContain('data-pw="navbar-signin-link"')
-    expect(body).toContain('<template id="B:')
+    // The list's own fallback: sidebar boundaries cannot satisfy this.
+    expect(body).toContain('topic-list-rows-skeleton')
   })
 })
