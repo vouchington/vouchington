@@ -388,7 +388,7 @@
 {"id":"copy.evals.expectedMatch","value":"Expected match"},
 {"id":"copy.evals.expectedSecondMatch","value":"Expected second match"},
 {"id":"copy.evals.expectedStory","value":"Expected story ID or candidate key (none for no match, blank for current story)"},
-{"id":"copy.evals.expectedTopics","value":"Expected topic IDs (comma-separated)"},
+{"id":"copy.evals.expectedTopics","value":"Expected topic IDs (comma-separated, blank if no topic should be chosen)"},
 {"id":"copy.evals.feedItemId","value":"Feed item ID"},
 {"id":"copy.evals.fullRun","value":"Full run"},
 {"id":"copy.evals.globalOff","value":"Global evals are turned off."},

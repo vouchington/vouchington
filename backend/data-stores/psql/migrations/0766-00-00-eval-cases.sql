@@ -46,6 +46,7 @@ CREATE TABLE eval_cases (
   input_snapshot jsonb NOT NULL,
   source_post_id uuid,
   source_rss_feed_item_id uuid,
+  source_story_id uuid,
   source_deleted_at timestamptz,
   source_visibility eval_source_visibilities NOT NULL,
   expected_labels text[] NOT NULL,
@@ -73,9 +74,10 @@ CREATE TABLE eval_cases (
   CONSTRAINT uq_eval_cases__set_id UNIQUE (eval_set_id, id),
   CONSTRAINT chk_eval_cases__source CHECK (
     CASE WHEN source_visibility = 'custom' THEN
-      source_post_id IS NULL AND source_rss_feed_item_id IS NULL AND source_deleted_at IS NULL
+      num_nonnulls(source_post_id, source_rss_feed_item_id, source_story_id, source_deleted_at) = 0
     ELSE num_nonnulls(source_post_id, source_rss_feed_item_id) <= 1
-      AND (source_deleted_at IS NOT NULL OR source_post_id IS NOT NULL OR source_rss_feed_item_id IS NOT NULL)
+      AND num_nonnulls(source_rss_feed_item_id, source_story_id) <= 1
+      AND num_nonnulls(source_post_id, source_rss_feed_item_id, source_story_id, source_deleted_at) >= 1
     END
   ),
   CONSTRAINT chk_eval_cases__input CHECK (
@@ -90,6 +92,7 @@ CREATE TABLE eval_cases (
   CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(candidate_snapshot) = 'array'),
   CONSTRAINT fk_eval_cases__post FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE RESTRICT,
   CONSTRAINT fk_eval_cases__item FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_eval_cases__story FOREIGN KEY (source_story_id) REFERENCES stories (id) ON DELETE RESTRICT,
   CONSTRAINT fk_eval_cases__added_by FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
 CREATE INDEX idx_eval_cases__unmarked ON eval_cases (id)
@@ -97,6 +100,7 @@ CREATE INDEX idx_eval_cases__unmarked ON eval_cases (id)
 CREATE INDEX idx_eval_cases__expiry ON eval_cases (source_deleted_at, id) WHERE source_deleted_at IS NOT NULL;
 CREATE INDEX idx_eval_cases__post ON eval_cases (source_post_id) WHERE source_post_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__item ON eval_cases (source_rss_feed_item_id) WHERE source_rss_feed_item_id IS NOT NULL;
+CREATE INDEX idx_eval_cases__story ON eval_cases (source_story_id) WHERE source_story_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__added_by ON eval_cases (added_by_id) WHERE added_by_id IS NOT NULL;
 
 COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and case browser. Cases live with the set unless their source is deleted. The daily sweep removes those cases after 90 days.
@@ -107,6 +111,7 @@ COMMENT ON COLUMN eval_cases.eval_set_id IS 'Suite owning this case and its expe
 COMMENT ON COLUMN eval_cases.input_snapshot IS 'Title, body and RSS media type, feed title and publication time, or post image captions, experience bonus requirements and outcome text, without author metadata. Retained after source deletion for runner-only use for up to 90 days or until earlier set removal.';
 COMMENT ON COLUMN eval_cases.source_post_id IS 'Optional source post, cleared on physical removal.';
 COMMENT ON COLUMN eval_cases.source_rss_feed_item_id IS 'Optional source feed item, cleared on physical removal.';
+COMMENT ON COLUMN eval_cases.source_story_id IS 'Story whose title and article summaries were captured, set for story ID and story post captures.';
 COMMENT ON COLUMN eval_cases.source_deleted_at IS 'Original source deletion time copied by hourly repair or by the purge transaction before detaching. Readers also check the live source until repair.';
 COMMENT ON COLUMN eval_cases.source_visibility IS 'Frozen audience for community isolation and bring-your-own-key eligibility.';
 COMMENT ON COLUMN eval_cases.expected_labels IS 'Expected classifier labels, including an empty set for a negative case.';

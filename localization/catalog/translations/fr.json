@@ -382,7 +382,7 @@
 {"id":"copy.evals.expectedMatch","value":"Correspondance attendue"},
 {"id":"copy.evals.expectedSecondMatch","value":"Deuxième correspondance attendue"},
 {"id":"copy.evals.expectedStory","value":"ID ou clé attendue (none si aucune, vide pour l’actualité actuelle)"},
-{"id":"copy.evals.expectedTopics","value":"ID des sujets attendus (séparés par des virgules)"},
+{"id":"copy.evals.expectedTopics","value":"ID des sujets attendus (séparés par des virgules, vide si aucun sujet ne doit être choisi)"},
 {"id":"copy.evals.feedItemId","value":"ID de l’élément du flux"},
 {"id":"copy.evals.fullRun","value":"Exécution complète"},
 {"id":"copy.evals.globalOff","value":"Les évaluations globales sont désactivées."},

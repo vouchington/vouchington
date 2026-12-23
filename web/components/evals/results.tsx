@@ -19,7 +19,7 @@ function interval(i: { low: number; high: number }) {
 
 export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
   const t = useTranslations()
-  const { score, versions, labels } = detail
+  const { score, versions, labels, topicNames } = detail
   return (
     <section className='space-y-4'>
       {detail.failures.length > 0 && (
@@ -68,7 +68,7 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
           </h4>
           {arm.topics?.map(row => (
             <p key={row.topic}>
-              {row.topic} · {t('evals.precision')}{' '}
+              {topicNames[row.topic] ?? row.topic} · {t('evals.precision')}{' '}
               {row.precision === null ? '—' : percent(row.precision)} · {t('evals.recall')}{' '}
               {row.recall === null ? '—' : percent(row.recall)}
             </p>

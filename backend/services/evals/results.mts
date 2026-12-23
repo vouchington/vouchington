@@ -1,6 +1,11 @@
 import { failureReasons } from './failure-reasons.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
-import { readCaseLabels, caseDisplayLabels, restoreExpiredVerdicts } from './expired-verdicts.mts'
+import {
+  readCaseLabels,
+  caseDisplayLabels,
+  restoreExpiredVerdicts,
+  topicDisplayNames,
+} from './expired-verdicts.mts'
 import { withRunLabels } from './run-labels.mts'
 import assert from 'http-assert'
 import { assertGlobalAdminEvalSet, type EvalActor } from './authorization.mts'
@@ -31,13 +36,14 @@ async function observations(
  SELECT arm.prompt_version_id, arm.is_production_equivalent, a.eval_case_id,
  a.has_passed AS passed,a.error_kind,a.attempt_number,
  CASE WHEN $3::uuid IS NOT NULL THEN a.candidate_scores ELSE '{}'::jsonb END AS candidate_scores,
- CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL THEN a.grader_detail ELSE NULL END AS grader_detail,
+ CASE WHEN COALESCE(c.source_deleted_at, LEAST(p.deleted_at, i.deleted_at, story.deleted_at)) IS NULL THEN a.grader_detail ELSE NULL END AS grader_detail,
  CASE WHEN $3::uuid IS NOT NULL THEN c.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot,
  CASE WHEN $3::uuid IS NOT NULL THEN a.expected_label_count ELSE 0 END AS expected_label_count
  FROM eval_run_arms arm JOIN eval_attempts a ON a.eval_run_arm_id=arm.id
  JOIN eval_cases c ON c.eval_set_id=a.eval_set_id AND c.id=a.eval_case_id
  LEFT JOIN posts p ON p.id=c.source_post_id
  LEFT JOIN rss_feed_items i ON i.id=c.source_rss_feed_item_id
+ LEFT JOIN stories story ON story.id=c.source_story_id
  WHERE arm.eval_set_id=$1 AND arm.eval_run_id=$2 AND ($3::uuid IS NULL OR arm.prompt_version_id=$3)
  ORDER BY arm.id,a.eval_case_id,a.attempt_number LIMIT $4`,
     [
@@ -53,8 +59,10 @@ async function observations(
 
 export async function evalRunDetail(actor: EvalActor, setId: string, runId: string) {
   await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
-  const { run, rows } = await observations({ query }, actor, setId, runId)
-  const labels = await readCaseLabels(query, setId, run)
+  const { scope, run, rows } = await observations({ query }, actor, setId, runId)
+  const labels = await readCaseLabels(query, setId, run, {
+    withCandidates: scope.grader_kind === 'topics',
+  })
   const { rows: versions } = await query<{ id: string; created_at: string }>(
     `/* evaluatedVersions */
     SELECT id,created_at FROM classifier_prompt_versions WHERE id=ANY($1::uuid[]) ORDER BY id LIMIT $2`,
@@ -65,6 +73,7 @@ export async function evalRunDetail(actor: EvalActor, setId: string, runId: stri
   return {
     failures: failureReasons(rows),
     labels: caseDisplayLabels(run, labels),
+    topicNames: topicDisplayNames(labels),
     versions: Object.fromEntries(versions.map(v => [v.id, v.created_at])),
     status: run.status,
     score: await scoreEvalRun(

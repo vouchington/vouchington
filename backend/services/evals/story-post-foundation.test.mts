@@ -76,6 +76,7 @@ describe('story_post eval foundation', () => {
       postType: 'story',
     })
     const capture = async () => ({
+      storyId,
       title: 'Captured Story Title',
       publishedAt: '2026-10-02T00:00:00Z',
       articles: [{ key: 'src_1', title: 'Source Headline', body: 'Source summary body' }],

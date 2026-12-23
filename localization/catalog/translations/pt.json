@@ -382,7 +382,7 @@
 {"id":"copy.evals.expectedMatch","value":"Correspondência esperada"},
 {"id":"copy.evals.expectedSecondMatch","value":"Segunda correspondência esperada"},
 {"id":"copy.evals.expectedStory","value":"ID da notícia ou chave esperada (none se nenhuma, em branco para a atual)"},
-{"id":"copy.evals.expectedTopics","value":"IDs dos tópicos esperados (separados por vírgulas)"},
+{"id":"copy.evals.expectedTopics","value":"IDs dos tópicos esperados (separados por vírgulas, em branco se nenhum tópico deve ser escolhido)"},
 {"id":"copy.evals.feedItemId","value":"ID do item do feed"},
 {"id":"copy.evals.fullRun","value":"Execução completa"},
 {"id":"copy.evals.globalOff","value":"As avaliações globais estão desativadas."},

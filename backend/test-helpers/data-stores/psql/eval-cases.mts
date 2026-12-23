@@ -69,6 +69,16 @@ export async function removeEvalCaseFixture(id: string) {
   await write('/* removeEvalCaseFixture */ DELETE FROM eval_cases WHERE id = $1', [id])
 }
 
+// Put the repair page boundary just above one case so a one-row page selects exactly that case.
+export async function positionEvalRepairAbove(query: TransactionQuery, caseId: string) {
+  const next = (BigInt(`0x${caseId.replaceAll('-', '')}`) + 1n).toString(16).padStart(32, '0')
+  await query(
+    `/* positionEvalRepairAbove */ UPDATE eval_case_repair_cursors
+    SET cursor_case_id = $1::uuid WHERE is_singleton`,
+    [next],
+  )
+}
+
 export async function ageDeletedEvalCase(query: TransactionQuery, id: string, days: number) {
   await query(
     `/* ageDeletedEvalCase */ UPDATE eval_cases SET source_deleted_at = CURRENT_TIMESTAMP - make_interval(days => $2)

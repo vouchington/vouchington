@@ -60,6 +60,7 @@ type CaseResult = {
 export type Detail = {
   failures: string[]
   labels: Record<string, string>
+  topicNames: Record<string, string>
   versions: Record<string, string>
   score: {
     pilot: boolean

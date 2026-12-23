@@ -128,7 +128,8 @@ export async function freezeEvalCase(
         })
       : input.source.kind === 'story'
         ? {
-            kind: 'custom' as const,
+            kind: 'story' as const,
+            id: storyCapture!.storyId,
             title: storyCapture!.title,
             body: storyCapture!.publishedAt,
           }
