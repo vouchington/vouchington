@@ -24,13 +24,13 @@ set -euo pipefail
 read_dir=$(mktemp -d)
 trap 'rm -rf "$read_dir"' EXIT
 github_get() {
-  if gh api "$@" > "$read_dir/body" 2> "$read_dir/error"; then
+  if gh api --method GET "$@" > "$read_dir/body" 2> "$read_dir/error"; then
     cat "$read_dir/body"
     return
   fi
   cat "$read_dir/error" >&2
   grep -Eq '^gh: (HTTP 5[0-9]{2}|.*\(HTTP 5[0-9]{2}\))$' "$read_dir/error" || return 1
-  gh api "$@" > "$read_dir/body" || return 1
+  gh api --method GET "$@" > "$read_dir/body" || return 1
   cat "$read_dir/body"
 }
 

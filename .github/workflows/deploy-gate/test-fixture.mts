@@ -87,7 +87,8 @@ if [ -n "$FAIL_FIRST" ] && [ ! -e "${root}/failed" ]; then
   echo "$FAIL_FIRST" >&2
   exit 1
 fi
-url=$2; [ "$1" = api ] && [ "$2" = --paginate ] && url=$3
+if [ "$1 $2 $3" != "api --method GET" ]; then echo "Expected an explicit GET" >&2; exit 1; fi
+url=$4; [ "$url" = --paginate ] && url=$5
 case "$url" in
   *"/runs/7/jobs?filter=all"*) file=gate.json ;;
   *"/runs/"*"/jobs?filter=all"*) id=\${url##*/runs/}; id=\${id%%/*}
