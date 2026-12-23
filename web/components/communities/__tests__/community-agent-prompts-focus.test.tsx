@@ -28,6 +28,10 @@ function item(text: string) {
   return within(element!)
 }
 
+function testPanel() {
+  return document.querySelector<HTMLElement>('[data-pw="community-agent-prompt-test-panel"]')
+}
+
 function press(button: HTMLElement) {
   button.focus()
   fireEvent.click(button)
@@ -81,5 +85,35 @@ describe('CommunityAgentPromptsPanel keyboard focus', () => {
     press(item('Second rule').getByRole('button', { name: 'Delete' }))
     press(item('Second rule').getByRole('button', { name: 'Confirm Delete' }))
     await waitFor(() => expect(screen.getByText(/no agent prompts yet/i)).toHaveFocus())
+  })
+
+  it('keeps the test panel and its draft when the slot is allocated', async () => {
+    mocks.allocateCommunityAgentPromptSlot.mockResolvedValueOnce(undefined)
+    renderPanel()
+    press(item('Second rule').getByRole('button', { name: 'Test' }))
+    const panel = testPanel()!
+    fireEvent.change(within(panel).getByRole('textbox'), { target: { value: 'Draft to try' } })
+
+    press(item('Second rule').getByRole('button', { name: 'Allocate' }))
+    expect(await item('Second rule').findByRole('button', { name: 'Deallocate' })).toBeVisible()
+    expect(within(panel).getByRole('textbox')).toHaveValue('Draft to try')
+    expect(panel).toBeInTheDocument()
+  })
+
+  it('closes the test panel after a save, because its results are for the old prompt', async () => {
+    mocks.updateCommunityAgentPrompt.mockResolvedValueOnce({
+      community_agent_prompt: { ...second, prompt: 'Changed rule' },
+    })
+    renderPanel()
+    const row = item('Second rule')
+    press(row.getByRole('button', { name: 'Test' }))
+    expect(testPanel()!).toBeVisible()
+    press(row.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Edit agent prompt' }), {
+      target: { value: 'Changed rule' },
+    })
+    press(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(testPanel()).not.toBeInTheDocument())
   })
 })

@@ -1,9 +1,12 @@
 id: web-row-swap-needs-focus
 language: Tsx
 severity: error
-# Reads one file, so state whose focus is handled in another component needs an ignore that names it.
-# A dialog counts for a confirmation, because it returns the focus itself. It does not count for an
-# edit form, which is usually inline even when the same file confirms removals in a dialog.
+# Reads one .tsx file at a time and looks for names, so it misses some cases:
+# - state held in a .ts hook, or named something other than edit or confirm;
+# - a file that uses one of the names below for something else, such as an unrelated dialog.
+# State whose focus is handled in another component needs an ignore that names that component.
+# Any dialog counts for a confirmation. Only `Dialog` counts for an edit form, because a file with an
+# AlertDialog often uses it to confirm removals while its edit form is inline.
 message: 'Keep the keyboard focus when this form or confirmation replaces the pressed button. Use useRowFocus from @/hooks/use-row-focus, or a dialog. Otherwise the focus drops to the page and the next Tab starts at the top.'
 files:
   - 'web/app/**/*.tsx'

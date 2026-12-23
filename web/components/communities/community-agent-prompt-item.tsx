@@ -44,12 +44,6 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
 
   const disabled = isPending || isRefreshing
 
-  // The prompt changed, so a test result or a delete confirmation for the old one no longer applies.
-  function closePanels() {
-    setIsTesting(false)
-    setConfirmDelete(false)
-  }
-
   function refresh() {
     startRefreshing(() => router.refresh())
   }
@@ -66,7 +60,9 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
           ...(action !== prompt.automod_action ? { automod_action: action } : {}),
         })
         setIsEditing(false)
-        closePanels()
+        // Test results and a delete confirmation were for the old prompt.
+        setIsTesting(false)
+        setConfirmDelete(false)
         onPromptUpdated?.(updated.community_agent_prompt)
         onSuccess(t('extracted.communities.communityAgentPromptItem.promptUpdated_8dc48c5d'))
         refresh()
@@ -113,7 +109,6 @@ export function CommunityAgentPromptItem({ prompt, communitySlug, onPromptUpdate
           })
           onSuccess(t('extracted.communities.communityAgentPromptItem.slotAllocated_417c6c1d'))
         }
-        closePanels()
         refresh()
       } catch (err) {
         onError(err, {
