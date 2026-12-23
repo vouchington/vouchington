@@ -1,3 +1,4 @@
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import createError from 'http-errors'
 import {
@@ -19,7 +20,7 @@ export async function rotateApiKey(
   id: string,
 ): Promise<{ apiKey: ApiKey; rawKey: string }> {
   const rotated = await withRecentAuthentication(claim, async authentication => {
-    const replacement = await rotateApiKeyInTransaction(authentication, id)
+    const replacement = await rotateApiKeyInTransaction(authentication.query, authentication, id)
     await registerApiKeyIssuedEmail(authentication, claim, 'rotated')
     return replacement
   })
@@ -28,10 +29,11 @@ export async function rotateApiKey(
 }
 
 async function rotateApiKeyInTransaction(
+  query: TransactionQuery,
   authentication: RecentAuthentication,
   id: string,
 ): Promise<RotatedApiKey> {
-  const { query, userId } = authentication
+  const { userId } = authentication
   const isAdministrator = await getActiveApiKeyOwnerRole(query, userId)
   // lock-reason: prevents: issuing two live successors or replacing a revoked key; writer: rotateApiKey vs another rotation or revocation.
   const { rows } = await query(sql`/* rotateApiKey */

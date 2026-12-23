@@ -1,3 +1,4 @@
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import createError from 'http-errors'
 import {
@@ -35,7 +36,7 @@ export async function createApiKey(
   const { apiKey, rawKey, keyHash } = await withRecentAuthentication(
     claim,
     async authentication => {
-      const inserted = await insertApiKey(authentication, {
+      const inserted = await insertApiKey(authentication.query, authentication, {
         type,
         label,
         permissions,
@@ -50,10 +51,11 @@ export async function createApiKey(
 }
 
 async function insertApiKey(
+  query: TransactionQuery,
   authentication: RecentAuthentication,
   { type, label, permissions, lifetimeDays }: NewApiKey,
 ): Promise<{ apiKey: ApiKey; rawKey: string; keyHash: Buffer }> {
-  const { query, userId } = authentication
+  const { userId } = authentication
   const { rawKey, prefix, keyHash } = generateApiKey(authentication, type)
   const isAdministrator = await getActiveApiKeyOwnerRole(query, userId)
   const days = resolveApiKeyLifetimeDays(isAdministrator, lifetimeDays)

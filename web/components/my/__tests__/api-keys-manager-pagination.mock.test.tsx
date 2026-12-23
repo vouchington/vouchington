@@ -1,3 +1,4 @@
+import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createTranslator, type MessageKey } from '@ts-shared/ui-messages'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,11 +24,9 @@ vi.mock(
     }) as unknown as typeof import('sonner'),
 )
 
-vi.mock(import('../use-fresh-authentication'), async () => {
-  const { useFreshAuthenticationMock } =
-    await import('@/test-helpers/components/my/mfa-reauth-dialog.mock-support')
-  return { useFreshAuthentication: useFreshAuthenticationMock }
-})
+vi.mock(import('../use-fresh-authentication'), () => ({
+  useFreshAuthentication: useFreshAuthenticationMock,
+}))
 
 vi.mock(import('@/lib/api/client/api-keys'), () => ({
   createApiKey: vi.fn<VitestLooseMock>(),
