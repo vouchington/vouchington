@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendWebPushNotification } from '@modules/web-push'
+import { DNS_NULL_ROUTE_CODE } from 'ssrf-guard'
 import type { SendResult } from 'web-push'
 import {
   createTestUserDirect,
@@ -70,6 +71,30 @@ describe('notification push response policy', () => {
       })
     },
   )
+
+  it('terminalizes a null-routed host, keeps its endpoint and logs no endpoint', async () => {
+    const { notificationId, recipient, subscription } = await createDelivery('null-route')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(sendWebPushNotification).mockRejectedValueOnce(
+      Object.assign(new Error(`null route ${subscription.endpoint}`), {
+        code: DNS_NULL_ROUTE_CODE,
+      }),
+    )
+
+    await expect(deliverIntent(recipient.id, notificationId)).resolves.toEqual({
+      delivered: 0,
+      suppressed: false,
+    })
+    await expectTerminalReceipt(recipient.id, notificationId, subscription.id)
+    await expect(getTestWebPushSubscription(recipient.id, subscription.id)).resolves.toMatchObject({
+      deleted_at: null,
+    })
+    expect(warn).toHaveBeenCalledWith('notification_push_delivery_blocked', {
+      subscriptionId: subscription.id,
+      code: DNS_NULL_ROUTE_CODE,
+    })
+    warn.mockRestore()
+  })
 
   it.each([
     [{ statusCode: 408 }],

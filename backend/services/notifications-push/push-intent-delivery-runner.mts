@@ -107,6 +107,13 @@ async function sendSubscription(
     )
     return { kind: 'delivered', subscription }
   } catch (err) {
+    if (isBlockedEndpointError(err)) {
+      // The id and code only: the endpoint is a capability URL, and the message repeats it.
+      console.warn('notification_push_delivery_blocked', {
+        subscriptionId: subscription.id,
+        code: (err as { code?: string }).code,
+      })
+    }
     return { kind: getFailureKind(err), subscription }
   }
 }

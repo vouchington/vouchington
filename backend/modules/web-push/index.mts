@@ -19,7 +19,8 @@ class WebPushResponseError extends Error {
  * it: the host is resolved and validated, the connection is pinned to those addresses, redirects
  * are not followed, the response body is discarded unread, and one deadline covers the whole call.
  *
- * Rejects with ssrf-guard's `UnsafeUrlError` for a blocked endpoint, and with
+ * Rejects with ssrf-guard's `UnsafeUrlError` for a blocked endpoint (an error with code
+ * `DNS_NULL_ROUTE` when the host resolves only to 0.0.0.0 or ::), and with
  * `WebPushResponseError` for any response outside 2xx.
  */
 /* no-mistakes: integration=web-push */
