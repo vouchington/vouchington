@@ -33,17 +33,25 @@ const suites: Record<string, Suite> = {
   'cloudflare-worker-mocks': { isolate: true, timeoutMs: 5_000 },
   'cloudflare-worker': { isolate: false, timeoutMs: 5_000 },
   'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
+  web: { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { junit: { type: 'string' }, 'coverage-dir': { type: 'string' } },
+  // --shard N/M comes from ci/test-plan/vitest-args.sh when a job has no shard file list.
+  options: {
+    junit: { type: 'string' },
+    'coverage-dir': { type: 'string' },
+    shard: { type: 'string' },
+  },
 })
 const [project, ...selected] = positionals
 const suite = project ? suites[project] : undefined
 if (!project || !suite) {
-  console.error(`Usage: run.mts <${Object.keys(suites).join('|')}> [--junit <file>] [file ...]`)
+  console.error(
+    `Usage: run.mts <${Object.keys(suites).join('|')}> [--junit <file>] [--coverage-dir <dir>] [--shard N/M] [file ...]`,
+  )
   process.exit(2)
 }
 
@@ -65,12 +73,18 @@ type ProjectTest = {
   environment?: string
   env?: Record<string, string>
 }
-const { default: config } = (await import('../../vitest.config.mts')) as {
-  default: { test?: { projects?: (string | { test?: ProjectTest })[] } }
+type AliasEntry = { find: string | RegExp; replacement: string }
+type ProjectEntry = {
+  test?: ProjectTest
+  resolve?: { alias?: Record<string, string> | AliasEntry[] }
 }
-const projectTest = config.test?.projects
-  ?.map(entry => (typeof entry === 'string' ? undefined : entry.test))
-  .find(test => test?.name === project)
+const { default: config } = (await import('../../vitest.config.mts')) as {
+  default: { test?: { projects?: (string | ProjectEntry)[] } }
+}
+const projectEntry = config.test?.projects?.find(
+  (entry): entry is ProjectEntry => typeof entry !== 'string' && entry.test?.name === project,
+)
+const projectTest = projectEntry?.test
 if (!projectTest?.include || projectTest.dir || projectTest.globalSetup) {
   // bun test has no globalSetup/provide(); a project that uses them needs its own design first.
   console.error(
@@ -84,6 +98,18 @@ const setupFiles = (projectTest.setupFiles ?? []).map(
   file => `./${relative(root, resolve(root, file))}`,
 )
 const environment = projectTest.environment ?? 'node'
+// The project's resolve.alias, for preload.mts: a string key matches itself or `key/...`, as in
+// Vite; a RegExp travels as its source and flags.
+const aliasConfig = projectEntry?.resolve?.alias ?? []
+const projectAliases = (
+  Array.isArray(aliasConfig)
+    ? aliasConfig
+    : Object.entries(aliasConfig).map(([find, replacement]) => ({ find, replacement }))
+).map(({ find, replacement }) =>
+  typeof find === 'string'
+    ? { prefix: find, replacement }
+    : { source: find.source, flags: find.flags, replacement },
+)
 const excludes = (projectTest.exclude ?? []).map(pattern => new Glob(pattern))
 const found = new Set<string>()
 for (const pattern of projectTest.include) {
@@ -114,12 +140,15 @@ const args = [
   '--preload',
   './test-helpers/bun-test/preload.mts',
   ...setupFiles.flatMap(file => ['--preload', file]),
-  ...(environment === 'node' ? [] : [`--environment=${environment}`]),
+  // Vitest resolves a DOM environment's packages with the browser condition; Bun would pick
+  // `bun` exports (such as @sentry/nextjs's, which needs the uninstalled @sentry/bun).
+  ...(environment === 'node' ? [] : [`--environment=${environment}`, '--conditions=browser']),
   `--timeout=${suite.timeoutMs}`,
   ...(process.env.VITEST_MAX_WORKERS
     ? [`--parallel=${process.env.VITEST_MAX_WORKERS}`]
     : ['--parallel']),
   ...(suite.isolate ? [] : ['--no-isolate']),
+  ...(values.shard ? [`--shard=${values.shard}`] : []),
   ...(junit ? ['--reporter=junit', `--reporter-outfile=${junit}`] : []),
   ...(coverageDir
     ? ['--coverage', '--coverage-reporter=lcov', `--coverage-dir=${coverageDir}`]
@@ -127,6 +156,10 @@ const args = [
   ...files.map(file => `./${file}`),
 ]
 // The project's `test.env`, which Vitest sets in every worker.
-const env = { ...process.env, ...projectTest.env }
+const env = {
+  ...process.env,
+  ...projectTest.env,
+  BUN_TEST_PROJECT_ALIASES: JSON.stringify(projectAliases),
+}
 const run = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit', env })
 process.exit(run.status ?? 1)

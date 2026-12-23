@@ -31,7 +31,9 @@ const {
   }
 })
 vi.mock(import('node:os'), () => {
+  // Bun applies the mock to packages too, and Next reads the rest of `node:os`.
   const mockedOs = {
+    ...process.getBuiltinModule('node:os'),
     totalmem: () => physicalMemoryBytes,
     cpus: () => Array.from({ length: cpuCount }, () => ({})),
   }

@@ -1,7 +1,7 @@
 // bun test preload for the backend suites that run under Bun (see ./run.mts). It gives every test
 // process what vitest.config.mts gives the matching Vitest project: the env setup the config
 // imports, the root fake-timer guard, and the module aliases from vitest-config/aliases.mts.
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { backendAliases, workerRuntimeTestingInline } from '../vitest-config/aliases.mts'
 
 // Typed locally, like backend/scripts/build: the test-helpers tsconfig only loads Node's types.
@@ -11,13 +11,22 @@ type PluginBuilder = {
     callback: (args: { path: string; importer: string }) => { path: string } | undefined,
   ): void
 }
-const { plugin } = (
+const { plugin, resolveSync } = (
   globalThis as unknown as {
-    Bun: { plugin(options: { name: string; setup(build: PluginBuilder): void }): void }
+    Bun: {
+      plugin(options: { name: string; setup(build: PluginBuilder): void }): void
+      resolveSync(specifier: string, from: string): string
+    }
   }
 ).Bun
 
 const root = resolve(import.meta.dirname, '../..')
+
+// The running project's own resolve.alias, from run.mts. Registered before the backend aliases,
+// as Vite applies a project's aliases ahead of the root config's.
+type ProjectAlias = { prefix?: string; source?: string; flags?: string; replacement: string }
+const projectAliases = JSON.parse(process.env.BUN_TEST_PROJECT_ALIASES ?? '[]') as ProjectAlias[]
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // Vitest leaves installed packages to Node, so its aliases reach only repository files and the
 // packages it inlines. Aliasing every package's imports would also need workspaces that a job's
@@ -29,6 +38,25 @@ const usesAliases = (importer: string) =>
 plugin({
   name: 'vitest-aliases',
   setup(build) {
+    for (const { prefix, source, flags, replacement } of projectAliases) {
+      const filter =
+        prefix === undefined
+          ? new RegExp(source ?? '', flags)
+          : new RegExp(`^${escapeRegExp(prefix)}(?:/.*)?$`)
+      build.onResolve({ filter }, ({ path, importer }) => {
+        const target =
+          prefix === undefined
+            ? path.replace(filter, replacement)
+            : replacement + path.slice(prefix.length)
+        return { path: resolveSync(target, importer ? dirname(importer) : root) }
+      })
+    }
+    // The web setup file mocks `server-only`, but Bun still loads the real module for a `require()`
+    // of a mocked CommonJS package, and that one throws. Use the package's own empty build, which
+    // its `react-server` export gives Next.js.
+    build.onResolve({ filter: /^server-only$/ }, ({ path, importer }) => ({
+      path: join(dirname(resolveSync(path, importer ? dirname(importer) : root)), 'empty.js'),
+    }))
     for (const { find, replacement } of backendAliases()) {
       if (!(find instanceof RegExp) || find.test('undici')) continue
       build.onResolve({ filter: find }, ({ path, importer }) =>
@@ -41,3 +69,14 @@ plugin({
 await import(join(root, 'backend/test-helpers/s3-test-environment.mts'))
 await import(join(root, 'backend/test-helpers/localization-test-environment.mts'))
 await import(join(root, 'test-helpers/vitest.setup.fake-timer-guard.mts'))
+
+// Bun can start a file's tests before its jsdom page has fired `load`. Code that waits for `load`,
+// such as the idle dialog preloads, would then run partway through a test, or after it.
+const { document: page } = globalThis as unknown as {
+  document?: EventTarget & { readyState: string; defaultView: EventTarget }
+}
+if (page && page.readyState !== 'complete') {
+  await new Promise(loaded => {
+    page.defaultView.addEventListener('load', loaded, { once: true })
+  })
+}
