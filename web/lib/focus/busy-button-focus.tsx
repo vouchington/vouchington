@@ -16,8 +16,9 @@ export function BusyButtonFocus() {
     function onFocusIn(event: FocusEvent) {
       last = event.target instanceof HTMLElement ? event.target : null
     }
-    function onKeyDown() {
-      usesKeyboard = true
+    function onKeyDown(event: KeyboardEvent) {
+      // A key pressed while nothing has the focus, such as Page Down, does not use the control.
+      if (event.target !== document.body) usesKeyboard = true
     }
     function onPointerDown() {
       usesKeyboard = false
@@ -26,7 +27,8 @@ export function BusyButtonFocus() {
     const observer = new MutationObserver(records => {
       if (!usesKeyboard || !last || last.matches(':disabled')) return
       if (document.activeElement !== document.body) return
-      if (records.some(record => record.target === last)) last.focus({ preventScroll: true })
+      // The control itself changed, or the fieldset around it.
+      if (records.some(record => record.target.contains(last))) last.focus({ preventScroll: true })
     })
 
     document.addEventListener('focusin', onFocusIn)
