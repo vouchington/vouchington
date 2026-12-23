@@ -149,7 +149,7 @@
             "export": "beginBoundedTransaction"
           }
         ],
-        "transactionHelpers": ["withTransactionOptions"]
+        "transactionHelpers": ["withTransactionOptions", "runWithTransaction", "runCleanupPage"]
       }
     ],
     "no-mistakes/postgres-no-pool-query-while-holding-client": [

@@ -10,6 +10,12 @@
       - { module: '@data-stores/psql', export: beginBoundedTransaction }
       - { module: '@data-stores/psql/setup', export: beginTransaction }
       - { module: '@data-stores/psql/setup', export: beginBoundedTransaction }
+    transactionHelpers:
+      - { module: '@data-stores/psql', export: withTransactionOptions, callbackArgument: 1 }
+      - { module: '@data-stores/psql/setup', export: withTransactionOptions, callbackArgument: 1 }
+      - { module: '@data-stores/psql', export: runWithTransaction, callbackArgument: 1 }
+      - { module: '@data-stores/psql/run-with-transaction', export: runWithTransaction, callbackArgument: 1 }
+      - { module: '@data-stores/psql/cleanup-page', export: runCleanupPage, callbackArgument: 0 }
 
 - name: inventory PostgreSQL locks across backend services
   rule: postgres-lock-inventory
