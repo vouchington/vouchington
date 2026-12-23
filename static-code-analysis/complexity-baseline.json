@@ -132,11 +132,6 @@
       "max": 34
     },
     {
-      "file": "backend/services/user-financial-profiles/upsert.mts",
-      "symbol": "upsertProfile",
-      "max": 34
-    },
-    {
       "file": "backend/workers/crawler/processors.mts",
       "symbol": "processCrawlerJob",
       "max": 37
