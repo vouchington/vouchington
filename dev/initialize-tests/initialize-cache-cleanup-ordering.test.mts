@@ -1,6 +1,16 @@
 import { execFile } from 'node:child_process'
-import { appendFile, chmod, cp, mkdir, stat, symlink, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import {
+  access,
+  appendFile,
+  chmod,
+  constants,
+  cp,
+  mkdir,
+  stat,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
+import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
@@ -29,6 +39,23 @@ async function makeInitializeFixtureRepo() {
   return root
 }
 
+// A login shell per command costs more than the initializer run it prepares, and it can answer
+// with a version-manager shim that does not work under the fixture HOME.
+async function findExecutable(command: string) {
+  if (command === 'node') return process.execPath
+
+  for (const dir of (process.env.PATH ?? '').split(delimiter)) {
+    const candidate = join(dir, command)
+    try {
+      await access(candidate, constants.X_OK)
+      return candidate
+    } catch {
+      // Not in this PATH directory.
+    }
+  }
+  throw new Error(`${command} is not on PATH`)
+}
+
 async function makePathBin(commands: string[]) {
   const bin = await makeInitializeTempDir('voucha-dev-initialize-bin-')
 
@@ -41,8 +68,7 @@ async function makePathBin(commands: string[]) {
       await chmod(join(bin, 'df'), 0o755)
       continue
     }
-    const commandPath = await execFileAsync('bash', ['-lc', `command -v ${command}`])
-    await symlink(commandPath.stdout.trim(), join(bin, command))
+    await symlink(await findExecutable(command), join(bin, command))
   }
 
   return bin
@@ -67,15 +93,10 @@ async function writeCacheSentinels(root: string) {
   }
 }
 
-async function makeIsolatedTmp() {
-  const dir = await makeInitializeTempDir('voucha-dev-initialize-isolated-tmp-')
-  return dir
-}
-
 async function runFixtureInitializeWeb({ path, root }: { path: string; root: string }) {
   // Fixtures live under os.tmpdir(); pin process temp away from that prefix so
   // initialize still classifies this checkout as main (the suite subject).
-  const isolatedTmp = await makeIsolatedTmp()
+  const isolatedTmp = await makeInitializeTempDir('voucha-dev-initialize-isolated-tmp-')
   await writeFile(
     join(path, 'pnpm'),
     `#!/bin/bash
@@ -152,30 +173,27 @@ describe('initialize main web cache cleanup ordering', () => {
     expect(await fileExists(join(root, '.env'))).toBe(false)
   })
 
-  it('preserves Wrangler and Next.js caches until Docker checks pass', async () => {
-    const scenarios = [
-      { expected: 'Docker is not installed' },
-      {
-        docker: '#!/bin/bash\n[ "$*" = info ] && exit 1\nexit 0\n',
-        expected: 'Docker daemon is not reachable',
-      },
-    ]
-
-    for (const scenario of scenarios) {
-      const root = await makeInitializeFixtureRepo()
-      const sentinels = await writeCacheSentinels(root)
-      const bin = await makePathBin(['awk', 'basename', 'df', 'dirname', 'git', 'node'])
-      if (scenario.docker) {
-        await writeFile(join(bin, 'docker'), scenario.docker)
-        await chmod(join(bin, 'docker'), 0o755)
-      }
-
-      const result = await runFixtureInitializeWeb({ path: bin, root })
-
-      expect(result.code).toBe(1)
-      expect(result.stdout).toContain(scenario.expected)
-      await expectCacheSentinelsToExist(sentinels, true)
+  it.each([
+    { state: 'Docker is missing', docker: undefined, expected: 'Docker is not installed' },
+    {
+      state: 'the Docker daemon is unreachable',
+      docker: '#!/bin/bash\n[ "$*" = info ] && exit 1\nexit 0\n',
+      expected: 'Docker daemon is not reachable',
+    },
+  ])('preserves Wrangler and Next.js caches when $state', async ({ docker, expected }) => {
+    const root = await makeInitializeFixtureRepo()
+    const sentinels = await writeCacheSentinels(root)
+    const bin = await makePathBin(['awk', 'basename', 'df', 'dirname', 'git', 'node'])
+    if (docker) {
+      await writeFile(join(bin, 'docker'), docker)
+      await chmod(join(bin, 'docker'), 0o755)
     }
+
+    const result = await runFixtureInitializeWeb({ path: bin, root })
+
+    expect(result.code).toBe(1)
+    expect(result.stdout).toContain(expected)
+    await expectCacheSentinelsToExist(sentinels, true)
   })
 
   it('blocks before Docker and cache cleanup when host storage validation fails', async () => {
