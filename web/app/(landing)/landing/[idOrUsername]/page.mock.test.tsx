@@ -1,4 +1,6 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PublicLandingPageView } from '@/components/landing-pages/public-landing-page'
 import type { getUserLandingPage } from '@/lib/api/server'
 import { publicLandingPage } from '@/storybook/entities/fixtures/landing'
 import { generateMetadata as generateNamedMetadata } from './[slug]/page'
@@ -11,6 +13,11 @@ const { mockGetUserLandingPage } = vi.hoisted(() => ({
 vi.mock(import('@/lib/api/server'), async importOriginal => ({
   ...(await importOriginal()),
   getUserLandingPage: mockGetUserLandingPage,
+}))
+
+// Metadata does not render the page body, whose Markdown loads the code highlighter.
+vi.mock(import('@/components/landing-pages/public-landing-page'), () => ({
+  PublicLandingPageView: vi.fn<typeof PublicLandingPageView>(),
 }))
 
 const username = publicLandingPage.user.username
