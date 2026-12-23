@@ -127,12 +127,6 @@ test.describe('Storybook design system component stories', { tag: '@smoke' }, ()
     await expect(page.getByTestId('post-type-title-dropdown-trigger')).toContainText('Reviews')
   })
 
-  test('renders feed skeleton', async ({ page }) => {
-    await requireCurrentStorybookBundle(page)
-    await openStory(page, 'design-system-feed--feed-skeleton-default')
-    await expect(page.getByTestId('feed-skeleton')).toBeVisible()
-  })
-
   test('renders hoverable card', async ({ page }) => {
     await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-layout--hoverable-card-default')

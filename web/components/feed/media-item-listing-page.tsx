@@ -5,7 +5,8 @@ import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-his
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
-import { Suspense, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { SessionSuspense } from '@/components/shared/session-suspense'
 import { DiscoveryAsides } from '@/components/asides/discovery-asides'
 import { loadMediaItems } from './load-media-items'
 import {
@@ -42,9 +43,9 @@ export interface MediaItemListingPageConfig {
 
 function MediaItemListingAside() {
   return (
-    <Suspense fallback={null}>
+    <SessionSuspense>
       <DiscoveryAsides />
-    </Suspense>
+    </SessionSuspense>
   )
 }
 

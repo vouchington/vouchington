@@ -66,8 +66,8 @@ export function loadRoster(slug: string) {
   ])
 }
 
-// Observe the early read even if React never renders the aside. Other routes
-// await loadRoster directly so the route handles and reports the failure.
+// Observe the early read even if React never renders the aside. A signed-out roster also uses it:
+// that document has no boundary to hold a failure. Signed-in routes without a request await loadRoster.
 export function loadStreamingRoster(slug: string) {
   return loadRoster(slug).catch((err: unknown) => {
     Sentry.captureException(err, { tags: { context: 'community-roster' } })

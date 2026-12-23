@@ -1,3 +1,4 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getModerationAppeals } from '@/lib/api/server/appeals'
 import { AppealsClient } from '@/components/appeals/appeals-client'
@@ -13,11 +14,10 @@ export const generateMetadata = translatedNoIndexMetadata(
 )
 
 export default async function MyAppealsPage() {
-  const [t, data, currentUser] = await Promise.all([
-    getTranslations(),
-    getModerationAppeals({ searchParams: { limit: 50, mine: true } }),
-    getCurrentUser(),
-  ])
+  const request = getModerationAppeals({ searchParams: { limit: 50, mine: true } })
+  const viewer = getCurrentUser()
+  observeSectionRequest(request, 'my/appeals', viewer)
+  const [t, currentUser] = await Promise.all([getTranslations(), viewer])
 
   return (
     <>
@@ -32,11 +32,19 @@ export default async function MyAppealsPage() {
           title={t('extracted.appeals.page.myAppeals_1e44b863')}
           description={t('extracted.appeals.page.trackAppealsYouHaveFiledAgainst_2c3d4e5f')}
         />
-        <AppealsClient
-          viewerTier='member'
-          data={data}
-          mine
-        />
+        {await renderStreamedSection(
+          !!currentUser,
+          request,
+          t,
+          data => (
+            <AppealsClient
+              viewerTier='member'
+              data={data}
+              mine
+            />
+          ),
+          null,
+        )}
       </div>
     </>
   )

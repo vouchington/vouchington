@@ -3554,7 +3554,6 @@
 {"id":"copy.extracted.queues.scheduledJobsHeader.glideMqJobQueueManagement_4ecf9a0e","value":"gerenciamento de fila de trabalhos glide-mq"},
 {"id":"copy.extracted.queues.scheduledJobsHeader.openGlidemqDashboard_d613ee9c","value":"Abrir Painel de Controle GlideMQ"},
 {"id":"copy.extracted.queues.scheduledJobsLoadState.errorLoadingScheduledJobs_4c9bba2c","value":"Erro ao Carregar Trabalhos Agendados"},
-{"id":"copy.extracted.queues.scheduledJobsLoadState.loadingScheduledJobs_22dbad5e","value":"Carregando trabalhos agendados..."},
 {"id":"copy.extracted.queues.scheduledJobsTable.job_ad617a0f","value":"Job"},
 {"id":"copy.extracted.queues.scheduledJobsTable.schedule_f4830a1d","value":"Cronograma"},
 {"id":"copy.extracted.queues.scheduledJobsTable.scheduledJobs_63df3f1d","value":"Jobs programados"},

@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { SequentialSuspense } from '@/components/sequential-suspense'
+import { SequentialBoundaries } from '@/components/sequential-suspense'
 import { Spinner } from '@/components/ui/spinner'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { serverApi } from '@/lib/api/server'
@@ -19,7 +19,7 @@ export default async function QueuesPage() {
   const backfills = readSection(serverApi.get<{ backfills: Backfill[] }>('/api/v1/mq/backfills'))
   return (
     <QueueDashboard key={visit}>
-      <SequentialSuspense>
+      <SequentialBoundaries>
         <Suspense fallback={<Spinner />}>
           <CountsSection initial={counts} />
         </Suspense>
@@ -29,7 +29,7 @@ export default async function QueuesPage() {
         <Suspense fallback={<Spinner />}>
           <BackfillsSection initial={backfills} />
         </Suspense>
-      </SequentialSuspense>
+      </SequentialBoundaries>
     </QueueDashboard>
   )
 }

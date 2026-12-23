@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/server-boundaries.mock-support'
 import '@/test-helpers/i18n/mock-json-messages'
 import { ApiError } from '@vouchington/api-client'
 import type { ReactNode } from 'react'

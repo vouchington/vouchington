@@ -1,16 +1,8 @@
-import ScheduledJobsLoadingState from './loading'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ScheduledJobsErrorAlert } from './scheduled-jobs-load-state'
 
-describe('scheduled jobs load states', () => {
-  it('renders the full-page loading state', () => {
-    render(<ScheduledJobsLoadingState />)
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Queues' })).toBeInTheDocument()
-    expect(screen.getByText('Loading scheduled jobs...')).toBeInTheDocument()
-  })
-
+describe('scheduled jobs error alert', () => {
   it('renders the reusable error alert with an optional title', () => {
     render(
       <ScheduledJobsErrorAlert

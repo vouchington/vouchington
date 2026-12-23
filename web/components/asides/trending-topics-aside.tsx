@@ -1,3 +1,4 @@
+import { readOptionalSection } from '@/components/shared/read-optional-section'
 import { getTrendingTopics } from '@/lib/api/server'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { TrendingTopicsAsideContent } from './trending-topics-aside-content'
@@ -5,8 +6,9 @@ import { TrendingTopicsAsideContent } from './trending-topics-aside-content'
 export async function TrendingTopicsAside() {
   const [t, data] = await Promise.all([
     getTranslations(),
-    getTrendingTopics({ searchParams: { limit: 5 } }),
+    readOptionalSection(getTrendingTopics({ searchParams: { limit: 5 } }), 'trending-topics'),
   ])
+  if (!data) return null
   const topics = data.results
     .slice(0, 5)
     .flatMap(r => (data.topics[r.id] ? [data.topics[r.id]!] : []))

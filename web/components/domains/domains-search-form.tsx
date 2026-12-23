@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Suspense, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -22,15 +22,7 @@ interface Props {
   defaultCrawlable?: string
 }
 
-export function DomainsSearchForm(props: Props) {
-  return (
-    <Suspense fallback={null}>
-      <DomainsSearchFormContent {...props} />
-    </Suspense>
-  )
-}
-
-function DomainsSearchFormContent({
+export function DomainsSearchForm({
   defaultQuery,
   isAdmin,
   defaultBlocked,

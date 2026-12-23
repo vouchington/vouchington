@@ -1,3 +1,5 @@
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
+import { DisputesListRows } from '@/components/disputes/disputes-list-skeleton'
 import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { isModerationStaff } from '@/lib/auth/account-type'
@@ -27,16 +29,15 @@ export default async function ReviewDisputesPage({ searchParams }: PageProps) {
   const cursor = typeof params.cursor === 'string' ? params.cursor : undefined
   const statusParam = typeof params.status === 'string' ? params.status : undefined
 
-  const [t, data] = await Promise.all([
-    getTranslations(),
-    getReviewDisputes({
-      searchParams: {
-        limit: 50,
-        ...(cursor ? { cursor } : {}),
-        ...(statusParam ? { status: statusParam } : {}),
-      },
-    }),
-  ])
+  const request = getReviewDisputes({
+    searchParams: {
+      limit: 50,
+      ...(cursor ? { cursor } : {}),
+      ...(statusParam ? { status: statusParam } : {}),
+    },
+  })
+  observeSectionRequest(request, 'reports/disputes')
+  const t = await getTranslations()
 
   const breadcrumbItems = buildBreadcrumbsForPath('/disputes', {
     isAuthenticated: true,
@@ -55,11 +56,19 @@ export default async function ReviewDisputesPage({ searchParams }: PageProps) {
           title={t('extracted.disputes.page.reviewDisputes_25c25858')}
           description={t('extracted.disputes.page.reviewDisputesFiledByVerified_4c9e2a56')}
         />
-        <DisputesClient
-          viewerTier='staff'
-          data={data}
-          statusFilter={statusParam}
-        />
+        {await renderStreamedSection(
+          true,
+          request,
+          t,
+          data => (
+            <DisputesClient
+              viewerTier='staff'
+              data={data}
+              statusFilter={statusParam}
+            />
+          ),
+          <DisputesListRows />,
+        )}
       </div>
     </>
   )

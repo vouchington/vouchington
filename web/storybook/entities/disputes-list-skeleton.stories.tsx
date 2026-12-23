@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { DisputesListSkeleton } from '@/components/disputes/disputes-list-skeleton'
+import { DisputesListRows } from '@/components/disputes/disputes-list-skeleton'
 import { EntityStoryFrame } from './entity-story-frame'
 
 const meta = {
@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   render: () => (
     <EntityStoryFrame title='Disputes List Skeleton'>
-      <DisputesListSkeleton />
+      <DisputesListRows />
     </EntityStoryFrame>
   ),
 }

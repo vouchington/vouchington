@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { CategoryChips } from '@/components/feed/category-chips'
 import { FeedPageHeader } from '@/components/feed/feed-page-header'
-import { FeedSkeleton } from '@/components/feed/feed-skeleton'
 import { FeedTopSection } from '@/components/feed/feed-top-section'
 import { FeedViewToggle } from '@/components/feed/feed-view-toggle'
 import { NewsFilters } from '@/components/news/news-filters'
@@ -136,14 +135,6 @@ export const ReviewsTopSection: Story = {
   render: () => (
     <Frame>
       <PostTopSection config={postRouteConfigs.reviews} />
-    </Frame>
-  ),
-}
-
-export const FeedSkeletonDefault: Story = {
-  render: () => (
-    <Frame>
-      <FeedSkeleton />
     </Frame>
   ),
 }

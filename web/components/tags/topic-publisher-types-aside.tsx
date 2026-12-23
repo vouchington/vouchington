@@ -1,3 +1,4 @@
+import { readOptionalSection } from '@/components/shared/read-optional-section'
 import { projectTopicTagPreview } from '@/lib/api/merge-entity-relations'
 import { getTopicRelationPreview } from '@/lib/api/server'
 import { topicApiId } from '@/lib/links/entity-href'
@@ -25,7 +26,11 @@ export async function TopicPublisherTypesAside({
 }: TopicPublisherTypesAsideProps) {
   if (topic.topic_type !== 'rss_feed') return null
 
-  const response = await getTopicRelationPreview(topicApiId(topic), 'publisher_type')
+  const response = await readOptionalSection(
+    getTopicRelationPreview(topicApiId(topic), 'publisher_type'),
+    'topic-publisher-types',
+  )
+  if (!response) return null
   const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
   if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 

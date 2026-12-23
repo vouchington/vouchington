@@ -1,7 +1,6 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
 import { ListFilters } from '@/components/shared/list-filters'
 import {
   Select,
@@ -12,7 +11,7 @@ import {
 } from '@/components/ui/select'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-function TopicRecommendationFiltersContent() {
+export function TopicRecommendationFilters() {
   const t = useTranslations()
   const STATUS_OPTIONS = [
     {
@@ -88,13 +87,5 @@ function TopicRecommendationFiltersContent() {
         </SelectContent>
       </Select>
     </ListFilters>
-  )
-}
-
-export function TopicRecommendationFilters() {
-  return (
-    <Suspense fallback={null}>
-      <TopicRecommendationFiltersContent />
-    </Suspense>
   )
 }

@@ -1,3 +1,4 @@
+import '@/test-helpers/components/shared/server-boundaries.mock-support'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import '@/test-helpers/i18n/mock-json-messages'
 import { createElement, type ComponentType, type ReactNode } from 'react'

@@ -1,5 +1,5 @@
-import { Suspense } from 'react'
 import { headers } from 'next/headers'
+import { SessionSuspense } from '@/components/shared/session-suspense'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getUserRssFeedItemsCollection } from '@/lib/api/server/rss-feed-items'
 import { hasGlobalPrivacyControlHeader } from '@/lib/privacy/global-privacy-control'
@@ -29,8 +29,8 @@ export async function NewsHistory({ inline = false }: { inline?: boolean } = {})
 
 export function RecentlyViewedAside({ inline = false }: { inline?: boolean }) {
   return (
-    <Suspense fallback={null}>
+    <SessionSuspense>
       <NewsHistory inline={inline} />
-    </Suspense>
+    </SessionSuspense>
   )
 }

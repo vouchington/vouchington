@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, type ReactNode, type ElementType } from 'react'
+import type { ReactNode, ElementType } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth/context'
 import { Card, CardContent } from '@/components/ui/card'
@@ -46,7 +46,7 @@ interface NewsItemCardProps {
   bare?: boolean
 }
 
-function NewsItemCardContent({
+export function NewsItemCard({
   item,
   view = 'summary',
   badge,
@@ -138,14 +138,6 @@ function NewsItemCardContent({
     >
       {inner}
     </Root>
-  )
-}
-
-export function NewsItemCard(props: NewsItemCardProps) {
-  return (
-    <Suspense fallback={null}>
-      <NewsItemCardContent {...props} />
-    </Suspense>
   )
 }
 

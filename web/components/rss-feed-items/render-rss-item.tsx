@@ -1,5 +1,5 @@
 import { OpenedNewsArticle } from '@/components/news/opened-news-article'
-import { Suspense } from 'react'
+import { SessionSuspense } from '@/components/shared/session-suspense'
 import { Card, CardContent } from '@/components/ui/card'
 import { RssFeedItemModalShell } from './rss-feed-item-modal-shell'
 import { MARKDOWN_CONTENT_FEATURES_RICH } from '@/components/shared/markdown-content-features'
@@ -157,9 +157,9 @@ export async function renderItem(
             />
           </CardContent>
         </Card>
-        <Suspense fallback={null}>
+        <SessionSuspense>
           <RssFeedItemFollowContext id={item.id} />
-        </Suspense>
+        </SessionSuspense>
       </div>
       {item.media_type === 'article' && <OpenedNewsArticle article={projectNewsArticle(item)} />}
       <RssFeedItemViewTracker

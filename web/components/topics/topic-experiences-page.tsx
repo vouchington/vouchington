@@ -1,6 +1,6 @@
 import { RequestSection } from '@/components/shared/request-section'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { Suspense } from 'react'
+import { SessionSuspense } from '@/components/shared/session-suspense'
 import { SequentialSuspense } from '@/components/sequential-suspense'
 import { observeSectionRequest, sectionError } from '@/components/shared/stream-section'
 import { TopicSummarySkeleton, TopicRowsSkeleton } from './topic-section-skeletons'
@@ -104,13 +104,13 @@ export async function renderTopicExperiencesPage({
           error={error}
         />
         {filters}
-        <Suspense fallback={hasExperiences ? <TopicRowsSkeleton /> : null}>
+        <SessionSuspense fallback={hasExperiences ? <TopicRowsSkeleton /> : null}>
           <RequestSection
             request={posts}
             render={renderPosts}
             error={error}
           />
-        </Suspense>
+        </SessionSuspense>
       </SequentialSuspense>
     </div>
   )

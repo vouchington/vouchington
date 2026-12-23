@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { getModerationAppeals } from '@/lib/api/server/appeals'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -20,17 +21,16 @@ export default async function ModerationAppealsPage({ searchParams }: PageProps)
   const cursor = typeof params.cursor === 'string' ? params.cursor : undefined
   const statusParam = typeof params.status === 'string' ? params.status : undefined
 
-  const [t, currentUser, data] = await Promise.all([
-    getTranslations(),
-    getCurrentUser(),
-    getModerationAppeals({
-      searchParams: {
-        limit: 50,
-        ...(cursor ? { cursor } : {}),
-        ...(statusParam ? { status: statusParam } : {}),
-      },
-    }),
-  ])
+  const request = getModerationAppeals({
+    searchParams: {
+      limit: 50,
+      ...(cursor ? { cursor } : {}),
+      ...(statusParam ? { status: statusParam } : {}),
+    },
+  })
+  const viewer = getCurrentUser()
+  observeSectionRequest(request, 'reports/appeals', viewer)
+  const [t, currentUser] = await Promise.all([getTranslations(), viewer])
   const isStaff =
     (currentUser?.roles.includes('administrator') ?? false) ||
     (currentUser?.roles.includes('moderator') ?? false)
@@ -56,18 +56,26 @@ export default async function ModerationAppealsPage({ searchParams }: PageProps)
               : t('extracted.appeals.page.appealsAgainstModerationDecisions_8f3b1c72')
           }
         />
-        <AppealsClient
-          viewerTier={isStaff ? 'staff' : 'member'}
-          viewerRole={
-            currentUser?.roles.includes('administrator')
-              ? 'administrator'
-              : currentUser?.roles.includes('moderator')
-                ? 'moderator'
-                : 'member'
-          }
-          data={data}
-          statusFilter={statusParam}
-        />
+        {await renderStreamedSection(
+          !!currentUser,
+          request,
+          t,
+          data => (
+            <AppealsClient
+              viewerTier={isStaff ? 'staff' : 'member'}
+              viewerRole={
+                currentUser?.roles.includes('administrator')
+                  ? 'administrator'
+                  : currentUser?.roles.includes('moderator')
+                    ? 'moderator'
+                    : 'member'
+              }
+              data={data}
+              statusFilter={statusParam}
+            />
+          ),
+          null,
+        )}
       </div>
     </>
   )
