@@ -145,7 +145,10 @@ describe('images', () => {
       vi.stubGlobal('fetch', fetchMock)
 
       const file = new File(['x'], 'a.png', { type: 'image/png' })
-      await expect(uploadImageFile(file)).rejects.toMatchObject({ name: 'ApiError' })
+      await expect(uploadImageFile(file)).rejects.toMatchObject({
+        name: 'ApiError',
+        code: 'IMAGE_UPLOAD_FAILED',
+      })
     })
   })
 })

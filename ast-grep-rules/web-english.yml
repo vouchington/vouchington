@@ -93,7 +93,11 @@ utils:
       - not:
           any:
             - inside: { kind: throw_statement, stopBy: end }
-            - inside: { kind: arguments, inside: { kind: new_expression } }
+            - inside:
+                kind: arguments
+                inside:
+                  kind: new_expression
+                  has: { field: constructor, regex: '(Error|Exception)$' }
             - inside:
                 kind: arguments
                 inside:
@@ -345,4 +349,7 @@ examples:
     isValid: false
   - file: web/lib/seo/translated-metadata.ts
     code: 'const title = "Trending topics today"'
+    isValid: false
+  - file: web/lib/labels.ts
+    code: 'const option = new Option("All topics")'
     isValid: false

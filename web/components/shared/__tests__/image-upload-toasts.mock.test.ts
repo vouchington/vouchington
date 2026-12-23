@@ -2,7 +2,7 @@ import { createTranslator } from '@ts-shared/ui-messages'
 import { catalogTreeForLocale } from '@ts-shared/ui-messages/load-catalog-json'
 import { ApiError } from '@vouchington/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { imageUnavailableError, imageUploadFailedError } from '@/lib/api/client/image-upload-errors'
+import { ImageUnavailableError, imageUploadFailedError } from '@/lib/api/client/image-upload-errors'
 import { showSingleUploadError } from '../image-upload-toasts'
 
 const { mockToastError } = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ describe('showSingleUploadError', () => {
   it.each([
     [
       'an image that belongs to someone else',
-      imageUnavailableError(),
+      new ImageUnavailableError('image-1'),
       'No se puede usar esta imagen. Elige otra.',
     ],
     [

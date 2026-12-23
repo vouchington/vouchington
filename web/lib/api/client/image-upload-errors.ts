@@ -2,9 +2,8 @@
 
 import { ApiError } from '@vouchington/api-client'
 
-// Codes for failures found in the browser, so the uploader can show a translated message.
+// Marks a failure found in the browser, so the uploader can show a translated message.
 const IMAGE_UPLOAD_FAILED = 'IMAGE_UPLOAD_FAILED'
-const IMAGE_UPLOAD_UNAVAILABLE = 'IMAGE_UPLOAD_UNAVAILABLE'
 
 class ImageBlockedError extends Error {
   imageId: string
@@ -29,17 +28,19 @@ function imageUploadFailedError(message: string, status: number): ApiError {
 }
 
 /** The same picture already exists as an image that this person cannot use. */
-function imageUnavailableError(): ApiError {
-  return new ApiError('Image upload matched an image that is not available to this user', 409, {
-    code: IMAGE_UPLOAD_UNAVAILABLE,
-  })
+class ImageUnavailableError extends Error {
+  imageId: string
+  constructor(imageId: string) {
+    super('Image upload matched an image that is not available to this user')
+    this.name = 'ImageUnavailableError'
+    this.imageId = imageId
+  }
 }
 
 export {
   IMAGE_UPLOAD_FAILED,
-  IMAGE_UPLOAD_UNAVAILABLE,
   ImageBlockedError,
   ImageProcessingTimeoutError,
-  imageUnavailableError,
+  ImageUnavailableError,
   imageUploadFailedError,
 }

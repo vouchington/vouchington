@@ -4,7 +4,7 @@ import { ApiError } from '@vouchington/api-client'
 import { completeImageUpload, getImageUploadState, getImageUploadUrl } from './image-upload-api'
 import {
   ImageBlockedError,
-  imageUnavailableError,
+  ImageUnavailableError,
   imageUploadFailedError,
 } from './image-upload-errors'
 import { pollImageUntilUploaded } from './image-upload-wait'
@@ -57,7 +57,7 @@ export async function uploadImageFile(file: File, options: UploadOptions = {}): 
       if (state.upload_status === 'complete' || state.ready) return result.id
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        throw imageUnavailableError()
+        throw new ImageUnavailableError(result.id)
       }
       if (!(err instanceof ApiError) || (err.status < 500 && err.status !== 429)) {
         throw err
@@ -69,7 +69,7 @@ export async function uploadImageFile(file: File, options: UploadOptions = {}): 
     await pollImageUntilUploaded(result.id, { signal: options.signal })
   } catch (err) {
     if (dedupedImage && err instanceof ApiError && err.status === 404) {
-      throw imageUnavailableError()
+      throw new ImageUnavailableError(result.id)
     }
     throw err
   }

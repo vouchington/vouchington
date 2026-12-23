@@ -1,5 +1,6 @@
 'use client'
 
+import { ImageUnavailableError } from '@/lib/api/client/image-upload-errors'
 import type { Translator } from '@ts-shared/ui-messages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useEffect, useRef, useState } from 'react'
@@ -12,7 +13,7 @@ import { toast } from 'sonner'
 import { validateImageFile } from '@/lib/utils/image-types'
 import {
   countRejected,
-  showModerationAndTimeoutErrors,
+  showKnownUploadErrors,
   showOtherMultipleUploadErrors,
   showSingleUploadError,
 } from './image-upload-toasts'
@@ -130,8 +131,11 @@ export function useImageUploadButton({
     validFiles: File[],
     uploadResults: PromiseSettledResult<string>[],
   ) {
-    const blockedCount = countRejected(uploadResults, ImageBlockedError)
-    const timeoutCount = countRejected(uploadResults, ImageProcessingTimeoutError)
+    const known = {
+      blockedCount: countRejected(uploadResults, ImageBlockedError),
+      timeoutCount: countRejected(uploadResults, ImageProcessingTimeoutError),
+      unavailableCount: countRejected(uploadResults, ImageUnavailableError),
+    }
     const uploadFailures = uploadResults.filter(result => result.status === 'rejected').length
     const successfulUploads = uploadResults.flatMap((result, index) =>
       result.status === 'fulfilled' ? [{ id: result.value, file: validFiles[index]! }] : [],
@@ -139,8 +143,13 @@ export function useImageUploadButton({
     const callbackFailures = await notifyUploadedImages(successfulUploads)
     const failCount = uploadFailures + callbackFailures
 
-    showModerationAndTimeoutErrors(t, blockedCount, timeoutCount)
-    showOtherMultipleUploadErrors(t, validFiles.length, failCount, blockedCount, timeoutCount)
+    showKnownUploadErrors(t, known)
+    showOtherMultipleUploadErrors(
+      t,
+      validFiles.length,
+      failCount,
+      known.blockedCount + known.timeoutCount + known.unavailableCount,
+    )
   }
 
   async function notifyUploadedImages(successfulUploads: { id: string; file: File }[]) {

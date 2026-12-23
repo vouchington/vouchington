@@ -7602,6 +7602,7 @@
 {"descriptor":null,"id":"copy.shared.requestError.disconnect"},
 {"descriptor":null,"id":"copy.shared.requestError.image"},
 {"descriptor":null,"id":"copy.shared.requestError.imageUnavailable"},
+{"descriptor":null,"id":"copy.shared.requestError.imagesUnavailable"},
 {"descriptor":null,"id":"copy.shared.requestError.intake"},
 {"descriptor":null,"id":"copy.shared.requestError.legal"},
 {"descriptor":null,"id":"copy.shared.requestError.partitionStatus"},

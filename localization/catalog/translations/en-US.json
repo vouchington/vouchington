@@ -7602,6 +7602,7 @@
 {"id":"copy.shared.requestError.disconnect","value":"Failed to disconnect {label} account"},
 {"id":"copy.shared.requestError.image","value":"Failed to upload image. Please try again."},
 {"id":"copy.shared.requestError.imageUnavailable","value":"This image can’t be used. Choose a different one."},
+{"id":"copy.shared.requestError.imagesUnavailable","value":"{count} images can’t be used. Choose different ones."},
 {"id":"copy.shared.requestError.intake","value":"We could not load that copyright email intake."},
 {"id":"copy.shared.requestError.legal","value":"We could not record that legal process."},
 {"id":"copy.shared.requestError.partitionStatus","value":"Could not load partition status"},

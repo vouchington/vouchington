@@ -7596,6 +7596,7 @@
 {"id":"copy.shared.requestError.disconnect","value":"Impossible de déconnecter le compte {label}"},
 {"id":"copy.shared.requestError.image","value":"Impossible d’envoyer l’image. Réessayez."},
 {"id":"copy.shared.requestError.imageUnavailable","value":"Impossible d’utiliser cette image. Choisissez-en une autre."},
+{"id":"copy.shared.requestError.imagesUnavailable","value":"Impossible d’utiliser {count} images. Choisissez-en d’autres."},
 {"id":"copy.shared.requestError.intake","value":"Impossible de charger ce courriel sur les droits d’auteur."},
 {"id":"copy.shared.requestError.legal","value":"Impossible d’enregistrer cette procédure judiciaire."},
 {"id":"copy.shared.requestError.partitionStatus","value":"Impossible de charger l’état de la partition"},
