@@ -17,6 +17,7 @@ export interface CommunityModerationQueueEntry {
   queue_source: 'report' | 'community_review'
   automod_hold: CommunityAutomodHold | null
   review_version: string | null
+  link_url: string | null
   flagged_reason?: string | null
   post_id?: string | null
   admin_action_path?: string | null
@@ -38,7 +39,6 @@ export interface CommunityModerationQueueEntry {
   note?: string | null
   post_moderation_context: Record<string, unknown> | null
   community_ban_evasion: CommunityBanEvasionContext | null
-  is_system_generated: boolean
 }
 
 export interface CommunityModerationQueueResponseBody {

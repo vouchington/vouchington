@@ -11212,7 +11212,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/moderation-queue": {
       "bodyKind": "content",
-      "hash": "5e5ca3395f1ee78f748cb42b84b5d4082e86c30909fed7334b9eecef8d677f58",
+      "hash": "aad1560524d3d33c9cc4373c07fe3624d797630a36caebb0f647e256f396d98b",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -11590,12 +11590,6 @@
                             ]
                           }
                         },
-                        "case_id": {
-                          "required": true,
-                          "schema": {
-                            "type": "string"
-                          }
-                        },
                         "community_ban_evasion": {
                           "required": false,
                           "schema": {
@@ -11657,16 +11651,24 @@
                             "type": "string"
                           }
                         },
-                        "is_system_generated": {
-                          "required": true,
-                          "schema": {
-                            "type": "boolean"
-                          }
-                        },
                         "judgement": {
                           "required": true,
                           "schema": {
                             "type": "null"
+                          }
+                        },
+                        "link_url": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
                           }
                         },
                         "post_moderation_context": {
@@ -11727,6 +11729,20 @@
                           "required": true,
                           "schema": {
                             "type": "number"
+                          }
+                        },
+                        "review_version": {
+                          "required": true,
+                          "schema": {
+                            "type": "union",
+                            "variants": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
                           }
                         },
                         "reviewed_at": {
@@ -11910,12 +11926,6 @@
                                 ]
                               }
                             },
-                            "case_id": {
-                              "required": true,
-                              "schema": {
-                                "type": "string"
-                              }
-                            },
                             "community_ban_evasion": {
                               "required": false,
                               "schema": {
@@ -11977,16 +11987,24 @@
                                 "type": "string"
                               }
                             },
-                            "is_system_generated": {
-                              "required": true,
-                              "schema": {
-                                "type": "boolean"
-                              }
-                            },
                             "judgement": {
                               "required": true,
                               "schema": {
                                 "type": "null"
+                              }
+                            },
+                            "link_url": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
                               }
                             },
                             "post_moderation_context": {
@@ -12050,6 +12068,48 @@
                               }
                             },
                             "resolved_by_id": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_display_name": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_username": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "review_version": {
                               "required": true,
                               "schema": {
                                 "type": "union",
@@ -12246,12 +12306,6 @@
                                 ]
                               }
                             },
-                            "case_id": {
-                              "required": true,
-                              "schema": {
-                                "type": "string"
-                              }
-                            },
                             "community_ban_evasion": {
                               "required": false,
                               "schema": {
@@ -12313,12 +12367,6 @@
                                 "type": "string"
                               }
                             },
-                            "is_system_generated": {
-                              "required": true,
-                              "schema": {
-                                "type": "boolean"
-                              }
-                            },
                             "judgement": {
                               "required": true,
                               "schema": {
@@ -12330,6 +12378,20 @@
                                   },
                                   {
                                     "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "link_url": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
                                   }
                                 ]
                               }
@@ -12408,6 +12470,20 @@
                                 "type": "number"
                               }
                             },
+                            "reporter_display_name": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
                             "reporter_user_id": {
                               "required": true,
                               "schema": {
@@ -12429,6 +12505,48 @@
                               }
                             },
                             "resolved_by_id": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_display_name": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_username": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "review_version": {
                               "required": true,
                               "schema": {
                                 "type": "union",
@@ -12574,6 +12692,12 @@
                                 ]
                               }
                             },
+                            "automatic_judgement_enabled": {
+                              "required": false,
+                              "schema": {
+                                "type": "boolean"
+                              }
+                            },
                             "automod_hold": {
                               "required": true,
                               "schema": {
@@ -12662,6 +12786,35 @@
                             "judgement": {
                               "required": true,
                               "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "name": "FullJudgementSummary",
+                                    "type": "ref"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "link_url": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "note": {
+                              "required": false,
+                              "schema": {
                                 "type": "null"
                               }
                             },
@@ -12704,7 +12857,67 @@
                                 "type": "number"
                               }
                             },
+                            "reporter_display_name": {
+                              "required": false,
+                              "schema": {
+                                "type": "null"
+                              }
+                            },
+                            "reporter_user_id": {
+                              "required": false,
+                              "schema": {
+                                "type": "null"
+                              }
+                            },
+                            "reporter_username": {
+                              "required": false,
+                              "schema": {
+                                "type": "null"
+                              }
+                            },
                             "resolved_by_id": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_display_name": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "resolver_username": {
+                              "required": true,
+                              "schema": {
+                                "type": "union",
+                                "variants": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              }
+                            },
+                            "review_version": {
                               "required": true,
                               "schema": {
                                 "type": "union",
@@ -107536,7 +107749,7 @@
       "migratedFrom": ["backend/api/v1/communities/moderation-queue.mts"],
       "path": "/api/v1/communities/test-community/moderation-queue",
       "responseSchema": {
-        "hash": "e1ddaa231d0fd1ee51c1d420ead7bc68a727d49d74b4422a83abd004d27227b3",
+        "hash": "a66a5ff79445e9fa037f34d66e77ec8cf76ce8ad46f92a0e3d56dc9e63654580",
         "key": "web.communities.moderation-queue.default"
       },
       "route": {
@@ -107564,7 +107777,7 @@
         "source": "community_review"
       },
       "responseSchema": {
-        "hash": "b455e526a8e1676f1b15226ad1fe298346ce79b731d0f43324cb32a521fef619",
+        "hash": "4a472e9f42209479c1588e31483c13dcad64ba00d69d5aa305639e2768afc534",
         "key": "native.communities.moderation-queue.held.default"
       },
       "route": {

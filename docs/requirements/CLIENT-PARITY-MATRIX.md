@@ -154,6 +154,11 @@ changed. Both apps show their general failure text for it. The `native.communiti
 copy that says so is pending (`pending: true` for both,
 [vouchington-clients#1057](https://github.com/vouchington/vouchington-clients/issues/1057)).
 
+Moderation queue entries also carry `link_url`: the destination of a waiting link post, read with
+`review_version`, and `null` for every other entry. Swift and .NET adoption in place of reading the
+pending posts list is pending
+([vouchington-clients#1055](https://github.com/vouchington/vouchington-clients/issues/1055)).
+
 A rule can also `approve`. It settles only posts waiting for approval, which are now classified
 when submitted and edited. Recent actions gain `current_state: approved`, `automod_action: approve`
 and `rule_text`, and an approved action accepts only `label_only` feedback. Swift and .NET accept

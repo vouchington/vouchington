@@ -31,7 +31,7 @@ describe('native community moderation queue response contracts', () => {
 
     const invalidReport = structuredClone(report)
     const entry = (invalidReport.entries as Record<string, unknown>[])[0]!
-    delete entry.case_id
+    delete entry.report_count
     entry.reason = null
     expect(validateResponseContract(queueContract.schema, invalidReport)).not.toEqual([])
   })
