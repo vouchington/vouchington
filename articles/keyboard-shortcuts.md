@@ -17,7 +17,33 @@ Voucha supports keyboard shortcuts for fast navigation without reaching for the 
 | Open search             | ⌘K  | Ctrl+K          |
 | Toggle sidebar          | ⌘/  | Ctrl+/          |
 | Open settings           | ⌘.  | Ctrl+.          |
+| Show or hide page panel | ⌘\\ | Ctrl+\\         |
 | Show keyboard shortcuts | ?   | ?               |
+
+Press these keys one after the other to go to a page:
+
+| Page          | Keys      |
+| ------------- | --------- |
+| Home          | G, then H |
+| Your feed     | G, then F |
+| Notifications | G, then N |
+| Messages      | G, then M |
+
+## Lists and posts
+
+| Action                | Key        |
+| --------------------- | ---------- |
+| Next item             | J          |
+| Previous item         | K          |
+| Open the current item | O or Enter |
+| Save or unsave        | S          |
+| Create a post         | C          |
+
+Your feed, notifications, messages, saving and creating a post need you to be signed in.
+
+## Turn off single-key shortcuts
+
+Shortcuts without ⌘ or Ctrl can get in the way of speech input. To turn them off, press ⌘K or Ctrl+K, choose **Keyboard shortcuts**, and use the switch. It applies to the browser you are using.
 
 ## Tips
 

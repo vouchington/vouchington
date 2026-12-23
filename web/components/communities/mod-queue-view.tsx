@@ -8,7 +8,7 @@ import { ExposureCooldownGate } from '@/components/moderation/exposure-cooldown-
 import { useExposureCooldown } from '@/components/moderation/use-exposure-cooldown'
 import { KeyboardShortcutsDialog } from '@/components/keyboard-shortcuts-dialog'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/keyboard-shortcuts'
+import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/moderation-queue-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ModQueueTabs } from './mod-queue-tabs'
 import type { ModQueueTab } from './mod-queue-state'

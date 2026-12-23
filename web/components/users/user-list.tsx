@@ -107,10 +107,12 @@ export function UserList({
             key={user.id}
             className='p-4'
             data-pw='user-list-item'
+            data-shortcut-row=''
           >
             <Link
               href={userHref(user)}
               className='flex items-center gap-3'
+              data-shortcut-item=''
               prefetch={false}
             >
               <div className='min-w-0 flex-1'>

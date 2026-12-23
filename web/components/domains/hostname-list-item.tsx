@@ -39,6 +39,7 @@ export function HostnameListItem({
               prefetch={false}
               className='min-w-0 break-all text-xl font-semibold hover:underline'
               data-pw='domains-list-hostname-link'
+              data-shortcut-item=''
             >
               {hostname.hostname}
             </Link>

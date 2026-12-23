@@ -1,0 +1,60 @@
+import type { KeyboardShortcut } from '@/lib/keyboard-shortcuts'
+
+export const MODERATION_QUEUE_SHORTCUTS: KeyboardShortcut[] = [
+  {
+    id: 'moderation-next',
+    key: 'j',
+    modifier: 'none',
+    label: 'Next queue item',
+    description: 'extracted.lib.keyboardShortcuts.moveToTheNextModerationQueue_dc323330',
+    category: 'extracted.lib.keyboardShortcuts.moderationQueue_50d92231',
+  },
+  {
+    id: 'moderation-previous',
+    key: 'k',
+    modifier: 'none',
+    label: 'Previous queue item',
+    description: 'extracted.lib.keyboardShortcuts.moveToThePreviousModerationQueue_2f413fbd',
+    category: 'extracted.lib.keyboardShortcuts.moderationQueue_50d92231',
+  },
+  {
+    id: 'moderation-approve',
+    key: 'a',
+    modifier: 'none',
+    label: 'Approve',
+    description: 'extracted.lib.keyboardShortcuts.approveTheActivePendingPost_ae084900',
+    category: 'extracted.lib.keyboardShortcuts.moderationQueue_50d92231',
+  },
+  {
+    id: 'moderation-remove-review',
+    key: 'r',
+    modifier: 'none',
+    label: 'Remove or review',
+    description: 'extracted.lib.keyboardShortcuts.removeTheActivePostOrMark_251b1356',
+    category: 'extracted.lib.keyboardShortcuts.moderationQueue_50d92231',
+  },
+  {
+    id: 'moderation-dismiss',
+    key: 'd',
+    modifier: 'none',
+    label: 'Dismiss report',
+    description: 'extracted.lib.keyboardShortcuts.dismissTheActiveReport_3cccd8a5',
+    category: 'extracted.lib.keyboardShortcuts.moderationQueue_50d92231',
+  },
+  {
+    id: 'moderation-select-active',
+    key: 'x',
+    modifier: 'none',
+    label: 'Toggle selection',
+    description: 'extracted.lib.keyboardShortcuts.selectOrDeselectTheActiveModeration_c7851103',
+    category: 'extracted.lib.keyboardShortcuts.moderationQueue_50d92231',
+  },
+  {
+    id: 'moderation-help',
+    key: '?',
+    modifier: 'none',
+    label: 'Show moderation shortcuts',
+    description: 'extracted.lib.keyboardShortcuts.openThisModerationQueueShortcutDialog_acbf7ea5',
+    category: 'extracted.lib.keyboardShortcuts.moderationQueue_50d92231',
+  },
+]

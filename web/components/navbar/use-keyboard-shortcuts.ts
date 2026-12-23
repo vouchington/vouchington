@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { isInputTarget } from '@/lib/keyboard-shortcuts'
+import { isSingleKeyPress } from '@/lib/single-key-shortcuts'
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
@@ -59,7 +59,7 @@ export function useNavbarKeyboardShortcuts({
   // ?: open keyboard shortcuts dialog (when not typing in an input)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey && !isInputTarget(e)) {
+      if (e.key === '?' && isSingleKeyPress(e)) {
         onOpenShortcutsRef.current()
       }
     }

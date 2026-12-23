@@ -21,6 +21,7 @@ export function HoverableCard({
     <Comp
       ref={ref}
       data-pw={dataPw}
+      data-shortcut-row=''
       className={cn(
         'rounded-md border bg-card p-4 text-card-foreground shadow-sm transition-shadow hover:shadow-md dark:shadow-none dark:hover:border-accent-foreground/20 dark:hover:shadow-none',
         className,

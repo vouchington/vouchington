@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
 import { CommandDialog, CommandInput, CommandList } from '@/components/ui/command'
 import {
   type SearchTab,
@@ -29,6 +30,7 @@ interface CommandSearchProps {
   onOpenChange: (open: boolean) => void
   isAdmin: boolean
   isAuthenticated: boolean
+  onOpenShortcuts?: () => void
 }
 
 export function CommandSearch({
@@ -36,6 +38,7 @@ export function CommandSearch({
   onOpenChange,
   isAdmin,
   isAuthenticated,
+  onOpenShortcuts,
 }: CommandSearchProps) {
   const t = useTranslations()
   const { push } = useRouter()
@@ -63,7 +66,13 @@ export function CommandSearch({
 
   if (!searchTabs.some(tab => tab.value === activeTab)) setActiveTab('all')
 
+  // cmdk cancels Enter on everything in the dialog to run the selected result.
+  function keepEnter(event: React.KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'Enter') event.stopPropagation()
+  }
+
   function handleTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    keepEnter(event)
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     const buttons = tabsRef.current?.querySelectorAll<HTMLButtonElement>('button')
     if (!buttons?.length) return
@@ -168,6 +177,20 @@ export function CommandSearch({
                 : t('extracted.components.commandSearch.typeToSearch_6552c370')}
           </output>
         )}
+        {onOpenShortcuts ? (
+          <div className='border-t p-1'>
+            <Button
+              type='button'
+              variant='ghost'
+              size='sm'
+              data-pw='search-open-shortcuts'
+              onClick={onOpenShortcuts}
+              onKeyDown={keepEnter}
+            >
+              {t('extracted.lib.keyboardShortcuts.dialogTitle')}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </CommandDialog>
   )

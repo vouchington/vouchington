@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { KeyboardShortcutsDialog } from '../keyboard-shortcuts-dialog'
-import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/keyboard-shortcuts'
+import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/moderation-queue-shortcuts'
 
 vi.mock(
   import('next/link'),

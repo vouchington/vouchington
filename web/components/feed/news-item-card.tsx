@@ -134,6 +134,7 @@ export function NewsItemCard({
     <Root
       data-pw='news-item-card'
       data-rss-item-id={item.id}
+      data-shortcut-row=''
       className='relative'
     >
       {inner}

@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import {
-  KEYBOARD_SHORTCUTS,
-  MODERATION_QUEUE_SHORTCUTS,
-  isInputTarget,
-  formatShortcut,
-} from '@/lib/keyboard-shortcuts'
+import { KEYBOARD_SHORTCUTS, isInputTarget, formatShortcut } from '@/lib/keyboard-shortcuts'
+import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/moderation-queue-shortcuts'
 
 describe('KEYBOARD_SHORTCUTS', () => {
   it('contains entries for search, sidebar, settings, aside, and shortcuts-help', () => {
@@ -14,7 +10,8 @@ describe('KEYBOARD_SHORTCUTS', () => {
     expect(ids).toContain('settings')
     expect(ids).toContain('aside')
     expect(ids).toContain('shortcuts-help')
-    expect(ids).toContain('moderation-select')
+    // It belongs to the moderation queue's own list, not the one everybody sees.
+    expect(ids).not.toContain('moderation-select')
   })
 
   it('contains scoped moderation queue shortcuts', () => {

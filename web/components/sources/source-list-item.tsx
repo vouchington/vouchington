@@ -37,6 +37,7 @@ export function SourceListItem({
   return (
     <article
       data-pw='source-list-item'
+      data-shortcut-row=''
       className='rounded-md border bg-card p-4'
     >
       <div>
@@ -45,6 +46,7 @@ export function SourceListItem({
             href={topicHref(feed.topic, 'latest')}
             prefetch={false}
             className='hover:underline'
+            data-shortcut-item=''
           >
             {title}
           </Link>

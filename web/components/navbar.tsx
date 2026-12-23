@@ -29,6 +29,7 @@ import {
 import { SignedInActions } from './navbar/signed-in-actions'
 import { IntentSwitcher } from './navbar/intent-switcher'
 import { useNavbarKeyboardShortcuts } from './navbar/use-keyboard-shortcuts'
+import { usePageShortcuts } from './navbar/use-page-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ProfileMenuUser } from '@/lib/auth/client-auth-user'
 import type { InboxButton as InboxButtonComponent } from '@/components/notifications/inbox-button'
@@ -75,6 +76,8 @@ export function Navbar({
   }
 
   usePreloadNavbarDialogs(isAuthenticated)
+
+  usePageShortcuts({ isAuthenticated, onOpenWrite: () => setWriteOpen(true), push })
 
   useNavbarKeyboardShortcuts({
     isAuthenticated,
@@ -164,6 +167,10 @@ export function Navbar({
             onOpenChange={setSearchOpen}
             isAdmin={currentUser?.roles.includes('administrator') ?? false}
             isAuthenticated={isAuthenticated}
+            onOpenShortcuts={() => {
+              setSearchOpen(false)
+              setShortcutsOpen(true)
+            }}
           />
         </ErrorBoundary>
       )}
