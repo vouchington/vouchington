@@ -26,7 +26,7 @@ vi.mock<typeof import('ssrf-guard/node')>(import('ssrf-guard/node'), async origi
     ...guard,
     validateUrl: async url => {
       robotsLookups.observe?.()
-      throw new guard.UnsafeUrlError(String(url), 'refused by test')
+      throw new guard.UnsafeUrlError(url, 'refused by test')
     },
   }
 })
