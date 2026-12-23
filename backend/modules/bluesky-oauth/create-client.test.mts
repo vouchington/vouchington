@@ -51,6 +51,7 @@ describe('createBlueskyOAuthClient', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs()
+    vi.restoreAllMocks()
   })
 
   it('constructs a real NodeOAuthClient against a real https origin without throwing', async () => {
@@ -94,5 +95,36 @@ describe('createBlueskyOAuthClient', () => {
 
     expect(client.keyset?.find({ usage: 'sign' })?.kid).toBe('new')
     expect([...(client.keyset?.list({ usage: 'sign' }) ?? [])].map(key => key.kid)).toEqual(['new'])
+  })
+
+  it('stops reading an oversized discovery response from the server the member named', async () => {
+    vi.stubEnv('SITE_ORIGIN', 'https://example.voucha.ai')
+    const { apiEgressProxyTransport } = await import('@modules/api-egress-proxy')
+    const chunk = new Uint8Array(64 * 1024).fill(0x20)
+    const offeredBytes = 64 * 1024 * 1024
+    let sentBytes = 0
+    const oversized = async () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            if (sentBytes >= offeredBytes) return controller.close()
+            sentBytes += chunk.length
+            controller.enqueue(chunk)
+          },
+        }),
+        { headers: { 'content-type': 'application/json' } },
+      )
+    vi.spyOn(apiEgressProxyTransport, 'getRoutedFetch').mockReturnValue(oversized)
+    const { createBlueskyOAuthClient } = await import('./create-client.mts')
+    const client = await createBlueskyOAuthClient({
+      stateStore: inMemoryStateStore(),
+      sessionStore: inMemorySessionStore(),
+    })
+
+    await expect(client.authorize('https://pds.example.com')).rejects.toThrow('Failed to resolve')
+
+    expect(sentBytes).toBeGreaterThan(0)
+    // Discovery reads up to two documents, and each may be cut off only after the limit.
+    expect(sentBytes).toBeLessThan(offeredBytes / 8)
   })
 })
