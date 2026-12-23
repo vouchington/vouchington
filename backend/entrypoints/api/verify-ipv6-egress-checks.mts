@@ -1,6 +1,5 @@
-// Diagnostic checks for the ECS IPv6 verification task. Split from verify-ipv6-egress.mts so this
-// logic is unit-testable: that file's top-level `await` has no valid non-network code path to
-// exercise in CI, so it stays a thin, coverage-ignored process entrypoint that calls back in here.
+// Diagnostic checks for the ECS IPv6 verification task. Split from verify-ipv6-egress.mts, which
+// runs the checks as soon as it is imported and ends the process.
 import {
   getIpv6VerificationHosts,
   reportRouteEvidence,
@@ -15,11 +14,9 @@ export type VerificationOutcome = {
 }
 
 // Runs one evidence section without letting its failure hide the others' output — each section
-// reaches a different dependency (Valkey, Aurora) that the ECS task's whole purpose is to prove
-// reachable, so a single unreachable dependency should surface as one failed section, not an
-// unhandled rejection that aborts the rest of the evidence-gathering run. Lives here rather than in
-// the coverage-ignored entrypoint because it is pure control flow with no process-lifecycle
-// dependency, so — unlike `main()` — it has a real non-network code path to unit test.
+// reaches a dependency (Valkey) that the ECS task's whole purpose is to prove reachable, so an
+// unreachable dependency should surface as a failed section, not an unhandled rejection that
+// aborts the rest of the evidence-gathering run.
 export async function reportSection(kind: string, run: () => Promise<void>): Promise<boolean> {
   try {
     await run()
