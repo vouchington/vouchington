@@ -62,8 +62,6 @@
     "backend/services/hostname-blocking/cleanup-operation-ancestor.mts:20#1",
     "backend/services/hostname-blocking/cleanup-operation-ancestor.mts:63#2",
     "backend/services/identity-verification/attempt-grants.mts:34#1",
-    "backend/services/individuals-households/households/household-lists.mts:100#2",
-    "backend/services/individuals-households/households/shared-membership-previews.mts:21#1",
     "backend/services/individuals-households/individuals/rewards-program-point-valuations-list.mts:41#1",
     "backend/services/individuals-households/individuals/rewards-program-statuses-list.mts:41#1",
     "backend/services/jwt-session/list-active-user-sessions.mts:13#1",
