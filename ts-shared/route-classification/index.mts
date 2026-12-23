@@ -11,10 +11,12 @@ export {
 export { isPrivateDiscoveryPath } from './discovery.mts'
 export {
   EXPERIENCE_GUIDE_SLUGS,
+  EXPERIENCE_LANDING_SLUGS,
   experienceLandingPath,
   findExperienceLandingSlug,
   type ExperienceLandingSlug,
 } from './experience-landings.mts'
+export { EXPLORE_GROUPS, EXPLORE_INDEX_PATH } from './explore-index.mts'
 export { isLandingMarkdownPath, LANDING_PATHS } from './landing-paths.mts'
 export {
   COMMUNITY_PUBLIC_RESERVED_SEGMENTS,

@@ -1,5 +1,12 @@
 import type { MessageKey } from '@ts-shared/ui-messages'
-import { EXPERIENCE_GUIDE_SLUGS, experienceLandingPath } from '@ts-shared/route-classification'
+import {
+  ARTICLE_LANDING_SLUGS,
+  articleLandingPath,
+  EXPERIENCE_LANDING_SLUGS,
+  experienceLandingPath,
+  EXPLORE_INDEX_PATH,
+} from '@ts-shared/route-classification'
+import { ARTICLE_LANDING_TITLE_KEYS } from '@ts-shared/route-classification/article-landing-titles'
 import { experienceLandingTitleKey } from '@ts-shared/route-classification/experience-landing-titles'
 import { NAV_INTENTS, type NavIntentId } from './intents'
 
@@ -100,7 +107,22 @@ const SUPPLEMENTAL_PAGE_SHORTCUTS: DerivedPageShortcut[] = [
     dataPw: hrefToDataPw('/report-integrity/penalties'),
     bucket: 'admin',
   },
-  ...EXPERIENCE_GUIDE_SLUGS.map<DerivedPageShortcut>(slug => {
+  {
+    label: 'shared.articleLanding.index.title',
+    href: EXPLORE_INDEX_PATH,
+    dataPw: hrefToDataPw(EXPLORE_INDEX_PATH),
+    bucket: 'public',
+  },
+  ...ARTICLE_LANDING_SLUGS.map<DerivedPageShortcut>(slug => {
+    const href = articleLandingPath(slug)
+    return {
+      label: ARTICLE_LANDING_TITLE_KEYS[slug],
+      href,
+      dataPw: hrefToDataPw(href),
+      bucket: 'public',
+    }
+  }),
+  ...EXPERIENCE_LANDING_SLUGS.map<DerivedPageShortcut>(slug => {
     const href = experienceLandingPath(slug)
     return {
       label: experienceLandingTitleKey(slug),

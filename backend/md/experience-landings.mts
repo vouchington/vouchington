@@ -8,6 +8,8 @@ import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import {
   articleLandingPath,
+  EXPLORE_GROUPS,
+  EXPLORE_INDEX_PATH,
   experienceLandingPath,
   findExperienceLandingSlug,
   type ExperienceLandingSlug,
@@ -32,12 +34,26 @@ function markdownLink({ href, label }: { href: string; label: string }): string 
   return `[${label}](${new URL(href, siteOrigin).href})`
 }
 
+app.route('/md/explore').get((ctx: Context) => sendLanding(ctx, renderIndex))
+
 app.route('/md/explore/:vertical').get((ctx: Context) => {
   const term = ctx.params.vertical ?? ''
   const landing = findArticleLanding(term)
   const slug = findExperienceLandingSlug(term)
   ctx.assert(landing || slug, 404, 'Landing page not found')
+  sendLanding(ctx, t =>
+    landing ? renderArticleLanding(landing, t) : renderExperienceLanding(slug!, t),
+  )
+})
 
+interface LandingDocument {
+  title: string
+  description: string
+  path: string
+  body: string
+}
+
+function sendLanding(ctx: Context, render: (t: Translate) => LandingDocument) {
   const locale =
     bestAcceptLanguageMatch(headerValue(ctx.req.headers['accept-language'])) ?? DEFAULT_UI_LOCALE
   const batch = resolvePublicLocalizationBatch({
@@ -50,7 +66,7 @@ app.route('/md/explore/:vertical').get((ctx: Context) => {
     if (typeof message !== 'string') throw new TypeError(`Expected plain catalog copy for ${key}`)
     return message
   }
-  const page = landing ? renderArticleLanding(landing, t) : renderExperienceLanding(slug!, t)
+  const page = render(t)
   const frontmatter = toFrontmatter({
     title: page.title,
     description: page.description,
@@ -70,7 +86,22 @@ ${page.body}
   ctx.set('Vary', 'Accept-Language')
   setPublicCacheHeaders(ctx)
   ctx.response.buffer(Buffer.from(markdown, 'utf8'), 'text/markdown; charset=utf-8')
-})
+}
+
+function renderIndex(t: Translate): LandingDocument {
+  return {
+    title: t('shared.articleLanding.index.title'),
+    description: t('shared.articleLanding.index.description'),
+    path: EXPLORE_INDEX_PATH,
+    body: EXPLORE_GROUPS.map(({ heading, pages }) => {
+      const links = pages.map(
+        ({ href, title, description }) =>
+          `- ${markdownLink({ href, label: t(title) })}: ${t(description)}`,
+      )
+      return `## ${t(heading)}\n\n${links.join('\n')}`
+    }).join('\n\n'),
+  }
+}
 
 function renderArticleLanding(landing: ArticleLandingDefinition, t: Translate) {
   const copy = articleLandingCopy(landing, t)

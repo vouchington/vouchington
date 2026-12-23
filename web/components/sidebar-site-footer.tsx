@@ -58,7 +58,16 @@ export function SidebarSiteFooter() {
         <FooterLinks links={footerSiteLinks} />
       </div>
       <div className='flex flex-wrap gap-x-3 gap-y-1'>
-        <FooterLinks links={footerContentLinks} />
+        <FooterLinks
+          links={[
+            {
+              label: t('shared.articleLanding.index.title'),
+              href: '/explore',
+              dataPw: 'footer-content-link-explore',
+            },
+            ...footerContentLinks,
+          ]}
+        />
       </div>
       <div
         data-slot='copyright'

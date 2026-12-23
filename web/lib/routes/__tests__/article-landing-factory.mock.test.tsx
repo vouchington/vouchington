@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
-import { communityCreatorsLanding } from '@ts-shared/route-classification/article-landing-pages/community-creators'
-import { whyVouchaLanding } from '@ts-shared/route-classification/article-landing-pages/why-voucha'
+import { communitiesLanding } from '@ts-shared/route-classification/article-landing-pages/communities'
+import { vouchingtonLanding } from '@ts-shared/route-classification/article-landing-pages/vouchington'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { getCurrentUser } from '@/lib/auth/get-current-user'
 import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
@@ -30,24 +30,24 @@ describe('article landing page', () => {
   })
 
   it('publishes its own metadata, sections and related pages', async () => {
-    const { generateMetadata, Page } = createArticleLandingPage(whyVouchaLanding)
+    const { generateMetadata, Page } = createArticleLandingPage(vouchingtonLanding)
     const metadata = await generateMetadata()
 
-    expect(metadata.title).toContain('Why Voucha')
-    expect(metadata.alternates?.canonical).toBe('/explore/why-voucha')
+    expect(metadata.title).toContain('Why Vouchington')
+    expect(metadata.alternates?.canonical).toBe('/explore/vouchington')
     render(await Page())
-    expect(screen.getByRole('heading', { level: 1, name: 'Why Voucha' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1, name: 'Why Vouchington' })).toBeVisible()
     expect(
       screen.getByRole('heading', { level: 2, name: 'Nobody can buy a ranking' }),
     ).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Voucha vs Reddit' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Referral links' })).toHaveAttribute(
       'href',
-      '/explore/voucha-vs-reddit',
+      '/explore/referral-links',
     )
   })
 
   it('offers sign-up only to signed-out visitors', async () => {
-    const { Page } = createArticleLandingPage(whyVouchaLanding)
+    const { Page } = createArticleLandingPage(vouchingtonLanding)
     const { unmount } = render(await Page())
     expect(screen.getByRole('link', { name: 'Get started for free' })).toHaveAttribute(
       'href',
@@ -58,11 +58,11 @@ describe('article landing page', () => {
     mockGetCurrentUser.mockResolvedValue(member)
     render(await Page())
     expect(screen.queryByRole('link', { name: 'Get started for free' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'How Voucha makes money' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'How Vouchington makes money' })).toBeVisible()
   })
 
   it('sends signed-out visitors through login and members straight to the next step', async () => {
-    const { Page } = createArticleLandingPage(communityCreatorsLanding)
+    const { Page } = createArticleLandingPage(communitiesLanding)
     const { unmount } = render(await Page())
     expect(screen.getByRole('link', { name: 'Create a community' })).toHaveAttribute(
       'href',

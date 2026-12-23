@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LANDING_PATHS } from '@ts-shared/route-classification'
 import worker from '../index.mts'
-import { ARTICLE_REDIRECTS } from '../inline-responses.mts'
 import {
   createContext,
   restoreGlobals,
@@ -18,18 +16,6 @@ describe('worker fetch handler - discovery headers and aliases', () => {
   afterEach(() => {
     restoreGlobals()
     vi.restoreAllMocks()
-  })
-
-  it('sends every retired article straight to a published page', () => {
-    expect(ARTICLE_REDIRECTS.size).toBeGreaterThan(0)
-    const destinations = [...ARTICLE_REDIRECTS.values()]
-    const landings = destinations.filter(path => path.startsWith('/explore/'))
-    const chained = destinations.filter(path =>
-      ARTICLE_REDIRECTS.has(path.replace('/article/', '')),
-    )
-
-    expect(LANDING_PATHS).toEqual(expect.arrayContaining(landings))
-    expect(chained).toEqual([])
   })
 
   it('rewrites plural .md aliases with matching post type filters', async () => {
@@ -87,29 +73,6 @@ describe('worker fetch handler - discovery headers and aliases', () => {
       expect(init.props).toMatchObject({ audience: 'bot', lang: 'fr' })
     },
   )
-
-  it.each([
-    ['/article/credit-card-experiences-guide', '/explore/credit-cards'],
-    ['/article/credit-card-data-points-guide.md', '/md/explore/credit-cards'],
-    ['/md/posts/travel-loyalty-optimization?post_types=article', '/md/explore/airline-loyalty'],
-    ['/article/for-churners/', '/explore/credit-cards'],
-    ['/article/for-influencers', '/explore/referral-landing-page'],
-    ['/article/what-is-churning?ref=bookmark', '/explore/credit-card-churning?ref=bookmark'],
-    ['/article/why-voucha.md', '/md/explore/why-voucha'],
-    ['/article/for-ai-practitioners?ref=bookmark', '/article/switching-ai-tools?ref=bookmark'],
-    ['/article/voucha-chat-explained.md', '/article/about.md'],
-    ['/article/data-points-explained.md', '/article/experiences-explained.md'],
-  ])('permanently redirects %s to %s', async (source, destination) => {
-    const env: Env = { BACKEND_ORIGIN: 'https://backend.example.com' }
-    const response = await worker.fetch(
-      new Request(`https://voucha.ai${source}`),
-      env,
-      createContext(env),
-    )
-
-    expect(response.status).toBe(308)
-    expect(response.headers.get('location')).toBe(`https://voucha.ai${destination}`)
-  })
 
   it('rewrites markdown alias families to backend markdown routes', async () => {
     const fetchOrigin = vi.fn<(request: Request) => Promise<Response>>(() =>

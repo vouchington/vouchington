@@ -1,4 +1,4 @@
-import { ARTICLE_LANDING_SLUGS } from '@ts-shared/route-classification'
+import { ARTICLE_LANDING_SLUGS, LANDING_PATHS } from '@ts-shared/route-classification'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { describe, expect, it } from 'vitest'
 import '../index.mts'
@@ -65,7 +65,20 @@ describe('experience guide Markdown', () => {
     expect(response.text).toContain(`](https://voucha.ai/experiences/create?template=${template})`)
   })
 
-  it('serves a converted article in the requested language', async () => {
+  it('lists every landing page in the explore index', async () => {
+    const response = await createRequest()
+      .get('/md/explore')
+      .set('Accept-Language', 'fr')
+      .expect(200)
+
+    expect(response.headers['content-language']).toBe('fr')
+    expect(response.text).toContain('# Explorer')
+    for (const path of LANDING_PATHS) {
+      expect(response.text).toContain(`https://voucha.ai${path}`)
+    }
+  })
+
+  it('serves a topic page in the requested language', async () => {
     const response = await createRequest()
       .get('/md/explore/credit-card-churning')
       .set('Accept-Language', 'es')

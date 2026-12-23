@@ -1,15 +1,16 @@
-/** Landing pages that replaced an article. Each has its own copy in `article-landing-pages/`. */
+/**
+ * Topic landing pages. Each has its own copy in `article-landing-pages/`.
+ * Name a page after its topic, never after its audience.
+ */
 export const ARTICLE_LANDING_SLUGS = [
-  'community-creators',
-  'curators',
-  'families',
-  'lifelong-learners',
-  'podcast-listeners',
-  'developers',
-  'hacker-news-readers',
-  'why-voucha',
-  'voucha-vs-reddit',
-  'referral-landing-page',
+  'vouchington',
+  'communities',
+  'referral-links',
+  'software-engineering',
+  'ai',
+  'podcasts',
+  'learning',
+  'home-and-family',
   'credit-card-churning',
   'chase-5-24-rule',
   'first-rewards-credit-card',

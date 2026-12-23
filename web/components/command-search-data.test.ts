@@ -31,6 +31,15 @@ describe('getMatchingShortcuts', () => {
     )
   })
 
+  it.each([
+    ['software eng', '/explore/software-engineering'],
+    ['AI tools', '/explore/ai'],
+    ['visa processing', '/explore/visa-processing-times'],
+    ['explore', '/explore'],
+  ])('finds the landing page for "%s"', (query, href) => {
+    expect(getMatchingShortcuts(t, query, false).map(shortcut => shortcut.href)).toContain(href)
+  })
+
   it('limits results to 5', () => {
     const results = getMatchingShortcuts(t, 'a', true, true)
     expect(results.length).toBeLessThanOrEqual(5)

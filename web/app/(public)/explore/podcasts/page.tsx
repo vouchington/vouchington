@@ -1,7 +1,7 @@
-import { whyVouchaLanding } from '@ts-shared/route-classification/article-landing-pages/why-voucha'
+import { podcastsLanding } from '@ts-shared/route-classification/article-landing-pages/podcasts'
 import { createArticleLandingPage } from '@/lib/routes/article-landing-factory'
 
-const route = createArticleLandingPage(whyVouchaLanding)
+const route = createArticleLandingPage(podcastsLanding)
 
 export const dynamic = 'force-dynamic'
 export const generateMetadata = route.generateMetadata
