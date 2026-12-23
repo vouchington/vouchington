@@ -42,8 +42,9 @@ export const toolingProjectPolicies = {
   'git-hooks': {
     environmentPolicy: 'isolated',
     runInToolingTest: true,
-    runInToolingWorkflow: true,
-    runInDedicatedToolingWorkflow: false,
+    // CI runs git-hooks in its own bun test step (tests-tooling.yml, test-helpers/bun-test/run.mts).
+    runInToolingWorkflow: false,
+    runInDedicatedToolingWorkflow: true,
   },
   'playwright-helpers': {
     environmentPolicy: 'worktree-db',

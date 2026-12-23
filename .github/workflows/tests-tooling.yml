@@ -109,6 +109,36 @@ jobs:
           path: tooling-test-report.junit.xml
           retention-days: 7
           if-no-files-found: warn
+      - name: Install Bun
+        # Projects listed in test-helpers/bun-test/run.mts run under bun test. Bun installs outside
+        # pnpm; .mise.toml holds the same pin for local runs. The steps below run even when the
+        # Vitest step fails, so this one must too.
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          bun-version: 1.5.0
+          no-cache: true
+      - name: Run git-hooks tests under bun test
+        if: ${{ !cancelled() && steps.setup-backend.outcome == 'success' }}
+        shell: bash
+        env:
+          COVERAGE_DIR: ${{ inputs.publish_coverage && 'coverage-bun/git-hooks' || '' }}
+        run: |
+          bun --no-env-file test-helpers/bun-test/run.mts git-hooks --junit git-hooks-bun-test-report.junit.xml ${COVERAGE_DIR:+--coverage-dir "$COVERAGE_DIR"}
+        timeout-minutes: 2
+      - name: Upload tooling bun test JUnit report
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: tooling-bun-junit
+          path: |
+            git-hooks-bun-test-report.junit.xml
+          retention-days: 7
+          if-no-files-found: warn
       - name: Preserve full tooling LCOV
         timeout-minutes: 1
         if: ${{ !cancelled() && inputs.publish_coverage }}

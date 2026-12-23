@@ -21,6 +21,7 @@ const suites: Record<string, Suite> = {
   'backend-email-templates': { isolate: false, timeoutMs: 5_000 },
   'backend-contract-artifacts': { isolate: false, timeoutMs: 5_000 },
   'backend-test-helpers': { isolate: false, timeoutMs: 5_000 },
+  'git-hooks': { isolate: true, timeoutMs: 5_000 },
 }
 
 const root = resolve(import.meta.dirname, '../..')
