@@ -179,6 +179,7 @@ jobs:
           install-filters: |-
             {./backend/**}...
             @voucha/ci...
+          deadline-seconds: '260'
       - name: Hash the seed import graph and fixture files
         id: seed-inputs
         timeout-minutes: 1
@@ -385,6 +386,7 @@ jobs:
           install-filters: |-
             {./backend/**}...
             @voucha/ci...
+          deadline-seconds: '260'
       - name: Wait for PostgreSQL on the seeded data directory
         timeout-minutes: 4
         run: |
@@ -498,6 +500,7 @@ jobs:
           install-filters: |-
             {./backend/**}...
             @voucha/ci...
+          deadline-seconds: '260'
       # no-mistakes-disable-next-line github-actions-local-action-checkout: Shard downloads require the same seed success as root checkout and stop if its retry fails. Skipped seeds produce no shards.
       - uses: ./.github/actions/download-artifact
         if: ${{ needs.seed-explain.result == 'success' }}

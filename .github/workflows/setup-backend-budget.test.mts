@@ -3,8 +3,6 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
-// Callers this short cannot absorb a stalled restore on top of the whole setup deadline by luck.
-const SHORT_STEP_SECONDS = 120
 // The email template build and shell overhead after the install.
 const AFTER_INSTALL_SECONDS = 10
 
@@ -36,7 +34,7 @@ function stallSeconds(steps: Step[], id: string) {
 const lingua = stallSeconds(action.runs.steps, 'lingua')
 const aws = stallSeconds(emulator.runs.steps, 'aws')
 
-const shortCallers = readdirSync('.github/workflows')
+const callers = readdirSync('.github/workflows')
   .filter(file => file.endsWith('.yml'))
   .flatMap(file => {
     const workflow = yaml(`.github/workflows/${file}`) as {
@@ -45,11 +43,7 @@ const shortCallers = readdirSync('.github/workflows')
     }
     return Object.entries(workflow.jobs ?? {}).flatMap(([name, job]) =>
       (job.steps ?? [])
-        .filter(
-          step =>
-            step.uses === './.github/actions/setup-backend' &&
-            Number(step['timeout-minutes']) * 60 <= SHORT_STEP_SECONDS,
-        )
+        .filter(step => step.uses === './.github/actions/setup-backend')
         .map(step => ({
           caller: `${file}#${name}`,
           step,
@@ -60,11 +54,15 @@ const shortCallers = readdirSync('.github/workflows')
   })
 
 describe('setup-backend optional restores', () => {
-  it('finds the short callers', () => {
-    expect(shortCallers.length).toBeGreaterThan(0)
+  it('finds the callers', () => {
+    expect(callers.length).toBeGreaterThan(0)
   })
 
-  it.each(shortCallers)(
+  it.each(callers)('declares a literal step timeout for $caller', ({ step }) => {
+    expect(step['timeout-minutes']).toEqual(expect.any(Number))
+  })
+
+  it.each(callers)(
     'leaves $caller time to install after every restore stalls',
     ({ step, skipsLingua }) => {
       const stalls = (skipsLingua ? 0 : lingua) + aws

@@ -86,6 +86,7 @@ jobs:
           install-filters: |-
             {./backend/**}...
             @voucha/ci...
+          deadline-seconds: '260'
       - name: Check backend dependencies
         run: pnpm exec depcruise --config backend/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content backend ts-shared
         timeout-minutes: 2
