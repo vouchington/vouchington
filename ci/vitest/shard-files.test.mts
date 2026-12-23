@@ -65,6 +65,16 @@ describe('backend query-profile evidence', () => {
   })
 })
 
+describe('merge-group completion with a reserved budget shard', () => {
+  it('keeps a one-shard selection partial when completing it would add budget files', async () => {
+    const selected = Array.from({ length: 99 }, (_, i) => `backend/${i}.test.mts`)
+    const suite = [...selected, 'backend/api/route-staff-budget.test.mts']
+    expect(
+      await resolveShardFiles('test-backend-unit', selected, 1, 'merge_group', async () => suite),
+    ).toEqual({ files: selected, fullSuite: false })
+  })
+})
+
 describe('shard-files CLI', () => {
   it.each([
     ['push', 'all', true],

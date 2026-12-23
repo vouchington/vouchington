@@ -38,17 +38,25 @@ export function resolveShardTotalFromSuiteCount(
   return shardTotalFor(suiteFileCount, filesPerShard)
 }
 
+/** The full backend-unit suite has budget and other files, so it needs a shard for each. */
+export function withBudgetShard(job: string, total: number): number {
+  return job === 'test-backend-unit' ? Math.max(total, 2) : total
+}
+
 /**
- * The reserved budget shard is one of the job's shards, so a run that has budget and ordinary files
- * needs at least two. A full suite (`selected` undefined) has both.
+ * The reserved budget shard takes no other files, so a selection with both kinds is sized from its
+ * other files and the reserved shard is added.
  */
-export function withBudgetShard(job: string, total: number, selected?: readonly string[]): number {
-  if (job !== 'test-backend-unit') return total
-  if (selected !== undefined) {
-    const { budget, ordinary } = splitBudgetFiles(job, selected)
-    if (budget.length === 0 || ordinary.length === 0) return total
-  }
-  return Math.max(total, 2)
+function resolveSelectedShardTotal(
+  job: string,
+  selected: readonly string[],
+  filesPerShardOverride?: string,
+): number {
+  const { budget, ordinary } = splitBudgetFiles(job, selected)
+  const reserved = budget.length > 0 && ordinary.length > 0 ? 1 : 0
+  const sized = reserved === 1 ? ordinary : selected
+  const total = resolveShardTotalFromSuiteCount(job, sized.length, filesPerShardOverride)
+  return Math.min(GITHUB_MATRIX_MAX_JOBS, Math.min(sized.length, total) + reserved)
 }
 
 export async function resolveShardTotal(
@@ -80,7 +88,7 @@ if (import.meta.main) {
   const override = process.env['FILES_PER_SHARD_OVERRIDE']
   const total =
     selected === undefined || findContainedPath(selected) !== undefined
-      ? await resolveShardTotal(job, undefined, override)
-      : Math.min(selected.length, resolveShardTotalFromSuiteCount(job, selected.length, override))
-  writeOutput('shard-total', String(withBudgetShard(job, total, selected)))
+      ? withBudgetShard(job, await resolveShardTotal(job, undefined, override))
+      : resolveSelectedShardTotal(job, selected, override)
+  writeOutput('shard-total', String(total))
 }

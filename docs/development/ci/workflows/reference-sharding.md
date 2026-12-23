@@ -19,6 +19,7 @@ which keeps the failure log and failure artifacts.
 Backend-unit reserves its first shard for the statement budget project whenever one of its files
 runs, and runs that whole project there. A budget count that depends on neighbouring rows then
 reproduces the same way in pull requests, merge groups and main, and the budget fixtures can hold
-future-dated and far-past rows that other suites' ordered reads must not see. The reservation reuses
-a shard of the matrix instead of adding a job, except when a small selection would otherwise have
-only one. Forward-clock runs the project in its own matrix entry for the same reason.
+future-dated and far-past rows that other suites' ordered reads must not see. A full suite reserves
+one shard of its matrix instead of adding a job. A selection with budget and other files is sized
+from the other files and adds the reserved shard, up to the matrix limit. Forward-clock runs the
+project in its own matrix entry for the same reason.

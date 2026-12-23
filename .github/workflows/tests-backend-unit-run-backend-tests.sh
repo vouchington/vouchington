@@ -111,10 +111,11 @@ vitest_workers=$(node --input-type=module --eval '
   import { parseVitestMaxWorkers } from "./test-helpers/vitest-config/environment.mts"
   console.log(parseVitestMaxWorkers(process.env.VITEST_MAX_WORKERS))
 ')
-# CI_SHARD_FILES is this shard's timing-balanced test file list from ci/vitest/shard-files.mts; it is
-# empty when the recorded timings are missing or stale, and the shard then runs --shard=i/n.
 # CI_BUDGET_SHARD is 1 when the first shard is reserved for the statement budget project, which then
 # runs whole and nowhere else; the other shards split the other projects between them.
+# CI_SHARD_FILES is this shard's timing-balanced test file list from ci/vitest/shard-files.mts. It is
+# empty for the budget shard, and on the other shards when that script could not plan lists; they
+# then use --shard, renumbered to skip a reserved budget shard.
 shard_index="${CI_SHARD%/*}"
 shard_total="${CI_SHARD#*/}"
 if [ -n "${CI_SHARD_FILES:-}" ]; then

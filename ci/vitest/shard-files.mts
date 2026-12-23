@@ -13,7 +13,7 @@ export const VITEST_MIN_TIMED_FILE_FRACTION = 0.5
 export const VITEST_MAX_SHARD_LIST_CHARS = 100_000
 
 export type VitestShardFilesPlan = {
-  /** Test files per one-based shard, as a space-joined list; empty means use `--shard=i/n`. */
+  /** Test files per one-based shard, as a space-joined list; empty means use `--shard`. */
   shardFiles: Record<string, string>
   /** Why the plan is empty, for the log. */
   fallbackReason?: string
@@ -32,9 +32,9 @@ export function findContainedPath(files: readonly string[]): [string, string] | 
 }
 
 /**
- * Time-balanced file lists for a fixed shard count, or an empty plan (the caller then runs
- * `--shard=i/n`) when the timings are missing, stale, or cover too few of the current files, or
- * when a file argument could match another file.
+ * Time-balanced file lists for a fixed shard count, or an empty plan (the caller then splits with
+ * `--shard`, leaving out a reserved budget shard) when the timings are missing, stale, or cover too
+ * few of the current files, or when a file argument could match another file.
  */
 export function planVitestShardFiles(
   files: readonly string[],
@@ -62,7 +62,7 @@ export function planVitestShardFiles(
       list.join(' '),
     ]),
   )
-  // An empty list would run that shard as `--shard=i/n` next to explicit lists, duplicating files.
+  // An empty list would run that shard with `--shard` next to explicit lists, duplicating files.
   if (Object.values(shardFiles).some(list => list === '')) {
     return { shardFiles: {}, fallbackReason: 'a timing-balanced shard would be empty' }
   }
@@ -123,9 +123,13 @@ export async function resolveShardFiles(
 
   // #8921 and #9273 both selected over 97%. Complete these runs only if the
   // existing matrix has room. Only the live suite can establish freshness.
+  // A completed run is then laid out like a full suite, and the budget shard it
+  // may add to the run needs a matrix entry besides the one for the other files.
   const policy = shardedJobPolicies()[job]
+  const reserved = splitBudgetFiles(job, suite).budget.length > 0 ? 1 : 0
   if (
     policy?.mode === 'file-count' &&
+    shards > reserved &&
     suite.length <= shards * policy.filesPerShard &&
     selected.length >= suite.length * 0.97
   ) {
