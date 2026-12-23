@@ -130,15 +130,27 @@ printf 200`,
   })
 
   it.each([
-    { html: '<main>ready</main>', status: 0, message: 'test attributes are successfully stripped' },
     {
-      html: '<main data-testid="leak">ready</main>',
+      html: '<html><main>ready</main></html>',
+      status: 0,
+      message: 'test attributes are successfully stripped',
+      loopbackChecked: true,
+    },
+    {
+      html: '<html><main data-testid="leak">ready</main></html>',
       status: 1,
       message: 'unstripped test attributes',
+      loopbackChecked: true,
+    },
+    {
+      html: '',
+      status: 1,
+      message: '/ returned 200 without a rendered page',
+      loopbackChecked: false,
     },
   ])(
     'checks the smoke response and cleans up the container: $html',
-    ({ html, status, message }) => {
+    ({ html, status, message, loopbackChecked }) => {
       const { root, bin } = createFixture()
       const dockerLog = join(root, 'docker.log')
       executable(bin, 'python3', 'printf "4171 4172\\n"')
@@ -169,7 +181,9 @@ printf 200`,
       expect(result.status).toBe(status)
       expect(result.stdout).toContain(message)
       expect(readFileSync(dockerLog, 'utf8')).toContain('run -d -p 4171:3000')
-      expect(readFileSync(dockerLog, 'utf8')).toContain('exec fixture-container node -e')
+      expect(readFileSync(dockerLog, 'utf8').includes('exec fixture-container node -e')).toBe(
+        loopbackChecked,
+      )
       expect(readFileSync(dockerLog, 'utf8')).toContain('stop fixture-container')
       expect(readFileSync(dockerLog, 'utf8')).toContain('rm fixture-container')
     },

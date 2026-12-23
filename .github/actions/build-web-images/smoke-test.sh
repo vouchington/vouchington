@@ -59,6 +59,14 @@ if [ "$HTTP_CODE" != "200" ]; then
 fi
 echo "✓ / returned 200"
 
+# An AOT executable missing a page's server bundle answers 200 with an empty body (#8988).
+if ! echo "$HTML_OUTPUT" | grep -q '</html>'; then
+  echo "✗ / returned 200 without a rendered page (${#HTML_OUTPUT} bytes)"
+  docker logs "$CONTAINER"
+  exit 1
+fi
+echo "✓ / rendered a full page"
+
 HEALTH_HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" "http://localhost:$PORT/healthz")
 if [ "$HEALTH_HTTP_CODE" != "200" ]; then
   echo "✗ /healthz returned HTTP $HEALTH_HTTP_CODE"

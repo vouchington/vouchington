@@ -98,6 +98,22 @@ ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local
 ENV BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
 ENTRYPOINT ["docker-entrypoint.sh"]
 
+# Compile the Next.js server into one ahead-of-time Bun executable (#8988). Next.js loads each
+# page's server bundle with require() at request time, so every .next/server bundle is an entry,
+# and --compile-in-place keeps the module paths the bundles use: compile at the runtime's
+# /app/web path, on the runtime's Alpine (musl) Bun. Afterwards only the manifests Next.js reads
+# from disk stay; the traced node_modules and the page bundles are inside the executable.
+FROM base-alpine AS aot-builder
+WORKDIR /app
+COPY --from=builder /app/web/.next/standalone ./
+WORKDIR /app/web
+# The entry list is ~3,000 paths in one bun build call; splitting it would build several programs.
+# hadolint ignore=SC2046
+RUN bun build --compile --aot --compile-in-place server.js \
+      $(find .next/server -name '*.js' -type f) --outfile server && \
+    rm -rf /app/node_modules /app/web/node_modules && \
+    find .next/server -name '*.js' -type f ! -name '*manifest*' -delete
+
 # Stage 2: Production runtime
 FROM runtime-base AS runner
 
@@ -111,9 +127,8 @@ ENV UV_THREADPOOL_SIZE=4
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
 COPY --link --from=builder /app/web/public ./web/public
-# Preserve the monorepo standalone layout: traced dependencies live at the
-# standalone root and the web server lives under standalone/web.
-COPY --link --from=builder --chown=1001:1001 /app/web/.next/standalone ./
+# The AOT stage keeps the monorepo standalone layout the executable was compiled against.
+COPY --link --from=aot-builder --chown=1001:1001 /app ./
 COPY --link --from=builder --chown=1001:1001 /app/web/.next/static ./web/.next/static
 
 WORKDIR /app/web
@@ -139,4 +154,4 @@ ENV HOSTNAME=::
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
     CMD ["bun", "-e", "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 
-CMD ["env", "HOSTNAME=::", "bun", "server.js"]
+CMD ["env", "HOSTNAME=::", "./server"]
