@@ -66,7 +66,7 @@ describe('MFA re-authentication verification panes', () => {
     expect(verify).toHaveBeenCalledWith('ABCDEFG234')
   })
 
-  it('focuses the email code field and submits a complete code with Enter, inside its own form', () => {
+  it('focuses the email code field and submits a complete code through its own form', () => {
     const verify = vi.fn<(code: string) => void>()
     const outerSubmit = vi.fn<() => void>()
     const pane = (loading: boolean) => (
