@@ -47,9 +47,8 @@ resolved, and a save without history publishes only the saved feature flag until
 succeeds. A conflict shows the saved field's current value but not the related settings
 (`pending: true`,
 [vouchington-clients#978](https://github.com/vouchington/vouchington-clients/issues/978)). Both apps
-use other texts than the web for the conflict, the stored value and the missing history entry
-(`pending: true`,
-[vouchington-clients#971](https://github.com/vouchington/vouchington-clients/issues/971)).
+use the web's texts for the conflict, the stored value and the missing history entry
+([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)).
 The MCP update tool and embedding calibration remain unconditional.
 
 ## Batched analytics events
@@ -99,16 +98,22 @@ and a podcast that is still loading can start under a video.
 
 ## Community rule actions
 
-Swift and .NET claims are pending (`pending: true`) for `can_edit_text` and rule-level `automod_action` on
-create, edit, list, history, dry run, simulation and recent actions, including
-MCP moderation reads. Recent actions show the applied action. Analytics counts flags by source. Web uses the rule editor. The community setting and endpoint are gone.
+Each rule has its own `automod_action`, and `can_edit_text` says whether the viewer may change its
+text. The community setting and endpoint are gone. Recent actions show the applied action, and
+analytics counts flags by source. Web uses the rule editor.
+Swift and .NET show each rule's action, set it on create and edit, and leave the text out of an edit
+when `can_edit_text` is false
+([vouchington-clients#987](https://github.com/vouchington/vouchington-clients/pull/987)). Both show
+the action on recent actions. Swift also shows it in simulation results; .NET has no simulation
+results screen.
 
 The `review_queue` action is now `hold`: the post returns to the approval queue and is hidden until a
 moderator decides. The `automod_flag` queue source, the flag dismissal endpoint and the
 `dismiss_automod_flag` MCP option are removed. Swift and .NET claims are pending (`pending: true`)
 for the Hold copy, `automod_hold` on pending posts and moderation queue entries, the `held` recent
 action state (which accepts only `label_only` feedback) and the `hold` moderator action type, and
-both clients still have to remove their flag review views.
+both clients still have to remove their flag review views
+([vouchington-clients#1001](https://github.com/vouchington/vouchington-clients/issues/1001)).
 
 ## Automod and RSS filters
 
@@ -1048,11 +1053,11 @@ behavioral coverage must exercise successful changes, missing proofs, and revoke
 
 The invite list returns a `users` map with each recipient's `id` and `username`.
 Web links the username and shows Deleted user for a missing account.
-Swift and .NET do the same. They still show Member where the web shows Unknown user, and Rejected
-where it shows Declined, until they take those two texts (`pending: true`). .NET also shows the
-invite status as an untranslated lowercase English word.
-[vouchington-clients#979](https://github.com/vouchington/vouchington-clients/issues/979) tracks these
-differences.
+Swift and .NET do the same, with the web's Unknown user and Declined texts
+([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)). .NET still
+shows the pending, accepted and revoked statuses as untranslated lowercase English words
+(`pending: true`,
+[vouchington-clients#979](https://github.com/vouchington/vouchington-clients/issues/979)).
 
 ## Private community applications
 
@@ -1247,7 +1252,7 @@ and [native empty-page handling](https://github.com/vouchington/vouchington-clie
 
 ## Community ban moderation
 
-Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim.
+Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim. The Lifted and Expired labels in ban history are pending on both apps (`pending: true`, [clients #1002](https://github.com/vouchington/vouchington-clients/issues/1002)).
 
 ## Unified post writes
 
@@ -1281,10 +1286,9 @@ from other pages.
 Web continues until it has filled its five-person preview or the cursor is exhausted, without
 skipping eligible users. Swift and .NET show the same followed-people preview with continuation and
 lower-bound counts
-([vouchington-clients#949](https://github.com/vouchington/vouchington-clients/pull/949)). They remain
-partial: neither topic page shows the positive and negative vote groups, the "and N more" overflow
-line or the "Follow this topic" heading (`pending: true`,
-[vouchington-clients#970](https://github.com/vouchington/vouchington-clients/issues/970)).
+([vouchington-clients#949](https://github.com/vouchington/vouchington-clients/pull/949)), the positive
+and negative vote groups, the "and N more" overflow line and the "Follow this topic" heading
+([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)).
 
 ## Personal eval keys
 

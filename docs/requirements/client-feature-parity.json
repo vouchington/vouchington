@@ -2432,8 +2432,8 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET save conditionally and keep refused drafts, but use other texts than the web for a conflict, the stored value and a missing history entry, and a conflict shows only the saved field's current value, not the related settings the web lists (https://github.com/vouchington/vouchington-clients/issues/978).",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/971"
+        "summary": "Swift and .NET save conditionally and keep refused drafts, but a conflict shows only the saved field's current value, not the related settings the web lists.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/978"
       }
     },
     {
@@ -3454,11 +3454,14 @@
           "status": "partial",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityAutomodWorkspaceView.swift",
+            "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityRuleActionPicker.swift",
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityDetailActionPanel.swift"
           ],
           "behaviorTests": [
             "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodWorkspaceTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/CommunityAutomodRenderedControlsTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/CommunityRuleActionViewTests.swift",
+            "swift-clients/core/Tests/VouchaCoreTests/CommunityRuleActionTests.swift",
             "swift-clients/core/Tests/VouchaCoreTests/ApiFixtureCoverage.CommunityAutomod.swift"
           ]
         },
@@ -3466,18 +3469,22 @@
           "status": "partial",
           "uiEvidence": [
             "dotnet-clients/src/Voucha.Client.App/Pages/CommunityAutomodFlagsView.cs",
+            "dotnet-clients/src/Voucha.Client.App/Pages/CommunityRuleActionView.cs",
             "dotnet-clients/src/Voucha.Client.App/Pages/CommunitySectionPage.AutomodFlags.cs"
           ],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityAutomodFlagLifecycleTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityAutomodFlagsViewTests.cs",
+            "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityRuleActionViewTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRuleActionTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRuleActionPickTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityModerationPageAutomodNavigationTests.cs"
           ]
         }
       },
       "gap": {
-        "summary": "Swift and .NET still review the removed automod flags. Hold, its reason in the approval queue, and choosing an action for each rule are pending on both clients.",
-        "trackingIssue": "https://github.com/vouchington/vouchington/issues/9402"
+        "summary": "Swift and .NET still review the removed automod flags. Hold and its reason in the approval queue are pending on both clients. Both choose an action for each rule, but .NET has no simulation results screen to show it.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1001"
       }
     },
     {
@@ -3764,17 +3771,18 @@
           "behaviorTests": ["web/components/social/__tests__/entity-follow-context.mock.test.tsx"]
         },
         "swift": {
-          "status": "partial",
+          "status": "full",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/NativeParity/NativeTopicFollowContextSection.swift"
           ],
           "apiEvidence": ["swift-clients/core/Sources/VouchaAPI/Endpoint+TopicFollowContext.swift"],
           "behaviorTests": [
-            "swift-clients/ui/Tests/VouchaUITests/NativeTopicFollowContextTests.swift"
+            "swift-clients/ui/Tests/VouchaUITests/NativeTopicFollowContextTests.swift",
+            "swift-clients/core/Tests/VouchaCoreTests/TopicFollowerPreviewStateTests.swift"
           ]
         },
         "dotnet": {
-          "status": "partial",
+          "status": "full",
           "uiEvidence": [
             "dotnet-clients/src/Voucha.Client.App/Pages/TopicDetailPage.xaml",
             "dotnet-clients/src/Voucha.Client.App/Pages/TopicDetailPage.Followers.cs"
@@ -3787,10 +3795,6 @@
             "dotnet-clients/tests/Voucha.Client.App.Tests/TopicFollowersRenderingTests.cs"
           ]
         }
-      },
-      "gap": {
-        "summary": "Swift and .NET show followed people who follow a topic, with continuation and lower-bound counts. Their topic pages still lack the positive and negative vote groups, the \"and N more\" overflow line and the \"Follow this topic\" heading.",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/970"
       }
     }
   ]
