@@ -1,5 +1,8 @@
 import { observeReplicaStatements } from '@voucha/test-helpers/replica-statements'
-import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
+import {
+  captureScopedTestQueries,
+  countCapturedQueriesByAnnotation,
+} from '@voucha/test-helpers/query-capture'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
@@ -97,13 +100,11 @@ describe('process-topic-row (extensions and referral)', () => {
       extensions: 'retailer|retailer|spending_category|spending_category',
     })
 
-    const { queries } = await runWithCapturedQueries(() => processTopicRow(admin, row))
+    const queries = await captureScopedTestQueries(() => processTopicRow(admin, row))
 
     // The final rows look the same after repeated writes, so count the statements this row ran.
-    const count = (statement: string) =>
-      queries.filter(query => query.text.includes(`/* ${statement} */`)).length
-    expect(count('upsertTopicAttributes:retailers')).toBe(1)
-    expect(count('replaceSpendingCategoryAttributes')).toBe(1)
+    expect(countCapturedQueriesByAnnotation(queries, 'upsertTopicAttributes:retailers')).toBe(1)
+    expect(countCapturedQueriesByAnnotation(queries, 'replaceSpendingCategoryAttributes')).toBe(1)
   })
 
   it('ignores unrecognized extension values', async () => {

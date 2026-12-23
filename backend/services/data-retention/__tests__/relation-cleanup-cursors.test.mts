@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { randomUUID } from 'node:crypto'
 import { v7 } from 'uuid'
 import { listRetainedRelationPage } from '../list-retained-relation-page.mts'
 import { electedRelationMetadata } from '@services/users/relation-impact-targets'
@@ -146,8 +147,8 @@ describe('retained relation cleanup cursors', () => {
 
   it('walks each family own keys in order from the stored cursor', async () => {
     await withTestRetainedRelationCleanupReservation(async scope => {
-      // Every family owns a fresh subject, so only this test's rows can sit between its keys and
-      // the cursor each family is pointed at. The reservation rollback restores the cursors.
+      // Each subject is random in the highest id range, so no other row sorts between or after its
+      // keys and the last page is reachable. The reservation rolls back the rows and the cursors.
       const nil = '00000000-0000-0000-0000-000000000000'
       const roots = new Map<string, string>()
       const fixtures: { table: string; subject: string; keys: [string, string, string] }[] = []
@@ -155,7 +156,7 @@ describe('retained relation cleanup cursors', () => {
         const family = retainedRootFamily(metadata.subject_type)
         let subject = roots.get(family)
         if (!subject) {
-          subject = v7()
+          subject = `ffffffff-ffff-ffff${randomUUID().slice(18)}`
           roots.set(family, subject)
           await scope.insertRoot(family, subject)
         }
@@ -167,27 +168,28 @@ describe('retained relation cleanup cursors', () => {
       }
 
       for (const { table, subject, keys } of fixtures) {
-        const all = await listRetainedRelationPage(scope.query, table, [subject, nil, 3])
+        const all = await scope.listPage(table, [subject, nil, 3])
         expect(all.rows).toEqual(keys.map(id => ({ subject_id: subject, id })))
-        const after = await listRetainedRelationPage(scope.query, table, [subject, keys[0], 2])
+        const after = await scope.listPage(table, [subject, keys[0], 2])
         expect(after.rows).toEqual(keys.slice(1).map(id => ({ subject_id: subject, id })))
       }
 
-      for (const step of [0, 1]) {
+      for (const step of [0, 1, 2]) {
+        const isLastPage = step === 2
         expect(await scope.cleanup(1)).toEqual(
           fixtures.map(fixture => ({
             relationTable: fixture.table,
             scanned: 1,
             deleted: 1,
-            hasMore: true,
+            hasMore: !isLastPage,
           })),
         )
         const cursors = await scope.cursorRows()
         for (const { table, subject, keys } of fixtures) {
           expect(cursors.find(row => row.entity_relation === table)).toEqual({
             entity_relation: table,
-            cursor_subject_id: subject,
-            cursor_relation_id: keys[step],
+            cursor_subject_id: isLastPage ? null : subject,
+            cursor_relation_id: isLastPage ? null : keys[step],
           })
           const remaining: boolean[] = []
           for (const id of keys) remaining.push(await scope.hasRelation(table, subject, id))

@@ -53,19 +53,13 @@ export async function seedBoundedTopicMergeRelations(
     )
     voteIds.push(events[0]!.id)
   }
-  const { rows: operations } = await query<{ id: string }>(
-    `/* seedBoundedTopicMergeRelations operation */
-    INSERT INTO topic_merge_operations (source_topic_id, destination_topic_id, requested_by_id)
-    VALUES ($1::uuid, $2::uuid, $3::uuid) RETURNING id`,
-    [input.sourceId, input.destinationId, input.requesterId],
-  )
-  const operation = operations[0]!
+  const operationId = await insertTestTopicMergeOperation(query, input)
   await query(
     `/* seedBoundedTopicMergeRelations fence */
     SELECT set_config('voucha.topic_merge_operation_id', $1, TRUE)`,
-    [operation.id],
+    [operationId],
   )
-  return { operationId: operation.id, sourceRelationId, destinationRelationId, voteIds }
+  return { operationId, sourceRelationId, destinationRelationId, voteIds }
 }
 
 export async function readBoundedTopicMergeRelationState(

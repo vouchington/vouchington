@@ -6,6 +6,7 @@ import {
   cleanupRetainedRelationIdentities,
   readRetainedRelationCleanupCursors,
 } from '../../services/data-retention/cleanup-retained-relation-identities.mts'
+import { listRetainedRelationPage } from '../../services/data-retention/list-retained-relation-page.mts'
 import {
   insertTestRetainedIdentityRoot,
   insertTestRetainedRelationIdentity,
@@ -69,7 +70,10 @@ export async function withTestRetainedRelationCleanupReservation<Result>(
     cursorRows: () => ReturnType<typeof readRetainedRelationCleanupCursors>
     /** Point a reserved family at an owned key; the reservation rollback restores it. */
     setCursor: (table: string, subject: string, relation: string) => Promise<void>
-    query: Awaited<ReturnType<typeof beginTransaction>>
+    listPage: (
+      table: string,
+      values: [string, string, number],
+    ) => ReturnType<typeof listRetainedRelationPage>
   }) => Promise<Result>,
 ): Promise<Result> {
   let query: Awaited<ReturnType<typeof beginTransaction>> | undefined
@@ -148,7 +152,8 @@ export async function withTestRetainedRelationCleanupReservation<Result>(
             [table, subject, relation],
           )
         }),
-      query: transaction,
+      listPage: (table, values) =>
+        owner.run(() => listRetainedRelationPage(transaction, table, values)),
     })
   })
 }
