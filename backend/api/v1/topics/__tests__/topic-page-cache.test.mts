@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import type { ValkeyCache } from 'valkyries'
 import {
   beginTransaction,
   createTestTopic,
@@ -9,7 +10,7 @@ import {
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import { ensureValkeyCached } from '@voucha/test-helpers/valkey-cache-fill'
 import { softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { insertEntityRelation } from '@voucha/test-helpers/entities/entity-relations'
@@ -51,13 +52,9 @@ async function allowRefill(cache: { prefix: string }, key: string) {
   await caches.users_private.getClient().del([`cache:${cache.prefix}:invalidation:{${key}}`])
 }
 
-/**
- * Returns once a read is served from the cache. A fill is not awaited by its read, so an earlier
- * read's fill can be the one that lands; waiting for this read's own write would then hang.
- */
-async function primeRead(cache: { prefix: string }, key: string, read: () => Promise<unknown>) {
+async function primeRead(cache: ValkeyCache, key: string, read: () => Promise<unknown>) {
   await allowRefill(cache, key)
-  await vi.waitFor(async () => expect(await captureScopedTestQueries(read)).toEqual([]))
+  await ensureValkeyCached(cache, key, read)
 }
 
 async function primeHierarchy(...topicIds: string[]) {
