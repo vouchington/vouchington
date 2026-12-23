@@ -12,7 +12,11 @@ import {
   rejectPostgresWriteForTest,
   runBeforePostgresStatementForTest,
 } from '@voucha/test-helpers/injected-failures'
-import { findOpenCaseForEntity } from '@services/moderation-cases'
+import {
+  findMostRecentCaseForEntity,
+  findOpenCaseForEntity,
+  openOrGetOpenCase,
+} from '@services/moderation-cases'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../../types.mts'
 import { getCommunityMember } from '../../members/get.mts'
@@ -141,7 +145,9 @@ describe('banUserFromCommunity transaction atomicity', () => {
     expect(await getActiveCommunityBan(community.id, member.id)).toBeNull()
     expect(await listTestCommunityBanReconciliationIds(community.id, member.id)).toEqual([])
     expect(await getCommunityMember(community.id, member.id)).not.toBeNull()
-    expect(await findOpenCaseForEntity({ entityType: 'user', entityId: member.id })).toBeNull()
+    expect(
+      await findMostRecentCaseForEntity({ entityType: 'user', entityId: member.id }),
+    ).toBeNull()
     const actions = await getModeratorActionRowsForTest({
       actorId: owner.id,
       communityId: community.id,
@@ -155,6 +161,9 @@ describe('banUserFromCommunity transaction atomicity', () => {
       createTestUser(),
     ])
     await insertTestCommunityMember({ communityId: community.id, userId: member.id })
+    // Only a case that is already open goes through maybeResolveCase.
+    const entity = { entityType: 'user', entityId: member.id } as const
+    const openCaseId = await openOrGetOpenCase(entity)
 
     const restore = rejectPostgresWriteForTest(
       '/* maybeResolveCases',
@@ -169,7 +178,7 @@ describe('banUserFromCommunity transaction atomicity', () => {
 
     expect(await getActiveCommunityBan(community.id, member.id)).toBeNull()
     expect(await getCommunityMember(community.id, member.id)).not.toBeNull()
-    expect(await findOpenCaseForEntity({ entityType: 'user', entityId: member.id })).toBeNull()
+    expect(await findOpenCaseForEntity(entity)).toMatchObject({ id: openCaseId })
     const actions = await getModeratorActionRowsForTest({
       actorId: admin.id,
       communityId: community.id,
@@ -179,8 +188,8 @@ describe('banUserFromCommunity transaction atomicity', () => {
     const ban = await banUserFromCommunity(admin, community.id, member.id, {
       reason: 'atomic case',
     })
-    expect(ban.user_id).toBe(member.id)
-    expect(await findOpenCaseForEntity({ entityType: 'user', entityId: member.id })).toBeNull()
+    expect(ban).toMatchObject({ user_id: member.id, case_id: openCaseId })
+    expect(await findOpenCaseForEntity(entity)).toBeNull()
     const recorded = await getModeratorActionRowsForTest({
       actorId: admin.id,
       communityId: community.id,

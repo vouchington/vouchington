@@ -1,8 +1,10 @@
 import { archiveCommunities } from '../communities/archive.mts'
 import { removeMember } from '../communities/members/remove.mts'
+import { banUserFromCommunity } from '../communities/bans/create.mts'
 import {
   classifierClaimConflict,
   overlapClassifierClaimWithUnrelatedMemberInsert,
+  raceClassifierClaimWithAccessLoss,
 } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { describe, expect, it } from 'vitest'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
@@ -14,7 +16,7 @@ import {
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
-import { claimCommunityClassifierSlot } from './community-slots.mts'
+import { claimCommunityClassifierSlot, getCommunityClassifierSlot } from './community-slots.mts'
 
 async function moderatedCommunity(userId: string) {
   const community = await insertTestCommunity({ createdById: userId })
@@ -60,6 +62,37 @@ describe('community classifier slot races', () => {
       expect(result).toBe('ok')
     },
   )
+
+  it('leaves a banned moderator without a slot when their claim overlaps the ban', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    const owner = await createTestUser()
+    const community = await moderatedCommunity(owner.id)
+    const moderator = await createTestUser()
+    await createTestMembership({ user_id: moderator.id })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: moderator.id,
+      role: 'moderator',
+    })
+
+    await expect(
+      raceClassifierClaimWithAccessLoss(
+        community.id,
+        moderator.id,
+        () => claimCommunityClassifierSlot(moderator.id, community.id),
+        async () => {
+          await banUserFromCommunity(owner, community.id, moderator.id)
+        },
+      ),
+    ).rejects.toMatchObject({ status: 409 })
+
+    expect(await getCommunityClassifierSlot(moderator.id, community.id)).toMatchObject({
+      owned: false,
+      used: 0,
+    })
+  })
 
   it('lets unrelated moderators claim different communities concurrently', async ({
     onTestFinished,
