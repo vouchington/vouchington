@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { classifyArtifact, isExplicitlyClassified } from '../../ci/cleanup-artifacts-patterns.mts'
 
 type Step = {
   env?: Record<string, string>
@@ -89,7 +88,6 @@ describe('JUnit report retention', () => {
         step.uses?.startsWith('actions/upload-artifact@') && step.with?.path === report.report,
     )
     const uploader = steps[uploaderIndex]
-    const artifactName = report.artifact.replace('${{ matrix.shard }}', '12')
 
     expect(clearIndex).toBeGreaterThanOrEqual(0)
     expect(writerIndex).toBeGreaterThan(clearIndex)
@@ -107,8 +105,6 @@ describe('JUnit report retention', () => {
         path: report.report,
       },
     })
-    expect(isExplicitlyClassified(artifactName)).toBe(true)
-    expect(classifyArtifact(artifactName)).toBe('keep')
   })
 
   it('uses distinct artifact names for every selected suite and shard', () => {

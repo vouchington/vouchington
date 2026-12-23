@@ -6,12 +6,13 @@ dependencies; `pnpm run ci:topology --format mermaid` renders the exact graph. F
 
 ## Budgets and cost
 
-CI is expensive, including GitHub Actions artifact and cache storage, so every artifact and the
-repository retention setting are as short as possible. The scheduled
-[cleanup-artifacts.yml](../../.github/workflows/cleanup-artifacts.yml) sweep deletes only
-delete-classified artifacts from runs that concluded `success` or `cancelled`: failed runs keep
-their same-run handoffs because a rerun may need them. Which names are kept or deleted is defined
-once in [ci/cleanup-artifacts-patterns.json](../../ci/cleanup-artifacts-patterns.json).
+CI is expensive, including GitHub Actions cache storage. Artifacts expire after 7 days, set by
+`retention-days` on every upload and enforced by the
+[workflow policy](../../.no-mistakes/rules/policies/github-actions.yml). No sweep deletes them
+earlier, because artifact storage for a public repository has no net cost. Reconsider this if the
+repository becomes private. The scheduled
+[cleanup-artifacts.yml](../../.github/workflows/cleanup-artifacts.yml) workflow only checks the
+Actions cache budget and prunes superseded caches.
 
 Merge-group GHCR publication and provenance attestation are advisory: a registry outage must not
 eject unrelated queued PRs, so those steps warn instead of failing the group. Everything that
