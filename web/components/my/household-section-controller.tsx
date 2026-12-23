@@ -12,6 +12,8 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   financialAccess?: boolean
   onFinancialAccessChange: (granted: boolean) => void
+  /** This section replaced the button the person has just used. */
+  isArrival?: boolean
   initialSection: HouseholdSection
   sharedCount: number
   sharedIndex: number
@@ -22,6 +24,7 @@ const MEMBERSHIP_PAGE_LIMIT = 25
 export function HouseholdSectionController({
   financialAccess,
   onFinancialAccessChange,
+  isArrival,
   initialSection,
   sharedCount,
   sharedIndex,
@@ -139,6 +142,7 @@ export function HouseholdSectionController({
 
   return (
     <HouseholdSectionView
+      isArrival={isArrival}
       pagination={{
         hasNextPage: !initialLoadError && pagination.hasNextPage,
         endCursor: pagination.endCursor,

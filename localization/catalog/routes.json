@@ -90058,6 +90058,7 @@
 {"alias":"shared.experienceLanding.propertyManagement.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.experienceLanding.universities.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.experienceLanding.visaProcessingTimes.title","consumer":"web","pattern":"web.chrome"},
+{"alias":"shared.listEnd","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.navigation.shortcutsHint","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.rateLimit.retryAfter","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.rateLimit.retryLater","consumer":"web","pattern":"web.chrome"},

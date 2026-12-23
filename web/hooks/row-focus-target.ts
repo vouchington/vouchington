@@ -14,9 +14,9 @@ export function followOutsideButton(
   rowsBefore: string[],
 ) {
   const focused = document.activeElement
-  if (focused && focused !== document.body) {
-    const isOutside = focused.matches('button') && !focused.closest('[data-focus-row]')
-    return isOutside && container.contains(focused) ? focused : null
+  // A list puts the focus on its end when Load more is gone, but the rows know a better place.
+  if (focused && focused !== document.body && !focused.matches('[data-focus-list-end]')) {
+    return isOutsideButton(container, focused) ? focused : null
   }
   if (!last || last.isConnected) return last
   const rows = Array.from(container.querySelectorAll<HTMLElement>('[data-focus-row]'))
@@ -28,6 +28,14 @@ export function followOutsideButton(
     : container.querySelector<HTMLElement>('[data-focus-fallback]:not(:disabled)')
   target?.focus()
   return target ? null : last
+}
+
+export function isOutsideButton(container: HTMLElement | null, element: Element) {
+  return (
+    !!container?.contains(element) &&
+    element.matches('button') &&
+    !element.closest('[data-focus-row]')
+  )
 }
 
 /** The element to focus in a row: the marked one, else the wanted one, else any button. */
