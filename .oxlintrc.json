@@ -1151,6 +1151,7 @@
     ],
     "no-mistakes/vitest-mock-test-file-naming": "error",
     "no-mistakes/postgres-no-manual-transaction": "off",
+    "no-mistakes/postgres-no-external-call-while-holding-client": "off",
     "no-mistakes/postgres-no-pool-query-while-holding-client": "off",
     "no-mistakes/no-unbounded-drain-loop": "off",
     "no-mistakes/postgres-no-unbounded-query-fanout": "off",
@@ -2241,6 +2242,32 @@
         "no-mistakes/postgres-pool-requires-error-listener": [
           "error",
           { "extraModules": ["@data-stores/psql", "@data-stores/psql/setup"] }
+        ],
+        "no-mistakes/postgres-no-external-call-while-holding-client": [
+          "error",
+          {
+            "checkoutHelpers": ["checkoutPoolClient"],
+            "extraModules": ["@data-stores/psql", "@data-stores/psql/setup"],
+            "transactionFactories": [
+              {
+                "module": "@data-stores/psql",
+                "export": "beginTransaction"
+              },
+              {
+                "module": "@data-stores/psql",
+                "export": "beginBoundedTransaction"
+              },
+              {
+                "module": "@data-stores/psql/setup",
+                "export": "beginTransaction"
+              },
+              {
+                "module": "@data-stores/psql/setup",
+                "export": "beginBoundedTransaction"
+              }
+            ],
+            "transactionHelpers": ["withTransactionOptions", "runWithTransaction", "runCleanupPage"]
+          }
         ],
         "no-mistakes/postgres-no-pool-query-while-holding-client": [
           "error",
