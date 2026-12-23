@@ -136,6 +136,13 @@ jobs:
         with:
           install-filters: 'web...'
           deadline-seconds: '60'
+      - name: Install Bun
+        # The web-storybook project runs under bun test (test-helpers/bun-test/run.mts).
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 1
+        with:
+          bun-version: 1.5.0
+          no-cache: true
       - name: Run Storybook snapshots
         shell: bash
         if: inputs.node_test_selection != '[]'
@@ -146,7 +153,7 @@ jobs:
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
           source ci/test-plan/vitest-args.sh
-          VITEST_COVERAGE_SCOPE=web-storybook run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-storybook
+          run_vitest_with_selection bun --no-env-file test-helpers/bun-test/run.mts web-storybook
         timeout-minutes: 3
       - name: Upload Storybook snapshot JUnit report
         if: ${{ !cancelled() && inputs.node_test_selection != '[]' }}

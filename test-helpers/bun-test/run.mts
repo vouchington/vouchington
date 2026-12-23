@@ -13,6 +13,8 @@ type Suite = {
   // Vitest's `isolate: false` keeps one module registry per worker; `--no-isolate` is the same.
   isolate: boolean
   timeoutMs: number
+  // Resolve the `browser` exports of packages. Always on when the project's environment is a DOM.
+  browserExports?: boolean
 }
 
 const suites: Record<string, Suite> = {
@@ -34,6 +36,8 @@ const suites: Record<string, Suite> = {
   'cloudflare-worker': { isolate: false, timeoutMs: 5_000 },
   'lambdas-mocks': { isolate: true, timeoutMs: 5_000 },
   web: { isolate: true, timeoutMs: 5_000 },
+  // A Node project whose files render client components, some under a per-file jsdom comment.
+  'web-storybook': { isolate: true, timeoutMs: 5_000, browserExports: true },
 }
 
 const root = resolve(import.meta.dirname, '../..')
@@ -140,9 +144,10 @@ const args = [
   '--preload',
   './test-helpers/bun-test/preload.mts',
   ...setupFiles.flatMap(file => ['--preload', file]),
+  ...(environment === 'node' ? [] : [`--environment=${environment}`]),
   // Vitest resolves a DOM environment's packages with the browser condition; Bun would pick
   // `bun` exports (such as @sentry/nextjs's, which needs the uninstalled @sentry/bun).
-  ...(environment === 'node' ? [] : [`--environment=${environment}`, '--conditions=browser']),
+  ...(environment !== 'node' || suite.browserExports ? ['--conditions=browser'] : []),
   `--timeout=${suite.timeoutMs}`,
   ...(process.env.VITEST_MAX_WORKERS
     ? [`--parallel=${process.env.VITEST_MAX_WORKERS}`]
