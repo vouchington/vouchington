@@ -112,9 +112,9 @@ describe('copyright pages', () => {
     expect(
       screen.getByRole('heading', { name: 'Counter-notice and restoration' }),
     ).toBeInTheDocument()
-    render(<DesignatedAgentPage />)
+    render(await DesignatedAgentPage())
     expect(screen.getByRole('heading', { name: 'Designated agent status' })).toBeInTheDocument()
-    render(<RepeatInfringerPolicyPage />)
+    render(await RepeatInfringerPolicyPage())
     expect(screen.getByRole('heading', { name: 'Repeat-infringer policy' })).toBeInTheDocument()
     render(<CopyrightNoticesLayout>layout child</CopyrightNoticesLayout>)
     expect(screen.getByText('layout child')).toBeInTheDocument()

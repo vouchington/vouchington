@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getCommunities } from '@/lib/api/server'
@@ -21,12 +22,14 @@ import { communityHref } from '@/lib/links/entity-href'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata = createPageMetadata({
-  title: 'Communities',
-  description:
-    'Discover and join communities on Vouchington. Find topic-focused spaces for discussion and collaboration.',
-  path: '/communities',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: 'Communities',
+    description: t('shared.pages.descriptions.communities'),
+    path: '/communities',
+  })
+}
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -116,8 +119,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
             title: 'Communities',
-            description:
-              'Discover and join communities on Vouchington. Find topic-focused spaces for discussion.',
+            description: t('shared.pages.descriptions.communities'),
             path: '/communities',
           })}
         />

@@ -1,18 +1,23 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CopyrightStaffLinks } from '@/components/copyright/copyright-staff-links'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { createPageMetadata } from '@/lib/seo/metadata'
 import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createPageMetadata({
-  title: 'Copyright policy',
-  description: 'Vouchington copyright notice and counter-notice information.',
-  path: '/copyright',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: 'Copyright policy',
+    description: t('shared.pages.descriptions.copyright'),
+    path: '/copyright',
+  })
+}
 
 export default async function CopyrightPage() {
+  const t = await getTranslations()
   let euAvailable = false
   try {
     euAvailable = (await getCopyrightJurisdictionAvailabilityServer())
@@ -23,11 +28,7 @@ export default async function CopyrightPage() {
   return (
     <div className='max-w-3xl space-y-6'>
       <AdminPageHeader title='Copyright policy' />
-      <p>
-        Vouchington has a US copyright process for reports about hosted material. It is
-        activation-gated. We will not represent that a designated agent or intake channel is active
-        until the required registration and contact details are published.
-      </p>
+      <p>{t('shared.pages.copyright.process')}</p>
       <p>
         Signed-in members can see accepted case records and, when a signed-in member filed the
         notice, that member&apos;s public profile name and a link to their profile. We never show
@@ -40,7 +41,7 @@ export default async function CopyrightPage() {
           className='underline'
           href='/article/copyright-and-dmca'
         >
-          Copyright and the DMCA on Vouchington
+          {t('shared.pages.copyright.dmcaArticle')}
         </Link>{' '}
         for how the process works, and{' '}
         <Link

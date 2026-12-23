@@ -50,10 +50,10 @@ const getPodcastCategory = cache(async (category: string) => {
 
 export async function generateMetadata({ params }: PageProps) {
   const { category } = await params
-  const { displayName } = await getPodcastCategory(category)
+  const [t, { displayName }] = await Promise.all([getTranslations(), getPodcastCategory(category)])
   return createPageMetadata({
     title: `${displayName} Podcasts`,
-    description: `Browse ${displayName} podcast shows on Vouchington.`,
+    description: t('shared.pages.descriptions.podcastCategory', { category: displayName }),
     path: `/podcasts/${category}`,
   })
 }
@@ -97,7 +97,7 @@ export default async function PodcastCategoryPage({ params, searchParams }: Page
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
             title: `${displayName} Podcasts`,
-            description: `Browse ${displayName} podcast shows on Vouchington.`,
+            description: t('shared.pages.descriptions.podcastCategory', { category: displayName }),
             path: `/podcasts/${category}`,
           })}
         />

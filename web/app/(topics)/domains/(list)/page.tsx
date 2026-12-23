@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { observeSectionRequest, renderStreamedSection } from '@/components/shared/stream-section'
 import { DomainListRows } from '@/components/domains/domain-list-skeleton'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -15,11 +16,14 @@ import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { DomainsListClient } from './domains-list-client'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
-export const metadata = createPageMetadata({
-  title: 'Domains',
-  description: 'Browse trusted domains and their linked RSS feeds on Vouchington.',
-  path: '/domains',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: 'Domains',
+    description: t('shared.pages.descriptions.domains'),
+    path: '/domains',
+  })
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -85,7 +89,7 @@ export default async function DomainsPage({ searchParams }: PageProps) {
         <AnonymousStructuredDataScript
           data={createCollectionPageSchema({
             title: 'Domains',
-            description: 'Browse trusted domains and their linked RSS feeds on Vouchington.',
+            description: t('shared.pages.descriptions.domains'),
             path: '/domains',
           })}
         />

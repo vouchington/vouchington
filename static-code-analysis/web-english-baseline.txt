@@ -16,8 +16,6 @@ web/app/(communities)/communities/[slug]/settings/pinned-posts/page.tsx `Pinned 
 web/app/(communities)/communities/create/page.tsx 'Create'
 web/app/(communities)/communities/page.tsx 'Communities'
 web/app/(communities)/communities/page.tsx 'Communities'
-web/app/(communities)/communities/page.tsx 'Discover and join communities on Vouchington. Find topic-focused spaces for discussion and collaboration.'
-web/app/(communities)/communities/page.tsx 'Discover and join communities on Vouchington. Find topic-focused spaces for discussion.'
 web/app/(fediverse)/fediverse/page.tsx 'All'
 web/app/(fediverse)/fediverse/page.tsx 'Fediverse providers'
 web/app/(fediverse)/fediverse/page.tsx 'Fediverse'
@@ -54,13 +52,10 @@ web/app/(my)/my/reports/page.tsx 'My Reports'
 web/app/(podcasts)/podcast-episodes/page.tsx 'Latest podcast episodes from the sources you follow.'
 web/app/(podcasts)/podcast-episodes/page.tsx 'Latest podcast episodes from the sources you follow.'
 web/app/(podcasts)/podcast-episodes/page.tsx 'Podcast Episodes'
-web/app/(podcasts)/podcasts/(list)/page.tsx 'Browse podcast shows on Vouchington. Discover and listen to episodes across every category.'
 web/app/(podcasts)/podcasts/(list)/page.tsx 'Podcasts'
 web/app/(podcasts)/podcasts/(list)/page.tsx 'Podcasts'
 web/app/(podcasts)/podcasts/[category]/page.tsx `${displayName} Podcasts`
 web/app/(podcasts)/podcasts/[category]/page.tsx `${displayName} Podcasts`
-web/app/(podcasts)/podcasts/[category]/page.tsx `Browse ${displayName} podcast shows on Vouchington.`
-web/app/(podcasts)/podcasts/[category]/page.tsx `Browse ${displayName} podcast shows on Vouchington.`
 web/app/(public)/copyright/counter-notice/page.tsx 'Counter-notice and restoration'
 web/app/(public)/copyright/counter-notice/page.tsx After a valid counter-notice is forwarded, restoration follows the statutory timing unless a qualifying court or Copyright Claims Board notice prevents it. Read
 web/app/(public)/copyright/counter-notice/page.tsx Copyright policy
@@ -69,15 +64,12 @@ web/app/(public)/copyright/counter-notice/page.tsx If your hosted material was r
 web/app/(public)/copyright/counter-notice/page.tsx for the full timeline and your options.
 web/app/(public)/copyright/designated-agent/page.tsx 'Designated agent status'
 web/app/(public)/copyright/designated-agent/page.tsx This page will be updated only after registration and a monitored contact channel are active.
-web/app/(public)/copyright/designated-agent/page.tsx Vouchington has not yet registered a US Copyright Office designated agent or published an active designated-agent contact. Do not send a statutory DMCA notice to an unpublished address.
 web/app/(public)/copyright/eu-notices/new/page.tsx 'EU copyright notice'
 web/app/(public)/copyright/eu-notices/new/page.tsx 'EU copyright notice'
-web/app/(public)/copyright/eu-notices/new/page.tsx Report an image hosted on Vouchington when you believe it infringes your copyright in the EU.
 web/app/(public)/copyright/notices/[id]/appeal/page.tsx 'Appeal copyright action'
 web/app/(public)/copyright/notices/[id]/complaint/page.tsx 'Copyright decision complaint'
 web/app/(public)/copyright/notices/[id]/counter-notice/page.tsx 'Counter-notice'
 web/app/(public)/copyright/notices/[id]/guest/page.tsx 'Copyright case filing'
-web/app/(public)/copyright/notices/[id]/guest/page.tsx Use the access token from Vouchington for this case. A correction does not change the original receipt time.
 web/app/(public)/copyright/notices/page.tsx 'Accepted copyright notices'
 web/app/(public)/copyright/notices/page.tsx 's'
 web/app/(public)/copyright/notices/page.tsx . Accepted
@@ -88,8 +80,6 @@ web/app/(public)/copyright/notices/page.tsx affected placement
 web/app/(public)/copyright/notices/page.tsx s current public profile. They exclude private legal identity, correspondence, evidence, and agent analysis.
 web/app/(public)/copyright/page.tsx 'Copyright policy'
 web/app/(public)/copyright/page.tsx 'Copyright policy'
-web/app/(public)/copyright/page.tsx 'Vouchington copyright notice and counter-notice information.'
-web/app/(public)/copyright/page.tsx Copyright and the DMCA on Vouchington
 web/app/(public)/copyright/page.tsx Counter-notice and restoration
 web/app/(public)/copyright/page.tsx Designated agent status
 web/app/(public)/copyright/page.tsx How copyright complaints work
@@ -98,7 +88,6 @@ web/app/(public)/copyright/page.tsx Repeat-infringer policy
 web/app/(public)/copyright/page.tsx Signed-in members can see accepted case records and, when a signed-in member filed the notice, that member
 web/app/(public)/copyright/page.tsx Submit a copyright notice
 web/app/(public)/copyright/page.tsx Submit an EU copyright notice
-web/app/(public)/copyright/page.tsx Vouchington has a US copyright process for reports about hosted material. It is activation-gated. We will not represent that a designated agent or intake channel is active until the required registration and contact details are published.
 web/app/(public)/copyright/page.tsx before you file a notice or counter-notice.
 web/app/(public)/copyright/page.tsx for how the process works, and
 web/app/(public)/copyright/page.tsx s public profile name and a link to their profile. We never show the legal name given in a notice. Case records do not show contact details, raw email, evidence, or agent analysis.
@@ -119,11 +108,9 @@ web/app/(public)/copyright/repeat-infringer-policy/page.tsx Restrictions confirm
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx Review and termination
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx Terms of Service
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx This policy is not in effect. Copyright intake stays off until the program is activated. The policy below applies once the program is active.
-web/app/(public)/copyright/repeat-infringer-policy/page.tsx Vouchington may terminate, in appropriate circumstances, the account of a member who repeatedly infringes copyright.
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx copyright policy
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx s post, including on appeal.
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx s second counting incident opens a staff review. Opening that review does not suspend the account.
-web/app/(public)/plans/page.tsx 'Choose the right Vouchington plan. Free to join and explore. Paid plans unlock immediate publishing, more contribution capacity, and advanced community and research tools.'
 web/app/(public)/plans/page.tsx 'Plans'
 web/app/(reports)/appeals/page.tsx 'Moderation Appeals'
 web/app/(reports)/appeals/page.tsx 'Moderation Appeals'
@@ -132,19 +119,13 @@ web/app/(reports)/disputes/page.tsx 'Review Disputes'
 web/app/(reports)/topic-claims/[slug]/page.tsx 'Claim topic'
 web/app/(topics)/domain/[id]/page.tsx 'Domains'
 web/app/(topics)/domain/[id]/page.tsx `Authority and source details for ${data.hostname.hostname}.`
-web/app/(topics)/domains/(list)/page.tsx 'Browse trusted domains and their linked RSS feeds on Vouchington.'
-web/app/(topics)/domains/(list)/page.tsx 'Browse trusted domains and their linked RSS feeds on Vouchington.'
 web/app/(topics)/domains/(list)/page.tsx 'Domains'
 web/app/(topics)/domains/(list)/page.tsx 'Domains'
 web/app/(topics)/domains/(list)/page.tsx 'Domains'
-web/app/(topics)/sources/page.tsx 'Browse RSS feeds, linked topics, and domains on Vouchington.'
-web/app/(topics)/sources/page.tsx 'Browse RSS feeds, linked topics, and domains on Vouchington.'
 web/app/(topics)/sources/page.tsx 'Sources'
 web/app/(topics)/sources/page.tsx 'Sources'
 web/app/(topics)/sources/page.tsx 'Sources'
 web/app/(topics)/urls/page.tsx 'URLs'
-web/app/(topics)/web-search/page.tsx 'Search indexed pages and URLs on Vouchington.'
-web/app/(topics)/web-search/page.tsx 'Search indexed pages and URLs on Vouchington.'
 web/app/(topics)/web-search/page.tsx 'Web Search'
 web/app/(topics)/web-search/page.tsx 'Web Search'
 web/app/(topics)/web-search/page.tsx 'Web Search'
@@ -162,13 +143,11 @@ web/app/(videos)/videos/page.tsx 'Videos'
 web/app/(videos)/videos/page.tsx Search PeerTube
 web/app/channels/page.tsx 'Channels'
 web/app/channels/page.tsx 'Channels'
-web/app/channels/page.tsx 'Discover video channels on Vouchington.'
 web/app/compare/[slugPair]/page.tsx `${topicA.name} vs ${topicB.name}`
 web/app/compare/[slugPair]/page.tsx `${topicA.name} vs ${topicB.name}`
 web/app/compare/[slugPair]/page.tsx `Side-by-side comparison of ${topicA.name} and ${topicB.name}. Community reviews, ratings, experiences, and voting scores from real users.`
 web/app/email/unsubscribe/page.tsx Stop receiving this email category.
 web/app/manifest.ts 'Community-sourced reviews and recommendations from real people.'
-web/app/news-sources/page.tsx 'Discover news sources and RSS feeds on Vouchington.'
 web/app/news-sources/page.tsx 'News Sources'
 web/app/news-sources/page.tsx 'News Sources'
 web/app/news/page.tsx 'Latest news from across the web on the topics you follow.'
@@ -277,11 +256,9 @@ web/components/copyright/copyright-notice-detail.tsx Hosted material is not visi
 web/components/copyright/copyright-notice-detail.tsx Status:
 web/components/copyright/copyright-notice-form.tsx I have a good-faith belief that use of the material in the manner complained of is not authorized by the copyright owner, its agent, or the law.
 web/components/copyright/copyright-notice-form.tsx I state that the information in this notice is accurate and, under penalty of perjury, that I am authorized to act on behalf of the owner of an exclusive right that is allegedly infringed.
-web/components/copyright/copyright-notice-target-picker.tsx 'Paste a Vouchington post URL and select each image named in the notice.'
 web/components/copyright/copyright-notice-target-picker.tsx Hosted use:
 web/components/copyright/copyright-response-forms.tsx A counter-notice states that material was removed by mistake or misidentification. It includes consent to federal jurisdiction and service of process.
 web/components/copyright/copyright-response-forms.tsx I accept service of process from the person who submitted the original notice or that person
-web/components/copyright/copyright-response-forms.tsx I consent to the jurisdiction of the Federal District Court for my address, or if my address is outside the United States, any district where Vouchington may be found.
 web/components/copyright/copyright-response-forms.tsx I state under penalty of perjury that I have a good-faith belief the material was removed or disabled because of mistake or misidentification.
 web/components/copyright/copyright-response-forms.tsx If accepted, we will forward your name, address, telephone number, electronic signature, and declarations to the original claimant or their agent.
 web/components/copyright/copyright-response-forms.tsx s agent.
