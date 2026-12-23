@@ -67,7 +67,7 @@ export async function removeRecipientInboxBatch(
       WHERE recipient.user_id = ANY(${userIds}::uuid[])
         AND NOT member.is_fediverse_federation_enabled
         AND member.fediverse_federation_changed_at < CURRENT_TIMESTAMP
-          - make_interval(days => ${DEPARTURE_RETRY_DAYS})
+          - ${DEPARTURE_RETRY_DAYS} * INTERVAL '1 day'
       ORDER BY recipient.user_id, recipient.id LIMIT ${limit}
     )
   `)
@@ -87,7 +87,7 @@ export async function listDepartedMembers(
   const statement = sql`/* listDepartedMembers */
     SELECT member.id,
       member.fediverse_federation_changed_at < CURRENT_TIMESTAMP
-        - make_interval(days => ${DEPARTURE_RETRY_DAYS}) AS is_expired,
+        - ${DEPARTURE_RETRY_DAYS} * INTERVAL '1 day' AS is_expired,
       EXISTS (
         SELECT 1 FROM activitypub_recipient_inboxes recipient WHERE recipient.user_id = member.id
       ) AS has_servers
@@ -107,7 +107,7 @@ export async function settleDepartures(userIds: readonly string[]): Promise<void
     WHERE member.id = ANY(${userIds}::uuid[])
       AND NOT member.is_fediverse_federation_enabled
       AND member.fediverse_federation_changed_at < CURRENT_TIMESTAMP
-        - make_interval(mins => ${DEPARTURE_SETTLE_MINUTES})
+        - ${DEPARTURE_SETTLE_MINUTES} * INTERVAL '1 minute'
       AND NOT EXISTS (
         SELECT 1 FROM activitypub_recipient_inboxes recipient WHERE recipient.user_id = member.id
       )

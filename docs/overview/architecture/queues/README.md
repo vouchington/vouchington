@@ -26,6 +26,8 @@ flowchart LR
 - The [find-your-friends domain](../../../../backend/workers/find-your-friends/README.md)
   shares `background`. Its dispatchers share a single lane. Each provider has its own sync lane
   so one provider's rate window cannot stall another provider or the account sweeps.
+- The [ActivityPub domain](../../../../backend/workers/activitypub/README.md) shares `background`. Its
+  README lists what happens at each point a job can fail.
 - When a permanent RSS redirect hides a source topic, the entity listener evicts its cache keys
   after commit. Feed publication looks up live slugs, so it can miss the deleted topic’s slug
   and name. Both paths request the same debounced top-hashtag refresh.

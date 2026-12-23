@@ -171,7 +171,7 @@ export async function listStalledPostPublications(
     SELECT post_id, activity_id
     FROM activitypub_post_publications
     WHERE distributed_at IS NULL
-      AND updated_at < CURRENT_TIMESTAMP - make_interval(mins => ${STALLED_AFTER_MINUTES})`
+      AND updated_at < CURRENT_TIMESTAMP - ${STALLED_AFTER_MINUTES} * INTERVAL '1 minute'`
   if (afterPostId) statement.append(sql` AND post_id > ${afterPostId}`)
   statement.append(sql` ORDER BY post_id LIMIT ${limit}`)
   const { rows } = await write<Pick<PostPublication, 'post_id' | 'activity_id'>>(statement)
