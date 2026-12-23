@@ -107,7 +107,7 @@ export function MembershipStatus({ membership, management = null }: MembershipSt
           </p>
         )}
         {membership.should_cancel_at_period_end && (
-          <p className='text-yellow-600'>
+          <p className='text-yellow-700 dark:text-yellow-400'>
             {t('extracted.memberships.membershipStatus.cancelsAtEndOfPeriod_6e1151a5')}
           </p>
         )}

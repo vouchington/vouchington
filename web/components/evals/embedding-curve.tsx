@@ -38,9 +38,9 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
         differ.
       </p>
       <p>
-        <span className='text-blue-600'>Precision</span> ·{' '}
-        <span className='text-emerald-600'>Recall</span> · Solid line marks current · Dashed line
-        marks suggestion
+        <span className='text-blue-600 dark:text-blue-400'>Precision</span> ·{' '}
+        <span className='text-emerald-700 dark:text-emerald-400'>Recall</span> · Solid line marks
+        current · Dashed line marks suggestion
       </p>
       <svg
         viewBox='0 0 620 178'
@@ -87,7 +87,11 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
         {(['precision', 'recall'] as const).map(metric => (
           <g
             key={metric}
-            className={metric === 'precision' ? 'text-blue-600' : 'text-emerald-600'}
+            className={
+              metric === 'precision'
+                ? 'text-blue-600 dark:text-blue-400'
+                : 'text-emerald-700 dark:text-emerald-400'
+            }
           >
             <polyline
               fill='none'

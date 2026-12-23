@@ -103,7 +103,7 @@ export function CrawlHistorySection({
 }
 
 function responseCodeClassName(responseCode: number): string {
-  if (responseCode >= 200 && responseCode < 300) return 'text-emerald-600 dark:text-emerald-400'
+  if (responseCode >= 200 && responseCode < 300) return 'text-emerald-700 dark:text-emerald-400'
   if (responseCode >= 400) return 'text-destructive dark:text-destructive'
-  return 'text-yellow-600 dark:text-yellow-400'
+  return 'text-yellow-700 dark:text-yellow-400'
 }

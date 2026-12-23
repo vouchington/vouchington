@@ -146,7 +146,7 @@ function ChecklistItem({ done, label, description, dataPw, href, onAck }: Checkl
     >
       {done ? (
         <CheckCircle2
-          className='mt-0.5 h-5 w-5 shrink-0 text-green-500'
+          className='mt-0.5 h-5 w-5 shrink-0 text-green-700 dark:text-green-400'
           aria-hidden
         />
       ) : (

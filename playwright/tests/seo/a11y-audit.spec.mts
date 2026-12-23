@@ -54,16 +54,27 @@ const adminRoutes = [
 ] as const
 
 async function assertNoAxeViolations(page: Page, path: string) {
-  const results = await analyzePageA11y(page, path)
-  const violationSummary = results.violations
+  expectNoViolations((await analyzePageA11y(page, path)).violations, path)
+  // Pages load in the dark theme. Changing it on a loaded page leaves old colors on some elements.
+  await page.evaluate(() => localStorage.setItem('theme', 'light'))
+  await navigateTo(page, path)
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/)
+  const light = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
+  expectNoViolations(light.violations, `${path} (light theme)`)
+}
+
+type Violations = Awaited<ReturnType<AxeBuilder['analyze']>>['violations']
+
+function expectNoViolations(violations: Violations, path: string) {
+  const violationSummary = violations
     .map(
       violation => `  [${violation.impact ?? 'unknown'}] ${violation.id}: ${violation.description}`,
     )
     .join('\n')
 
   expect(
-    results.violations,
-    `Found ${results.violations.length} axe violations on ${path}:\n${violationSummary}`,
+    violations,
+    `Found ${violations.length} axe violations on ${path}:\n${violationSummary}`,
   ).toHaveLength(0)
 }
 

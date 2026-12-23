@@ -85,7 +85,7 @@ export function PaidPlanCard({
         {savingsPct !== null && (
           <span
             data-pw='paid-plan-card-savings'
-            className='text-sm font-semibold text-emerald-600'
+            className='text-sm font-semibold text-emerald-700 dark:text-emerald-400'
           >
             {t('extracted.memberships.paidPlanCard.savePct_4a65e352', { pct: savingsPct })}
           </span>

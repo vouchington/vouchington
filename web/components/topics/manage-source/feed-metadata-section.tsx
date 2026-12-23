@@ -19,7 +19,7 @@ export function FeedMetadataSection({ rssFeed }: { rssFeed: ManageSourceRssFeed 
             data-pw='feed-status'
             className={
               rssFeed.is_enabled
-                ? 'text-emerald-600 dark:text-emerald-400'
+                ? 'text-emerald-700 dark:text-emerald-400'
                 : 'text-destructive dark:text-destructive'
             }
           >

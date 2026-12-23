@@ -13,7 +13,7 @@ export function PlanFeatureList({ features }: { features: PlanFeature[] | undefi
           className='flex items-center gap-2 text-sm text-muted-foreground'
         >
           {feature.included ? (
-            <Check className='h-4 w-4 shrink-0 text-emerald-600' />
+            <Check className='h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400' />
           ) : (
             <X className='h-4 w-4 shrink-0 text-muted-foreground' />
           )}

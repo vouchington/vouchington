@@ -1,0 +1,24 @@
+id: web-readable-text-colors
+language: Tsx
+severity: error
+message: 'This color is too light to read on the light theme (WCAG 1.4.3 asks for 4.5:1). Use the 700 shade with a dark theme shade, such as text-green-700 dark:text-green-400.'
+files:
+  - 'web/**/*.{ts,tsx}'
+ignores:
+  - 'web/**/*.test.*'
+rule:
+  kind: string_fragment
+  regex: '(^|\s)text-(green|emerald|lime|yellow|amber|orange)-[56]00(\s|$)'
+examples:
+  - code: |
+      <p className='text-sm text-green-600'>Saved</p>
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <p className={`text-xs ${ok ? 'text-yellow-600 dark:text-yellow-400' : ''}`} />
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      <p className='text-sm text-green-700 dark:text-green-500'>Saved</p>
+    isValid: true
+    file: 'web/components/a.tsx'

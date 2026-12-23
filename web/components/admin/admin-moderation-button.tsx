@@ -87,7 +87,7 @@ export default function AdminModerationButton({
                         )}
                     </span>
                     <span
-                      className={`text-xs font-semibold ${m.is_flagged ? 'text-destructive' : 'text-green-600'}`}
+                      className={`text-xs font-semibold ${m.is_flagged ? 'text-destructive' : 'text-green-700 dark:text-green-400'}`}
                     >
                       {m.is_flagged ? 'Flagged' : 'OK'}
                     </span>

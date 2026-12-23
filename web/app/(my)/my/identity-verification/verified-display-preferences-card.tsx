@@ -133,7 +133,7 @@ export function VerifiedDisplayPreferencesCard({
       {errorMessage && <p className='text-sm text-destructive'>{errorMessage}</p>}
       {successMessage && (
         <p
-          className='text-sm text-green-600'
+          className='text-sm text-green-700 dark:text-green-400'
           data-pw='identity-display-preferences-success'
         >
           {successMessage}
