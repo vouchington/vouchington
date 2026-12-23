@@ -135,6 +135,59 @@
         ]
       }
     },
+    {
+      // Tests come from helpers/test.mts, so no file builds its own factory.
+      // A later override replaces the options, so this ban is repeated below.
+      "files": ["**/*.{ts,tsx,mts}"],
+      "excludeFiles": ["helpers/test.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "source": "@playwright/test",
+                "importedNamePattern": "^(test|mergeTests|default)$",
+                "message": "Import runtime Playwright test factories through playwright/helpers/test.mts; raw imports and re-exports bypass the public timeout guard. Type, config, and expect imports remain allowed."
+              },
+              {
+                "source": "playwright/test",
+                "importedNamePattern": "^(test|mergeTests|default)$",
+                "message": "Import runtime Playwright test factories through playwright/helpers/test.mts; raw imports and re-exports bypass the public timeout guard. Type, config, and expect imports remain allowed."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.{ts,mts}"],
+      "excludeFiles": ["helpers/hydration.mts", "helpers/test.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^reload$",
+                "discardedResultOnly": true,
+                "message": "Use reloadPage(page) to wait for hydration."
+              },
+              {
+                "source": "@playwright/test",
+                "importedNamePattern": "^(test|mergeTests|default)$",
+                "message": "Import runtime Playwright test factories through playwright/helpers/test.mts; raw imports and re-exports bypass the public timeout guard. Type, config, and expect imports remain allowed."
+              },
+              {
+                "source": "playwright/test",
+                "importedNamePattern": "^(test|mergeTests|default)$",
+                "message": "Import runtime Playwright test factories through playwright/helpers/test.mts; raw imports and re-exports bypass the public timeout guard. Type, config, and expect imports remain allowed."
+              }
+            ]
+          }
+        ]
+      }
+    },
     // Helpers other than hydration.mts still require reloadPage, but may navigate directly.
     {
       "files": ["**/*.{ts,mts}"],
@@ -153,6 +206,16 @@
                 "callNamePattern": "^goto$",
                 "discardedResultOnly": true,
                 "message": "Use navigateTo(page, url) to wait for hydration."
+              },
+              {
+                "source": "@playwright/test",
+                "importedNamePattern": "^(test|mergeTests|default)$",
+                "message": "Import runtime Playwright test factories through playwright/helpers/test.mts; raw imports and re-exports bypass the public timeout guard. Type, config, and expect imports remain allowed."
+              },
+              {
+                "source": "playwright/test",
+                "importedNamePattern": "^(test|mergeTests|default)$",
+                "message": "Import runtime Playwright test factories through playwright/helpers/test.mts; raw imports and re-exports bypass the public timeout guard. Type, config, and expect imports remain allowed."
               }
             ]
           }
@@ -196,6 +259,47 @@
         "typescript/no-unsafe-call": "off",
         "typescript/no-unsafe-return": "off",
         "typescript/no-unsafe-argument": "off"
+      }
+    },
+    {
+      // The core rule, because the factory ban must skip type imports and this one must not.
+      // It replaces the root list, so every root entry is repeated here.
+      "files": ["**/*.{ts,mts}"],
+      "excludeFiles": [
+        "helpers/hydration.mts",
+        "tests/storybook/**",
+        "tests/rate-limiting/rate-limit-error-page.spec.mts",
+        "tests/admin/queues-mq-dashboard.spec.mts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "name": "next/cache",
+            "message": "Direct next/cache imports are not allowed — use the server cache abstraction."
+          },
+          {
+            "name": "valkyries/dynamic-config",
+            "importNames": ["DynamicConfig"],
+            "message": "Construct DynamicConfig through the registered-key @data-stores/valkey facade."
+          },
+          "sanitize-html",
+          "markdown-it",
+          "marked",
+          "showdown",
+          "micromark",
+          "react-markdown",
+          "remark",
+          "rehype",
+          {
+            "patterns": ["remark-*", "rehype-*", "@mdx-js/*"]
+          },
+          {
+            "name": "vouchington-tooling/playwright",
+            "importNames": ["navigateTo", "waitForBelowFoldHydration"],
+            "message": "Import navigateTo and waitForBelowFoldHydration from playwright/helpers/hydration.mts, not vouchington-tooling/playwright. The local helpers also wait for the data-hydrated signal the root app shell sets after hydration. Storybook pages never set it, so Storybook specs and pages outside the app shell are exempt."
+          }
+        ]
       }
     }
   ]

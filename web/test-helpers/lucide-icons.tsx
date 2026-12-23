@@ -7,7 +7,7 @@ import { vi } from 'vitest'
  * silently drops icons the component renders (the PR #6077 regression). Always go
  * through this helper, which spreads the real module first.
  *
- * Enforced by the `web-test-no-bare-lucide-mock` ast-grep rule.
+ * Enforced by `no-mistakes/module-mock-preserve-exports` in web/.oxlintrc.json.
  *
  * @example
  *   vi.mock('lucide-react', () => mockLucideReact({ Loader2: () => null }))

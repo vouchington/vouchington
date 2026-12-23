@@ -439,6 +439,108 @@
         "typescript/no-unsafe-return": "off",
         "typescript/no-unsafe-argument": "off"
       }
+    },
+    {
+      "files": ["**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.test.*", "**/*.stories.*", "test-helpers/**", "storybook/**"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^setInterval$",
+                "message": "Use events for freshness and a bounded timeout for user-initiated waits."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.mts"],
+      "excludeFiles": ["**/*.test.*", "**/*.stories.*", "test-helpers/**", "storybook/**"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "callNamePattern": "^setInterval$",
+                "message": "Use events for freshness and a bounded timeout for user-initiated waits."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.tsx"],
+      "excludeFiles": [
+        "**/*.test.tsx",
+        "**/*.stories.tsx",
+        "components/seo/structured-data-script.tsx"
+      ],
+      "rules": {
+        "no-mistakes/restricted-jsx": [
+          "error",
+          {
+            "targets": [
+              {
+                "element": "script",
+                "attribute": "type",
+                "value": "application/ld+json",
+                "message": "Use <StructuredDataScript> component instead of raw <script type='application/ld+json'>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["app/**/page.tsx"],
+      "excludeFiles": ["**/*.test.tsx", "**/*.stories.tsx"],
+      "rules": {
+        "no-mistakes/restricted-jsx": [
+          "error",
+          {
+            "targets": [
+              {
+                "element": "main",
+                "message": "The app shell already renders <main id=\"main-content\">. A page that renders its own <main> nests one inside the other and centres a narrow column that does not line up with other pages. Return the page content directly: use Breadcrumbs, AdminPageHeader and PageWithAside, as /reports does."
+              },
+              {
+                "element": "script",
+                "attribute": "type",
+                "value": "application/ld+json",
+                "message": "Use <StructuredDataScript> component instead of raw <script type='application/ld+json'>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.test.tsx"],
+      "excludeFiles": ["test-helpers/**"],
+      "rules": {
+        "no-mistakes/module-mock-preserve-exports": [
+          "error",
+          {
+            "internalSpecifiers": ["lucide-react"],
+            "preservingHelpers": [
+              {
+                "source": "@/test-helpers/lucide-icons",
+                "imported": "mockLucideReact"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

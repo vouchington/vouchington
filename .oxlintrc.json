@@ -1046,7 +1046,8 @@
     "no-mistakes/playwright-no-raw-scroll-pagination": [
       "error",
       {
-        "scrollHelper": "scrollToLoadMore"
+        "scrollHelper": "scrollToLoadMore",
+        "sentinelTestIds": ["/infinite-scroll-sentinel/"]
       }
     ],
     "no-mistakes/playwright-no-hoisted-unique-token": [
@@ -1289,8 +1290,24 @@
                 "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              },
+              {
+                "source": "child_process",
+                "importedNamePattern": ".*",
+                "message": "Backend runtime code runs child processes only through @vouchington/server-utils/child-process."
               }
-            ]
+            ],
+            "includeTypeImports": true
           }
         ]
       }
@@ -1309,8 +1326,14 @@
                 "constructNamePattern": "^RateLimitError$",
                 "constructArgumentCount": 0,
                 "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
               }
-            ]
+            ],
+            "includeTypeImports": true
           }
         ]
       }
@@ -1385,8 +1408,24 @@
               {
                 "constructNamePattern": "^OpenAI$",
                 "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              },
+              {
+                "source": "child_process",
+                "importedNamePattern": ".*",
+                "message": "Backend runtime code runs child processes only through @vouchington/server-utils/child-process."
               }
-            ]
+            ],
+            "includeTypeImports": true
           }
         ]
       }
@@ -1414,8 +1453,19 @@
                 "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
               }
-            ]
+            ],
+            "includeTypeImports": true
           }
         ]
       }
@@ -1451,8 +1501,19 @@
                 "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
               }
-            ]
+            ],
+            "includeTypeImports": true
           }
         ]
       }
@@ -2522,6 +2583,407 @@
         "no-await-in-loop": "off",
         // Tests assert the serialized wire shape (Dates become strings, undefined keys drop), which structuredClone would not reproduce.
         "react-doctor/no-json-parse-stringify-clone": "off"
+      }
+    },
+    {
+      "files": ["**/backend/**/*.test.mts"],
+      "excludeFiles": [
+        "**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**",
+        "**/backend/modules/aws/s3-proxy-contract.test.mts"
+      ],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "includeTypeImports": true,
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/{services,queues,modules,workers,entrypoints}/**/*.mts"],
+      "excludeFiles": [
+        "**/backend/services/crawler-rss/**",
+        "**/*.spec.mts",
+        "**/*.test.mts",
+        "**/__tests__/**",
+        "**/backend/modules/openai-utils/{client,moderate}.mts",
+        "**/backend/modules/queue-errors/rate-limit.mts",
+        "**/backend/modules/scheduled-job-manifest/{runtime,types}.mts"
+      ],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "includeTypeImports": true,
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              },
+              {
+                "source": "child_process",
+                "importedNamePattern": ".*",
+                "message": "Backend runtime code runs child processes only through @vouchington/server-utils/child-process."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "**/backend/modules/openai-utils/{client,moderate}.mts",
+        "**/backend/{services,queues,modules,workers,entrypoints}/**/*.spec.mts"
+      ],
+      "excludeFiles": ["**/backend/services/crawler-rss/**", "**/__tests__/**"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "includeTypeImports": true,
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              },
+              {
+                "source": "child_process",
+                "importedNamePattern": ".*",
+                "message": "Backend runtime code runs child processes only through @vouchington/server-utils/child-process."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/{services,queues,modules,workers,entrypoints}/**/*.{ts,cts}"],
+      "excludeFiles": ["**/backend/services/crawler-rss/**", "**/*.test.ts", "**/__tests__/**"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "includeTypeImports": true,
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "source": "child_process",
+                "importedNamePattern": ".*",
+                "message": "Backend runtime code runs child processes only through @vouchington/server-utils/child-process."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/api/v1/**/*.mts"],
+      "excludeFiles": ["**/*.spec.mts", "**/*.test.mts", "**/__tests__/**"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "includeTypeImports": true,
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "constructNamePattern": "^OpenAI$",
+                "message": "Use the shared OpenAI transport client."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              },
+              {
+                "callNamePattern": "^toListResponse$",
+                "message": "Database-backed list routes must return real cursor page_info. Compile-time/static in-memory catalogs need no page_info; document them during remediation and return { results } without toListResponse()."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/api/v1/**/*.spec.mts"],
+      "excludeFiles": ["**/__tests__/**"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "includeTypeImports": true,
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "callNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "propertyNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
+                "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              },
+              {
+                "callNamePattern": "^toListResponse$",
+                "message": "Database-backed list routes must return real cursor page_info. Compile-time/static in-memory catalogs need no page_info; document them during remediation and return { results } without toListResponse()."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/**/__tests__/**/*.mts"],
+      "excludeFiles": [
+        "**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**",
+        "**/*.spec.mts"
+      ],
+      "rules": {
+        "no-mistakes/forbidden-member-chains": [
+          "error",
+          {
+            "chains": [
+              {
+                "receiver": "*",
+                "path": "chat.completions",
+                "message": "Use the Responses API instead of Chat Completions."
+              },
+              {
+                "path": "process.env.ENVIRONMENT",
+                "mode": "mutation",
+                "message": "Do not assign process.env.ENVIRONMENT in backend tests; pass an env object to the helper under test so deployment environment state cannot leak across parallel Vitest files."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/**/*.test.mts", "**/backend/**/__tests__/**/*.spec.mts"],
+      "excludeFiles": ["**/backend/{agents,scripts,services/crawler-rss,test-helpers/entities}/**"],
+      "rules": {
+        "no-mistakes/forbidden-member-chains": [
+          "error",
+          {
+            "chains": [
+              {
+                "path": "process.env.ENVIRONMENT",
+                "mode": "mutation",
+                "message": "Do not assign process.env.ENVIRONMENT in backend tests; pass an env object to the helper under test so deployment environment state cannot leak across parallel Vitest files."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/api/route-*-budget.test.mts"],
+      "rules": {
+        "no-mistakes/forbidden-member-chains": [
+          "error",
+          {
+            "chains": [
+              {
+                "path": "process.env.ENVIRONMENT",
+                "mode": "mutation",
+                "message": "Do not assign process.env.ENVIRONMENT in backend tests; pass an env object to the helper under test so deployment environment state cannot leak across parallel Vitest files."
+              },
+              {
+                "path": "caches.*.delete",
+                "message": "Keep GET budgets serial. The harness owns cache state and the process clock must stay real."
+              },
+              {
+                "path": "vi.useFakeTimers",
+                "message": "Keep GET budgets serial. The harness owns cache state and the process clock must stay real."
+              },
+              {
+                "path": "it.concurrent",
+                "message": "Keep GET budgets serial. The harness owns cache state and the process clock must stay real."
+              },
+              {
+                "path": "test.concurrent",
+                "message": "Keep GET budgets serial. The harness owns cache state and the process clock must stay real."
+              },
+              {
+                "path": "describe.concurrent",
+                "message": "Keep GET budgets serial. The harness owns cache state and the process clock must stay real."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/services/search-params/**/*.mts"],
+      "excludeFiles": ["**/*.spec.mts", "**/*.test.mts", "**/__tests__/**"],
+      "rules": {
+        "no-mistakes/forbidden-member-chains": [
+          "error",
+          {
+            "chains": [
+              {
+                "receiver": "*",
+                "path": "chat.completions",
+                "message": "Use the Responses API instead of Chat Completions."
+              },
+              {
+                "path": "process.kill",
+                "message": "Runtime code never calls process.kill(); register addGracefulShutdownCallback() instead."
+              },
+              {
+                "path": "process.exit",
+                "message": "Runtime code never calls process.exit() directly; register addGracefulShutdownCallback() instead. Only an unref'd timed forced-exit fallback may exit."
+              },
+              {
+                "path": "*.omitLimit",
+                "message": "Public list request parsers must not expose omitLimit; keep every client-requested list bounded."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/services/search-params/**/*.spec.mts"],
+      "excludeFiles": ["**/__tests__/**"],
+      "rules": {
+        "no-mistakes/forbidden-member-chains": [
+          "error",
+          {
+            "chains": [
+              {
+                "path": "process.kill",
+                "message": "Runtime code never calls process.kill(); register addGracefulShutdownCallback() instead."
+              },
+              {
+                "path": "process.exit",
+                "message": "Runtime code never calls process.exit() directly; register addGracefulShutdownCallback() instead. Only an unref'd timed forced-exit fallback may exit."
+              },
+              {
+                "path": "*.omitLimit",
+                "message": "Public list request parsers must not expose omitLimit; keep every client-requested list bounded."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/tests/routes/**/*.spec.{ts,mts}"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "targets": [
+              {
+                "source": "@playwright/test",
+                "importedNamePattern": "^(test|mergeTests|default)$",
+                "message": "Import runtime Playwright test factories through playwright/helpers/test.mts; raw imports and re-exports bypass the public timeout guard. Type, config, and expect imports remain allowed."
+              },
+              {
+                "source": "playwright/test",
+                "importedNamePattern": "^(test|mergeTests|default)$",
+                "message": "Import runtime Playwright test factories through playwright/helpers/test.mts; raw imports and re-exports bypass the public timeout guard. Type, config, and expect imports remain allowed."
+              }
+            ]
+          }
+        ]
       }
     }
   ]

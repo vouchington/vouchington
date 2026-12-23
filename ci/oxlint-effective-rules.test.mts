@@ -33,17 +33,34 @@ export async function writeBookmarksCsv() {
   await Promise.all(streams.map(drain))
 }
 export async function writeEntityRelationsCsv() {
+  await Promise.all(streams.map(drain))
   for (const stream of streams) await drain(stream)
 }
 export async function unrelated() {
   await Promise.all(streams.map(drain))
 }
 `
+const importSource = `import { spawn } from 'node:child_process'
+import { paginateListObjectsV2 } from '@aws-sdk/client-s3'
+export const raw = await import('valkyries/dynamic-config')
+export { paginateListObjectsV2, spawn }
+`
+const envSource = `process.env.ENVIRONMENT = 'test'
+`
 
 const chat = 'forbidden-member-chains: chat.completions'
 const exit = 'forbidden-member-chains: process.exit'
 const read = 'restricted-member-reads'
 const fanout = 'no-eager-promise-fanout'
+const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
+const paginate = 'restricted-api-usage: paginate'
+const dynamicConfig = 'restricted-api-usage: dynamic-config'
+const childProcess = 'restricted-api-usage: child_process'
+const apiBans = [
+  [paginate, 'paginators'],
+  [dynamicConfig, 'registered-key'],
+  [childProcess, 'child processes'],
+] as const
 
 const probes: Array<[path: string, source: string, expected: string[]]> = [
   ['backend/types/probe.mts', chatSource, [chat]],
@@ -61,7 +78,23 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
   ['playwright/tests/probe.spec.mts', memberSource, [read, read]],
   ['playwright/global-setup.mts', memberSource, []],
   ['backend/services/probe/members.mts', memberSource, []],
-  ['backend/services/account-data-requests/export.mts', fanoutSource, [fanout]],
+  ['backend/services/account-data-requests/export.mts', fanoutSource, [fanout, fanout]],
+  ['backend/services/probe/imports.mts', importSource, [paginate, dynamicConfig, childProcess]],
+  [
+    'backend/services/crawler-rss/imports.mts',
+    importSource,
+    [paginate, dynamicConfig, childProcess],
+  ],
+  ['backend/agents/imports.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/scripts/imports.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/test-helpers/entities/imports.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/agents/imports.test.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/test-helpers/entities/imports.test.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/services/probe/env.test.mts', envSource, [env]],
+  ['backend/services/crawler-rss/env.test.mts', envSource, [env]],
+  ['backend/agents/env.test.mts', envSource, [env]],
+  ['backend/scripts/env.test.mts', envSource, [env]],
+  ['backend/test-helpers/entities/__tests__/env.mts', envSource, [env]],
 ]
 
 describe('effective Oxlint rules', () => {
@@ -90,7 +123,11 @@ describe('effective Oxlint rules', () => {
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
             if (rule === read || rule === fanout) return [rule]
+            if (rule === 'restricted-api-usage') {
+              return apiBans.filter(([, text]) => message.includes(text)).map(([name]) => name)
+            }
             if (rule !== 'forbidden-member-chains') return []
+            if (message.includes('ENVIRONMENT')) return [env]
             return [`${rule}: ${message.includes('Chat') ? 'chat.completions' : 'process.exit'}`]
           })
           .toSorted(),

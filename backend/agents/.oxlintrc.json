@@ -50,8 +50,14 @@
             "constructNamePattern": "^RateLimitError$",
             "constructArgumentCount": 0,
             "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+          },
+          {
+            "source": "valkyries/dynamic-config",
+            "importedNamePattern": "^$",
+            "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
           }
-        ]
+        ],
+        "includeTypeImports": true
       }
     ],
     "no-mistakes/no-top-level-await": "error",
@@ -230,8 +236,19 @@
                 "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
               }
-            ]
+            ],
+            "includeTypeImports": true
           }
         ]
       }
@@ -260,8 +277,19 @@
                 "referenceNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "destructureNamePattern": "^(upsertJobScheduler|getRepeatableJobs|removeJobScheduler)$",
                 "message": "Define recurring jobs through @modules/scheduled-job-manifest."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
               }
-            ]
+            ],
+            "includeTypeImports": true
           }
         ]
       }
@@ -320,6 +348,75 @@
         "typescript/no-unsafe-call": "off",
         "typescript/no-unsafe-return": "off",
         "typescript/no-unsafe-argument": "off"
+      }
+    },
+    {
+      "files": ["**/__tests__/**/*.mts"],
+      "excludeFiles": ["**/*.spec.mts"],
+      "rules": {
+        "no-mistakes/forbidden-member-chains": [
+          "error",
+          {
+            "chains": [
+              {
+                "receiver": "*",
+                "path": "chat.completions",
+                "message": "Use the Responses API instead of Chat Completions."
+              },
+              {
+                "path": "process.env.ENVIRONMENT",
+                "mode": "mutation",
+                "message": "Do not assign process.env.ENVIRONMENT in backend tests; pass an env object to the helper under test so deployment environment state cannot leak across parallel Vitest files."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.test.mts", "**/__tests__/**/*.spec.mts"],
+      "rules": {
+        "no-mistakes/forbidden-member-chains": [
+          "error",
+          {
+            "chains": [
+              {
+                "path": "process.env.ENVIRONMENT",
+                "mode": "mutation",
+                "message": "Do not assign process.env.ENVIRONMENT in backend tests; pass an env object to the helper under test so deployment environment state cannot leak across parallel Vitest files."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.test.mts"],
+      "rules": {
+        "no-mistakes/restricted-api-usage": [
+          "error",
+          {
+            "includeTypeImports": true,
+            "targets": [
+              {
+                "callNamePattern": "^rateLimit$",
+                "constructNamePattern": "^RateLimitError$",
+                "constructArgumentCount": 0,
+                "message": "Use throwRateLimited with the provider delay or deferJobForRateLimit."
+              },
+              {
+                "source": "valkyries/dynamic-config",
+                "importedNamePattern": "^$",
+                "message": "Use the registered-key @data-stores/valkey DynamicConfig constructor; dynamic loading of the raw provider bypasses its key type."
+              },
+              {
+                "importedNamePattern": "^paginate[A-Z]",
+                "callNamePattern": "^paginate[A-Z]",
+                "message": "Do not use `@aws-sdk/client-s3` paginators (`paginate*`) in backend code. `S3ImagesClient` is a lazy Proxy that fails `instanceof S3Client`, which is exactly what paginator dispatch checks before every page request — so this throws \"Invalid client, expected instance of S3Client\" at runtime. Use an explicit `S3ImagesClient.send(new ListObjectsV2Command(...))` continuation loop instead."
+              }
+            ]
+          }
+        ]
       }
     }
   ]
