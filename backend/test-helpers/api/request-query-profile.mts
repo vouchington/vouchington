@@ -31,6 +31,7 @@ type Measurement = { route: string; statements: number; annotations: string[] }
 type Observer = {
   result?: Measurement
   authentication?: Promise<number>
+  issued?: string[]
 }
 const observers = new Map<string, Observer>()
 
@@ -154,6 +155,7 @@ export async function profileApiTestRequest(
     await profileRequestQueries(req, res, handle, matcher)
     await finished.promise
   }).then(queries => {
+    observer.issued = queries.map(query => query.text)
     // Only the leading session checks belong to authentication. A second
     // user read by the handler still consumes its route budget.
     const [session, actor] = queries
@@ -175,6 +177,9 @@ export async function measureRequest(send: (id: string) => Promise<unknown>) {
     return {
       ...observer.result,
       authentication,
+      // Every statement the request sent, authentication included. `statements` and `annotations`
+      // count only those that completed before the response; this list also holds un-awaited ones.
+      issued: observer.issued!,
       statements: observer.result.statements - authentication,
       annotations: observer.result.annotations.slice(authentication),
     }

@@ -53,6 +53,7 @@ describe.each([
       authentication: 0,
       statements: 0,
       annotations: [],
+      issued: [],
     })
   })
 
@@ -67,6 +68,7 @@ describe.each([
       authentication: 0,
       statements: 1,
       annotations: ['getPrivateUserByAny'],
+      issued: [expect.stringContaining('/* getPrivateUserByAny */')],
     }
     expect(await measure(false)).toEqual(lookup)
     expect(await measure(false)).toEqual(lookup)
