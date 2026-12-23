@@ -15,7 +15,7 @@ export function CommunityAgentPromptStatus({ prompt }: Props) {
   return (
     <p className='text-xs text-muted-foreground'>
       {prompt.is_slot_allocated ? (
-        <span className='font-medium text-green-600'>
+        <span className='font-medium text-green-700 dark:text-green-400'>
           {t('extracted.communities.communityAgentPromptStatus.slotAllocated_417c6c1d')}
         </span>
       ) : (

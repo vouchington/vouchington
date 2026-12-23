@@ -3,6 +3,7 @@
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import Link from 'next/link'
+import { responseCodeClass } from '@/components/topics/manage-source/crawl-outcome'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { RssFeedCrawlSummary } from '@/types/rss-feeds'
 
@@ -71,7 +72,7 @@ export function CrawlHistorySection({
                   </Link>
                 </td>
                 <td className='py-2'>
-                  <span className={responseCodeClassName(crawl.response_code)}>
+                  <span className={responseCodeClass(crawl.response_code)}>
                     {crawl.response_code}
                   </span>
                 </td>
@@ -100,10 +101,4 @@ export function CrawlHistorySection({
       </div>
     </section>
   )
-}
-
-function responseCodeClassName(responseCode: number): string {
-  if (responseCode >= 200 && responseCode < 300) return 'text-emerald-600 dark:text-emerald-400'
-  if (responseCode >= 400) return 'text-destructive dark:text-destructive'
-  return 'text-yellow-600 dark:text-yellow-400'
 }

@@ -61,7 +61,7 @@ export function TopicRecommendationDialogStatusInfo({ selected, users }: Props) 
               id: rec.created_topic_id,
               slug: rec.created_topic_slug,
             })}
-            className='mt-2 inline-block text-green-600 hover:underline dark:text-green-400'
+            className='mt-2 inline-block text-green-700 hover:underline dark:text-green-400'
             data-pw='topic-recommendation-view-topic-link'
           >
             {t(

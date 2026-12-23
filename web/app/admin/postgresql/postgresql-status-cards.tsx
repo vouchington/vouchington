@@ -16,7 +16,7 @@ export function PostgreSQLStatusCards({ status }: { status: MigrationStatusRespo
         </CardHeader>
         <CardContent>
           <p className='text-lg'>
-            <span className='font-semibold text-emerald-600 dark:text-emerald-400'>
+            <span className='font-semibold text-emerald-700 dark:text-emerald-400'>
               {t('extracted.postgresql.postgresqlStatusCards.countApplied_7063e828', {
                 count: status?.applied.length ?? 0,
               })}

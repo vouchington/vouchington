@@ -23,9 +23,9 @@ export function extractFeedItemUrl(item: Record<string, unknown>, feedUrl: strin
 }
 
 export function responseCodeClass(code: number): string {
-  if (code >= 200 && code < 300) return 'text-emerald-600 dark:text-emerald-400'
+  if (code >= 200 && code < 300) return 'text-emerald-700 dark:text-emerald-400'
   if (code >= 400) return 'text-destructive dark:text-destructive'
-  return 'text-yellow-600 dark:text-yellow-400'
+  return 'text-yellow-700 dark:text-yellow-400'
 }
 
 export interface CrawlOutcome {

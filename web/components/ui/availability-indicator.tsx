@@ -24,7 +24,7 @@ export function AvailabilityIndicator({ status, label: labelProp, conflict }: Pr
   if (status === 'available') {
     return (
       <p
-        className='flex items-center gap-1 text-xs text-green-600 dark:text-green-500'
+        className='flex items-center gap-1 text-xs text-green-700 dark:text-green-500'
         data-pw='availability-indicator-available'
       >
         <CheckCircle

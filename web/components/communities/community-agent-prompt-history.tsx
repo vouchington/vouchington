@@ -21,9 +21,9 @@ interface Props {
 }
 
 const ACTION_COLORS: Record<CommunityAgentPromptHistoryEntry['action'], string> = {
-  created: 'text-green-600 bg-green-50',
+  created: 'text-green-700 bg-green-50',
   updated: 'text-blue-600 bg-blue-50',
-  deleted: 'text-red-600 bg-red-50',
+  deleted: 'text-red-700 bg-red-50',
   allocated: 'text-purple-600 bg-purple-50',
   deallocated: 'text-gray-600 bg-gray-100',
   deactivated: 'text-gray-600 bg-gray-100',

@@ -126,7 +126,7 @@ export function createTopicReferralLinksPage(slug: string) {
               <Link
                 href='/login'
                 prefetch={false}
-                className='text-blue-600 hover:underline'
+                className='text-blue-600 dark:text-blue-400 hover:underline'
               >
                 {t('extracted.routes.topicReferralFactories.signIn_bfd402b2')}
               </Link>{' '}

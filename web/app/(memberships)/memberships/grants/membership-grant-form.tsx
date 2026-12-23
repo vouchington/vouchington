@@ -162,7 +162,7 @@ export function MembershipGrantForm({
       {state.successMessage && (
         <p
           data-pw='memberships-grant-success'
-          className='text-sm text-green-600'
+          className='text-sm text-green-700 dark:text-green-400'
         >
           {state.successMessage}
         </p>

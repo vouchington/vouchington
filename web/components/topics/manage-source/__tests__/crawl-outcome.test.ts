@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeCrawlOutcome } from '../crawl-outcome'
+import { computeCrawlOutcome, responseCodeClass } from '../crawl-outcome'
 
 describe('computeCrawlOutcome', () => {
   it('returns not-modified for 304', () => {
@@ -49,5 +49,16 @@ describe('computeCrawlOutcome', () => {
 
   it('returns error for 5xx codes', () => {
     expect(computeCrawlOutcome(500)).toEqual({ kind: 'error', tone: 'error' })
+  })
+})
+
+describe('responseCodeClass', () => {
+  it.each([
+    [200, 'emerald'],
+    [304, 'yellow'],
+    [404, 'destructive'],
+    [500, 'destructive'],
+  ])('shows a %i response in the %s color', (code, color) => {
+    expect(responseCodeClass(code)).toContain(`text-${color}`)
   })
 })

@@ -9,13 +9,13 @@ function RuleTypeLabel({ rule }: { rule: ReferralLinkValidationRule }) {
   const t = useTranslations()
   if (rule.is_invalid_referral_link_url)
     return (
-      <span className='text-yellow-600'>
+      <span className='text-yellow-700 dark:text-yellow-400'>
         {t('extracted.referralLinkValidations.validationRulesTable.blocked_18f2a094')}
       </span>
     )
   if (rule.is_referral_link_url)
     return (
-      <span className='text-green-600'>
+      <span className='text-green-700 dark:text-green-400'>
         {t('extracted.referralLinkValidations.validationRulesTable.valid_f5162206')}
       </span>
     )

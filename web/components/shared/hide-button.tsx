@@ -59,7 +59,7 @@ export function HideButton({
             onClick={handleToggle}
             disabled={isPending}
             data-pw='hide-button'
-            className={`h-auto min-h-11 min-w-11 px-1.5 py-1 ${isHidden ? 'text-orange-500' : 'text-muted-foreground'}`}
+            className={`h-auto min-h-11 min-w-11 px-1.5 py-1 ${isHidden ? 'text-orange-700 dark:text-orange-500' : 'text-muted-foreground'}`}
           >
             <HideIcon />
           </Button>
