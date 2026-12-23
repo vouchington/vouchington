@@ -1,15 +1,6 @@
-web/app/(communities)/communities/[slug]/members/page.tsx `Members: ${data.community.name}`
 web/app/(communities)/communities/[slug]/page.tsx Your application is pending review. You
 web/app/(communities)/communities/[slug]/page.tsx ll be able to view posts once approved.
-web/app/(communities)/communities/[slug]/settings/applications/page.tsx `Applications: ${data.community.name}`
-web/app/(communities)/communities/[slug]/settings/invites/page.tsx `Invites: ${data.community.name}`
-web/app/(communities)/communities/[slug]/settings/moderation/analytics/page.tsx `Moderation Analytics: ${data.community.name}`
 web/app/(communities)/communities/[slug]/settings/moderation/community-moderation-panels.tsx Classifier evaluations
-web/app/(communities)/communities/[slug]/settings/moderation/modmail/[threadId]/page.tsx `Modmail Thread: ${data.community.name}`
-web/app/(communities)/communities/[slug]/settings/moderation/page.tsx `Moderation: ${data.community.name}`
-web/app/(communities)/communities/[slug]/settings/modlog/page.tsx `Mod Log: ${data.community.name}`
-web/app/(communities)/communities/[slug]/settings/page.tsx `Settings: ${data.community.name}`
-web/app/(communities)/communities/[slug]/settings/pinned-posts/page.tsx `Pinned Posts: ${data.community.name}`
 web/app/(communities)/communities/create/page.tsx 'Create'
 web/app/(communities)/communities/page.tsx 'Communities'
 web/app/(communities)/communities/page.tsx 'Communities'
