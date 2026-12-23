@@ -109,13 +109,13 @@ describe('community modlog: target of an appeal decision', () => {
     ['REST', readRest],
     ['MCP', readTool],
   ])('over %s', (_surface, read) => {
-    it('hides appeal targets from community and platform moderators', async () => {
-      expect(await read(communityModerator)).toEqual([null, null])
-      expect(await read(platformModerator)).toEqual([null, null])
-    })
-
-    it('shows appeal targets to administrators', async () => {
-      expect(await read(admin)).toEqual([authorId, authorId])
+    it('shows appeal targets to administrators and to no other moderator', async () => {
+      const viewers = [communityModerator, platformModerator, admin]
+      expect(await Promise.all(viewers.map(read))).toEqual([
+        [null, null],
+        [null, null],
+        [authorId, authorId],
+      ])
     })
   })
 })
