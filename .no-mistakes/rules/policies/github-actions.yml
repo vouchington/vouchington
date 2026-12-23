@@ -816,3 +816,18 @@
       - command: [node]
         forbidArgPatterns: [{ pattern: 'latest-timings-run\.mts$' }]
         message: Run the compiler cache lookup under timeout.
+
+- name: Lambda tests never skip the AWS emulator restore
+  rule: structured-config-policy
+  scope: repository
+  options:
+    policies:
+      - files: [.github/workflows/tests-lambdas.yml]
+        requiredKeys: [jobs.lambdas-tests.steps]
+        valueAssertions:
+          - key: jobs.lambdas-tests.steps.[]
+            kind: object-shape
+            match: any
+            forbiddenKeys: [if]
+            requiredValues:
+              uses: ./.github/actions/restore-aws-emulator
