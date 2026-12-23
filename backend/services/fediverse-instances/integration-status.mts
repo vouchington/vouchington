@@ -10,7 +10,7 @@ import {
 import assert from 'http-assert'
 import { currentUserCanModifyFediverseInstanceIntegrationStatus } from './authorization.mts'
 
-export type FediverseIntegrationStatus = 'pending' | 'approved' | 'blocked'
+export type FediverseIntegrationStatus = 'allowed' | 'blocked'
 
 export type SetIntegrationStatusResult = 'updated' | 'noop'
 

@@ -36,6 +36,12 @@ async function seedTopic() {
   })
 }
 
+async function seedInstance(software: string) {
+  const topicId = await seedTopic()
+  await insertTestFediverseInstanceExtension({ topicId, software })
+  return topicId
+}
+
 /** Runs the one merge step that writes the subtype table, in its own committed transaction. */
 async function runSubtypeStage(
   stage: 'subtype_create' | 'subtype_delete',
@@ -108,5 +114,39 @@ describe('public fediverse instance attributes cache', () => {
 
     await runSubtypeStage('subtype_delete', sourceId, destinationId)
     expect(await primed(sourceId)).toBeNull()
+  })
+})
+
+describe('getPublicFediverseInstanceAttributesCachedBatch', () => {
+  it('returns empty array for empty input', async () => {
+    expect(await getPublicFediverseInstanceAttributesCachedBatch([])).toEqual([])
+  })
+
+  it('fetches multiple extension rows by topic ID, preserving input order', async () => {
+    const topicIdA = await seedInstance('mastodon')
+    const topicIdB = await seedInstance('peertube')
+
+    const results = await getPublicFediverseInstanceAttributesCachedBatch([topicIdB, topicIdA])
+
+    expect(results).toHaveLength(2)
+    expect(results[0]?.software).toBe('peertube')
+    expect(results[1]?.software).toBe('mastodon')
+  })
+
+  it('returns null for topics with no extension row while preserving order', async () => {
+    const bareTopicId = await seedTopic()
+    const topicId = await seedInstance('lemmy')
+
+    const results = await getPublicFediverseInstanceAttributesCachedBatch([bareTopicId, topicId])
+
+    expect(results).toHaveLength(2)
+    expect(results[0]).toBeNull()
+    expect(results[1]?.software).toBe('lemmy')
+  })
+
+  it('throws for invalid topic IDs', async () => {
+    await expect(getPublicFediverseInstanceAttributesCachedBatch(['not-a-uuid'])).rejects.toThrow(
+      'Invalid topic ID',
+    )
   })
 })

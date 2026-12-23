@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { updateMyIdentity } from '@/lib/api/client'
@@ -34,6 +35,7 @@ export function IdentityForm({
   hasOAuthAccount,
 }: Props) {
   const t = useTranslations()
+  const router = useRouter()
   const [username, setUsername] = useState(initialUsername ?? '')
   const [profileImageId, setProfileImageId] = useState(initialProfileImageId)
   const [profileImagePlacement, setProfileImagePlacement] = useState(initialProfileImagePlacement)
@@ -58,6 +60,8 @@ export function IdentityForm({
     try {
       await updateMyIdentity({ username })
       onSuccess(t('extracted.my.identityForm.usernameUpdated_89b1eb5b'))
+      // Other sections of this page are built from the username, such as the fediverse address.
+      router.refresh()
     } catch (err) {
       onError(err, {
         fallback: t('extracted.my.identityForm.failedToUpdateUsername_3e743bd6'),

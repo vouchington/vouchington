@@ -4,7 +4,6 @@ import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 const REMOTE_FOLLOWER_INDEX = 'idx_relation__remote_actor__follow__user__active_reverse'
 const REMOTE_FOLLOWER_RELATION = 'relation__remote_actor__follow__user'
 const REMOTE_ACTORS_RELATION = 'remote_actors'
-const FEDIVERSE_DIRECTORY_RELATIONS = new Set(['topics', 'fediverse_instance_topics'])
 const MAX_REMOTE_FOLLOWER_PAGE_ROWS = 501
 
 export function assertRemoteFollowerPagePlanShapeIfApplicable(result: ExplainResult): void {
@@ -25,12 +24,6 @@ export function assertRemoteFollowerPagePlanShapeIfApplicable(result: ExplainRes
     if (node['Relation Name'] !== REMOTE_ACTORS_RELATION) return false
     return isNodeWorkUnbounded(node)
   })
-  const scansUnboundedDirectory = nodes.some(
-    node =>
-      typeof node['Relation Name'] === 'string' &&
-      FEDIVERSE_DIRECTORY_RELATIONS.has(node['Relation Name']) &&
-      isNodeWorkUnbounded(node),
-  )
   const sortsUnbounded = nodes.some(
     node =>
       stringFromUnknown(node['Node Type'] ?? '').includes('Sort') && isNodeWorkUnbounded(node),
@@ -43,12 +36,11 @@ export function assertRemoteFollowerPagePlanShapeIfApplicable(result: ExplainRes
     scansFollowerRelation ||
     !hasLimit ||
     scansUnboundedRemoteActors ||
-    scansUnboundedDirectory ||
     sortsUnbounded ||
     actualRows !== MAX_REMOTE_FOLLOWER_PAGE_ROWS
   ) {
     throw new Error(
-      `${result.name} must return exactly ${MAX_REMOTE_FOLLOWER_PAGE_ROWS} rows through ${REMOTE_FOLLOWER_INDEX} with object_id and strict subject_id keyset conditions, without a follower relation sequential scan, unbounded sort, or unbounded remote_actors/topics/fediverse_instance_topics work`,
+      `${result.name} must return exactly ${MAX_REMOTE_FOLLOWER_PAGE_ROWS} rows through ${REMOTE_FOLLOWER_INDEX} with object_id and strict subject_id keyset conditions, without a follower relation sequential scan, unbounded sort, or unbounded remote_actors work`,
     )
   }
 }

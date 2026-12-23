@@ -13,7 +13,7 @@ import { Separator } from '@/components/ui/separator'
 import { beginBlueskyAccountLink, disconnectBlueskyAccount } from '@/lib/api/client'
 import onError from '@/lib/on-error/on-error'
 import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
-import type { BlueskyAccountInfo } from '@/types/user'
+import type { BlueskyAccountInfo } from '@/types/bluesky-account'
 
 // Mirrors the bluesky_error codes GET /api/v1/auth/bluesky/callback redirects with — see
 // backend/api/v1/sessions-authentication/auth-bluesky.mts.

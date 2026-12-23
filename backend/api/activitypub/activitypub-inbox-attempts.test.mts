@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createRequest, nextTestRequestIp } from '@voucha/test-helpers/api/server'
+import { insertTestFediverseInstance } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { buildSignatureHeaders, generateRsaSha256KeyPair } from '@modules/http-signatures'
 import { ACTIVITYPUB_INBOX_MAX_RAW_BODY_BYTES } from '@services/ap-inbox-activities'
@@ -10,7 +11,6 @@ import {
   routeRateLimitConfig,
 } from '@services/route-rate-limits'
 import {
-  approveFediverseInstance,
   createRemoteActorFixture,
   randomSuffix,
 } from '@voucha/test-helpers/api/activitypub/inbox.fixtures'
@@ -20,9 +20,9 @@ const INBOX_URL = 'http://inbox-test.example/ap/inbox'
 function makeBody(actorUri: string): string {
   return JSON.stringify({
     id: `${actorUri}/activities/${randomSuffix()}`,
-    type: 'Create',
+    type: 'Follow',
     actor: actorUri,
-    object: { type: 'Note', content: 'hello' },
+    object: 'https://example.invalid/not-a-user',
   })
 }
 
@@ -53,8 +53,10 @@ function configureAttemptLimit(maxRequests: number, windowSeconds = 60): void {
   )
 }
 
-function makeUnapprovedRequest() {
-  const hostname = `unapproved-${randomSuffix()}.example`
+// A blocked server gets a deterministic answer before any queue or network work.
+async function makeBlockedRequest() {
+  const hostname = `blocked-${randomSuffix()}.example`
+  await insertTestFediverseInstance(hostname, 'blocked')
   const actorUri = `https://${hostname}/users/actor`
   const keyId = `${actorUri}#main-key`
   const { privateKeyPem } = generateRsaSha256KeyPair()
@@ -66,7 +68,7 @@ describe('POST /ap/inbox pre-verification attempt limit', () => {
   it('accepts the configured number of attempts and rejects the next with Retry-After', async () => {
     configureAttemptLimit(2, 17)
     const sourceIp = nextTestRequestIp()
-    const request = makeUnapprovedRequest()
+    const request = await makeBlockedRequest()
 
     await postInbox(sourceIp, request.signature).send(request.body).expect(403)
     await postInbox(sourceIp, request.signature).send(request.body).expect(403)
@@ -79,8 +81,8 @@ describe('POST /ap/inbox pre-verification attempt limit', () => {
     configureAttemptLimit(1)
     const firstIp = nextTestRequestIp()
     const secondIp = nextTestRequestIp()
-    const firstHostnameRequest = makeUnapprovedRequest()
-    const secondHostnameRequest = makeUnapprovedRequest()
+    const firstHostnameRequest = await makeBlockedRequest()
+    const secondHostnameRequest = await makeBlockedRequest()
 
     await postInbox(firstIp, firstHostnameRequest.signature)
       .send(firstHostnameRequest.body)
@@ -97,7 +99,7 @@ describe('POST /ap/inbox pre-verification attempt limit', () => {
     configureAttemptLimit(1)
     const exhaustedIp = nextTestRequestIp()
     const validIp = nextTestRequestIp()
-    const spoofed = makeUnapprovedRequest()
+    const spoofed = await makeBlockedRequest()
     await postInbox(exhaustedIp, spoofed.signature).send(spoofed.body).expect(403)
     await postInbox(exhaustedIp, spoofed.signature).send(spoofed.body).expect(429)
 
@@ -136,7 +138,6 @@ describe('POST /ap/inbox pre-verification attempt limit', () => {
     await recordActivityPubInboxAttempt(sourceIp)
     await recordActivityPubInboxAttempt(sourceIp)
     const hostname = `not-cached-${randomSuffix()}.example`
-    await approveFediverseInstance(hostname)
     const actorUri = `https://${hostname}/users/not-cached`
     const keyId = `${actorUri}#main-key`
     const { privateKeyPem } = generateRsaSha256KeyPair()
@@ -148,10 +149,10 @@ describe('POST /ap/inbox pre-verification attempt limit', () => {
       .expect(429)
   })
 
-  it('charges structured requests from unapproved instances', async () => {
+  it('charges structured requests from blocked servers', async () => {
     configureAttemptLimit(1)
     const sourceIp = nextTestRequestIp()
-    const request = makeUnapprovedRequest()
+    const request = await makeBlockedRequest()
 
     await createRequest()
       .post('/ap/inbox')
@@ -175,9 +176,9 @@ describe('POST /ap/inbox pre-verification attempt limit', () => {
     const activityId = `${actorUri}/activities/${randomSuffix()}`
     const body = JSON.stringify({
       id: activityId,
-      type: 'Create',
+      type: 'Follow',
       actor: actorUri,
-      object: { type: 'Note', content: 'sender limited after verify' },
+      object: 'https://example.invalid/not-a-user',
     })
     const response = await postInbox(
       nextTestRequestIp(),

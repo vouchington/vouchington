@@ -21090,7 +21090,7 @@
       "additionalProperties": false,
       "properties": {
         "integration_status": {
-          "enum": ["approved", "blocked", "pending"],
+          "enum": ["allowed", "blocked"],
           "type": "string"
         },
         "reason": {
@@ -45362,7 +45362,7 @@
             "type": "string"
           },
           "integration_status": {
-            "enum": ["pending", "approved", "blocked"],
+            "enum": ["allowed", "blocked"],
             "type": "string"
           },
           "is_open_for_registrations": {

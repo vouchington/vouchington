@@ -4,7 +4,7 @@
 
 The exact delivery route `POST /ap/inbox` bypasses both the generic pre-cache mutating limiter and
 the unknown-bot post-cache mutating limiter. The backend first applies a runtime-configurable
-trusted-source-IP attempt limiter, then admits only approved hostnames, verifies the HTTP signature,
+trusted-source-IP attempt limiter, then refuses blocked servers and their subdomains, verifies the HTTP signature,
 and applies the separate runtime-configurable authenticated-hostname ActivityPub inbox limiter;
 wrong methods, trailing slashes, and neighboring `/ap/inbox/*` paths remain edge-rate-limited.
 

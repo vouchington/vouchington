@@ -37,7 +37,6 @@
     "@services/api-egress-proxy": "workspace:^",
     "@services/captcha": "workspace:^",
     "@services/evals": "workspace:^",
-    "@services/fediverse-instances": "workspace:^",
     "@services/jwt-session": "workspace:^",
     "@services/queue-monitoring": "workspace:^",
     "@services/urls": "workspace:^",

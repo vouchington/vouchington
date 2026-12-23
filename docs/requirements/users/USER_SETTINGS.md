@@ -44,7 +44,11 @@ app-retained SHA-256 proof verifier; an intercepted custom-scheme token is insuf
 A linked account appears on the user's public profile with the handle Bluesky verified, and links by
 DID so a later handle change cannot point it at someone else. Without a verified handle it stays off
 the profile.
-Bluesky account linking is distinct from the ActivityPub federation opt-in.
+Bluesky account linking is distinct from the ActivityPub opt-in.
+
+"Let people on other servers follow me" on `/my/identity` is off by default and shows the person's
+`@username@domain` address. It needs a username to turn on, never to turn off. The setting is behind
+the `fediverse` flag. See [federation](../../overview/architecture/fediverse-federation.md).
 
 ## Data Display Rules
 

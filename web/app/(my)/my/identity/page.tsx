@@ -16,6 +16,7 @@ import {
 } from '@/lib/api/server'
 import { ActiveSessionsManager } from '@/components/my/active-sessions-manager'
 import { BlueskyConnection } from '@/components/my/bluesky-connection'
+import { FediverseFollowing } from '@/components/my/fediverse-following'
 import { IdentityForm } from '@/components/my/identity-form'
 import { FreshProofProvider } from '@/components/my/fresh-proof-provider'
 import { EmailManager } from '@/components/my/email-manager'
@@ -85,6 +86,8 @@ export default async function IdentityPage() {
         <OAuthConnectionsSection accounts={oauthAccounts} />
 
         <BlueskyConnection initialAccount={identity.bluesky_account ?? null} />
+
+        <FediverseFollowing user={identity} />
 
         <Separator />
 

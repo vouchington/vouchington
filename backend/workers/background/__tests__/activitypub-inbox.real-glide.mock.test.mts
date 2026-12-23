@@ -5,7 +5,7 @@ import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-co
 import { ACTIVITYPUB_PROCESS_DELIVERY_JOB } from '@queues/background/enqueues/activitypub-jobs'
 import { processDelivery } from '@workers/activitypub/processors/inbox'
 import {
-  createApprovedRemoteActor,
+  createCachedRemoteActor,
   createSignedDelivery,
 } from '@voucha/test-helpers/activitypub-inbox-signed-delivery'
 import { startBackgroundHarness } from '@voucha/test-helpers/real-glide-background'
@@ -17,7 +17,7 @@ const connection = { connection: workerQueueConnection, prefix: workerQueuePrefi
 
 describe('ActivityPub signed envelope through the production background processor', () => {
   it('processes an accepted envelope from job data and clears the sensitive receipt', async () => {
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     const delivery = await createSignedDelivery(actor, {
       activityId: `${actor.actorUri}/activities/${randomUUID()}`,
     })
@@ -42,7 +42,7 @@ describe('ActivityPub signed envelope through the production background processo
   })
 
   it('completes a terminally rejected signature without retaining its signed body', async () => {
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     const delivery = await createSignedDelivery(actor, { corruptSignature: true })
     const harness = await startBackgroundHarness({
       connection,

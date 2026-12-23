@@ -29,6 +29,7 @@
     "@modules/http-signatures": "workspace:^",
     "@modules/utils": "workspace:^",
     "@queues/activitypub": "workspace:^",
+    "@services/ap-actor-keys": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@services/fediverse-instances": "workspace:^",
     "@services/remote-actors": "workspace:^",

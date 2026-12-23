@@ -12,8 +12,8 @@ const DIAGNOSTIC = /schema|must be|required|invalid/i
 const MALFORMED_CHANGES = [
   {},
   { integration_status: 5 },
-  { integration_status: 'approved', reason: 5 },
-  { integration_status: 'approved', extra: 1 },
+  { integration_status: 'blocked', reason: 5 },
+  { integration_status: 'blocked', extra: 1 },
 ]
 
 describe('fediverse request contracts', () => {
@@ -48,10 +48,10 @@ describe('fediverse request contracts', () => {
       await asMember.post(url).send(body).expect(403)
       await asAdmin.post(url).send(body).expect(422)
     }
-    expect(await getTestFediverseInstanceIntegrationStatus(topic.id)).toBe('pending')
+    expect(await getTestFediverseInstanceIntegrationStatus(topic.id)).toBe('allowed')
 
-    await asAdmin.post(url).send({ integration_status: 'approved' }).expect(200)
-    expect(await getTestFediverseInstanceIntegrationStatus(topic.id)).toBe('approved')
+    await asAdmin.post(url).send({ integration_status: 'blocked' }).expect(200)
+    expect(await getTestFediverseInstanceIntegrationStatus(topic.id)).toBe('blocked')
   })
 
   it('keeps the UUID and instance lookups ahead of the body contract', async () => {
@@ -60,7 +60,7 @@ describe('fediverse request contracts', () => {
 
     await request
       .post('/api/v1/fediverse/instances/not-a-uuid/integration-changes')
-      .send({ integration_status: 'approved' })
+      .send({ integration_status: 'blocked' })
       .expect(422)
     await request
       .post(`/api/v1/fediverse/instances/${randomUUID()}/integration-changes`)

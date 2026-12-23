@@ -91,9 +91,9 @@ program links without evicting, so these entries and `topic_attributes` pick the
 Recording and withdrawing an approval evict it after commit.
 
 `GET /api/v1/fediverse/instances` and `/instances/:id` share `fediverse_instances` by topic UUID
-across viewers. It holds only the public NodeInfo columns, filled from the primary, so an allowlist
-decision changes nothing in it. Classification and topic merges evict it after commit. The inbound
-ActivityPub allowlist check reads PostgreSQL, never this entry.
+across viewers. It holds only the public NodeInfo columns, filled from the primary, so blocking
+a server changes nothing in it. Classification and topic merges evict it after commit. The inbound
+ActivityPub block check reads PostgreSQL, never this entry.
 
 `list_provenance` holds a list's creation channel and OAuth client id by list UUID. No statement
 updates them, so the entry only expires, and a route reads it after it has checked that the viewer

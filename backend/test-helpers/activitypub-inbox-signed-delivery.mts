@@ -3,10 +3,7 @@ import { buildSignatureHeaders, generateRsaSha256KeyPair } from '@modules/http-s
 import type { ActivityPubInboxEnvelope } from '../services/ap-inbox-activities/index.mts'
 import { createActivityPubInboxDeliveryJob } from '../services/ap-inbox-activities/durable-delivery-transition-intake.mts'
 import { getOrFetchRemoteActorByKeyId } from '../services/remote-actors/index.mts'
-import { insertApprovedTestFediverseInstance as approveInstance } from './entities/fediverse-instances.mts'
 import { registerActivityPubInboxJobCleanup } from './activitypub-inbox-test-jobs.mts'
-
-export { approveInstance }
 
 const EXPECTED_HOST = 'voucha.example'
 const REQUEST_URL = `https://${EXPECTED_HOST}/ap/inbox`
@@ -19,9 +16,8 @@ type ActorFixture = {
   privateKeyPem: string
 }
 
-export async function createApprovedRemoteActor(): Promise<ActorFixture> {
+export async function createCachedRemoteActor(): Promise<ActorFixture> {
   const hostname = `remote-${randomUUID()}.example`
-  await approveInstance(hostname)
   const actorUri = `https://${hostname}/users/alice`
   const keyId = `${actorUri}#main-key`
   const { privateKeyPem, publicKeyPem } = generateRsaSha256KeyPair()
@@ -67,9 +63,9 @@ export async function createSignedDelivery(
   const claimedActorUri = options.claimedActorUri ?? actor.actorUri
   const body = JSON.stringify({
     id: activityId,
-    type: 'Create',
+    type: 'Follow',
     actor: claimedActorUri,
-    object: { type: 'Note' },
+    object: `https://${EXPECTED_HOST}/ap/users/${randomUUID()}`,
   })
   const headers = buildSignatureHeaders('POST', REQUEST_URL, body, actor.keyId, actor.privateKeyPem)
   const envelope: ActivityPubInboxEnvelope = {

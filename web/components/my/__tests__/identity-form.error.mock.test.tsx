@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
+
+vi.mock(import('next/navigation'), () => navMockModule)
 
 vi.mock(import('@/lib/api/client'), () => ({
   updateMyIdentity: vi.fn<VitestLooseMock>(),

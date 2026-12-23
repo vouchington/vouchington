@@ -27,7 +27,7 @@ callback authentication boundary.
 
 The same namespace owns the ActivityPub inbox's pre-verification attempt limits:
 `activitypub_inbox_attempt_*` limits structured attempts per trusted source IP. After required headers and a
-parseable claimed hostname, the route atomically charges this bucket before allowlist, body, actor
+parseable claimed hostname, the route atomically charges this bucket before the server block check, body, actor
 fetch, or signature work. This prevents spoofed hostnames from creating independent unauthenticated
 buckets. It also owns the signature-authenticated sender limits:
 `activitypub_inbox_*` limits accepted deliveries per hostname. Both take effect through DynamicConfig

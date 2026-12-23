@@ -42,7 +42,6 @@ function makeUnpersistedRemoteActor(): RemoteActorRow {
     fetched_at: new Date(),
     created_at: new Date(),
     updated_at: new Date(),
-    hostname_id: null,
   }
 }
 

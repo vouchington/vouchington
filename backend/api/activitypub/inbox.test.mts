@@ -1,3 +1,4 @@
+import { insertTestFediverseInstance, setTestRemoteActorFetchedAt } from '@voucha/test-helpers'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -15,10 +16,18 @@ import {
   routeRateLimitConfig,
 } from '@services/route-rate-limits'
 import {
-  approveFediverseInstance,
   createRemoteActorFixture,
   randomSuffix,
 } from '@voucha/test-helpers/api/activitypub/inbox.fixtures'
+
+function followBody(actorUri: string): string {
+  return JSON.stringify({
+    id: `${actorUri}/activities/${randomSuffix()}`,
+    type: 'Follow',
+    actor: actorUri,
+    object: 'https://example.invalid/does-not-matter',
+  })
+}
 
 describe('POST /ap/inbox', () => {
   it('does not charge an invalid signature against the sender allowance', async () => {
@@ -31,9 +40,9 @@ describe('POST /ap/inbox', () => {
     const { hostname, actorUri, keyId, privateKeyPem } = await createRemoteActorFixture()
     const body = JSON.stringify({
       id: `${actorUri}/activities/${randomSuffix()}`,
-      type: 'Create',
+      type: 'Follow',
       actor: actorUri,
-      object: { type: 'Note', content: 'hello' },
+      object: 'https://example.invalid/not-a-user',
     })
 
     await postInbox(signInboxRequest(body, keyId, privateKeyPem))
@@ -55,7 +64,6 @@ describe('POST /ap/inbox', () => {
       }),
     )
     const hostname = `limited-${randomSuffix()}.example`
-    await approveFediverseInstance(hostname)
     const actorUri = `https://${hostname}/users/not-cached`
     const keyId = `${actorUri}#main-key`
     const { privateKeyPem } = generateRsaSha256KeyPair()
@@ -63,9 +71,9 @@ describe('POST /ap/inbox', () => {
     await recordActivityPubInboxSenderDelivery(hostname)
     const body = JSON.stringify({
       id: `${actorUri}/activities/${randomSuffix()}`,
-      type: 'Create',
+      type: 'Follow',
       actor: actorUri,
-      object: { type: 'Note', content: 'hello' },
+      object: 'https://example.invalid/not-a-user',
     })
 
     const response = await postInbox(signInboxRequest(body, keyId, privateKeyPem))
@@ -86,9 +94,9 @@ describe('POST /ap/inbox', () => {
     await recordActivityPubInboxSenderDelivery(hostname)
     const body = JSON.stringify({
       id: `${actorUri}/activities/${randomSuffix()}`,
-      type: 'Create',
+      type: 'Follow',
       actor: actorUri,
-      object: { type: 'Note', content: 'hello' },
+      object: 'https://example.invalid/not-a-user',
     })
 
     const response = await postInbox(signInboxRequest(body, keyId, privateKeyPem))
@@ -106,16 +114,10 @@ describe('POST /ap/inbox', () => {
       .expect(401)
   })
 
-  it('returns 403 without charging a sender from an unapproved instance', async () => {
-    const { hostname, actorUri, keyId, privateKeyPem } = await createRemoteActorFixture({
-      approved: false,
-    })
-    const body = JSON.stringify({
-      id: `${actorUri}/activities/${randomSuffix()}`,
-      type: 'Follow',
-      actor: actorUri,
-      object: 'https://example.invalid/does-not-matter',
-    })
+  it('returns 403 without charging a blocked server', async () => {
+    const { hostname, actorUri, keyId, privateKeyPem } = await createRemoteActorFixture()
+    await insertTestFediverseInstance(hostname, 'blocked')
+    const body = followBody(actorUri)
 
     await postInbox(signInboxRequest(body, keyId, privateKeyPem))
       .send(body)
@@ -207,19 +209,52 @@ describe('POST /ap/inbox', () => {
     expect(replay.body).toEqual({ received: true })
   })
 
-  it('accepts activities of an unrecognized type as a silent no-op (202)', async () => {
-    const { actorUri, keyId, privateKeyPem } = await createRemoteActorFixture()
+  it.each([
+    ['a post', (actorUri: string) => ({ type: 'Create', object: { id: `${actorUri}/1` } })],
+    ['a deleted post', (actorUri: string) => ({ type: 'Delete', object: `${actorUri}/1` })],
+  ])('acknowledges %s without checking or queueing it', async (_, activity) => {
+    const { actorUri, keyId } = await createRemoteActorFixture()
     const body = JSON.stringify({
       id: `${actorUri}/activities/${randomSuffix()}`,
-      type: 'Create',
       actor: actorUri,
-      object: { type: 'Note', content: 'hello' },
+      ...activity(actorUri),
+    })
+    // A key that does not match would be refused if the delivery were processed at all.
+    const signature = signInboxRequest(body, keyId, generateRsaSha256KeyPair().privateKeyPem)
+
+    await postInbox(signature).send(body).expect(202)
+  })
+
+  describe('account deletion', () => {
+    const deletionBody = (actorUri: string) =>
+      JSON.stringify({
+        id: `${actorUri}#delete`,
+        type: 'Delete',
+        actor: actorUri,
+        object: actorUri,
+      })
+
+    it('acknowledges the deletion of an account we never stored', async () => {
+      const actorUri = `https://unknown-${randomSuffix()}.example/users/gone`
+      const body = deletionBody(actorUri)
+      const { privateKeyPem } = generateRsaSha256KeyPair()
+
+      await postInbox(signInboxRequest(body, `${actorUri}#main-key`, privateKeyPem))
+        .send(body)
+        .expect(202)
     })
 
-    const response = await postInbox(signInboxRequest(body, keyId, privateKeyPem))
-      .send(body)
-      .expect(202)
+    it('checks a stored account against its last known key, however old', async () => {
+      const { actorUri, keyId, privateKeyPem } = await createRemoteActorFixture()
+      await setTestRemoteActorFetchedAt(actorUri, new Date(Date.now() - 30 * 24 * 3_600_000))
+      const body = deletionBody(actorUri)
 
-    expect(response.body).toEqual({ received: true })
+      await postInbox(signInboxRequest(body, keyId, generateRsaSha256KeyPair().privateKeyPem))
+        .send(body)
+        .expect(401)
+      await postInbox(signInboxRequest(body, keyId, privateKeyPem))
+        .send(body)
+        .expect(202)
+    })
   })
 })

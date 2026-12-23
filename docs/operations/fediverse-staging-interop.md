@@ -15,15 +15,16 @@ posts remotely.
   `activitypub` domain of the `background` queue is healthy.
 - Use a dedicated Vouchington user with federation enabled and dedicated accounts on each remote. Keep
   hostnames, versions, actor URIs, and credentials in a private operator worksheet; never commit them.
-- Create or resolve each remote hostname through the fediverse instances API and approve it with an
-  integration change. Record its prior status: changes are append-only, so cleanup appends another change.
+- Servers are allowed unless blocked. To test a block, create or resolve the remote hostname through the
+  fediverse instances API and append a `blocked` integration change; changes are append-only, so cleanup
+  appends `allowed`. Record the prior status.
 - `dig AAAA` each remote host. The API process does not fetch unknown actor keys; the IO worker
   performs that fetch after the signed request has been admitted to the queue.
 
 ## Contract under test
 
 Supported: discovery (NodeInfo, WebFinger, actor), remote Follow of a Vouchington `Person`, signed `Accept`,
-remote `Undo(Follow)`, and signed delivery to an existing follower's inbox (transport only). Unsupported,
+remote `Undo(Follow)`, deletion of a remote account, and signed delivery to an existing follower's inbox (transport only). Unsupported,
 and recorded as `unsupported` rather than a pass or failure: remote likes of Vouchington posts (posts are not
 dereferenceable AP objects), a Vouchington user following a remote actor, and a Vouchington user liking a remote
 object. Do not synthesize missing product workflows or add WebView fallbacks.

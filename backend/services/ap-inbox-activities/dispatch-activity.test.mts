@@ -42,6 +42,34 @@ describe('dispatchInboundActivity', () => {
     expect(await hasFollowRelation(remoteActor, user.id)).toBe(false)
   })
 
+  it('ends every follow of a deleted account and ignores a replayed Follow', async () => {
+    const [remoteActor, otherActor] = [
+      await createRemoteActorFixture(),
+      await createRemoteActorFixture(),
+    ]
+    const users = [await createFederatedUser(), await createFederatedUser()]
+    const follow = (actor: RemoteActorRow, userId: string) => ({
+      id: `${actor.actor_uri}/follows/${userId}`,
+      type: 'Follow',
+      actor: actor.actor_uri,
+      object: getActorUri(userId),
+    })
+    for (const user of users)
+      await dispatchInboundActivity(remoteActor, follow(remoteActor, user.id))
+    await dispatchInboundActivity(otherActor, follow(otherActor, users[0]!.id))
+
+    await dispatchInboundActivity(remoteActor, {
+      id: `${remoteActor.actor_uri}#delete`,
+      type: 'Delete',
+      actor: remoteActor.actor_uri,
+      object: remoteActor.actor_uri,
+    })
+    await dispatchInboundActivity(remoteActor, follow(remoteActor, users[0]!.id))
+
+    for (const user of users) expect(await hasFollowRelation(remoteActor, user.id)).toBe(false)
+    expect(await hasFollowRelation(otherActor, users[0]!.id)).toBe(true)
+  })
+
   it('keeps a later Follow cycle active when the old activity and Undo replay', async () => {
     const remoteActor = await createRemoteActorFixture()
     const user = await createFederatedUser()

@@ -2,16 +2,19 @@ import { write } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import { caches } from '@services/entity-cache/caches'
 import createError from 'http-errors'
-import type { FediverseInstanceAttributes } from './get-attributes.mts'
 
 /** The columns any viewer may read, and the only ones a shared entry holds. */
-export type PublicFediverseInstanceAttributes = Omit<
-  FediverseInstanceAttributes,
-  'nodeinfo_raw' | 'integration_status'
->
+export type PublicFediverseInstanceAttributes = {
+  software: string | null
+  protocol: string | null
+  nodeinfo_software_version: string | null
+  total_users: number | null
+  monthly_active_users: number | null
+  is_open_for_registrations: boolean | null
+}
 
 // Classification and topic merges evict after commit, and a miss reads the primary so a lagging
-// replica cannot refill it. An allowlist decision changes no column held here.
+// replica cannot refill it. Blocking a server changes no column held here.
 const readPublicAttributes = caches.fediverse_instances.cacheGetByAnyBatch(
   async (topicIds: string[]) => {
     const { rows } = await write<PublicFediverseInstanceAttributes & { topic_id: string }>(

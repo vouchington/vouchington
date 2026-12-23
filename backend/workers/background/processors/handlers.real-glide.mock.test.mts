@@ -5,7 +5,7 @@ import { FEDIVERSE_INSTANCES_CLASSIFY_JOB } from '@queues/background/enqueues/fe
 import { background } from '@queues/background/queues'
 import { createTestUserDirect, WEB_PROVENANCE } from '@voucha/test-helpers'
 import { createInstanceFromHostname } from '@services/fediverse-instances/create-instance'
-import { getFediverseInstanceAttributes } from '@services/fediverse-instances/get-attributes'
+import { getTestFediverseInstanceAttributes } from '@voucha/test-helpers/entities/fediverse-instances'
 import { createBackgroundWorker } from '../workers/create-worker.mts'
 import { BACKGROUND_HANDLERS } from './handlers.mts'
 
@@ -77,11 +77,11 @@ describe('createInstanceFromHostname — queued NodeInfo classification', () => 
       const result = await createInstanceFromHostname(user, WEB_PROVENANCE, HOST)
       expect(result.status).toBe('created')
 
-      expect(await getFediverseInstanceAttributes(result.topic_id)).toMatchObject({
+      expect(await getTestFediverseInstanceAttributes(result.topic_id)).toMatchObject({
         software: null,
         protocol: null,
         nodeinfo_raw: null,
-        integration_status: 'pending',
+        integration_status: 'allowed',
       })
 
       const admitted = await admission.promise
@@ -116,7 +116,7 @@ describe('createInstanceFromHostname — queued NodeInfo classification', () => 
       expect(job.opts.ordering).toMatchObject({ key: 'fediverse-instances', concurrency: 5 })
       expect(fetchSpy).toHaveBeenCalledTimes(3)
       expect(failedAttempts).toBe(1)
-      expect(await getFediverseInstanceAttributes(result.topic_id)).toMatchObject({
+      expect(await getTestFediverseInstanceAttributes(result.topic_id)).toMatchObject({
         software: 'mastodon',
         protocol: 'activitypub',
         nodeinfo_software_version: '4.2.1',
@@ -124,7 +124,7 @@ describe('createInstanceFromHostname — queued NodeInfo classification', () => 
         monthly_active_users: 250,
         is_open_for_registrations: true,
         nodeinfo_raw: NODEINFO_DOCUMENT,
-        integration_status: 'pending',
+        integration_status: 'allowed',
       })
     } finally {
       releaseNodeInfo.resolve()

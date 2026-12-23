@@ -82,7 +82,7 @@ describe('history retention after the next same-key decision', () => {
     const ids = [
       await insertTestFediverseInstanceIntegrationChange({
         topicId: topic.id,
-        integrationStatus: 'approved',
+        integrationStatus: 'allowed',
         createdAt: base,
       }),
       await insertTestFediverseInstanceIntegrationChange({
@@ -92,7 +92,7 @@ describe('history retention after the next same-key decision', () => {
       }),
       await insertTestFediverseInstanceIntegrationChange({
         topicId: topic.id,
-        integrationStatus: 'approved',
+        integrationStatus: 'allowed',
         createdAt: latestAt,
       }),
     ]

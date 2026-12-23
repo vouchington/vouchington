@@ -168,7 +168,7 @@ describe('TopicList fediverse sidecars', () => {
         'topic-2': {
           ...page2.fediverse_instances['topic-2'],
           nodeinfo_raw: { secret: true },
-          integration_status: 'approved',
+          integration_status: 'allowed',
         },
       },
     }

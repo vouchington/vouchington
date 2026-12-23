@@ -1,6 +1,6 @@
 import createHttpError from 'http-errors'
 import { extractSignatureKeyId, verifySignature } from '@modules/http-signatures'
-import { isFediverseInstanceApprovedByHostname } from '@services/fediverse-instances'
+import { isFediverseServerBlocked } from '@services/fediverse-instances'
 import {
   getCheckpointedRemoteActorByIdFromPrimary,
   getOrFetchRemoteActorByKeyId,
@@ -10,6 +10,7 @@ import {
   recordActivityPubInboxSenderDeliveryOnce,
 } from '@services/route-rate-limits'
 import type { ActivityPubInboxDeliveryJob } from './durable-delivery-data-contract.mts'
+import { getLookupSigner } from './lookup-signer.mts'
 import { parseInboundActivity } from './parse-activity.mts'
 import { recordAndDispatchInboundActivity } from './record-and-dispatch.mts'
 
@@ -22,8 +23,8 @@ export async function processDurableActivityPubInboxDelivery(
   delivery: ActivityPubInboxDeliveryJob,
   checkpoint: (delivery: ActivityPubInboxDeliveryJob) => Promise<unknown>,
 ): Promise<ProcessDurableInboxResult> {
-  if (!(await isFediverseInstanceApprovedByHostname(delivery.senderHostname))) {
-    throw createHttpError(403, 'Instance no longer approved')
+  if (await isFediverseServerBlocked(delivery.senderHostname)) {
+    throw createHttpError(403, 'Server is blocked')
   }
 
   const rawBody = Buffer.from(delivery.rawBodyBase64, 'base64')
@@ -35,7 +36,9 @@ export async function processDurableActivityPubInboxDelivery(
   } else {
     const keyId = extractSignatureKeyId(delivery.signatureHeader)
     if (!keyId) throw createHttpError(401, 'Missing keyId in Signature header')
-    remoteActor = await getOrFetchRemoteActorByKeyId(keyId)
+    remoteActor = await getOrFetchRemoteActorByKeyId(keyId, {
+      getSigner: () => getLookupSigner(activity),
+    })
     const verification = verifySignature(
       delivery.requestMethod,
       delivery.requestTarget,

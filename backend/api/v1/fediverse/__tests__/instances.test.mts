@@ -122,27 +122,27 @@ describe('GET /api/v1/fediverse/instances', () => {
 
   it('keeps the unfiltered directory public but restricts integration status filters to admins', async () => {
     await createRequest().get('/api/v1/fediverse/instances?limit=1').expect(200)
-    await createRequest().get('/api/v1/fediverse/instances?integration_status=approved').expect(403)
+    await createRequest().get('/api/v1/fediverse/instances?integration_status=blocked').expect(403)
 
     const memberRequest = createRequest()
     await memberRequest.authenticateAs(await createTestUser())
-    await memberRequest.get('/api/v1/fediverse/instances?integration_status=approved').expect(403)
+    await memberRequest.get('/api/v1/fediverse/instances?integration_status=blocked').expect(403)
   })
 
   it('allows admins to filter by registrations and integration status', async () => {
     const random = Math.random().toString(36).slice(2, 15)
-    const approved = await createTestTopic({
+    const blocked = await createTestTopic({
       user: admin,
       topic_type: 'fediverse_instance',
-      hostname: `approved-${random}.example.com`,
+      hostname: `blocked-${random}.example.com`,
     })
     await insertTestFediverseInstanceExtension({
-      topicId: approved.id,
+      topicId: blocked.id,
       openRegistrations: true,
     })
     await insertTestFediverseInstanceIntegrationChange({
-      topicId: approved.id,
-      integrationStatus: 'approved',
+      topicId: blocked.id,
+      integrationStatus: 'blocked',
       changedById: admin.id,
     })
     const closed = await createTestTopic({
@@ -154,10 +154,10 @@ describe('GET /api/v1/fediverse/instances', () => {
     const request = createRequest()
     await request.authenticateAs(admin)
     const response = await request
-      .get('/api/v1/fediverse/instances?is_open_for_registrations=true&integration_status=approved')
+      .get('/api/v1/fediverse/instances?is_open_for_registrations=true&integration_status=blocked')
       .expect(200)
     const ids = response.body.results.map((result: { id: string }) => result.id)
-    expect(ids).toContain(approved.id)
+    expect(ids).toContain(blocked.id)
     expect(ids).not.toContain(closed.id)
   })
 

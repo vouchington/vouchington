@@ -49,7 +49,7 @@ export const instanceAttributes = {
   monthly_active_users: 340,
   is_open_for_registrations: true,
   nodeinfo_raw: null,
-  integration_status: 'approved',
+  integration_status: 'allowed',
 }
 export const publicInstanceAttributes = {
   software: instanceAttributes.software,
@@ -80,7 +80,7 @@ export const unclassifiedAttributes = {
   monthly_active_users: null,
   is_open_for_registrations: false,
   nodeinfo_raw: null,
-  integration_status: 'pending',
+  integration_status: 'allowed',
 }
 export const publicUnclassifiedAttributes = {
   software: unclassifiedAttributes.software,
@@ -98,7 +98,7 @@ export const unknownRegistrationsAttributes = {
   monthly_active_users: 80,
   is_open_for_registrations: null,
   nodeinfo_raw: null,
-  integration_status: 'approved',
+  integration_status: 'allowed',
 }
 export const publicUnknownRegistrationsAttributes = {
   software: unknownRegistrationsAttributes.software,

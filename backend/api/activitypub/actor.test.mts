@@ -3,6 +3,7 @@ import * as signatures from '@modules/http-signatures'
 import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/query-capture'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUserDirect } from '@voucha/test-helpers'
+import { getSiteUrl } from '@modules/utils'
 import { updateUserFields, getUserDisplayName } from '@services/users'
 import {
   getActorKeyId,
@@ -45,7 +46,9 @@ describe('GET /ap/users/:userId', () => {
     expect(response.body).toMatchObject({
       id: getActorUri(user.id),
       type: 'Person',
+      preferredUsername: user.username,
       name: getUserDisplayName(user),
+      url: getSiteUrl(`/user/${user.username}`),
       inbox: getSharedInboxUri(),
       outbox: getActorOutboxUri(user.id),
       followers: getActorFollowersUri(user.id),
@@ -57,7 +60,6 @@ describe('GET /ap/users/:userId', () => {
       },
     })
     expect(response.body.publicKey.publicKeyPem).toContain('BEGIN PUBLIC KEY')
-    expect(response.body.preferredUsername).toBeUndefined()
   })
 
   it('reuses the same keypair across repeated fetches', async () => {

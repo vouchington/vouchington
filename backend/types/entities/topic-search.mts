@@ -24,7 +24,7 @@ type TopicSearchFilterOptions = {
   fediverse_instance?: boolean // Filter by fediverse instance association
   fediverse_instance_software?: string // Filter by NodeInfo software (case-insensitive exact match)
   fediverse_instance_open_registrations?: boolean // Filter by open registrations flag
-  fediverse_instance_integration_status?: 'pending' | 'approved' | 'blocked' // Filter by allowlist status
+  fediverse_instance_integration_status?: 'allowed' | 'blocked' // Whether an admin blocked the server
   hashtag_topic_ids?: string[] // Filter to specific topic IDs resolved from hashtag mentions
 
   // Sort option

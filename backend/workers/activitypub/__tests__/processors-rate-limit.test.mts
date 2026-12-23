@@ -10,7 +10,7 @@ import {
 } from '@services/route-rate-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
-  createApprovedRemoteActor,
+  createCachedRemoteActor,
   createSignedDelivery,
 } from '@voucha/test-helpers/activitypub-inbox-signed-delivery'
 import { processDelivery } from '../processors/inbox.mts'
@@ -24,7 +24,7 @@ describe('ActivityPub inbox processor sender rate limit', () => {
         activitypub_inbox_window_seconds: 60,
       }),
     )
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     expect(await recordActivityPubInboxSenderDelivery(actor.hostname)).toBe(false)
     const delivery = await createSignedDelivery(actor)
     const updateData = vi.fn<(data: ActivityPubInboxDeliveryJob) => Promise<void>>(
@@ -56,7 +56,7 @@ describe('ActivityPub inbox processor sender rate limit', () => {
         activitypub_inbox_window_seconds: 60,
       }),
     )
-    const actor = await createApprovedRemoteActor()
+    const actor = await createCachedRemoteActor()
     const delivery = await createSignedDelivery(actor)
     expect(
       await recordActivityPubInboxSenderDeliveryOnce(actor.hostname, delivery.requestDigest),
