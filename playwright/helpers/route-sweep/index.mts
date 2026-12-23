@@ -9,7 +9,6 @@ export {
 } from './catalog.mts'
 export {
   buildPersonaSweepPlan,
-  classifyAppRoutePattern,
   chunkItems,
   discoverAppRoutePatterns,
   pageFileToRoutePattern,
