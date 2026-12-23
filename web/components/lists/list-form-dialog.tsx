@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,7 +30,6 @@ interface ListFormDialogProps {
 export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialogProps) {
   const t = useTranslations()
   const id = useId()
-  const opener = useRef<Element | null>(null)
   const [name, setName] = useState(list?.name ?? '')
   const [description, setDescription] = useState(list?.description ?? '')
   const [visibility, setVisibility] = useState<List['visibility']>(list?.visibility ?? 'private')
@@ -75,13 +74,6 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
       <DialogContent
         className='max-h-[90dvh] overflow-y-auto'
         data-pw='list-form-dialog'
-        onOpenAutoFocus={() => {
-          opener.current = document.activeElement
-        }}
-        onCloseAutoFocus={event => {
-          event.preventDefault()
-          if (opener.current instanceof HTMLElement) opener.current.focus()
-        }}
       >
         <DialogHeader>
           <DialogTitle>
@@ -119,6 +111,7 @@ export default function ListFormDialog({ list, onClose, onSaved }: ListFormDialo
               value={description}
               onChange={event => setDescription(event.target.value)}
               maxLength={LIST_DESCRIPTION_MAX_LENGTH}
+              data-pw='list-form-description'
             />
           </div>
           <div className='space-y-2'>

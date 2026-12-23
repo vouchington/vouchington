@@ -28,8 +28,13 @@ test.describe('Managing a list', () => {
 
     await page.getByTestId('list-edit').click()
     await page.getByTestId('list-form-name').fill(`${name} again`)
+    await page.getByTestId('list-form-description').fill('First line\nSecond line')
     await page.getByTestId('list-form-submit').click()
     await expect(page.getByTestId('list-name')).toHaveText(`${name} again`)
+    // The visible text, where a browser shows a collapsed line break as a space.
+    await expect
+      .poll(() => page.getByTestId('list-description').innerText())
+      .toBe('First line\nSecond line')
     await expect(sidebar.getByRole('link', { name: `${name} again` })).toBeVisible()
 
     await page.getByTestId('list-delete').click()

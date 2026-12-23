@@ -99,6 +99,18 @@ describe('POST /api/v1/lists', () => {
     expect(response.body.message).toBe('description must be 1000 characters or less')
   })
 
+  it('counts an emoji as one character in the name and the description', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const input = { name: '🙂'.repeat(255), description: '🙂'.repeat(1000) }
+    const response = await request.post('/api/v1/lists').send(input).expect(201)
+    expect(response.body.list).toMatchObject(input)
+    await request
+      .post('/api/v1/lists')
+      .send({ ...input, description: '🙂'.repeat(1001) })
+      .expect(422)
+  })
+
   it('returns 422 when body is JSON null', async () => {
     const request = createRequest()
     await request.authenticateAs(user)

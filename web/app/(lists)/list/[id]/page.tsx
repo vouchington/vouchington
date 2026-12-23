@@ -99,7 +99,14 @@ export default async function ListPage({
               showClient
             />
           </div>
-          {list.description && <p className='mt-1 text-muted-foreground'>{list.description}</p>}
+          {list.description && (
+            <p
+              className='mt-1 whitespace-pre-line text-muted-foreground'
+              data-pw='list-description'
+            >
+              {list.description}
+            </p>
+          )}
         </div>
         {isOwner && (
           <ListPageActions

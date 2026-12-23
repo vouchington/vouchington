@@ -62,6 +62,9 @@ export function QuickCreateList({
           value={name}
           onChange={event => setName(event.target.value)}
           maxLength={LIST_NAME_MAX_LENGTH}
+          required
+          // At least one character that is not a space.
+          pattern='.*\S.*'
           aria-describedby={`${id}-hint`}
           data-pw='quick-create-list-name'
         />
@@ -69,7 +72,8 @@ export function QuickCreateList({
           type='submit'
           size='sm'
           loading={saving}
-          disabled={saving || name.trim() === ''}
+          // An empty name does not disable it: that would drop the focus after each new list.
+          disabled={saving}
           data-pw='quick-create-list-submit'
         >
           {t('extracted.lists.quickCreateList.createAndAdd_1f0cce16')}
