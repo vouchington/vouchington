@@ -79,7 +79,10 @@ describe('ApplicationReview focus', () => {
     press('Reject')
     press('Confirm Reject')
     await screen.findByText('Rejected')
-    expect(firstButton('Show details')).toHaveFocus()
+    // The focus moves in an effect, which can run after the text appears.
+    await waitFor(() => {
+      expect(firstButton('Show details')).toHaveFocus()
+    })
 
     rerender(review(['b']))
     await waitFor(() => {
@@ -92,7 +95,10 @@ describe('ApplicationReview focus', () => {
     const { rerender } = render(review(['a']))
     press('Approve')
     await screen.findByText('Approved')
-    expect(firstButton('Show details')).toHaveFocus()
+    // The focus moves in an effect, which can run after the text appears.
+    await waitFor(() => {
+      expect(firstButton('Show details')).toHaveFocus()
+    })
 
     rerender(review([]))
     const empty = await screen.findByText('No applications to review')
