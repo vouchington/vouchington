@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NodeSavedState, NodeSavedStateStore } from '@atproto/oauth-client-node'
+import { JoseKey, type NodeSavedState, type NodeSavedStateStore } from '@atproto/oauth-client-node'
 
 // createBlueskyOAuthClient's only network-free, synchronously-observable behavior is
 // NodeOAuthClient's constructor: it runs validateClientMetadata(clientMetadata, keyset)
@@ -73,12 +73,34 @@ describe('createBlueskyOAuthClient', () => {
     expect([...(client.keyset?.list({ usage: 'sign' }) ?? [])].map(key => key.kid)).toEqual(['new'])
   })
 
-  it('keeps no session from an earlier sign-in', async () => {
+  it('keeps a signed-in session only in the client that completed the sign-in', async () => {
     vi.stubEnv('SITE_ORIGIN', 'https://example.voucha.ai')
     const { createBlueskyOAuthClient } = await import('./create-client.mts')
-    const client = await createBlueskyOAuthClient(inMemoryStateStore())
+    const signedIn = await createBlueskyOAuthClient(inMemoryStateStore())
+    const did = 'did:plc:ewvi7nxzyoun6zhxrhs64oiz'
+    // The SDK stores a completed sign-in through this getter, which it does not expose publicly.
+    await signedIn['sessionGetter'].setStored(did, {
+      dpopKey: await JoseKey.generate(['ES256']),
+      authMethod: { method: 'none' },
+      tokenSet: {
+        sub: did,
+        iss: 'https://pds.example.com',
+        aud: 'https://pds.example.com',
+        scope: 'atproto',
+        access_token: 'access',
+        token_type: 'DPoP',
+      },
+    })
+    await expect(signedIn['sessionGetter'].getSession(did, false)).resolves.toMatchObject({
+      tokenSet: { access_token: 'access' },
+    })
 
-    await expect(client.restore('did:plc:ewvi7nxzyoun6zhxrhs64oiz')).rejects.toThrow(/session/i)
+    const next = await createBlueskyOAuthClient(inMemoryStateStore())
+
+    await expect(next.restore(did, false)).rejects.toThrow(/session/i)
+
+    await signedIn['sessionGetter'].delStored(did)
+    await expect(signedIn.restore(did, false)).rejects.toThrow(/session/i)
   })
 
   it('stops reading an oversized discovery response from the server the member named', async () => {
