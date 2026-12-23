@@ -1,5 +1,6 @@
 export { COMMUNITY_OWNER_SETTINGS_PATTERNS } from './aliases.mts'
 export {
+  ROUTE_SWEEP_MOBILE_VIEWPORT,
   ROUTE_SWEEP_PERSONAS,
   SEEDED_ROUTE_SWEEP_DEFAULTS,
   type RouteSweepFixtures,
@@ -7,6 +8,7 @@ export {
 } from './catalog.mts'
 export {
   buildPersonaSweepPlan,
+  classifyAppRoutePattern,
   chunkItems,
   discoverAppRoutePatterns,
   pageFileToRoutePattern,
