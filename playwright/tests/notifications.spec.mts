@@ -57,4 +57,24 @@ test.describe('/my/notifications page', () => {
     await expect(reloadedItem).toBeVisible()
     await expect(reloadedItem.getByTestId('notification-unread-indicator')).toHaveCount(0)
   })
+
+  test('closes the inbox after a notification in it is opened', async ({ page }) => {
+    const viewer = await withCleanUser(page)
+    const follower = requireTestValue(
+      await createTestUser({ username: `pw-inbox-follower-${randomSuffix()}` }),
+      'Failed to create follower',
+    )
+    const followerUsername = requireTestValue(follower.username, 'Follower username missing')
+    await createFollowNotification(viewer.id, follower.id, followerUsername)
+
+    await navigateTo(page, '/topics')
+    await page.getByTestId('inbox-open-button').press('Enter')
+    const inbox = page.getByRole('dialog', { name: 'Inbox' })
+    await expect(inbox).toBeVisible()
+    await inbox.getByTestId('notification-row-open-compact').press('Enter')
+
+    await expect(page).toHaveURL(`/user/${followerUsername}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(inbox).toHaveCount(0)
+  })
 })

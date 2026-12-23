@@ -61,6 +61,22 @@ describe('EntityMenubarNav scroll preservation', () => {
     expect(consumePreservedScrollPosition('/target')).not.toBeNull()
   })
 
+  it('describes no menu on a direct link after a mouse press', () => {
+    render(
+      <EntityMenubarNav
+        ariaLabel='Example navigation'
+        items={[{ key: 'direct', content: <a href='#target'>Direct</a> }]}
+      />,
+    )
+
+    const link = screen.getByText('Direct')
+    fireEvent.pointerDown(link, { button: 0, ctrlKey: false })
+
+    expect(link).toHaveAttribute('data-state', 'open')
+    expect(link).not.toHaveAttribute('aria-controls')
+    expect(link).not.toHaveAttribute('aria-expanded')
+  })
+
   it('does not record preserve intent when the nav is not opted in', () => {
     render(
       <EntityMenubarNav

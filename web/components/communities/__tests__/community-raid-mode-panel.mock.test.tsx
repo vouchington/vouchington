@@ -98,7 +98,8 @@ describe('CommunityRaidModePanel', () => {
   })
 
   it('moves between the tabs with the arrow keys and loads one only on Enter', async () => {
-    mockGetRestrictions.mockResolvedValueOnce(makeData([]))
+    const request = Promise.withResolvers<ReturnType<typeof makeData>>()
+    mockGetRestrictions.mockReturnValueOnce(request.promise)
     render(
       <CommunityRaidModePanel
         community={makeCommunity()}
@@ -112,10 +113,19 @@ describe('CommunityRaidModePanel', () => {
     await waitFor(() => expect(past).toHaveFocus())
     expect(mockGetRestrictions).not.toHaveBeenCalled()
 
+    // Each tab names its own panel, shown or not.
+    for (const tab of [active, past]) {
+      expect(document.getElementById(tab.getAttribute('aria-controls')!)).toHaveRole('tabpanel')
+    }
+
     fireEvent.keyDown(past, { key: 'Enter' })
+    await waitFor(() =>
+      expect(screen.getByRole('tabpanel', { name: 'Active' })).toHaveAttribute('aria-busy', 'true'),
+    )
+    request.resolve(makeData([]))
     await waitFor(() => expect(past).toHaveAttribute('aria-selected', 'true'))
     expect(past).toHaveFocus()
-    expect(screen.getByRole('tabpanel', { name: 'Past' })).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel', { name: 'Past' })).toHaveAttribute('aria-busy', 'false')
   })
 
   it('keeps the server-rendered active page when loading its first continuation', async () => {

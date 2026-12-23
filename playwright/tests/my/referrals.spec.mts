@@ -29,6 +29,15 @@ test.describe('My Referrals', () => {
     await expect(page.getByTestId('settings-nav-account-tab')).toBeHidden()
     await expect(page.getByTestId('referral-clicks-landing-url')).toBeVisible()
 
+    // At 320px, a 1280px window at 400% zoom, only the table scrolls sideways.
+    const viewport = requireTestValue(page.viewportSize(), 'Viewport size missing')
+    await page.setViewportSize({ width: 320, height: 800 })
+    await expect(page.getByRole('region', { name: 'Referrals' })).toBeVisible()
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(320)
+    await page.setViewportSize(viewport)
+
     const referredUserLink = page.getByRole('link', { name: `@${referred.username}` })
     await expect(referredUserLink).toBeVisible()
     await referredUserLink.click()
