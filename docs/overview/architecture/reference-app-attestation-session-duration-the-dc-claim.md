@@ -10,6 +10,10 @@ every warm/cold refresh for as long as its device token still carries `dc: 'atte
 device does not need to re-attest on every session renewal, only when it needs a new key (e.g.
 after Keychain data loss forces a fresh `generateKey()`).
 
+A browser session with a device-bound key cannot be upgraded to a native one. The native session
+would not need that key, so a stolen browser cookie would outlive its protection. The member signs in
+again instead.
+
 See [auth-overview.md § Tokens](auth-overview.md#tokens) and
 jwt-session/README.md for the general
 device/session token model this extends.

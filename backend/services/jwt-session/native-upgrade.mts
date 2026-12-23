@@ -41,6 +41,8 @@ export async function upgradeVerifiedNativeSession(options: {
     await lockSessionDeviceAuthority(query, options.uid, options.sid)
     const row = await readSessionDeviceAuthority(options.sid, query, true)
     assertActiveDeviceAuthority(row, options)
+    // The new session has no browser key, so upgrading a bound one would strip its protection.
+    if (row.device_bound_session_binding !== null) throw sessionReloginRequired()
     if (
       row.device_token_digest !== hashDeviceToken(options.deviceToken) ||
       !row.device_token_issued_at ||
@@ -60,6 +62,7 @@ export async function upgradeVerifiedNativeSession(options: {
       WHERE id = ${options.sid} AND user_id = ${options.uid} AND revoked_at IS NULL
         AND device_token_digest = ${hashDeviceToken(options.deviceToken)}
         AND expires_at > clock_timestamp()
+        AND device_bound_session_binding IS NULL
       RETURNING id`)
     if (consumed.rows.length !== 1) throw sessionReloginRequired()
     registerPostCommitAction(query, () => revokeSessionKey(options.sid))
