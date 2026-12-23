@@ -191,7 +191,7 @@ describe('CommunityLayout', () => {
     expect(mockGetCommunityMembers).toHaveBeenCalledTimes(2)
   })
 
-  it('leaves a signed-in settings roster failure to the route', async () => {
+  it('keeps a signed-in settings roster failure inside the sidebar', async () => {
     mockPathname.mockReturnValueOnce('/communities/rewards/settings')
     mockGetCurrentUser.mockResolvedValue({ id: 'owner', roles: [] })
     mockGetCommunityListItemCounts.mockResolvedValue({ topic: 0, rss_feed: 0 })
@@ -200,7 +200,8 @@ describe('CommunityLayout', () => {
 
     await CommunityLayout({ params: Promise.resolve({ slug: 'rewards' }), children: null })
     expect(mockGetCommunityMembers).not.toHaveBeenCalled()
-    await expect(CommunityRoster({ slug: 'rewards' })).rejects.toBe(failure)
+    const roster = await CommunityRoster({ slug: 'rewards' })
+    expect(roster).toMatchObject({ props: { role: 'alert' } })
   })
 
   it('follows an empty moderator page when later live moderators exist', async () => {

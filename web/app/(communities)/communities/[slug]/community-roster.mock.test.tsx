@@ -28,10 +28,15 @@ describe.each(['owner', 'moderator'])('community roster when the %s read fails',
     })
   })
 
-  it('propagates to the route for signed-in non-streaming viewers', async () => {
+  it('shows an inline error to a signed-in viewer of a non-streaming route', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'viewer', roles: [] } as never)
-    await expect(CommunityRoster({ slug })).rejects.toBe(failure)
-    expect(captureException).not.toHaveBeenCalled()
+    const html = renderToStaticMarkup(await CommunityRoster({ slug }))
+    const t = await getTranslations()
+    expect(html).toContain('role="alert"')
+    expect(html).toContain(t('extracted.app.error.somethingWentWrong_ab827e3f'))
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
+      tags: { context: 'community-roster' },
+    })
   })
 
   it('shows an inline error to a signed-out viewer, whose page has no boundary', async () => {

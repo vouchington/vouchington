@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/nextjs'
+import { readOptionalSection } from '@/components/shared/read-optional-section'
 import { getCommunityMembers } from '@/lib/api/server'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type { CommunityMembersResponseBody } from '@/types/api-responses'
@@ -59,18 +59,15 @@ export async function loadCommunityRoleMembers(
   return combined
 }
 
-export function loadRoster(slug: string) {
+function loadRoster(slug: string) {
   return Promise.all([
     loadCommunityRoleMembers(slug, 'owner'),
     loadCommunityRoleMembers(slug, 'moderator'),
   ])
 }
 
-// Observe the early read even if React never renders the aside. A signed-out roster also uses it:
-// that document has no boundary to hold a failure. Signed-in routes without a request await loadRoster.
+// The sidebar roster never fails the page. A streaming route starts this read early, so it is
+// observed even if React never renders the aside.
 export function loadStreamingRoster(slug: string) {
-  return loadRoster(slug).catch((err: unknown) => {
-    Sentry.captureException(err, { tags: { context: 'community-roster' } })
-    return null
-  })
+  return readOptionalSection(loadRoster(slug), 'community-roster')
 }

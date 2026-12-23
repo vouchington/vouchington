@@ -1,4 +1,4 @@
-import { readOptionalSection } from '@/components/shared/read-optional-section'
+import { renderOptionalSection } from '@/components/shared/stream-section'
 import { projectTopicTagPreview } from '@/lib/api/merge-entity-relations'
 import { getTopicRelationPreview } from '@/lib/api/server'
 import { topicApiId } from '@/lib/links/entity-href'
@@ -14,21 +14,22 @@ export async function TopicCategoryTagsAside({
   topic,
   isAuthenticated,
 }: TopicCategoryTagsAsideProps) {
-  const response = await readOptionalSection(
+  return renderOptionalSection(
     getTopicRelationPreview(topicApiId(topic), 'category'),
     'topic-category-tags',
-  )
-  if (!response) return null
-  const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
-  if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
+    response => {
+      const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
+      if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 
-  return (
-    <TopicCategoryTagsAsideView
-      continuingPage={continuingPage}
-      electionVotes={electionVotes}
-      isAuthenticated={isAuthenticated}
-      relations={relations}
-      topic={topic}
-    />
+      return (
+        <TopicCategoryTagsAsideView
+          continuingPage={continuingPage}
+          electionVotes={electionVotes}
+          isAuthenticated={isAuthenticated}
+          relations={relations}
+          topic={topic}
+        />
+      )
+    },
   )
 }

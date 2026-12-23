@@ -34,41 +34,22 @@ describe('profile sidebar requests', () => {
     expect(communities).not.toHaveBeenCalled()
   })
 
-  it('starts only popular communities on the viewer’s own profile', async () => {
-    renderUserAsides('alice', 'Alice', hidden, true, await getTranslations())
+  it('asks only for popular communities on the viewer’s own empty profile', async () => {
+    const aside = renderUserAsides('alice', 'Alice', hidden, true, await getTranslations())
     expect(context).not.toHaveBeenCalled()
     expect(tags).not.toHaveBeenCalled()
-    expect(communities).toHaveBeenCalledOnce()
+    expect(aside.props.children.at(-1).type).toBe(communities)
   })
 
-  it('leaves a failed anonymous communities read to the route', async () => {
-    const failure = new Error('unavailable')
-    communities.mockRejectedValueOnce(failure)
+  it('leaves a private profile’s communities to the section itself', async () => {
     const aside = renderUserAsides('alice', 'Alice', hidden, false, await getTranslations())
-    const child = aside.props.children
-    expect(child.type).toBe(communities)
-    await expect(child.type(child.props)).rejects.toBe(failure)
-    expect(captureException).not.toHaveBeenCalled()
-  })
-
-  it('shows an owner the communities error and reports it once', async () => {
-    const failure = new Error('unavailable')
-    communities.mockRejectedValueOnce(failure)
-    const aside = renderUserAsides('alice', 'Alice', hidden, true, await getTranslations())
-    const section = aside.props.children.at(-1)
-    expect(section.type).toBe(RequestSection)
-    const { getByRole } = render(await RequestSection(section.props))
-    expect(getByRole('alert')).toHaveTextContent(/something went wrong/i)
-    expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {
-      tags: { context: 'user-popular-communities' },
-    })
+    expect(aside.props.children.type).toBe(communities)
   })
 
   it('shares the vouch result and preserves the order of all four sections', async () => {
     const data = { election_vote: null }
     context.mockResolvedValueOnce(data)
     tags.mockResolvedValueOnce(<div>Tags</div>)
-    communities.mockResolvedValueOnce(<div>Communities</div>)
     const aside = renderUserAsides(
       'alice',
       'Alice',
@@ -82,13 +63,9 @@ describe('profile sidebar requests', () => {
     expect(vote).toMatchObject({ props: { context: data, userId: 'alice' } })
     expect(follow).toMatchObject({ props: { context: data } })
     expect(context).toHaveBeenCalledOnce()
-    const { container } = render(
-      <>
-        {await RequestSection(tagList.props)}
-        {await RequestSection(popular.props)}
-      </>,
-    )
-    expect(container).toHaveTextContent('TagsCommunities')
+    const { container } = render(await RequestSection(tagList.props))
+    expect(container).toHaveTextContent('Tags')
+    expect(popular.type).toBe(communities)
   })
 
   it('starts all sections together and reports one shared vouch failure', async () => {
@@ -104,7 +81,6 @@ describe('profile sidebar requests', () => {
     )
     expect(context).toHaveBeenCalledExactlyOnceWith('alice')
     expect(tags).toHaveBeenCalledOnce()
-    expect(communities).toHaveBeenCalledOnce()
     pending.reject(failure)
     await expect(pending.promise).rejects.toBe(failure)
     expect(captureException).toHaveBeenCalledExactlyOnceWith(failure, {

@@ -1,7 +1,6 @@
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { CommunityModeratorsAside } from '@/components/communities/community-moderators-aside'
-import { getCurrentUser } from '@/lib/auth/get-current-user'
-import { loadRoster, loadStreamingRoster } from './load-community-role-members'
+import { loadStreamingRoster } from './load-community-role-members'
 
 export async function CommunityRoster({
   slug,
@@ -10,9 +9,7 @@ export async function CommunityRoster({
   slug: string
   request?: ReturnType<typeof loadStreamingRoster>
 }) {
-  // A signed-out document has no boundary here, so its roster failure must not reach the page.
-  const roster = await (request ??
-    ((await getCurrentUser()) ? loadRoster(slug) : loadStreamingRoster(slug)))
+  const roster = await (request ?? loadStreamingRoster(slug))
   if (!roster) {
     const t = await getTranslations()
     return (
