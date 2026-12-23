@@ -14,6 +14,7 @@ export const nativeUserAccountDataApiFixtureCases: ApiFixtureCase[] = [
       routeTemplate: '/api/v1/users/:idOrSlug',
       pathParams: { idOrSlug: 'user-abc' },
     },
+    requestBody: { re_auth_token: 'fresh-auth-fixture' },
     auth: 'fixture-user',
     status: 202,
     body: { logout: true },

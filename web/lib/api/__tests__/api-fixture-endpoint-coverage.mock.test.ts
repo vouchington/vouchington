@@ -127,7 +127,13 @@ function captureSingleRequest(): CapturedRequest {
   return {
     method,
     path: url.pathname,
-    body: method === 'GET' ? undefined : secondArgument,
+    // `delete` takes its body inside the options argument, unlike the other write wrappers.
+    body:
+      method === 'GET'
+        ? undefined
+        : method === 'DELETE'
+          ? (secondArgument as { body?: unknown } | undefined)?.body
+          : secondArgument,
     query: { ...Object.fromEntries(url.searchParams), ...normalizeSearchParams(secondArgument) },
   }
 }
