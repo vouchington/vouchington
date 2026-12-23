@@ -51,9 +51,9 @@ export function UserTagsAsideView({
       data-pw='user-tags-aside'
     >
       <div className='mb-3 flex items-center justify-between'>
-        <h3 className='text-sm font-semibold'>
+        <h2 className='text-sm font-semibold'>
           {t('extracted.users.userTagsAsideView.userTags_da694f83')}
-        </h3>
+        </h2>
         {canManageUserTags && (
           <ManageTagsDialog
             entityType='user'

@@ -5,6 +5,8 @@ import { TEST_USER_USERNAME } from '../../helpers/auth.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'] as const
+// Not a WCAG failure, so the tags leave it out. Screen reader users navigate by heading level.
+const EXTRA_RULES = { 'heading-order': { enabled: true } }
 const CARD_ID = '019c64e6-f710-74cb-b36d-130af8ff1067'
 const DISCUSSION_ID = '019c64e6-f720-7001-a001-000000000001'
 const COMMUNITY_SLUG = 'playwright-popular-community'
@@ -84,7 +86,10 @@ async function analyzePageA11y(page: Page, path: string) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       await navigateTo(page, path)
-      return await new AxeBuilder({ page }).withTags([...AXE_TAGS]).analyze()
+      return await new AxeBuilder({ page })
+        .options({ rules: EXTRA_RULES })
+        .withTags([...AXE_TAGS])
+        .analyze()
     } catch (err) {
       lastError = err
       await page.waitForLoadState('load').catch(() => {})

@@ -62,7 +62,7 @@ export function TopicFollowerSection({
   return (
     <section className='space-y-2'>
       <div className='flex items-center justify-between gap-2'>
-        <h3 className='text-sm font-medium'>{title}</h3>
+        <h2 className='text-sm font-medium'>{title}</h2>
         {lowerBound > 0 && (
           <span className='text-xs text-muted-foreground'>
             {t('extracted.topics.topicFollowerSection.lowerBoundCount', {

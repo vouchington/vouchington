@@ -107,7 +107,7 @@ describe('PostCard', () => {
       />,
     )
 
-    const title = screen.getByRole('heading', { level: 3, name: 'مرحبا بالعالم' })
+    const title = screen.getByRole('heading', { level: 2, name: 'مرحبا بالعالم' })
     expect(title).toHaveAttribute('lang', 'ar')
     expect(title).toHaveAttribute('dir', 'rtl')
   })
@@ -124,7 +124,7 @@ describe('PostCard', () => {
       />,
     )
 
-    const title = screen.getByRole('heading', { level: 3, name: 'Untitled Discussion' })
+    const title = screen.getByRole('heading', { level: 2, name: 'Untitled Discussion' })
     expect(title).not.toHaveAttribute('lang')
     expect(title).not.toHaveAttribute('dir')
   })
@@ -140,7 +140,7 @@ describe('PostCard', () => {
         }}
       />,
     )
-    const title = screen.getByRole('heading', { level: 3, name: 'مرحبا بالعالم' })
+    const title = screen.getByRole('heading', { level: 2, name: 'مرحبا بالعالم' })
     expect(title).toHaveAttribute('lang', '')
     expect(title).toHaveAttribute('dir', 'auto')
   })

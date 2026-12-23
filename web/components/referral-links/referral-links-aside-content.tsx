@@ -29,12 +29,12 @@ export function ReferralLinksAsideContent({
     <Card className='p-4'>
       <div className='mb-3 flex items-center justify-between'>
         <div>
-          <h3
+          <h2
             className='text-sm font-semibold'
             data-pw='referral-links-aside-heading'
           >
             {t('extracted.referralLinks.referralLinksAsideContent.referralLinks_4348d2ad')}
-          </h3>
+          </h2>
           <p className='text-xs text-muted-foreground'>
             {t(
               'extracted.referralLinks.referralLinksAsideContent.shareYourLinkToEarnWhen_234915ae',

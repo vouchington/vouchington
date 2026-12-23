@@ -50,7 +50,7 @@ function ModeratorGroup({ title, data }: { title: string; data: CommunityMembers
 
   return (
     <div className='mt-4 first:mt-0'>
-      <h3 className='mb-2 text-xs font-medium text-muted-foreground'>{title}</h3>
+      <h2 className='mb-2 text-xs font-medium text-muted-foreground'>{title}</h2>
       <ul className='space-y-2'>
         {members.map(member => {
           const user = data.users[member.user_id]

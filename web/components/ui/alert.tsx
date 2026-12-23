@@ -42,16 +42,17 @@ function AlertTitle({
   children,
   ref,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement> & { ref?: React.Ref<HTMLHeadingElement> }) {
+}: React.HTMLAttributes<HTMLParagraphElement> & { ref?: React.Ref<HTMLParagraphElement> }) {
+  // Not a div: Alert moves a div that follows its icon up 3px.
   return (
-    <h5
+    <p
       data-pw='alert-title'
       ref={ref}
       className={cn('mb-1 font-medium leading-none tracking-tight', className)}
       {...props}
     >
       {children}
-    </h5>
+    </p>
   )
 }
 

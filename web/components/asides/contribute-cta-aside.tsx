@@ -62,9 +62,9 @@ export async function ContributeCtaAside({ showWaits = false }: { showWaits?: bo
 
   return (
     <Card className='p-4'>
-      <h3 className='mb-3 text-sm font-semibold'>
+      <h2 className='mb-3 text-sm font-semibold'>
         {t('extracted.asides.contributeCtaAside.shareYourExperience_7afc4ab5')}
-      </h3>
+      </h2>
       <ul className='space-y-1'>
         {contributionLinks.map(({ href, label, description, icon: Icon }, index) => {
           const wait = getContributionWait(statuses[index], nowMs)

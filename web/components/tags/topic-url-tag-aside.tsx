@@ -33,7 +33,7 @@ export async function TopicUrlTagAside({
   return (
     <Card className='p-4'>
       <div className='mb-3 flex items-center justify-between'>
-        <h3 className='text-sm font-semibold'>{title}</h3>
+        <h2 className='text-sm font-semibold'>{title}</h2>
         {isAuthenticated && (
           <ManageTagsDialog
             entityType='topic'

@@ -31,12 +31,12 @@ export function PostAuthorAside({ t, author, aside, postType }: PostAuthorAsideP
 
   return (
     <Card className='p-4'>
-      <h3
+      <h2
         className='mb-3 text-sm font-semibold'
         data-pw='post-author-aside-heading'
       >
         {t('extracted.posts.postAuthorAside.author_d95082a2')}
-      </h3>
+      </h2>
       <div className='space-y-3'>
         <UserLink
           user={author}

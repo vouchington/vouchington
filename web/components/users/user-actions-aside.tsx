@@ -17,9 +17,9 @@ export function UserActionsAside({ userId }: UserActionsAsideProps) {
 
   return (
     <Card className='p-4'>
-      <h3 className='text-sm font-semibold'>
+      <h2 className='text-sm font-semibold'>
         {t('extracted.users.userActionsAside.actions_ff8059dc')}
-      </h3>
+      </h2>
       <ButtonGroup className='mt-3'>
         <EntityBookmarkButton
           entityType='user'

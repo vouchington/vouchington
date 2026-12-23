@@ -27,9 +27,9 @@ export function TopicCommunitiesAsideContent({
       data-pw='topic-communities-aside'
     >
       <div className='mb-3 flex items-center justify-between'>
-        <h3 className='text-sm font-semibold'>
+        <h2 className='text-sm font-semibold'>
           {t('extracted.topics.topicCommunitiesAsideContent.communitiesAboutThisTopic_cc0f36b8')}
-        </h3>
+        </h2>
         <Button
           asChild
           variant='ghost'

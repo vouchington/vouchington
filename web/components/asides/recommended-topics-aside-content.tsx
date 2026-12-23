@@ -98,12 +98,12 @@ export function RecommendedTopicsAsideContent({
 
   return (
     <Card className='p-4'>
-      <h3
+      <h2
         data-pw='recommended-topics-aside-heading'
         className='mb-2 text-sm font-semibold'
       >
         {t('extracted.asides.recommendedTopicsAsideContent.recommendedTopics_5ed39dc3')}
-      </h3>
+      </h2>
       <ul className='space-y-1.5'>
         {visibleTopics.map(topic => (
           <li

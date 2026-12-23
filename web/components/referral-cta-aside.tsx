@@ -60,9 +60,9 @@ function ReferralCtaAsideContent() {
   return (
     <Card className='p-4'>
       <div className='mb-3 flex items-center justify-between'>
-        <h3 className='text-sm font-semibold'>
+        <h2 className='text-sm font-semibold'>
           {t('extracted.components.referralCtaAside.getStarted_61e8d44a')}
-        </h3>
+        </h2>
         <Button
           data-pw='referral-cta-aside-dismiss'
           type='button'

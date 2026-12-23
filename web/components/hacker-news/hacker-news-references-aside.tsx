@@ -46,7 +46,7 @@ export function HackerNewsReferencesAside({
     <Card className='space-y-4 p-4'>
       {references.stories.length > 0 && (
         <section>
-          <h3 className='mb-2 text-sm font-semibold'>{t('shared.hackerNews.seenOnHeading')}</h3>
+          <h2 className='mb-2 text-sm font-semibold'>{t('shared.hackerNews.seenOnHeading')}</h2>
           <ul className='space-y-2'>
             {references.stories.map(story => (
               <li key={story.hacker_news_item_id}>
@@ -66,9 +66,9 @@ export function HackerNewsReferencesAside({
       )}
       {references.comments.length > 0 && (
         <section>
-          <h3 className='mb-2 text-sm font-semibold'>
+          <h2 className='mb-2 text-sm font-semibold'>
             {t('shared.hackerNews.mentionedOnHeading')}
-          </h3>
+          </h2>
           <ul className='space-y-2'>
             {references.comments.map(comment => (
               <li key={comment.hacker_news_item_id}>
