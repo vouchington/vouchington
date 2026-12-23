@@ -160,3 +160,31 @@ test.describe('invalid invite error handling', () => {
     await expect(redeemButton).toBeEnabled()
   })
 })
+
+test('a long unbroken community name does not widen the application page at 320px', async ({
+  page,
+}) => {
+  const suffix = randomSuffix()
+  const owner = requireTestValue(
+    await createTestUser({ username: `pw-apply-wide-${suffix}` }),
+    'Failed to create owner',
+  )
+  const name = suffix.padStart(100, 'W')
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug: `pw-apply-wide-${suffix}`,
+    name,
+    visibility: 'private',
+  })
+
+  const applicant = await withCleanUser(page)
+  await loginAsUser(page, applicant.id)
+  await page.setViewportSize({ width: 320, height: 568 })
+  await navigateTo(page, `/communities/${community.slug}/apply`)
+
+  // The heading has no wrapping class, so this covers the default on `body`.
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(320)
+})

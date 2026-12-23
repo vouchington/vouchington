@@ -164,6 +164,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Break a word only when it is wider than its line. Not `anywhere`: that lets flex rows and
+       tables shrink below a word, which splits ordinary words. An item in a flex or grid row
+       still needs `wrap-anywhere` or `min-w-0`. */
+    overflow-wrap: break-word;
   }
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
