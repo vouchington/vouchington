@@ -210,7 +210,8 @@ describe('banUserFromCommunity races', () => {
     const first = await banUserFromCommunity(owner, community.id, target.id)
 
     const { results } = await searchCommunityBans(community.id)
-    expect(results.map(ban => ban.id).toSorted()).toEqual([first.id, secondId].toSorted())
+    expect(results.map(ban => ban.id)).toHaveLength(2)
+    expect(results.map(ban => ban.id)).toEqual(expect.arrayContaining([first.id, secondId]))
     expect(await getCommunityMember(community.id, target.id)).toBeNull()
   })
 
