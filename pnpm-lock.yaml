@@ -15115,6 +15115,9 @@ importers:
       '@services/bookmarks':
         specifier: workspace:^
         version: link:../../services/bookmarks
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../../services/entity-cache
       '@services/moderation-threads':
         specifier: workspace:^
         version: link:../../services/moderation-threads

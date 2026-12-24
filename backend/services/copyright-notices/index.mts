@@ -45,6 +45,8 @@ export {
   replayFailedCopyrightActionIntent,
   processCopyrightActionIntent,
   searchRecoverableCopyrightActionIntentIds,
+  runCopyrightCachePurge,
+  searchDueCopyrightCachePurgeIds,
 } from './action-delivery.mts'
 export { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 export { enforceCopyrightAssessment } from './enforce-assessment.mts'

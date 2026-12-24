@@ -1,5 +1,6 @@
+import { runSequentially } from '@modules/utils/run-sequentially'
 import { beginTransaction } from '@data-stores/psql'
-import { invalidateCopyrightLegalRemovalSurfaces } from './action-delivery-cache.mts'
+import { insertCopyrightCachePurgeInTransaction } from './action-delivery-cache-purge.mts'
 import {
   repairFailedImageDeliveryMutation,
   lockImageDeliveryMutation,
@@ -29,22 +30,23 @@ export async function compensateCopyrightActionFailure(
       if (restorePublishedTuple) {
         await using denial = await beginTransaction()
         if (!(await renewCopyrightActionIntentLease(intent.id, intent.lease_token, denial))) return
-        await lockImageDeliveryMutation(denial, {
-          placementIds: [restorePublishedTuple.placementId],
-        })
-        await prepublishCopyrightImagePlacementDenial(
-          {
-            ...restorePublishedTuple,
-          },
-          { query: denial, placementLocked: true },
-        )
+        await runSequentially([
+          () =>
+            lockImageDeliveryMutation(denial, {
+              placementIds: [restorePublishedTuple.placementId],
+            }),
+          () =>
+            prepublishCopyrightImagePlacementDenial(
+              { ...restorePublishedTuple },
+              { query: denial, placementLocked: true },
+            ),
+          () =>
+            insertCopyrightCachePurgeInTransaction(
+              { intentId: intent.id, isLegalRemoval: true },
+              denial,
+            ),
+        ])
         await denial.commit()
-        // The denial committed in its own transaction, so eviction sees it. A failed eviction
-        // leaves the intent claimed until lease recovery retries it.
-        await invalidateCopyrightLegalRemovalSurfaces({
-          placement_id: restorePublishedTuple.placementId,
-          action: 'withhold',
-        })
       }
     },
   })

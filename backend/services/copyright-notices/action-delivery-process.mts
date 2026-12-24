@@ -2,6 +2,7 @@ import {
   getCopyrightActionDeliveryDependencies,
   type CopyrightActionDeliveryDependencies,
 } from './action-delivery-dependencies.mts'
+import { attemptCopyrightCachePurges } from './action-delivery-cache-purge.mts'
 import { executeCopyrightActionIntent } from './action-delivery-execution.mts'
 import { claimCopyrightActionIntent } from './action-delivery-state.mts'
 
@@ -13,9 +14,13 @@ export async function processCopyrightActionIntent(
 ): Promise<'applied' | 'stale' | 'blocked' | 'not_claimed'> {
   const intent = await claimCopyrightActionIntent(intentId, now)
   if (!intent) return 'not_claimed'
-  return executeCopyrightActionIntent(
-    intent,
-    now,
-    getCopyrightActionDeliveryDependencies(dependencies),
-  )
+  try {
+    return await executeCopyrightActionIntent(
+      intent,
+      now,
+      getCopyrightActionDeliveryDependencies(dependencies),
+    )
+  } finally {
+    await attemptCopyrightCachePurges(intent.id)
+  }
 }

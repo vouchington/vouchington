@@ -5,6 +5,8 @@
 export {
   replayFailedCopyrightActionIntent,
   searchRecoverableCopyrightActionIntentIds,
+  runCopyrightCachePurge,
+  searchDueCopyrightCachePurgeIds,
 } from './action-delivery-state.mts'
 
 export { processCopyrightActionIntent } from './action-delivery-process.mts'
