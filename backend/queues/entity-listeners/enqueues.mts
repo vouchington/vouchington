@@ -65,3 +65,12 @@ export const enqueueOnCommunityAgentPromptsDeactivated = (
     enqueueProcessCommunityAgentPromptsDeactivated({ actorUserId, userId, communityId }, priority),
   )
 }
+
+/** Rejects when admission fails, for a caller that keeps its own record until the job is admitted. */
+export const enqueueRequiredOnCommunityAgentPromptsDeactivated = (
+  actorUserId: string,
+  userId: string,
+  communityId: string,
+) => {
+  return enqueueProcessCommunityAgentPromptsDeactivated({ actorUserId, userId, communityId })
+}

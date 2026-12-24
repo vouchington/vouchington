@@ -18,6 +18,7 @@ import {
 } from '@services/notifications'
 import { invalidateCommunityMemberUserMetrics } from './invalidate-user-metrics.mts'
 import { assertCommunityModeratorCapacity } from '../membership-limits.mts'
+import { selectActiveBanIssuer } from '../bans/get.mts'
 
 const ROLE_RANK: Record<CommunityMemberRole, number> = { member: 0, moderator: 1, owner: 2 }
 
@@ -53,22 +54,34 @@ export async function updateMemberRole(
       await assertCommunityModeratorCapacity(communityId, options)
     }
 
-    const { rows } = await writeCommunityMembershipMutation<{ updated_at: Date }>(
+    const { rows } = await writeCommunityMembershipMutation<{
+      banned: boolean
+      updated_at: Date | null
+    }>(
       sql`/* updateMemberRole */
-      UPDATE community_members
-      SET role = ${role}
-      WHERE community_id = ${communityId}
-        AND user_id = ${targetUserId}
-        AND removed_at IS NULL
-        AND role <> ${role}
-      RETURNING updated_at
-      `,
+      WITH ban AS MATERIALIZED (`.append(selectActiveBanIssuer(communityId, targetUserId))
+        .append(sql`), changed AS (
+        UPDATE community_members
+        SET role = ${role}
+        WHERE community_id = ${communityId}
+          AND user_id = ${targetUserId}
+          AND removed_at IS NULL
+          AND role <> ${role}
+          AND (${role}::community_member_roles = 'member' OR NOT EXISTS (SELECT 1 FROM ban))
+        RETURNING updated_at
+      )
+      SELECT EXISTS (SELECT 1 FROM ban) AS banned, (SELECT updated_at FROM changed) AS updated_at
+      `),
       { userIds: [targetUserId], communityIds: [communityId] },
       options,
     )
+    // The ban's cleanup removes a moderator but never an owner, so both promotions are refused: one
+    // would not last and the other would never be removed. Demotion stays. Ownership transfer does
+    // not check bans.
+    assert(role === 'member' || !rows[0]!.banned, 422, "Lift this user's ban before promoting them")
 
-    const transition = rows[0]
-    const changed = transition !== undefined
+    const transition = rows[0]!.updated_at
+    const changed = transition !== null
     if (changed && role === 'member') await deleteCommunitySlot(communityId, targetUserId, options)
     const [notificationInTransaction = null] = changed
       ? await createCommunityLifecycleNotifications(
@@ -77,7 +90,7 @@ export async function updateMemberRole(
               userId: targetUserId,
               communityId,
               kind: 'community_role_changed',
-              eventKey: `community-role-change:${communityId}:${targetUserId}:${transition.updated_at.toISOString()}`,
+              eventKey: `community-role-change:${communityId}:${targetUserId}:${transition!.toISOString()}`,
               params: { from_role: targetMembership.role, to_role: role },
             },
           ],

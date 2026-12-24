@@ -13,7 +13,7 @@ CREATE INDEX IF NOT EXISTS idx_community_ban_reconciliations__community_id
 CREATE INDEX IF NOT EXISTS idx_community_ban_reconciliations__user_id
   ON community_ban_reconciliations (user_id);
 
-COMMENT ON TABLE community_ban_reconciliations IS 'Transactional outbox for community ban enforcement. Each row records a reconciliation that must survive the originating request; the dedicated worker deletes the row in the same statement that checks and removes the membership.';
+COMMENT ON TABLE community_ban_reconciliations IS 'Transactional outbox for community ban enforcement. Each row records a reconciliation that must survive the originating request; the dedicated worker deletes the row in the statement that checks and removes the membership, or, when agent prompt cleanup is owed, after that job is admitted.';
 COMMENT ON COLUMN community_ban_reconciliations.id IS 'Identity of one reconciliation event.';
 COMMENT ON COLUMN community_ban_reconciliations.created_at IS 'When the event identity was created.';
 COMMENT ON COLUMN community_ban_reconciliations.community_id IS 'Community to reconcile.';

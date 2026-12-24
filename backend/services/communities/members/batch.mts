@@ -37,7 +37,7 @@ const memberColumns = sql`
   member.suspected_ban_evader_dismissed_by_id
 `
 
-/** Actor and target membership in one community, after the caller holds their user locks. */
+/** The given users' active memberships in one community, keyed by user id. Takes no lock. */
 export async function getActiveCommunityMembersForUsers(
   communityId: string,
   userIds: string[],
