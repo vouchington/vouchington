@@ -64,6 +64,7 @@ app.route('/api/v1/search').get(async ctx => {
       domains: [],
       communities: [],
       people: [],
+      sources: [],
     })
     return
   }

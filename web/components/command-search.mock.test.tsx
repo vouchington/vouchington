@@ -29,6 +29,7 @@ vi.mock(import('@/lib/api/client/search'), () => ({
     domains: [],
     communities: [],
     people: [],
+    sources: [],
     fediverse: [],
   }),
 }))
@@ -166,6 +167,7 @@ describe('CommandSearch', () => {
         domains: [],
         communities: [],
         people: [],
+        sources: [],
         fediverse: [],
       })
       renderSearch()

@@ -39,11 +39,12 @@ button in the search dialog.
 
 ### Search Tabs
 
-Tabs filter results by entity type: All, Topics, Communities, People, Posts, News, Domains, Pages.
+Tabs filter results by entity type: All, Topics, Communities, People, Sources, Posts, News, Domains, Pages.
 
-- **All**: shows results from all entity types (Topics, Communities, People, Posts, News, Domains) plus matching Page shortcuts
-- **Topics / Communities / People / Posts / News / Domains**: shows only that entity type; Pages shortcuts are hidden
+- **All**: shows results from all entity types (Topics, Communities, People, Sources, Posts, News, Domains) plus matching Page shortcuts
+- **Topics / Communities / People / Sources / Posts / News / Domains**: shows only that entity type; Pages shortcuts are hidden
 - **People**: matches the start of a username, with or without `@`. Only a signed-in viewer sees this tab and these results, as with `GET /api/v1/users?q=`. It leaves out suspended accounts and anyone the viewer blocked or muted.
+- **Sources**: news sources, channels and podcasts that are enabled and discoverable. A signed-in viewer does not see sources of a publisher type they muted. A source and its topic share a page, so All shows the source and leaves out that topic.
 - **Pages**: shows only matching Page shortcuts (static navigation links); no API calls are made
 
 For authenticated users, results within each group are sorted so followed or saved items appear first.

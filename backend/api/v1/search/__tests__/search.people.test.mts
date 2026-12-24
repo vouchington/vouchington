@@ -84,6 +84,7 @@ describe('GET /api/v1/search people', () => {
       domains: [],
       communities: [],
       people: [{ id: user.id, username: prefix }],
+      sources: [],
     })
   })
 

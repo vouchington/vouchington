@@ -15,6 +15,7 @@ import {
   DomainResults,
   CommunityResults,
   PeopleResults,
+  SourceResults,
   FediverseResults,
 } from './result-groups-extra'
 
@@ -70,6 +71,7 @@ export function ResultGroups({
       <TopicResults {...group} />
       <CommunityResults {...group} />
       <PeopleResults {...group} />
+      <SourceResults {...group} />
       <PostResults
         {...group}
         onLoadMorePosts={onLoadMorePosts}

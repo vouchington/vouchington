@@ -67,6 +67,26 @@ export async function runRssFeedSearchScenarios(): Promise<void> {
       throw new Error('Text RSS search returned a nonmatching seed feed')
   })
 
+  registerScenarioContract('rss-feed-text-search-discoverable', {
+    expectations: [
+      { kind: 'custom', name: 'rssStateProjection' },
+      { kind: 'custom', name: 'rssTextCandidates' },
+      { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 194 },
+      { kind: 'maxProcessedRows', relation: 'urls', max: 30 },
+      { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 30 },
+    ],
+  })
+  await runAndCapture('rss-feed-text-search-discoverable', async () => {
+    const feeds = await searchRssFeeds({
+      text_search_query: 'Seed Feed 12',
+      discoverable: true,
+      current_user_id: seedUser.id,
+      limit: 25,
+    })
+    if (!feeds.some(feed => feed.id === seedUuid(12, '08')))
+      throw new Error('Source search for the top bar omitted a matching seed feed')
+  })
+
   registerScenarioContract('rss-feed-text-search-broad', {
     expectations: [
       { kind: 'custom', name: 'rssStateProjection' },

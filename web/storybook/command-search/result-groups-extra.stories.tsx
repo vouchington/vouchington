@@ -5,6 +5,7 @@ import {
   FediverseResults,
   NewsResults,
   PeopleResults,
+  SourceResults,
 } from '@/components/command-search/result-groups-extra'
 import { Command, CommandList } from '@/components/ui/command'
 import { StoryFrame } from '@/storybook/story-frame'
@@ -28,6 +29,12 @@ function ExtraResults({ empty }: { empty?: boolean }) {
         results={results}
       />
       <PeopleResults
+        activeTab='all'
+        onOpenChange={() => {}}
+        pushRoute={() => {}}
+        results={results}
+      />
+      <SourceResults
         activeTab='all'
         onOpenChange={() => {}}
         pushRoute={() => {}}

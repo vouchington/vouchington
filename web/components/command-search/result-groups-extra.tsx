@@ -4,7 +4,8 @@ import { CommandGroup, CommandItem } from '@/components/ui/command'
 import { decodeHtmlEntities } from '@ts-shared/utils/html'
 import { appendUtm, isExternalHref, isHttpHref, OUTBOUND_UTM } from '@/lib/url/utm'
 import { ThirdPartyText } from '@/components/shared/third-party-text'
-import { communityHref, domainHref, userHref } from '@/lib/links/entity-href'
+import { getRssFeedDisplayTitle } from '@/lib/topics/display-name'
+import { communityHref, domainHref, topicHref, userHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { SearchResults, SearchTab } from '../command-search-data'
 import { CommandLinkItem } from './command-link-item'
@@ -91,6 +92,34 @@ export function PeopleResults({
           external={false}
           label={{ kind: 'ui-text', text: `@${person.username}` }}
           sublabel={t('shared.commandSearch.groups.person')}
+          onOpenChange={onOpenChange}
+          pushRoute={pushRoute}
+        />
+      ))}
+    </CommandGroup>
+  )
+}
+
+export function SourceResults({
+  activeTab,
+  onOpenChange,
+  pushRoute,
+  results,
+}: CommonProps & { pushRoute: (href: string) => void }) {
+  const t = useTranslations()
+  if (results.sources.length === 0 || (activeTab !== 'all' && activeTab !== 'sources')) return null
+  return (
+    <CommandGroup
+      heading={t('shared.commandSearch.groups.sources')}
+      data-pw='search-group-sources'
+    >
+      {results.sources.map(source => (
+        <CommandLinkItem
+          key={source.id}
+          href={topicHref(source.topic, 'latest')}
+          external={false}
+          label={{ kind: 'ui-text', text: getRssFeedDisplayTitle(source, t) }}
+          sublabel={t('shared.commandSearch.groups.source')}
           onOpenChange={onOpenChange}
           pushRoute={pushRoute}
         />
