@@ -5,7 +5,7 @@ import {
   BLOOM_FILTER_DEFAULTS,
   backfillBloomFilterJobOptions,
   backfillUserBookmarkBloomFilterJobOptions,
-  blocklistBloomRebuildFollowUpJobId,
+  bloomFilterRebuildFollowUpJobId,
   bloomFilterRebuildJobId,
   QUEUE_NAME,
   rebuildBloomFilterJobOptions,
@@ -104,7 +104,7 @@ describe('enqueues.generated', () => {
 
 const emailBlocklist = { filter: 'email-blocklist' } as const
 const emailPrimaryJobId = bloomFilterRebuildJobId(emailBlocklist.filter)
-const emailFollowUpJobId = blocklistBloomRebuildFollowUpJobId(emailBlocklist.filter)
+const emailFollowUpJobId = bloomFilterRebuildFollowUpJobId(bloomFilterRebuildJobId(emailBlocklist.filter))
 
 describe('blocklist rebuild admission', () => {
   afterEach(() => {

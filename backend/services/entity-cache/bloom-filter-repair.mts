@@ -1,5 +1,11 @@
-import { bloomValkeyClient } from '@data-stores/valkey'
-import { enqueueBackfillBloomFilter } from '@queues/bloom-filters/enqueues'
+import {
+  bloomRebuildTokenKey,
+  invalidateBloomReadyAfterFailedAdd,
+} from '@data-stores/valkey/bloom-ready-guard'
+import {
+  enqueueBackfillBloomFilter,
+  enqueueCoveringBloomBackfill,
+} from '@queues/bloom-filters/enqueues'
 import onError from '@modules/on-error'
 import { entityCacheBloomFilters } from './bloom-filter-instances.mts'
 
@@ -7,7 +13,10 @@ export type EntityBloomFilterType = keyof typeof entityCacheBloomFilters
 export type EntityBloomRepairTarget = {
   filter: Pick<(typeof entityCacheBloomFilters)['posts'], 'addOrThrow' | 'mexistsIfReady'>
   readyKey: string
+  /** A rebuild for a lookup that found the filter unready. */
   enqueueRebuild: () => Promise<unknown>
+  /** A rebuild after a failed add, which must still run if one is already running. */
+  enqueueCoveringRebuild: () => Promise<unknown>
 }
 
 function entityBloomRepairTarget(entityType: EntityBloomFilterType): EntityBloomRepairTarget {
@@ -15,6 +24,7 @@ function entityBloomRepairTarget(entityType: EntityBloomFilterType): EntityBloom
     filter: entityCacheBloomFilters[entityType],
     readyKey: entityBloomReadyKey(entityType),
     enqueueRebuild: () => repairMissingEntityBloomFilter(entityType),
+    enqueueCoveringRebuild: () => enqueueCoveringBloomBackfill({ entityType }),
   }
 }
 
@@ -37,12 +47,12 @@ export async function addEntityBloomKeys(
     await target.filter.addOrThrow(keys)
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
-    try {
-      const removed = await bloomValkeyClient.unlink([target.readyKey])
-      if (removed > 0) await target.enqueueRebuild()
-    } catch (err_) {
-      onError(err_ instanceof Error ? err_ : new Error(String(err_)))
-    }
+    await invalidateBloomReadyAfterFailedAdd({
+      readyKey: target.readyKey,
+      tokenKey: bloomRebuildTokenKey(target.readyKey),
+      enqueueCoveringRebuild: target.enqueueCoveringRebuild,
+      onError,
+    })
   }
 }
 

@@ -65,6 +65,23 @@ export function backfillUserBookmarkBloomFilterJobOptions(
   } satisfies Partial<JobOptions>
 }
 
+/**
+ * A backfill after a failed add. It has job ids rather than the backfill's deduplication id, which
+ * would drop it while a backfill is running.
+ */
+export function coveringUserBookmarkBloomBackfillJobOptions(
+  data: BackfillUserBookmarkBloomFilterData,
+): Partial<JobOptions> {
+  return {
+    ...BLOOM_FILTER_JOB_DEFAULTS,
+    priority: PRIORITY_DEFAULT,
+    ordering: { key: `bookmark:${data.userId}`, concurrency: 1 },
+    jobId: `bookmarkBloomRebuild__${data.userId}`,
+    removeOnComplete: true,
+    removeOnFail: true,
+  } satisfies Partial<JobOptions>
+}
+
 export function deleteUserBookmarkBloomFilterJobOptions(
   data: DeleteUserBookmarkBloomFilterData,
   priority?: number,
@@ -102,10 +119,9 @@ export function bloomFilterRebuildJobId(filter: RebuildBloomFilterData['filter']
   return `bloomFilterRebuild__${filter}`
 }
 
-export function blocklistBloomRebuildFollowUpJobId(
-  filter: Extract<RebuildBloomFilterData['filter'], 'url-blocklist' | 'email-blocklist'>,
-): string {
-  return `${bloomFilterRebuildJobId(filter)}__next`
+/** The second id a rebuild is admitted under while the first one is running. */
+export function bloomFilterRebuildFollowUpJobId(jobId: string): string {
+  return `${jobId}__next`
 }
 
 function blocklistReplicaLagDelay(filter: RebuildBloomFilterData['filter']): number | undefined {

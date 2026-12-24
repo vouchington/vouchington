@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { bloomValkeyClient } from '@data-stores/valkey'
 import { bloomFilters } from '@queues/bloom-filters/queues'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -11,6 +11,8 @@ import {
 
 const REBUILD_JOB_ID = 'bloomFilterRebuild__api-keys'
 const READY_KEY = 'bloom-filter:api-keys:ready'
+const TOKEN_KEY = `${READY_KEY}:rebuild-token`
+const INVALIDATED_KEYS = [READY_KEY, TOKEN_KEY]
 const unexpectedBloomClientCommands: string[] = []
 
 const sdk = vi.hoisted(() => ({
@@ -125,18 +127,34 @@ describe('API-key Bloom application policy', () => {
     expect(unexpectedBloomClientCommands).toEqual([])
   })
 
-  it('sets the ready marker only after the SDK rebuild resolves', async () => {
+  it('publishes the ready marker only after the SDK rebuild resolves', async () => {
     const rebuild = Promise.withResolvers<void>()
-    sdk.rebuildFromStream.mockReturnValueOnce(rebuild.promise)
+    const reading = Promise.withResolvers<void>()
+    sdk.rebuildFromStream.mockImplementationOnce(() => {
+      reading.resolve()
+      return rebuild.promise
+    })
+    const publish = vi.mocked(bloomValkeyClient.invokeScript).mockResolvedValue(1)
 
     const pendingRebuild = rebuildApiKeyBloomFilter()
-    expect(sdk.rebuildFromStream).toHaveBeenCalledOnce()
-    expect(bloomValkeyClient.set).not.toHaveBeenCalled()
+    await reading.promise
+    // The token is stored before the source is read; nothing is published yet.
+    expect(bloomValkeyClient.set).toHaveBeenCalledExactlyOnceWith(
+      TOKEN_KEY,
+      expect.any(String),
+      expect.objectContaining({ expiry: expect.anything() }),
+    )
+    expect(publish).not.toHaveBeenCalled()
 
     rebuild.resolve()
     await pendingRebuild
 
-    expect(bloomValkeyClient.set).toHaveBeenCalledWith(READY_KEY, '1')
+    const token = vi.mocked(bloomValkeyClient.set).mock.calls[0]![1]
+    expect(publish.mock.calls[0]![1]).toEqual({
+      keys: [TOKEN_KEY, READY_KEY],
+      args: [token, '1', '0', '1'],
+    })
+    expect(await bloomFilters.getJob(REBUILD_JOB_ID)).toBeNull()
     expect(unexpectedBloomClientCommands).toEqual([])
   })
 
@@ -148,7 +166,7 @@ describe('API-key Bloom application policy', () => {
     await expect(addKeyHashToBloomFilter(Buffer.from('new-api-key'))).resolves.toBeUndefined()
 
     expect(sdk.addOrThrow).toHaveBeenCalledWith([Buffer.from('new-api-key').toString('hex')])
-    expect(bloomValkeyClient.unlink).toHaveBeenCalledWith([READY_KEY])
+    expect(bloomValkeyClient.unlink).toHaveBeenCalledWith(INVALIDATED_KEYS)
     expect(sentryCaptureExceptionMock.mock.calls.map(([error]) => error)).toEqual([addError])
     const rebuildJob = await bloomFilters.getJob(REBUILD_JOB_ID)
     expect(rebuildJob?.data).toEqual({ filter: 'api-keys' })
@@ -161,18 +179,25 @@ describe('API-key Bloom application policy', () => {
 
     await expect(addKeyHashToBloomFilter(Buffer.from('new-api-key'))).resolves.toBeUndefined()
 
-    expect(bloomValkeyClient.unlink).toHaveBeenCalledWith([READY_KEY])
+    expect(bloomValkeyClient.unlink).toHaveBeenCalledWith(INVALIDATED_KEYS)
     expect(await bloomFilters.getJob(REBUILD_JOB_ID)).toBeNull()
     expect(sentryCaptureExceptionMock).toHaveBeenCalledOnce()
     expect(bloomValkeyClient.set).not.toHaveBeenCalled()
     expect(unexpectedBloomClientCommands).toEqual([])
   })
 
-  it('reports a readiness-marker invalidation failure without queuing another rebuild', async () => {
+  it('asks for a covering rebuild when the marker cannot be unlinked', async () => {
     const addError = new Error('owned add failure')
     const unlinkError = new Error('owned marker invalidation failure')
     sdk.addOrThrow.mockRejectedValueOnce(addError)
     vi.mocked(bloomValkeyClient.unlink).mockRejectedValueOnce(unlinkError)
+    // The failed add does not wait for this enqueue, so the test does.
+    const queued = Promise.withResolvers<void>()
+    const add = vi.spyOn(bloomFilters, 'add').mockImplementationOnce(async () => {
+      queued.resolve()
+      return {} as never
+    })
+    onTestFinished(() => add.mockRestore())
 
     await expect(addKeyHashToBloomFilter(Buffer.from('new-api-key'))).resolves.toBeUndefined()
 
@@ -180,7 +205,8 @@ describe('API-key Bloom application policy', () => {
       addError,
       unlinkError,
     ])
-    expect(await bloomFilters.getJob(REBUILD_JOB_ID)).toBeNull()
+    await queued
+    expect(add).toHaveBeenCalledOnce()
     expect(unexpectedBloomClientCommands).toEqual([])
   })
 })

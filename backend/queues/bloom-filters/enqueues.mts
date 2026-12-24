@@ -4,9 +4,10 @@ import type { EnqueueReturnType } from '@voucha/types'
 import {
   backfillBloomFilterJobOptions,
   backfillUserBookmarkBloomFilterJobOptions,
-  blocklistBloomRebuildFollowUpJobId,
   BLOOM_FILTER_DEFAULTS,
+  bloomFilterRebuildFollowUpJobId,
   bloomFilterRebuildJobId,
+  coveringUserBookmarkBloomBackfillJobOptions,
   deleteUserBookmarkBloomFilterJobOptions,
   QUEUE_NAME,
   rebuildBloomFilterJobOptions,
@@ -107,40 +108,77 @@ function isBlocklistRebuild(data: RebuildBloomFilterData): data is BlocklistRebu
   return data.filter === 'url-blocklist' || data.filter === 'email-blocklist'
 }
 
-/**
- * A queued rebuild has not read the generation yet, so it still covers this commit.
- * Leave its delay alone. Only a rebuild that is already active needs the other id.
- */
-async function enqueueBlocklistRebuildCoveringLatestCommit(
+function enqueueBlocklistRebuildCoveringLatestCommit(
   data: BlocklistRebuildData,
   priority?: number,
-): Promise<unknown> {
-  const primaryId = bloomFilterRebuildJobId(data.filter)
-  const followUpId = blocklistBloomRebuildFollowUpJobId(data.filter)
-  if (await admitBlocklistRebuild(data, priority, primaryId)) return null
-  if (await admitBlocklistRebuild(data, priority, followUpId)) return null
-  if (await admitBlocklistRebuild(data, priority, primaryId)) return null
-  throw new Error(`Blocklist bloom rebuild for ${data.filter} was not admitted`)
+): Promise<null> {
+  const delay = BLOOM_FILTER_DEFAULTS.replicaLagSafetyMarginMs
+  return enqueueCovering(
+    `Blocklist bloom rebuild for ${data.filter}`,
+    bloomFilterRebuildJobId(data.filter),
+    jobId =>
+      enqueueRebuildBloomFilterJob(data, {
+        ...rebuildBloomFilterJobOptions(data, priority),
+        jobId,
+        delay,
+      }),
+  )
 }
 
-async function admitBlocklistRebuild(
-  data: BlocklistRebuildData,
-  priority: number | undefined,
+/** A rebuild that will run after anything a running one has already missed. */
+export function enqueueCoveringBloomRebuild(data: RebuildBloomFilterData): Promise<unknown> {
+  if (isBlocklistRebuild(data)) return enqueueBlocklistRebuildCoveringLatestCommit(data)
+  return enqueueCovering(
+    `Bloom rebuild for ${data.filter}`,
+    bloomFilterRebuildJobId(data.filter),
+    jobId => enqueueRebuildBloomFilterJob(data, { ...rebuildBloomFilterJobOptions(data), jobId }),
+  )
+}
+
+export function enqueueCoveringBloomBackfill(data: BackfillBloomFilterData): Promise<null> {
+  const options = backfillBloomFilterJobOptions(data)
+  return enqueueCovering(`Bloom backfill for ${data.entityType}`, options.jobId!, jobId =>
+    enqueueBackfillBloomFilterJob(data, { ...options, jobId }),
+  )
+}
+
+export function enqueueCoveringBookmarkBloomBackfill(
+  data: BackfillUserBookmarkBloomFilterData,
+): Promise<null> {
+  const options = coveringUserBookmarkBloomBackfillJobOptions(data)
+  return enqueueCovering('Bookmark bloom backfill', options.jobId!, jobId =>
+    enqueueBackfillUserBookmarkBloomFilterJob(data, { ...options, jobId }),
+  )
+}
+
+/**
+ * A queued rebuild has not read its source yet, so it still covers this change. Leave it alone.
+ * Only a rebuild that is already active needs the other id.
+ */
+async function enqueueCovering(
+  label: string,
+  primaryId: string,
+  add: (jobId: string) => EnqueueReturnType,
+): Promise<null> {
+  const followUpId = bloomFilterRebuildFollowUpJobId(primaryId)
+  if (await admitRebuild(primaryId, add)) return null
+  if (await admitRebuild(followUpId, add)) return null
+  if (await admitRebuild(primaryId, add)) return null
+  throw new Error(`${label} was not admitted`)
+}
+
+async function admitRebuild(
   jobId: string,
+  add: (jobId: string) => EnqueueReturnType,
 ): Promise<boolean> {
-  // A running rebuild cannot re-add its own id. The other id carries that commit.
+  // A running rebuild cannot re-add its own id. The other id carries this change.
   if (guardedProcessors.isActiveProcessorJob(QUEUE_NAME, jobId)) return false
-  const margin = BLOOM_FILTER_DEFAULTS.replicaLagSafetyMarginMs
-  const added = await enqueueRebuildBloomFilterJob(data, {
-    ...rebuildBloomFilterJobOptions(data, priority),
-    jobId,
-    delay: margin,
-  })
+  const added = await add(jobId)
   if (added != null) return true
   const job = await bloomFilters.getJob(jobId)
   if (!job) return false
-  // `active` has already read the generation. Every other state, including a
-  // follow-up held by the ordering key, still runs against the latest commit.
+  // `active` may already have read past the change. Every other state, including a
+  // follow-up held by the ordering key, still runs against it.
   return (await job.getState()) !== 'active'
 }
 

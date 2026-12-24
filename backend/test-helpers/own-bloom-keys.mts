@@ -24,7 +24,7 @@ export function useOwnBloomKeys() {
   }
 
   const client = bloomValkeyClient
-  const { invokeScript, customCommand, rename, unlink, set, get } = client
+  const { invokeScript, customCommand, rename, unlink, set, get, expire } = client
   const spies = [
     vi.spyOn(client, 'invokeScript').mockImplementation(async (script, options) => {
       const keys = options?.keys?.map(own)
@@ -52,6 +52,9 @@ export function useOwnBloomKeys() {
     }),
     vi.spyOn(client, 'get').mockImplementation(async (key, options) => {
       return Reflect.apply(get, client, [own(key), options])
+    }),
+    vi.spyOn(client, 'expire').mockImplementation(async (key, seconds, options) => {
+      return Reflect.apply(expire, client, [own(key), seconds, options])
     }),
   ]
   onTestFinished(async () => {
