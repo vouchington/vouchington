@@ -59,17 +59,21 @@ async function endReplacedSignIn(
   did: string,
   query: TransactionQuery,
 ): Promise<void> {
-  const { rows } = await query<{ id: string }>(sql`/* endReplacedBlueskySignIn */
+  const {
+    rows: [replaced],
+  } = await query<{ id: string }>(sql`/* endReplacedBlueskySignIn */
     UPDATE bluesky_link_authorizations
     SET expired_at = CASE WHEN expires_at <= CURRENT_TIMESTAMP THEN clock_timestamp() END,
         rejected_at = CASE WHEN expires_at > CURRENT_TIMESTAMP THEN clock_timestamp() END
-    WHERE claimed_did = ${did}
-      AND id <> ${authorization.id}
+    WHERE id = (
+        SELECT link_authorization_id FROM bluesky_linked_accounts
+        WHERE bluesky_did = ${did} AND user_id IS NULL
+      )
       AND status IN ('callback_claimed', 'handoff_ready')
       AND (user_id = ${authorization.user_id} OR expires_at <= CURRENT_TIMESTAMP)
     RETURNING id`)
-  if (rows.length === 0) return
+  if (!replaced) return
   await query(sql`/* endReplacedBlueskySignIn:account */
     DELETE FROM bluesky_linked_accounts
-    WHERE link_authorization_id = ANY(${rows.map(row => row.id)}::uuid[]) AND user_id IS NULL`)
+    WHERE link_authorization_id = ${replaced.id} AND user_id IS NULL`)
 }
