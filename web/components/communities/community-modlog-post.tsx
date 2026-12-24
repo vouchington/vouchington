@@ -50,6 +50,7 @@ export function CommunityModlogPost({
           size='sm'
           disabled={reinstating}
           onClick={() => onReinstate(sourceKey)}
+          data-focus-action='reinstate'
           data-pw='community-modlog-reinstate'
         >
           <RotateCcw className='size-4' />

@@ -67,6 +67,29 @@ describe('ModQueue', () => {
     vi.clearAllMocks()
   })
 
+  it('follows the tab in the URL when a later navigation changes it', () => {
+    mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
+    const queue = (tab?: 'posts') => (
+      <ModQueue
+        data={makePostsResponse()}
+        reportsData={makeReportsResponse()}
+        communitySlug='credit-cards'
+        activeTab={tab}
+        activeTabIsExplicit={Boolean(tab)}
+      />
+    )
+    const { rerender } = render(queue())
+    const tab = (name: RegExp) => screen.getByRole('tab', { name })
+    fireEvent.mouseDown(tab(/^Escalated/), { button: 0 })
+    expect(tab(/^Escalated/)).toHaveAttribute('aria-selected', 'true')
+
+    rerender(queue('posts'))
+    expect(tab(/^Posts/)).toHaveAttribute('aria-selected', 'true')
+
+    rerender(queue()) // Back, to a URL without a tab
+    expect(tab(/^Reports/)).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('resolves a community report and removes it from the queue', async () => {
     mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
     mockResolveCommunityModerationReport.mockResolvedValueOnce(undefined)

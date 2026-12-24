@@ -23,8 +23,10 @@
     "post_clearance_change_id": null,
     "post_id": "70000000-0000-7000-8000-000000009855",
     "reason_code": null,
+    "returned_to_queue": false,
     "review_dispute_id": null,
     "source_type": "agent_moderation",
     "updated_at": "2026-01-01T00:00:00Z"
-  }
+  },
+  "returned_to_queue": false
 }

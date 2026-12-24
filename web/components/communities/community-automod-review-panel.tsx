@@ -9,6 +9,7 @@ import type { CommunityAutomodAction, CommunityAutomodTrainingLabel } from '@/ty
 import { CommunityAutomodReviewAction } from './community-automod-review-action'
 import type { PendingAutomodReviewAction } from './community-automod-review-helpers'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useReinstateSuccess } from './use-reinstate-success'
 
 interface CommunityAutomodReviewPanelProps {
   actions: CommunityAutomodAction[]
@@ -23,6 +24,7 @@ export function CommunityAutomodReviewPanel({
 }: CommunityAutomodReviewPanelProps) {
   const t = useTranslations()
   const router = useRouter()
+  const reportReinstated = useReinstateSuccess(communitySlug)
   const [pendingKey, setPendingKey] = useState<string | null>(null)
   const [reasonByKey, setReasonByKey] = useState<Record<string, string>>({})
   const [noteByKey, setNoteByKey] = useState<Record<string, string>>({})
@@ -62,7 +64,7 @@ export function CommunityAutomodReviewPanel({
       if (pendingAction !== 'reinstate') {
         onSuccess(t('extracted.communities.communityAutomodReviewPanel.automodLabelSaved_d7bab9fe'))
       } else if (result.applied_action) {
-        onSuccess(t('extracted.communities.communityAutomodReviewPanel.postReinstated_7ba8307f'))
+        reportReinstated(result)
       } else {
         toast.warning(
           t('extracted.communities.communityAutomodReviewPanel.postNotReinstated_c4a8f631'),

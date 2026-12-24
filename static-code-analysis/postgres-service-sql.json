@@ -91,8 +91,6 @@
     "backend/services/moderation-analytics/release-moderation-transparency-days.mts:22#1",
     "backend/services/moderation-appeals/create-target-post.mts:34#1",
     "backend/services/moderation-reports/detail.mts:44#1",
-    "backend/services/moderation-training/active-signals.mts:18#1",
-    "backend/services/moderation-training/automod-feedback-context.mts:64#1",
     "backend/services/moderation-training/recent-actions-stats-query.mts:17#1",
     "backend/services/moderation-training/recent-actions.mts:27#1",
     "backend/services/moderation/search-post-moderations.mts:27#1",
