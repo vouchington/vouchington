@@ -1,0 +1,461 @@
+{
+  "communities": {},
+  "markdown_to_html": {},
+  "page_info": {
+    "end_cursor": null,
+    "has_next_page": false,
+    "start_cursor": null
+  },
+  "post_elections": {
+    "70000000-0000-7000-8000-000000001111": {
+      "__entity_type": "post_election",
+      "id": "70000000-0000-7000-8000-000000001111",
+      "votes_count_down": 0,
+      "votes_count_up": 0,
+      "votes_score_net": 0
+    },
+    "70000000-0000-7000-8000-000000001112": {
+      "__entity_type": "post_election",
+      "id": "70000000-0000-7000-8000-000000001112",
+      "votes_count_down": 0,
+      "votes_count_up": 0,
+      "votes_score_net": 0
+    },
+    "70000000-0000-7000-8000-000000001113": {
+      "__entity_type": "post_election",
+      "id": "70000000-0000-7000-8000-000000001113",
+      "votes_count_down": 0,
+      "votes_count_up": 0,
+      "votes_score_net": 0
+    },
+    "70000000-0000-7000-8000-000000001114": {
+      "__entity_type": "post_election",
+      "id": "70000000-0000-7000-8000-000000001114",
+      "votes_count_down": 0,
+      "votes_count_up": 0,
+      "votes_score_net": 0
+    }
+  },
+  "post_experience_facts": {
+    "70000000-0000-7000-8000-000000001111": {
+      "occurred_on": "2026-06-15",
+      "occurred_precision": "day",
+      "outcome": "approved",
+      "outcome_text": null
+    },
+    "70000000-0000-7000-8000-000000001112": {
+      "occurred_on": "2026-05-01",
+      "occurred_precision": "month",
+      "outcome": "denied",
+      "outcome_text": null
+    },
+    "70000000-0000-7000-8000-000000001113": {
+      "occurred_on": "2026-04-20",
+      "occurred_precision": "day",
+      "outcome": null,
+      "outcome_text": "Received the credit"
+    },
+    "70000000-0000-7000-8000-000000001114": {
+      "occurred_on": null,
+      "occurred_precision": null,
+      "outcome": "pending",
+      "outcome_text": null
+    }
+  },
+  "post_hacker_news_references": {},
+  "posts": {
+    "70000000-0000-7000-8000-000000001111": {
+      "__entity_type": "post",
+      "ai_summary_markdown": "",
+      "approved_at": "2026-01-01T00:00:00Z",
+      "archived_at": null,
+      "archived_by_id": null,
+      "broadcast": "everyone",
+      "clearance_reason": null,
+      "clearance_status": "approved",
+      "clearance_updated_at": "2026-01-01T00:00:00Z",
+      "community_id": null,
+      "created_at": "2026-01-01T00:00:00Z",
+      "created_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "display_account": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "use_display_name_from": "username",
+        "username": "testuser"
+      },
+      "created_by_id": "user-1",
+      "declared_language": null,
+      "deleted_at": null,
+      "deleted_by_id": null,
+      "experience_template_key": "credit_card",
+      "id": "70000000-0000-7000-8000-000000001111",
+      "images": [],
+      "in_review_at": null,
+      "is_anonymous": false,
+      "is_flagged_by_openai_omni_moderation": null,
+      "lingua_rs_detected_language": "en",
+      "locked_at": null,
+      "locked_by_id": null,
+      "markdown": "",
+      "parent_post_id": null,
+      "post_explicit_categories": [],
+      "post_hashtags": [],
+      "post_related_topics": [],
+      "post_type": "experience",
+      "privacy": "public",
+      "proof_verified": false,
+      "rejected_at": null,
+      "review_topic_ratings": null,
+      "root_post_id": null,
+      "slug": "experience-1111",
+      "structured_data": {
+        "application_date": "2026-06-15",
+        "currency": "usd",
+        "occurred_precision": "day",
+        "result": "approved",
+        "topic_ids": ["70000000-0000-7000-8000-000000001101"]
+      },
+      "title": "Approved in branch",
+      "topic_recommendation": null,
+      "updated_at": "2026-01-01T00:00:00Z",
+      "updated_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "display_account": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "use_display_name_from": "username",
+        "username": "testuser"
+      },
+      "updated_by_id": "user-1",
+      "url_id": null
+    },
+    "70000000-0000-7000-8000-000000001112": {
+      "__entity_type": "post",
+      "ai_summary_markdown": "",
+      "approved_at": "2026-01-01T00:00:00Z",
+      "archived_at": null,
+      "archived_by_id": null,
+      "broadcast": "everyone",
+      "clearance_reason": null,
+      "clearance_status": "approved",
+      "clearance_updated_at": "2026-01-01T00:00:00Z",
+      "community_id": null,
+      "created_at": "2026-01-01T00:00:00Z",
+      "created_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "display_account": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "use_display_name_from": "username",
+        "username": "testuser"
+      },
+      "created_by_id": "user-1",
+      "declared_language": null,
+      "deleted_at": null,
+      "deleted_by_id": null,
+      "experience_template_key": "credit_card",
+      "id": "70000000-0000-7000-8000-000000001112",
+      "images": [],
+      "in_review_at": null,
+      "is_anonymous": false,
+      "is_flagged_by_openai_omni_moderation": null,
+      "lingua_rs_detected_language": "fr",
+      "locked_at": null,
+      "locked_by_id": null,
+      "markdown": "",
+      "parent_post_id": null,
+      "post_explicit_categories": [],
+      "post_hashtags": [],
+      "post_related_topics": [],
+      "post_type": "experience",
+      "privacy": "public",
+      "proof_verified": false,
+      "rejected_at": null,
+      "review_topic_ratings": null,
+      "root_post_id": null,
+      "slug": "experience-1112",
+      "structured_data": {
+        "application_date": "2026-05-01",
+        "currency": "usd",
+        "occurred_precision": "month",
+        "result": "denied",
+        "topic_ids": ["70000000-0000-7000-8000-000000001101"]
+      },
+      "title": "Refusée sans explication",
+      "topic_recommendation": null,
+      "updated_at": "2026-01-01T00:00:00Z",
+      "updated_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "display_account": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "use_display_name_from": "username",
+        "username": "testuser"
+      },
+      "updated_by_id": "user-1",
+      "url_id": null
+    },
+    "70000000-0000-7000-8000-000000001113": {
+      "__entity_type": "post",
+      "ai_summary_markdown": "",
+      "approved_at": "2026-01-01T00:00:00Z",
+      "archived_at": null,
+      "archived_by_id": null,
+      "broadcast": "everyone",
+      "clearance_reason": null,
+      "clearance_status": "approved",
+      "clearance_updated_at": "2026-01-01T00:00:00Z",
+      "community_id": null,
+      "created_at": "2026-01-01T00:00:00Z",
+      "created_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "display_account": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "use_display_name_from": "username",
+        "username": "testuser"
+      },
+      "created_by_id": "user-1",
+      "declared_language": null,
+      "deleted_at": null,
+      "deleted_by_id": null,
+      "experience_template_key": null,
+      "id": "70000000-0000-7000-8000-000000001113",
+      "images": [],
+      "in_review_at": null,
+      "is_anonymous": false,
+      "is_flagged_by_openai_omni_moderation": null,
+      "lingua_rs_detected_language": "en",
+      "locked_at": null,
+      "locked_by_id": null,
+      "markdown": "",
+      "parent_post_id": null,
+      "post_explicit_categories": [],
+      "post_hashtags": [],
+      "post_related_topics": [],
+      "post_type": "experience",
+      "privacy": "public",
+      "proof_verified": false,
+      "rejected_at": null,
+      "review_topic_ratings": null,
+      "root_post_id": null,
+      "slug": "experience-1113",
+      "structured_data": {
+        "application_date": "2026-04-20",
+        "occurred_precision": "day",
+        "outcome_text": "Received the credit",
+        "topic_ids": ["70000000-0000-7000-8000-000000001101"]
+      },
+      "title": "A credit in my own words",
+      "topic_recommendation": null,
+      "updated_at": "2026-01-01T00:00:00Z",
+      "updated_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "display_account": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "use_display_name_from": "username",
+        "username": "testuser"
+      },
+      "updated_by_id": "user-1",
+      "url_id": null
+    },
+    "70000000-0000-7000-8000-000000001114": {
+      "__entity_type": "post",
+      "ai_summary_markdown": "",
+      "approved_at": "2026-01-01T00:00:00Z",
+      "archived_at": null,
+      "archived_by_id": null,
+      "broadcast": "everyone",
+      "clearance_reason": null,
+      "clearance_status": "approved",
+      "clearance_updated_at": "2026-01-01T00:00:00Z",
+      "community_id": null,
+      "created_at": "2026-01-01T00:00:00Z",
+      "created_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "display_account": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "use_display_name_from": "username",
+        "username": "testuser"
+      },
+      "created_by_id": "user-1",
+      "declared_language": null,
+      "deleted_at": null,
+      "deleted_by_id": null,
+      "experience_template_key": "credit_card",
+      "id": "70000000-0000-7000-8000-000000001114",
+      "images": [],
+      "in_review_at": null,
+      "is_anonymous": false,
+      "is_flagged_by_openai_omni_moderation": null,
+      "lingua_rs_detected_language": null,
+      "locked_at": null,
+      "locked_by_id": null,
+      "markdown": "",
+      "parent_post_id": null,
+      "post_explicit_categories": [],
+      "post_hashtags": [],
+      "post_related_topics": [],
+      "post_type": "experience",
+      "privacy": "public",
+      "proof_verified": false,
+      "rejected_at": null,
+      "review_topic_ratings": null,
+      "root_post_id": null,
+      "slug": "experience-1114",
+      "structured_data": {
+        "currency": "usd",
+        "result": "pending",
+        "topic_ids": ["70000000-0000-7000-8000-000000001101"]
+      },
+      "title": "Still waiting for an answer",
+      "topic_recommendation": null,
+      "updated_at": "2026-01-01T00:00:00Z",
+      "updated_by": {
+        "__entity_type": "user",
+        "account_type": null,
+        "display_account": null,
+        "id": "user-1",
+        "profile_image_id": "00000000-0000-7000-8000-000000000201",
+        "profile_image_placement": {
+          "image_id": "00000000-0000-7000-8000-000000000201",
+          "placement_id": "00000000-0000-7000-8000-000000000301",
+          "placement_revision": 2
+        },
+        "roles": [],
+        "use_display_name_from": "username",
+        "username": "testuser"
+      },
+      "updated_by_id": "user-1",
+      "url_id": null
+    }
+  },
+  "posts_metrics": {
+    "70000000-0000-7000-8000-000000001111": {
+      "__entity_type": "post_metrics",
+      "bookmarks": {
+        "follow": 0,
+        "save": 0
+      },
+      "count": {
+        "children": 0,
+        "descendants": 0
+      },
+      "id": "70000000-0000-7000-8000-000000001111",
+      "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "70000000-0000-7000-8000-000000001112": {
+      "__entity_type": "post_metrics",
+      "bookmarks": {
+        "follow": 0,
+        "save": 0
+      },
+      "count": {
+        "children": 0,
+        "descendants": 0
+      },
+      "id": "70000000-0000-7000-8000-000000001112",
+      "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "70000000-0000-7000-8000-000000001113": {
+      "__entity_type": "post_metrics",
+      "bookmarks": {
+        "follow": 0,
+        "save": 0
+      },
+      "count": {
+        "children": 0,
+        "descendants": 0
+      },
+      "id": "70000000-0000-7000-8000-000000001113",
+      "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "70000000-0000-7000-8000-000000001114": {
+      "__entity_type": "post_metrics",
+      "bookmarks": {
+        "follow": 0,
+        "save": 0
+      },
+      "count": {
+        "children": 0,
+        "descendants": 0
+      },
+      "id": "70000000-0000-7000-8000-000000001114",
+      "updated_at": "2026-01-01T00:00:00Z"
+    }
+  },
+  "results": [
+    {
+      "__entity_type": "post",
+      "id": "70000000-0000-7000-8000-000000001111",
+      "post_type": "experience"
+    },
+    {
+      "__entity_type": "post",
+      "id": "70000000-0000-7000-8000-000000001112",
+      "post_type": "experience"
+    },
+    {
+      "__entity_type": "post",
+      "id": "70000000-0000-7000-8000-000000001113",
+      "post_type": "experience"
+    },
+    {
+      "__entity_type": "post",
+      "id": "70000000-0000-7000-8000-000000001114",
+      "post_type": "experience"
+    }
+  ]
+}

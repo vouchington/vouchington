@@ -1,6 +1,21 @@
 import type { ManifestEndpoint } from './endpoint-registry'
 
 export const browsingContractEndpointRegistry = {
+  'native.topics.experiences.list': {
+    method: 'GET',
+    path: '/api/v1/posts',
+    query: {
+      experience_topic: 'fixture-rewards-card',
+      limit: '25',
+      post_types: 'experience',
+      sort: 'new',
+      time_range: 'all',
+    },
+  },
+  'native.topics.experiences.summary': {
+    method: 'GET',
+    path: '/api/v1/topics/fixture-rewards-card/experience-summary',
+  },
   'native.posts.hacker-news.filtered': {
     method: 'GET',
     path: '/api/v1/posts',

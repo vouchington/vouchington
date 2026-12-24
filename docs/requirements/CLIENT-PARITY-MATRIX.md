@@ -1330,7 +1330,11 @@ insights cohort and is available at `GET /api/v1/topics/:idOrSlug/experience-sum
 reports count together and pending outcomes are excluded. Post detail provides referral topic
 links for all REST clients.
 
-Swift and .NET adoption of the timeline, summary, and referral links is pending.
+Swift and .NET open a topic's Experiences on the same summary, timeline and dated list
+([vouchington-clients#1101](https://github.com/vouchington/vouchington-clients/pull/1101)). Their
+list has no search box and no hot sort. Under an empty list they show only the title: the web's
+"Try adjusting your search or filters" line is claimed as pending. Referral topic links on post
+detail are pending in both apps.
 MCP keeps the existing topic insights option.
 
 ## Experience post summary
