@@ -17765,7 +17765,7 @@
     },
     "GET:/api/v1/copyright-notices/:id/eu-dispute-settlements/staff": {
       "bodyKind": "content",
-      "hash": "56224d73718147da44ed63d68947bdc38f1c238241135a85ffac6c4780e8586b",
+      "hash": "1bdc7a3ffc436288e88a9ce154ad28b7137fbe11eef1dbf39a723ab0af450fd6",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -17901,6 +17901,12 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "can_record_referral": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            },
             "copyright_eu_dispute_settlements": {
               "required": true,
               "schema": {
@@ -103084,7 +103090,7 @@
       "migratedFrom": ["backend/api/v1/copyright-notices/case-collection-routes.mts"],
       "path": "/api/v1/copyright-notices/00000000-0000-7000-8000-000000001218/eu-dispute-settlements/staff",
       "responseSchema": {
-        "hash": "18a68f57833d8975118713b3c550d27891d47b25cf40014d6d2c026ec6f34873",
+        "hash": "5d8a2c001a00582fd46e33b2f3c9b80d7cecff06fcba06db57b3baf9bc749ddf",
         "key": "web.copyright.eu.dispute-settlements.staff"
       },
       "route": {

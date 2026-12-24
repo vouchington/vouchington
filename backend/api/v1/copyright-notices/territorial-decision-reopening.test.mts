@@ -9,6 +9,7 @@ import {
   type TerritorialActors,
 } from '@voucha/test-helpers/services/copyright-notices/territorial-actors'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import {
   readTerritorialDecisionReopeningFacts,
   readTerritorialDecisionReopeningQueueReasons,
@@ -29,6 +30,7 @@ type QueueResponse = {
 
 describe.each(TERRITORIAL_SURFACES)('$label decision reopening', surface => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it('reopens no_action for a restricting successor without carrying over its revocation', async () => {
     const actors = await createTerritorialActors()

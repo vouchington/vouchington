@@ -10,6 +10,7 @@ import {
   parseEuDisputeSettlementOutcome,
   parseEuDisputeSettlementDate,
 } from '@services/copyright-notices/eu-dispute-settlement-http-input'
+import { assertCopyrightEuRedressEnabled } from '@services/copyright-notices/switch-gates'
 import { assertNotSuspended } from '@services/users'
 import app from '../../app.mts'
 import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
@@ -33,6 +34,7 @@ app.route('/api/v1/copyright-eu-notices/:id/dispute-settlements').post(async (ct
     'POST:/api/v1/copyright-eu-notices/:id/dispute-settlements',
   )
   assertNotSuspended(currentUser)
+  await assertCopyrightEuRedressEnabled()
   ctx.assert(ctx.request.is('json'), 415, 'Invalid Content-Type')
   const body = await parseJsonBody<CopyrightEuDisputeSettlementReferralRequest>(ctx)
   const noticeId = validateUUIDParam(ctx, 'id')

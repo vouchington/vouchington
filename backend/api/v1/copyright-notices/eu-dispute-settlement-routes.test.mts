@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import {
   approveJurisdictionPolicy,
   seedDeterminedTerritorialNotice,
@@ -20,6 +21,7 @@ function referralBody(userId: string) {
 
 describe('EU dispute settlement staff request contracts', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it.each([
     'dispute-settlements',

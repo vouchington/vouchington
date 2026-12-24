@@ -1,6 +1,7 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { getImagePlacementsForCopyright } from '@services/images/placements'
+import { isCopyrightStaydownMatchingEnabled } from './config.mts'
 import { groupByNotice } from './read-models-staff-group.mts'
 import type { CopyrightStaffCase } from './read-models-staff-types.mts'
 
@@ -11,6 +12,7 @@ export async function selectStaffStaydownMatches(
   noticeIds: readonly string[],
   query: TransactionQuery,
 ) {
+  if (!(await isCopyrightStaydownMatchingEnabled())) return new Map<string, never>()
   const { rows } = await query<
     Omit<CopyrightStaffCase['staydown_matches'][number], 'image_placement'> & {
       copyright_notice_id: string

@@ -4,6 +4,7 @@ import { receiveEuCopyrightNotice } from '@services/copyright-notices'
 import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 
 function noticeBody() {
   const suffix = crypto.randomUUID()
@@ -32,6 +33,7 @@ function noticeRequest(body: ReturnType<typeof noticeBody>) {
 
 describe('EU copyright notice routes', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
   useDsaTransparencyReports()
 
   it('records acknowledgment failure, redress reuse, and the remaining EU handlers', async () => {

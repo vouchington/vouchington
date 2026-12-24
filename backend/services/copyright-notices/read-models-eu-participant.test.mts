@@ -6,6 +6,7 @@ import {
 } from '@voucha/test-helpers/copyright-eu-participant-cases'
 import { readTestCopyrightStatementIntents } from '@voucha/test-helpers/copyright-statement-notices'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import {
   claimCopyrightDeliveryIntent,
   markCopyrightDeliveryIntentSent,
@@ -15,6 +16,7 @@ import { getCopyrightParticipantNoticeDetail } from './read-models-participant.m
 
 describe('EU participant read model', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it('serves the notifier before acceptance and after a no-action decision', async () => {
     const scene = await createTestEuParticipantCase('pending')

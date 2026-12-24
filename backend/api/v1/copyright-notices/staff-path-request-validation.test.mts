@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 
 const NOTICES = '/api/v1/copyright-notices'
 const UNKNOWN_BODIES = [{}, { injected: true }]
@@ -18,6 +19,7 @@ async function createStaff() {
 
 describe('copyright staff path and query request contracts', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress', 'staydownMatching')
 
   describe('authentication and path', () => {
     it('keeps a bare 401 and 403 ahead of any schema diagnostic', async () => {
