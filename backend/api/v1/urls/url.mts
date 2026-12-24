@@ -1,3 +1,4 @@
+import onError from '@modules/on-error'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
@@ -28,25 +29,30 @@ app.route('/api/v1/urls/:id').get(async ctx => {
 
   const canSeeModeration = currentUserCanFilterHostnameModeration(currentUser)
   const canTriggerCrawl = currentUserCanTriggerCrawl(currentUser)
-  const [url, membership] = await Promise.all([
-    getUrlByAnyCached(ctx.params.id!),
-    canTriggerCrawl ? null : getMembershipByUserId(currentUser.id),
-  ])
+  // Started before the URL read, so a cached URL never leaves it running alone.
+  const membershipRead = canTriggerCrawl
+    ? Promise.resolve(null)
+    : getMembershipByUserId(currentUser.id)
+  // A 404 answers without waiting for it, so a late failure is reported here.
+  membershipRead.catch(onError)
+
+  const url = await getUrlByAnyCached(ctx.params.id!)
   if (!url) return ctx.throw(404, 'URL not found')
   if (url.hostname?.is_blocked && !canSeeModeration) return ctx.throw(404, 'URL not found')
 
-  const canViewLatestCrawl = currentUserCanViewLatestCrawl(currentUser, membership)
-  const canViewCrawlHistory = currentUserCanViewCrawlHistory(currentUser, membership)
-
-  const [rssFeed, isReferralLink, latestCrawl] = await Promise.all([
+  const [membership, rssFeed, isReferralLink, latestCrawl] = await Promise.all([
+    membershipRead,
     getRssFeedByUrlId(url.id),
     isReferralLinkUrlId(url.id),
-    canViewLatestCrawl
-      ? canTriggerCrawl
+    membershipRead.then(found => {
+      if (!currentUserCanViewLatestCrawl(currentUser, found)) return null
+      return canTriggerCrawl
         ? getLatestSuccessfulCrawl(url.id)
         : getLatestSuccessfulPublicUrlCrawlSummary(url.id)
-      : null,
+    }),
   ])
+  const canViewLatestCrawl = currentUserCanViewLatestCrawl(currentUser, membership)
+  const canViewCrawlHistory = currentUserCanViewCrawlHistory(currentUser, membership)
 
   const publicUrl = {
     ...url,

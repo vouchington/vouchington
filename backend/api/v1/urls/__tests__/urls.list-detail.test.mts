@@ -190,12 +190,12 @@ describe('index', () => {
           url: `https://free-detail-${random}.example.com/page`,
           hostnameId,
         })
+        await insertTestCrawl({ urlId, statusCode: 200, markdown: 'Gated' })
         const request = createRequest()
         await request.authenticateAs(freeUser)
 
         const response = await request.get(`/api/v1/urls/${urlId}`).expect(200)
 
-        expect(response.body.url).toBeDefined()
         expect(response.body.url.id).toBe(urlId)
         expect(response.body.url.hostname.votes_score_net).toBeUndefined()
         expect(response.body.url.hostname.votes_count_up).toBeUndefined()
