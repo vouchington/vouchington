@@ -34,18 +34,19 @@ flowchart TD
 
 ## Feed Item HTML
 
-Feed HTML is untrusted and is never stored or served. When a crawl finds a new or changed item, its
-fullest text field is converted to Markdown once, and the page renders that Markdown like a
-non-admin post: raw HTML shows as text, unsafe URLs are dropped, and images go through the proxy.
+Feed HTML is untrusted. It is never served, and feed items do not store it; the crawl record keeps the
+parsed feed. When a crawl finds a new or changed item, its first text field with something to show, in
+a fixed order, is converted to Markdown once. The page renders that Markdown like a non-admin post: raw HTML shows as text, unsafe URLs are dropped, and images go through the proxy.
 
 Security rests on the renderer, not on the conversion. The conversion escapes text that looks like
 Markdown, so a feed that writes `[a](b)` as text does not get a link.
 `backend/services/markdown/rss-feed-items.test.mts` runs both steps together, so a syntax that the
 renderer reads and the conversion does not escape fails there.
+`backend/services/rss-feed-items/content-markdown.test.mts` fails if the crawler stops escaping.
 
 ```mermaid
 flowchart TD
-  A[Crawled feed item] --> B{Same source hash as the saved row?}
+  A[Crawled feed item] --> B{Same source hash and other fields as the saved row?}
   B -- yes --> C[Skip]
   B -- no --> D[Convert HTML to escaped Markdown]
   D --> E[(data.markdown, data.description, source_sha256)]
@@ -53,8 +54,8 @@ flowchart TD
 ```
 
 Raise `CONVERSION_VERSION` in `backend/services/rss-feed-items/content-markdown.mts` when the
-conversion changes. Items still in their feed are then converted again on the next crawl; older
-items keep their text, because the HTML is not kept.
+conversion changes. Items still in their feed are then converted again when that feed next
+changes, because a crawl does not read the items of an unchanged feed. Older items keep their text.
 
 The outbound posts feed still sanitizes rendered post HTML with Ammonia.
 

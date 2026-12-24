@@ -13,6 +13,24 @@ describe('convertRssFeedItemBody', () => {
     ).resolves.toEqual({ ...ids, markdown: 'One **two**\n\nThree' })
   })
 
+  it('escapes text that looks like Markdown', async () => {
+    const { markdown } = await convertRssFeedItemBody({
+      ...ids,
+      body_html: '<p>[a](b) ![c](d) &lt;b&gt;</p>',
+    })
+    expect(markdown).toBe(String.raw`\[a\](b) !\[c\](d) \<b>`)
+  })
+
+  // `rssItemText` and the search trigger find URLs by their shape.
+  it('writes links and images without titles or spaces', async () => {
+    const { markdown } = await convertRssFeedItemBody({
+      ...ids,
+      body_html:
+        '<a href="https://e.com/a b" title="T">x</a><img src="https://e.com/c d.png" title="T">',
+    })
+    expect(markdown).toBe('[x](https://e.com/a%20b)![](https://e.com/c%20d.png)')
+  })
+
   it('keeps an item whose HTML nests too deeply, without its body', async () => {
     const item = { ...ids, description: 'Short' }
     await expect(

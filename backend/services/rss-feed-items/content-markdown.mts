@@ -3,12 +3,13 @@ import { sha256 } from '@modules/utils'
 import onError from '@modules/on-error'
 import type { CrawledRssFeedItem, RssFeedItemToUpsert } from './types.mts'
 
-// Raise this when the conversion changes, so that every crawl converts its items again.
+// Raise this when the conversion changes. An item is then converted again the next time its feed
+// changes: a crawl does not read the items of an unchanged feed.
 const CONVERSION_VERSION = 1
 
 /**
- * Identifies everything an item's text is made from. An item with the same hash as its saved row
- * needs no conversion, so a crawl converts only new and changed items.
+ * Identifies everything an item's text is made from. A crawl skips an item when this hash and the
+ * other fields that `getRssFeedItemsToUpsert` compares match its saved row.
  */
 export function rssFeedItemSourceHash(item: CrawledRssFeedItem): Buffer {
   return sha256(

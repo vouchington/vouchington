@@ -38,7 +38,7 @@ export function readContentFields(
     textToHtml(mediaDescription),
   ].find(html => hasVisibleRssText(html) || extractFirstImageSrc(html))
   const preview =
-    [allowed(item.contentSnippet), description, summary].map(visibleRssText).find(Boolean) ??
+    [description, summary].map(visibleRssText).find(Boolean) ??
     [mediaDescription, contentText].map(collapseWhitespace).find(Boolean)
 
   return {

@@ -611,7 +611,7 @@ COMMENT ON COLUMN rss_feed_item_guids.url_hostname_id IS 'The hostname of the RS
 COMMENT ON TABLE rss_feed_items IS 'Partitioned RSS feed item content keyed by rss_feed_item_guids.id.';
 COMMENT ON COLUMN rss_feed_items.url_id IS 'The canonical URL for this feed item.';
 COMMENT ON COLUMN rss_feed_items.data IS 'The parsed feed item: its body as Markdown and its description as plain text.';
-COMMENT ON COLUMN rss_feed_items.source_sha256 IS 'Hash of the crawled text that data was converted from. A crawl skips an item whose hash still matches.';
+COMMENT ON COLUMN rss_feed_items.source_sha256 IS 'Hash of the crawled text that data was converted from. A crawl skips an item when this and the other crawled fields it compares are unchanged.';
 COMMENT ON COLUMN rss_feed_items.media_type IS 'Content type: article, audio, or video.';
 COMMENT ON COLUMN rss_feed_items.enclosure_url IS 'URL of the media enclosure (podcast audio, video file).';
 COMMENT ON COLUMN rss_feed_items.enclosure_media_type_id IS 'MIME type of the enclosure (e.g. audio/mpeg).';

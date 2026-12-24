@@ -702,7 +702,8 @@ neither. With `reportId`, the server takes the target from the report.
 Feed item `data` holds one body, `markdown`, and one plain-text `description`. The fields `content`,
 `content:encoded`, `content:encodedSnippet`, `contentSnippet`, `summary` and `media:description` are
 gone. Web renders both. Swift (`pending: true`) and .NET (`pending: true`) should render
-`data.markdown` as Markdown and `data.description` as plain text.
+`data.markdown` as Markdown and `data.description` as plain text
+([vouchington-clients#1090](https://github.com/vouchington/vouchington-clients/issues/1090)).
 
 ## Personalized feed story expansion
 

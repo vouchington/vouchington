@@ -70,6 +70,18 @@ describe('visibleRssText', () => {
   ])('reads %s as ordinary markup', (input, expected) => {
     expect(visibleRssText(input)).toBe(expected)
   })
+  it.each([
+    ['<style>.a{color:red}</style><p>News</p>', 'News'],
+    ['<p>A</p><SCRIPT type="x">if(a<b)x("<p>no</p>")</SCRIPT ><p>B</p>', 'A B'],
+    ['<script src="x"></script>', ''],
+    ['<script/>News', 'News'],
+    ['<!-- <script> -->News<script>x()</script>', 'News'],
+    ['Using <script> tags', 'Using tags'],
+    ['Using <style> and <script>x</script> tags', 'Using and tags'],
+    ['<strike>Old</strike> new', 'Old new'],
+  ])('leaves out script and style contents in %s', (input, expected) => {
+    expect(visibleRssText(input)).toBe(expected)
+  })
   it('skips comments, CDATA sections and declarations', () => {
     expect(visibleRssText('<!DOCTYPE html>a<!-- <p>b</p> --><![CDATA[c]]><?x d?>e')).toBe('a e')
   })

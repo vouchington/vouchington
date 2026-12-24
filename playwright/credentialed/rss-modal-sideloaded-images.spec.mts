@@ -45,9 +45,9 @@ test.describe('sideloaded images in RSS item modal', () => {
       pathname: `/test-sideload-${suffix}`,
     })
 
-    // Insert the RSS item whose description contains an external image.
-    // The backend sanitizer rewrites the src to an absolute image-origin
-    // /sideload/<base64url>?sig=<hmac> URL at API response time.
+    // Insert the RSS item whose Markdown body contains an external image.
+    // Rendering the Markdown at API response time rewrites the src to an absolute
+    // image-origin /sideload/<base64url>?sig=<hmac> URL.
     rssItemId = await insertTestRssFeedItem({
       rssFeedId: feedId,
       urlId,

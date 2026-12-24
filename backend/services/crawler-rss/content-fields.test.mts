@@ -20,6 +20,13 @@ describe('readContentFields', () => {
     })
   })
 
+  it('ignores script and style contents', () => {
+    const summary = '<style>.a{color:red}</style><p>News</p><script>x()</script>'
+    expect(
+      readContentFields({ content: { encoded: '<script>x()</script>' }, summary }, limits),
+    ).toEqual({ body_html: summary, description: 'News' })
+  })
+
   it('keeps a body that is only an image', () => {
     const image = '<img src="https://example.com/comic.png">'
     expect(readContentFields({ description: image }, limits)).toEqual({ body_html: image })
