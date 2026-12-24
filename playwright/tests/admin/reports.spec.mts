@@ -278,7 +278,7 @@ test.describe('Admin moderation reports', () => {
       .filter({ hasText: reportedPost.postTitle })
     await expect(reportCluster).toBeVisible()
 
-    await expect(reportCluster.getByText('remove', { exact: true }).first()).toBeVisible()
+    await expect(reportCluster.getByText('Remove', { exact: true }).first()).toBeVisible()
     await expect(
       reportCluster.getByTestId('report-judgement-public-response').first(),
     ).toBeVisible()
