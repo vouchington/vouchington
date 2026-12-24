@@ -3,7 +3,7 @@ import { POST_PUBLICATION_REASONS, type PostPublicationChange } from './types.mt
 import { capturedPublicationKeys } from './captured-keys.mts'
 import { enqueueBulkCapturedPublicationChangesAfterCommit } from './direct-capture.mts'
 import { postPublicationScopeIdentifier } from './lock.mts'
-import { evictPostAuthorMetricsAfterCommit } from './evict-post-authors.mts'
+import { changesProfileCounts, evictPostAuthorMetricsAfterCommit } from './evict-post-authors.mts'
 
 const reasons = new Set<string>(POST_PUBLICATION_REASONS)
 
@@ -34,8 +34,10 @@ export async function recordPostPublicationChangeBatch(
   }))
   evictPostAuthorMetricsAfterCommit(
     query,
-    captures.flatMap(({ scope, keys }) =>
-      scope.type === 'post' && !keys.some(key => key.kind === 'identity_author')
+    captures.flatMap(({ scope, reason, keys }) =>
+      scope.type === 'post' &&
+      changesProfileCounts(reason) &&
+      !keys.some(key => key.kind === 'identity_author')
         ? [scope.postId]
         : [],
     ),

@@ -4,7 +4,7 @@ import { POST_PUBLICATION_REASONS, type PostPublicationReason } from './types.mt
 import { normalizePostPublicationIdentifiers } from './identifiers.mts'
 import { impactPublicationKeys } from './captured-keys.mts'
 import { enqueueBulkCapturedPublicationChangesAfterCommit } from './direct-capture.mts'
-import { evictPostAuthorMetricsAfterCommit } from './evict-post-authors.mts'
+import { changesProfileCounts, evictPostAuthorMetricsAfterCommit } from './evict-post-authors.mts'
 
 const reasons = new Set<string>(POST_PUBLICATION_REASONS)
 
@@ -42,7 +42,7 @@ export async function recordPostPublicationChanges(
   // Batch changes carry impact keys only, so none names an author.
   evictPostAuthorMetricsAfterCommit(
     query,
-    normalized.map(change => change.scopeId),
+    changesProfileCounts(reason) ? normalized.map(change => change.scopeId) : [],
   )
   for (let offset = 0; offset < normalized.length; offset += POST_PUBLICATION_CAPTURE_BATCH_SIZE) {
     enqueueBulkCapturedPublicationChangesAfterCommit(
