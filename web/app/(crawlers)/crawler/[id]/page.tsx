@@ -1,3 +1,4 @@
+import { codeLabel } from '@/lib/i18n/code-label'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -64,7 +65,7 @@ export default async function CrawlerDetailPage({ params }: { params: Promise<{ 
                 {t('extracted.id.page.crawlerType_87b41c0e')}
               </dt>
               <dd className='mt-1 text-sm text-foreground'>
-                {t(CRAWLER_TYPE_LABEL_KEYS[crawler.crawler_type])}
+                {codeLabel(CRAWLER_TYPE_LABEL_KEYS, crawler.crawler_type, t)}
               </dd>
             </div>
             <div>

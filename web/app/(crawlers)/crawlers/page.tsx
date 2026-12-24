@@ -1,3 +1,4 @@
+import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { AdminTableShell } from '@/components/admin/admin-table-shell'
@@ -70,7 +71,7 @@ export default async function CrawlersListPage() {
                       </Link>
                     </td>
                     <td className='px-4 py-3 text-sm text-foreground'>
-                      {t(CRAWLER_TYPE_LABEL_KEYS[crawler.crawler_type])}
+                      {codeLabel(CRAWLER_TYPE_LABEL_KEYS, crawler.crawler_type, t)}
                     </td>
                     <td className='px-4 py-3 text-sm text-foreground'>{crawler.priority}</td>
                     <td className='px-4 py-3 text-sm text-muted-foreground'>

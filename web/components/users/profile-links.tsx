@@ -1,3 +1,4 @@
+import { codeLabel } from '@/lib/i18n/code-label'
 import type { ComponentType } from 'react'
 import { AtSign, Briefcase, Code, Globe, Link as LinkIcon, Music, Music2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -52,7 +53,8 @@ export function UserProfileLinks({ links, variant, t }: ProfileLinksProps) {
       >
         {resolved.map(({ link, href }) => {
           const Icon = INLINE_LINK_TYPE_ICON[link.link_type]
-          const label = link.name?.trim() || t(PROFILE_LINK_TYPE_LABEL_KEYS[link.link_type])
+          const label =
+            link.name?.trim() || codeLabel(PROFILE_LINK_TYPE_LABEL_KEYS, link.link_type, t)
           return (
             <a
               key={link.id}

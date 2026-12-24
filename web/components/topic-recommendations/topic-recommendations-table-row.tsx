@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import Link from 'next/link'
@@ -149,7 +150,7 @@ export function TopicRecommendationsTableRow({
       </TableCell>
       <TableCell>
         <Badge variant='outline'>
-          {t(RECOMMENDATION_STATUS_LABEL_KEYS[recommendation.status])}
+          {codeLabel(RECOMMENDATION_STATUS_LABEL_KEYS, recommendation.status, t)}
         </Badge>
       </TableCell>
       <TableCell className='text-right'>

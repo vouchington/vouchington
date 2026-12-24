@@ -1,3 +1,5 @@
+import { codeLabel } from '@/lib/i18n/code-label'
+import { EVAL_VERDICT_LABEL_KEYS } from '@/lib/i18n/code-labels/eval-run'
 import {
   Table,
   TableHeader,
@@ -31,7 +33,8 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
         </div>
       )}
       <h3 className='text-lg font-semibold'>
-        {score.pilot ? t('evals.pilot') : t('evals.fullRun')} · {score.verdict}
+        {score.pilot ? t('evals.pilot') : t('evals.fullRun')} ·{' '}
+        {codeLabel(EVAL_VERDICT_LABEL_KEYS, score.verdict, t)}
       </h3>
       <p>
         {score.targets
@@ -111,7 +114,11 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
                     {index + 1} · {labels[c.id]}
                   </TableCell>
                   <TableCell>{c.priority}</TableCell>
-                  <TableCell>{c.verdict ?? t('evals.comparison')}</TableCell>
+                  <TableCell>
+                    {c.verdict
+                      ? codeLabel(EVAL_VERDICT_LABEL_KEYS, c.verdict, t)
+                      : t('evals.comparison')}
+                  </TableCell>
                   <TableCell>
                     {c.passes}/{c.attempts}
                   </TableCell>

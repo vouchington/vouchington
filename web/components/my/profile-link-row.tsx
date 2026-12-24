@@ -1,4 +1,5 @@
 'use client'
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Button } from '@/components/ui/button'
 import type { ProfileLink } from '@/types/user'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -34,7 +35,7 @@ export function ProfileLinkRow({
       <div className='min-w-0 flex-1'>
         <div className='flex items-center gap-2'>
           <span className='text-xs font-medium uppercase tracking-wider text-muted-foreground'>
-            {t(PROFILE_LINK_TYPE_LABEL_KEYS[link.link_type])}
+            {codeLabel(PROFILE_LINK_TYPE_LABEL_KEYS, link.link_type, t)}
           </span>
           {link.name && <span className='text-sm font-medium'>{link.name}</span>}
         </div>
@@ -71,7 +72,7 @@ export function ProfileLinkRow({
           onClick={onEdit}
           disabled={loading}
           aria-label={t('extracted.my.profileLinkRow.editNameLink_4e8d2618', {
-            name: link.name ?? link.link_type,
+            name: link.name ?? codeLabel(PROFILE_LINK_TYPE_LABEL_KEYS, link.link_type, t),
           })}
         >
           {t('extracted.my.profileLinks.edit_464c4ffd')}
@@ -83,7 +84,7 @@ export function ProfileLinkRow({
           onClick={onDelete}
           disabled={loading}
           aria-label={t('extracted.my.profileLinkRow.deleteNameLink_91d2344a', {
-            name: link.name ?? link.link_type,
+            name: link.name ?? codeLabel(PROFILE_LINK_TYPE_LABEL_KEYS, link.link_type, t),
           })}
         >
           {t('extracted.my.profileLinks.delete_e2d0a549')}

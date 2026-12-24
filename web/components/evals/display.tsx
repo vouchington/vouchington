@@ -1,3 +1,6 @@
+import { codeLabel } from '@/lib/i18n/code-label'
+import { EVAL_RUN_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/eval-run'
+import type { HistoryItem } from '@/types/evals'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,7 +31,8 @@ export function Stamp({ value }: { value: string }) {
     </time>
   )
 }
-export function Status({ value }: { value: string }) {
+export function Status({ value }: { value: HistoryItem['status'] }) {
+  const t = useTranslations()
   return (
     <Badge
       variant={value === 'failed' ? 'destructive' : 'secondary'}
@@ -38,7 +42,7 @@ export function Status({ value }: { value: string }) {
           : ''
       }
     >
-      {value}
+      {codeLabel(EVAL_RUN_STATUS_LABEL_KEYS, value, t)}
     </Badge>
   )
 }

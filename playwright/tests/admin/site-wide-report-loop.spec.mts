@@ -62,7 +62,7 @@ test.describe('Site-wide moderation report loop', () => {
       await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
       const cluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
       await expect(cluster).toBeVisible()
-      await expect(cluster).toContainText('harassment 1')
+      await expect(cluster).toContainText('Harassment 1')
       await expect(cluster.getByTestId('report-cluster-open-admin')).toHaveCount(0)
 
       const targetLink = cluster.getByTestId('report-cluster-open-target')

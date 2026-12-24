@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import {
@@ -102,7 +103,7 @@ export function CommunityAgentPromptHistory({
                     <span
                       className={`rounded px-1.5 py-0.5 text-xs font-medium ${ACTION_COLORS[entry.action]}`}
                     >
-                      {t(ACTION_LABEL_KEYS[entry.action])}
+                      {codeLabel(ACTION_LABEL_KEYS, entry.action, t)}
                     </span>
                     <span className='font-medium'>
                       {getUserLabel(entry.changed_by, t('shared.user.deletedUser'))}

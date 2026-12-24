@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { CASE_ACTION_LABEL_KEYS } from '@/lib/i18n/code-labels/case-action'
 import { CASE_STATUS_LABEL_KEYS } from '@/lib/i18n/code-labels/case-status'
@@ -27,7 +28,7 @@ export function CaseAiRecommendation({
   return (
     <p className='text-xs font-medium text-muted-foreground'>
       {t('extracted.appeals.appealRow.aiRecommendedaction_a89b7966', {
-        recommendedAction: action ? t(CASE_ACTION_LABEL_KEYS[action]) : '—',
+        recommendedAction: action ? codeLabel(CASE_ACTION_LABEL_KEYS, action, t) : '—',
       })}
     </p>
   )
@@ -40,7 +41,7 @@ export function CaseCells({ summary }: { summary: CaseSummary }) {
     <>
       <td className='px-4 py-3 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {t(CASE_STATUS_LABEL_KEYS[summary.status])}
+          {codeLabel(CASE_STATUS_LABEL_KEYS, summary.status, t)}
         </span>
       </td>
       <td className='max-w-xs px-4 py-3 text-sm'>

@@ -1,7 +1,7 @@
 id: web-no-raw-code-in-text
 message: |
   This shows a code from the API, such as "past_due", in English to everyone.
-  Translate it: t(SOME_LABEL_KEYS[value.status]). Shared tables are in web/lib/i18n/code-labels/.
+  Translate it: codeLabel(SOME_LABEL_KEYS, value.status, t). Shared tables are in web/lib/i18n/code-labels/.
 severity: error
 language: Tsx
 files:
@@ -10,35 +10,48 @@ files:
 ignores:
   - '**/*.test.tsx'
   - '**/*.stories.tsx'
-  # The Fediverse pages are off and in English.
-  - web/app/(fediverse)/**
-  # Its status is translated where the list is built.
-  - web/components/copyright/copyright-staff-submission-guidance.tsx
 rule:
   any:
-    - kind: jsx_expression
-      inside: { kind: jsx_element }
-      has: { matches: raw-code }
-    - kind: jsx_expression
-      inside: { kind: jsx_element }
-      has: { kind: identifier, regex: '^(state|role|kind)$' }
+    - any: [{ matches: raw-code }, { matches: wrapped-code }, { matches: raw-name }]
+      inside: { kind: jsx_expression, inside: { kind: jsx_element } }
     # A code put into a translated sentence.
     - kind: pair
-      has: { field: value, matches: raw-code }
+      has: { field: value, any: [{ matches: raw-code }, { matches: wrapped-code }] }
       inside:
         kind: object
         inside:
           kind: arguments
           inside: { kind: call_expression, has: { field: function, regex: '^t$' } }
 utils:
+  raw-name: { kind: identifier, regex: '^(state|role|kind)$' }
   raw-code:
     kind: member_expression
     all:
       - has:
           field: property
-          regex: '^(status|state|role|kind|((recommended|resolution)_)?action|(crawler|link|post|result|entity|report|item)_type)$'
+          regex: '^(status|state|role|kind|verdict|((recommended|resolution)_)?action|(crawler|link|post|result|entity|report|item|source)_type)$'
       # Tables of translated headings use the same property names.
       - not: { has: { field: object, regex: '^(labels|copy)$' } }
+  # A code that stays on the page through a fallback, a condition or a template string.
+  wrapped-code:
+    any:
+      - kind: binary_expression
+        any:
+          - has: { field: right, any: [{ matches: raw-code }, { matches: wrapped-code }] }
+          - all:
+              - has: { field: operator, regex: '^([?][?]|[|][|]|[+])$' }
+              - has: { field: left, any: [{ matches: raw-code }, { matches: wrapped-code }] }
+        has: { field: operator, regex: '^([?][?]|[|][|]|&&|[+])$' }
+      - kind: ternary_expression
+        any:
+          - has: { field: consequence, any: [{ matches: raw-code }, { matches: wrapped-code }] }
+          - has: { field: alternative, any: [{ matches: raw-code }, { matches: wrapped-code }] }
+      - kind: parenthesized_expression
+        has: { any: [{ matches: raw-code }, { matches: wrapped-code }] }
+      - kind: template_string
+        has:
+          kind: template_substitution
+          has: { any: [{ matches: raw-code }, { matches: wrapped-code }] }
 examples:
   - file: web/components/row.tsx
     code: '<Badge>{membership.status}</Badge>'
@@ -63,4 +76,31 @@ examples:
     isValid: false
   - file: web/components/row.tsx
     code: "<p>{t('row.ai', { action: t(ACTION_LABEL_KEYS[appeal.recommended_action]) })}</p>"
+    isValid: true
+  - file: web/components/row.tsx
+    code: "<p>{row.status ?? '-'}</p>"
+    isValid: false
+  - file: web/components/row.tsx
+    code: '<p>{ready && row.status}</p>'
+    isValid: false
+  - file: web/components/row.tsx
+    code: '<p>{ok ? row.role : null}</p>'
+    isValid: false
+  - file: web/components/row.tsx
+    code: '<p>{`${row.status}`}</p>'
+    isValid: false
+  - file: web/components/row.tsx
+    code: "<p>{(row.reply ?? row.resolution_action) || '-'}</p>"
+    isValid: false
+  - file: web/components/row.tsx
+    code: "<p>{t('row.ai', { action: row.action ?? 'none' })}</p>"
+    isValid: false
+  - file: web/components/row.tsx
+    code: "<p>{row.status === 'ok' ? row.name : null}</p>"
+    isValid: true
+  - file: web/components/row.tsx
+    code: '<p>{row.status && row.name}</p>'
+    isValid: true
+  - file: web/components/row.tsx
+    code: "<p>{codeLabel(STATUS_LABEL_KEYS, row.status, t) || '-'}</p>"
     isValid: true

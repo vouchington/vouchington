@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { useRouter } from 'next/navigation'
@@ -120,7 +121,7 @@ export function ParticipantsPanel({
                     : t('extracted.messages.participantsPanel.member_7c968fb7')}
                 </p>
                 <p className='text-xs text-muted-foreground'>
-                  {t(MEMBER_ROLE_LABEL_KEYS[participant.role])}
+                  {codeLabel(MEMBER_ROLE_LABEL_KEYS, participant.role, t)}
                 </p>
               </div>
             </div>

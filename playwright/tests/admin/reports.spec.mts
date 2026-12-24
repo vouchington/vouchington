@@ -125,7 +125,7 @@ test.describe('Admin moderation reports', () => {
       .getByTestId('report-cluster-row')
       .filter({ hasText: reportedPost.postTitle })
     await expect(reportCluster).toBeVisible()
-    await expect(reportCluster).toContainText('spam 3')
+    await expect(reportCluster).toContainText('Spam 3')
     await expect(reportCluster.getByTestId('report-cluster-card-toggle')).toBeVisible()
     await expect(reportCluster.getByTestId('report-cluster-open-admin')).toHaveAttribute(
       'href',

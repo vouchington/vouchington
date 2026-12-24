@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { ExternalLinkIcon } from 'lucide-react'
 import { Label } from '@/components/ui/label'
@@ -67,7 +68,7 @@ export function ReportReasonFieldset({
                   // oxlint-disable-next-line no-mistakes/playwright-literals -- single-interpolation kebab id; consumed by playwright/tests/reporting specs
                   data-pw={`report-reason-${REPORT_REASON_PW_SUFFIX[option.value]}`}
                 />
-                {t(REPORT_REASON_LABEL_KEYS[option.value])}
+                {codeLabel(REPORT_REASON_LABEL_KEYS, option.value, t)}
               </Label>
             )
           },

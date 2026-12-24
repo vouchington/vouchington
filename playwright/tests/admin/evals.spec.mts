@@ -103,7 +103,7 @@ test('calibrate an active classifier from a bound suite', async ({ page }) => {
     await expect(page.getByRole('cell', { name: 'No match' })).toBeVisible()
     await page.getByRole('tab', { name: 'Runs' }).click()
     await page.getByRole('button', { name: 'Start full run' }).click()
-    await page.getByRole('button', { name: /Full run · completed/ }).click()
+    await page.getByRole('button', { name: /Full run · Completed/ }).click()
     await expect(page.getByRole('heading', { name: 'Full run · met' })).toBeVisible()
     await page.getByRole('button', { name: /Thresholds ·/ }).click()
     await expect(page.getByText('Suggested bounds · 0.1001 to 0.8999')).toBeVisible()

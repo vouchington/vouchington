@@ -1,3 +1,8 @@
+import { codeLabel } from '@/lib/i18n/code-label'
+import {
+  EVAL_RUN_STATUS_LABEL_KEYS,
+  EVAL_VERDICT_LABEL_KEYS,
+} from '@/lib/i18n/code-labels/eval-run'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   Table,
@@ -68,7 +73,7 @@ export function History({ model }: { model: Model }) {
                     type='button'
                     variant='link'
                     className='p-0 text-foreground'
-                    aria-label={`${run.attempts_per_arm === 1 ? t('evals.pilot') : t('evals.fullRun')} · ${run.status}`}
+                    aria-label={`${run.attempts_per_arm === 1 ? t('evals.pilot') : t('evals.fullRun')} · ${codeLabel(EVAL_RUN_STATUS_LABEL_KEYS, run.status, t)}`}
                     onClick={() =>
                       perform(async () =>
                         setReport({ run, detail: await evals.detail(suite.id, run.id) }),
@@ -89,7 +94,7 @@ export function History({ model }: { model: Model }) {
                     </p>
                   )}
                 </TableCell>
-                <TableCell>{run.verdict}</TableCell>
+                <TableCell>{codeLabel(EVAL_VERDICT_LABEL_KEYS, run.verdict, t)}</TableCell>
                 <TableCell>
                   <TimeAgo date={run.created_at} />
                 </TableCell>

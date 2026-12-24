@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
@@ -69,7 +70,7 @@ export function CommunityMemberRow(props: CommunityMemberRowProps) {
             communityId={props.community.id}
           />
         )}
-        <Badge variant='secondary'>{t(MEMBER_ROLE_LABEL_KEYS[props.member.role])}</Badge>
+        <Badge variant='secondary'>{codeLabel(MEMBER_ROLE_LABEL_KEYS, props.member.role, t)}</Badge>
         {props.isOwner && !isMemberOwner && !isCurrentUserMember && (
           <CommunityMemberOwnerActions
             community={props.community}

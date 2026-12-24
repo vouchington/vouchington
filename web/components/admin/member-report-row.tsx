@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import Link from 'next/link'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { ReportTargetContent } from '@/components/moderation/report-target-content'
@@ -56,7 +57,7 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
       </td>
       <td className='px-6 py-4 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {t(REPORT_STATUS_LABEL_KEYS[report.status])}
+          {codeLabel(REPORT_STATUS_LABEL_KEYS, report.status, t)}
         </span>
       </td>
     </tr>

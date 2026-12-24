@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { TimeAgo } from '@/components/shared/time-ago'
 import type { ModerationAppealSummary } from '@/types/appeals'
 import type { Translator } from '@ts-shared/ui-messages'
@@ -34,7 +35,7 @@ export function MemberAppealRow({ appeal }: MemberAppealRowProps) {
       </td>
       <td className='px-4 py-3 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {t(CASE_STATUS_LABEL_KEYS[appeal.status])}
+          {codeLabel(CASE_STATUS_LABEL_KEYS, appeal.status, t)}
         </span>
       </td>
       {appeal.sent_at && appeal.public_response ? (

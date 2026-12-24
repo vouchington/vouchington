@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -119,7 +120,7 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
           </p>
         </div>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {t(TOPIC_CLAIM_STATE_LABEL_KEYS[state])}
+          {codeLabel(TOPIC_CLAIM_STATE_LABEL_KEYS, state, t)}
         </span>
       </div>
       {claim.evidence ? (

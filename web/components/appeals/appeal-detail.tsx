@@ -1,5 +1,6 @@
 'use client'
 
+import { codeLabel } from '@/lib/i18n/code-label'
 import { RefreshCw, Send, X, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -148,7 +149,9 @@ export function AppealDetail({
       ) : (
         <p className='text-xs'>
           {appeal.public_response ??
-            (appeal.resolution_action ? t(CASE_ACTION_LABEL_KEYS[appeal.resolution_action]) : '—')}
+            (appeal.resolution_action
+              ? codeLabel(CASE_ACTION_LABEL_KEYS, appeal.resolution_action, t)
+              : '—')}
         </p>
       )}
     </div>

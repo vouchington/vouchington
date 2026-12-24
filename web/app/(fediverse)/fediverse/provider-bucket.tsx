@@ -10,7 +10,12 @@ export function ProviderBucket({ bucket }: { bucket: FediverseSearchBucket }) {
       <div className='flex items-center justify-between gap-3 border-b pb-2'>
         <h2 className='text-base font-semibold'>{formatProvider(bucket.provider)}</h2>
         {bucket.status !== 'ok' ? (
-          <span className='text-xs text-muted-foreground'>{bucket.status}</span>
+          <span className='text-xs text-muted-foreground'>
+            {
+              // ast-grep-ignore: web-no-raw-code-in-text -- the Fediverse pages are off and in English
+              bucket.status
+            }
+          </span>
         ) : null}
       </div>
       {bucket.items.length > 0 ? (
@@ -45,7 +50,11 @@ export function ProviderBucket({ bucket }: { bucket: FediverseSearchBucket }) {
                   />
                 )}
                 <div className='mt-1 text-xs text-muted-foreground'>
-                  {item.result_type} · {item.source_hostname}
+                  {
+                    // ast-grep-ignore: web-no-raw-code-in-text -- the Fediverse pages are off and in English
+                    item.result_type
+                  }{' '}
+                  · {item.source_hostname}
                 </div>
                 {item.summary ? (
                   <ThirdPartyText
