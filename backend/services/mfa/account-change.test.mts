@@ -6,6 +6,7 @@ import {
   captureTestAccountSecurityEmail,
   countTestAccountSecurityEmailAdmissions,
 } from '@voucha/test-helpers/account-security-email'
+import sql from 'sql-template-strings'
 import { v7 } from 'uuid'
 import {
   beginTransaction,
@@ -24,6 +25,7 @@ import {
   createTestAccountChangeProof,
   consumeTestAccountChangeProof,
 } from '@voucha/test-helpers/account-change'
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
 import { withReauthenticatedAccountChange } from './account-change.mts'
 import { assertReadableAccountSession } from './active-account-session.mts'
 import {
@@ -162,34 +164,65 @@ describe('account settings changes', () => {
     const passkey = await insertTestPasskey(user.id, `factor-race-${v7()}`)
     const totp = await insertTestTotpAuthenticator(user.id, 'factor-race')
     await addUserRole(user.id, 'administrator')
-    const actor = await createTestAccountChangeActor(user.id)
+    // A session holds one proof, so each removal needs its own session for either to win.
+    const [passkeyActor, totpActor] = await Promise.all([
+      createTestAccountChangeActor(user.id),
+      createTestAccountChangeActor(user.id),
+    ])
     const [passkeyToken, totpToken] = await Promise.all([
-      createTestAccountChangeProof(user.id, actor.session),
-      createTestAccountChangeProof(user.id, actor.session),
+      createTestAccountChangeProof(user.id, passkeyActor.session),
+      createTestAccountChangeProof(user.id, totpActor.session),
     ])
-    const outcomes = await Promise.allSettled([
-      deletePasskeyWithMfaProtection(user.id, passkey.id, passkeyToken, actor.session),
-      deleteTotpAuthenticatorWithMfaProtection(user.id, totp.id, totpToken, actor.session),
+
+    // Hold the user row until both removals queue on it, so both read before either commits.
+    await using holder = await beginTransaction()
+    await holder(sql`/* holdFactorRaceUser */ SELECT id FROM users
+      WHERE id = ${user.id} FOR NO KEY UPDATE`)
+    const racing = Promise.allSettled([
+      deletePasskeyWithMfaProtection(user.id, passkey.id, passkeyToken, passkeyActor.session),
+      deleteTotpAuthenticatorWithMfaProtection(user.id, totp.id, totpToken, totpActor.session),
     ])
-    expect(settledSummary(outcomes)).toMatchObject({ winners: 1 })
-    expect([403, 409]).toContain(settledSummary(outcomes).loserStatus)
-    await expect(administratorWithoutMfa(user.id)).resolves.toBe(false)
+    await waitForBlockedTestWriters(holder, 'lockOAuthAccountConnectionUser', 2)
+    await holder.commit()
+    const outcomes = (await racing).map(outcome =>
+      outcome.status === 'fulfilled' ? 'removed' : (outcome.reason as { status?: number }).status,
+    )
+
+    // The loser conflicts with the winner. A serializable write elsewhere can abort both.
+    expect([
+      ['removed', 409],
+      [409, 'removed'],
+      [409, 409],
+    ]).toContainEqual(outcomes)
+    const { passkeysCount, totpCount } = await getUserMfaStatus(user.id)
+    expect(passkeysCount + totpCount).toBe(outcomes.includes('removed') ? 1 : 2)
   })
 
-  it('keeps the last administrator factor even with fresh authentication', async () => {
-    const user = await createTestUser()
-    const factor = await insertTestTotpAuthenticator(user.id, 'last-admin')
-    await addUserRole(user.id, 'administrator')
-    const actor = await createTestAccountChangeActor(user.id)
-    await expect(
-      deleteTotpAuthenticatorWithMfaProtection(
-        user.id,
-        factor.id,
-        await createTestAccountChangeProof(user.id, actor.session),
-        actor.session,
-      ),
-    ).rejects.toMatchObject({ status: 403 })
-  })
+  // The race above cannot reach this check: the winner revokes the loser's session first.
+  it.each(['passkey', 'totp'] as const)(
+    'keeps the last administrator %s even with fresh authentication',
+    async kind => {
+      const user = await createTestUser()
+      const factor =
+        kind === 'passkey'
+          ? await insertTestPasskey(user.id, `last-admin-${v7()}`)
+          : await insertTestTotpAuthenticator(user.id, 'last-admin')
+      await addUserRole(user.id, 'administrator')
+      const actor = await createTestAccountChangeActor(user.id)
+      const remove =
+        kind === 'passkey'
+          ? deletePasskeyWithMfaProtection
+          : deleteTotpAuthenticatorWithMfaProtection
+      await expect(
+        remove(
+          user.id,
+          factor.id,
+          await createTestAccountChangeProof(user.id, actor.session),
+          actor.session,
+        ),
+      ).rejects.toMatchObject({ code: 'STAFF_MFA_REQUIRED' })
+    },
+  )
 })
 
 function settledSummary(outcomes: PromiseSettledResult<unknown>[]) {
