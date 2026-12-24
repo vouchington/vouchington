@@ -41,7 +41,6 @@ describe('current EXPLAIN read inventory', () => {
         'getPostStoryIdsByStoryIds',
         'getPostStoryByPostId',
         'getUrlById',
-        'getPrivateUserByAny',
         'getPostCacheKeys',
         'getPostRecoverySourceUrlIds',
         'getPostRelatedUrlIds',
@@ -49,7 +48,10 @@ describe('current EXPLAIN read inventory', () => {
       ]) {
         expect(names.filter(candidate => candidate === name)).toHaveLength(1)
       }
-      expect(names.filter(name => name === 'getHostnameCleanupPage')).toHaveLength(2)
+      for (const name of ['getHostnameCleanupPage', 'getPrivateUserByAny'])
+        expect(names.filter(candidate => candidate === name)).toHaveLength(2)
+      for (const name of ['getTopicsByAnyBatch', 'getUrlHostnamesByAnyBatch', 'getPublicUserByAny'])
+        expect(names).toContain(name)
       expect(report.unclassifiedStatements).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -58,13 +60,7 @@ describe('current EXPLAIN read inventory', () => {
           }),
         ]),
       )
-      for (const name of [
-        'getTopicsByAnyBatch',
-        'getUrlHostnamesByAnyBatch',
-        'getPublicUsersByAnyBatch',
-        'getPublicUserByAny',
-      ])
-        expect(names).not.toContain(name)
+      expect(names).not.toContain('getPublicUsersByAnyBatch')
       expect(report.annotatedStatements).toBeGreaterThan(report.reads)
     } finally {
       rmSync(fixtureDir, { recursive: true, force: true })

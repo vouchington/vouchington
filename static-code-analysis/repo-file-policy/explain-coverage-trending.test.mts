@@ -23,16 +23,14 @@ describe('assembled EXPLAIN reads', () => {
         source: readFileSync(join(import.meta.dirname, '../..', fileName), 'utf8'),
       }))
       const report = await reportCoverage(sources, resultsPath, ['fixture'])
-      expect(report.reads).toBe(4)
+      expect(report.reads).toBe(5)
       expect(
         report.unclassifiedStatements.map(statement => [statement.name, statement.reason]),
-      ).toEqual([
-        ['canViewPostsBatch', 'unresolved-sql-fragment'],
-        ['canViewPostsBatch', 'unresolved-sql-fragment'],
+      ).toEqual([['canViewPostsBatch', 'unresolved-sql-fragment']])
+      expect(report.uncoveredReads.map(read => read.name)).toEqual([
+        ...Array(4).fill('getTrendingTopics'),
+        'canViewPostsBatch',
       ])
-      expect(report.uncoveredReads.map(read => read.name)).toEqual(
-        Array(4).fill('getTrendingTopics'),
-      )
     } finally {
       rmSync(fixtureDir, { recursive: true, force: true })
     }

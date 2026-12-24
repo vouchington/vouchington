@@ -1,6 +1,4 @@
-import { readFile } from 'node:fs/promises'
 import type { DependencyResult } from 'no-mistakes'
-import { quotedAliasesFromText } from './route-source-scan.mts'
 
 export function dependencyResult(report: unknown, label: string): DependencyResult {
   const result =
@@ -22,26 +20,15 @@ export function dependencyPaths(result: DependencyResult): string[] {
     .filter((file): file is string => typeof file === 'string')
 }
 
-export async function scanDependencyResult(
-  repoRoot: string,
-  rootFiles: string[],
+/** Union the aliases of a route's own files and everything they depend on. */
+export function dependencyAliases(
+  rootFiles: readonly string[],
   result: DependencyResult,
-  textCache = new Map<string, Promise<string>>(),
-): Promise<Set<string>> {
-  const paths = result.files
-    .map(entry => entry.path)
-    .filter((value): value is string => typeof value === 'string')
-  const aliases = new Set<string>()
-  for (const relativePath of new Set([...rootFiles, ...paths])) {
-    if (!/\.[cm]?[jt]sx?$/.test(relativePath)) continue
-    let textPromise = textCache.get(relativePath)
-    if (!textPromise) {
-      textPromise = readFile(`${repoRoot}/${relativePath}`, 'utf8')
-      textCache.set(relativePath, textPromise)
-    }
-    // oxlint-disable-next-line no-await-in-loop -- scans share one text cache and accumulate aliases in file order
-    const text = await textPromise
-    for (const alias of quotedAliasesFromText(text)) aliases.add(alias)
-  }
-  return aliases
+  aliasesByFile: ReadonlyMap<string, ReadonlySet<string>>,
+): Set<string> {
+  return new Set(
+    [...rootFiles, ...dependencyPaths(result)].flatMap(file => [
+      ...(aliasesByFile.get(file) ?? []),
+    ]),
+  )
 }

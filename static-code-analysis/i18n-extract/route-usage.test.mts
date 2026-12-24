@@ -1,9 +1,6 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type { DependencyResult } from 'no-mistakes'
-import { onTestFinished, describe, expect, it } from 'vitest'
-import { dependencyPaths, dependencyResult, scanDependencyResult } from './route-usage.mts'
+import { describe, expect, it } from 'vitest'
+import { dependencyAliases, dependencyPaths, dependencyResult } from './route-usage.mts'
 
 function result(files: DependencyResult['files']): DependencyResult {
   return { roots: [], files, diagnostics: [], tsconfig_provenance: [] }
@@ -53,75 +50,22 @@ describe('dependencyPaths', () => {
   })
 })
 
-describe('scanDependencyResult aliases', () => {
-  async function withFiles(files: Record<string, string>): Promise<string> {
-    const root = await mkdtemp(join(tmpdir(), 'route-usage-'))
-    onTestFinished(() => rm(root, { recursive: true, force: true }))
-    for (const [file, content] of Object.entries(files)) {
-      await mkdir(join(root, file, '..'), { recursive: true })
-      await writeFile(join(root, file), content)
-    }
-    return root
-  }
-
-  it('finds alias literals in root files and dependency-result files, deduplicated', async () => {
-    const root = await withFiles({
-      'page.tsx': "t('extracted.page.title')",
-      'lib.ts': "export const label = 'shared.label.format'\nconst other = 'extracted.page.title'",
-    })
-
-    const aliases = await scanDependencyResult(
-      root,
+describe('dependencyAliases', () => {
+  it('unions aliases from root files and dependencies, and skips entries with no aliases', () => {
+    const aliases = dependencyAliases(
       ['page.tsx'],
-      result([{ path: 'lib.ts', depth: 1 }]),
+      result([
+        { path: 'lib.ts', depth: 1 },
+        { path: 'data.json', depth: 1 },
+        { symbol: 'Page', depth: 1 },
+      ]),
+      new Map([
+        ['page.tsx', new Set(['extracted.page.title'])],
+        ['lib.ts', new Set(['shared.label.format', 'extracted.page.title'])],
+        ['unreachable.ts', new Set(['nav.home'])],
+      ]),
     )
 
     expect(aliases).toEqual(new Set(['extracted.page.title', 'shared.label.format']))
-  })
-
-  it('skips non-source files even when present in the closure', async () => {
-    const root = await withFiles({
-      'page.tsx': "t('extracted.page.title')",
-      'data.json': '{"nav.home": "extracted.should.not.match"}',
-    })
-
-    const aliases = await scanDependencyResult(
-      root,
-      ['page.tsx'],
-      result([{ path: 'data.json', depth: 1 }]),
-    )
-
-    expect(aliases).toEqual(new Set(['extracted.page.title']))
-  })
-
-  it('ignores dependency-result entries with no path', async () => {
-    const root = await withFiles({ 'page.tsx': "t('extracted.page.title')" })
-
-    const aliases = await scanDependencyResult(
-      root,
-      ['page.tsx'],
-      result([{ symbol: 'Page', depth: 1 }]),
-    )
-
-    expect(aliases).toEqual(new Set(['extracted.page.title']))
-  })
-
-  it('reuses a cached read instead of re-reading a file already on disk', async () => {
-    const root = await withFiles({ 'page.tsx': "t('extracted.on.disk')" })
-    const textCache = new Map([['page.tsx', Promise.resolve("t('extracted.from.cache')")]])
-
-    const aliases = await scanDependencyResult(root, ['page.tsx'], result([]), textCache)
-
-    expect(aliases).toEqual(new Set(['extracted.from.cache']))
-  })
-
-  it('ignores unquoted alias-shaped tokens', async () => {
-    const root = await withFiles({
-      'page.tsx': "// extracted.page.title\nexport const label = t('nav.home')",
-    })
-
-    const aliases = await scanDependencyResult(root, ['page.tsx'], result([]))
-
-    expect(aliases).toEqual(new Set(['nav.home']))
   })
 })

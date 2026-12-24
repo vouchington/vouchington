@@ -23,11 +23,8 @@ const noMistakes = vi.hoisted(() => ({
 
 vi.mock<typeof import('no-mistakes')>(
   import('no-mistakes'),
-  () =>
-    ({
-      ...noMistakes,
-      default: noMistakes as unknown as typeof import('no-mistakes'),
-    }) as unknown as typeof import('no-mistakes'),
+  async importOriginal =>
+    ({ ...(await importOriginal()), ...noMistakes }) as unknown as typeof import('no-mistakes'),
 )
 
 import { computeRouteAliasMap } from './route-selector-map.mts'

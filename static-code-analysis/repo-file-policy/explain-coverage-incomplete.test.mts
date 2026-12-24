@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { extractExecutedPostgresSql } from 'no-mistakes'
 import { describe, expect, it } from 'vitest'
-import { buildCoverageReport, formatCoverageReport, reportCoverage } from '../explain-coverage.mts'
+import { buildCoverageReport, reportCoverage } from '../explain-coverage.mts'
+import { formatCoverageReport } from '../explain-coverage-format.mts'
 import { sessionLocalRead } from './explain-coverage-test-fixtures.mts'
 
 describe('EXPLAIN coverage for incomplete SQL', () => {

@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { formatCoverageReport, reportCoverage } from '../explain-coverage.mts'
+import { reportCoverage } from '../explain-coverage.mts'
+import { formatCoverageReport } from '../explain-coverage-format.mts'
 import { trackedRuntimeSources } from '../explain-coverage-files.mts'
 
 describe('EXPLAIN coverage', () => {
@@ -216,7 +217,7 @@ read("/* getUnique */ SELECT id FROM posts WHERE slug = 'a  b'")
     }
   })
 
-  it('excludes unknown leading verbs while counting root and subpath cursor reads', async () => {
+  it('counts root and subpath cursor reads beside a read() with an unknown leading verb', async () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-cursors-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
@@ -250,8 +251,11 @@ createAsyncGeneratorFromCursor(\`/* cursorSubpath */ SELECT id FROM posts\`, { b
         resultsPath,
         ['cursor-plan'],
       )
-      expect(report).toMatchObject({ annotatedStatements: 3, reads: 2, coveredReads: 1 })
-      expect(report.uncoveredReads.map(read => read.name)).toEqual(['cursorSubpath'])
+      expect(report).toMatchObject({ annotatedStatements: 3, reads: 3, coveredReads: 1 })
+      expect(report.uncoveredReads.map(read => read.name)).toEqual([
+        'dynamicLeading',
+        'cursorSubpath',
+      ])
     } finally {
       rmSync(fixtureDir, { recursive: true, force: true })
     }

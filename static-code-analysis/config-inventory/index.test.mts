@@ -53,7 +53,7 @@ describe('config inventory', () => {
       'dev/initialize': "RED='red'\nexport REAL_DEV_ENV=1\n",
       'web/Dockerfile': 'ARG STRIP_TEST_IDS=false\nENV RUNTIME_CONTAINER_PORT=3000\n',
       'backend/services/dynamic-config-admin/registry.mts': `
-        export const dynamicConfigRegistry = [{ namespace: 'example-config' }]
+        export const dynamicConfigRegistry = [defineDynamicConfigNamespace({ namespace: 'example-config' })]
       `,
       'ts-shared/url-signing/index.mts':
         "export const SIDELOAD_SIGNING_KEYS_ENV = 'VOUCHA_SIDELOAD_SIGNING_KEYS'\n",

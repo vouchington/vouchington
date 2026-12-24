@@ -2,7 +2,13 @@ import { resolve } from 'node:path'
 import { extractExecutedPostgresSql } from 'no-mistakes'
 import { LEADING_QUERY_ANNOTATION_PATTERN } from '@vouchington/postgres'
 import { EXPLAIN_SCENARIO_MANIFEST } from '../backend/scripts/explain-analyze/scenario-manifest.mts'
-import { isRead, matchesCapturedSql } from './explain-coverage-sql.mts'
+import {
+  formatCoverageReport,
+  type CoverageReport,
+  type UnclassifiedStatement,
+  type UncoveredRead,
+} from './explain-coverage-format.mts'
+import { matchesCapturedSql } from './explain-coverage-sql.mts'
 import {
   latestResultsPath,
   readCompletedExplainResults,
@@ -11,30 +17,26 @@ import {
   type Source,
 } from './explain-coverage-files.mts'
 
-export { isRead } from './explain-coverage-sql.mts'
-
 type SqlFact = Extract<Awaited<ReturnType<typeof extractExecutedPostgresSql>>, unknown[]>[number]
-
-export interface UncoveredRead {
-  name: string
-  fileName: string
-  line: number
-  group: string
-}
-
-export type UnclassifiedStatement = UncoveredRead & { reason: string }
-
-export interface CoverageReport {
-  annotatedStatements: number
-  reads: number
-  coveredReads: number
-  uncoveredReads: UncoveredRead[]
-  ambiguousReads: UncoveredRead[]
-  unclassifiedStatements: UnclassifiedStatement[]
-}
 
 export function stripPlanCacheMode(name: string): string {
   return name.replace(/:(?:force_custom_plan|force_generic_plan)$/, '')
+}
+
+/** Reads whose composed SQL hides the verb and that a transaction or `write()` runs. */
+const NAMED_READS = new Set([
+  'getAnonymousPostRowsByAnyBatch',
+  'listReviewSuccessionCandidateIds',
+  'listReviewSuccessionCandidates',
+  'readCopyrightCasePurgeParties',
+  'selectRssFeedItemNotificationRecipientPage',
+  'selectTerritorialStaffClaimants',
+  'stageImagePlacementDeliveryRecordPage',
+])
+
+/** Identifies one statement across extraction passes, which return equal facts for equal calls. */
+function factKey(fact: SqlFact): string {
+  return JSON.stringify(fact)
 }
 
 function groupForFile(fileName: string): string {
@@ -45,6 +47,7 @@ function groupForFile(fileName: string): string {
 export function buildCoverageReport(
   facts: readonly SqlFact[],
   results: readonly CapturedResult[],
+  readExecutorKeys: ReadonlySet<string> = new Set(),
 ): CoverageReport {
   const captures = new Map<string, CapturedResult[]>()
   for (const result of results) {
@@ -77,13 +80,23 @@ export function buildCoverageReport(
       continue
     }
     annotatedStatements++
-    if (!isRead(fact.sqlText)) {
-      if (fact.incompleteReason)
-        unclassifiedStatements.push({ ...entry, reason: fact.incompleteReason })
+    const matchingCaptures = captures.get(annotation) ?? []
+    // Composed SQL can hide its verb. `read()` only runs reads, and a captured plan needs review.
+    // Complete statements with unknown access are SAVEPOINT, SET and similar, never reads.
+    const isHiddenRead =
+      fact.access === 'unknown' &&
+      !fact.complete &&
+      (NAMED_READS.has(annotation) ||
+        readExecutorKeys.has(factKey(fact)) ||
+        matchingCaptures.length > 0)
+    if (fact.access !== 'read' && !isHiddenRead) {
+      const reason =
+        fact.incompleteReason ??
+        (fact.access === 'unknown' && !fact.complete ? 'unknown-access' : null)
+      if (reason) unclassifiedStatements.push({ ...entry, reason })
       continue
     }
     reads++
-    const matchingCaptures = captures.get(annotation) ?? []
     const exactMatch =
       fact.complete &&
       matchingCaptures.some(result =>
@@ -108,60 +121,20 @@ export function buildCoverageReport(
   }
 }
 
-function formatGroups(entries: readonly UncoveredRead[]): string[] {
-  const groups = new Map<string, UncoveredRead[]>()
-  for (const read of entries) {
-    const group = groups.get(read.group) ?? []
-    group.push(read)
-    groups.set(read.group, group)
-  }
-  const lines: string[] = []
-  for (const [group, reads] of [...groups].toSorted(
-    ([leftName, left], [rightName, right]) =>
-      right.length - left.length || leftName.localeCompare(rightName),
-  )) {
-    lines.push('', `${group} (${reads.length})`)
-    for (const read of reads.toSorted(
-      (left, right) =>
-        left.name.localeCompare(right.name) ||
-        left.fileName.localeCompare(right.fileName) ||
-        left.line - right.line,
-    )) {
-      const reason = 'reason' in read ? ` — ${String(read.reason)}` : ''
-      lines.push(`  ${read.name} — ${read.fileName}:${read.line}${reason}`)
-    }
-  }
-  return lines
-}
-
-export function formatCoverageReport(report: CoverageReport): string {
-  return [
-    `Annotated statements: ${report.annotatedStatements}`,
-    `Reads: ${report.reads}`,
-    `Covered reads: ${report.coveredReads}`,
-    `Uncovered reads: ${report.uncoveredReads.length}`,
-    `Ambiguous reads: ${report.ambiguousReads.length}`,
-    ...formatGroups(report.uncoveredReads),
-    ...(report.ambiguousReads.length > 0
-      ? [
-          '',
-          'Ambiguous captured names (review before adding a scenario)',
-          ...formatGroups(report.ambiguousReads),
-        ]
-      : []),
-    '',
-    `Unclassified SQL executions: ${report.unclassifiedStatements.length}`,
-    ...formatGroups(report.unclassifiedStatements),
-  ].join('\n')
-}
-
-export async function reportCoverage(
+/** Every executed statement, and the keys of those that `read()` runs. */
+async function extractCoverageFacts(
   sources: Source[],
-  resultsPath: string,
-  expectedScenarioIds: readonly string[] = EXPLAIN_SCENARIO_MANIFEST,
-): Promise<CoverageReport> {
-  const results = await readCompletedExplainResults(resultsPath, expectedScenarioIds)
+): Promise<{ facts: SqlFact[]; readExecutorKeys: Set<string> }> {
   const cursorNames = ['createAsyncGeneratorFromCursor']
+  const internalSources = sources.filter(source =>
+    source.fileName.startsWith('backend/data-stores/psql/'),
+  )
+  const readPasses = Promise.all(
+    [
+      { sources, importSpecifier: '@data-stores/psql', executorNames: ['read'] },
+      { sources: internalSources, importSpecifier: './clients.mts', executorNames: ['read'] },
+    ].map(options => extractExecutedPostgresSql(options)),
+  )
   const passes = await Promise.all(
     [
       {
@@ -173,7 +146,7 @@ export async function reportCoverage(
       },
       { sources, importSpecifier: '@data-stores/psql/cursors', executorNames: cursorNames },
       {
-        sources: sources.filter(source => source.fileName.startsWith('backend/data-stores/psql/')),
+        sources: internalSources,
         importSpecifier: './clients.mts',
         executorNames: ['query', 'read', 'write'],
       },
@@ -181,8 +154,19 @@ export async function reportCoverage(
   )
   // Passes can find the same callsite; retain one copy of each source fact.
   const unique = new Map<string, SqlFact>()
-  for (const fact of passes.flat()) unique.set(JSON.stringify(fact), fact)
-  return buildCoverageReport([...unique.values()], results)
+  for (const fact of passes.flat()) unique.set(factKey(fact), fact)
+  const readExecutorKeys = new Set((await readPasses).flat().map(factKey))
+  return { facts: [...unique.values()], readExecutorKeys }
+}
+
+export async function reportCoverage(
+  sources: Source[],
+  resultsPath: string,
+  expectedScenarioIds: readonly string[] = EXPLAIN_SCENARIO_MANIFEST,
+): Promise<CoverageReport> {
+  const results = await readCompletedExplainResults(resultsPath, expectedScenarioIds)
+  const { facts, readExecutorKeys } = await extractCoverageFacts(sources)
+  return buildCoverageReport(facts, results, readExecutorKeys)
 }
 
 if (import.meta.main) {
