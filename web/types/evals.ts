@@ -1,4 +1,5 @@
 type EvalRunStatus = 'completed' | 'failed' | 'cancelled'
+type EvalPriority = 'critical' | 'high' | 'medium' | 'low'
 type EvalVerdict = 'met' | 'missed' | 'undecided'
 export type Page<T> = {
   results: T[]
@@ -34,7 +35,7 @@ export type Workspace = Page<Suite> & {
 export type Example = {
   pilot_available: boolean
   id: string
-  priority: string
+  priority: EvalPriority
   required: boolean
   input_snapshot: { title: string; body: string }
   expected_labels: string[]
@@ -52,7 +53,7 @@ type Interval = { low: number; high: number }
 type Rate = { attempts: number; passes: number; rate: number; credible95: Interval }
 type CaseResult = {
   id: string
-  priority: string
+  priority: EvalPriority
   verdict: EvalVerdict | null
   passes: number
   attempts: number
@@ -67,7 +68,7 @@ export type Detail = {
   score: {
     pilot: boolean
     verdict: EvalVerdict
-    targets: { priority: string; met: number; total: number }[]
+    targets: { priority: EvalPriority; met: number; total: number }[]
     gap: { cases: number; difference: number; credible95: Interval } | null
     arms: {
       promptVersionId: string
