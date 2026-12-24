@@ -5,6 +5,7 @@ import {
   mockPostDetailUser,
   resetPostDetailRenderingMocks,
 } from '@/test-helpers/components/posts/post-detail-rendering.mock-support'
+import { hasPostOverflowActions } from '../post-detail-overflow-guard'
 import { PostDetailInEnglish as PostDetailView } from '@/test-helpers/components/posts/post-detail-in-english'
 
 vi.mock(import('../post-detail-overflow-menu'), () => ({
@@ -33,7 +34,8 @@ describe('PostDetailView community review state', () => {
   it.each([
     ['pending_approval', 'Waiting for approval'],
     ['automod_held', 'Held by automod'],
-  ] as const)('tells the author the %s state instead of the clearance notice', (state, title) => {
+    ['community_removed', 'Removed from this community'],
+  ] as const)('tells the viewer the %s state instead of the clearance notice', (state, title) => {
     render(
       <PostDetailView
         post={{ ...basePost, clearance_status: 'pending' }}
@@ -48,5 +50,15 @@ describe('PostDetailView community review state', () => {
     expect(screen.queryByText('Pending review')).toBeNull()
     expect(screen.getByText('Unpublished body')).toBeInTheDocument()
     expect(screen.queryByTestId('post-save-button')).toBeNull()
+  })
+
+  it('offers a moderator of a removed post no menu, so neither reporting nor sharing', () => {
+    const viewer = { isAuthenticated: true, isOwner: false, isAdmin: false, currentUserId: 'mod-1' }
+    const post = { ...basePost, clearance_status: 'approved' as const }
+
+    expect(hasPostOverflowActions(post, viewer)).toBe(true)
+    expect(
+      hasPostOverflowActions({ ...post, community_review_state: 'community_removed' }, viewer),
+    ).toBe(false)
   })
 })

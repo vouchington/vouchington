@@ -5,8 +5,8 @@ import {
   buildCommunityPublicationStateClause,
   buildNonDeletedClause,
   buildRootDiscoveryAudienceAccessClause,
-  buildStorySourceAccessClause,
 } from './post-publication-eligibility-clauses.mts'
+import { buildStorySourceAccessClause } from './post-publication-story-source-clause.mts'
 import { buildOwnPostApprovalClause } from './post-publication-approval-clause.mts'
 import { buildPostAccessEligibilityFilter } from './post-publication-access.mts'
 import { buildDiscoveryStateClause } from './post-publication-discovery-state.mts'

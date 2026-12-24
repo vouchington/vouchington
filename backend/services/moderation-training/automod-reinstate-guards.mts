@@ -1,3 +1,4 @@
+import { blockedAsSexualMinorsSql } from '@modules/feed-query-builders/post-publication-sexual-minors'
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 /*
@@ -6,34 +7,9 @@ import sql, { type SQLStatement } from 'sql-template-strings'
  * cannot disagree. Every fragment reads the post under the alias `post`.
  */
 
-/**
- * True for a post blocked for sexual content involving minors. The latest completed openai_omni
- * result for its current content decides, whatever the policy revision (UUIDv7 ids order results
- * by decision time). Retention can delete an earlier revision's result, so with none left the
- * reason recorded on the post decides.
- */
-export function blockedAsSexualMinorsSql(): SQLStatement {
-  return sql`
-  COALESCE(
-    (
-      SELECT disposition.disposition = 'reject' AND disposition.reason_code = 'sexual_minors'
-      FROM post_moderation_versions version
-      JOIN post_moderation_dispositions disposition ON disposition.version_id = version.id
-      WHERE version.post_id = post.id
-        AND version.content_sha256 = post.llm_moderation_content_sha256
-        AND disposition.source = 'openai_omni'
-        AND disposition.disposition <> 'incomplete'
-      ORDER BY disposition.id DESC
-      LIMIT 1
-    ),
-    post.clearance_public_reason_code IS NOT DISTINCT FROM 'deterministic_policy_block'
-  )
-`
-}
-
 export function notBlockedAsSexualMinorsSql(): SQLStatement {
   return sql`
-  AND NOT `.append(blockedAsSexualMinorsSql())
+  AND NOT `.append(blockedAsSexualMinorsSql('post'))
 }
 
 /**

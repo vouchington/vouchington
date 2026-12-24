@@ -6,18 +6,31 @@ import type { Translator } from '@ts-shared/ui-messages'
 import type { PostResponseBody, PostsResponseBody } from '@/types/api-responses'
 
 /**
- * The tabs and comment thread under a post. An unpublished post has no comments, so its author gets
- * the tabs alone, without the Comments tab.
+ * The tabs and comment thread under a post. An unpublished post's comments are not shown, so its
+ * author gets the tabs alone, without the Comments tab. A moderator reading a removed post can act
+ * on nothing under it, so gets neither.
  */
 export async function renderPostDiscussion(
-  sourceId: string,
-  comments: Promise<PostsResponseBody> | null,
-  post: Post,
-  slug: string,
-  currentUser: User | null,
-  t: Translator,
-  metrics: PostResponseBody['post_metrics'],
+  {
+    id,
+    post,
+    slug,
+    comments,
+    communityReviewState,
+  }: {
+    id: string
+    post: Post
+    slug: string
+    comments: Promise<PostsResponseBody> | null
+    communityReviewState: PostResponseBody['community_review_state']
+  },
+  {
+    currentUser,
+    t,
+    metrics,
+  }: { currentUser: User | null; t: Translator; metrics: PostResponseBody['post_metrics'] },
 ) {
+  if (communityReviewState === 'community_removed') return null
   return (
     <>
       <PostDetailTabs
@@ -27,7 +40,7 @@ export async function renderPostDiscussion(
         postId={post.slug || post.id}
         isAuthenticated={!!currentUser}
       />
-      {comments && (await renderPostComments(sourceId, comments, post, slug, currentUser, t))}
+      {comments && (await renderPostComments(id, comments, post, slug, currentUser, t))}
     </>
   )
 }

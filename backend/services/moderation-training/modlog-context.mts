@@ -5,7 +5,10 @@ import { listModlogPostFacts, type ModlogPostFacts } from './modlog-post-facts.m
 export async function loadModlogContext(input: {
   communityId: string
   actions: ReadonlyArray<{ id: string; post_id: string | null }>
-  /** `canViewPostsBatch` for this viewer. Passed in: the posts package depends on this one. */
+  /**
+   * `canViewPostsBatch` for this viewer, including what they may read as a community moderator.
+   * Passed in: the posts package depends on this one.
+   */
   canViewPosts: (posts: Array<{ id: string }>) => Promise<Map<string, boolean>>
   viewerCanReinstate: boolean
   /** Whose history entries are automod's. Passed in, like the access check. */
