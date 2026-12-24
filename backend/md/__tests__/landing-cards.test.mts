@@ -7,7 +7,9 @@ import {
   insertTestTopic,
   setMarkdownPostVotesForTest,
 } from '@voucha/test-helpers'
+import { insertTestUserReferralProgramLink } from '@voucha/test-helpers/entities/referral-links'
 import { createReferralProgramFixture } from '@voucha/test-helpers/entities/referral-programs'
+import { createTestUrlWithHostname } from '@voucha/test-helpers/entities/urls'
 import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listLandingCardLinks } from '../landing-cards.mts'
@@ -79,7 +81,12 @@ describe('ranked cards on a topic page', () => {
 
   it('links at most three referral programs, each to its referral links', async () => {
     const user = await createTestUser()
-    await createReferralProgramFixture({ createdById: user.id })
+    const [{ referralProgramId }, urlId] = await Promise.all([
+      createReferralProgramFixture({ createdById: user.id }),
+      createTestUrlWithHostname(),
+    ])
+    // Only programs with an active link are ranked.
+    await insertTestUserReferralProgramLink({ userId: user.id, referralProgramId, urlId })
     await refreshMaterializedViewForTest('mv_referral_program_link_counts')
 
     const links = await listLandingCardLinks({ kind: 'referral_programs' })
