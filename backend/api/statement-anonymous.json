@@ -73,7 +73,7 @@
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/communities": {
-    "cold": 2,
+    "cold": 3,
     "warm": 0,
     "isolation": { "global": "Search by unique fixture community name" }
   },
@@ -206,7 +206,7 @@
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/hostnames": {
-    "cold": 3,
+    "cold": 4,
     "warm": 0,
     "isolation": { "global": "Search by unique fixture hostname" }
   },
@@ -491,7 +491,7 @@
     "isolation": { "owned": "Fixture username path parameter" }
   },
   "GET /api/v1/web-search": {
-    "cold": 1,
+    "cold": 3,
     "warm": 0,
     "isolation": { "global": "Search token derived from the fixture author UUID" }
   },
