@@ -18,6 +18,7 @@ import {
 import { updateHostname } from '@/lib/api/client/hostnames'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useHostnameModerationState } from './use-hostname-moderation-state'
+import { toastError } from '@/lib/on-error'
 
 interface Props {
   hostnameId: string
@@ -50,8 +51,11 @@ export function HostnameModerationControls({
       else setLinkFollow(value)
       startTransition(() => refresh())
       toast.success(t('extracted.domains.hostnameModerationControls.hostnameUpdated_f8ec2f41'))
-    } catch {
-      toast.error(t('extracted.domains.hostnameModerationControls.failedToUpdateHostname_b1f39348'))
+    } catch (err) {
+      toastError(
+        err,
+        t('extracted.domains.hostnameModerationControls.failedToUpdateHostname_b1f39348'),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -69,8 +73,11 @@ export function HostnameModerationControls({
           ? t('extracted.domains.hostnameModerationControls.hostnameBlocked_51bbbc21')
           : t('extracted.domains.hostnameModerationControls.hostnameUnblocked_74158cff'),
       )
-    } catch {
-      toast.error(t('extracted.domains.hostnameModerationControls.failedToUpdateHostname_b1f39348'))
+    } catch (err) {
+      toastError(
+        err,
+        t('extracted.domains.hostnameModerationControls.failedToUpdateHostname_b1f39348'),
+      )
     } finally {
       setIsSubmitting(false)
     }

@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { importCommunityListClient } from '@/lib/api/client/lists'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { toastError } from '@/lib/on-error'
 
 interface ListImportCommunityDialogProps {
   listId: string
@@ -45,8 +46,9 @@ export function ListImportCommunityDialog({
       onImported?.(result)
       onOpenChange(false)
       setCommunitySlug('')
-    } catch {
-      toast.error(
+    } catch (err) {
+      toastError(
+        err,
         t('extracted.lists.listImportCommunityDialog.importFailedCheckTheCommunityName_1468d134'),
       )
     } finally {

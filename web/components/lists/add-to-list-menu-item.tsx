@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dialog'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { toast } from 'sonner'
 import {
   getListsContaining,
   searchMyLists,
@@ -24,6 +23,7 @@ import {
 import type { List as ListType } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { QuickCreateList } from './quick-create-list'
+import { toastError } from '@/lib/on-error'
 
 type AddToListItemType = 'rss_feed_item' | 'post'
 
@@ -77,8 +77,8 @@ function AddToListDialog({
   const [pending, setPending] = useState<Set<string>>(new Set())
   const [creating, setCreating] = useState(false)
 
-  const reportLoadError = useEffectEvent(() => {
-    toast.error(t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a'))
+  const reportLoadError = useEffectEvent((err: unknown) => {
+    toastError(err, t('extracted.lists.addToListMenuItem.failedToLoadLists_674ce92a'))
   })
 
   useEffect(() => {
@@ -93,8 +93,8 @@ function AddToListDialog({
             .filter((l): l is ListType => l !== undefined),
         )
       })
-      .catch(() => {
-        if (active) reportLoadError()
+      .catch((err: unknown) => {
+        if (active) reportLoadError(err)
       })
     return () => {
       active = false
@@ -118,8 +118,8 @@ function AddToListDialog({
           return s
         })
       }
-    } catch {
-      toast.error(t('extracted.lists.addToListMenuItem.failedToUpdateList_f082bff4'))
+    } catch (err) {
+      toastError(err, t('extracted.lists.addToListMenuItem.failedToUpdateList_f082bff4'))
     } finally {
       setPending(prev => {
         const s = new Set(prev)

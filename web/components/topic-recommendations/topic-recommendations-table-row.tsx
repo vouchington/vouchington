@@ -138,7 +138,7 @@ export function TopicRecommendationsTableRow({
             clearVote={clearPostVote}
             disabled={recommendation.status !== 'pending'}
             hideDownCount={hideDownCount}
-            onError={() => onError(new Error('Failed to submit vote'), voteOpts)}
+            onError={err => onError(err, voteOpts)}
           />
         ) : (
           <span className='text-sm text-muted-foreground'>

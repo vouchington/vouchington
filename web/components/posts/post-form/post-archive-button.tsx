@@ -3,10 +3,10 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { archivePost, unarchivePost } from '@/lib/api/client/post-mutations'
+import { toastError } from '@/lib/on-error'
 
 interface PostArchiveButtonProps {
   postIdOrSlug: string
@@ -34,9 +34,10 @@ export function PostArchiveButton({ postIdOrSlug, archivedAt }: PostArchiveButto
       const response = next ? await archivePost(postIdOrSlug) : await unarchivePost(postIdOrSlug)
       setArchiveState({ key: archiveKey, isArchived: response.post.archived_at != null })
       refresh()
-    } catch {
+    } catch (err) {
       setArchiveState({ key: archiveKey, isArchived: !next })
-      toast.error(
+      toastError(
+        err,
         next
           ? t('extracted.actions.failedToArchivePostPleaseTry_6e860d12')
           : t('extracted.actions.failedToUnarchivePostPleaseTry_73fb9a98'),

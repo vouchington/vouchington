@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { bookmarkEntity } from '@/lib/api/client/bookmarks'
 import { getRelationLimitMessage } from '@/lib/api/relation-limit-error'
-import onError from '@/lib/on-error/on-error'
+import onError, { toastError } from '@/lib/on-error'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { FriendRecommendationsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -53,7 +53,7 @@ export function FriendRecommendationsList({
           fallback: t('extracted.my.friendRecommendationsList.failedToFollowUser_f5a7643b'),
           display: 'inline',
         })
-      toast.error(message)
+      toastError(err, message)
     } finally {
       actionInFlightRef.current.delete(userId)
       setActionInFlight(prev => {
