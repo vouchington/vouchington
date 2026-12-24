@@ -66,8 +66,11 @@ async function removeActiveMember(
   const target = await assertMayRemove(removal, options)
   if (target.role === 'owner' && !serializable) return null
 
-  // The role filter is the promotion guard, checked against the row's latest version. A caller
-  // whose removal or demotion commits before this statement is refused; one in flight may not be.
+  // At READ COMMITTED the role filter guards against a promotion, checked against the target's
+  // latest version, and a caller whose removal or demotion commits before this statement is refused;
+  // one in flight may not be. Removing an owner runs SERIALIZABLE, which checks the caller against
+  // the snapshot of the read above: one who has since been removed, or has handed ownership over,
+  // may still succeed, and the community keeps an owner.
   const { rows } = await writeCommunityMembershipMutation<{ role: CommunityMemberRole }>(
     sql`/* removeMember */
     UPDATE community_members AS target
