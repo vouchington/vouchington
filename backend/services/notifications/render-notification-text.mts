@@ -1,4 +1,4 @@
-import { simpleBody } from './render-notification-body.mts'
+import { roleOf, simpleBody } from './render-notification-body.mts'
 import { digestBody } from './render-notification-digest.mts'
 import { referralSignupText } from './render-notification-referral.mts'
 import type {
@@ -128,8 +128,4 @@ export function renderNotificationText(
         body: simpleBody(t, notification, hydration, owned),
       }
   }
-}
-
-function roleOf(role: unknown): 'owner' | 'moderator' | 'member' {
-  return role === 'owner' || role === 'moderator' ? role : 'member'
 }

@@ -51,6 +51,10 @@ export function simpleBody(
   return SIMPLE_BODIES.has(kind) ? tk(`${kind}.body`) : ''
 }
 
+export function roleOf(role: unknown): 'owner' | 'moderator' | 'member' {
+  return role === 'owner' || role === 'moderator' ? role : 'member'
+}
+
 function decisionFallback(
   t: NotificationTranslate,
   notification: Source,
