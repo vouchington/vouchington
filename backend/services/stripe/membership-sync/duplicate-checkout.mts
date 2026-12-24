@@ -71,23 +71,23 @@ export async function recordDuplicateStripeCheckoutWork(
 }
 
 /**
- * Marks the subscription on the kept one's source so later events for it stay quiet. The report goes
- * out before commit: a rolled-back mark repeats it on redelivery instead of losing it.
+ * Records the subscription against the kept one's source so later events for it stay quiet. The
+ * report goes out before commit: a rolled-back record repeats it on redelivery instead of losing it.
  */
 async function reportSubscriptionLeftBilling(
   options: Parameters<typeof recordStripeSubscriptionLeftBilling>[0] & { membershipId: string },
   query: QueryExecutor,
 ): Promise<void> {
   const { membershipId, ...report } = options
-  const { rows } = await query(sql`/* markStripeSubscriptionLeftBilling */
-    UPDATE membership_sources AS source
-    SET reported_left_billing_stripe_subscription_ids =
-      array_append(source.reported_left_billing_stripe_subscription_ids, ${report.subscriptionId}::text)
-    FROM memberships AS membership
-    WHERE membership.id = ${membershipId}
-      AND source.id = membership.membership_source_id
-      AND ${report.subscriptionId}::text <> ALL(source.reported_left_billing_stripe_subscription_ids)
-    RETURNING source.id
+  const { rows } = await query(sql`/* recordStripeSubscriptionLeftBilling */
+    INSERT INTO membership_source_left_billing_subscriptions (
+      membership_source_id, stripe_subscription_id
+    )
+    SELECT membership_source_id, ${report.subscriptionId}
+    FROM memberships
+    WHERE id = ${membershipId}
+    ON CONFLICT (membership_source_id, stripe_subscription_id) DO NOTHING
+    RETURNING membership_source_id
   `)
   if (rows.length > 0) recordStripeSubscriptionLeftBilling(report)
 }

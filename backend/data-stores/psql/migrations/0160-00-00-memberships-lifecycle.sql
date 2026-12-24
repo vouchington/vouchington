@@ -282,7 +282,6 @@ WHERE verified_at IS NULL AND conflicted_at IS NULL AND rejected_at IS NULL;
 CREATE TABLE IF NOT EXISTS membership_sources (
   id UUID PRIMARY KEY DEFAULT uuidv7(), user_id UUID REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   source_kind membership_source_kinds NOT NULL, membership_provider_lineage_id UUID REFERENCES membership_provider_lineages(id) ON DELETE RESTRICT,
-  reported_left_billing_stripe_subscription_ids TEXT[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CHECK ((source_kind = 'admin_grant') = (membership_provider_lineage_id IS NULL))
 );
@@ -298,6 +297,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_source_kind ON memb
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_lineage_id ON membership_sources (id, membership_provider_lineage_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_sources__id_user_id ON membership_sources (id, user_id);
 CREATE INDEX IF NOT EXISTS idx_membership_sources__user_id ON membership_sources (user_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS membership_source_left_billing_subscriptions (
+  membership_source_id UUID NOT NULL,
+  stripe_subscription_id TEXT NOT NULL
+    CONSTRAINT ck_membership_source_left_billing_subscriptions__subscription
+    CHECK (char_length(stripe_subscription_id) BETWEEN 1 AND 255),
+  CONSTRAINT membership_source_left_billing_subscriptions_pkey
+    PRIMARY KEY (membership_source_id, stripe_subscription_id),
+  CONSTRAINT fk_membership_source_left_billing_subscriptions__source
+    FOREIGN KEY (membership_source_id) REFERENCES membership_sources (id) ON DELETE CASCADE
+);
 
 CREATE TABLE IF NOT EXISTS membership_source_states (
   membership_source_id UUID PRIMARY KEY REFERENCES membership_sources(id) ON DELETE CASCADE,
@@ -1217,7 +1227,9 @@ COMMENT ON TABLE membership_sources IS 'Stable entitlement sources that project 
 COMMENT ON COLUMN membership_sources.user_id IS 'Retained user identity of the current recipient; provider sources detach it during final account purge.';
 COMMENT ON COLUMN membership_sources.source_kind IS 'Origin category of the entitlement source.';
 COMMENT ON COLUMN membership_sources.membership_provider_lineage_id IS 'Provider lineage for non-admin sources.';
-COMMENT ON COLUMN membership_sources.reported_left_billing_stripe_subscription_ids IS 'Second Stripe subscriptions left billing beside this kept one and already reported to operators, so redelivered events stay quiet. Retained with the source.';
+COMMENT ON TABLE membership_source_left_billing_subscriptions IS 'Second Stripe subscriptions left billing beside a kept source and already reported to operators, so redelivered events stay quiet. Retained and deleted with the source.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.membership_source_id IS 'Direct source of the Stripe subscription the member keeps.';
+COMMENT ON COLUMN membership_source_left_billing_subscriptions.stripe_subscription_id IS 'Provider id of the second subscription that was reported.';
 
 COMMENT ON TABLE membership_source_states IS 'Current mutable state projected from one membership source.';
 COMMENT ON COLUMN membership_source_states.membership_source_id IS 'Source whose current entitlement state is projected.';

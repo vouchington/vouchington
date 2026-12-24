@@ -124,6 +124,7 @@ export const EXTRA_UNBOUNDED_TABLES = [
   'membership_provider_lineages',
   'membership_provider_observations',
   'membership_provider_products',
+  'membership_source_left_billing_subscriptions',
   'membership_source_states',
   'membership_sources',
   'memberships',
