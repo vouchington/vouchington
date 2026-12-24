@@ -30,7 +30,9 @@ import { bloomFilters as bloomWorker } from '../workers.mts'
 const URL_BLOCKLIST_REBUILD_LOCK = { namespace: 0x424c4f4d, key: 3517 } as const
 
 const URL_BLOCKLIST_REBUILD_JOB_ID = bloomFilterRebuildJobId('url-blocklist')
-const URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID = bloomFilterRebuildFollowUpJobId(bloomFilterRebuildJobId('url-blocklist'))
+const URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID = bloomFilterRebuildFollowUpJobId(
+  bloomFilterRebuildJobId('url-blocklist'),
+)
 
 describe('sync bloom lag', () => {
   let rebuildLock: TestPostgresAdvisoryLock | undefined

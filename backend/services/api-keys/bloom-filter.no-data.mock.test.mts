@@ -205,7 +205,7 @@ describe('API-key Bloom application policy', () => {
       addError,
       unlinkError,
     ])
-    await queued
+    await queued.promise
     expect(add).toHaveBeenCalledOnce()
     expect(unexpectedBloomClientCommands).toEqual([])
   })

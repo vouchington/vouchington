@@ -29,7 +29,9 @@ vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => i
 // One url-blocklist filter and one rebuild job id are shared with the in-memory lag tests.
 const URL_BLOCKLIST_REBUILD_LOCK = { namespace: 0x424c4f4d, key: 3517 } as const
 const URL_BLOCKLIST_REBUILD_JOB_ID = bloomFilterRebuildJobId('url-blocklist')
-const URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID = bloomFilterRebuildFollowUpJobId(bloomFilterRebuildJobId('url-blocklist'))
+const URL_BLOCKLIST_REBUILD_FOLLOW_UP_JOB_ID = bloomFilterRebuildFollowUpJobId(
+  bloomFilterRebuildJobId('url-blocklist'),
+)
 const GLIDE_EVENT_DEADLINE_MS = 4_000
 let worker: Worker | undefined
 // While set, the url-blocklist rebuild job stays active (as a long rebuild would) so the
