@@ -70,6 +70,8 @@ const dataWithAction: ModlogResponseBody = {
   page_info: { has_next_page: true, end_cursor: 'cursor-1', start_cursor: 'a-1' },
   moderator_actions: { 'a-1': action1 },
   users: {},
+  posts: {},
+  automod_rules: {},
 }
 
 const emptyData: ModlogResponseBody = {
@@ -77,6 +79,8 @@ const emptyData: ModlogResponseBody = {
   page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
   moderator_actions: {},
   users: {},
+  posts: {},
+  automod_rules: {},
 }
 
 describe('CommunityModlogPanel', () => {
@@ -164,6 +168,8 @@ describe('CommunityModlogPanel', () => {
               reason: null,
             },
           },
+          posts: {},
+          automod_rules: {},
           users: {
             [nullUsernameActorUuid]: {
               id: nullUsernameActorUuid,
@@ -200,6 +206,8 @@ describe('CommunityModlogPanel', () => {
         'a-2': { ...action1, id: 'a-2', action_type: 'lock', reason: null },
       },
       users: {},
+      posts: {},
+      automod_rules: {},
     }
     fetchModlogMock.mockResolvedValue(page2Data)
 

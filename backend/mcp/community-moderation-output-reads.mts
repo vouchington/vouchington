@@ -5,6 +5,8 @@ import {
   changeComponent,
   component,
   map,
+  moderatorAction,
+  modlogPost,
   nullOr,
   number,
   object,
@@ -93,37 +95,14 @@ const automodActions = () =>
     page_info: object({ has_next_page: boolean, end_cursor: nullOr(text) }),
   })
 
-const moderatorAction = () =>
-  object({
-    id: text,
-    community_id: nullOr(text),
-    moderation_transparency_community_id: nullOr(text),
-    actor_user_id: nullOr(text),
-    action_type: text,
-    post_id: nullOr(text),
-    target_user_id: nullOr(text),
-    report_id: nullOr(text),
-    review_dispute_id: nullOr(text),
-    community_application_id: nullOr(text),
-    moderation_appeal_id: nullOr(text),
-    topic_claim_id: nullOr(text),
-    report_integrity_flag_id: nullOr(text),
-    report_abuse_penalty_id: nullOr(text),
-    agent_moderation_id: nullOr(text),
-    oauth_client_id: nullOr(text),
-    user_moderator_note_id: nullOr(text),
-    hostname_crawler_configuration_id: nullOr(text),
-    topic_id: nullOr(text),
-    operation_request_action_id: nullOr(text),
-    queue_name: nullOr(text),
-    scheduled_job_key: nullOr(text),
-    backfill_key: nullOr(text),
-    rss_category_text: nullOr(text),
-    admin_import_batch_id: nullOr(text),
-    reason: nullOr(text),
-    metadata: component('Record_string_unknown'),
-    created_at: text,
+const modlog = () => {
+  const actions = indexed('moderator_action', 'moderator_actions', moderatorAction(), true)
+  return object({
+    ...(actions['properties'] as Record<string, Schema>),
+    posts: map(modlogPost()),
+    automod_rules: map(object({ rule_text: nullOr(text) })),
   })
+}
 
 export function communityModerationReadOutput(option: string): ToolOutputSchema | null {
   switch (option) {
@@ -139,7 +118,7 @@ export function communityModerationReadOutput(option: string): ToolOutputSchema 
         page_info: pageInfo(),
       })
     case 'read_modlog':
-      return indexed('moderator_action', 'moderator_actions', moderatorAction(), true)
+      return modlog()
     case 'list_pending_posts':
       return object(
         {

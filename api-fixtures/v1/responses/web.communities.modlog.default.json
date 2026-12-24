@@ -1,4 +1,5 @@
 {
+  "automod_rules": {},
   "moderator_actions": {
     "modlog-1": {
       "action_type": "approve",
@@ -19,6 +20,22 @@
     "end_cursor": null,
     "has_next_page": false,
     "start_cursor": null
+  },
+  "posts": {
+    "post-1": {
+      "can_open": true,
+      "declared_language": null,
+      "id": "post-1",
+      "lingua_rs_detected_language": null,
+      "post_type": "discussion",
+      "reinstate_source_key": null,
+      "root_post_id": null,
+      "root_post_type": null,
+      "root_slug": null,
+      "slug": "a-community-post",
+      "title": "A community post",
+      "title_state": "shown"
+    }
   },
   "results": [
     {

@@ -13,6 +13,8 @@ const emptyData: ModlogResponseBody = {
   page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
   moderator_actions: {},
   users: {},
+  posts: {},
+  automod_rules: {},
 }
 
 const dataWithActions: ModlogResponseBody = {
@@ -57,6 +59,25 @@ const dataWithActions: ModlogResponseBody = {
       id: '019000000000000000000000021',
       username: 'moderator_jane',
     },
+  },
+  posts: {
+    '019000000000000000000000041': {
+      id: '019000000000000000000000041',
+      post_type: 'discussion',
+      title_state: 'shown',
+      title: 'Buy followers today',
+      declared_language: null,
+      lingua_rs_detected_language: null,
+      can_open: false,
+      slug: null,
+      root_post_id: null,
+      root_post_type: null,
+      root_slug: null,
+      reinstate_source_key: 'community_prompt:019000000000000000000000051',
+    },
+  },
+  automod_rules: {
+    '019000000000000000000000012': { rule_text: 'No advertising' },
   },
 }
 

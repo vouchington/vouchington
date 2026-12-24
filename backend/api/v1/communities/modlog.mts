@@ -3,7 +3,8 @@ import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import type { Context } from '@jongleberry/api-server'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
-import { loadCommunityWithViewer } from '@services/communities'
+import { currentUserCanModerateCommunity, loadCommunityWithViewer } from '@services/communities'
+import { loadModlogContext } from '@services/moderation-training'
 import {
   searchModeratorActions,
   currentUserCanViewCommunityModlog,
@@ -11,6 +12,8 @@ import {
 } from '@services/moderator-actions'
 import { getUserPublicByAnyCachedBatch } from '@services/entity-fetch'
 import { isModerationStaff } from '@services/users'
+import { canViewPostsBatch } from '@services/posts'
+import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 import { maskModlogAdminOnlyTarget } from '@services/moderation-reports/target-author'
 import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
@@ -74,12 +77,22 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
   for (const r of result.results) {
     if (r.actor_user_id !== null) actorIds.push(r.actor_user_id)
   }
-  const actors = await getUserPublicByAnyCachedBatch(actorIds).then(us =>
-    us.reduce<Record<string, unknown>>((acc, u) => {
-      if (u) acc[u.id] = u
-      return acc
-    }, {}),
-  )
+  const [users, context] = await Promise.all([
+    getUserPublicByAnyCachedBatch(actorIds),
+    loadModlogContext({
+      communityId: community.id,
+      actions: result.results,
+      canViewPosts: posts => canViewPostsBatch(currentUser, posts),
+      moderationSystemUsername: MODERATION_SYSTEM_USERNAME,
+      viewerCanReinstate:
+        !community.archived_at &&
+        currentUserCanModerateCommunity(currentUser, community, membership),
+    }),
+  ])
+  const actors = users.reduce<Record<string, unknown>>((acc, u) => {
+    if (u) acc[u.id] = u
+    return acc
+  }, {})
 
   ctx.json({
     results: result.results.map(r => ({
@@ -92,5 +105,6 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
       return acc
     }, {}),
     users: actors,
+    ...context,
   })
 })

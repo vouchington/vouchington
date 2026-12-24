@@ -6,35 +6,13 @@ import { recordModeratorAction } from '@services/moderator-actions'
 import { recordPostPublicationChange } from '@services/post-publication'
 import { hasOtherActiveAutomodSignals } from './active-signals.mts'
 import { getAutomodFeedbackContext } from './automod-feedback-context.mts'
+import { notBlockedAsSexualMinorsSql, reversibleClearanceSql } from './automod-reinstate-guards.mts'
 import { parseAutomodActionSourceKey } from './recent-actions.mts'
 import type { RecordAutomodActionFeedbackInput } from './automod-feedback-input.mts'
 
 type AutomodFeedbackContext = NonNullable<Awaited<ReturnType<typeof getAutomodFeedbackContext>>>
 type ParsedAutomodSource = NonNullable<ReturnType<typeof parseAutomodActionSourceKey>>
 type FeedbackQuery = Parameters<typeof recordPostPublicationChange>[0]
-
-/**
- * Holds while `post` is not blocked for sexual content involving minors. The latest completed
- * openai_omni result for its current content decides, whatever the policy revision (UUIDv7 ids
- * order results by decision time). Retention can delete an earlier revision's result, so with none
- * left the reason recorded on the post decides.
- */
-const NOT_BLOCKED_AS_SEXUAL_MINORS_SQL = sql`
-  AND NOT COALESCE(
-    (
-      SELECT disposition.disposition = 'reject' AND disposition.reason_code = 'sexual_minors'
-      FROM post_moderation_versions version
-      JOIN post_moderation_dispositions disposition ON disposition.version_id = version.id
-      WHERE version.post_id = post.id
-        AND version.content_sha256 = post.llm_moderation_content_sha256
-        AND disposition.source = 'openai_omni'
-        AND disposition.disposition <> 'incomplete'
-      ORDER BY disposition.id DESC
-      LIMIT 1
-    ),
-    post.clearance_public_reason_code IS NOT DISTINCT FROM 'deterministic_policy_block'
-  )
-`
 
 export async function applyAutomodReinstate(
   query: FeedbackQuery,
@@ -74,7 +52,7 @@ export async function applyAutomodReinstate(
               SELECT 1 FROM posts post
               WHERE post.id = ${context.post_id} AND post.deleted_at IS NULL
                 AND post.llm_moderation_content_sha256 = automod_flagged_content_sha256
-`.append(NOT_BLOCKED_AS_SEXUAL_MINORS_SQL).append(sql`
+`.append(notBlockedAsSexualMinorsSql()).append(sql`
             )
         `),
     )
@@ -102,10 +80,7 @@ export async function applyAutomodReinstate(
             SELECT id, clearance_version
             FROM posts post
             WHERE id = ${context.post_id}
-              AND (in_review_at IS NOT NULL OR rejected_at IS NOT NULL)
-              AND clearance_is_platform_override IS FALSE
-              AND clearance_public_reason_code IS DISTINCT FROM 'proof_deadline_expired'
-`.append(NOT_BLOCKED_AS_SEXUAL_MINORS_SQL).append(sql`
+`.append(reversibleClearanceSql()).append(sql`
           ),
           inserted_change AS (
             INSERT INTO post_clearance_changes (post_id, change_type, changed_by_id, metadata)

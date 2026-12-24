@@ -7,7 +7,7 @@ import {
   searchModeratorActions,
   MODERATOR_ACTION_TYPES,
 } from '@services/moderator-actions'
-import { searchRecentAutomodActions } from '@services/moderation-training'
+import { loadModlogContext, searchRecentAutomodActions } from '@services/moderation-training'
 import { maskModlogAdminOnlyTarget } from '@services/moderation-reports/target-author'
 import { createPaginationParser } from '@modules/pagination'
 import { getPaginationLimitsForContract } from '@services/pagination'
@@ -20,6 +20,9 @@ import {
 } from '@services/moderation-training/route-input'
 import type { CommunityModerationHandler } from './community-moderation-contract.mts'
 import { communityWithGuard } from './community-moderation-guards.mts'
+import { currentUserCanModerateCommunity } from '@services/communities'
+import { canViewPostsBatch } from '@services/posts'
+import { MODERATION_SYSTEM_USERNAME } from '@services/users/constants'
 
 const moderatorStatsParser = createPaginationParser({
   cursor: { type: 'score' },
@@ -90,7 +93,7 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
     return { window, stats, page_info, users: await publicUsers(stats.map(s => s.actor_user_id)) }
   },
   async read_modlog(user, args) {
-    const { community } = await communityWithGuard(user, args.community, 'modlog')
+    const { community, membership } = await communityWithGuard(user, args.community, 'modlog')
     const { limit, after } = modlogParser.parse(
       args,
       getPaginationLimitsForContract(modlogParser.queryContract),
@@ -103,9 +106,17 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
         ? (args.action_type as (typeof MODERATOR_ACTION_TYPES)[number])
         : undefined,
     })
-    const actors = await publicUsers(
-      result.results.flatMap(row => (row.actor_user_id ? [row.actor_user_id] : [])),
-    )
+    const [actors, context] = await Promise.all([
+      publicUsers(result.results.flatMap(row => (row.actor_user_id ? [row.actor_user_id] : []))),
+      loadModlogContext({
+        communityId: community.id,
+        actions: result.results,
+        canViewPosts: posts => canViewPostsBatch(user, posts),
+        moderationSystemUsername: MODERATION_SYSTEM_USERNAME,
+        viewerCanReinstate:
+          !community.archived_at && currentUserCanModerateCommunity(user, community, membership),
+      }),
+    ])
     return {
       results: result.results.map(row => ({
         __entity_type: 'moderator_action' as const,
@@ -116,6 +127,34 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
         result.results.map(row => [row.id, maskModlogAdminOnlyTarget(row, user)]),
       ),
       users: actors,
+      ...(await wrapModlogText(context)),
     }
   },
+}
+
+// Rule wording and a comment's root slug are member text that the output step does not mark; it
+// already marks each post's title and slug.
+async function wrapModlogText({
+  posts,
+  automod_rules,
+}: Awaited<ReturnType<typeof loadModlogContext>>) {
+  const wrapEach = async <T,>(
+    entries: Record<string, T>,
+    wrap: (entry: T) => Promise<T>,
+  ): Promise<Record<string, T>> =>
+    Object.fromEntries(
+      await Promise.all(
+        Object.entries(entries).map(async ([id, entry]) => [id, await wrap(entry)] as const),
+      ),
+    )
+  return {
+    posts: await wrapEach(posts, async post => ({
+      ...post,
+      root_slug: post.root_slug && (await wrapExternalText(post.root_slug, 'post', 'slug')),
+    })),
+    automod_rules: await wrapEach(automod_rules, async rule => ({
+      rule_text:
+        rule.rule_text && (await wrapExternalText(rule.rule_text, 'community_rule', 'rule_text')),
+    })),
+  }
 }
