@@ -31,7 +31,18 @@ export async function collectDynamicConfigReferences(
         .join('\n')}`,
     )
   }
+  const unreadableKeys = calls.filter(
+    ({ callee, property, reason }) => callee === DEFINITION_CALLEE && property === 'key' && reason,
+  )
+  if (unreadableKeys.length > 0) {
+    throw new Error(
+      `DynamicConfig keys must be static strings in the same file:\n${unreadableKeys
+        .map(({ file, line, reason }) => `${file}:${line}: ${reason}`)
+        .join('\n')}`,
+    )
+  }
   for (const { file, callee, property, value } of calls) {
+    // A registry wrapper passes its namespace through, so only its callers have a value.
     if (!value) continue
     const isDefinition = callee === DEFINITION_CALLEE
     if (property !== (isDefinition ? 'key' : 'namespace')) continue

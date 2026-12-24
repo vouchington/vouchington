@@ -200,7 +200,6 @@ describe('collectConfigInventory shared reader', () => {
       'backend/config/finite.mts': `const LOCAL_KEY = 'dynamic-config:fixture-constant'
 new DynamicConfig({ key: "fixture-double", })
 new DynamicConfig({ key: LOCAL_KEY, })
-new DynamicConfig({ key: UNRESOLVED_KEY, })
 process.env.NEXT_PUBLIC_FIXTURE`,
       '.github/actions/fixture/action.yml':
         'runs:\n  using: composite\n  steps:\n    - env:\n        ACTION_ONLY_ENV: fixture\n',

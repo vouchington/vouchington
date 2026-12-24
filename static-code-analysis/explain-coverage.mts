@@ -24,7 +24,7 @@ export function stripPlanCacheMode(name: string): string {
 }
 
 /** Reads whose composed SQL hides the verb and that a transaction or `write()` runs. */
-const NAMED_READS = new Set([
+export const NAMED_READS: ReadonlySet<string> = new Set([
   'getAnonymousPostRowsByAnyBatch',
   'listReviewSuccessionCandidateIds',
   'listReviewSuccessionCandidates',
