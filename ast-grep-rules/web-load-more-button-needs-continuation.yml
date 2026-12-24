@@ -7,6 +7,7 @@ note: |
   the keyboard focus falls to the top of the page. Render
   <ListContinuation isShown={hasNextPage}> around it: it moves the focus to the end of the list.
   Links to a next page are fine, because they open another page.
+  The rule knows a next page by the name of its condition. Give a new condition one of the names below.
 files:
   - '**/web/{app,components}/**/*.tsx'
 ignores:
@@ -16,8 +17,8 @@ utils:
   # Not when the name is negated, as in !hasNextPage.
   next-page-condition:
     any:
-      - regex: '(^|[^!\w.?])[\w.?]*(hasNextPage|has_next_page|hasMore|canLoadMore|[nN]extCursor|next_cursor|[eE]ndCursor|end_cursor)'
-      - regex: '^\(?(cursor|after)( !==? (null|undefined))?\)?$'
+      - regex: '(^|[^!\w.?])(!!)?[\w.?]*(hasNextPage|has_next_page|hasMore|has_more|canLoadMore|canContinue|[nN]extCursor|next_cursor|[eE]ndCursor|end_cursor)'
+      - regex: '^\(?(!!)?(cursor|after)( !==? (null|undefined))?\)?$'
   click-button:
     any:
       - kind: jsx_opening_element
@@ -51,6 +52,15 @@ rule:
             field: open_tag
             has: { field: name, regex: '^(ListContinuation|PaginatedListFooter)$' }
 examples:
+  - file: web/components/example.tsx
+    code: '<>{!!nextCursor && <Button onClick={more}>{label}</Button>}</>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<>{page.has_more && <Button onClick={more}>{label}</Button>}</>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<>{canContinue && <Button onClick={more}>{label}</Button>}</>'
+    isValid: false
   - file: web/components/example.tsx
     code: '<>{list.hasNextPage && <Button onClick={more}>{label}</Button>}</>'
     isValid: false
