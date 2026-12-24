@@ -109,7 +109,8 @@ export async function scheduleRefundReconciliationRetry(
 
 /**
  * A guarded write that changed nothing is harmless once the operation is complete, for example when
- * an administrator closed it while this attempt was in flight. Otherwise another lease holds it.
+ * an administrator closed it after this attempt's lease expired. Otherwise this lease was lost or
+ * expired.
  */
 async function assertRefundOperationCompleted(
   operationId: string,

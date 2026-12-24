@@ -34,10 +34,19 @@ async function reconcileLeasedRefundOperation<Context>(
   try {
     await reconcileLeasedRefundOperationProviderWork(lease, policy)
   } catch (err) {
-    if (!(err instanceof RefundProviderOperationError))
-      throw unwrapRefundProviderOperationError(err)
-    await handleRefundProviderOutcome(lease, err.message)
+    if (err instanceof RefundProviderOperationError) {
+      await handleRefundProviderOutcome(lease, err.message)
+      return
+    }
+    // A failure that repeats, such as the per-charge refund limit, must still back off and alert.
+    await handleRefundProviderOutcome(lease, failureMessageOf(err))
+    throw unwrapRefundProviderOperationError(err)
   }
+}
+
+function failureMessageOf(err: unknown): string {
+  // The ledger column holds 1 to 2000 characters.
+  return (err instanceof Error && err.message.slice(0, 2000)) || 'Refund reconciliation failed'
 }
 
 async function reconcileLeasedRefundOperationProviderWork<Context>(

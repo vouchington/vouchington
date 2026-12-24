@@ -6,8 +6,8 @@ import type { RefundClosureReason } from './types.mts'
 
 /**
  * Closes one administrator refund that was settled, or given up on, outside the app. It never calls
- * the provider, so it cannot refund twice. The single guarded update decides a race with a
- * reconcile that succeeds at the same moment: exactly one of them completes the operation.
+ * the provider. It refuses while an attempt holds a live lease, because that attempt may be about to
+ * call the provider. A cancellation requested with the refund is dropped, and the history says so.
  */
 export async function closeAdministratorRefundOperation(options: {
   operationId: string
@@ -15,23 +15,33 @@ export async function closeAdministratorRefundOperation(options: {
   reason: RefundClosureReason
 }): Promise<void> {
   await using transaction = await beginTransaction()
-  // The ledger only lets a leased operation complete. A live lease belongs to an attempt in flight
-  // and cannot be replaced, so the close completes under it and that attempt then stops.
-  // lock-reason: prevents: taking the work row before its operation; writer: completeRefundReconciliation
-  await transaction(sql`/* closeAdministratorRefundOperation.takeLease */
-    WITH candidate AS (
-      SELECT id FROM membership_operations
-      WHERE id = ${options.operationId} AND operation_kind = 'administrator_refund'
-        AND completed_at IS NULL
-      FOR UPDATE
-    )
+  // The ledger only lets a leased operation complete, so the close takes the lease itself. The
+  // guard on the lease is atomic. No operation lock comes first, so a claim of the same due
+  // operation can deadlock with a close; PostgreSQL then aborts one and it is retried.
+  const { rows: leased } = await transaction(sql`/* closeAdministratorRefundOperation.takeLease */
     UPDATE membership_operation_execution_work_items work
     SET lease_token = uuidv7(), leased_at = clock_timestamp(),
       lease_expires_at = clock_timestamp() + INTERVAL '5 minutes'
-    FROM candidate WHERE work.membership_operation_id = candidate.id
+    FROM membership_operations operation
+    WHERE work.membership_operation_id = ${options.operationId}
+      AND operation.id = work.membership_operation_id
+      AND operation.operation_kind = 'administrator_refund' AND operation.completed_at IS NULL
       AND (work.lease_token IS NULL OR work.lease_expires_at <= clock_timestamp())
+    RETURNING work.membership_operation_id
   `)
+  if (leased.length === 0) {
+    const { rows: existing } = await transaction<{
+      completed: boolean
+    }>(sql`/* closeAdministratorRefundOperation.find */
+      SELECT completed_at IS NOT NULL AS completed FROM membership_operations
+      WHERE id = ${options.operationId} AND operation_kind = 'administrator_refund'
+    `)
+    if (!existing[0]) throw createError(404, 'Refund operation not found')
+    if (existing[0].completed) throw createError(409, 'Refund operation is already complete')
+    throw createError(409, 'A refund attempt is in progress; try again in a few minutes')
+  }
   const { rows } = await transaction<{
+    cancelRequested: boolean
     membershipId: string
     membershipSourceId: string
     userId: string
@@ -43,23 +53,20 @@ export async function closeAdministratorRefundOperation(options: {
     WHERE operation.id = ${options.operationId}
       AND request.membership_operation_id = operation.id
       AND operation.operation_kind = 'administrator_refund' AND operation.completed_at IS NULL
-    RETURNING request.membership_id AS "membershipId",
+    RETURNING request.is_cancel_requested AS "cancelRequested",
+      request.membership_id AS "membershipId",
       operation.membership_source_id AS "membershipSourceId", membership.user_id AS "userId"
   `)
   const closed = rows[0]
-  if (!closed) {
-    const { rows: existing } = await transaction(sql`/* closeAdministratorRefundOperation.find */
-      SELECT id FROM membership_operations
-      WHERE id = ${options.operationId} AND operation_kind = 'administrator_refund'
-    `)
-    if (existing.length === 0) throw createError(404, 'Refund operation not found')
-    throw createError(409, 'Refund operation is already complete')
-  }
+  if (!closed) throw createError(409, 'Refund operation is already complete')
+  const { cancelRequested, ...change } = closed
   await recordMembershipChange({
-    ...closed,
+    ...change,
     changeType: 'refund',
     changedById: options.closedById,
-    note: `Refund operation ${options.operationId} closed as resolved elsewhere: ${options.reason}`,
+    note: `Refund operation ${options.operationId} closed as resolved elsewhere: ${options.reason}${
+      cancelRequested ? '. The requested subscription cancellation was not confirmed.' : ''
+    }`,
     query: transaction,
   })
   await transaction.commit()

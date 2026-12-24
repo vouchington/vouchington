@@ -3,8 +3,8 @@ import type { RefundReconciliationLease } from './types.mts'
 
 /**
  * Raises a CloudWatch metric, in Embedded Metric Format, for a refund that has failed more than the
- * configured number of attempts. It repeats on every later failure (at most daily once the backoff
- * reaches its cap) until the refund succeeds or an administrator closes the operation.
+ * configured number of attempts. It repeats on every later failure (about every 21 hours once the
+ * backoff reaches its cap) until the refund succeeds or an administrator closes the operation.
  */
 export function alertStuckRefundReconciliation(
   lease: Pick<RefundReconciliationLease, 'id' | 'attemptOrdinal'>,

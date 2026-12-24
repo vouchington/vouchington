@@ -61,7 +61,6 @@
 {"file":"backend/services/entity-cache/keys.mts","key":"16d938a8d378ff7a44d8f6e98edccacd#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/hashtags.mts","key":"16e6f8beba1346ad22a22c56cc223643#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"179dceb562a40bad0badff5002d89e16#1","file":"backend/services/media-delivery-safety/delivery-registry-publish.mts","category":"for-no-key-update"}
-{"key":"694b4666d842ee5f55ff2ab4dd17b07b#1","file":"backend/services/memberships/refund-reconciliation/close.mts","category":"for-update"}
 {"key":"17b93ebe62b89c74a5934245e2128881#1","file":"backend/services/memberships/refund-reconciliation/dispatcher.mts","category":"skip-locked"}
 {"key":"17f7614cc4b53ffbf492869df3deb0de#1","file":"backend/services/memberships/refund-reconciliation/ledger.mts","category":"for-update"}
 {"key":"187a895738ae6fd592af219115cefeb9#1","file":"backend/services/data-retention/archive-user-owned-communities.mts","category":"for-no-key-update"}

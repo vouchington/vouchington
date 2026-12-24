@@ -126,6 +126,12 @@ async function getAdministratorRefundReconciliationResult(
         completed: boolean
       }
     | undefined
+  if (row?.completed && !row.refundId)
+    throw createHttpError(
+      409,
+      'This refund request was closed without a refund. Check the member’s refunds before retrying.',
+      { code: 'MEMBERSHIP_REFUND_CLOSED' },
+    )
   if (!row || !row.refundId) return { outcome: 'reconciling' }
   return {
     outcome: 'completed',

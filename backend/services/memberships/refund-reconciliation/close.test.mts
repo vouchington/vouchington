@@ -9,6 +9,7 @@ import {
 import { getMembershipHistory } from '../history.mts'
 import * as stripeRefunds from '@modules/stripe/refunds'
 import {
+  ageRefundReconciliationLeaseForTest,
   getRefundOperationRetryStateForTest,
   isFinalPurgeEligibleForTest,
 } from '../../../test-helpers/entities/membership-refund-reconciliation-state.mts'
@@ -36,7 +37,13 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
 
     await expect(leaseDueRefundReconciliation(operation.id)).resolves.toBeNull()
     expect(create).not.toHaveBeenCalled()
-    expect(JSON.stringify(await getMembershipHistory(membershipUserId))).toContain('lost_dispute')
+    const { results } = await getMembershipHistory(membershipUserId)
+    expect(results).toContainEqual(
+      expect.objectContaining({
+        changed_by_id: administratorId,
+        note: expect.stringContaining('lost_dispute'),
+      }),
+    )
     await expect(
       closeAdministratorRefundOperation({
         operationId: operation.id,
@@ -62,10 +69,25 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
     await expect(eligible()).resolves.toBe(true)
   })
 
-  it('wins quietly against an attempt that is still in flight', async () => {
+  it('refuses while an attempt holds the operation, so it cannot race a provider call', async () => {
     const { operation, administratorId } = await claim()
     const lease = await leaseDueRefundReconciliation(operation.id)
     if (!lease) throw new Error('Expected administrator reconciliation lease')
+    const close = () =>
+      closeAdministratorRefundOperation({
+        operationId: operation.id,
+        closedById: administratorId,
+        reason: 'paid_by_other_means',
+      })
+
+    await expect(close()).rejects.toMatchObject({ status: 409 })
+  })
+
+  it('tolerates the late writes of an attempt whose lease had expired', async () => {
+    const { operation, administratorId } = await claim()
+    const lease = await leaseDueRefundReconciliation(operation.id)
+    if (!lease) throw new Error('Expected administrator reconciliation lease')
+    await ageRefundReconciliationLeaseForTest(operation.id)
 
     await closeAdministratorRefundOperation({
       operationId: operation.id,
@@ -77,6 +99,23 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
     await expect(completeRefundReconciliation(lease)).resolves.toBeUndefined()
     // Completion retired the work item, so nothing will dispatch this operation again.
     await expect(getRefundOperationRetryStateForTest(operation.id)).resolves.toBeUndefined()
+  })
+
+  it('records that a requested cancellation was not confirmed', async () => {
+    const { operation, administratorId, membershipUserId } = await claim({ cancel: true })
+
+    await closeAdministratorRefundOperation({
+      operationId: operation.id,
+      closedById: administratorId,
+      reason: 'refunded_outside_app',
+    })
+
+    const { results } = await getMembershipHistory(membershipUserId)
+    expect(results).toContainEqual(
+      expect.objectContaining({
+        note: expect.stringContaining('cancellation was not confirmed'),
+      }),
+    )
   })
 
   it('raises the metric once an operation has failed more than the configured number', async () => {
@@ -96,7 +135,7 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
     }
   })
 
-  async function claim() {
+  async function claim({ cancel = false } = {}) {
     const administrator = await createTestUser({ administrator: true })
     const user = await createTestUser()
     const membership = await createTestMembership({
@@ -105,7 +144,7 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
     })
     const operation = await claimAdministratorRefundRequest({
       amount: { amount: 100, currency: 'usd' },
-      cancelRequested: false,
+      cancelRequested: cancel,
       idempotencyKey: randomUUID(),
       issuedById: administrator.id,
       membershipId: membership.id,
@@ -113,7 +152,7 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
       periodEndsAt: null,
       periodStartedAt: null,
       providerPaymentReference: `ch_${randomUUID()}`,
-      providerSubscriptionReference: null,
+      providerSubscriptionReference: cancel ? `sub_close_${randomUUID()}` : null,
       reason: 'requested',
       requestFingerprint: 'a'.repeat(64),
     })
