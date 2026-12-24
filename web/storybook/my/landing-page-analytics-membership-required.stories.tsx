@@ -10,9 +10,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const WithoutMembership: Story = {
-  render: () => (
-    <StoryFrame>
-      <LandingPageAnalyticsMembershipRequired />
-    </StoryFrame>
-  ),
+  // An async server component cannot render in the browser, so it is awaited first.
+  loaders: [async () => ({ notice: await LandingPageAnalyticsMembershipRequired() })],
+  render: (_, { loaded }) => <StoryFrame>{loaded.notice}</StoryFrame>,
 }
