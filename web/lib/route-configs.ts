@@ -3,6 +3,7 @@
  * Similar routes (posts/reviews/discussions) share components with config-based differentiation
  */
 
+import { hasPostPage, POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import type { MessageKey } from '@ts-shared/ui-messages'
 import type { PostType } from '@/types/posts'
 import type { TopicTypes } from '@/types/topics'
@@ -148,24 +149,17 @@ export const topicRouteConfigs = {
   },
 } satisfies Record<string, TopicRouteConfig>
 
-const postSlugToType: Record<string, PostType> = {
-  review: 'review',
-  discussion: 'discussion',
-  experience: 'experience',
-  article: 'article',
-  'blog-post': 'blog_post',
-  story: 'story',
-  link: 'link',
-}
-
-const postTypeToSlug = Object.fromEntries(
-  Object.entries(postSlugToType).map(([slug, type]) => [type, slug]),
-) as Record<PostType, string>
+const postSlugToType = new Map<string, PostType>(
+  (Object.keys(POST_PAGE_SEGMENTS) as Array<keyof typeof POST_PAGE_SEGMENTS>).map(type => [
+    POST_PAGE_SEGMENTS[type],
+    type,
+  ]),
+)
 
 export function getPostTypeFromSlug(slug: string): PostType | undefined {
-  return Object.hasOwn(postSlugToType, slug) ? postSlugToType[slug] : undefined
+  return postSlugToType.get(slug)
 }
 
 export function getPostSlugFromType(postType: PostType): string {
-  return postTypeToSlug[postType] ?? postType
+  return hasPostPage(postType) ? POST_PAGE_SEGMENTS[postType] : postType
 }
