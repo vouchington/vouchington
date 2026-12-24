@@ -4501,6 +4501,7 @@
 {"id":"copy.integrity.evidence.threshold","value":"Limite de alerta"},
 {"id":"copy.integrity.evidence.windowMinutes","value":"Período (minutos)"},
 {"id":"copy.integrity.evidence.youngAccountVotes","value":"Votos de contas novas"},
+{"id":"copy.moderation.bulkActionToolbar.reasonNotSavedForPublished","value":"Este motivo não será salvo para as postagens publicadas e os comentários selecionados."},
 {"id":"copy.moderation.communityBans.active","value":"Ativo"},
 {"id":"copy.moderation.communityBans.expired","value":"Expirado"},
 {"id":"copy.moderation.communityBans.liftBan","value":"Revogar banimento"},

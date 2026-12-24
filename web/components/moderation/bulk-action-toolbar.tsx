@@ -1,10 +1,8 @@
 'use client'
 
-import { useId } from 'react'
 import { Ban, Check, ShieldAlert, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { BulkRemovalReason } from '@/components/moderation/bulk-removal-reason'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export type ModerationBulkAction = 'dismiss' | 'remove'
@@ -21,6 +19,8 @@ interface BulkActionToolbarProps {
   reasonMaxLength?: number
   /** Set when the selection holds comments, whose removal drops the private note. */
   commentsDropPrivateNote?: boolean
+  /** Set when the selection holds published posts or comments, whose removal saves no reason. */
+  publishedContentDropsReason?: boolean
   selectedCount: number
   showRemoveReason?: boolean
   onActionChange: (action: ModerationBulkAction | null) => void
@@ -36,6 +36,7 @@ export function BulkActionToolbar({
   disabled = false,
   message,
   privateNoteMaxLength,
+  publishedContentDropsReason = false,
   reasonMaxLength,
   removeReason,
   selectedCount,
@@ -46,8 +47,6 @@ export function BulkActionToolbar({
   onRemoveReasonChange,
 }: BulkActionToolbarProps) {
   const t = useTranslations()
-  const reasonId = useId()
-  const commentNoticeId = useId()
   if (selectedCount === 0) return null
 
   return (
@@ -128,41 +127,14 @@ export function BulkActionToolbar({
               : t('shared.counts.confirmRemoval', { count: selectedCount })}
           </p>
           {action === 'remove' && showRemoveReason ? (
-            <>
-              {privateNoteMaxLength ? (
-                <Label htmlFor={reasonId}>
-                  {t('extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca')}
-                </Label>
-              ) : null}
-              <Textarea
-                id={reasonId}
-                aria-label={
-                  privateNoteMaxLength
-                    ? undefined
-                    : t('extracted.moderation.bulkActionToolbar.bulkRemovalReason_63dd0b05')
-                }
-                aria-describedby={commentsDropPrivateNote ? commentNoticeId : undefined}
-                value={removeReason}
-                onChange={event => onRemoveReasonChange?.(event.target.value)}
-                maxLength={privateNoteMaxLength ?? reasonMaxLength}
-                placeholder={
-                  privateNoteMaxLength
-                    ? undefined
-                    : t('extracted.moderation.bulkActionToolbar.reasonForRemovalOptional_5b4429e6')
-                }
-                rows={2}
-              />
-              {commentsDropPrivateNote ? (
-                <p
-                  id={commentNoticeId}
-                  className='text-sm text-muted-foreground'
-                >
-                  {t(
-                    'extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf',
-                  )}
-                </p>
-              ) : null}
-            </>
+            <BulkRemovalReason
+              commentsDropPrivateNote={commentsDropPrivateNote}
+              publishedContentDropsReason={publishedContentDropsReason}
+              privateNoteMaxLength={privateNoteMaxLength}
+              reasonMaxLength={reasonMaxLength}
+              value={removeReason}
+              onChange={onRemoveReasonChange}
+            />
           ) : null}
           <div className='flex flex-wrap gap-2'>
             <Button

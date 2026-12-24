@@ -14,7 +14,10 @@ import {
 } from '@/lib/api/client/community-post-decisions'
 import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/moderation-queue-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { bulkSelectionIncludesComment } from './mod-queue-bulk-eligibility'
+import {
+  bulkSelectionIncludesComment,
+  bulkSelectionIncludesPublishedContent,
+} from './mod-queue-bulk-eligibility'
 import { ModQueueTabs } from './mod-queue-tabs'
 import type { ModQueueTab } from './mod-queue-state'
 import { pageHasContinuation } from '@vouchington/api-client'
@@ -108,6 +111,9 @@ export function ModQueueView({
           }
           disabled={mutationsDisabled}
           message={bulkMessage}
+          publishedContentDropsReason={
+            !queue.isStaff && bulkSelectionIncludesPublishedContent(queue.reports, selectedKeys)
+          }
           onActionChange={setBulkAction}
           onClearSelection={() => {
             setSelectedKeys(new Set())

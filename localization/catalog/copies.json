@@ -4507,6 +4507,7 @@
 {"descriptor":null,"id":"copy.integrity.evidence.threshold"},
 {"descriptor":null,"id":"copy.integrity.evidence.windowMinutes"},
 {"descriptor":null,"id":"copy.integrity.evidence.youngAccountVotes"},
+{"descriptor":null,"id":"copy.moderation.bulkActionToolbar.reasonNotSavedForPublished"},
 {"descriptor":null,"id":"copy.moderation.communityBans.active"},
 {"descriptor":null,"id":"copy.moderation.communityBans.expired"},
 {"descriptor":null,"id":"copy.moderation.communityBans.liftBan"},
