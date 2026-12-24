@@ -50,10 +50,8 @@ export function* readFeedMarkup(
         if (attributes && !attributes.has(name)) attributes.set(name, value)
       },
       onopentagend: finishTag,
-      onselfclosingtag(end) {
-        isHidden = false
-        finishTag(end)
-      },
+      // HTML ignores the `/` of `<script />`, so what follows stays hidden.
+      onselfclosingtag: finishTag,
       ontext(start, end) {
         if (!isHidden) {
           emitText(start, input.slice(start, end))

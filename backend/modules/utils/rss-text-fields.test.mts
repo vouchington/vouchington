@@ -75,6 +75,8 @@ describe('visibleRssText', () => {
     ['<p>A</p><SCRIPT type="x">if(a<b)x("<p>no</p>")</SCRIPT ><p>B</p>', 'A B'],
     ['<script src="x"></script>', ''],
     ['<script/>News', 'News'],
+    ['A<script src="a.js" /><p>no</p><script>x()</script><p>B</p>', 'A B'],
+    ['A<style/>no</style>B', 'A B'],
     ['<!-- <script> -->News<script>x()</script>', 'News'],
     ['Using <script> tags', 'Using tags'],
     ['Using <style> and <script>x</script> tags', 'Using and tags'],
