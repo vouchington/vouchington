@@ -8,7 +8,6 @@ import { rebuildCurrentBlocklistBloomFilter } from './bloom-rebuild.mts'
 import { blocklistBloomReadyKey } from './ready-marker.mts'
 import {
   addDomainsToBlocklistBloomFilter,
-  blocklistBloomAddTarget,
   type BlocklistBloomAddTarget,
   type BlocklistBloomFilterReadTarget,
   repairStaleBlocklistReadyMarker,
@@ -89,13 +88,11 @@ export async function addDomainsToEmailBloomFilter(
   const bloomFilter = getEmailBloomFilter()
   await addDomainsToBlocklistBloomFilter(
     domains,
-    target ??
-      blocklistBloomAddTarget({
-        filter: 'email-blocklist',
-        readyKey: BLOOM_READY_KEY,
-        liveKey: bloomFilter.getConfig().liveKey,
-        addOrThrow: validDomains => bloomFilter.addOrThrow(validDomains),
-      }),
+    target ?? {
+      filter: 'email-blocklist',
+      readyKey: BLOOM_READY_KEY,
+      addOrThrow: validDomains => bloomFilter.addOrThrow(validDomains),
+    },
   )
 }
 

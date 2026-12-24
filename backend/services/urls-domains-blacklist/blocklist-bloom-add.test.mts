@@ -8,9 +8,9 @@ import { waitForEmitterEvent } from '@voucha/test-helpers/real-glide-terminal-de
 import { withOwnedBlocklistBloomFilter } from '@voucha/test-helpers/owned-blocklist-bloom-filter'
 import {
   addDomainsToBlocklistBloomFilter,
-  blocklistBloomAddTarget,
   repairStaleBlocklistReadyMarker,
 } from './blocklist-bloom-add.mts'
+import { rebuildCurrentBlocklistBloomFilter } from './bloom-rebuild.mts'
 
 const rebuildJobId = bloomFilterRebuildJobId('url-blocklist')
 
@@ -28,63 +28,48 @@ describe('blocklist bloom add recovery', () => {
 
   it('adds only domains that normalize', async () => {
     const addOrThrow = vi.fn<(domains: string[]) => Promise<void>>().mockResolvedValue(undefined)
-    const target = blocklistBloomAddTarget({
+    await addDomainsToBlocklistBloomFilter(['  ', '# comment', 'OK.Example'], {
       filter: 'url-blocklist',
       readyKey: 'ready-key',
-      liveKey: 'live-key',
       addOrThrow,
     })
-
-    await addDomainsToBlocklistBloomFilter(['  ', '# comment', 'OK.Example'], target)
 
     expect(addOrThrow).toHaveBeenCalledExactlyOnceWith(['ok.example'])
   })
 
   it('leaves the ready marker in place when the live filter exists', async () => {
-    await withOwnedBlocklistBloomFilter(
-      'url-blocklist',
-      async ({ bloomFilter, readyKey, addTarget }) => {
-        await bloomFilter.ensureExists()
-        await bloomValkeyClient.set(readyKey, 'stale-ready')
+    await withOwnedBlocklistBloomFilter('url-blocklist', async ({ bloomFilter, readyKey }) => {
+      await bloomFilter.ensureExists()
+      await bloomValkeyClient.set(readyKey, 'stale-ready')
 
-        await addTarget.repairStaleReadyMarker()
+      await repairStaleBlocklistReadyMarker({
+        filter: 'url-blocklist',
+        readyKey,
+        liveKey: bloomFilter.getKey(),
+      })
 
-        expect(await bloomFilters.getJob(rebuildJobId)).toBeNull()
-        expect(await bloomValkeyClient.get(readyKey)).toBe('stale-ready')
-      },
-    )
+      expect(await bloomFilters.getJob(rebuildJobId)).toBeNull()
+      expect(await bloomValkeyClient.get(readyKey)).toBe('stale-ready')
+    })
   })
 
-  it('repairs a readable ready marker when the ready read fails after an add error', async () => {
-    await withOwnedBlocklistBloomFilter(
-      'url-blocklist',
-      async ({ bloomFilter, readyKey, addTarget }) => {
-        await bloomValkeyClient.set(readyKey, 'stale-ready')
-        await bloomValkeyClient.set(bloomFilter.getKey(), 'corrupted')
-        const originalGet = bloomValkeyClient.get
-        let rejectedReadyRead = false
-        vi.spyOn(bloomValkeyClient, 'get').mockImplementation(key => {
-          if (!rejectedReadyRead && key === readyKey) {
-            rejectedReadyRead = true
-            return Promise.reject(new Error('ready marker unreadable'))
-          }
-          return originalGet.call(bloomValkeyClient, key)
-        })
+  it('removes the ready marker and queues a rebuild when the generation bump fails', async () => {
+    await withOwnedBlocklistBloomFilter('url-blocklist', async ({ readyKey, addTarget }) => {
+      await bloomValkeyClient.set(readyKey, 'stale-ready')
+      vi.spyOn(bloomValkeyClient, 'invokeScript').mockRejectedValue(new Error('script refused'))
 
-        const queued = waitForEmitterEvent(bloomFilters, 'added')
-        await expect(
-          addDomainsToBlocklistBloomFilter(['blocked.com'], addTarget),
-        ).resolves.toBeUndefined()
+      const queued = waitForEmitterEvent(bloomFilters, 'added')
+      await expect(
+        addDomainsToBlocklistBloomFilter(['blocked.com'], addTarget),
+      ).resolves.toBeUndefined()
 
-        expect(rejectedReadyRead).toBe(true)
-        await queued
-        expect(await bloomValkeyClient.get(readyKey)).toBeNull()
-        expect(await bloomFilters.getJob(rebuildJobId)).toMatchObject({
-          name: 'processRebuildBloomFilter',
-          data: { filter: 'url-blocklist' },
-        })
-      },
-    )
+      await queued
+      expect(await bloomValkeyClient.get(readyKey)).toBeNull()
+      expect(await bloomFilters.getJob(rebuildJobId)).toMatchObject({
+        name: 'processRebuildBloomFilter',
+        data: { filter: 'url-blocklist' },
+      })
+    })
   })
 
   it('reports a ready-marker read that throws while repairing a stale marker', async () => {
@@ -122,6 +107,33 @@ describe('blocklist bloom add recovery', () => {
 
         expect(captureException).toHaveBeenCalledWith(enqueueError, expect.anything())
         expect(await bloomValkeyClient.get(readyKey)).toBeNull()
+      },
+    )
+  })
+
+  it('does not let a rebuild that read before the domain was committed publish', async () => {
+    await withOwnedBlocklistBloomFilter(
+      'email-blocklist',
+      async ({ bloomFilter, readyKey, addTarget }) => {
+        await rebuildCurrentBlocklistBloomFilter({
+          filter: 'email-blocklist',
+          readyKey,
+          // The snapshot lacks the domain. Its add fails while no ready marker exists.
+          stream: async () => {
+            await bloomFilter.rebuildFromStream(
+              (async function* () {
+                yield ['other.example']
+              })(),
+            )
+            await addDomainsToBlocklistBloomFilter(['blocked.example'], {
+              ...addTarget,
+              addOrThrow: () => Promise.reject(new Error('failed Bloom add')),
+            })
+          },
+        })
+
+        // A ready filter would answer `false`, a trusted "not blocked".
+        expect(await bloomFilter.existsIfReady(readyKey, 'blocked.example')).toBeNull()
       },
     )
   })

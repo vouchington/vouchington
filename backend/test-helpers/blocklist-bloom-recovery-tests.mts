@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { bloomValkeyClient } from '@data-stores/valkey'
+import * as bloomFilterEnqueues from '../queues/bloom-filters/enqueues.mts'
 import type {
   BlocklistBloomAddTarget,
   BlocklistBloomFilterReadTarget,
@@ -60,7 +61,9 @@ export function registerOwnedBlocklistBloomRecoveryTests(options: {
     )
   })
 
-  it('add swallows unreadable ready marker recovery errors', async () => {
+  it('add removes an unreadable ready marker and asks for a rebuild', async () => {
+    const enqueue = vi.spyOn(bloomFilterEnqueues, 'enqueueRebuildBloomFilter')
+    onTestFinished(() => enqueue.mockRestore())
     await withOwnedBlocklistBloomFilter(
       options.filter,
       async ({ bloomFilter, readyKey, addTarget }) => {
@@ -68,9 +71,8 @@ export function registerOwnedBlocklistBloomRecoveryTests(options: {
         await bloomValkeyClient.set(bloomFilter.getKey(), 'corrupted')
 
         await expect(options.add(['blocked.com'], addTarget)).resolves.toBeUndefined()
-        expect(options.wasRebuildEnqueued()).toBe(true)
-        await options.settleRebuildEnqueues()
-        expect(await bloomValkeyClient.customCommand(['TYPE', readyKey])).not.toBe('list')
+        expect(enqueue).toHaveBeenCalledWith({ filter: options.filter })
+        expect(await bloomValkeyClient.customCommand(['TYPE', readyKey])).toBe('none')
       },
     )
   })
