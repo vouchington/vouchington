@@ -1,6 +1,7 @@
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { unpublishPostForAutomodFlag } from '../../../../services/communities/publications/agent-moderate.mts'
+import { removeWaitingPostForAutomodRule } from '../../../../services/communities/publications/automod-waiting-decisions.mts'
 import { setPostClearanceStatus } from '../../../../services/post-clearance/index.mts'
 import { getModerationSystemUserId } from '../../../../services/users/system-users.mts'
 import type { PrivateUser } from '../../../../services/users/types.mts'
@@ -8,6 +9,7 @@ import {
   createRandomString,
   createTestAgent,
   createTestUser,
+  getTestPostReviewVersion,
   insertTestAgentModeration,
   insertTestAgentPrompt,
   insertTestCommunity,
@@ -57,7 +59,8 @@ export async function createPublishedPost() {
 
 type PublishedPost = Awaited<ReturnType<typeof createPublishedPost>>
 
-export async function removeByRule(post: PublishedPost) {
+/** A rule of the community and its flag on the post, ready for the removal that names them. */
+async function flagByRule(post: PublishedPost) {
   const rule = await insertTestCommunityAgentPrompt({
     communityId: post.community.id,
     createdById: post.owner.id,
@@ -71,6 +74,11 @@ export async function removeByRule(post: PublishedPost) {
     flagged: true,
   })
   const moderationSystemUserId = await getModerationSystemUserId()
+  return { rule, moderationId, moderationSystemUserId }
+}
+
+export async function removeByRule(post: PublishedPost) {
+  const { rule, moderationId, moderationSystemUserId } = await flagByRule(post)
   await using query = await beginTransaction()
   await unpublishPostForAutomodFlag(query, {
     communityId: post.community.id,
@@ -81,6 +89,22 @@ export async function removeByRule(post: PublishedPost) {
   })
   await query.commit()
   return { rule, sourceKey: `community_prompt:${moderationId}` }
+}
+
+/** The rule's removal of a post that is still waiting for approval. */
+export async function removeWaitingByRule(post: PublishedPost) {
+  const { rule, moderationSystemUserId } = await flagByRule(post)
+  const reviewVersion = await getTestPostReviewVersion(post.postId)
+  await using query = await beginTransaction()
+  await removeWaitingPostForAutomodRule(query, {
+    communityId: post.community.id,
+    postId: post.postId,
+    contentSha256: DIGEST,
+    reviewVersion,
+    ruleId: rule.id,
+    moderationSystemUserId,
+  })
+  await query.commit()
 }
 
 /** A platform agent flags the post, so clearance can withdraw it under `agent_moderation:`. */

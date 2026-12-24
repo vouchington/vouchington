@@ -1,23 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
-import { removeWaitingPostForAutomodRule } from '@services/communities/publications/automod-waiting-decisions'
 import {
   overridePublication,
   rejectPublication,
   unpublishPost,
 } from '@services/communities/publications/moderate'
 import { setPostClearanceStatus } from '@services/post-clearance'
-import { getModerationSystemUserId } from '@services/users/system-users'
+import { updateTestCommunityPostReviewState } from '@voucha/test-helpers'
 import {
-  getTestPostReviewVersion,
-  insertTestCommunityAgentPrompt,
-  insertTestAgentModeration,
-  updateTestCommunityPostReviewState,
-} from '@voucha/test-helpers'
-import {
-  DIGEST,
   createPublishedPost,
   removeByRule,
+  removeWaitingByRule,
   flagByAgent,
   readModlog,
   reinstate,
@@ -34,36 +26,6 @@ const waitForApproval = (post: Post) =>
     approvedAt: null,
   })
 
-async function removeWaitingByRule(post: Post) {
-  await waitForApproval(post)
-  const rule = await insertTestCommunityAgentPrompt({
-    communityId: post.community.id,
-    createdById: post.owner.id,
-    slotAllocated: true,
-    prompt: 'No adverts.',
-  })
-  await insertTestAgentModeration({
-    postId: post.postId,
-    agentId: rule.agent_id,
-    promptId: rule.id,
-    flagged: true,
-  })
-  const [reviewVersion, moderationSystemUserId] = await Promise.all([
-    getTestPostReviewVersion(post.postId),
-    getModerationSystemUserId(),
-  ])
-  await using query = await beginTransaction()
-  await removeWaitingPostForAutomodRule(query, {
-    communityId: post.community.id,
-    postId: post.postId,
-    contentSha256: DIGEST,
-    reviewVersion,
-    ruleId: rule.id,
-    moderationSystemUserId,
-  })
-  await query.commit()
-}
-
 const COMMUNITY = {
   // Only the history row, so a post with a platform withdrawal alone has one to read.
   'no community action': (post: Post) => recordRemoval(post),
@@ -72,7 +34,10 @@ const COMMUNITY = {
     await recordRemoval(post)
   },
   'rule removal': (post: Post) => removeByRule(post),
-  'rule removal while waiting': removeWaitingByRule,
+  'rule removal while waiting': async (post: Post) => {
+    await waitForApproval(post)
+    await removeWaitingByRule(post)
+  },
   'hand removal': (post: Post) => unpublishPost(post.owner, post.community.id, post.postId),
   'community rejection': async (post: Post) => {
     await waitForApproval(post)
