@@ -28,9 +28,7 @@ describe('push link to a private community', () => {
   })
 
   beforeEach(() => {
-    vi.mocked(sendWebPushNotification)
-      .mockReset()
-      .mockResolvedValue({ statusCode: 201, body: '', headers: {} })
+    vi.mocked(sendWebPushNotification).mockReset().mockResolvedValue({ statusCode: 201 })
   })
 
   it.each([
