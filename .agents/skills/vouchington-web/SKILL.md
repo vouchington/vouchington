@@ -61,4 +61,5 @@ Content that has painted must not move when more HTML arrives or the page hydrat
 - For boundary changes compare production initial JavaScript and Flight bytes on the same route, locale and viewer state. Check first interaction after deferring code.
 
 - A new or changed page is covered by the route sweep: no app console errors, one `main`, a page-specific title, and no horizontal overflow at 320px (1280px at 400% zoom).
+- The sweep also fails a page whose tabs sit above the title, whose aside toggle takes layout height or covers text or a control, whose dividers meet with nothing between them, or which offers a choice group with one enabled option. A header that can reach the top-right corner reserves `pr-12`.
 - axe checks pages in both themes. CI fails when a new page has no check: give it a path, a seeded record or a reason in `playwright/helpers/route-sweep/a11y-coverage.mts`.

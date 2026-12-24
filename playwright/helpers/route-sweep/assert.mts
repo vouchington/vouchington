@@ -74,7 +74,7 @@ async function assertSingleRoute(
     `[${persona}] ${route.path}: the load sent the same API request more than once; fetch shared data once (server render or a shared store) or allow-list it in KNOWN_DUPLICATE_API_REQUESTS`,
   ).toStrictEqual([])
 
-  await assertRouteLayout(page, `[${persona}] ${route.path} (desktop)`, route.pattern)
+  await assertRouteLayout(page, persona, route, 'desktop')
 
   await page.setViewportSize(ROUTE_SWEEP_MOBILE_VIEWPORT)
   await expect(
@@ -118,7 +118,7 @@ async function assertSingleRoute(
       .toBe('ok')
   }
 
-  await assertRouteLayout(page, `[${persona}] ${route.path} (320px)`, route.pattern)
+  await assertRouteLayout(page, persona, route, '320px')
 
   expect(
     buffers.appConsoleErrors,

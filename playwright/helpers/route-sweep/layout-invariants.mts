@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
 import { KNOWN_LONE_TAB_PATTERNS } from './aliases.mts'
+import type { RouteSweepPersona } from './catalog.mts'
 import { readToggleOverlaps } from './toggle-overlap.mts'
 
 /**
@@ -8,7 +9,7 @@ import { readToggleOverlaps } from './toggle-overlap.mts'
  * what is visible or where it lands, so these run in the browser.
  *
  * - The page title sits above the page's tabs.
- * - The floating aside toggle covers no text or control.
+ * - The floating aside toggle takes no layout height and covers no text or control.
  * - Two dividers never meet with nothing visible between them, even across hidden wrappers.
  * - No group of choices offers only one choice.
  */
@@ -36,7 +37,7 @@ export async function readLayoutViolations(root: Locator): Promise<string[]> {
     }
 
     const title = all('h1')[0]
-    const tabs = all('[data-pw="entity-menubar-nav"], [role="tablist"]').find(
+    const tabs = all('[data-pw="entity-menubar-nav"], [role="tablist"], [role="menubar"]').find(
       element => !element.closest('form, [role="dialog"]'),
     )
     if (title && tabs) {
@@ -66,16 +67,12 @@ export async function readLayoutViolations(root: Locator): Promise<string[]> {
       }
     }
 
-    // Editors keep a lone tab as a label, and a disabled option is a placeholder, not a choice.
+    // A disabled option is a placeholder, not a choice.
     for (const group of all('[role="tablist"], [role="radiogroup"], [role="menubar"], select')) {
-      if (group.closest('[data-pw="content-editor"]')) continue
       const options = [
         ...group.querySelectorAll('[role="tab"], [role="radio"], [role="menuitem"], option'),
-      ]
-      const only = options.length === 1 ? options[0]! : null
-      if (only && !only.matches(':disabled, [aria-disabled="true"], [data-disabled]')) {
-        violations.push(`${name(group)} offers only one choice`)
-      }
+      ].filter(option => !option.matches(':disabled, [aria-disabled="true"], [data-disabled]'))
+      if (options.length === 1) violations.push(`${name(group)} offers only one choice`)
     }
     return violations
   })
@@ -84,15 +81,22 @@ export async function readLayoutViolations(root: Locator): Promise<string[]> {
 
 const LONE_TAB_VIOLATION = '[data-pw=entity-menubar-nav] offers only one choice'
 
-export async function assertRouteLayout(page: Page, where: string, pattern: string): Promise<void> {
+export async function assertRouteLayout(
+  page: Page,
+  persona: RouteSweepPersona,
+  route: { path: string; pattern: string },
+  width: string,
+): Promise<void> {
+  // The known lone tabs are a signed-out defect; signed-in tab bars stay checked.
+  const loneTabKnown = persona === 'signed-out' && !!KNOWN_LONE_TAB_PATTERNS[route.pattern]
   const readDefects = async () => {
     const defects = await readLayoutViolations(page.locator('main'))
-    if (!KNOWN_LONE_TAB_PATTERNS[pattern]) return defects
+    if (!loneTabKnown) return defects
     return defects.filter(defect => defect !== LONE_TAB_VIOLATION)
   }
   await expect
     .poll(readDefects, {
-      message: `${where}: layout defect`,
+      message: `[${persona}] ${route.path} (${width}): layout defect`,
       timeout: SHORT_WAIT_TIMEOUT_MS,
       intervals: [50, 100],
     })

@@ -1,5 +1,5 @@
 /**
- * The floating aside toggle covers no text or control. Runs in the browser, so it is
+ * The floating aside toggle takes no layout height and covers no text or control. Runs in the browser, so it is
  * self-contained.
  */
 export function readToggleOverlaps(container: Element): string[] {
@@ -33,6 +33,11 @@ export function readToggleOverlaps(container: Element): string[] {
 
   const toggle = document.querySelector('[data-pw="aside-toggle-button"]')
   if (toggle && shown(toggle)) {
+    // The toggle hangs from a wrapper of no height; a wrapper with height pushes the page down.
+    const wrapper = (toggle.closest('[data-pw="content-container"]') ?? toggle).parentElement
+    if (wrapper && wrapper.getBoundingClientRect().height > 1) {
+      violations.push('aside toggle takes layout height')
+    }
     // The part of a box that is painted: truncated text keeps its full width in the DOM.
     const painted = (box: Box, from: Element | null): Box => {
       let { left, top, right, bottom } = box
@@ -59,14 +64,17 @@ export function readToggleOverlaps(container: Element): string[] {
         covers(target, painted(element.getBoundingClientRect(), element.parentElement)),
     )
     if (control) violations.push(`aside toggle covers ${name(control)}`)
-    const text = all('h1, h2, h3, p, li, label, span').find(element =>
-      [...element.childNodes].some(
-        child =>
-          child.nodeType === Node.TEXT_NODE &&
-          textBoxes(child).some(box => covers(icon, painted(box, element))),
-      ),
-    )
-    if (text) violations.push(`aside toggle covers text in ${name(text)}`)
+    // Text sits in many kinds of element, so read every text node instead of listing tags.
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement
+      if (!parent || toggle.contains(parent) || !node.textContent?.trim() || !shown(parent))
+        continue
+      if (textBoxes(node).some(box => covers(icon, painted(box, parent)))) {
+        violations.push(`aside toggle covers text in ${name(parent)}`)
+        break
+      }
+    }
   }
   return violations
 }
