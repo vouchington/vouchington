@@ -4,6 +4,7 @@ import {
   mockRedirect,
 } from '@/test-helpers/lib/routes/topic-subpage-factories.mock-support'
 
+import type { Metadata } from 'next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { render, screen } from '@testing-library/react'
@@ -13,6 +14,7 @@ import { createTopicLayout } from '../topic-layout-factory'
 import { createTopicRootPage, createTopicPostsPage } from '../topic-subpage-factories'
 
 import { getPosts, getTopic } from '@/lib/api/server'
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 
 const baseTopic = {
   __entity_type: 'topic' as const,
@@ -62,6 +64,16 @@ describe('topic factory functions', () => {
   })
 
   describe('createTopicRootPage', () => {
+    it('does not take the page props as the title', () => {
+      const generateMetadata: (props: never) => Metadata =
+        createTopicRootPage('topic').generateMetadata
+      const props = { params: Promise.resolve({ id: 'nope' }) }
+
+      generateMetadata(props as never)
+
+      expect(createNoIndexMetadata).toHaveBeenCalledExactlyOnceWith()
+    })
+
     const { default: RootPage } = createTopicRootPage('topic')
 
     it('redirects to default subpage when topic is found', async () => {
