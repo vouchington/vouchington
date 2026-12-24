@@ -110678,6 +110678,58 @@
     {
       "auth": "fixture-user",
       "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.author-community-review.pending-approval.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.author-community-review.pending-approval",
+      "method": "GET",
+      "migratedFrom": [
+        "backend/api/v1/posts/__tests__/post.author-unpublished-community-post.test.mts"
+      ],
+      "path": "/api/v1/posts/waiting-community-post",
+      "responseSchema": {
+        "hash": "ed1c10cf6ad70a5b8ef4ea2227eb8170713530ed177021e0d7ddeaa057ab9c8c",
+        "key": "native.posts.author-community-review.pending-approval"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "waiting-community-post"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-author-community-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
+      "bodyFile": "responses/native.posts.author-community-review.automod-held.json",
+      "consumers": ["swift-core", "swift-ui", "dotnet-core"],
+      "id": "native.posts.author-community-review.automod-held",
+      "method": "GET",
+      "migratedFrom": [
+        "backend/api/v1/posts/__tests__/post.author-unpublished-community-post.test.mts"
+      ],
+      "path": "/api/v1/posts/waiting-community-post",
+      "responseSchema": {
+        "hash": "ed1c10cf6ad70a5b8ef4ea2227eb8170713530ed177021e0d7ddeaa057ab9c8c",
+        "key": "native.posts.author-community-review.automod-held"
+      },
+      "route": {
+        "pathParams": {
+          "postIdOrSlug": "waiting-community-post"
+        },
+        "routeTemplate": "/api/v1/posts/:postIdOrSlug"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-author-community-review-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/posts/:postIdOrSlug",
       "bodyFile": "responses/native.comments.post-detail.default.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.comments.post-detail.default",

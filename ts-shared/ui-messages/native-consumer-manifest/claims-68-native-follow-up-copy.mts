@@ -3,8 +3,7 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 /**
  * Web copy the native apps share: topic follow context, dynamic config save outcomes, invite
  * recipient and status labels, past community ban states and the empty rule simulation. The
- * .NET-only keys are invite statuses that Swift already shows with its own texts. The setting that
- * is saved but not in effect (vouchington-clients#1061) is pending on both apps.
+ * .NET-only keys are invite statuses that Swift already shows with its own texts.
  */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY = [
   ...[
@@ -23,7 +22,6 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_68_NATIVE_FOLLOW_UP_COPY = [
   {
     key: 'extracted.dynamicConfig.fieldRow.notApplied',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'extracted.communities.communityAgentPromptForm.promptIsRequired_f7f8a443',
