@@ -16,8 +16,8 @@ import {
   optionArgs,
   type McpContractCaller,
 } from '@voucha/test-helpers/mcp-tool-contract'
-import { attachPostClaims } from '@services/moderation-claims'
-import { attachReportClaims } from '@services/moderation-claims/get'
+import { attachPostClaims, attachReportClaims } from '@services/moderation-claims/get'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 
 const scopes = ['community-moderation:read', 'community-moderation:write'] as const
 
@@ -97,6 +97,7 @@ function call(
 }
 
 describe('community moderation queue MCP writes — real PostgreSQL and Valkey', () => {
+  useFeatureFlags('moderationQueueClaims')
   it.each(['post', 'report'] as const)(
     'claims and releases a %s while refusing a regular member',
     async kind => {

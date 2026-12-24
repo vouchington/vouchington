@@ -33,6 +33,10 @@ vi.mock(import('@/lib/api/client/modmail'), () => ({
 
 import { ModQueueReports } from '../mod-queue-reports'
 
+vi.mock(import('@/lib/feature-flags/use-feature-flags'), () => ({
+  useFeatureFlags: () => ({ moderationQueueClaims: true }),
+}))
+
 const onClaimToggle = vi.fn<() => void>()
 const onEscalateToggle = vi.fn<() => void>()
 

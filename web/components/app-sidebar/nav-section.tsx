@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sidebar'
 import type { NavGroup } from '@/lib/navigation/intents'
 import { getNavIcon, isNavItemActive } from '@/lib/navigation/sidebar-nav'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 type AppSidebarNavGroupProps = {
@@ -24,7 +25,12 @@ type AppSidebarNavGroupProps = {
 
 export function AppSidebarNavGroup({ group, pathname, isAuthenticated }: AppSidebarNavGroupProps) {
   const t = useTranslations()
-  const visibleItems = group.items.filter(item => !item.requiresAuth || isAuthenticated)
+  const featureFlags = useFeatureFlags()
+  const visibleItems = group.items.filter(
+    item =>
+      (!item.requiresAuth || isAuthenticated) &&
+      (!item.featureFlag || featureFlags[item.featureFlag] === true),
+  )
 
   return (
     <Collapsible

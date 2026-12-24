@@ -17,11 +17,13 @@ import { casePaths } from '@voucha/test-helpers/api/statement-cases'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import member from './statement-member.json' with { type: 'json' }
 
 vi.hoisted(() => vi.resetModules())
 
 describe('member GET statement budgets', () => {
+  useFeatureFlags('moderationTransparency', 'moderationQueueClaims')
   const agent = createRequest()
   // Signed-in routes submit only business statements against the inventory.
   // The request profiler reports the observed authentication prefix separately.

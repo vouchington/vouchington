@@ -21,6 +21,18 @@ export const featureFlagDynamicConfigRegistryEntries = [
         description:
           'Fediverse navigation, command-search tab, and PeerTube discovery affordances.',
       },
+      moderationTransparency: {
+        description:
+          'Paid moderation transparency: the read routes return released counts and the web links to them. Off returns no counts; the daily release job runs either way.',
+      },
+      moderationQueueClaims: {
+        description:
+          'Moderation queue claims: the claim routes and MCP tools, claim details on queue reads, and the web buttons and badges.',
+      },
+      reportIntegrityDetection: {
+        description:
+          'Checks new reports for mass-report campaigns, including the backfill. Staff report-integrity screens stay available either way.',
+      },
     },
   }),
 ]

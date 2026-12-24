@@ -11,8 +11,10 @@ import {
 } from '@voucha/test-helpers'
 import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
 import type { PrivateUser } from '@services/users/types'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 
 describe('GET /api/v1/communities/:idOrSlug/moderation-transparency', () => {
+  useFeatureFlags('moderationTransparency')
   let community: { id: string; slug: string }
   let owner: PrivateUser
   let freeMember: PrivateUser

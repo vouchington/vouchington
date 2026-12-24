@@ -11,6 +11,7 @@ import {
   insertTestPendingCommunityPostReview,
   insertTestModerationQueueClaim,
 } from '../../../backend/test-helpers/index.mts'
+import { featureFlagsConfig } from '../../../backend/services/feature-flags/config.mts'
 
 let ownerUserId = ''
 let secondModId = ''
@@ -27,6 +28,8 @@ let postIdOtherClaimed = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
+  await featureFlagsConfig.waitForInitialization()
+  await featureFlagsConfig.setFields({ moderationQueueClaims: true })
   const s = randomSuffix()
   const owner = await createTestUser({ username: `mqcl-owner-${s}` })
   if (!owner) throw new Error('no owner')
@@ -144,6 +147,10 @@ test.beforeAll(async () => {
     postId: postIdOtherClaimed,
     claimedById: secondModId,
   })
+})
+
+test.afterAll(async () => {
+  await featureFlagsConfig.setFields({ moderationQueueClaims: false })
 })
 
 test.describe('Mod queue — tabs, empty states, claims, escalation', () => {

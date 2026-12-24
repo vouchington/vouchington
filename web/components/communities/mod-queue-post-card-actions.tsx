@@ -8,6 +8,7 @@ import {
   MODERATOR_REASON_MAX_LENGTH,
   STAFF_PRIVATE_NOTE_MAX_LENGTH,
 } from '@/lib/api/client/community-post-decisions'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import type { ModQueuePostActions } from './use-mod-queue-post-actions'
@@ -44,6 +45,7 @@ export function ModQueuePostCardActions({
   rejectionReason: string
 }) {
   const t = useTranslations()
+  const showClaims = useFeatureFlags().moderationQueueClaims === true
   const { claimingId, discussingId, escalatingId } = postActions
   const claim = post.claim ?? null
   const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
@@ -122,7 +124,7 @@ export function ModQueuePostCardActions({
       >
         {t('extracted.communities.modQueuePosts.reject_ab604a36')}
       </Button>
-      {isClaimedByMe ? (
+      {!showClaims ? null : isClaimedByMe ? (
         <Button
           size='sm'
           variant='outline'

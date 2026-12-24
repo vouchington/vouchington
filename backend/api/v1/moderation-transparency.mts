@@ -5,6 +5,7 @@ import {
   getModerationTransparency,
   type ModerationAnalyticsRange,
 } from '@services/moderation-analytics'
+import { isFeatureFlagEnabled } from '@services/feature-flags'
 import { defineQueryContract, queryEnum, queryString } from '@vouchington/pagination'
 import { apiQuery } from '../api-query-contract.mts'
 import { requireAuth, validateRequestContract } from '../response-helpers.mts'
@@ -32,6 +33,10 @@ app.route('/api/v1/moderation-transparency').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/moderation-transparency', {
     query: { range, ...(after !== undefined && { after }) },
   })
+  if (!(await isFeatureFlagEnabled('moderationTransparency'))) {
+    ctx.json({ range, buckets: [] })
+    return
+  }
   ctx.json(await getModerationTransparency(range, new Date(), after))
 })
 

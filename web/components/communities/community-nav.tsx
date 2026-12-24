@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { EntityMenubarNav, type EntityMenubarItem } from '@/components/shared/entity-menubar-nav'
 import { Button } from '@/components/ui/button'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import { isActivePath } from '@/lib/utils/path'
@@ -34,8 +35,10 @@ export function CommunityNav({
   const pathname = usePathname()
   const base = createCommunityPathname(slug)
   const t = useTranslations()
+  const featureFlags = useFeatureFlags()
 
   const tabs = buildCommunityNavTabs({
+    showModerationTransparency: featureFlags.moderationTransparency === true,
     base,
     visibility,
     newsEnabled,

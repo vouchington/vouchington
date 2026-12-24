@@ -3,6 +3,10 @@ import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommunityNav } from '../community-nav'
 
+vi.mock(import('@/lib/feature-flags/use-feature-flags'), () => ({
+  useFeatureFlags: () => ({ moderationTransparency: true }),
+}))
+
 let mockPathname = '/communities/rewards-watch'
 
 vi.mock(import('next/navigation'), () => ({

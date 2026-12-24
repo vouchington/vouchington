@@ -37,6 +37,7 @@ import {
 } from '@voucha/test-helpers/api/statement-queues'
 import { staffPaths, aiCostsPath } from '@voucha/test-helpers/api/statement-staff'
 import { listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes'
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import staff from './statement-staff.json' with { type: 'json' }
 import administrator from './statement-administrator.json' with { type: 'json' }
 
@@ -66,6 +67,7 @@ describe.each([
   { persona: 'moderator, developer and investor', admin: false, inventory: staff },
   { persona: 'administrator with MFA', admin: true, inventory: administrator },
 ])('$persona GET statement budgets', ({ admin, inventory }) => {
+  useFeatureFlags('moderationTransparency', 'moderationQueueClaims')
   const report = staffReportPage()
   const agent = createRequest()
   let penaltyId: string

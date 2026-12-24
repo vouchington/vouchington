@@ -25,7 +25,7 @@ import { postListWithExperienceSeries } from '../../experience-series-response.m
 import { preparePostsSearchParams, resolvePostsSearchParams } from '@services/search-params'
 import { resolveHashtagTopicSearch } from '@services/search-params/hashtag-topic-search'
 import { VALID_FILTERABLE_POST_TYPES } from '@ts-shared/feed-capabilities'
-import { attachPostClaims } from '@services/moderation-claims'
+import { attachEnabledPostClaims } from '@services/moderation-claims'
 import { getBookmarksForEntityGroups } from '@services/bookmarks/get'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getPostByAnyCachedBatch, getPostMetricsByAnyCachedBatch } from '@services/entity-fetch'
@@ -162,7 +162,9 @@ app.route('/api/v1/communities/:idOrSlug/posts/pending').get(async (ctx: Context
 
   const result = await searchPendingPosts(community.id, { limit, after })
   const postIds = result.results.map(p => p.id as string)
-  const pendingPostsWithClaims = await attachPostClaims(result.results as Array<{ id: string }>)
+  const pendingPostsWithClaims = await attachEnabledPostClaims(
+    result.results as Array<{ id: string }>,
+  )
   const claimByPostId = new Map(pendingPostsWithClaims.map(r => [r.id, r.claim]))
 
   const searchResults = postIds.map(id => ({ __entity_type: 'post' as const, id }))

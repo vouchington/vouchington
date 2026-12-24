@@ -1,4 +1,8 @@
-import { claimModerationQueueItem, releaseModerationQueueItem } from '@services/moderation-claims'
+import {
+  assertModerationQueueClaimsEnabled,
+  claimModerationQueueItem,
+  releaseModerationQueueItem,
+} from '@services/moderation-claims'
 import {
   assertLiveModInternalReader,
   deEscalateModerationQueueItem,
@@ -22,6 +26,7 @@ async function claim(
   args: Parameters<CommunityModerationHandler>[1],
   item: Item,
 ) {
+  await assertModerationQueueClaimsEnabled()
   const { community } = await staffOrModeratorCommunity(user, args.community)
   const result = await claimModerationQueueItem(user.id, {
     communityId: community.id,
@@ -35,6 +40,7 @@ async function release(
   args: Parameters<CommunityModerationHandler>[1],
   item: Item,
 ) {
+  await assertModerationQueueClaimsEnabled()
   const { community } = await staffOrModeratorCommunity(user, args.community)
   await releaseModerationQueueItem(user.id, { communityId: community.id, ...target(args, item) })
   return communityModerationNoContent()

@@ -1,7 +1,12 @@
 # Reporting & Content Moderation
 
 Users can report content they believe violates community standards. Report integrity checks run
-asynchronously after a report is created or updated.
+asynchronously after a report is created or updated, while the `reportIntegrityDetection` feature
+flag is on. It is off at launch; the staff report-integrity screens stay and load empty.
+
+Paid moderation transparency (`moderationTransparency`) and moderation queue claims
+(`moderationQueueClaims`) are also off at launch. Turning a flag on restores the feature; the daily
+transparency release runs either way.
 
 Displayed report counts, reporter summaries and reason summaries describe one bounded sample of the
 reports; when it is partial, staff see that qualification alongside the lower-bound count.

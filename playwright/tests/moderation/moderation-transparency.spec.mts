@@ -3,8 +3,18 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { createTestMembership } from '../../../backend/test-helpers/index.mts'
 import { invalidate } from '../../../backend/services/entity-cache/invalidate.mts'
+import { featureFlagsConfig } from '../../../backend/services/feature-flags/config.mts'
 
 test.describe('Moderation transparency page', () => {
+  test.beforeAll(async () => {
+    await featureFlagsConfig.waitForInitialization()
+    await featureFlagsConfig.setFields({ moderationTransparency: true })
+  })
+
+  test.afterAll(async () => {
+    await featureFlagsConfig.setFields({ moderationTransparency: false })
+  })
+
   test('free user sees upgrade prompt and clicks View Plans to reach /plans', async ({ page }) => {
     await withCleanUser(page)
     await navigateTo(page, '/moderation-transparency')

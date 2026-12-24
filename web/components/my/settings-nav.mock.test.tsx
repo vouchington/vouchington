@@ -4,6 +4,10 @@ import { render, screen } from '@testing-library/react'
 import { SettingsNav } from './settings-nav'
 import type { EntityMenubarItem } from '@/components/shared/entity-menubar-nav'
 
+vi.mock(import('@/lib/feature-flags/use-feature-flags'), () => ({
+  useFeatureFlags: () => ({ moderationTransparency: true }),
+}))
+
 vi.mock(
   import('next/link'),
   () =>

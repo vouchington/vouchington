@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Check, MessageSquare, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import { ModQueueBanEvasionActions } from './mod-queue-ban-evasion'
@@ -35,6 +36,7 @@ export function ModQueueReportCardActions({
   reportActions: ModQueueReportActions
 }) {
   const t = useTranslations()
+  const showClaims = useFeatureFlags().moderationQueueClaims === true
   const {
     claimingId,
     discussingId,
@@ -97,7 +99,7 @@ export function ModQueueReportCardActions({
             disabled={bulkDisabled || loading === report.id}
             onIssued={() => onWarn?.(report.id)}
           />
-          {isClaimedByMe ? (
+          {!showClaims ? null : isClaimedByMe ? (
             <Button
               size='sm'
               variant='outline'
