@@ -120,6 +120,12 @@ describe('ModQueue keyboard shortcuts', () => {
 
     expect(screen.getByRole('tab', { name: 'Posts (1)' })).toHaveAttribute('aria-selected', 'true')
     expect(onOpen).toHaveBeenCalledOnce()
+
+    fireEvent.keyDown(window, { key: 'k' })
+    expect(screen.getByRole('tab', { name: 'Reports (1)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
   })
 
   it('defaults to visible ban-evasion reports even though they are not hotkeyable', () => {

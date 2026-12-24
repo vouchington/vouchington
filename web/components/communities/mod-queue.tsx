@@ -80,6 +80,7 @@ export function ModQueue({
   const {
     activeKey,
     activeTab,
+    followUrlTab,
     helpOpen: shortcutsOpen,
     selectTab,
     setActiveKey,
@@ -92,7 +93,9 @@ export function ModQueue({
     items: hotkeyItems,
     onSelectionToggle: key => selection.toggleSelected(key as ModQueueSelectionKey),
   })
-  usePostsQueueTabRequest(communitySlug, () => selectTab('posts'))
+  // The link's navigation names the Posts tab. When the URL named it already, nothing changes, so
+  // the choices made since are dropped here.
+  usePostsQueueTabRequest(communitySlug, followUrlTab)
 
   function handleTabChange(value: string) {
     const tab = value as ModQueueTab
