@@ -3094,6 +3094,7 @@
 {"id":"copy.extracted.moderation.sensitiveMedia.clickToReveal_dca25e98","value":"Click to reveal"},
 {"id":"copy.extracted.moderation.sensitiveMedia.sensitiveContent_5c5836f6","value":"Sensitive content"},
 {"id":"copy.extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca","value":"Private note (the author does not see it)"},
+{"id":"copy.extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf","value":"Selected comments will not keep this note."},
 {"id":"copy.extracted.moderation.userModContextSummary.contentcountContentCommunitycountCommunity_93476367","value":"{contentCount} content / {communityCount} community"},
 {"id":"copy.extracted.moderation.userModContextSummary.reason_c344c2f3","value":"Reason: {reason}"},
 {"id":"copy.extracted.moderation.userModNotesCell.viewModeratorNotes_c7c79aa4","value":"View moderator notes"},

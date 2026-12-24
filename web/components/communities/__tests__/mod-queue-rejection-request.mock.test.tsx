@@ -55,7 +55,7 @@ describe('ModQueue rejection requests', () => {
       viewer: 'a community moderator',
       isStaff: false,
       field: 'Rejection reason',
-      maxLength: null,
+      maxLength: '1000',
       typed: 'Off topic',
       body: { reason: 'Off topic' },
     },
@@ -66,7 +66,7 @@ describe('ModQueue rejection requests', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
       const input = screen.getByRole('textbox', { name: field })
-      expect(input.getAttribute('maxlength')).toBe(maxLength)
+      expect(input).toHaveAttribute('maxlength', maxLength)
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Reject' }))
 
@@ -96,7 +96,7 @@ describe('ModQueue rejection requests', () => {
       viewer: 'a community moderator',
       isStaff: false,
       field: 'Bulk removal reason',
-      maxLength: null,
+      maxLength: '1000',
       typed: '  Off topic  ',
       body: { reason: 'Off topic' },
     },
@@ -108,7 +108,7 @@ describe('ModQueue rejection requests', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: /select pending post pending post/i }))
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Remove' }))
       const input = screen.getByRole('textbox', { name: field })
-      expect(input.getAttribute('maxlength')).toBe(maxLength)
+      expect(input).toHaveAttribute('maxlength', maxLength)
       fireEvent.change(input, { target: { value: typed } })
       fireEvent.click(within(getBulkToolbar()).getByRole('button', { name: 'Confirm' }))
 

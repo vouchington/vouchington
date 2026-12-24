@@ -9,7 +9,7 @@ vi.mock(
 )
 
 import { clientApi } from '../instance'
-import { approvePost } from '../communities'
+import { approvePost } from '../community-post-decisions'
 
 describe('community post approval client', () => {
   it('approves the version of the post that was shown', async () => {

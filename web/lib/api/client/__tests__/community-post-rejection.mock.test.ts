@@ -9,7 +9,7 @@ vi.mock(
 )
 
 import { clientApi } from '../instance'
-import { rejectPost } from '../communities'
+import { rejectPost } from '../community-post-decisions'
 
 describe('community post rejection client', () => {
   it.each([

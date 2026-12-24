@@ -7,10 +7,14 @@ import {
 } from '@/components/moderation/bulk-operations'
 import { ApiError } from '@vouchington/api-client'
 import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
-import { STAFF_PRIVATE_NOTE_MAX_LENGTH } from '@/lib/api/client/communities'
+import {
+  MODERATOR_REASON_MAX_LENGTH,
+  STAFF_PRIVATE_NOTE_MAX_LENGTH,
+} from '@/lib/api/client/community-post-decisions'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
 import type { CommunityModerationReport } from '@/types/api-responses'
+import { isBulkActionableReport } from './mod-queue-bulk-eligibility'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
 
 export async function confirmModQueueBulk({
@@ -53,7 +57,7 @@ export async function confirmModQueueBulk({
   const skippedKeys = new Set<ModQueueSelectionKey>()
   const normalizedBulkReason = bulkReason
     .trim()
-    .slice(0, isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : 1000)
+    .slice(0, isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH)
   const rejectPromises = new Map<string, Promise<void>>()
   const unpublishPromises = new Map<string, Promise<void>>()
   const deletePromises = new Map<string, Promise<void>>()
@@ -75,7 +79,10 @@ export async function confirmModQueueBulk({
   const unpublishPostOnce = (postId: string) => {
     const existing = unpublishPromises.get(postId)
     if (existing) return existing
-    const promise = unpublishCommunityPost(communitySlug, postId)
+    const promise = unpublishCommunityPost(communitySlug, postId, {
+      isStaff,
+      text: normalizedBulkReason,
+    })
     unpublishPromises.set(postId, promise)
     return promise
   }
@@ -114,7 +121,7 @@ export async function confirmModQueueBulk({
       continue
     }
 
-    if (report.status !== 'pending' || report.community_ban_evasion) {
+    if (!isBulkActionableReport(report)) {
       skippedKeys.add(key)
       continue
     }

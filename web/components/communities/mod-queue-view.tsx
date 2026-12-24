@@ -8,9 +8,13 @@ import { ExposureCooldownGate } from '@/components/moderation/exposure-cooldown-
 import { useExposureCooldown } from '@/components/moderation/use-exposure-cooldown'
 import { KeyboardShortcutsDialog } from '@/components/keyboard-shortcuts-dialog'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
-import { STAFF_PRIVATE_NOTE_MAX_LENGTH } from '@/lib/api/client/communities'
+import {
+  MODERATOR_REASON_MAX_LENGTH,
+  STAFF_PRIVATE_NOTE_MAX_LENGTH,
+} from '@/lib/api/client/community-post-decisions'
 import { MODERATION_QUEUE_SHORTCUTS } from '@/lib/moderation-queue-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { bulkSelectionIncludesComment } from './mod-queue-bulk-eligibility'
 import { ModQueueTabs } from './mod-queue-tabs'
 import type { ModQueueTab } from './mod-queue-state'
 import { pageHasContinuation } from '@vouchington/api-client'
@@ -97,6 +101,9 @@ export function ModQueueView({
         )}
         <BulkActionToolbar
           action={bulkAction}
+          commentsDropPrivateNote={
+            queue.isStaff && bulkSelectionIncludesComment(queue.reports, selectedKeys)
+          }
           disabled={mutationsDisabled}
           message={bulkMessage}
           onActionChange={setBulkAction}
@@ -108,6 +115,7 @@ export function ModQueueView({
           onConfirm={onBulkConfirm}
           onRemoveReasonChange={setBulkReason}
           privateNoteMaxLength={queue.isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : undefined}
+          reasonMaxLength={MODERATOR_REASON_MAX_LENGTH}
           removeReason={bulkReason}
           selectedCount={selectedKeys.size}
           showRemoveReason

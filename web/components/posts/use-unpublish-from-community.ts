@@ -3,7 +3,7 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { unpublishCommunityPost } from '@/lib/api/client/communities'
+import { unpublishCommunityPost } from '@/lib/api/client/community-post-decisions'
 import onError from '@/lib/on-error'
 
 export function useUnpublishFromCommunity({
