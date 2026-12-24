@@ -7,7 +7,6 @@ export const AFTER_COMMUNITIES_SCENARIO_IDS: readonly string[] = [
   'community-member-metric-invalidation-at-cap',
   'search-community-members-at-cap',
   'community-member-lookup',
-  'community-ban-membership-by-id',
   'list-user-member-communities-at-cap',
   'profile-community-membership-counts-at-cap',
   'community-pending-reports-cap-severity',
