@@ -39,7 +39,6 @@ async function lockServerTopic(
   query: TransactionQuery,
   topicId: string,
 ): Promise<{ hostname_id: string | null } | undefined> {
-  // ast-grep-ignore: no-three-sequential-awaits -- the setting, the lock and the reset share the transaction
   await query(`/* lockServerTopic:boundWait */ SELECT set_config('lock_timeout', '500ms', true)`)
   try {
     // lock-reason: prevents: an edit lifting a server block that commits at the same time; writer: setIntegrationStatusAsAdmin
