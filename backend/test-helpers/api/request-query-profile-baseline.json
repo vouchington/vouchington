@@ -401,7 +401,7 @@
   {
     "annotation": "lockBlueskyInitiatingSession",
     "maxCount": 2,
-    "reason": "SDK session persistence and final account attachment commit separately, so each transaction rechecks the initiating authorization and current actor session.",
+    "reason": "Claiming the identity and attaching the account commit separately, so each transaction rechecks the initiating authorization and current actor session.",
     "permanent": true,
     "code": "backend/services/bluesky-accounts/initiating-session.mts:getBlueskyInitiatingAuthorization",
     "routes": ["GET /api/v1/auth/bluesky/callback"]
@@ -475,7 +475,7 @@
     "annotation": "readSessionDeviceAuthority",
     "routes": ["GET /api/v1/auth/bluesky/callback"],
     "maxCount": 2,
-    "reason": "SDK credential persistence and final attachment commit independently; each stage reads its initiating session authority once without a read-set lock.",
+    "reason": "Claiming the identity and attaching the account commit separately; each stage reads its initiating session authority once without a read-set lock.",
     "permanent": true,
     "code": "backend/services/bluesky-accounts/initiating-session.mts:readBlueskySessionAuthority"
   },

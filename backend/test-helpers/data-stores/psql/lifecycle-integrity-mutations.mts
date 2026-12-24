@@ -48,22 +48,6 @@ export async function insertContradictoryRssImportRowLifecycle(userId: string): 
     )`)
 }
 
-export async function insertTerminalBlueskyAuthorizationHandle(userId: string): Promise<void> {
-  await write(sql`/* rejectTerminalBlueskyAuthorizationHandle */
-    INSERT INTO bluesky_link_authorizations (
-      user_id, handle, callback_mode, rejected_at, expires_at
-    ) VALUES (
-      ${userId}, 'retained-handle.bsky.social', 'web', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-    )`)
-}
-
-export async function insertActiveBlueskyAuthorizationWithoutHandle(userId: string): Promise<void> {
-  await write(sql`/* rejectActiveBlueskyAuthorizationWithoutHandle */
-    INSERT INTO bluesky_link_authorizations (
-      user_id, handle, callback_mode, expires_at
-    ) VALUES (${userId}, NULL, 'web', CURRENT_TIMESTAMP)`)
-}
-
 export async function rewriteTerminalImage(userId: string): Promise<void> {
   const { rows } = await write<{ id: string }>(
     sql`/* rewriteTerminalImage:setup */

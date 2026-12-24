@@ -57,10 +57,10 @@ export async function insertTestBlueskyLinkedAccount(options: {
   await using transaction = await beginTransaction()
   await transaction(sql`/* insertTestBlueskyLinkAuthorization */
         INSERT INTO bluesky_link_authorizations (
-          id, user_id, initiating_session_id, handle, callback_mode, callback_claimed_at, attached_at,
+          id, user_id, initiating_session_id, callback_mode, callback_claimed_at, attached_at,
           completion_proof_challenge, claimed_did, expires_at
         ) VALUES (
-          ${authorizationId}, ${authorizationUserId}, ${initiatingSessionId}, ${handle ?? `${v7()}.bsky.social`},
+          ${authorizationId}, ${authorizationUserId}, ${initiatingSessionId},
           ${callbackMode}, CURRENT_TIMESTAMP,
           CASE WHEN ${options.userId !== null} THEN CURRENT_TIMESTAMP END,
           ${proofChallenge}, ${did},

@@ -36,7 +36,7 @@ createBlueskyOAuthClientMock.mockReturnValue({} as NodeOAuthClient)
 
 import { completeBlueskyAccountLink } from './link-service.mts'
 import { getBlueskyLinkedAccountForUser } from './connect.mts'
-import { peekBlueskyAccountLinkAppState } from './link.mts'
+import { peekBlueskyLinkAuthorization } from './link.mts'
 import { BlueskyStateStore } from './state-store.mts'
 import { v7 } from 'uuid'
 
@@ -72,15 +72,19 @@ describe('completeBlueskyAccountLink', () => {
         dpopJwk: { kty: 'EC', crv: 'P-256', x: 'x', y: 'y', d: 'd' },
       } as unknown as NodeSavedState)
       const observed = await observeTestBlueskyCallbackAuthorizationReadPool(() =>
-        peekBlueskyAccountLinkAppState(new URLSearchParams({ state: stateKey })),
+        peekBlueskyLinkAuthorization(new URLSearchParams({ state: stateKey })),
       )
 
-      expect(observed.result).toMatchObject({ flowId, userId: user.id, callbackMode })
+      expect(observed.result).toMatchObject({
+        id: flowId,
+        user_id: user.id,
+        callback_mode: callbackMode,
+      })
       expect(observed.pools).toEqual(['write'])
     },
   )
 
-  it('links the account that signed in under its verified handle, not the typed one', async () => {
+  it('links the account that signed in under its verified handle', async () => {
     const user = await createTestUserDirect()
     const did = fakeDid()
     const flowId = v7()
@@ -88,7 +92,6 @@ describe('completeBlueskyAccountLink', () => {
     await ensureTestBlueskyLinkAuthorization({
       authorizationId: flowId,
       userId: user.id,
-      handle: 'someone-else.bsky.social',
     })
     completeBlueskyCallbackMock.mockResolvedValueOnce({
       did,

@@ -155,7 +155,7 @@ async function rejectNativeAuthorization(
       RETURNING link_authorization_id
     )
     UPDATE bluesky_link_authorizations
-    SET rejected_at = clock_timestamp(), handle = NULL
+    SET rejected_at = clock_timestamp()
     WHERE id = ${input.flowId}
       AND user_id = ${input.userId}
       AND status IN ('callback_claimed', 'handoff_ready')`)

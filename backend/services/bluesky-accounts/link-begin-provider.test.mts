@@ -57,7 +57,6 @@ describe('beginBlueskyAccountLink provider failure', () => {
     await expect(getTestBlueskyLinkAuthorizationRow(authorizationId)).resolves.toMatchObject({
       id: authorizationId,
       status: 'rejected',
-      handle: null,
     })
   })
 })
