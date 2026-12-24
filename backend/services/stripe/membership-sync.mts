@@ -5,7 +5,6 @@ import {
 } from '@services/memberships'
 import { getStripeCustomer } from '@modules/stripe/customers'
 import { getStripeSubscription } from '@modules/stripe/subscriptions'
-import { beginTransaction } from '@data-stores/psql'
 import {
   DEFAULT_STRIPE_MEMBERSHIP_APPLICATION_CONTEXT,
   type StripeMembershipApplicationContext,
@@ -17,7 +16,7 @@ import {
 } from './membership-sync/locked-source.mts'
 import { reconcileLockedStripeMembershipSource } from './membership-sync/reconcile-source.mts'
 import { recoverConcurrentStripeMembershipSource } from './membership-sync/concurrent-source-recovery.mts'
-import { syncOrCreateStripeMembershipInTransaction } from './membership-sync/sync-or-create.mts'
+import { applyStripeMembership } from './membership-sync/apply.mts'
 import { getStripeMembershipSourceIdentity } from './membership-sync/source-identity.mts'
 import { getStripeObjectId } from '@vouchington/stripe'
 import { getStripeSubscriptionMembershipValues } from './membership-sync/subscription-values.mts'
@@ -184,16 +183,4 @@ export async function confirmMembershipCheckout(
     observedAt,
   })
   return true
-}
-
-async function applyStripeMembership(
-  options: Parameters<typeof syncOrCreateStripeMembershipInTransaction>[0],
-): Promise<void> {
-  try {
-    await using transaction = await beginTransaction()
-    await syncOrCreateStripeMembershipInTransaction(options, transaction)
-    await transaction.commit()
-  } catch (err) {
-    if (!(err instanceof DuplicateStripeMembershipEventError)) throw err
-  }
 }

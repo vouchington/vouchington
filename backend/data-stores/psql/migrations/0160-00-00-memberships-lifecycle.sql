@@ -227,7 +227,9 @@ CREATE TABLE IF NOT EXISTS membership_purchase_intents (
   CHECK (expired_at IS NULL OR (launched_at IS NOT NULL AND failed_at IS NULL AND provider_checkout_id IS NOT NULL AND expired_at >= launched_at)),
   CHECK ((failed_at IS NULL) = (failure_code IS NULL)),
   CHECK (failure_code IS NULL OR (char_length(failure_code) BETWEEN 1 AND 255 AND failure_code = TRIM(failure_code))),
-  CONSTRAINT fk_membership_purchase_intents__provider_product_context FOREIGN KEY (membership_provider_product_id, membership_product_id, membership_provider_context_id) REFERENCES membership_provider_products(id, membership_product_id, membership_provider_context_id) ON DELETE RESTRICT
+  CONSTRAINT fk_membership_purchase_intents__provider_product_context FOREIGN KEY (membership_provider_product_id, membership_product_id, membership_provider_context_id) REFERENCES membership_provider_products(id, membership_product_id, membership_provider_context_id) ON DELETE RESTRICT,
+  -- One unfailed launch window per user, so concurrent requests cannot both open a checkout.
+  CONSTRAINT excl_membership_purchase_intents__user_launch_window EXCLUDE USING gist (user_id WITH =, tstzrange(uuid_extract_timestamp(id), expires_at) WITH &&) WHERE (failed_at IS NULL)
 );
 CREATE OR REPLACE TRIGGER trigger_membership_purchase_intents_updated_at BEFORE UPDATE ON membership_purchase_intents FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 -- Checkout session ids are Stripe-only; context now lives behind an FK, so enforce this

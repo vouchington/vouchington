@@ -114,7 +114,10 @@ export {
 export * from './membership-source-rebinding.mts'
 export * from './membership-refund-reconciliation-state.mts'
 export * from './membership-refund-event-state.mts'
-export { markTestMembershipPurchaseIntentFailed } from './memberships/purchase-intents.mts'
+export {
+  lapseTestMembershipPurchaseIntent,
+  markTestMembershipPurchaseIntentFailed,
+} from './memberships/purchase-intents.mts'
 export {
   getTestMembershipProviderEvidence,
   getTestMembershipProviderEvidenceTerminalState,

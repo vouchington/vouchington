@@ -110,12 +110,16 @@ export async function createMembershipPurchaseIntent(options: {
   const inserted = insertedRow !== undefined
   const row =
     insertedRow ?? (await getPurchaseIntent(options.userId, options.idempotencyKey, query))
-  if (!row)
+  if (!row) {
+    // The one-open-intent constraint refused the insert: a concurrent request committed first.
+    const winner = await getConflictingPurchaseIntent(options.userId, query)
+    if (winner) throw new MembershipPurchaseIneligibleError(null, winner.expires_at)
     throw createCodedError(
       400,
       'No active provider mapping exists for this product.',
       INVALID_INPUT,
     )
+  }
   assertMatchingPurchaseIntent(row, fingerprint)
 
   const admission = await getDirectMembershipSourceAdmission(

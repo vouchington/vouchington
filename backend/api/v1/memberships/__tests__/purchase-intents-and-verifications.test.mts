@@ -32,8 +32,9 @@ describe('membership purchase intents and verifications', () => {
       vi.spyOn(stripeCustomers, 'getOrCreateStripeCustomer').mockResolvedValue({
         id: 'cus_1',
       } as never)
+      const checkoutId = `cs_${randomUUID()}`
       const createCheckout = vi.spyOn(stripeCheckout, 'createCheckoutSession').mockResolvedValue({
-        id: 'cs_1',
+        id: checkoutId,
         url: 'https://checkout.stripe.test/session',
       } as never)
       const body = { provider: 'stripe', product_id: sku.id, idempotency_key: randomUUID() }
