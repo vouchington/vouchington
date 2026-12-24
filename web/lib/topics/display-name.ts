@@ -2,12 +2,12 @@ import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 
 function parseSourceTopicName(name: string): { title: string; url: string | null } {
   // Match terminated URL: "Title (https://...)" or "(https://...)" — greedy .* captures URLs with parens
-  const terminatedMatch = /^(.*?)\((https?:\/\/.*)\)\s*$/.exec(name)
+  const terminatedMatch = /^([\s\S]*?)\((https?:\/\/[\s\S]*)\)\s*$/.exec(name)
   if (terminatedMatch) {
     return { title: terminatedMatch[1]!.trim(), url: terminatedMatch[2]! }
   }
   // Match truncated URL where closing paren was lost to 255-char truncation
-  const truncatedMatch = /^(.*?)\((https?:\/\/\S*)$/.exec(name)
+  const truncatedMatch = /^([\s\S]*?)\((https?:\/\/\S*)$/.exec(name)
   if (truncatedMatch) {
     return { title: truncatedMatch[1]!.trim(), url: truncatedMatch[2]! }
   }

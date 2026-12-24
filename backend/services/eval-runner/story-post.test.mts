@@ -108,11 +108,11 @@ describe('story_post deterministic checks and rubric voting', () => {
       false,
     ],
     [
-      'grounded markdown link',
+      'grounded markdown links, one with an address and an escaped bracket in its label',
       {
         title: validOutput.title,
         ai_summary_markdown:
-          'Officials approved the plan ([source](https://example.com/grid-plan)) this week.',
+          'Officials approved the plan ([source](https://example.com/grid-plan)) this week. [https://unrelated.example/ \\[source](https://example.com/grid-plan)',
       },
       'links',
       true,
