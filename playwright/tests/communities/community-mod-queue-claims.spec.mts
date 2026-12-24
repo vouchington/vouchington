@@ -1,6 +1,7 @@
 import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
+import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { randomSuffix } from '@vouchington/playwright'
 import {
   createTestUser,
@@ -149,8 +150,10 @@ test.beforeAll(async () => {
   })
 })
 
-test.afterAll(async () => {
-  await featureFlagsConfig.setFields({ moderationQueueClaims: false })
+// The web process caches the global flags, so each viewer also overrides the display flag. The
+// switch stays on afterwards: tests run in parallel and share it.
+test.beforeEach(async ({ page }) => {
+  await setFeatureFlags(page, { moderationQueueClaims: true })
 })
 
 test.describe('Mod queue — tabs, empty states, claims, escalation', () => {

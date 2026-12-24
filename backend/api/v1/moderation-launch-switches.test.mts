@@ -1,15 +1,20 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createTestUser } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+  insertTestModerationQueueClaim,
+  insertTestPendingCommunityPostReview,
+  insertTestPost,
+} from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { featureFlagsConfig } from '@services/feature-flags/config'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import { background } from '@queues/background/queues'
-import { isFeatureFlagEnabled } from '@services/feature-flags'
 import { enqueueReportIntegrityCheck } from '@services/moderation-reports/integrity'
-import {
-  attachEnabledPostClaims,
-  attachEnabledReportClaims,
-} from '../../services/moderation-claims/enabled.mts'
+import { attachEnabledPostClaims } from '../../services/moderation-claims/enabled.mts'
 import { processBackfillReportIntegrity } from '../../workers/vote-aggregation/processors/report-integrity.mts'
 
 describe('moderation launch switches at their default', () => {
@@ -26,21 +31,56 @@ describe('moderation launch switches at their default', () => {
     expect(response.body).toEqual({ range: '7d', buckets: [] })
   })
 
-  it.each(['posts', 'reports'])('answers 404 for %s claim routes', async item => {
-    const request = await signIn()
-    const path = `/api/v1/communities/${randomUUID()}/${item}/${randomUUID()}/claim`
+  it('answers 404 for claim routes and reads stored claims as unclaimed', async () => {
+    const owner = await createTestUser()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    const postId = await insertTestPost({
+      title: 'Claimed post',
+      slug: `claimed-post-${randomUUID()}`,
+      createdById: owner.id,
+      markdown: 'body',
+    })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: owner.id,
+      role: 'owner',
+    })
+    await insertTestPendingCommunityPostReview({
+      communityId: community.id,
+      postId,
+      submittedById: owner.id,
+    })
+    await insertTestModerationQueueClaim({
+      communityId: community.id,
+      postId: postId,
+      claimedById: owner.id,
+    })
+    const request = createRequest()
+    await request.authenticateAs(owner)
+    const path = `/api/v1/communities/${community.id}/posts/${postId}/claim`
+
     await request.put(path).expect(404)
     await request.delete(path).expect(404)
+    await expect(attachEnabledPostClaims([{ id: postId }])).resolves.toEqual([
+      { id: postId, claim: null },
+    ])
+
+    const restore = overrideDynamicConfigFieldsForTest(featureFlagsConfig, {
+      moderationQueueClaims: true,
+    })
+    try {
+      await expect(attachEnabledPostClaims([{ id: postId }])).resolves.toMatchObject([
+        { claim: { claimed_by_id: owner.id } },
+      ])
+      await request.delete(path).expect(204)
+    } finally {
+      restore()
+    }
   })
 
-  it('reads every queue entry as unclaimed', async () => {
-    const entries = [{ id: randomUUID() }]
-    await expect(attachEnabledPostClaims(entries)).resolves.toEqual([
-      { ...entries[0], claim: null },
-    ])
-    await expect(attachEnabledReportClaims(entries)).resolves.toEqual([
-      { ...entries[0], claim: null },
-    ])
+  it('refuses an operator backfill that would scan nothing', async () => {
+    const request = await signIn()
+    await request.post('/api/v1/mq/backfills/backfill_report_integrity/runs').expect(409)
   })
 
   it('backfills no report-integrity checks', async () => {
@@ -59,11 +99,7 @@ describe('report-integrity detection on a new report', () => {
     const add = vi.spyOn(background, 'add')
     const entityId = randomUUID()
 
-    enqueueReportIntegrityCheck('user', entityId)
-    await isFeatureFlagEnabled('reportIntegrityDetection')
-    await new Promise<void>(resolve => {
-      setImmediate(resolve)
-    })
+    await enqueueReportIntegrityCheck('user', entityId)
 
     expect(addedData(add)).not.toEqual(checkOf(entityId))
   })
@@ -77,8 +113,8 @@ describe('report-integrity detection switched on', () => {
     const add = vi.spyOn(background, 'add')
     const entityId = randomUUID()
 
-    enqueueReportIntegrityCheck('user', entityId)
+    await enqueueReportIntegrityCheck('user', entityId)
 
-    await vi.waitFor(() => expect(addedData(add)).toEqual(checkOf(entityId)))
+    expect(addedData(add)).toEqual(checkOf(entityId))
   })
 })

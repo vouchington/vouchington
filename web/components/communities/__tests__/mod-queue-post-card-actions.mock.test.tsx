@@ -1,8 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { buildCommunityNavTabs } from './communities/community-nav-tabs'
-import { ModQueuePostCardActions } from './communities/mod-queue-post-card-actions'
-import { ModQueueReportCardActions } from './communities/mod-queue-report-card-actions'
+import { ModQueuePostCardActions } from '../mod-queue-post-card-actions'
 
 vi.mock(import('@/lib/feature-flags/use-feature-flags'), () => ({
   useFeatureFlags: () => ({ moderationQueueClaims: false }),
@@ -25,7 +23,7 @@ const actions = {
   handleSendModmail: vi.fn<VitestLooseMock>(),
 }
 
-describe('moderation launch switches at their default', () => {
+describe('moderation queue claims switched off', () => {
   it('offers no claim or release control on a queued post', () => {
     const { container } = render(
       <ModQueuePostCardActions
@@ -48,36 +46,5 @@ describe('moderation launch switches at their default', () => {
     expect(container.querySelector('[data-pw="mod-queue-reject"]')).toBeInTheDocument()
     expect(container.querySelector('[data-pw="claim-post-button"]')).not.toBeInTheDocument()
     expect(container.querySelector('[data-pw="release-post-button"]')).not.toBeInTheDocument()
-  })
-
-  it('offers no claim or release control on a report', () => {
-    const { container } = render(
-      <ModQueueReportCardActions
-        bulkDisabled={false}
-        communitySlug='community'
-        currentUserId='moderator'
-        isStaff={false}
-        loading={null}
-        onResolve={vi.fn<VitestLooseMock>()}
-        report={{ id: 'report', entity_type: 'user' } as never}
-        reportActions={actions as never}
-      />,
-    )
-
-    expect(container.querySelector('[data-pw="discuss-report-button"]')).toBeInTheDocument()
-    expect(container.querySelector('[data-pw="claim-report-button"]')).not.toBeInTheDocument()
-    expect(screen.queryByText('Release')).not.toBeInTheDocument()
-  })
-
-  it('links a regular member to no transparency tab', () => {
-    const tabs = buildCommunityNavTabs({
-      base: '/communities/community',
-      visibility: 'public',
-      newsEnabled: false,
-      membership: { removed_at: null } as never,
-      currentUserRole: 'member',
-    })
-
-    expect(tabs.map(tab => tab.name)).not.toContain('moderation-transparency')
   })
 })

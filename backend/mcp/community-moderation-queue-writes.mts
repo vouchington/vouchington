@@ -21,13 +21,19 @@ type Item = 'post' | 'report'
 function target(args: Record<string, unknown>, item: Item) {
   return item === 'post' ? { postId: args.postId as string } : { reportId: args.reportId as string }
 }
+async function claimableCommunity(
+  user: Parameters<CommunityModerationHandler>[0],
+  args: Parameters<CommunityModerationHandler>[1],
+) {
+  await assertModerationQueueClaimsEnabled()
+  return staffOrModeratorCommunity(user, args.community)
+}
 async function claim(
   user: Parameters<CommunityModerationHandler>[0],
   args: Parameters<CommunityModerationHandler>[1],
   item: Item,
 ) {
-  await assertModerationQueueClaimsEnabled()
-  const { community } = await staffOrModeratorCommunity(user, args.community)
+  const { community } = await claimableCommunity(user, args)
   const result = await claimModerationQueueItem(user.id, {
     communityId: community.id,
     restrictedActorId: communityModeratorRestrictedActorId(user),
@@ -40,8 +46,7 @@ async function release(
   args: Parameters<CommunityModerationHandler>[1],
   item: Item,
 ) {
-  await assertModerationQueueClaimsEnabled()
-  const { community } = await staffOrModeratorCommunity(user, args.community)
+  const { community } = await claimableCommunity(user, args)
   await releaseModerationQueueItem(user.id, { communityId: community.id, ...target(args, item) })
   return communityModerationNoContent()
 }

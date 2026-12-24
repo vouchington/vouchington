@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { ExternalLink } from '@/components/ui/external-link'
 import { PostContentText } from '@/components/posts/post-content-text'
 import { cn } from '@/lib/utils'
+import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import { ModQueuePostCardActions } from './mod-queue-post-card-actions'
@@ -56,9 +57,10 @@ export function ModQueuePostCard({
   const t = useTranslations()
   const queueKey = `post:${post.id}`
   const active = activeKey === queueKey
+  const showClaims = useFeatureFlags().moderationQueueClaims === true
   const claim = post.claim ?? null
-  const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
-  const isClaimedByOther = claim !== null && claim.claimed_by_id !== currentUserId
+  const isClaimedByMe = showClaims && claim !== null && claim.claimed_by_id === currentUserId
+  const isClaimedByOther = showClaims && claim !== null && claim.claimed_by_id !== currentUserId
   const isEscalated = Boolean(post.escalated_at)
 
   return (

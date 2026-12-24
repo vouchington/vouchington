@@ -1,3 +1,4 @@
+import { useFeatureFlags } from '@voucha/test-helpers/feature-flags'
 import { expectStaffOperationHistory } from '@voucha/test-helpers/staff-operation-history'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -15,6 +16,8 @@ describe('backfills', () => {
   })
 
   describe('Backfills API Routes', () => {
+    useFeatureFlags('reportIntegrityDetection')
+
     describe('GET /api/v1/mq/backfills', () => {
       it('should return 403 when user is not admin', async () => {
         const request = createRequest()
