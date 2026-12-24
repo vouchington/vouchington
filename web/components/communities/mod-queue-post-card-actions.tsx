@@ -63,6 +63,7 @@ export function ModQueuePostCardActions({
             isStaff ? undefined : t('extracted.communities.modQueuePosts.rejectionReason_e5749926')
           }
           data-pw='mod-queue-rejection-reason'
+          data-focus-confirm
           value={rejectionReason}
           onChange={event => onRejectionReasonChange(event.target.value)}
           maxLength={isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH}

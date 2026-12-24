@@ -32,12 +32,12 @@ Load `react-rules` (no-mistakes), `ratchet-code:react-app-structure` and `ratche
 
 When a pressed button disappears or is disabled, the browser drops the focus to the page and the next Tab starts at the top. For each action, say where the focus goes, then check it with the keyboard only.
 
-- A row or section that swaps a button for an edit form or a confirmation uses `useRowFocus`. Its comment lists the `data-focus-*` attributes. A list also passes the row being removed, so the focus moves to the next row or the empty message.
-- A list whose rows are only removed, and which already holds the id of the row being removed, uses `useRemovalFocus`. When a row can stay but lose its buttons, or offers Reconcile after an unknown result, run each action through `useActionFocus`.
+- A row or section that swaps a button for an edit form or a confirmation uses `useRowFocus`. Its comment lists the `data-focus-*` attributes. A list also passes the row being removed, so the focus moves to the next row or the empty message. Lint finds this only for `useState` toggles, so check a form opened through a reducer or a prop yourself.
+- A list whose rows are only removed, and which already holds the id of the row being removed, uses `useRemovalFocus`. When a row can stay but lose its buttons, or offers Reconcile after an unknown result, run each action through `useActionFocus`. Lists of saved, followed or muted things use `RelationPages` with a `RelationRow` per row, which do this already.
 - Keep list keys stable. A key that includes `updated_at` replaces the row after a save and loses the focus.
-- Dialogs opened by code return the focus through the shared `Dialog`, `AlertDialog` and `Sheet`. Leave `autoFocus` off their fields.
+- Dialogs opened by code return the focus through the shared `Dialog`, `AlertDialog` and `Sheet`. This also works when the dialog focuses a field of its own.
 - A dialog opened from a dropdown item uses `useMenuDialog`. The item is gone once the menu closes, so the shared dialogs cannot return to it; this returns the focus to the menu's button.
-- A button that is only disabled while its request runs needs no code: after a keyboard press, `BusyButtonFocus` in the app shell returns the focus once the button is enabled again.
+- A button that is only disabled while its request runs needs no code: after a keyboard press, `BusyButtonFocus` in the app shell returns the focus once the button is enabled again. This includes a select or menu whose button is disabled by the choice.
 - A Load more or Retry button in `InfiniteScroll` or `PaginatedListFooter` needs no code either: when it disappears, the focus moves to the end of the list. Wrap a Load more button of your own in `ListContinuation` (lint checks this). For another button that is replaced by new content, put `focusIfLost` on that content, with `tabIndex={-1}` if it is not already focusable.
 - Tabs without a dropdown use `MenubarAction`. A panel that holds buttons, links or fields is a `Popover`, not a menu.
 - A row of badges or labels wraps (`flex-wrap`); it does not scroll sideways. A container that must scroll either always holds a link or button, or takes `tabIndex={0}` and a name, as `TableScrollRegion` does. Otherwise a keyboard user cannot reach the hidden part.

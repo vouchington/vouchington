@@ -116,11 +116,11 @@ describe('UserPostRelationList', () => {
       />,
     )
     expect(
-      document.querySelector('[data-pw="post-relation-row"][data-post-id="p-1"]'),
-    ).not.toBeNull()
-    expect(
-      document.querySelector('[data-pw="post-relation-row"][data-post-id="p-2"]'),
-    ).not.toBeNull()
+      Array.from(
+        document.querySelectorAll<HTMLElement>('[data-pw="relation-row"]'),
+        row => row.dataset.focusRow,
+      ),
+    ).toEqual(['p-1', 'p-2'])
   })
 
   it('passes hideBookmarkActions=true to PostCard when relationAction is provided', () => {

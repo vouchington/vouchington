@@ -1,9 +1,8 @@
 'use client'
 
-/* oxlint-disable react-you-might-not-need-an-effect/no-event-handler -- active queue state is derived during render from current items plus a keyboard-managed index; the rule false-positives on this lookup */
-
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { isSingleKeyPress } from '@/lib/single-key-shortcuts'
+import { useModerationQueueFocus } from './use-moderation-queue-focus'
 
 interface ModerationQueueHotkeyItem {
   key: string
@@ -130,12 +129,7 @@ export function useModerationQueueHotkeys({
     action()
   })
 
-  useEffect(() => {
-    if (!activeKey || document.activeElement !== document.body) return
-
-    const item = document.querySelector<HTMLElement>(`[data-moderation-queue-key="${activeKey}"]`)
-    item?.focus({ preventScroll: true })
-  }, [activeKey])
+  useModerationQueueFocus(activeKey)
 
   useEffect(() => {
     // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- single keys go through isSingleKeyPress

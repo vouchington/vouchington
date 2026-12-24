@@ -1,10 +1,11 @@
-import { useRef } from 'react'
+import { useRef, type FocusEvent } from 'react'
 
 type AutoFocusHandler = (event: Event) => void
 
-interface AutoFocusProps {
+interface ReturnFocusProps {
   onOpenAutoFocus?: AutoFocusHandler
   onCloseAutoFocus?: AutoFocusHandler
+  onFocusCapture?: (event: FocusEvent<HTMLDivElement>) => void
 }
 
 /**
@@ -12,21 +13,34 @@ interface AutoFocusProps {
  * dialog with a trigger; one opened by code would leave the focus on the page. An element that is
  * gone by then, such as a menu item, is left to Radix.
  *
- * Radix does not call `onOpenAutoFocus` when a field in the dialog has `autoFocus`, so such a
- * dialog cannot return the focus. Radix already focuses the first field.
+ * A dialog can focus its own field in an effect, before Radix looks for one, and Radix then skips
+ * `onOpenAutoFocus`. The first focus that enters the dialog still names the element it left.
  */
-export function useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus }: AutoFocusProps) {
-  const opener = useRef<HTMLElement | null>(null)
+export function useReturnFocus({
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+  onFocusCapture,
+}: ReturnFocusProps) {
+  // Undefined until the dialog takes the focus, and null when nothing had it before.
+  const opener = useRef<HTMLElement | null | undefined>(undefined)
+
+  function remember(element: EventTarget | null) {
+    if (opener.current !== undefined) return
+    opener.current = element instanceof HTMLElement && element !== document.body ? element : null
+  }
 
   return {
+    onFocusCapture(event: FocusEvent<HTMLDivElement>) {
+      remember(event.relatedTarget)
+      onFocusCapture?.(event)
+    },
     onOpenAutoFocus(event: Event) {
-      const active = document.activeElement
-      opener.current = active instanceof HTMLElement && active !== document.body ? active : null
+      remember(document.activeElement)
       onOpenAutoFocus?.(event)
     },
     onCloseAutoFocus(event: Event) {
       const element = opener.current
-      opener.current = null
+      opener.current = undefined
       onCloseAutoFocus?.(event)
       if (event.defaultPrevented || !element?.isConnected) return
       event.preventDefault()
