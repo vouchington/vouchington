@@ -5,6 +5,8 @@ import {
   changeComponent,
   component,
   map,
+  moderatorAction,
+  modlogPost,
   nullOr,
   number,
   object,
@@ -14,7 +16,6 @@ import {
   text,
   type Schema,
 } from './community-moderation-output-parts.mts'
-import { moderatorAction, modlogPost } from './community-moderation-output-modlog.mts'
 
 const indexed = (kind: string, field: string, entity: Schema, users = false) =>
   object({
