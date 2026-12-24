@@ -128,7 +128,7 @@ function ReferralLinkRow({
                 placeholder={t(
                   'extracted.referralLinksManager.referralLinkGroups.labelOptional_7df60caf',
                 )}
-                className='h-8 max-w-xs text-sm'
+                className='h-8 max-w-xs'
               />
               <Button
                 data-pw='referral-link-groups-save'
