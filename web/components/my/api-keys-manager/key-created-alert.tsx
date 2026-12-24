@@ -28,7 +28,7 @@ export function KeyCreatedAlert({ copied, rawKey, onCopy, onDismiss }: KeyCreate
           value={rawKey}
           readOnly
           placeholder={t('extracted.apiKeysManager.keyCreatedAlert.generatedApiKey_3e788b36')}
-          className='font-mono text-sm'
+          className='font-mono'
           data-pw='api-keys-created-raw-key-input'
         />
         <Button

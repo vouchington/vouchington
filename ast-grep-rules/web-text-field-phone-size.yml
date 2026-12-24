@@ -1,0 +1,38 @@
+id: web-text-field-phone-size
+language: Tsx
+severity: error
+message: 'Keep the text of a field at 16px on phones. iPhones zoom the page in when a smaller field is tapped. Input, Textarea and NativeSelect do this already: drop the text size, or set it from a breakpoint up, such as md:text-xs.'
+files:
+  - '**/web/{app,components}/**/*.tsx'
+ignores:
+  - '**/*.{test,spec,stories,story}.tsx'
+  - '**/{__tests__,test-helpers,storybook}/**'
+rule:
+  any:
+    - kind: jsx_self_closing_element
+    - kind: jsx_opening_element
+  all:
+    - has: { field: name, regex: '([Ii]nput|[Tt]extarea|NativeSelect|^select)$' }
+    - has:
+        kind: jsx_attribute
+        regex: '^className=[\s\S]*[\s''"`]text-(xs|sm)[\s''"`]'
+examples:
+  - file: web/components/example.tsx
+    code: "<Input className='font-mono text-sm' />"
+    isValid: false
+  - file: web/components/ui/example.tsx
+    code: "<CommandPrimitive.Input className={cn('flex text-sm', className)}><input /></CommandPrimitive.Input>"
+    isValid: false
+  - file: web/components/ui/example.tsx
+    code: "<select className='h-10 text-sm'><option /></select>"
+    isValid: false
+  # A button that opens a list, which iPhones do not zoom in on.
+  - file: web/components/example.tsx
+    code: "<SelectTrigger className='h-9 text-sm' />"
+    isValid: true
+  - file: web/components/example.tsx
+    code: "<Textarea className='min-h-16 md:text-xs' />"
+    isValid: true
+  - file: web/components/example.tsx
+    code: "<Input className='file:text-sm file:font-medium' />"
+    isValid: true

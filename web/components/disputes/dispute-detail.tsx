@@ -82,7 +82,7 @@ export function DisputeDetail({
             onChange={e => onEdit(dispute.id, e.target.value)}
             placeholder={t('extracted.disputes.disputeRow.editThePublicResponse_3f07d3cb')}
             rows={5}
-            className='text-xs'
+            className='md:text-xs'
             disabled={Boolean(dispute.sent_at)}
             data-pw='dispute-public-response'
           />
