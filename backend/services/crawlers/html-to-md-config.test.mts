@@ -10,4 +10,8 @@ describe('mergeConfigs', () => {
     const config = { [key]: '20' } as unknown as CrawlerHtmlToMarkdownOptions
     expect(() => mergeConfigs({}, config)).toThrow(new TypeError(`config.${key} must be a number`))
   })
+
+  it('lets the later escapeText win', () => {
+    expect(mergeConfigs({ escapeText: true }, { escapeText: false }, {}).escapeText).toBe(false)
+  })
 })

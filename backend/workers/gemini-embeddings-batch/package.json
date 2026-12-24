@@ -18,7 +18,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey": "workspace:^",
-    "@jongleberry/vurst-ai": "^0.6.0",
+    "@jongleberry/vurst-ai": "^0.7.0",
     "@modules/on-error": "workspace:^",
     "@modules/pagination": "workspace:^",
     "@queues/gemini-embeddings": "workspace:^",

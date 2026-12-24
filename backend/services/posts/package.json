@@ -25,7 +25,7 @@
   "dependencies": {
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
-    "@jongleberry/vurst-markdown": "^0.6.0",
+    "@jongleberry/vurst-markdown": "^0.7.0",
     "@modules/aws": "workspace:^",
     "@modules/feed-query-builders": "workspace:^",
     "@modules/on-error": "workspace:^",
