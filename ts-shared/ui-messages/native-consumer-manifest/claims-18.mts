@@ -118,7 +118,7 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_18 = [
   { key: 'native.swift.reviewDisputes.annotationAccessibility', consumers: ['swift'] },
   { key: 'native.swift.reviewDisputes.approve', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.reviewDisputes.approved', consumers: ['dotnet', 'swift'] },
-  { key: 'native.swift.reviewDisputes.byActor', consumers: ['dotnet', 'swift'] },
+  { key: 'native.swift.reviewDisputes.byActor', consumers: ['dotnet', 'swift'], pending: true },
   { key: 'native.swift.reviewDisputes.claim', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.reviewDisputes.created', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.reviewDisputes.deliver', consumers: ['dotnet', 'swift'] },

@@ -156,7 +156,7 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_15 = [
   { key: 'native.swift.moderationAppeals.approve', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.moderationAppeals.approveAccessibility', consumers: ['swift'] },
   { key: 'native.swift.moderationAppeals.approved', consumers: ['dotnet', 'swift'] },
-  { key: 'native.swift.moderationAppeals.byActor', consumers: ['swift'] },
+  { key: 'native.swift.moderationAppeals.byActor', consumers: ['swift'], pending: true },
   { key: 'native.swift.moderationAppeals.caseId', consumers: ['swift'] },
   { key: 'native.swift.moderationAppeals.communityBanAppeal', consumers: ['dotnet', 'swift'] },
   { key: 'native.swift.moderationAppeals.communityBanTarget', consumers: ['dotnet'] },
