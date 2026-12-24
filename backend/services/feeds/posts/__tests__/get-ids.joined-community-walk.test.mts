@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   createTestPost,
@@ -5,6 +6,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestCommunityPostReview,
+  insertTestPost,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { postsWorkConfig } from '@services/posts/work-limits'
@@ -90,6 +92,52 @@ describe('getPostFeedIds (joined community walk)', () => {
       })
 
       expect(results.map(result => result.entity_id)).toEqual([article.id])
+      expect(page_info.has_next_page).toBe(false)
+    } finally {
+      restore()
+    }
+  })
+
+  it('leaves a slower community enough rows when another one posts in a burst', async () => {
+    const viewer = await createTestUser()
+    const [burst, slow] = await Promise.all([createCommunity(owner), createCommunity(owner)])
+    await Promise.all(
+      [burst, slow].map(community =>
+        insertTestCommunityMember({ communityId: community.id, userId: viewer.id }),
+      ),
+    )
+    const slowPosts: string[] = []
+    for (let daysAgo = 1; daysAgo <= 6; daysAgo += 1) {
+      const postId = await insertTestPost({
+        title: 'Slow community post',
+        slug: randomUUID(),
+        markdown: 'Slow community post',
+        postType: daysAgo === 6 ? 'article' : 'discussion',
+        createdById: owner.id,
+        communityId: slow.id,
+        createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
+      })
+      await insertTestCommunityPostReview({
+        communityId: slow.id,
+        postId,
+        submittedById: owner.id,
+      })
+      slowPosts.push(postId)
+    }
+    for (let index = 0; index < 3; index += 1) await createCommunityPost(owner, burst.id)
+
+    const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
+      feed_inspected_row_cap: 20,
+    })
+    try {
+      const { results, page_info } = await getPostFeedIds(viewer, {
+        feed_type: 'follow_communities',
+        time_range: 'all',
+        post_types: ['article'],
+        limit: 1,
+      })
+
+      expect(results.map(result => result.entity_id)).toEqual([slowPosts.at(-1)])
       expect(page_info.has_next_page).toBe(false)
     } finally {
       restore()

@@ -5,12 +5,13 @@ import type { PostFeedPageQueryOptions } from './page-options.mts'
 /**
  * Newest posts of the joined communities, read from each community's own index range.
  *
- * Every community reads one page. The communities that filled it then share the inspected-row cap
- * by how often they post, so they reach back to about the same time and a busy one gets the rows
- * that quiet ones leave. A community that used all its rows may have older posts that were not
- * read, so the merged walk stops at the newest such stopping point: every joined post above it has
- * been read. That keeps plain newest-first order, and a page reads at most about the cap plus one
- * page per community.
+ * Every community reads one page. The communities that filled it then share the inspected-row cap,
+ * so a busy one gets the rows that quiet ones leave. Half of the cap is split by how often they
+ * post, so a busy one reaches further back. The other half is split evenly, so a burst in one
+ * community cannot take the rows of the others. A community that used all its rows may have older
+ * posts that were not read, so the merged walk stops at the newest such stopping point: every
+ * joined post above it has been read. That keeps plain newest-first order, and a page reads at most
+ * about the cap plus one page per community.
  */
 export function appendJoinedCommunityWalkCTEs(
   query: SQLStatement,
@@ -33,7 +34,9 @@ export function appendJoinedCommunityWalkCTEs(
     ) community_posts
   ), community_share AS MATERIALIZED (
     SELECT filled.community_id, filled.id AS last_id,
-      ceil(${inspectedRowCap}::numeric * filled.rate / sum(filled.rate) OVER ())::int AS max_posts
+      ceil(${inspectedRowCap}::numeric / 2 * (
+        1::numeric / count(*) OVER () + filled.rate / sum(filled.rate) OVER ()
+      ))::int AS max_posts
     FROM (
       SELECT community_first_posts.community_id, community_first_posts.id,
         1 / GREATEST(extract(epoch FROM newest.created_at - community_first_posts.created_at), 1)
