@@ -1,6 +1,6 @@
 ---
 name: vouchington-web
-description: Vouchington web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
+description: Vouchington web UI rules - server rendering, request batching, page shell, gated titles, signed-out requests, keyboard focus, phone fields, layout shift, and the browser route sweep. Use when adding or changing a page, layout, list, dialog, menu, mutation, or form under web/.
 ---
 
 # Vouchington web UI
@@ -43,6 +43,11 @@ When a pressed button disappears or is disabled, the browser drops the focus to 
 - Tabs without a dropdown use `MenubarAction`. A panel that holds buttons, links or fields is a `Popover`, not a menu.
 - A row of badges or labels wraps (`flex-wrap`); it does not scroll sideways. A container that must scroll either always holds a link or button, or takes `tabIndex={0}` and a name, as `TableScrollRegion` does. Otherwise a keyboard user cannot reach the hidden part.
 - Inside a list item, group fields with `<fieldset aria-label>`. A labelled `<section>` is a landmark, and a second item repeats it under the same name.
+- In a unit test, wait for the focus itself: `await waitFor(() => expect(row).toHaveFocus())`. The row leaves the page before the hook moves the focus, so waiting for the row and then reading the focus fails now and then.
+
+## Phones
+
+- Field text is at least 16px on phones, or iPhones zoom the page in when the field is tapped. The shared fields do this; set another size from a breakpoint up, such as `md:text-xs` (lint checks this).
 
 ## Layout while loading
 
