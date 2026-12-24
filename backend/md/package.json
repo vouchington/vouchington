@@ -37,6 +37,7 @@
     "@voucha/types": "workspace:^"
   },
   "devDependencies": {
+    "@services/entity-cache": "workspace:^",
     "@voucha/test-helpers": "workspace:^"
   }
 }

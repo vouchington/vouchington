@@ -76,10 +76,6 @@ const VERTICAL_KEYS = {
   },
 } satisfies Record<ExperienceLandingSlug, Record<string, string>>
 
-export function experienceCreateHref(template: string): string {
-  return `/experiences/create?${new URLSearchParams({ template }).toString()}`
-}
-
 export function experienceLandingCopy(slug: ExperienceLandingSlug, t: (key: string) => string) {
   const keys = VERTICAL_KEYS[slug]
   const guide = findSearchLandingGuide(slug)

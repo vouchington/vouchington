@@ -15,6 +15,8 @@ export interface ArticleLandingDefinition {
   primary: LandingLink & { audience: 'signed-out' | 'member' }
   secondary: LandingLink
   related: readonly LandingLink[]
+  /** The template of the public experiences that match this page, when one does. */
+  experienceTemplate?: 'credit_card'
 }
 
 export function articleLandingCopy(landing: ArticleLandingDefinition, t: (key: string) => string) {

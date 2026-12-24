@@ -44,4 +44,5 @@ export const firstRewardsCreditCardLanding = {
     },
     { href: '/explore/chase-5-24-rule', label: 'shared.articleLanding.chase524Rule.title' },
   ],
+  experienceTemplate: 'credit_card',
 } as const satisfies ArticleLandingDefinition
