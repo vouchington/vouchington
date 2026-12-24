@@ -24,7 +24,7 @@ export async function runCopyrightCachePurgeRecoveryScenarios(): Promise<void> {
     // Some purges are due, as many are backed off past the evaluation time, and the rest confirmed.
     await transaction(
       `/* seedCopyrightCachePurgeRecovery:work */ INSERT INTO copyright_notice_cache_purge_work_items
-        (copyright_notice_action_intent_id, is_legal_removal, available_at, completed_at)
+        (copyright_notice_action_work_item_id, is_legal_removal, available_at, completed_at)
         SELECT id, TRUE,
           CASE WHEN ordinality <= $2::integer THEN $3::timestamptz - interval '1 minute'
             ELSE $3::timestamptz + interval '1 hour' END,

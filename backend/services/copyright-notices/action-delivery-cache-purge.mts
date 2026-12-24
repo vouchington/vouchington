@@ -10,6 +10,7 @@ import { toCopyrightSweepIdPage, type CopyrightSweepIdPage } from './sweep-id-pa
 
 const RETRY_BASE_SECONDS = 60
 const RETRY_MAX_SECONDS = 60 * 60
+const LEASE_SECONDS = 5 * 60
 
 /**
  * Records a purge as owed. Call it inside the transaction that commits the public projection
@@ -21,23 +22,27 @@ export async function insertCopyrightCachePurgeInTransaction(
 ): Promise<void> {
   await query(sql`/* insertCopyrightCachePurgeInTransaction */
     INSERT INTO copyright_notice_cache_purge_work_items (
-      copyright_notice_action_intent_id, is_legal_removal
+      copyright_notice_action_work_item_id, is_legal_removal
     )
     VALUES (${input.intentId}, ${input.isLegalRemoval})
   `)
 }
 
 /**
- * Runs one owed purge if it is due. Starting an attempt moves the next one back, so a failure or a
- * crash leaves the purge owed and out of the due set until its delay passes. A repeat is harmless.
+ * Runs one owed purge if it is due and unleased. Starting an attempt moves the next one back, so a
+ * failure or a crash leaves the purge owed until its delay passes. A repeat is harmless.
  */
 export async function runCopyrightCachePurge(purgeId: string, now?: Date): Promise<boolean> {
   const { rows } = await write<{
     placement_id: string
     is_legal_removal: boolean
+    lease_token: string
   }>(sql`/* runCopyrightCachePurge:claim */
     UPDATE copyright_notice_cache_purge_work_items purge
     SET attempt_count = purge.attempt_count + 1,
+      lease_token = uuidv7(),
+      lease_expires_at = COALESCE(${now ?? null}::timestamptz, clock_timestamp())
+        + make_interval(secs => ${LEASE_SECONDS}),
       available_at = COALESCE(${now ?? null}::timestamptz, clock_timestamp()) + make_interval(
         secs => LEAST(
           ${RETRY_MAX_SECONDS}::double precision,
@@ -49,8 +54,10 @@ export async function runCopyrightCachePurge(purgeId: string, now?: Date): Promi
     JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
     WHERE purge.id = ${purgeId} AND purge.completed_at IS NULL
       AND purge.available_at <= COALESCE(${now ?? null}::timestamptz, clock_timestamp())
-      AND intent.id = purge.copyright_notice_action_intent_id
-    RETURNING target.placement_id, purge.is_legal_removal
+      AND (purge.lease_expires_at IS NULL
+        OR purge.lease_expires_at <= COALESCE(${now ?? null}::timestamptz, clock_timestamp()))
+      AND intent.id = purge.copyright_notice_action_work_item_id
+    RETURNING target.placement_id, purge.is_legal_removal, purge.lease_token
   `)
   const purge = rows[0]
   if (!purge) return false
@@ -63,15 +70,17 @@ export async function runCopyrightCachePurge(purgeId: string, now?: Date): Promi
     const message = (err instanceof Error ? err.message : String(err)).slice(0, 4096)
     await write(sql`/* runCopyrightCachePurge:failure */
       UPDATE copyright_notice_cache_purge_work_items
-      SET last_error_message = ${message || 'Cache purge failed.'}
-      WHERE id = ${purgeId} AND completed_at IS NULL
+      SET last_error_message = ${message || 'Cache purge failed.'},
+        lease_token = NULL, lease_expires_at = NULL
+      WHERE id = ${purgeId} AND completed_at IS NULL AND lease_token = ${purge.lease_token}
     `)
     throw err
   }
   await write(sql`/* runCopyrightCachePurge:complete */
     UPDATE copyright_notice_cache_purge_work_items
-    SET completed_at = clock_timestamp(), last_error_message = NULL
-    WHERE id = ${purgeId} AND completed_at IS NULL
+    SET completed_at = clock_timestamp(), last_error_message = NULL,
+      lease_token = NULL, lease_expires_at = NULL
+    WHERE id = ${purgeId} AND completed_at IS NULL AND lease_token = ${purge.lease_token}
   `)
   return true
 }
@@ -86,7 +95,7 @@ export async function attemptCopyrightCachePurges(intentId: string): Promise<voi
     // One run owes at most a denial's purge and an outcome's.
     const { rows } = await write<{ id: string }>(sql`/* attemptCopyrightCachePurges */
       SELECT id FROM copyright_notice_cache_purge_work_items
-      WHERE copyright_notice_action_intent_id = ${intentId} AND completed_at IS NULL
+      WHERE copyright_notice_action_work_item_id = ${intentId} AND completed_at IS NULL
         AND attempt_count = 0
       ORDER BY id LIMIT 5
     `)

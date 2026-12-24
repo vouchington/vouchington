@@ -3,6 +3,7 @@
     "classifier_runs",
     "copyright_dsa_statement_submissions",
     "copyright_notice_action_work_items",
+    "copyright_notice_cache_purge_work_items",
     "copyright_notice_delivery_work_items",
     "media_delivery_registry_projection_work_items",
     "membership_google_play_acknowledgment_work_items",
@@ -731,7 +732,8 @@
     "web_push_endpoint_owners",
     "web_push_subscriptions",
     "x_accounts",
-    "x_friends"
+    "x_friends",
+    "copyright_notice_cache_purge_work_items"
   ],
   "triggers": [
     "activitypub_actor_keys.trigger_activitypub_actor_keys_updated_at",
@@ -856,6 +858,7 @@
     "copyright_notice_appeal_recommendations.trigger_copyright_appeal_recommendations_immutable",
     "copyright_notice_appeal_reviews.trigger_copyright_appeal_reviews_immutable",
     "copyright_notice_appeal_reviews.trigger_copyright_appeal_reviews_require_actor",
+    "copyright_notice_cache_purge_work_items.trigger_copyright_cache_purge_work_items_updated_at",
     "copyright_notice_correspondence_messages.trigger_copyright_correspondence_guard",
     "copyright_notice_correspondence_messages.trigger_copyright_correspondence_updated_at",
     "copyright_notice_counter_notice_assessment_targets.trigger_copyright_notice_counter_assessment_targets_immutable",
@@ -4442,6 +4445,9 @@
     "x_friends.idx_x_friends__target_observed",
     "x_friends.idx_x_friends__unresolved_reference",
     "x_friends.x_friends_pkey",
-    "x_friends.x_friends_x_account_id_x_friend_id_key"
+    "x_friends.x_friends_x_account_id_x_friend_id_key",
+    "copyright_notice_cache_purge_work_items.idx_copyright_notice_cache_purge_work_items__action",
+    "copyright_notice_cache_purge_work_items.idx_copyright_notice_cache_purge_work_items__due",
+    "copyright_notice_cache_purge_work_items.pk_copyright_cache_purge_work_items"
   ]
 }
