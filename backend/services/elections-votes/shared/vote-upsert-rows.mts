@@ -83,10 +83,8 @@ export async function insertElectionVoteRows(
   query.append(sql` AS entity_id, id, user_id, score, created_at`)
   query.append(sql`
     )
-    SELECT inserted.entity_id, inserted.id, inserted.user_id, inserted.score, inserted.created_at,
-           previous_votes.previous_score
+    SELECT inserted.entity_id, inserted.id, inserted.user_id, inserted.score, inserted.created_at
     FROM inserted
-    LEFT JOIN previous_votes ON previous_votes.entity_id = inserted.entity_id
   `)
 
   const { rows } = await run(query)

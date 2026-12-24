@@ -22,12 +22,6 @@ export type InternalEntityRelationMutationResult = Pick<
   | 'deleted_by_id'
 > & { newly_active: boolean }
 
-export function toPublicEntityRelations(
-  relations: InternalEntityRelationMutationResult[],
-): EntityRelation[] {
-  return relations
-}
-
 export async function handleElectionVotes(
   // null only for remote-origin writes — see UpsertEntityRelationsOptions['origin'] above.
   creator: BasicUser | null,

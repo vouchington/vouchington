@@ -14,8 +14,8 @@ export type EntityRelation = {
   // Set by buildInsertQuery's upsert RETURNING clause: true when this row was absent or
   // soft-deleted immediately before this write (a fresh insert or a resurrection), false for a
   // no-op retry of an already-active row. Undefined for relations not produced by that query
-  // (e.g. reads via query.mts). Used to gate outbound-Follow-emission side effects so a retried
-  // upsert of an already-active follow does not re-send a duplicate ActivityPub Follow.
+  // (e.g. reads via query.mts). Work that must run once per activation, such as the notification of
+  // a new follower, reads it to skip a retry.
   newly_active?: boolean
 }
 
