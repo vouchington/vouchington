@@ -19,6 +19,8 @@ function Toaster(props: ToasterProps) {
           '--normal-text': 'var(--popover-foreground)',
           '--normal-border': 'var(--border)',
           '--border-radius': 'var(--radius)',
+          // An open dialog turns off clicks for the whole page, and messages show above it.
+          pointerEvents: 'auto',
         } as CSSProperties
       }
       {...props}

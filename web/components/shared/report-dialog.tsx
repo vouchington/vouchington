@@ -18,7 +18,7 @@ import { ApiError } from '@vouchington/api-client'
 import { ReportDialogForm } from './report-dialog-form'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { markReportSubmitted, useAvailableReportReasons } from './report-state'
-import { getSignedOutMessage, isSignedOutError } from '@/lib/api/signed-out-error'
+import { signedOutMessageOr } from '@/lib/api/signed-out-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
@@ -80,9 +80,10 @@ export function ReportDialog({ entityType, entityId, open, onOpenChange }: Props
         setInlineError(err.message)
       } else {
         setInlineError(
-          isSignedOutError(err)
-            ? getSignedOutMessage(err)
-            : t('extracted.shared.reportDialog.failedToSubmitReportPleaseTry_88dbc422'),
+          signedOutMessageOr(
+            err,
+            t('extracted.shared.reportDialog.failedToSubmitReportPleaseTry_88dbc422'),
+          ),
         )
       }
     } finally {

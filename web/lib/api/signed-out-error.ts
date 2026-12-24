@@ -9,3 +9,8 @@ export function isSignedOutError(error: unknown): error is ApiError {
 export function getSignedOutMessage(error: ApiError): string {
   return getErrorTranslator()?.('shared.signedOut.tryAgain') ?? error.message
 }
+
+/** For errors shown next to a form, where the action has its own message for other failures. */
+export function signedOutMessageOr(error: unknown, message: string): string {
+  return isSignedOutError(error) ? getSignedOutMessage(error) : message
+}

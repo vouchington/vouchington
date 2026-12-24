@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { keepOpenForToasts } from '@/components/keep-open-for-toasts'
 import { useReturnFocus } from '@/hooks/use-return-focus'
 import { cn } from '@/lib/utils'
 
@@ -55,6 +56,7 @@ function DialogContentBase({
         ),
         ...props,
         ...returnFocus,
+        onInteractOutside: keepOpenForToasts(props.onInteractOutside),
       },
       children,
     ),

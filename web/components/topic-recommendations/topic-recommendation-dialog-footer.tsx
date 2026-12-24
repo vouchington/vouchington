@@ -101,8 +101,8 @@ export function TopicRecommendationDialogFooter({
             clearVote={clearPostVote}
             disabled={!isPending}
             hideDownCount={hideDownCount}
-            onError={() =>
-              onError(new Error('Failed to submit vote'), {
+            onError={err =>
+              onError(err, {
                 fallback: t(
                   'extracted.topicRecommendations.topicRecommendationDialogFooter.failedToSubmitVote_849db9a5',
                 ),

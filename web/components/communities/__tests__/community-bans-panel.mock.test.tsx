@@ -253,6 +253,17 @@ describe('CommunityBansPanel', () => {
     expect(screen.queryByText('private server detail')).not.toBeInTheDocument()
   })
 
+  it('says how to go on when the session has ended', async () => {
+    mockLiftBan.mockRejectedValueOnce(
+      new ApiError('Sign in to continue', 401, { code: 'AUTH_REQUIRED' }),
+    )
+    renderPanel([makeBan()])
+
+    fireEvent.click(screen.getByTestId('community-ban-lift'))
+
+    expect(await screen.findByText('Sign in to continue')).toBeVisible()
+  })
+
   it('does not render a lift button for an already-lifted ban', () => {
     renderPanel([makeBan({ lifted_at: '2026-02-01T00:00:00.000Z' })])
     expect(screen.queryByTestId('community-ban-lift')).not.toBeInTheDocument()
