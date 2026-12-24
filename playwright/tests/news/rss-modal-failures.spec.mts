@@ -2,9 +2,9 @@
  * Failure matrix for route-backed dialogs: data and navigation faults must never trap the reader.
  *
  * The RSS item dialog (`?rss_item=`) is the only dialog whose open state is a URL. Its openers are
- * the news list, the followed-news list, topic news, community news and a user's saved item lists.
- * All mount the same `RssFeedItemModal`, so the matrix runs through `/news` only. Other dialogs are
- * held in component state, with no route transition to fail, and are out of scope here.
+ * the news, video, podcast and followed-feed lists, topic news and latest, community news and a
+ * user's item lists. All mount the same `RssFeedItemModal`, so the matrix runs through `/news` only.
+ * Other dialogs are held in component state, with no route transition to fail, and are out of scope.
  */
 import { createHash } from 'node:crypto'
 import { randomSuffix } from '@vouchington/playwright'
@@ -161,6 +161,7 @@ test.describe('RSS item dialog failures', () => {
         await fault.clear()
         await dialog.getByTestId(button).click()
         await expect(page).not.toHaveURL(openUrl)
+        await expect(dialog).toContainText(items[button === next ? from + 1 : from - 1]!.title)
         await expect(dialog.getByRole('alert')).toHaveCount(0)
       })
     }

@@ -10,7 +10,7 @@ export function newUnreadableEmbedItemId(createdAt: Date): string {
 
 /**
  * Makes the real embed query fail when it reads one marked article alone, as the item endpoint
- * does. List reads bind several IDs and stay healthy, so the article still appears in feeds.
+ * does. A read that binds several IDs stays healthy, so seed other articles beside it in a list.
  */
 export function installRssEmbedReadFault(): void {
   const hooked = new WeakSet<PoolClient>()
