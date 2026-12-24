@@ -46,6 +46,7 @@ export async function mintAuthenticatedDeviceAuthority(options: {
     await lockSessionDeviceAuthority(query, options.uid, options.sid)
     // Recheck after waiting for the user fence. A logout during that wait must
     // reject issuance before we persist device authority, including on SID replay.
+    // oxlint-disable-next-line no-mistakes/postgres-no-external-call-while-holding-client -- deliberate: reading Valkey under the user lock catches a logout made during the lock wait
     const [revoked, cutoff] = await sessionValkeyClient.mget([
       getJwtRevokedKey(options.sid),
       getJwtUserRevokedBeforeKey(options.uid),
