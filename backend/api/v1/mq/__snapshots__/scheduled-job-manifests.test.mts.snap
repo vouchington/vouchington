@@ -1580,6 +1580,43 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Re-enqueue pending copyright action work for the purges stage",
+        "id": "copyright-action-reconciliation-purges",
+        "kind": "scheduled-jobs",
+        "schedule": "*/5 * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "*/5 * * * *",
+    },
+    "schedulerId": "copyright-action-reconciliation-purges",
+    "template": {
+      "data": {},
+      "name": "notifications.processReconcileCopyrightCachePurges",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "notifications:copyright-action-reconcile",
+        },
+        "priority": 100,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Re-enqueue pending copyright legal delivery intents",
         "id": "copyright-delivery-reconciliation",
         "kind": "scheduled-jobs",
@@ -4593,6 +4630,14 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "description": "Re-enqueue pending copyright action work for the actions stage",
     "id": "copyright-action-reconciliation-actions",
     "job_name": "notifications.processReconcileCopyrightRecoverableActionIntents",
+    "queue_name": "background",
+    "schedule": "*/5 * * * *",
+    "triggerName": "trigger",
+  },
+  {
+    "description": "Re-enqueue pending copyright action work for the purges stage",
+    "id": "copyright-action-reconciliation-purges",
+    "job_name": "notifications.processReconcileCopyrightCachePurges",
     "queue_name": "background",
     "schedule": "*/5 * * * *",
     "triggerName": "trigger",

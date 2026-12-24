@@ -1,5 +1,5 @@
 import { beginTransaction } from '@data-stores/psql'
-import { invalidateCopyrightLegalRemovalSurfaces } from './action-delivery-cache.mts'
+import { insertCopyrightCachePurgeInTransaction } from './action-delivery-cache-purge.mts'
 import {
   repairFailedImageDeliveryMutation,
   lockImageDeliveryMutation,
@@ -38,13 +38,11 @@ export async function compensateCopyrightActionFailure(
           },
           { query: denial, placementLocked: true },
         )
+        await insertCopyrightCachePurgeInTransaction(
+          { intentId: intent.id, isLegalRemoval: true },
+          denial,
+        )
         await denial.commit()
-        // The denial committed in its own transaction, so eviction sees it. A failed eviction
-        // leaves the intent claimed until lease recovery retries it.
-        await invalidateCopyrightLegalRemovalSurfaces({
-          placement_id: restorePublishedTuple.placementId,
-          action: 'withhold',
-        })
       }
     },
   })

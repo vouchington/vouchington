@@ -1,9 +1,8 @@
 import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { beginTransaction } from '@data-stores/psql'
-import { runSequentially } from '@modules/utils/run-sequentially'
 import sql from 'sql-template-strings'
 import { getImagePlacementForCopyright } from '@services/images/placements'
-import { invalidateCopyrightLegalRemovalSurfaces } from './action-delivery-cache.mts'
+import { insertCopyrightCachePurgeInTransaction } from './action-delivery-cache-purge.mts'
 import { denyRestoreThenComplete } from './action-delivery-denial.mts'
 import { readCopyrightActionDeliveryForCompletion } from './action-delivery-facts.mts'
 import {
@@ -16,7 +15,7 @@ import { syncCopyrightIncidentsAfterStatutoryRestoreInTransaction } from './stat
 
 /**
  * Completes a delivered action: true when applied. `denied` means a restore was denied again
- * here, with its legal-removal eviction receipted; false (stale or lease lost) leaves any
+ * here, with its legal-removal eviction owed; false (stale or lease lost) leaves any
  * denial to the caller.
  */
 export async function finalizeCopyrightActionAfterDelivery(
@@ -88,7 +87,7 @@ export async function finalizeCopyrightActionAfterDelivery(
       { placementId: current.placementId, revision: current.revision, imageId: current.imageId },
     )
   }
-  await completeCopyrightActionAndInvalidate({
+  await completeCopyrightActionAndOwePurge({
     intentId,
     action,
     now,
@@ -99,7 +98,7 @@ export async function finalizeCopyrightActionAfterDelivery(
   return true
 }
 
-async function completeCopyrightActionAndInvalidate(input: {
+async function completeCopyrightActionAndOwePurge(input: {
   intentId: string
   action: 'withhold' | 'restore'
   now: Date
@@ -109,31 +108,25 @@ async function completeCopyrightActionAndInvalidate(input: {
   // Lock the case before advancing its clock or updating terminal work.
   // A lost lease throws from completion,
   // and the owning transaction discards the tentative lifecycle event with its clock writes.
-  await runSequentially([
-    () =>
-      insertCopyrightActionLifecycleEvent(
-        input.legal,
-        input.intentId,
-        input.action === 'withhold' ? 'placement_withheld' : 'placement_restored',
-        input.transaction,
-      ),
-    () =>
-      completeCopyrightActionIntentInTransaction({
-        intentId: input.intentId,
-        leaseToken: input.legal.lease_token,
-        outcome: 'completed',
-        completedAt: input.now,
-        query: input.transaction,
-      }),
-    () => syncCopyrightIncidentsAfterStatutoryRestoreInTransaction(input.legal, input.transaction),
-    // Keep completion tentative until invalidation succeeds. Committing first would
-    // strand a failed purge on a terminal intent that lease recovery cannot reclaim.
-    () =>
-      invalidateCopyrightLegalRemovalSurfaces(
-        { placement_id: input.legal.placement_id, action: input.action },
-        input.transaction,
-      ),
-  ])
+  await insertCopyrightActionLifecycleEvent(
+    input.legal,
+    input.intentId,
+    input.action === 'withhold' ? 'placement_withheld' : 'placement_restored',
+    input.transaction,
+  )
+  await completeCopyrightActionIntentInTransaction({
+    intentId: input.intentId,
+    leaseToken: input.legal.lease_token,
+    outcome: 'completed',
+    completedAt: input.now,
+    query: input.transaction,
+  })
+  await syncCopyrightIncidentsAfterStatutoryRestoreInTransaction(input.legal, input.transaction)
+  // The purge is owed by the same commit that marks the action done, so neither can exist alone.
+  await insertCopyrightCachePurgeInTransaction(
+    { intentId: input.intentId, isLegalRemoval: input.action === 'withhold' },
+    input.transaction,
+  )
 }
 
 export async function resolveCopyrightDeadlineIfComplete(

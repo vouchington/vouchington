@@ -104,6 +104,9 @@ export async function seedCopyrightActionIntentRecovery(transaction: Transaction
     eligibleIds: intents
       .slice(0, eligibleTargets * intentsPerTarget)
       .filter((_, index) => index % intentsPerTarget < 2),
+    otherIds: intents.filter(
+      (_, index) => index >= eligibleTargets * intentsPerTarget || index % intentsPerTarget >= 2,
+    ),
     targetCount,
     intentCount,
     caseCount,
