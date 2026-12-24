@@ -5,6 +5,7 @@ import {
   getMembershipVerification,
   type MembershipPurchaseProvider,
 } from '@services/memberships'
+import { assertStoreBillingEnabled } from '@services/memberships/purchase-controls'
 import { assertNotSuspended } from '@services/users'
 import {
   parseJsonBody,
@@ -30,6 +31,7 @@ app.route('/api/v1/membership-verifications').post(async (ctx: Context) => {
   const body = await parseJsonBody<MembershipVerificationRequestBody>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/membership-verifications', { body })
   ctx.assert(body.evidence !== undefined && body.evidence !== null, 422, 'Missing evidence')
+  await assertStoreBillingEnabled(body.provider)
   const verification = await createMembershipVerification({
     userId: currentUser.id,
     provider: body.provider,

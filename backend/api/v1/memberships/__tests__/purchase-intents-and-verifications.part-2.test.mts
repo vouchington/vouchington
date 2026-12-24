@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, it } from 'vitest'
+import { describe, it, onTestFinished } from 'vitest'
 import { membershipBillingControls } from '@services/memberships/purchase-controls'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -94,6 +94,9 @@ describe('membership purchase intent and verification failures', () => {
   })
 
   it('returns an owner-scoped verification and rejects oversized evidence before persistence', async () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(membershipBillingControls, { google_play_enabled: true }),
+    )
     const user = await createTestUser()
     const request = createRequest()
     await request.authenticateAs(user)

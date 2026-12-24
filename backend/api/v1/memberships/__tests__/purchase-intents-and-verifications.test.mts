@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as stripeCheckout from '@modules/stripe/checkout'
 import * as stripeCustomers from '@modules/stripe/customers'
 import { membershipBillingControls } from '@services/memberships/purchase-controls'
@@ -253,6 +253,9 @@ describe('membership purchase intents and verifications', () => {
   })
 
   it('persists and exactly replays out-of-flow evidence without exposing it cross-account', async () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(membershipBillingControls, { google_play_enabled: true }),
+    )
     const user = await createTestUser()
     const request = createRequest()
     await request.authenticateAs(user)
