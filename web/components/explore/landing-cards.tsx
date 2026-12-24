@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { PostContentText, type PostContentTextValue } from '@/components/posts/post-content-text'
 import { TimeAgo } from '@/components/shared/time-ago'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export interface LandingCard {
   id: string
@@ -41,6 +42,19 @@ export function LandingCardList({ items }: { items: readonly LandingCard[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+export function LandingCardsSkeleton() {
+  return (
+    <div className='space-y-3'>
+      <Skeleton className='h-7 w-48' />
+      <div className='grid gap-3 md:grid-cols-3'>
+        <Skeleton className='h-20' />
+        <Skeleton className='h-20' />
+        <Skeleton className='h-20' />
+      </div>
+    </div>
   )
 }
 

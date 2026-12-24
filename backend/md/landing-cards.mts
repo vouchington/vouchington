@@ -14,6 +14,7 @@ import {
   type ArticleLandingCardSource,
 } from '@ts-shared/route-classification/article-landing-cards'
 import { getTopicTypeSlug } from '@voucha/types/entities/topic'
+import { linkUserText } from './markdown-link.mts'
 import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
@@ -28,7 +29,7 @@ export async function listPostLinks(postIds: string[]): Promise<string[]> {
   const votes = new Map(elections.flatMap(vote => (vote ? [[vote.id, vote] as const] : [])))
   return rows.flatMap(({ post }) =>
     post && canIndexMarkdownPost(post, votes.get(post.id))
-      ? [`- [${post.title}](${getPostUrl(post)})`]
+      ? [`- ${linkUserText(post.title ?? '', getPostUrl(post))}`]
       : [],
   )
 }
@@ -56,7 +57,7 @@ export async function listLandingCardLinks(source: ArticleLandingCardSource): Pr
       })
       return feeds.map(
         ({ title, topic }) =>
-          `- [${title}](${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/latest)`,
+          `- ${linkUserText(title, `${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/latest`)}`,
       )
     }
     case 'communities': {
@@ -64,7 +65,9 @@ export async function listLandingCardLinks(source: ArticleLandingCardSource): Pr
         sort: 'members',
         limit: ARTICLE_LANDING_CARD_LIMIT,
       })
-      return results.map(({ name, slug }) => `- [${name}](${siteOrigin}/communities/${slug})`)
+      return results.map(
+        ({ name, slug }) => `- ${linkUserText(name, `${siteOrigin}/communities/${slug}`)}`,
+      )
     }
     case 'referral_programs': {
       const { results } = await getTopicIdsCached({
@@ -75,7 +78,7 @@ export async function listLandingCardLinks(source: ArticleLandingCardSource): Pr
       return topics.flatMap(topic =>
         topic
           ? [
-              `- [${topic.name}](${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/referral-links)`,
+              `- ${linkUserText(topic.name, `${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/referral-links`)}`,
             ]
           : [],
       )

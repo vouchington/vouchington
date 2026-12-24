@@ -6,7 +6,10 @@ interface LandingLink {
   label: string
 }
 
-/** One landing page. Every string other than `slug`, `href` and `audience` is a catalog key. */
+/**
+ * One landing page. Every string is a catalog key, except `slug`, `href`, `audience`,
+ * `experienceTemplate` and the card `source`.
+ */
 export interface ArticleLandingDefinition {
   slug: ArticleLandingSlug
   title: string

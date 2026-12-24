@@ -113,7 +113,7 @@ function renderIndex(t: Translate): LandingDocument {
   }
 }
 
-async function renderLatestExperiences(template: string, t: Translate): Promise<string[]> {
+export async function renderLatestExperiences(template: string, t: Translate): Promise<string[]> {
   const copy = latestExperiencesCopy(t)
   const { results } = await getPostIdsCached({
     post_types: ['experience'],

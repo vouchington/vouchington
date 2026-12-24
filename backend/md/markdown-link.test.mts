@@ -1,0 +1,13 @@
+import { describe, expect, it } from 'vitest'
+import { linkUserText } from './markdown-link.mts'
+
+describe('linkUserText', () => {
+  it.each([
+    ['Plain title', '[Plain title](https://voucha.ai/x)'],
+    ['a](https://evil.example) b', String.raw`[a\](https://evil.example) b](https://voucha.ai/x)`],
+    ['[tag] one\ntwo', String.raw`[\[tag\] one two](https://voucha.ai/x)`],
+    [String.raw`ends with \ `, String.raw`[ends with \\ ](https://voucha.ai/x)`],
+  ])('keeps %j inside its own link', (label, expected) => {
+    expect(linkUserText(label, 'https://voucha.ai/x')).toBe(expected)
+  })
+})

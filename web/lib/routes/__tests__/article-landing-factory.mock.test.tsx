@@ -57,9 +57,9 @@ describe('article landing page', () => {
 
   it('shows cards below the guide, and no empty section', async () => {
     const { Page } = createArticleLandingPage(homeAndFamilyLanding)
-    const { unmount } = render(await Page())
+    const { container, unmount } = render(await Page())
     expect(screen.getByRole('heading', { level: 1, name: 'Home and family' })).toBeVisible()
-    expect(screen.queryByTestId('landing-cards')).toBeNull()
+    expect(container.querySelector('[data-pw="landing-cards"]')).toBeNull()
     unmount()
 
     const id = 'moving-day'
@@ -68,11 +68,21 @@ describe('article landing page', () => {
       posts: { [id]: { id, slug: id, title: 'Moving day', created_at: '2026-12-01T00:00:00Z' } },
     } as unknown as Awaited<ReturnType<typeof getPosts>>)
     render(await Page())
+    expect(document.querySelector('[data-pw="landing-cards"]')).toBeVisible()
     expect(screen.getByRole('heading', { level: 2, name: 'Latest experiences' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Moving day' })).toHaveAttribute(
       'href',
       '/experience/moving-day',
     )
+  })
+
+  it('gives a member the guide before the cards are read', async () => {
+    mockGetCurrentUser.mockResolvedValue(member)
+    mockGetPosts.mockReturnValue(new Promise(() => {}))
+    const { container } = render(await createArticleLandingPage(homeAndFamilyLanding).Page())
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Home and family' })).toBeVisible()
+    expect(container.querySelector('[data-pw="skeleton"]')).toBeVisible()
   })
 
   it('publishes its own metadata, sections and related pages', async () => {

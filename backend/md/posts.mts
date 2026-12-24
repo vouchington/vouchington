@@ -16,6 +16,7 @@ import {
   getAnonymousPostSnapshotByAnyCached,
 } from '@services/posts/anonymous-snapshot'
 import type { Post } from '@services/posts/types'
+import { linkUserText } from './markdown-link.mts'
 import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
 
 const MD_CONTENT_TYPE = 'text/markdown; charset=utf-8'
@@ -84,7 +85,7 @@ app.route('/md/posts').get(async (ctx: Context) => {
   for (const post of indexablePosts) {
     const url = getPostUrl(post)
     const m = metricsMap.get(post.id)
-    lines.push(`## [${post.title}](${url})`)
+    lines.push(`## ${linkUserText(post.title ?? '', url)}`)
     lines.push('')
     lines.push(`- **Type**: ${post.post_type}`)
     lines.push(`- **Created**: ${new Date(post.created_at as unknown as string).toISOString()}`)

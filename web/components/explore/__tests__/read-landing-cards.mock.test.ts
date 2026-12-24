@@ -14,20 +14,29 @@ const { mockGet, mockCapture } = vi.hoisted(() => ({
   mockCapture: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(
-  import('@/lib/api/server/instance'),
-  () => ({ serverApi: { get: mockGet } }) as unknown as typeof import('@/lib/api/server/instance'),
-)
+vi.mock(import('@/lib/api/server/communities'), async importOriginal => ({
+  ...(await importOriginal()),
+  getCommunities: mockGet,
+}))
+vi.mock(import('@/lib/api/server/posts'), async importOriginal => ({
+  ...(await importOriginal()),
+  getPosts: mockGet,
+}))
+vi.mock(import('@/lib/api/server/rss-feeds'), async importOriginal => ({
+  ...(await importOriginal()),
+  getRssFeeds: mockGet,
+}))
+vi.mock(import('@/lib/api/server/trending-referral-programs'), async importOriginal => ({
+  ...(await importOriginal()),
+  getTrendingReferralPrograms: mockGet,
+}))
 vi.mock(
   import('@sentry/nextjs'),
   () => ({ captureException: mockCapture }) as unknown as typeof import('@sentry/nextjs'),
 )
 
 const translations = Promise.resolve(defaultTranslator)
-const request = () => {
-  const [path, options] = mockGet.mock.calls[0]!
-  return { path, searchParams: options.searchParams }
-}
+const request = () => mockGet.mock.calls[0]![0] as { searchParams: Record<string, unknown> }
 
 describe('readLandingCards', () => {
   beforeEach(() => {
@@ -57,7 +66,6 @@ describe('readLandingCards', () => {
     const cards = await readLandingCards({ kind: 'reviews', tag: 'ai' }, translations)
 
     expect(request()).toEqual({
-      path: '/api/v1/posts',
       searchParams: { q: '#ai', post_types: 'review', sort: 'new', limit: 3 },
     })
     expect(cards).toEqual([
@@ -142,7 +150,7 @@ describe('readLandingCards', () => {
     expect(await readLandingCards({ kind: 'referral_programs' }, translations)).toEqual([
       { id: 'program', href: '/referral-program/harbor/referral-links', title: 'Harbor' },
     ])
-    expect(request().searchParams).toMatchObject({ sort: 'link_count', limit: 3 })
+    expect(request().searchParams).toEqual({ limit: 3 })
   })
 
   it('reports a failed read and leaves the page without cards', async () => {
