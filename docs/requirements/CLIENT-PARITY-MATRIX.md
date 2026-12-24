@@ -48,9 +48,9 @@ Active accounts link to their profile by username or ID, and deleted accounts ha
 ## Names in place of account IDs
 
 Swift and .NET name people in feed rows, post and comment authors and referral links instead of
-showing account IDs ([vouchington-clients#1031](https://github.com/vouchington/vouchington-clients/pull/1031)). .NET does
-not show who shared a feed row. The `native.dotnet.feed.sharedByUser` copy is pending
-([vouchington-clients#1056](https://github.com/vouchington/vouchington-clients/issues/1056)).
+showing account IDs ([vouchington-clients#1031](https://github.com/vouchington/vouchington-clients/pull/1031)). .NET also
+shows who shared a feed row
+([vouchington-clients#1073](https://github.com/vouchington/vouchington-clients/pull/1073)).
 
 ## Dynamic config edits
 
@@ -60,11 +60,10 @@ Web sends the visible baseline for each edited field in `expected` alongside `co
 dependencies. Reload replaces the conflict snapshot and keeps drafts alongside the new baseline.
 HTTP 500 with `DYNAMIC_CONFIG_SAVED_NOT_APPLIED` means the setting and its history entry are saved,
 but the servers do not use the new value yet. Web warns the admin and reads the namespace again,
-which retries the update. The native apps still expect the earlier code, for a save without history
-([vouchington-clients#1061](https://github.com/vouchington/vouchington-clients/issues/1061)).
+which retries the update. Swift and .NET do the same, and do not send the save again
+([vouchington-clients#1080](https://github.com/vouchington/vouchington-clients/pull/1080)).
 Swift and .NET send `expected` for the saved field. A refused draft stays until its conflict is
-resolved, and a save without history publishes only the saved feature flag until the reload
-succeeds. A conflict shows the saved field's current value and every related setting the server
+resolved. A conflict shows the saved field's current value and every related setting the server
 returned ([vouchington-clients#999](https://github.com/vouchington/vouchington-clients/pull/999)).
 Both apps use the web's texts for the conflict, the stored value and the missing history entry
 ([vouchington-clients#981](https://github.com/vouchington/vouchington-clients/pull/981)).
@@ -147,31 +146,26 @@ moderator to look again. Approving or rejecting a post that was already decided 
 reloads the queue. The web queue card shows a link post's destination. A recent-action reinstate
 that applied nothing (`applied_action: false`) says so. Swift and .NET send `review_version`, say when
 the post changed, read the list again after a 409 and show a waiting link post's destination
-([vouchington-clients#1052](https://github.com/vouchington/vouchington-clients/pull/1052)). Both read the destination from
-the pending posts list. Swift also says
+([vouchington-clients#1052](https://github.com/vouchington/vouchington-clients/pull/1052)). Swift also says
 when a reinstate applied nothing. .NET has no reinstate action, so it does not claim that copy.
 A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
 changed. Both apps then say that the status has already changed
 ([vouchington-clients#1063](https://github.com/vouchington/vouchington-clients/pull/1063)).
 
 Moderation queue entries also carry `link_url`: the destination of a waiting link post, read with
-`review_version`, and `null` for every other entry. Swift and .NET adoption in place of reading the
-pending posts list is pending
-([vouchington-clients#1055](https://github.com/vouchington/vouchington-clients/issues/1055)).
+`review_version`, and `null` for every other entry. Swift and .NET read the destination from here
+([vouchington-clients#1080](https://github.com/vouchington/vouchington-clients/pull/1080)).
 
 When platform staff reject a post, the text they type is sent as `private_note`, which the author
-does not see. Web labels the field that way for staff. Swift and .NET send the same field under their
-general reason label, and must show the private note label when a staff member rejects a post
-(`pending: true`,
-[vouchington-clients#1064](https://github.com/vouchington/vouchington-clients/issues/1064)). .NET uses
-the same box for warnings, where the label must not show.
+does not see. Web, Swift and .NET label the field that way for staff
+([vouchington-clients#1080](https://github.com/vouchington/vouchington-clients/pull/1080)). .NET shows it
+as a separate box, because its general reason box also serves warnings.
 
 A rule can also `approve`. It settles only posts waiting for approval, which are now classified
 when submitted and edited. Recent actions gain `current_state: approved`, `automod_action: approve`
-and `rule_text`, and an approved action accepts only `label_only` feedback. Swift and .NET accept
-the new values but show them raw, and neither offers Approve in its rule picker. Both must offer
-it, and show that automod approved a post and under which rule (`pending: true`,
-[vouchington-clients#1060](https://github.com/vouchington/vouchington-clients/issues/1060)).
+and `rule_text`, and an approved action accepts only `label_only` feedback. Swift and .NET
+offer Approve in the rule picker, and show that automod approved a post and under which rule
+([vouchington-clients#1076](https://github.com/vouchington/vouchington-clients/pull/1076)).
 
 ## Automod and RSS filters
 
@@ -668,10 +662,10 @@ with the filter.
 
 ## Nullable moderation identity fields
 
-Only administrators and the author may see who wrote an anonymous post. Swift (`pending: true`) and
-.NET (`pending: true`) must accept null in the fields below and show an anonymous label where a
-person is missing. Both apps already claim `native.swift.moderationReports.reviewQueueAnonymous` for
-that label.
+Only administrators and the author may see who wrote an anonymous post. Swift and .NET
+accept null in the fields below, and show an anonymous label for a missing appellant
+([vouchington-clients#1073](https://github.com/vouchington/vouchington-clients/pull/1073),
+[vouchington-clients#1080](https://github.com/vouchington/vouchington-clients/pull/1080)).
 
 Staff appeal responses, for an appeal over an anonymous post or over a warning that came from a
 report, when the viewer is neither an administrator nor the appellant:
@@ -695,7 +689,9 @@ Warnings:
   `target_user_id`, and warning entries a null `report_id`, unless the viewer is an administrator.
 
 Both warning `POST` routes take exactly one of `userId` or `reportId`, and answer 422 to both or
-neither. With `reportId`, the server takes the target from the report.
+neither. With `reportId`, the server takes the target from the report. Swift and .NET send one of the
+two. For a report row that has both, they send `reportId`
+([vouchington-clients#1080](https://github.com/vouchington/vouchington-clients/pull/1080)).
 
 ## Personalized feed story expansion
 
@@ -1319,7 +1315,8 @@ control on the household page
 `settings.householdFinancialAccess.experienceNotAllowed` copy is pending (`pending: true` for both),
 because neither app can write an experience for a household member.
 
-Web supports the household chooser and profile sync. Swift and .NET adoption is pending. Released
+Web supports the household chooser and profile sync. Swift and .NET adoption is pending
+([vouchington-clients#1077](https://github.com/vouchington/vouchington-clients/issues/1077)). Released
 clients can continue omitting the fields and creating experiences about themselves. MCP retains its
 existing author-subject behavior.
 

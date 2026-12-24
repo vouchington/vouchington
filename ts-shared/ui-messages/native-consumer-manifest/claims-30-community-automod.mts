@@ -72,36 +72,29 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_30_COMMUNITY_AUTOMOD = [
   {
     key: 'extracted.communities.communityAutomodActionForm.approve_6a1d9f04',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'extracted.communities.communityAutomodActionForm.approveAPostThatIsWaitingFor_b83c5e17',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'extracted.communities.communityAutomodReviewAction.approvedByAutomod_2c7f4b91',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'extracted.communities.communityAutomodReviewAction.removeItFromThePostPage_90e2b7d4',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'extracted.communities.communityAutomodReviewAction.wrongApproval_7b34e1a8',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'extracted.communities.communityAutomodReviewAction.correctApproval_e5a90c26',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
   {
     key: 'extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

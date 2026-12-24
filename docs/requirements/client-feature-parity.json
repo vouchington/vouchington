@@ -3449,7 +3449,7 @@
           ]
         },
         "swift": {
-          "status": "partial",
+          "status": "full",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityApprovalQueueView.swift",
             "swift-clients/ui/Sources/VouchaFeatures/Communities/CommunityHeldAutomodActionControls.swift",
@@ -3459,6 +3459,7 @@
           "behaviorTests": [
             "swift-clients/ui/Tests/VouchaUITests/CommunityApprovalQueueTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/CommunityHeldAutomodActionTests.swift",
+            "swift-clients/ui/Tests/VouchaUITests/CommunityApprovedAutomodActionTests.swift",
             "swift-clients/core/Tests/VouchaCoreTests/CommunityAutomodHoldDecodingTests.swift",
             "swift-clients/ui/Tests/VouchaUITests/CommunityRuleActionViewTests.swift",
             "swift-clients/core/Tests/VouchaCoreTests/CommunityRuleActionTests.swift",
@@ -3473,6 +3474,7 @@
           ],
           "behaviorTests": [
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityAutomodHoldTests.cs",
+            "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityAutomodApprovalTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityHeldAutomodRowTests.cs",
             "dotnet-clients/tests/Voucha.Client.App.Tests/CommunityRuleActionViewTests.cs",
             "dotnet-clients/tests/Voucha.Client.Core.Tests/Communities/CommunityRuleActionTests.cs",
@@ -3481,12 +3483,8 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET choose an action for each rule, including hold, show which waiting posts automod holds, and run a rule simulation that lists the posts it would flag. Both send the reviewed post version with an approval, say when a post was already decided, and show a waiting link post's destination. Swift says when a reinstate applied nothing; .NET has no reinstate action. The approve rule action and showing posts automod approved are pending on both clients: they accept the new values but show them raw, and neither offers Approve in its rule picker. Labelling the staff rejection note as private is also pending on both (vouchington-clients#1064), as is reading a waiting post's link from the moderation queue (vouchington-clients#1055).",
-        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1060",
-        "relatedIssues": [
-          "vouchington/vouchington-clients#1055",
-          "vouchington/vouchington-clients#1064"
-        ]
+        "summary": "Swift and .NET choose an action for each rule, including hold and approve, show which waiting posts automod holds and which posts it approved, and run a rule simulation that lists the posts it would flag. Both send the reviewed post version with an approval, say when a post was already decided, show a waiting link post's destination, and label the staff rejection note as private. Swift can reinstate a post that automod removed, and says when a reinstate applied nothing; .NET has no reinstate action.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1072"
       }
     },
     {

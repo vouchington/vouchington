@@ -41,5 +41,5 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_74_COMMUNITIES_FEED = [
     consumers: ['dotnet', 'swift'],
     pending: true,
   },
-  { key: 'native.dotnet.feed.sharedByUser', consumers: ['dotnet'], pending: true },
+  { key: 'native.dotnet.feed.sharedByUser', consumers: ['dotnet'] },
 ] as const satisfies readonly NativeConsumerManifestEntry[]
