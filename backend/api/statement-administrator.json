@@ -361,8 +361,8 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/modlog": {
-    "cold": 8,
-    "warm": 5,
+    "cold": 7,
+    "warm": 4,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/modmail": {

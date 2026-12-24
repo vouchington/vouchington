@@ -18988,7 +18988,6 @@
 {"alias":"extracted.slug.layout.noDescriptionYet_6d962a3d","consumer":"web","pattern":"/communities/[slug]/settings/modlog"},
 {"alias":"extracted.slug.layout.posts_a80811cf","consumer":"web","pattern":"/communities/[slug]/settings/modlog"},
 {"alias":"extracted.ui.breadcrumb.breadcrumb_d6dc6b5e","consumer":"web","pattern":"/communities/[slug]/settings/modlog"},
-{"alias":"moderation.modlog.automodActed","consumer":"web","pattern":"/communities/[slug]/settings/modlog"},
 {"alias":"moderation.modlog.comment","consumer":"web","pattern":"/communities/[slug]/settings/modlog"},
 {"alias":"moderation.modlog.commentDeleted","consumer":"web","pattern":"/communities/[slug]/settings/modlog"},
 {"alias":"moderation.modlog.commentUnavailable","consumer":"web","pattern":"/communities/[slug]/settings/modlog"},

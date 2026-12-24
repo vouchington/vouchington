@@ -43,7 +43,7 @@ const post: ModlogPostView = {
 
 function modlog(
   view: Partial<ModlogPostView>,
-  rule?: { rule_text: string | null },
+  rule?: { rule_text: string },
   actionType: 'remove' | 'approve' | 'hold' = 'remove',
 ): CommunityModlogResponseBody {
   return {
@@ -121,14 +121,6 @@ describe('CommunityModlogPanel post rows', () => {
 
     expect(screen.getByText('Buy followers today')).toBeVisible()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
-  })
-
-  it('does not name wording when none is recorded for the time automod acted', () => {
-    renderPanel(modlog({}, { rule_text: null }))
-
-    expect(
-      screen.getByText("Automod acted. The rule's wording at that time is not available."),
-    ).toBeVisible()
   })
 
   it.each([

@@ -66,6 +66,7 @@ export async function holdTestCommunityPost(input: {
   postId: string
   contentSha256: Buffer
   ruleId: string
+  ruleText: string
 }): Promise<boolean> {
   const moderationSystemUserId = await getModerationSystemUserId()
   await using query = await beginTransaction()

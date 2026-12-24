@@ -10,8 +10,8 @@ import type { ModlogPostView } from '@/types/api-responses'
 
 interface Props {
   post: ModlogPostView
-  /** The rule line for an automod entry. Null text means the wording of that time is not recorded. */
-  automodRule: { rule_text: string | null } | undefined
+  /** The community rule wording that made an automod entry. */
+  automodRule: { rule_text: string } | undefined
   offersReinstate: boolean
   reinstating: boolean
   onReinstate: (sourceKey: string) => void
@@ -35,11 +35,9 @@ export function CommunityModlogPost({
         <CommunityModlogPostTitle post={post} />
         {automodRule ? (
           <p className='truncate text-muted-foreground'>
-            {automodRule.rule_text
-              ? t('extracted.communities.modQueuePosts.automodRule_2a7d4b18', {
-                  rule: automodRule.rule_text,
-                })
-              : t('moderation.modlog.automodActed')}
+            {t('extracted.communities.modQueuePosts.automodRule_2a7d4b18', {
+              rule: automodRule.rule_text,
+            })}
           </p>
         ) : null}
       </div>
