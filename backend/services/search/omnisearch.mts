@@ -10,7 +10,7 @@ import {
   searchUrlHostnamesCached,
   searchCommunitiesCached,
 } from '@services/entity-fetch/search-caches'
-import { searchUsers } from '@services/users/search'
+import { searchDiscoverableUsers } from '@services/users/search-discoverable'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { searchNewsVertical, searchPostsVertical } from './omnisearch-content-verticals.mts'
 import type { OmnisearchPost, OmnisearchNewsItem, OmnisearchOptions } from './omnisearch-types.mts'
@@ -50,9 +50,6 @@ export type OmnisearchResult = {
   communities: OmnisearchCommunity[]
   people: OmnisearchPerson[]
 }
-
-/** `searchUsers` accepts at most this many. */
-const MAX_PEOPLE = 25
 
 function hasPositiveBookmark(p: Record<string, boolean> | undefined): boolean {
   return Boolean(p?.['follow'] || p?.['save'] || p?.['proxy_follow'])
@@ -141,11 +138,10 @@ async function searchPeopleVertical(options: OmnisearchOptions): Promise<Omnisea
   const { currentUser, textSearchQuery, hashtagTopicIds, hashtagAliasIds, limit } = options
   if (!currentUser || !textSearchQuery) return []
   if (options.hasUnknownHashtag || hashtagTopicIds?.length || hashtagAliasIds?.length) return []
-  const { results } = await searchUsers(textSearchQuery.trim().replace(/^@/, ''), {
-    limit: Math.min(limit ?? getPaginationLimits(3).default, MAX_PEOPLE),
-    discoverableTo: currentUser.id,
+  return searchDiscoverableUsers(textSearchQuery.trim().replace(/^@/, ''), {
+    limit: limit ?? getPaginationLimits(3).default,
+    viewerId: currentUser.id,
   })
-  return results.flatMap(({ id, username }) => (username ? [{ id, username }] : []))
 }
 
 const EMPTY_POSTS: Awaited<ReturnType<typeof searchPostsVertical>> = {

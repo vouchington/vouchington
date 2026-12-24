@@ -1,6 +1,6 @@
 import { encodeCursor } from '@modules/pagination'
 import { usersSearchCursorScope } from '@services/users/search'
-import { searchAdminUsers, searchUsers } from '../run-services.mts'
+import { searchAdminUsers, searchDiscoverableUsers, searchUsers } from '../run-services.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { ADMIN_EMAIL_PROBE, ADMIN_EMAIL_PROBE_INDEX } from '../seed-data/admin-emails.mts'
 import { seedUuid } from '../seed-data/common.mts'
@@ -44,9 +44,11 @@ export async function runAdminUserSearchScenarios(): Promise<void> {
     expectations: usernameWalkExpectations,
   })
   await runAndCapture('search-users-discoverable', async () => {
-    const page = await searchUsers('seeduser', { limit: 25, discoverableTo: seedUser.id })
-    if (page.results.length !== 25)
-      throw new Error('Username search for the top bar must fill the page')
+    const people = await searchDiscoverableUsers('seeduser', {
+      limit: 25,
+      viewerId: seedUser.id,
+    })
+    if (people.length !== 25) throw new Error('Username search for the top bar must fill the page')
   })
   registerScenarioContract('search-users-missing', {
     expectations: usernameWalkExpectations,

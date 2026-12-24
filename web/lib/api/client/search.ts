@@ -17,7 +17,7 @@ import type {
   CommandSearchPerson,
   CommandSearchPost,
   SearchResults,
-} from '@/components/command-search-data'
+} from '@/components/command-search-results'
 import type { PageInfo } from '@voucha/types/pagination'
 
 // Lightweight per-entity shapes returned by /api/v1/search.
