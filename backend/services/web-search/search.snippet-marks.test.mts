@@ -16,6 +16,21 @@ describe('searchWeb snippet Markdown marks', () => {
     ['underscore italic', '_italic_ and _a snake_case name_', 'italic and a snake_case name'],
     ['divider lines', 'above\n\n* * *\n\n***\n\n___\n\nbelow', 'above below'],
     ['a list inside a quote', 'intro\n\n> - item', 'intro item'],
+    ['strikethrough inside bold', '**Price ~~$99~~ $49**', 'Price $99 $49'],
+    ['bold inside strikethrough', '~~**sold** out~~', 'sold out'],
+    ['bold around a double underscore', '**set MY__VAR now**', 'set MY__VAR now'],
+    [
+      'bold around dunder names',
+      '**__init__** and **call `__main__` here**',
+      '__init__ and call __main__ here',
+    ],
+    ['double underscores in CJK text', 'これは__重要__です', 'これは__重要__です'],
+    ['two sums on one line', '2**3 and 4**5', '2**3 and 4**5'],
+    ['globs inside bold', '**match *.ts and *.js**', 'match *.ts and *.js'],
+    ['italic around a dunder name', '*__init__*', '__init__'],
+    ['a double underscore inside a double underscore span', '__MY__VAR__', 'MY__VAR'],
+    ['bold inside underscore italic', '_**sold** out_', 'sold out'],
+    ['a sum after a lone asterisk', '重要* and 2**3', '重要* and 2**3'],
     ['marks that are text', 'snake_case 5 * 2 \\*kept\\*', 'snake_case 5 * 2 *kept*'],
   ])('takes the Markdown marks off %s', async (_name, markdown, text) => {
     const token = searchToken()

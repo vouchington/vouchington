@@ -103,9 +103,12 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     FROM merged
     CROSS JOIN q
     /* Takes the Markdown marks off before the headline is cut, so that link addresses do not use up
-       its words. In order: images, links, table and divider rules, table rows, line marks, code, bold and
-       strikethrough, *italic*, _italic_, escapes. An asterisk may open inside a word, as CJK text has no
-       spaces; the ASCII guard keeps sums like 2**3 whole. An underscore inside a word is never a mark. */
+       its words. In order: images, links, table and divider rules, table rows, line marks, code, the
+       emphasis marks, _italic_, escapes. The emphasis marks share one pass, so that marks inside a span
+       are not read as a pair with marks outside it. A second pass takes off the asterisks and ~~ found
+       inside another span, and leaves __ alone, so a bold __init__ keeps its underscores. Asterisks and
+       ~~ may open after a non-ASCII letter, as CJK text has no spaces; after an ASCII letter or digit
+       they stay, as in 2**3. An underscore opens no mark inside a word. */
     CROSS JOIN LATERAL (
       SELECT regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
         regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
@@ -116,8 +119,8 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
           '(^|[ \\t])\\|([ \\t]|$)', '\\1\\2', 'gn'),
           '^[ \\t]*((#{1,6}|>|[-*+])[ \\t]+)+', '', 'gn'),
           '\`+([^\`]+)\`+', '\\1', 'g'),
-          '(?<![A-Za-z0-9_\\\\])(\\*{2,3}|__|~~)(?!\\s)((?:\\\\[^\\n]|[^*~_\\n\\\\]|\\*(?!\\*)|~(?!~)|_(?!_))+)\\1', '\\2', 'g'),
-          '(?<![A-Za-z0-9_\\\\])\\*(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)\\*', '\\1', 'g'),
+          '(?<![A-Za-z0-9\\\\])(\\*{2,3})(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\]|\\*(?!\\*))+)\\1|(?<![A-Za-z0-9_\\\\*])\\*(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)(?<!\\s)\\*(?!\\*)|(?<![\\w\\\\])__(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)__|(?<![A-Za-z0-9_\\\\])~~(?!\\s)((?:\\\\[^\\n]|[^~\\n\\\\]|~(?!~))+)~~', '\\2\\3\\4\\5', 'g'),
+          '(?<![A-Za-z0-9\\\\])(\\*{2,3})(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\]|\\*(?!\\*))+)\\1|(?<![A-Za-z0-9_\\\\*])\\*(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)(?<!\\s)\\*(?!\\*)|(?<![A-Za-z0-9_\\\\])~~(?!\\s)((?:\\\\[^\\n]|[^~\\n\\\\]|~(?!~))+)~~', '\\2\\3\\4', 'g'),
           '(?<![\\w\\\\])_(?![\\s_])((?:\\\\[^\\n]|[^_\\n\\\\]|(?<=[[:alnum:]])_(?=[[:alnum:]]))+)(?<!\\s)_(?!\\w)', '\\1', 'g'),
           '\\\\([][!-/:-@\\\\^_\`{|}~])', '\\1', 'g'
       ) AS plain_text
