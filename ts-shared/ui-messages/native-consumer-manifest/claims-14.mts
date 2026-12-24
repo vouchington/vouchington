@@ -2,12 +2,7 @@ import type { NativeConsumerManifestEntry } from './types.mts'
 
 /** Canonical native consumer claims, kept in code-point key order. */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_14 = [
-  // Pending while Swift moves the button to `engineeringValkey.flush` (vouchington-clients#1066).
-  {
-    key: 'native.swift.engineeringValkey.forceLogoutConfirm',
-    consumers: ['swift'],
-    pending: true,
-  },
+  { key: 'native.swift.engineeringValkey.forceLogoutConfirm', consumers: ['swift'] },
   { key: 'native.swift.engineeringValkey.rebuild', consumers: ['swift'] },
   {
     key: 'native.swift.engineeringValkey.rebuildBloomFilterConfirmationTitle',
