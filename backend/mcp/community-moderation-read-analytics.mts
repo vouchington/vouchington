@@ -132,7 +132,8 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
   },
 }
 
-// Titles and rule wording are written by community members, so they are marked as outside text.
+// Rule wording and a comment's root slug are member text that the output step does not mark; it
+// already marks each post's title and slug.
 async function wrapModlogText({
   posts,
   automod_rules,
@@ -149,7 +150,7 @@ async function wrapModlogText({
   return {
     posts: await wrapEach(posts, async post => ({
       ...post,
-      title: post.title && (await wrapExternalText(post.title, 'post', 'title')),
+      root_slug: post.root_slug && (await wrapExternalText(post.root_slug, 'post', 'slug')),
     })),
     automod_rules: await wrapEach(automod_rules, async rule => ({
       rule_text:

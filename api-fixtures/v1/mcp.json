@@ -19035,7 +19035,8 @@
                             "type": "string"
                           },
                           "state": {
-                            "enum": ["available", "deleted", "unavailable"]
+                            "enum": ["available", "deleted", "unavailable"],
+                            "description": "Whether the title can be shown, not whether the post is published."
                           },
                           "title": {
                             "$ref": "#/$defs/S3"
@@ -19062,7 +19063,15 @@
                             "$ref": "#/$defs/S3"
                           },
                           "reinstate_source_key": {
-                            "$ref": "#/$defs/S3"
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null means Reinstate is not available for the post."
                           }
                         },
                         "required": [

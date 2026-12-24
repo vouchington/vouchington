@@ -14,6 +14,7 @@ import {
   text,
   type Schema,
 } from './community-moderation-output-parts.mts'
+import { moderatorAction, modlogPost } from './community-moderation-output-modlog.mts'
 
 const indexed = (kind: string, field: string, entity: Schema, users = false) =>
   object({
@@ -93,58 +94,11 @@ const automodActions = () =>
     page_info: object({ has_next_page: boolean, end_cursor: nullOr(text) }),
   })
 
-const moderatorAction = () =>
-  object({
-    id: text,
-    community_id: nullOr(text),
-    moderation_transparency_community_id: nullOr(text),
-    actor_user_id: nullOr(text),
-    action_type: text,
-    post_id: nullOr(text),
-    target_user_id: nullOr(text),
-    report_id: nullOr(text),
-    review_dispute_id: nullOr(text),
-    community_application_id: nullOr(text),
-    moderation_appeal_id: nullOr(text),
-    topic_claim_id: nullOr(text),
-    report_integrity_flag_id: nullOr(text),
-    report_abuse_penalty_id: nullOr(text),
-    agent_moderation_id: nullOr(text),
-    oauth_client_id: nullOr(text),
-    user_moderator_note_id: nullOr(text),
-    hostname_crawler_configuration_id: nullOr(text),
-    topic_id: nullOr(text),
-    operation_request_action_id: nullOr(text),
-    queue_name: nullOr(text),
-    scheduled_job_key: nullOr(text),
-    backfill_key: nullOr(text),
-    rss_category_text: nullOr(text),
-    admin_import_batch_id: nullOr(text),
-    reason: nullOr(text),
-    metadata: component('Record_string_unknown'),
-    created_at: text,
-  })
-
 const modlog = () => {
   const actions = indexed('moderator_action', 'moderator_actions', moderatorAction(), true)
   return object({
     ...(actions['properties'] as Record<string, Schema>),
-    posts: map(
-      object({
-        id: text,
-        post_type: text,
-        state: { enum: ['available', 'deleted', 'unavailable'] },
-        title: nullOr(text),
-        declared_language: nullOr(text),
-        lingua_rs_detected_language: nullOr(text),
-        can_open: boolean,
-        slug: nullOr(text),
-        root_post_id: nullOr(text),
-        root_post_type: nullOr(text),
-        root_slug: nullOr(text),
-        reinstate_source_key: nullOr(text),
-      }),
-    ),
+    posts: map(modlogPost()),
     automod_rules: map(object({ rule_text: nullOr(text) })),
   })
 }
