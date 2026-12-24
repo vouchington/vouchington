@@ -57,17 +57,3 @@ export async function getActiveCommunityMembersForUsers(
   const { rows } = await execute(options?.query ?? read)
   return new Map(rows.map(row => [row.user_id, row]))
 }
-
-export async function getActiveCommunityMembersById(
-  membershipIds: string[],
-  options: QueryOptions,
-): Promise<Map<string, CommunityMember>> {
-  const statement = sql`/* getActiveCommunityMembersById */ SELECT `
-  statement.append(memberColumns)
-  statement.append(sql`
-    FROM community_members member
-    WHERE member.id = ANY(${membershipIds}::uuid[]) AND member.removed_at IS NULL
-  `)
-  const { rows } = await read<CommunityMember>(statement, options)
-  return new Map(rows.map(row => [row.user_id, row]))
-}

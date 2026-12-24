@@ -6,8 +6,8 @@ import {
   insertTestCommunityMember,
   listTestCommunityBanReconciliationIds,
   listTestCommunityIdsVisibleWhere,
-  openTestSerializableBanTransaction,
 } from '@voucha/test-helpers'
+import { runBeforeNextPostgresCommitForTest } from '@voucha/test-helpers/injected-transaction-queries'
 import { describe, expect, it } from 'vitest'
 import { approveApplication } from '../../applications/review.mts'
 import { currentUserCanViewCommunity, communityViewerVisibilitySql } from '../../authorization.mts'
@@ -19,9 +19,9 @@ import { getActiveCommunityBan } from '../get.mts'
 import { processCommunityBanReconciliation } from '../reconcile-membership.mts'
 
 describe('admission that commits beside an uncommitted ban', () => {
-  it.each(['join', 'invite redemption', 'application approval'] as const)(
+  it.for(['join', 'invite redemption', 'application approval'] as const)(
     '%s is denied on reads and cleaned up by reconciliation',
-    async admission => {
+    async (admission, { onTestFinished }) => {
       const [owner, member] = await Promise.all([createTestUser(), createTestUser()])
       const isPrivate = admission !== 'join'
       const community = await insertTestCommunity({
@@ -51,29 +51,18 @@ describe('admission that commits beside an uncommitted ban', () => {
             ? approveApplication(owner, application.id)
             : joinCommunity(member.id, community)
 
-      // Client A: the ban transaction, mirroring banUserFromCommunity, stays open.
-      let committed: boolean
-      {
-        await using banner = await openTestSerializableBanTransaction({
-          ...target,
-          bannedById: owner.id,
-        })
-        expect(banner.snapshotMemberCount).toBe(0)
-
-        // Client B: the production admission cannot see the uncommitted ban and commits.
+      // The admission runs while the ban is written and uncommitted, so it cannot see the ban.
+      const restore = runBeforeNextPostgresCommitForTest(async () => {
+        restore()
         await admit()
         expect(
           await getCommunityMember(community.id, member.id, { readOnly: false }),
         ).not.toBeNull()
         // Only the admission's own event is committed; the ban's is still invisible.
         expect(await listTestCommunityBanReconciliationIds(community.id, member.id)).toHaveLength(1)
-
-        // Commit A. A serialization failure is retried once through the production ban path.
-        const failure = await banner.commit()
-        expect((failure as { code?: string } | undefined)?.code).toBeOneOf([undefined, '40001'])
-        committed = failure === undefined
-      }
-      if (!committed) await banUserFromCommunity(owner, community.id, member.id)
+      })
+      onTestFinished(restore)
+      await banUserFromCommunity(owner, community.id, member.id)
 
       // The ban is committed: private reads deny the user even if the membership row remains.
       const ban = await getActiveCommunityBan(community.id, member.id, { readOnly: false })

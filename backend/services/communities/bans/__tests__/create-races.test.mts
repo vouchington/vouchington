@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
+  getModeratorActionRowsForTest,
   insertTestCommunity,
   insertTestCommunityMember,
+  listTestCommunityBanReconciliationIds,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
-import {
-  interceptPostgresTransactionQueriesForTest,
-  runBeforeNextPostgresCommitForTest,
-} from '@voucha/test-helpers/injected-transaction-queries'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
-import {
-  readOwnPredicateLockedTables,
-  readOwnWrittenTables,
-} from '@voucha/test-helpers/data-stores/psql/own-predicate-locks'
+import { isSerializationFailure } from '@modules/utils/serialization-conflict'
 import {
   findMostRecentCaseForEntity,
   findOpenCaseForEntity,
@@ -21,13 +16,19 @@ import {
   openOrGetOpenCase,
 } from '@services/moderation-cases'
 import { createModerationReport } from '@services/moderation-reports/create'
+import { loadCommunityWithViewer } from '../../load-with-viewer.mts'
 import { getCommunityMember } from '../../members/get.mts'
+import { joinCommunity } from '../../members/join.mts'
+import { leaveCommunity } from '../../members/leave.mts'
+import { removeMember } from '../../members/remove.mts'
 import { updateMemberRole } from '../../members/update-role.mts'
 import { initiateOwnershipTransfer } from '../../ownership-transfer.mts'
 import { banUserFromCommunity } from '../create.mts'
 import { getActiveCommunityBan } from '../get.mts'
+import { processCommunityBanReconciliation } from '../reconcile-membership.mts'
+import { searchCommunityBans } from '../search.mts'
 
-// The target starts with no membership to kick; only the role-change cases below add one.
+// The target starts with no membership; cases that need one add it.
 async function banFixture() {
   const [owner, target] = await Promise.all([createTestUser(), createTestUser()])
   const community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
@@ -35,57 +36,26 @@ async function banFixture() {
   return { owner, target, community }
 }
 
-describe('banUserFromCommunity races', () => {
-  // Unrelated bans conflict if either one reads moderation cases before writing its own rows.
-  it.for(['no open case', 'an open case'] as const)(
-    'holds no predicate lock on moderation cases at the ban insert with %s',
-    async (state, { onTestFinished }) => {
-      const { owner, target, community } = await banFixture()
-      if (state === 'an open case') {
-        await openOrGetOpenCase({ entityType: 'user', entityId: target.id })
-      }
-      let lockedTables: string[] | undefined
-      // Ending the ban here keeps an unrelated ban from failing it later in the transaction.
-      const stopAtPause = new Error('stop the ban at the pause')
-      const restore = runBeforePostgresStatementForTest(
-        '/* banUserFromCommunity:insert */',
-        async transaction => {
-          restore()
-          lockedTables = await readOwnPredicateLockedTables(transaction)
-          throw stopAtPause
-        },
-      )
-      onTestFinished(restore)
+const BAN_STATEMENTS = {
+  insert: '/* banUserFromCommunity:insert */',
+  kick: '/* banUserFromCommunity:kick */',
+  moderatorAction: '/* recordModeratorAction',
+}
 
-      await expect(banUserFromCommunity(owner, community.id, target.id)).rejects.toBe(stopAtPause)
-
-      // The membership reads must show up, or an empty result would prove nothing.
-      expect(lockedTables).toContain('community_members')
-      expect(lockedTables).not.toContain('moderation_cases')
-    },
-  )
-
-  // A case row written here lands on an index page that the ban's own foreign key check reads, so
-  // an unrelated ban committing in between failed this one with 40001.
-  it('writes no moderation case in its transaction when it joins an open case', async ({
-    onTestFinished,
-  }) => {
-    const { owner, target, community } = await banFixture()
-    await openOrGetOpenCase({ entityType: 'user', entityId: target.id })
-    let writtenTables: string[] | undefined
-    const stopAtCommit = new Error('stop the ban at the commit')
-    const restore = runBeforeNextPostgresCommitForTest(async transaction => {
-      writtenTables = await readOwnWrittenTables(transaction)
-      throw stopAtCommit
-    })
-    onTestFinished(restore)
-
-    await expect(banUserFromCommunity(owner, community.id, target.id)).rejects.toBe(stopAtCommit)
-
-    expect(writtenTables).toContain('community_bans')
-    expect(writtenTables).not.toContain('moderation_cases')
+/** Runs `change` once, on another connection, just before the ban sends the named statement. */
+function beforeBanStatement(
+  statement: keyof typeof BAN_STATEMENTS,
+  change: () => Promise<unknown>,
+  onTestFinished: (restore: () => void) => void,
+) {
+  const restore = runBeforePostgresStatementForTest(BAN_STATEMENTS[statement], async () => {
+    restore()
+    await change()
   })
+  onTestFinished(restore)
+}
 
+describe('banUserFromCommunity races', () => {
   it('leaves the case open for a report filed while the ban is in progress', async ({
     onTestFinished,
   }) => {
@@ -96,11 +66,9 @@ describe('banUserFromCommunity races', () => {
     const entity = { entityType: 'user', entityId: target.id } as const
     const caseId = await openOrGetOpenCase(entity)
     let reportCaseId: string | undefined
-    // The ban's snapshot is already taken here, and the case is not yet resolved.
-    const restore = runBeforePostgresStatementForTest(
-      '/* banUserFromCommunity:insert */',
+    beforeBanStatement(
+      'insert',
       async () => {
-        restore()
         const { report } = await createModerationReport(reporter, WEB_PROVENANCE, {
           ...entity,
           reason: 'spam',
@@ -108,8 +76,8 @@ describe('banUserFromCommunity races', () => {
         })
         reportCaseId = report.case_id
       },
+      onTestFinished,
     )
-    onTestFinished(restore)
 
     const ban = await banUserFromCommunity(owner, community.id, target.id)
 
@@ -118,69 +86,170 @@ describe('banUserFromCommunity races', () => {
     expect(await findOpenCaseForEntity(entity)).toMatchObject({ id: caseId })
   })
 
+  it('joins a case that someone else resolves during the ban', async ({ onTestFinished }) => {
+    const [{ owner, target, community }, resolver] = await Promise.all([
+      banFixture(),
+      createTestUser(),
+    ])
+    const entity = { entityType: 'user', entityId: target.id } as const
+    const caseId = await openOrGetOpenCase(entity)
+    beforeBanStatement('insert', () => maybeResolveCase(caseId, resolver.id), onTestFinished)
+
+    const ban = await banUserFromCommunity(owner, community.id, target.id)
+
+    expect(ban.case_id).toBe(caseId)
+    expect(await findMostRecentCaseForEntity(entity)).toMatchObject({
+      id: caseId,
+      resolved_by_id: resolver.id,
+    })
+  })
+
   it.for([
-    ['before the transaction starts', '/* preferTupleSerializableLocks */'],
-    ['while the transaction runs', '/* banUserFromCommunity:insert */'],
+    {
+      change: 'promotion',
+      actor: 'moderator',
+      targetRole: 'member',
+      roleAfter: 'moderator',
+      message: 'Moderators can only ban regular members',
+    },
+    {
+      change: 'ownership transfer',
+      actor: 'owner',
+      targetRole: 'moderator',
+      roleAfter: 'owner',
+      message: 'Community owners cannot be banned',
+    },
   ] as const)(
-    'joins a case that someone else resolves %s',
-    async ([, marker], { onTestFinished }) => {
-      const [{ owner, target, community }, resolver] = await Promise.all([
+    'commits nothing when a $change lands between the insert and the kick',
+    async ({ change, actor, targetRole, roleAfter, message }, { onTestFinished }) => {
+      const [{ owner, target, community }, moderator] = await Promise.all([
         banFixture(),
         createTestUser(),
       ])
-      const entity = { entityType: 'user', entityId: target.id } as const
-      const caseId = await openOrGetOpenCase(entity)
-      const restore = runBeforePostgresStatementForTest(marker, async () => {
-        restore()
-        await maybeResolveCase(caseId, resolver.id)
-      })
-      onTestFinished(restore)
-
-      const ban = await banUserFromCommunity(owner, community.id, target.id)
-
-      expect(ban.case_id).toBe(caseId)
-      expect(await findMostRecentCaseForEntity(entity)).toMatchObject({
-        id: caseId,
-        resolved_by_id: resolver.id,
-      })
-    },
-  )
-
-  it.for(['promotion', 'ownership transfer'] as const)(
-    'commits nothing when a %s lands before the kick',
-    async (change, { onTestFinished }) => {
-      const { owner, target, community } = await banFixture()
-      const role = change === 'promotion' ? 'member' : 'moderator'
-      await insertTestCommunityMember({ communityId: community.id, userId: target.id, role })
-      // The ban has read the memberships but not yet locked any moderation case, so an unrelated
-      // ban cannot end it before the change lands.
-      const restore = interceptPostgresTransactionQueriesForTest(
-        (statement, values) =>
-          statement.includes('/* banUserFromCommunity:insert */') && values.includes(owner.id),
-        async () => {
-          // The change registers post-commit actions on its own transaction handle.
-          restore()
-          if (change === 'promotion') {
-            await updateMemberRole(owner.id, community, target.id, 'moderator')
-          } else {
-            await initiateOwnershipTransfer(owner.id, community, target.id)
-          }
-        },
+      await Promise.all([
+        insertTestCommunityMember({
+          communityId: community.id,
+          userId: moderator.id,
+          role: 'moderator',
+        }),
+        insertTestCommunityMember({
+          communityId: community.id,
+          userId: target.id,
+          role: targetRole,
+        }),
+      ])
+      const banner = actor === 'owner' ? owner : moderator
+      beforeBanStatement(
+        'kick',
+        () =>
+          change === 'promotion'
+            ? updateMemberRole(owner.id, community, target.id, 'moderator')
+            : initiateOwnershipTransfer(owner.id, community, target.id),
+        onTestFinished,
       )
-      onTestFinished(restore)
 
-      await expect(banUserFromCommunity(owner, community.id, target.id)).rejects.toMatchObject({
-        status: 409,
-        cause: { code: '40001' },
+      await expect(banUserFromCommunity(banner, community.id, target.id)).rejects.toMatchObject({
+        status: 403,
+        message,
       })
 
-      expect(await getCommunityMember(community.id, target.id)).toMatchObject({
-        role: change === 'promotion' ? 'moderator' : 'owner',
-      })
+      expect(await getCommunityMember(community.id, target.id)).toMatchObject({ role: roleAfter })
       expect(await getActiveCommunityBan(community.id, target.id)).toBeNull()
+      expect(await listTestCommunityBanReconciliationIds(community.id, target.id)).toEqual([])
       expect(
         await findMostRecentCaseForEntity({ entityType: 'user', entityId: target.id }),
       ).toBeNull()
+      const actions = await getModeratorActionRowsForTest({
+        actorId: banner.id,
+        communityId: community.id,
+      })
+      expect(actions.filter(action => action.action_type === 'ban')).toEqual([])
     },
   )
+
+  it.for(['leaves', 'leaves and rejoins'] as const)(
+    'keeps the ban when the target %s between the insert and the kick',
+    async (movement, { onTestFinished }) => {
+      const { owner, target, community } = await banFixture()
+      await insertTestCommunityMember({
+        communityId: community.id,
+        userId: target.id,
+      })
+      const loaded = await loadCommunityWithViewer(community.id, target.id)
+      beforeBanStatement(
+        'kick',
+        async () => {
+          await leaveCommunity(target.id, loaded)
+          if (movement === 'leaves and rejoins') await joinCommunity(target.id, community)
+        },
+        onTestFinished,
+      )
+
+      const ban = await banUserFromCommunity(owner, community.id, target.id)
+
+      expect(await getActiveCommunityBan(community.id, target.id)).toMatchObject({ id: ban.id })
+      // A rejoin could not see the uncommitted ban. Reconciliation removes that membership.
+      for (const id of await listTestCommunityBanReconciliationIds(community.id, target.id))
+        await processCommunityBanReconciliation(id)
+      expect(await getCommunityMember(community.id, target.id, { readOnly: false })).toBeNull()
+    },
+  )
+
+  it('records both of two concurrent bans of one member', async ({ onTestFinished }) => {
+    const { owner, target, community } = await banFixture()
+    await insertTestCommunityMember({ communityId: community.id, userId: target.id })
+    let secondId: string | undefined
+    // The second ban runs in full after the first has inserted its row and before it kicks.
+    beforeBanStatement(
+      'kick',
+      async () => {
+        secondId = (await banUserFromCommunity(owner, community.id, target.id)).id
+      },
+      onTestFinished,
+    )
+
+    const first = await banUserFromCommunity(owner, community.id, target.id)
+
+    const { results } = await searchCommunityBans(community.id)
+    expect(results.map(ban => ban.id)).toHaveLength(2)
+    expect(results.map(ban => ban.id)).toEqual(expect.arrayContaining([first.id, secondId]))
+    expect(await getCommunityMember(community.id, target.id)).toBeNull()
+  })
+
+  // Under SERIALIZABLE the two memberships shared index pages, and this removal, landing after the
+  // kick, failed the ban with 40001.
+  it('commits while an unrelated member of the community is removed', async ({
+    onTestFinished,
+  }) => {
+    const [{ owner, target, community }, bystander] = await Promise.all([
+      banFixture(),
+      createTestUser(),
+    ])
+    await Promise.all(
+      [target, bystander].map(user =>
+        insertTestCommunityMember({ communityId: community.id, userId: user.id }),
+      ),
+    )
+    // removeMember is itself SERIALIZABLE, so another test's writes can abort it. The ban must
+    // commit either way.
+    let removed = false
+    beforeBanStatement(
+      'moderatorAction',
+      async () => {
+        try {
+          await removeMember(owner.id, community, bystander.id)
+          removed = true
+        } catch (err) {
+          if (!isSerializationFailure((err as Error).cause)) throw err
+        }
+      },
+      onTestFinished,
+    )
+
+    const ban = await banUserFromCommunity(owner, community.id, target.id)
+
+    expect(await getActiveCommunityBan(community.id, target.id)).toMatchObject({ id: ban.id })
+    expect(await getCommunityMember(community.id, target.id)).toBeNull()
+    expect((await getCommunityMember(community.id, bystander.id)) === null).toBe(removed)
+  })
 })
