@@ -37,7 +37,7 @@ describe('banUserFromCommunity transaction atomicity', () => {
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
   })
 
-  it('denies a moderator removed after the replica membership lookup', async () => {
+  it('denies a moderator whose removal commits before the ban is inserted', async () => {
     const [moderator, target] = await Promise.all([createTestUser(), createTestUser()])
     await insertTestCommunityMember({
       communityId: community.id,
@@ -49,9 +49,9 @@ describe('banUserFromCommunity transaction atomicity', () => {
       userId: target.id,
     })
 
-    // Commit the removal on another connection before the first SELECT takes the ban snapshot.
+    // Commit the removal on another connection just before the insert statement reads the roles.
     const restore = runBeforePostgresStatementForTest(
-      '/* preferTupleSerializableLocks */',
+      '/* banUserFromCommunity:insert */',
       async () => {
         await removeTestCommunityMember(community.id, moderator.id)
       },
@@ -160,8 +160,7 @@ describe('banUserFromCommunity transaction atomicity', () => {
       createTestUser({ administrator: true }),
       createTestUser(),
     ])
-    // Only a case that is already open goes through maybeResolveCase. The target is not a member:
-    // a kick writes membership index pages that let an unrelated ban fail this one.
+    // Only a case that is already open goes through maybeResolveCase.
     const entity = { entityType: 'user', entityId: target.id } as const
     const openCaseId = await openOrGetOpenCase(entity)
 

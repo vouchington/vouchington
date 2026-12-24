@@ -85,12 +85,13 @@ describe('banUserFromCommunity', () => {
 
     await expect(
       banUserFromCommunity(moderator, community.id, anotherMod.id),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 403, message: 'Moderators can only ban regular members' })
   })
 
   it('owner cannot be banned', async () => {
     await expect(banUserFromCommunity(moderator, community.id, owner.id)).rejects.toMatchObject({
       status: 403,
+      message: 'Community owners cannot be banned',
     })
   })
 
@@ -98,6 +99,7 @@ describe('banUserFromCommunity', () => {
     const admin = await createTestUser({ administrator: true })
     await expect(banUserFromCommunity(admin, community.id, owner.id)).rejects.toMatchObject({
       status: 403,
+      message: 'Community owners cannot be banned',
     })
   })
 
@@ -105,6 +107,7 @@ describe('banUserFromCommunity', () => {
     const outsider = await createTestUser()
     await expect(banUserFromCommunity(moderator, community.id, outsider.id)).rejects.toMatchObject({
       status: 403,
+      message: 'Moderators can only ban regular members',
     })
   })
 
@@ -191,6 +194,7 @@ describe('banUserFromCommunity', () => {
 
     await expect(banUserFromCommunity(nonMember, community.id, member.id)).rejects.toMatchObject({
       status: 403,
+      message: 'Forbidden',
     })
   })
 
