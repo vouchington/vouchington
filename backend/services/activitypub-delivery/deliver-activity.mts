@@ -7,6 +7,11 @@ import type { OutboundActivityJson } from './types.mts'
 const DELIVERY_TIMEOUT_MS = 10000
 const ACTIVITY_CONTENT_TYPE = 'application/activity+json'
 
+/** A fault of ours before anything was sent. Every other failure of a delivery is the server's. */
+export class DeliverySigningError extends Error {
+  override name = 'DeliverySigningError'
+}
+
 type DeliverActivityToInboxInput = {
   inboxUrl: string
   activity: OutboundActivityJson
@@ -33,18 +38,13 @@ export async function deliverActivityToInbox(input: DeliverActivityToInboxInput)
       throw createHttpError(422, `Unsafe delivery inbox URL: ${err.reason}`)
     }
     // A DNS/SSRF resolution timeout must stay status-less so the worker's wrapHttpForRetry does not
-    // treat it as permanent. The worker then queues a separate retry job in that server's lane.
+    // treat it as permanent. The first try of a delivery then moves to that server's retry lane; a
+    // later try repeats in its own job, and a goodbye waits for the hourly recovery.
     throw err
   }
 
   const body = JSON.stringify(input.activity)
-  const signatureHeaders = buildSignatureHeaders(
-    'POST',
-    input.inboxUrl,
-    body,
-    input.keyId,
-    input.privateKeyPem,
-  )
+  const signatureHeaders = signDelivery(input, body)
   const headers = withSignatureHeaders(
     { 'Content-Type': ACTIVITY_CONTENT_TYPE, Accept: ACTIVITY_CONTENT_TYPE },
     signatureHeaders,
@@ -62,7 +62,7 @@ export async function deliverActivityToInbox(input: DeliverActivityToInboxInput)
 
   // Throws typed, retry-classified errors for 429/5xx (matches @modules/queue-errors's
   // wrapHttpForRetry semantics, which the worker processor wraps this call with). A 429 carries the
-  // remote's `Retry-After` as `retryAfterMs`, which becomes the delay of the retry job.
+  // remote's `Retry-After` as `retryAfterMs`, which delays the next try, except for a goodbye.
   handleHttpErrors({ response, url: input.inboxUrl })
   if (!response.ok) {
     cancelResponseBody(response)
@@ -72,4 +72,12 @@ export async function deliverActivityToInbox(input: DeliverActivityToInboxInput)
     )
   }
   cancelResponseBody(response)
+}
+
+function signDelivery(input: DeliverActivityToInboxInput, body: string) {
+  try {
+    return buildSignatureHeaders('POST', input.inboxUrl, body, input.keyId, input.privateKeyPem)
+  } catch (err) {
+    throw new DeliverySigningError('Could not sign the activity', { cause: err })
+  }
 }

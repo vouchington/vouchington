@@ -1,10 +1,11 @@
 import { DelayedError } from 'glide-mq'
 import { UnrecoverableError } from '@vouchington/queue-errors'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { syncPostPublication } from '@services/activitypub-delivery'
+import { DeliverySigningError, syncPostPublication } from '@services/activitypub-delivery'
 import { updateUserFields } from '@services/users'
 import { stubActivityPubSocketForTest } from '@voucha/test-helpers/activitypub-outbound-fixtures'
 import {
+  breakActorKey,
   createPublishingMember,
   followFromRemoteServer,
   insertPublishablePost,
@@ -88,8 +89,8 @@ describe('ActivityPub delivery jobs', () => {
     expect(retry?.opts.ordering?.key).toMatch(/^activitypub:retry:[0-9a-f]{32}$/)
   })
 
-  it('logs a goodbye the server refused and leaves its retry to the hourly recovery', async () => {
-    const captured = stubActivityPubSocketForTest(() => new Response(null, { status: 503 }))
+  it.each([503, 410])('logs a goodbye answered with %i and queues no retry', async status => {
+    const captured = stubActivityPubSocketForTest(() => new Response(null, { status }))
     const log = vi.spyOn(console, 'info').mockImplementation(() => {})
     onTestFinished(() => log.mockRestore())
     const { activityId, inboxUrl, sourceUserId } = await createDelivery()
@@ -106,7 +107,7 @@ describe('ActivityPub delivery jobs', () => {
       JSON.stringify({
         event: 'activitypub_goodbye_failed',
         host: new URL(inboxUrl).host,
-        failure: 503,
+        failure: status,
       }),
     )
     const jobs = await readAllQueueJobs(backgroundQueue)
@@ -127,6 +128,20 @@ describe('ActivityPub delivery jobs', () => {
         data: { activityId, activityType: 'Leave', sourceUserId, inboxUrl: 'not a url' },
       }),
     ).rejects.toThrow('Invalid URL')
+  })
+
+  it('fails a goodbye job that cannot be signed, instead of blaming its server', async () => {
+    const captured = stubActivityPubSocketForTest()
+    const { activityId, inboxUrl, sourceUserId } = await createDelivery()
+    await breakActorKey(sourceUserId)
+    await updateUserFields(sourceUserId, { is_fediverse_federation_enabled: false })
+
+    await expect(
+      processDeliverActivityJob({
+        data: { activityId, activityType: 'Leave', sourceUserId, inboxUrl },
+      }),
+    ).rejects.toBeInstanceOf(DeliverySigningError)
+    expect(captured).toEqual([])
   })
 
   it('tries once more, then gives up, when a retry waited behind a dead server', async () => {

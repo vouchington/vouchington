@@ -18,7 +18,10 @@ const REVIEW_RECHECK_MS = 60 * 60 * 1000
 // A review nobody finishes must not keep its jobs forever.
 const REVIEW_WAIT_LIMIT_MS = 30 * 24 * REVIEW_RECHECK_MS
 
-/** The first try. A failed one moves to the lane of its server: these few slots are shared by all. */
+/**
+ * The first try. A failed one moves to the lane of its server, because these few slots are shared by
+ * all. A failed goodbye does not: the hourly recovery sends it again.
+ */
 export async function processDeliverActivityJob(job: Pick<Job<DeliverActivityData>, 'data'>) {
   return keepHeld(job.data, await deliverOrRetryLater(job.data))
 }

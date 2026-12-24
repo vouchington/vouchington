@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
+import { encryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { getOrCreateActorKeyPair } from '../services/ap-actor-keys/index.mts'
 import { createFederatedUser, createRemoteActorFixture } from './ap-inbox-activity-fixtures.mts'
@@ -96,4 +97,13 @@ export async function insertStalledTestPublication(postId: string, userId: strin
     RETURNING activity_id
   `)
   return rows[0]!.activity_id
+}
+
+/** Replaces the member's stored signing key with text that decrypts but cannot sign. */
+export async function breakActorKey(userId: string): Promise<void> {
+  const ciphertext = encryptSecret('not a key', `ap:actor-key:${userId}`)
+  await write(sql`/* breakActorKey */
+    UPDATE activitypub_actor_keys
+    SET private_key_ciphertext = ${ciphertext}
+    WHERE user_id = ${userId}`)
 }

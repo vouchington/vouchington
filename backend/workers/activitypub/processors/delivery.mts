@@ -1,9 +1,9 @@
 import { getActorKeyId } from '@modules/activitypub-uris'
 import { wrapHttpForRetry } from '@modules/queue-errors'
-import { UnrecoverableError } from '@vouchington/queue-errors'
 import {
   buildActivityJson,
   deliverActivityToInbox,
+  DeliverySigningError,
   getOutboundActivityDeliveryCredentials,
   getPostPublication,
   getPublishablePost,
@@ -38,15 +38,18 @@ export async function deliverActivity(data: DeliverActivityData) {
   const activity = await resolveActivity(data)
   if (typeof activity === 'string') return { delivered: false, reason: activity }
 
+  const activityJson = buildActivityJson(activity)
   try {
     await deliverActivityToInbox({
       inboxUrl: data.inboxUrl,
-      activity: buildActivityJson(activity),
+      activity: activityJson,
       keyId: getActorKeyId(data.sourceUserId),
       privateKeyPem: credentials.privateKeyPem,
-    }).catch(wrapHttpForRetry)
+    })
   } catch (err) {
-    if (data.activityType !== 'Leave' || err instanceof UnrecoverableError) throw err
+    if (data.activityType !== 'Leave' || err instanceof DeliverySigningError) {
+      return wrapHttpForRetry(err)
+    }
     logFailedGoodbye(data.inboxUrl, err)
     return { delivered: false, reason: 'server-failed' }
   }

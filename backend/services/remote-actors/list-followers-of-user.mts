@@ -48,7 +48,7 @@ export async function listRemoteFollowerInboxPage(
 }
 
 /** Most accounts of one server to look at. A server with many is likely to have a follower in these. */
-const EARLIER_ACTORS_PER_INBOX = 20
+export const EARLIER_ACTORS_PER_INBOX = 20
 
 /**
  * Of these inboxes, the ones an earlier page of the same activity already reached through another
