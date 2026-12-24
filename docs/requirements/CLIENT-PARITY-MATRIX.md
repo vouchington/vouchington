@@ -613,7 +613,7 @@ use the same pair. Swift and .NET route adoption and fixture evidence are tracke
 Web links the owner to a landing page's analytics from the landing pages list and the page editor.
 Analytics needs a Plus or Pro membership: an owner without one sees that and a link to the plans
 instead of an access-denied page. Swift and .NET adoption of the links and the membership message is
-pending.
+tracked in [vouchington-clients#1105](https://github.com/vouchington/vouchington-clients/issues/1105).
 
 ## Landing page analytics computation
 

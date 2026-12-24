@@ -1,13 +1,13 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 
 const {
   mockGetCurrentUser,
   mockGetMyLandingPages,
   mockGetMyLandingPage,
   mockGetMyLandingPageAnalytics,
-  mockGetMembership,
   mockReturnNullForMissingEntity,
   mockNotFound,
 } = vi.hoisted(() => ({
@@ -15,7 +15,6 @@ const {
   mockGetMyLandingPages: vi.fn<VitestLooseMock>(),
   mockGetMyLandingPage: vi.fn<VitestLooseMock>(),
   mockGetMyLandingPageAnalytics: vi.fn<VitestLooseMock>(),
-  mockGetMembership: vi.fn<VitestLooseMock>(),
   mockReturnNullForMissingEntity: vi.fn<VitestLooseMock>((p: Promise<unknown>) => p),
   mockNotFound: vi.fn<VitestLooseMock>(() => {
     throw new Error('not-found')
@@ -30,7 +29,6 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetC
 vi.mock(import('@/lib/api/server'), () => ({
   getMyLandingPages: mockGetMyLandingPages,
   getMyLandingPage: mockGetMyLandingPage,
-  getMembership: mockGetMembership,
 }))
 vi.mock(
   import('@/components/my/landing-page-analytics-membership-required'),
@@ -65,15 +63,22 @@ describe('LandingPageAnalyticsPage', () => {
     mockGetMyLandingPages.mockResolvedValue({ results: [pageRow] })
     mockGetMyLandingPage.mockResolvedValue({ landing_page: { ...pageRow, items: [] } })
     mockGetMyLandingPageAnalytics.mockResolvedValue({ total_visits: 0 })
-    mockGetMembership.mockResolvedValue({ membership: { plan: 'plus', status: 'active' } })
   })
 
-  it('asks an owner without a paid membership to get one instead of reading analytics', async () => {
+  it('asks for a membership when the API refuses the analytics', async () => {
     mockGetCurrentUser.mockResolvedValue({ username: 'tester' })
-    mockGetMembership.mockResolvedValue({ membership: null })
+    mockGetMyLandingPageAnalytics.mockRejectedValue(new ApiError('Membership required', 403))
     render(await LandingPageAnalyticsPage({ params: Promise.resolve({ slug: 'my-page' }) }))
     expect(screen.getByTestId('membership-required')).toBeInTheDocument()
-    expect(mockGetMyLandingPageAnalytics).not.toHaveBeenCalled()
+  })
+
+  it('leaves any other analytics failure to the error page', async () => {
+    mockGetCurrentUser.mockResolvedValue({ username: 'tester' })
+    const failure = new ApiError('Unavailable', 500)
+    mockGetMyLandingPageAnalytics.mockRejectedValue(failure)
+    await expect(
+      LandingPageAnalyticsPage({ params: Promise.resolve({ slug: 'my-page' }) }),
+    ).rejects.toBe(failure)
   })
 
   it('renders the analytics dashboard for a resolved slug', async () => {
