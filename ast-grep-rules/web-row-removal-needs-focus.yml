@@ -1,0 +1,32 @@
+id: web-row-removal-needs-focus
+language: Tsx
+severity: error
+# Reads one file at a time. When the rows render in another component that keeps the focus, add an
+# ignore that names that component.
+message: 'Keep the keyboard focus when a row leaves this list. Use RelationPages, or useActionFocus, useRemovalFocus or useRowFocus from @/hooks. Otherwise the focus drops to the page and the next Tab starts at the top.'
+files:
+  - '**/web/{app,components,hooks}/**/*.{ts,tsx}'
+ignores:
+  - '**/*.{test,spec,stories,story}.{ts,tsx}'
+  - '**/{__tests__,test-helpers,storybook}/**'
+rule:
+  kind: call_expression
+  has: { field: function, regex: '^useQueryScopedRemovals$' }
+  not:
+    inside:
+      stopBy: end
+      kind: program
+      has:
+        stopBy: end
+        kind: call_expression
+        has: { field: function, regex: '^use(Row|Removal|Action)Focus$' }
+examples:
+  - file: web/components/example.tsx
+    code: 'function List() { const { remove, removedIds } = useQueryScopedRemovals(key); return <ul /> }'
+    isValid: false
+  - file: web/components/use-example.ts
+    code: 'export function useList() { return useQueryScopedRemovals(key) }'
+    isValid: false
+  - file: web/components/example.tsx
+    code: 'function List() { const { remove, removedIds } = useQueryScopedRemovals(key); const { listFocus, runAction } = useActionFocus(); return <ul ref={listFocus} /> }'
+    isValid: true

@@ -41,6 +41,7 @@ export function useReportIntegrityFlags(
   // ast-grep-ignore: web-row-swap-needs-focus -- PenalizeReportersButton stays for both presses, and ReportIntegrityFlagsTable moves the focus when it goes
   const [penaltyConfirm, setPenaltyConfirm] = useState<Record<string, boolean>>({})
   const [flagOverrides, setFlagOverrides] = useState<Record<string, ReportIntegrityFlag>>({})
+  // ast-grep-ignore: web-row-removal-needs-focus -- ReportIntegrityFlagsTable runs each action through useActionFocus
   const { remove: removeFlag, removedIds } = useQueryScopedRemovals(
     getPaginatedQueryKey(endpoint, paginationParams),
   )

@@ -61,6 +61,7 @@ export function useIntegrityPenalties<P extends IntegrityPenaltyRecord>(
   const [actionLoading, setActionLoading] = useState<Record<string, boolean>>({})
   const [reconciliationRequired, setReconciliationRequired] = useState<Record<string, boolean>>({})
   const [overrides, setOverrides] = useState<Record<string, P>>({})
+  // ast-grep-ignore: web-row-removal-needs-focus -- IntegrityPenaltiesTable runs each action through useActionFocus
   const { remove: removePenalty, removedIds } = useQueryScopedRemovals(
     getPaginatedQueryKey(options.endpoint, paginationParams),
   )
