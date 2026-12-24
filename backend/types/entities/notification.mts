@@ -37,6 +37,7 @@ export type NotificationKind =
   | 'copyright_owner_information_notice'
   | 'copyright_claimant_decision_notice'
   | 'copyright_redress_decision_notice'
+  | 'membership_duplicate_cancelled'
 
 /** Small non-entity facts for a kind; the database validates the exact keys per kind. */
 export type NotificationParams = Record<string, string | number | boolean>
@@ -65,6 +66,7 @@ export type Notification = {
     | 'community_activity_digest'
     | 'household_invitation'
     | 'copyright_notice'
+    | 'membership'
   kind: NotificationKind
   params: NotificationParams
   post_id: string | null

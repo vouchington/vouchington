@@ -98,6 +98,11 @@ export function renderNotificationText(
       return { title: tk(`${kind}.title`, { community }), body: tk(`${kind}.body`, { community }) }
     case 'community_activity_digest':
       return { title: tk(`${kind}.title`), body: digestBody(t, notification, hydration) }
+    case 'membership_duplicate_cancelled':
+      return {
+        title: tk(`${kind}.title`),
+        body: tk(`${kind}.body`, { plan: notification.params.plan === 'pro' ? 'Pro' : 'Plus' }),
+      }
     case 'post_removed':
     case 'post_proof_requested':
     case 'referral_click':

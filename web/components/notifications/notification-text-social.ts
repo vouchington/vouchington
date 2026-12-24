@@ -58,6 +58,18 @@ export function modmail({ t }: NotificationTextInput): NotificationText {
   return { title: t('notifications.kind.modmail.title'), body: '' }
 }
 
+export function membershipDuplicateCancelled({
+  notification,
+  t,
+}: NotificationTextInput): NotificationText {
+  return {
+    title: t('notifications.kind.membership_duplicate_cancelled.title'),
+    body: t('notifications.kind.membership_duplicate_cancelled.body', {
+      plan: notification.params.plan === 'pro' ? 'Pro' : 'Plus',
+    }),
+  }
+}
+
 export function householdInvitation({ t }: NotificationTextInput): NotificationText {
   return {
     title: t('notifications.kind.household_invitation.title'),

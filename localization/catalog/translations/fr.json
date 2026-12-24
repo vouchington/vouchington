@@ -7044,6 +7044,8 @@
 {"id":"copy.notifications.kind.follow_referral_signup.anonymous","value":"Votre filleul s’est inscrit et vous suit !"},
 {"id":"copy.notifications.kind.follow_referral_signup.byUser","value":"Votre filleul @{username} s’est inscrit et vous suit !"},
 {"id":"copy.notifications.kind.generic.title","value":"Nouvelle notification"},
+{"id":"copy.notifications.kind.membership_duplicate_cancelled.body","value":"Vous avez payé un deuxième abonnement alors que vous en aviez déjà un. Nous avons annulé le deuxième et nous le remboursons intégralement. Vous conservez votre abonnement {plan}."},
+{"id":"copy.notifications.kind.membership_duplicate_cancelled.title","value":"Deuxième abonnement annulé"},
 {"id":"copy.notifications.kind.moderation_appeal_resolved.title","value":"Votre appel de modération a été traité"},
 {"id":"copy.notifications.kind.modmail.title","value":"Nouveau message modmail"},
 {"id":"copy.notifications.kind.post_manual_send.discussion.anonymous","value":"Quelqu’un vous a envoyé une discussion"},

@@ -551,6 +551,9 @@ returns the same facts with sanitized public text. Swift and .NET render from th
 and break at this contract flip until they adopt kind-based rendering, tracked as native-client
 issues rather than gating the backend change.
 
+The `membership_duplicate_cancelled` kind carries `params.plan` (`plus` or `pro`), the membership
+the member still has. Swift and .NET adoption of its copy is pending (`pending: true`).
+
 ## Post proof
 
 Web supports proof flags, author uploads, verification badges, administrator downloads and legal

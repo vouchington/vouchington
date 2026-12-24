@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS membership_stripe_purchase_collision_work_items (
     CHECK (winning_source_kind IN ('direct', 'family')),
   winning_plan membership_plan_slugs NOT NULL CHECK (winning_plan IN ('plus', 'pro')),
   collision_at TIMESTAMPTZ NOT NULL,
+  is_duplicate_checkout BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CONSTRAINT fk_membership_stripe_purchase_collision_work_items__source
     FOREIGN KEY (membership_source_id, membership_provider_lineage_id)
@@ -37,6 +38,7 @@ COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.membership_lin
 COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.winning_source_kind IS 'Winning direct native or family source at the captured collision.';
 COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.winning_plan IS 'Winning plan snapshot used to preserve family tier precedence during deferred discovery.';
 COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.collision_at IS 'Winning membership effective time used for immutable overlap refund caps.';
+COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.is_duplicate_checkout IS 'Whether the losing subscription is a second Stripe Checkout by a member who already held one. Completion tells that member.';
 COMMENT ON COLUMN membership_stripe_purchase_collision_work_items.created_at IS 'Work insertion time derived from its UUIDv7 identity; recovery orders by id.';
 
 -- Unresolved staff decisions are separate from retryable discovery work. Never guess a

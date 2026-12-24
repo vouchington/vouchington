@@ -7,6 +7,7 @@ import { getMembershipByUserId } from '@services/memberships'
 import { getIneligiblePurchaseReversalCase } from '@services/memberships/ineligible-stripe-purchase-reversal/case-read'
 import { processStripePurchaseCollisionWork } from '@services/memberships/ineligible-stripe-purchase-reversal/process-collision-work'
 import { createTestSku, createTestUser } from '@voucha/test-helpers'
+import { readTestNotificationsForUser } from '@voucha/test-helpers/membership-notices'
 import { makeStripeSubscriptionEvent } from '@voucha/test-helpers/services/stripe/membership-sync-event'
 import { readTestStripePurchaseCollisionWorkForSubscription } from '@voucha/test-helpers/stripe-purchase-collision-work'
 import { seedMembershipPurchaseIntentForRetention } from '@voucha/test-helpers/payment-operation-retention'
@@ -55,12 +56,38 @@ describe('a second Stripe Checkout for one member', () => {
       }),
     ).resolves.toMatchObject({ qualifyingAmountMinorUnits: 1_000, refundCapMinorUnits: 1_000 })
 
-    // Stripe's redelivery after the cancellation adds no work.
+    // Stripe's redelivery after the cancellation adds no work and no second notice.
     duplicate.subscription.status = 'canceled'
     await duplicate.deliver()
     await expect(
       readTestStripePurchaseCollisionWorkForSubscription(duplicate.id),
     ).resolves.toHaveLength(0)
+    await expect(readTestNotificationsForUser(member)).resolves.toEqual([
+      {
+        kind: 'membership_duplicate_cancelled',
+        params: { plan: 'plus' },
+        target_path: '/my/membership',
+      },
+    ])
+  })
+
+  it('tells the member once, only after a failed refund succeeds', async () => {
+    const { member, kept, duplicate } = await payTwoCheckouts()
+    await kept.deliver()
+    await duplicate.deliver()
+    const [work] = await readTestStripePurchaseCollisionWorkForSubscription(duplicate.id)
+    const stripe = mockStripeBilling(duplicate)
+    stripe.createRefund.mockRejectedValueOnce(new Error('Stripe is unavailable'))
+
+    await expect(processStripePurchaseCollisionWork(work!.id)).rejects.toThrow(
+      'Stripe is unavailable',
+    )
+    await expect(readTestNotificationsForUser(member)).resolves.toEqual([])
+
+    await processStripePurchaseCollisionWork(work!.id)
+    await processStripePurchaseCollisionWork(work!.id)
+
+    await expect(readTestNotificationsForUser(member)).resolves.toHaveLength(1)
   })
 
   it('queues the refund when the duplicate is first seen on the Checkout return', async () => {

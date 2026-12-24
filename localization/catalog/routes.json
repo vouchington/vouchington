@@ -80,6 +80,8 @@
 {"alias":"extracted.shared.followButton.follow_641d1ef6","consumer":"web","pattern":"/"},
 {"alias":"extracted.shared.followButton.inactivelabelSignInToFollow_a4f126b5","consumer":"web","pattern":"/"},
 {"alias":"extracted.shared.followButton.signInToFollow_35dd4152","consumer":"web","pattern":"/"},
+{"alias":"notifications.kind.membership_duplicate_cancelled.body","consumer":"web","pattern":"web.chrome"},
+{"alias":"notifications.kind.membership_duplicate_cancelled.title","consumer":"web","pattern":"web.chrome"},
 {"alias":"shared.contributionAccountWaitPosting","consumer":"web","pattern":"/"},
 {"alias":"shared.contributionLimitComment","consumer":"web","pattern":"/"},
 {"alias":"shared.contributionLimitCommunity","consumer":"web","pattern":"/"},

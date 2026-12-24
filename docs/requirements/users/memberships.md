@@ -44,6 +44,11 @@ through the same reversal cases as an overlapping purchase, while Stripe reports
 active or trialing. A Stripe subscription created outside a Vouchington Checkout is left unchanged
 for an operator to handle.
 
+Once a second Checkout subscription is cancelled and its refunds are requested, the member gets one
+in-app notification (and a push, where they have push on) saying so and naming the membership they
+keep. It links to `/my/membership`. No email is sent. Other overlap reversals send nothing, because
+they refund only the overlapping periods.
+
 ## Contents
 
 - <a id="refunds-renewal-notifications-admin-grants-feature-flag-and-agent-prompt-slots"></a>[Refunds, Renewal Notifications, Admin Grants, Feature Flag, and Agent Prompt Slots](reference-memberships-refunds.md)
