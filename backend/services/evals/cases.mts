@@ -1,4 +1,5 @@
 import { freezeCommunityRevisions } from './community-revisions.mts'
+import { caseRuleColumns, freezeCommunityRuleQuestions } from './community-rule-questions.mts'
 import { freezeClassifierCandidates } from './case-candidates.mts'
 import { insertEvalSet } from './sets.mts'
 import { caseSource, type DirectSource } from './case-source.mts'
@@ -46,7 +47,9 @@ export async function addEvalCase(
       query,
       set,
       source,
-      candidates,
+      candidates: set.community_id
+        ? await freezeCommunityRuleQuestions(set.community_id, candidates, { query })
+        : candidates,
       storyCapture,
       isRevisionCase: false,
     },
@@ -99,7 +102,11 @@ export async function addCommunityRevisionCase(
       set,
       source: input.source,
       isRevisionCase: true,
-      candidates: freezeClassifierCandidates(candidates, set.classifier_primitive),
+      candidates: await freezeCommunityRuleQuestions(
+        communityId,
+        freezeClassifierCandidates(candidates, set.classifier_primitive),
+        { query },
+      ),
     },
   )
   assert(jobId, 500, 'Missing community pilot')
@@ -128,12 +135,13 @@ async function insertCase(
   },
 ) {
   const { maxCases } = getEvalConfig()
+  const { ruleIds, ruleQuestions } = caseRuleColumns(set.community_id, candidates)
   // Best-effort admission. Concurrent additions can each see room under the same limit.
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteOwnAccount and deleteUserAsStaff.
   const statement = sql`/* addEvalCase */
     WITH source(title, body, visibility, post_id, item_id, community_id, context) AS (`
   statement.append(caseSource(source))
-  statement.append(sql`)
+  statement.append(sql`), added AS (
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
       source_rss_feed_item_id, source_story_id, expected_labels, priority, is_required, added_by_id, is_revision_case, has_candidates, candidate_snapshot)
     SELECT ${input.evalSetId}, `)
@@ -152,7 +160,17 @@ async function insertCase(
       OR community_id = ${set.community_id})
       AND (SELECT count(*) FROM (SELECT 1 FROM eval_cases
         WHERE eval_set_id = ${input.evalSetId} AND archived_at IS NULL LIMIT ${maxCases}) existing) < ${maxCases}
-    RETURNING id`)
+    RETURNING id
+  ), ruled AS (
+    INSERT INTO eval_case_community_rules (eval_case_id, community_agent_prompt_id, rule_question)
+    SELECT DISTINCT added.id, rule.id, frozen.rule_question
+    FROM added
+      CROSS JOIN unnest(${ruleIds}::uuid[], ${ruleQuestions}::community_rule_questions[])
+        AS frozen(rule_id, rule_question)
+      JOIN community_agent_prompts rule
+        ON rule.id = frozen.rule_id AND rule.community_id = ${set.community_id}
+  )
+  SELECT id FROM added`)
   const { rows } = await query<{ id: string }>(statement)
   assert(rows[0], 409, 'Source unavailable for this set or case limit reached')
   const caseId = rows[0].id

@@ -7,6 +7,11 @@ import { Input } from '@/components/ui/input'
 import type { Model } from './use-eval-workspace'
 import { getFormText } from '@/lib/form-data'
 import { personalEvals } from '@/lib/api/client/personal-evals'
+import {
+  COMMUNITY_AUTOMOD_ACTIONS,
+  communityAutomodActionLabel,
+  isCommunityAutomodActionSetting,
+} from '@/components/communities/community-automod-action-options'
 
 export function Personal({ model }: { model: Model }) {
   const t = useTranslations()
@@ -74,10 +79,12 @@ export function Personal({ model }: { model: Model }) {
           className='grid gap-2'
           action={data =>
             perform(async () => {
+              const action = getFormText(data, 'automodAction') ?? ''
               const { id } = await api.create(
                 getFormText(data, 'rule') ?? '',
                 getFormText(data, 'text') ?? '',
                 data.has('matches'),
+                isCommunityAutomodActionSetting(action) ? action : 'record_only',
               )
               await reload(id)
             }, t('evals.customExampleSavedChooseAPersonalKey'))
@@ -90,6 +97,19 @@ export function Personal({ model }: { model: Model }) {
               required
               maxLength={10000}
             />
+          </Label>
+          <Label className='grid gap-1.5'>
+            {t('extracted.communities.communityAutomodActionForm.automodAction_83211784')}
+            <NativeSelect name='automodAction'>
+              {COMMUNITY_AUTOMOD_ACTIONS.map(action => (
+                <option
+                  key={action}
+                  value={action}
+                >
+                  {communityAutomodActionLabel(action, t)}
+                </option>
+              ))}
+            </NativeSelect>
           </Label>
           <Label className='grid gap-1.5'>
             {t('evals.rule')}

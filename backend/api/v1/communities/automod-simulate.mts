@@ -53,7 +53,8 @@ app.route('/api/v1/communities/:idOrSlug/automod/simulate').post(async (ctx: Con
   const promptOverride = typeof body.prompt === 'string' ? body.prompt : undefined
   const [posts, falsePositiveEstimate] = await Promise.all([
     searchCommunityAgentPromptSimulationPosts(community.id, { timeWindowHours, limit }),
-    promptOverride === undefined
+    // An approved match is what an Approve rule is for, so it has no false-positive rate.
+    promptOverride === undefined && prompt.automod_action !== 'approve'
       ? getCommunityAgentPromptFalsePositiveEstimate(community.id, prompt.id)
       : Promise.resolve(null),
   ])

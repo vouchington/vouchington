@@ -46,7 +46,7 @@ describe('community prompt dry run', () => {
     overrides: Partial<CommunityPromptDryRunConfiguration> = {},
     callTimeoutMs?: number,
   ) {
-    const prompt = { id: randomUUID(), text: 'No spam' }
+    const prompt = { id: randomUUID(), text: 'No spam', question: 'breaks' as const }
     const dryRun = await prepareCommunityPromptDryRun(
       { communityId, prompt },
       {
@@ -89,7 +89,7 @@ describe('community prompt dry run', () => {
         answerCommunityQuestions(init),
       )
       const dryRun = await prepareCommunityPromptDryRun(
-        { communityId, prompt: { id: randomUUID(), text: 'No spam' } },
+        { communityId, prompt: { id: randomUUID(), text: 'No spam', question: 'breaks' as const } },
         { getConfiguration, fetch, apiKey: 'test-key' },
       )
 
@@ -142,7 +142,7 @@ describe('community prompt dry run', () => {
   it('bills direct Gemini Decisions input at the Gemini API rate', async () => {
     await withReservedAiUsageDay(1_000_000, async () => {
       const selection = await geminiSelection()
-      const prompt = { id: randomUUID(), text: 'No spam' }
+      const prompt = { id: randomUUID(), text: 'No spam', question: 'breaks' as const }
       const owner = await createTestUser()
       const community = await insertTestCommunity({ createdById: owner.id })
       const dryRun = await prepareCommunityPromptDryRun(
@@ -193,7 +193,7 @@ describe('community prompt dry run', () => {
       const dryRun = await prepareCommunityPromptDryRun(
         {
           communityId: fixture.community.id,
-          prompt: { id: fixture.prompts[0]!.id, text: 'No spam' },
+          prompt: { id: fixture.prompts[0]!.id, text: 'No spam', question: 'breaks' as const },
         },
         {
           ...options,

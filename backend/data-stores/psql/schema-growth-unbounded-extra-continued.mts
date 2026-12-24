@@ -17,6 +17,7 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   'eval_provider_keys',
   'eval_sets',
   'eval_cases',
+  'eval_case_community_rules',
   // Bounded per case and community, with no bound on the number of communities.
   'eval_quota_charges',
   // Retention bounds each set's history. Arms and attempts expire with the run.

@@ -254,7 +254,8 @@ describe('moderator evaluations', () => {
     expect(screen.getByText(/No active slot/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Start full run' })).toBeNull()
     fill(/Custom text/, 'News')
-    fill(/^Rule/, 'Relevant?')
+    fill(/^Rule$/, 'Relevant?')
+    fill(/^Rule action/, 'approve')
     fireEvent.click(screen.getByText('Create custom set'))
     await waitFor(() =>
       expect(mockOnSuccess).toHaveBeenCalledWith(
@@ -265,6 +266,7 @@ describe('moderator evaluations', () => {
       text: 'News',
       rule: 'Relevant?',
       matches: false,
+      automod_action: 'approve',
     })
     fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Runs' }), { button: 0 })
     const run = await screen.findByRole('button', { name: 'Run with openai · 5678' })

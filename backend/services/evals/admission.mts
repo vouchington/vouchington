@@ -1,4 +1,4 @@
-import type { PlannedCase } from './run-types.mts'
+import { readAdmissionCases } from './admission-cases.mts'
 import { assertAdmissionCaseInputs, loadPrompts } from './admission-classifiers.mts'
 import { loadEffectiveBoundsForPrompts } from './bounds.mts'
 import { listPersonalKeys, evalSelection, isProductionDecision } from './provider-keys.mts'
@@ -75,33 +75,7 @@ async function admitEvalRun(
   if (pilot || limited || personal)
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
   const prompts = await loadPrompts(set.classifier_id, promptVersionIds, query)
-  const { rows } = await query<
-    PlannedCase & {
-      source_visibility: string
-      has_questions: boolean
-      candidate_snapshot: {
-        key: string
-        candidateId?: string
-        criteria?: { value: number; description: string }[]
-      }[]
-      expected_labels: string[]
-    }
-  >(
-    `/* evalRunnerCases */
-     SELECT c.id, c.source_visibility, c.priority, c.is_required AS required,
-       c.has_candidates AS has_questions, c.candidate_snapshot, c.expected_labels
-     FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
-     LEFT JOIN posts p ON p.id = c.source_post_id
-     LEFT JOIN rss_feed_items item ON item.id = c.source_rss_feed_item_id
-     LEFT JOIN stories story ON story.id=c.source_story_id
-     WHERE c.eval_set_id = $1 AND c.archived_at IS NULL AND s.archived_at IS NULL
-       AND (COALESCE(c.source_deleted_at, LEAST(p.deleted_at, item.deleted_at, story.deleted_at), 'infinity'::timestamptz)
-            > CURRENT_TIMESTAMP - INTERVAL '90 days')
-       AND (s.grader_kind = 'classifier' OR (s.grader_kind IN ('topics', 'story_choice', 'story_post') AND s.community_id IS NULL))
-       AND ($2::uuid IS NULL OR c.id = $2)
-     ORDER BY c.id LIMIT $3`,
-    [evalSetId, pilotCaseId ?? null, maxCases + 1],
-  )
+  const rows = await readAdmissionCases(query, { evalSetId, pilotCaseId, maxCases })
   assert(rows.length && rows.length <= maxCases, 400, 'No eligible eval suite')
   assertAdmissionCaseInputs(set.grader_kind, prompts, rows, Boolean(personal))
   const judgeFields = await resolveRunJudge(

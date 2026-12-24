@@ -178,7 +178,12 @@ describe('frozen classifier input parity', () => {
       const post = (await getPostByAny(postId, { readOnly: false }))!
       expect(await prepareEvalDecision(prompt, frozen, true)).toEqual({
         state: await buildCommunityModerationState(post),
-        questions: toClassifierQuestions(await buildCommunityModerationBindings(prompt, rules)),
+        questions: toClassifierQuestions(
+          await buildCommunityModerationBindings(
+            prompt,
+            rules.map(rule => ({ ...rule, question: 'breaks' as const })),
+          ),
+        ),
       })
     },
   )

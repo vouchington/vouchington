@@ -12,6 +12,7 @@ export type ExistingFiniteValues = {
   ]
   readonly classifier_primitives: readonly ['noul', 'choice', 'score', 'agent', 'generate']
   readonly community_automod_actions: readonly ['record_only', 'approve', 'hold', 'unpublish']
+  readonly community_rule_questions: readonly ['breaks', 'fits']
   readonly import_entity_types: readonly ['topic', 'rss_feed']
   readonly list_visibilities: readonly ['private', 'unlisted', 'public']
   readonly moderation_appeal_actions: readonly ['accept', 'deny', 'reduce']

@@ -1546,7 +1546,7 @@
 {"id":"copy.extracted.communities.communityAiAgentsPanel.failedToUpdateCommunityAiAgent_e8326c8a","value":"Impossible de mettre à jour l'agent d'IA communautaire"},
 {"id":"copy.extracted.communities.communityAiAgentsPanel.nameDisabled_79e3c2ff","value":"{name} désactivé"},
 {"id":"copy.extracted.communities.communityAiAgentsPanel.nameEnabled_52997ef0","value":"{name} activé"},
-{"id":"copy.extracted.communities.communityAutomodActionForm.approveAPostThatIsWaitingFor_b83c5e17","value":"Approuvez une publication en attente d'approbation. Aucun effet sur une publication déjà publiée."},
+{"id":"copy.extracted.communities.communityAutomodActionForm.approveAPostThatIsWaitingFor_b83c5e17","value":"Approuvez une publication en attente d'approbation. Aucun effet sur une publication déjà publiée. Rédigez la règle comme une description des publications à approuver."},
 {"id":"copy.extracted.communities.communityAutomodActionForm.approve_6a1d9f04","value":"Approuver"},
 {"id":"copy.extracted.communities.communityAutomodActionForm.automodAction_83211784","value":"Action de la règle"},
 {"id":"copy.extracted.communities.communityAutomodActionForm.hideThePostUntilAModeratorApproves_4d7a9e12","value":"Masquez la publication et renvoyez-la dans la file des publications jusqu'à ce qu'un modérateur l'approuve ou la rejette."},

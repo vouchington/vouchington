@@ -1,10 +1,13 @@
 import { write, type OwnedTransaction, type QueryExecutor } from '@data-stores/psql'
-import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
+import {
+  COMMUNITY_MODERATION_CLASSIFIER_SLUG,
+  type CommunityRuleQuestion,
+} from '@voucha/types/entities/community-moderation-classifier'
 import { CLASSIFIER_MAX_PROMPT_CANDIDATES } from '@services/classifiers/decision-result-limits'
 import sql from 'sql-template-strings'
 import type { ActiveCommunityAgentPromptCursor } from './get-active-prompts.mts'
 
-export type FlaggedCommunityPrompt = { id: string; text: string }
+export type FlaggedCommunityPrompt = { id: string; text: string; question: CommunityRuleQuestion }
 
 /** Only an explicit live request may reserve a page; settled traversal is terminal until rearmed. */
 export async function communityModerationRequestReady(
@@ -61,18 +64,20 @@ export async function advanceCommunityModerationRequest(
       RETURNING id, community_prompt_traversal, has_new_community_prompt_decision
     ), recorded AS (
       INSERT INTO classifier_run_request_matches
-        (request_id, community_agent_prompt_id, traversal, rule_text_sha256)
+        (request_id, community_agent_prompt_id, traversal, rule_text_sha256, rule_question)
       SELECT advanced.id, rule.id, advanced.community_prompt_traversal,
-        sha256(convert_to(flagged.text, 'UTF8'))
+        sha256(convert_to(flagged.text, 'UTF8')), flagged.question
       FROM advanced
       CROSS JOIN unnest(
         ${input.flaggedPrompts.map(prompt => prompt.id)}::uuid[],
-        ${input.flaggedPrompts.map(prompt => prompt.text)}::text[]
-      ) AS flagged(id, text)
+        ${input.flaggedPrompts.map(prompt => prompt.text)}::text[],
+        ${input.flaggedPrompts.map(prompt => prompt.question)}::community_rule_questions[]
+      ) AS flagged(id, text, question)
       JOIN community_agent_prompts rule ON rule.id = flagged.id
       ORDER BY advanced.id, rule.id
       ON CONFLICT (request_id, community_agent_prompt_id)
-        DO UPDATE SET traversal = EXCLUDED.traversal, rule_text_sha256 = EXCLUDED.rule_text_sha256
+        DO UPDATE SET traversal = EXCLUDED.traversal, rule_text_sha256 = EXCLUDED.rule_text_sha256,
+          rule_question = EXCLUDED.rule_question
     )
     SELECT id, has_new_community_prompt_decision FROM advanced LIMIT 1
   `)
@@ -89,7 +94,7 @@ export async function replayCompletedCommunityModerationPage(
     inputSha256: Buffer
     nextCursor: ActiveCommunityAgentPromptCursor | null
     decisionBatchId: string | null
-    /** The rule texts this page's configuration pinned. */
+    /** The rules this page's configuration pinned. */
     prompts: readonly FlaggedCommunityPrompt[]
     /** The page had rules to ask, but its stored results are retired. */
     resultsRetired: boolean

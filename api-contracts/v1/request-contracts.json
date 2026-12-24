@@ -50431,6 +50431,10 @@
           {
             "additionalProperties": false,
             "properties": {
+              "automod_action": {
+                "enum": ["record_only", "approve", "hold", "unpublish"],
+                "type": "string"
+              },
               "matches": {
                 "type": "boolean"
               },

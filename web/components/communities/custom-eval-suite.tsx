@@ -4,15 +4,25 @@ import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Textarea } from '@/components/ui/textarea'
+import { useState } from 'react'
+import { CommunityRuleAction } from './community-rule-action'
+import type { CommunityAutomodActionSetting } from '@/types/api-responses'
 
 export function CustomEvalSuite({
   busy,
   create,
 }: {
   busy: boolean
-  create: (rule: string, text: string, matches: boolean, form: HTMLFormElement) => void
+  create: (
+    rule: string,
+    text: string,
+    matches: boolean,
+    automodAction: CommunityAutomodActionSetting,
+    form: HTMLFormElement,
+  ) => void
 }) {
   const t = useTranslations()
+  const [automodAction, setAutomodAction] = useState<CommunityAutomodActionSetting>('record_only')
   return (
     <form
       className='space-y-2'
@@ -23,9 +33,14 @@ export function CustomEvalSuite({
         const sample = data.get('sample')
         if (typeof rule !== 'string' || typeof sample !== 'string') return
         const form = event.currentTarget
-        create(rule, sample, data.has('matches'), form)
+        create(rule, sample, data.has('matches'), automodAction, form)
       }}
     >
+      <CommunityRuleAction
+        value={automodAction}
+        onChange={setAutomodAction}
+        disabled={busy}
+      />
       <Label>
         {t('extracted.communities.personalEvals.rule')}
         <Textarea

@@ -7,6 +7,7 @@ export const FINITE_COLUMN_CONTRACTS_1 = [
     'moderation_transparency_categories',
     false,
   ],
+  ['agent_moderations', 'rule_question', 'community_rule_questions', false],
   ['ai_usage_records', 'model_provider', 'ai_model_providers', false],
   ['ai_usage_records', 'provider_transport', 'ai_provider_transports', false],
   ['ai_usage_records', 'pricing_status', 'ai_usage_record_pricing_statuses', false],
@@ -21,6 +22,7 @@ export const FINITE_COLUMN_CONTRACTS_1 = [
   ['classifiers', 'candidate_kind', 'classifier_candidate_kinds', false],
   ['classifiers', 'primitive', 'classifier_primitives', false],
   ['community_agent_prompts', 'automod_action', 'community_automod_actions', false],
+  ['classifier_run_request_matches', 'rule_question', 'community_rule_questions', false],
   ['communities', 'visibility', 'privacy_types', false],
   ['community_post_reviews', 'automod_action', 'community_automod_actions', false],
   [

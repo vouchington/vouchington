@@ -76,8 +76,23 @@ every rule has been checked.
 An approval is recorded as automod with the rule, in review history, the moderator log and Recent
 actions, where moderators label it. It requests no further classification.
 
+### The question a rule is asked
+
+A rule's action decides what the model is asked about it. An Approve rule describes the posts to
+approve, so it is asked whether the content clearly fits that description. Every other rule
+describes what a post must not do, so it is asked whether the content clearly breaks it. The
+classifier's prompt version owns the second wording; the first is in code and is the same for every
+version. The live run, the rule's Test button and rule evaluations build the question the same way.
+
+Each run pins the question with the rule text, and each stored match records both. Changing an
+action between Approve and any other therefore supersedes a run in flight, and a match made with the
+old question never approves, holds or removes a post. Changing between the other actions asks
+nothing again. A saved evaluation case is frozen with its question; once the rule's action asks the
+other one, new runs leave that case out, and take it again if the action changes back. Admission
+compares the case's rule rows (`eval_case_community_rules`) with each rule's current action.
+
 The write applies only while the post is still waiting, in the exact version that was checked (a
-link post's link included), and the winning rule still approves in the same wording. It never
+link post's link included), and the winning rule still approves with the wording it matched. It never
 approves a post that a person decided on or escalated, that automod held, or that a platform
 override, rejected clearance, ban, suspension or community restriction covers. A failed, partial or
 missing result approves nothing. As with a moderator's approval, pending platform clearance does not
@@ -86,8 +101,9 @@ block the decision; readers see the post only once clearance approves it too.
 The model reads the post's text, not its link. An edit that changes only the link asks nothing new,
 and the post waits for a moderator.
 
-A match made against a rule's earlier wording never acts. When an edit returns a post to checked
-text and a rule was added or reworded since, the text is classified again.
+A match made against a rule's earlier wording or question never acts. When an edit returns a post to
+checked text and a rule was added, reworded or moved to the other question since, the text is
+classified again.
 
 A removed waiting post was never public. Its author finds it under My Removed Posts; a reinstate from
 Automod review or an accepted appeal returns it to the queue, and platform staff restore publishes

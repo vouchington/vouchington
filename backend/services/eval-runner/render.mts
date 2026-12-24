@@ -13,6 +13,7 @@ import {
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_POLICY_PROMPT,
 } from '@voucha/types/entities/post-classifier'
+import { communityRuleQuestionTemplate } from '@voucha/types/entities/community-moderation-classifier'
 import type { getEvalCaseForRun } from '@services/evals/case-reads'
 import { resolveScoreCriteria } from './classifier-schemas.mts'
 
@@ -127,10 +128,12 @@ export async function renderEvalClassifier(
   // A fixed classifier's frozen question is a predicate, not part of the subject.
   // Use the same candidate-name sanitizer for moderator text as for a template substitution.
   const questions = await Promise.all(
-    candidates.map(({ title, body }) =>
+    candidates.map(({ title, body, ruleQuestion }) =>
       placeholders
         ? renderClassifierCandidateQuestion(
-            prompt,
+            communityPrompt
+              ? communityRuleQuestionTemplate(ruleQuestion ?? 'breaks', prompt)
+              : prompt,
             communityPrompt ? body.trim() || title : title.trim() || body,
           )
         : renderClassifierCandidateQuestion('{{candidate}}', body.trim() || title),

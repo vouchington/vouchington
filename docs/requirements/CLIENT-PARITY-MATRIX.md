@@ -1398,6 +1398,11 @@ The options response includes a suite `preview` and the requester’s ten latest
 POST returns the same ID used in published history. The preview and run summaries are pending
 for Swift and .NET (`pending: true`).
 
+POST `/api/v1/communities/:idOrSlug/personal-evals/suites` with `rule`, `text` and `matches` also
+takes the optional `automod_action`, which decides the question the rule is asked. Send the action
+the rule would have, so an Approve rule is tested as a description of posts to approve. Swift and
+.NET adoption is pending (`pending: true`).
+
 POST `/api/v1/communities/:idOrSlug/personal-evals/suites` takes a `rule` string, sample
 `text` string and expected `matches` boolean. Moderators can also pass `revision_ids`,
 `matches` and a `source` with a local post ID or custom title and body. Omitting `set_id`

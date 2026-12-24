@@ -65,7 +65,9 @@ flowchart LR
 
 Lifecycle producers record requests in their own transaction and enqueue after commit. The
 dispatcher checks readiness and reserves the run; a pending embedding leaves its request pending.
-On a later moderation request, an edited active community rule changes the configuration key and
+On a later moderation request, an edited active community rule, or one whose action now asks the
+other [question](reference-post-lifecycle-community-moderation-pipeline.md#the-question-a-rule-is-asked),
+changes the configuration key and
 reserves a new receipt for unchanged post content; a rule edit alone does not reprocess every post.
 The shared sweep recovers both a lost request enqueue and an unfinished run. All classifiers use
 the same lease, reclaim, bounded attempt reservation and terminal-failure machinery; adapters supply
@@ -94,8 +96,8 @@ Community moderation accumulates matched rule IDs across new and replayed pages.
 it reads `community_agent_prompts.automod_action` for those active rules. Unpublish wins over
 hold, hold over approve, then record only (the default). Posts waiting for approval are classified
 too: approve publishes one, unpublish removes it from the approval queue, and hold leaves it
-waiting. Approve has no effect on a published post. A match made against a rule's earlier wording
-never acts. Hold returns a published post to the approval queue, so it is
+waiting. Approve has no effect on a published post. A match made against a rule's earlier wording or
+question never acts. Hold returns a published post to the approval queue, so it is
 hidden until a moderator approves or rejects it. A hold or removal applies only to the content that
 was checked. Content a person approved, restored or reinstated is not classified and no rule holds or
 removes it until it changes, so that decision stands. Being held is not a decision. A replay with no new decision has no effect. An edit can return a published

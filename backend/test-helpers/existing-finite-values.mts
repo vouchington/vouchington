@@ -12,6 +12,7 @@ export const EXISTING_FINITE_VALUES = {
   ],
   classifier_primitives: ['noul', 'choice', 'score', 'agent', 'generate'],
   community_automod_actions: ['record_only', 'approve', 'hold', 'unpublish'],
+  community_rule_questions: ['breaks', 'fits'],
   import_entity_types: ['topic', 'rss_feed'],
   list_visibilities: ['private', 'unlisted', 'public'],
   moderation_appeal_actions: ['accept', 'deny', 'reduce'],

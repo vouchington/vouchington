@@ -1,3 +1,4 @@
+import { setTestCommunityAutomodAction } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-fixture'
 import { describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -127,6 +128,34 @@ describe('POST /api/v1/communities/:slug/automod/simulate', () => {
       .expect(200)
 
     expect(res.body.simulation.false_positive_estimate).toBeNull()
+  })
+
+  it('has no false-positive estimate for a rule that approves what it matches', async () => {
+    const owner = await createTestUser()
+    const community = await insertTestCommunity({
+      createdById: owner.id,
+      slug: `automod-sim-approve-${createRandomString(8)}`,
+    })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    const prompt = await insertTestCommunityAgentPrompt({
+      communityId: community.id,
+      createdById: owner.id,
+      slotAllocated: false,
+    })
+    await setTestCommunityAutomodAction(community.id, 'approve')
+
+    const request = createRequest()
+    await request.authenticateAs(owner)
+    const res = await request
+      .post(`/api/v1/communities/${community.slug}/automod/simulate`)
+      .set('Content-Type', 'application/json')
+      .send({ prompt_id: prompt.id, time_window_hours: 24 })
+      .expect(200)
+
+    expect(res.body.simulation).toMatchObject({
+      automod_action: 'approve',
+      false_positive_estimate: null,
+    })
   })
 
   it('returns 429 and does not call the agent when the daily spend cap is breached', async () => {

@@ -104,6 +104,7 @@ export async function searchCommunityAgentPromptSimulationPosts(
 export async function getCommunityAgentPromptFalsePositiveEstimate(
   communityId: string,
   promptId: string,
+  sampleSize: number = FALSE_POSITIVE_ESTIMATE_SAMPLE_SIZE,
 ): Promise<CommunityAgentPromptFalsePositiveEstimate> {
   const { rows } = await read(sql`/* getCommunityAgentPromptFalsePositiveEstimate */
     WITH sampled_moderations AS MATERIALIZED (
@@ -114,8 +115,10 @@ export async function getCommunityAgentPromptFalsePositiveEstimate(
         AND am.prompt_id = ${promptId}
         AND am.is_flagged = true
         AND am.deleted_at IS NULL
+        -- A match of the question Approve rules ask says nothing about wrong flags.
+        AND am.rule_question IS DISTINCT FROM 'fits'
       ORDER BY am.post_id DESC
-      LIMIT ${FALSE_POSITIVE_ESTIMATE_SAMPLE_SIZE}
+      LIMIT ${sampleSize}
     )
     SELECT
       COUNT(*)::integer AS sampled_flagged_count,

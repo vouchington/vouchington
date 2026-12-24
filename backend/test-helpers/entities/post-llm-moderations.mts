@@ -1,3 +1,4 @@
+import type { CommunityRuleQuestion } from '@voucha/types/entities/community-moderation-classifier'
 /**
  * Agent moderations entity helpers
  */
@@ -27,6 +28,7 @@ export async function insertTestAgentModeration(
     agentId: string
     results?: Record<string, unknown> & { flagged: boolean }
     flagged?: boolean
+    ruleQuestion?: CommunityRuleQuestion
     inputSha256?: Buffer
     occurredAt?: Date
     occurredAtSequence?: number
@@ -51,7 +53,7 @@ export async function insertTestAgentModeration(
       : null)
   const { rows } = await (query ?? write)<{ id: string }>(
     sql`/* insertTestAgentModeration */
-    INSERT INTO agent_moderations (id, post_id, input_sha256, prompt_id, agent_id, results, is_flagged, deleted_at)
+    INSERT INTO agent_moderations (id, post_id, input_sha256, prompt_id, agent_id, results, is_flagged, rule_question, deleted_at)
     VALUES (
       COALESCE(${id}::uuid, uuidv7()),
       ${options.postId},
@@ -60,6 +62,7 @@ export async function insertTestAgentModeration(
       ${options.agentId},
       ${JSON.stringify(results)}::jsonb,
       ${flagged},
+      ${options.ruleQuestion ?? null},
       ${deletedAt}
     )
     RETURNING id
@@ -96,33 +99,6 @@ export async function touchTestAgentModeration(moderationId: string): Promise<vo
     WHERE id = ${moderationId}::uuid
   `,
   )
-}
-
-export async function setTestAgentModerationTransparencyCategory(
-  moderationId: string,
-  category: 'agent_moderation' | 'community_ai',
-): Promise<void> {
-  await write(
-    sql`/* setTestAgentModerationTransparencyCategory */
-    UPDATE agent_moderations
-    SET moderation_transparency_category = ${category}
-    WHERE id = ${moderationId}::uuid
-  `,
-  )
-}
-
-export async function getTestAgentModerationTransparencyStamp(
-  moderationId: string,
-): Promise<{ category: string | null; communityId: string | null } | null> {
-  const { rows } = await read<{ category: string | null; communityId: string | null }>(
-    sql`/* getTestAgentModerationTransparencyStamp */
-    SELECT moderation_transparency_category AS category,
-      moderation_transparency_community_id AS "communityId"
-    FROM agent_moderations
-    WHERE id = ${moderationId}::uuid
-  `,
-  )
-  return rows[0] ?? null
 }
 
 /**
