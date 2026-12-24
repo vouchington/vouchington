@@ -56,4 +56,30 @@ describe('recordStripeSubscriptionLeftBilling', () => {
       },
     })
   })
+
+  it('logs the same ids and reason outside test mode', () => {
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      vi.stubEnv('NODE_ENV', 'development')
+      recordStripeSubscriptionLeftBilling({
+        subscriptionId: 'sub_second',
+        keptSubscriptionId: 'sub_kept',
+        keptSubscriptionStatus: 'active',
+        reason: 'not-bought-through-checkout',
+      })
+
+      expect(consoleWarn).toHaveBeenCalledExactlyOnceWith(
+        '[memberships] second Stripe subscription left billing',
+        {
+          reason: 'not-bought-through-checkout',
+          subscriptionId: 'sub_second',
+          keptSubscriptionId: 'sub_kept',
+          keptSubscriptionStatus: 'active',
+        },
+      )
+    } finally {
+      vi.unstubAllEnvs()
+      consoleWarn.mockRestore()
+    }
+  })
 })
