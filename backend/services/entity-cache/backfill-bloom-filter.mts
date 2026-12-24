@@ -11,10 +11,7 @@ import {
   backfillRssFeedItemsBloomFilter,
 } from './backfill-entity-filters.mts'
 
-export {
-  entityCacheBloomFilters,
-  entityCacheBloomFilterEnabled,
-} from './bloom-filter-instances.mts'
+export { entityCacheBloomFilterEnabled } from './bloom-filter-instances.mts'
 
 export async function warmUpEntityCacheBloomFilters(): Promise<void> {
   const entityTypes = Object.keys(entityCacheBloomFilters) as Array<

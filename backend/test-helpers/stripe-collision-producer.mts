@@ -120,6 +120,7 @@ export async function recordTestStripeCollisionWork(
   fixture: Awaited<ReturnType<typeof setupStripeCollisionProducer>>,
   winningSourceKind: 'direct' | 'family',
   collision: number,
+  duplicateCheckout?: boolean,
 ): Promise<string> {
   await using query = await beginTransaction()
   const workId = await recordIneligibleStripePurchaseCollisionWork(
@@ -128,6 +129,7 @@ export async function recordTestStripeCollisionWork(
       sourceIdentity: fixture.sourceIdentity,
       winningSourceKind,
       winningPlan: 'plus',
+      duplicateCheckout,
       collisionAt: new Date(collision * 1_000),
     },
     query,

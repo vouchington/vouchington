@@ -54659,7 +54659,7 @@
       "properties": {
         "community_review_state": {
           "type": "string",
-          "enum": ["pending_approval", "automod_held"]
+          "enum": ["pending_approval", "automod_held", "community_removed"]
         },
         "post": {
           "type": "object",

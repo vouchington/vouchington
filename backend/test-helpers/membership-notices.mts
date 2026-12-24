@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export async function readTestNotificationsForUser(userId: string) {
@@ -22,4 +22,10 @@ export async function readTestMembershipBindingId(userId: string): Promise<strin
     LIMIT 1
   `)
   return rows[0]!.id
+}
+
+export async function softDeleteTestNoticeRecipient(userId: string): Promise<void> {
+  await write(sql`/* softDeleteTestNoticeRecipient */
+    UPDATE users SET deleted_at = CURRENT_TIMESTAMP WHERE id = ${userId}
+  `)
 }

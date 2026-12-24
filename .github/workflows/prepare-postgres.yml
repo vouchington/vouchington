@@ -59,7 +59,7 @@ jobs:
         timeout-minutes: 1
         run: |
           echo "DATABASE_URL=postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres" >> "$GITHUB_ENV"
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         env:
           LINGUA_RS_SKIP_DOWNLOAD: '1'
         timeout-minutes: 2

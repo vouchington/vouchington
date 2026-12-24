@@ -65,4 +65,19 @@ describe('PostDetailAside community review state', () => {
       expect(mockRelatedAside).toHaveBeenCalledWith(kind, showVoting)
     }
   })
+
+  it('reads no relations for a moderator of a removed post, whose reads are refused', () => {
+    mockRelatedAside.mockClear()
+
+    render(
+      <PostDetailAside
+        t={t}
+        post={{ ...basePost, created_by: undefined }}
+        authorAside={null}
+        communityReviewState='community_removed'
+      />,
+    )
+
+    expect(mockRelatedAside).not.toHaveBeenCalled()
+  })
 })

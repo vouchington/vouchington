@@ -15,7 +15,7 @@
     "@playwright/test": "^1.66.0",
     "@voucha/test-helpers": "workspace:^",
     "@vouchington/playwright": "^0.1.0",
-    "@vouchington/postgres": "^0.8.0",
+    "@vouchington/postgres": "^0.10.0",
     "@vouchington/server-utils": "^0.2.0",
     "@vouchington/utils": "^0.16.0",
     "vitest": "^5.1.2"

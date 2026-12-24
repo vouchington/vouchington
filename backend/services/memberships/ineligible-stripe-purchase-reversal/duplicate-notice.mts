@@ -20,7 +20,7 @@ export async function notifyMembershipDuplicateCancelled(input: {
         ${`membership-duplicate-cancelled:${input.lineageId}`}, '/my/membership'
       FROM membership_lineage_bindings binding
       INNER JOIN users recipient ON recipient.id = binding.user_id
-      WHERE binding.id = ${input.bindingId}
+      WHERE binding.id = ${input.bindingId} AND recipient.deleted_at IS NULL
       ON CONFLICT (user_id, event_key) WHERE event_key IS NOT NULL DO NOTHING
       RETURNING user_id, id`,
   )

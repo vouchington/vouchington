@@ -82,7 +82,8 @@ app.route('/api/v1/communities/:idOrSlug/modlog').get(async (ctx: Context) => {
     loadModlogContext({
       communityId: community.id,
       actions: result.results,
-      canViewPosts: posts => canViewPostsBatch(currentUser, posts),
+      canViewPosts: posts =>
+        canViewPostsBatch(currentUser, posts, { includeModeratedRemovedPost: true }),
       moderationSystemUsername: MODERATION_SYSTEM_USERNAME,
       viewerCanReinstate:
         !community.archived_at &&

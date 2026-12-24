@@ -1,7 +1,7 @@
 import type { Buffer } from 'node:buffer'
 import { vi } from 'vitest'
 import { read } from '@data-stores/psql'
-import { bloomValkeyClient } from '@data-stores/valkey'
+import { bloomRebuildTokenKey, bloomValkeyClient } from '@data-stores/valkey'
 import { withTrackedPostgresCheckouts } from './postgres-checkouts.mts'
 
 export type BloomRebuildStep = {
@@ -34,6 +34,11 @@ export async function withRecordedBloomRebuild<T>(
     const spies = [
       vi.spyOn(client, 'invokeScript').mockImplementation(async (script, options) => {
         if (options?.keys?.[0] === buildingKey) return record('reserve')
+        // The publish script's keys are the rebuild token and then the ready marker.
+        if (options?.keys?.[1] === target.readyKey) {
+          record('ready')
+          return 1
+        }
         return Reflect.apply(invokeScript, client, [script, options])
       }),
       vi.spyOn(client, 'customCommand').mockImplementation(async (args, options) => {
@@ -53,7 +58,8 @@ export async function withRecordedBloomRebuild<T>(
         return Reflect.apply(unlink, client, [keys])
       }),
       vi.spyOn(client, 'set').mockImplementation(async (key, value, options) => {
-        if (key === target.readyKey) return record('ready')
+        // Keeps the shared filter's rebuild token as it was.
+        if (key === bloomRebuildTokenKey(target.readyKey)) return 'OK'
         return Reflect.apply(set, client, [key, value, options])
       }),
     ]

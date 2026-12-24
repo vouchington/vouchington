@@ -95,7 +95,7 @@ export function OAuthConnection({
 
       {account ? (
         <div className='flex items-center gap-3 rounded-md border p-4'>
-          <div className='flex-1'>
+          <div className='min-w-0 flex-1 wrap-anywhere'>
             {account.name && <p className='text-sm font-medium'>{account.name}</p>}
             {account.email_address && (
               <p className='text-sm text-muted-foreground'>{account.email_address}</p>

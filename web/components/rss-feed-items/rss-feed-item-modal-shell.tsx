@@ -58,12 +58,11 @@ export function RssFeedItemModalShell({
     pages: number
   } | null>(null)
   const prevLoadingMoreRef = useRef(false)
-  const { effectivePreviousUrl, effectiveNextUrl } = useRssItemUrls(
+  const { effectivePreviousUrl, effectiveNextUrl, atEnd } = useRssItemUrls(
     currentItemId,
     previousUrl,
     nextUrl,
   )
-  const atEnd = navContext?.orderedItemIds.at(-1) === currentItemId
   useScrollCurrentRssItemIntoView(currentItemId)
   const viewportRef = useResetModalScrollOnItemChange(currentItemId)
   const navigatePrevious = useCallback(() => {

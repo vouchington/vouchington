@@ -17,7 +17,10 @@ interface PostDetailAsideProps {
   post: Post
   authorAside: AuthorAside | null
   hackerNewsReferences?: HackerNewsReferenceDetail
-  /** Set while the author's post is unpublished: they may tag it but not vote on its tags. */
+  /**
+   * Set while the post is unpublished. Its author may tag it but not vote on its tags; a moderator
+   * reading a removed post is refused everything about its tags and followers.
+   */
   communityReviewState?: PostResponseBody['community_review_state']
 }
 
@@ -29,6 +32,7 @@ export function PostDetailAside({
   communityReviewState,
 }: PostDetailAsideProps) {
   const showVoting = !communityReviewState
+  const showRelatedReads = communityReviewState !== 'community_removed'
   return (
     <>
       {post.created_by && !post.is_anonymous && (
@@ -41,20 +45,26 @@ export function PostDetailAside({
       )}
       {/* Empty sections take no space. Keep later cards behind each pending read. */}
       <SequentialSuspense>
-        <PostFollowContext id={post.id} />
+        {showRelatedReads && <PostFollowContext id={post.id} />}
         <PostReferralLinksAside post={post} />
-        <PostRelatedTopicsAside
-          post={post}
-          showVoting={showVoting}
-        />
-        <PostRelatedPostsAside
-          post={post}
-          showVoting={showVoting}
-        />
-        <PostRelatedUrlsAside
-          post={post}
-          showVoting={showVoting}
-        />
+        {showRelatedReads && (
+          <PostRelatedTopicsAside
+            post={post}
+            showVoting={showVoting}
+          />
+        )}
+        {showRelatedReads && (
+          <PostRelatedPostsAside
+            post={post}
+            showVoting={showVoting}
+          />
+        )}
+        {showRelatedReads && (
+          <PostRelatedUrlsAside
+            post={post}
+            showVoting={showVoting}
+          />
+        )}
         <ContributeCtaAside />
         <HackerNewsReferencesAside references={hackerNewsReferences} />
       </SequentialSuspense>

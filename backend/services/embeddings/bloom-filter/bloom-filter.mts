@@ -1,5 +1,9 @@
 import { ValkeyBloomFilter, bloomValkeyClient } from '@data-stores/valkey'
-import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
+import {
+  bloomRebuildTokenKey,
+  invalidateBloomReadyAfterFailedAdd,
+} from '@data-stores/valkey/bloom-ready-guard'
+import { enqueueCoveringBloomRebuild } from '@queues/bloom-filters/enqueues'
 import type { RebuildBloomFilterData } from '@queues/bloom-filters/types'
 import onError from '@modules/on-error'
 
@@ -28,8 +32,9 @@ export const embeddingBloomFilter = new ValkeyBloomFilter({
 
 /**
  * Adds hashes to a bloom filter. If the add fails, the error is reported, the filter's own ready
- * marker is unlinked and, when the marker existed, a rebuild is enqueued. The filter, its ready
- * marker and the rebuild are passed together so an instance never touches another filter's keys.
+ * marker and rebuild token are unlinked and, when either existed, a rebuild is enqueued. The filter,
+ * its ready marker and the rebuild are passed together so an instance never touches another
+ * filter's keys.
  */
 export function createBloomFilterAdder({
   filter,
@@ -42,23 +47,17 @@ export function createBloomFilterAdder({
   enqueueRebuild: (data: RebuildBloomFilterData) => Promise<unknown>
   rebuildData: RebuildBloomFilterData
 }): (hexHashes: string[]) => Promise<void> {
-  async function invalidateReadyMarkerAndEnqueueRebuild(): Promise<void> {
-    try {
-      const removed = await bloomValkeyClient.unlink([readyKey])
-      if (removed > 0) {
-        await enqueueRebuild(rebuildData)
-      }
-    } catch (err) {
-      onError(err instanceof Error ? err : new Error(String(err)))
-    }
-  }
-
   return async function addHashes(hexHashes: string[]): Promise<void> {
     try {
       await filter.addOrThrow(hexHashes)
     } catch (err) {
       onError(err instanceof Error ? err : new Error(String(err)))
-      await invalidateReadyMarkerAndEnqueueRebuild()
+      await invalidateBloomReadyAfterFailedAdd({
+        readyKey,
+        tokenKey: bloomRebuildTokenKey(readyKey),
+        enqueueCoveringRebuild: () => enqueueRebuild(rebuildData),
+        onError,
+      })
     }
   }
 }
@@ -66,6 +65,6 @@ export function createBloomFilterAdder({
 export const addEmbeddingHashesToBloomFilter = createBloomFilterAdder({
   filter: embeddingBloomFilter,
   readyKey: EMBEDDING_BLOOM_READY_KEY,
-  enqueueRebuild: enqueueRebuildBloomFilter,
+  enqueueRebuild: enqueueCoveringBloomRebuild,
   rebuildData: { filter: 'embedding' },
 })

@@ -21,7 +21,7 @@ describe('entity Bloom completeness', () => {
       { prefix: name, ttlSeconds: 60 },
       {
         enabled: () => true,
-        target: { filter, readyKey, enqueueRebuild },
+        target: { filter, readyKey, enqueueRebuild, enqueueCoveringRebuild: enqueueRebuild },
       },
     )
     const fetch = vi
@@ -63,6 +63,9 @@ describe('entity Bloom completeness', () => {
       enqueueRebuild: async () => {
         throw suppressedError('owned dispatch failure')
       },
+      enqueueCoveringRebuild: async () => {
+        throw suppressedError('owned dispatch failure')
+      },
     }
     try {
       await bloomValkeyClient.set(readyKey, '1')
@@ -86,7 +89,8 @@ describe('entity Bloom completeness', () => {
     })
     const readyKey = `bloom-filter:${name}:ready`
     const enqueueRebuild = vi.fn<() => Promise<void>>().mockResolvedValue()
-    const target = { filter, readyKey, enqueueRebuild }
+    const enqueueCoveringRebuild = vi.fn<() => Promise<void>>().mockResolvedValue()
+    const target = { filter, readyKey, enqueueRebuild, enqueueCoveringRebuild }
     await filter.rebuild(['existing'])
     await bloomValkeyClient.set(readyKey, '1')
     const failingTarget = {
@@ -101,10 +105,10 @@ describe('entity Bloom completeness', () => {
     try {
       await addEntityBloomKeys('users', ['new-user'], failingTarget)
       await addEntityBloomKeys('users', ['another-user'], failingTarget)
-      expect(enqueueRebuild).toHaveBeenCalledTimes(1)
+      expect(enqueueCoveringRebuild).toHaveBeenCalledOnce()
       expect(await bloomValkeyClient.get(readyKey)).toBeNull()
       await expect(checkEntityBloomKeys('users', ['new-user'], target)).resolves.toEqual([null])
-      expect(enqueueRebuild).toHaveBeenCalledTimes(2)
+      expect(enqueueRebuild).toHaveBeenCalledOnce()
       const cache = new EntityBloomCache(
         'users',
         { prefix: name, ttlSeconds: 60 },

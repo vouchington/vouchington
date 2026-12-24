@@ -1,18 +1,23 @@
 'use client'
 
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { useActionFocus } from '@/hooks/use-action-focus'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { CommunityModlogPost } from './community-modlog-post'
 import { useModlogReinstate } from './use-modlog-reinstate'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchCommunityModlog } from '@/lib/api/client'
-import type { Community, ModlogResponseBody, ModeratorActionView } from '@/types/api-responses'
-import { moderatorActionLabel } from '@/components/moderation/moderation-transparency-labels'
+import type {
+  Community,
+  CommunityModlogResponseBody,
+  ModeratorActionView,
+} from '@/types/api-responses'
+import { moderatorActionEntryLabel } from '@/components/moderation/moderation-transparency-labels'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
   community: Community
-  initialData: ModlogResponseBody
+  initialData: CommunityModlogResponseBody
 }
 
 export function CommunityModlogPanel({ community, initialData }: Props) {
@@ -43,15 +48,22 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
       }),
     ),
   )
-  const users = Object.assign({}, ...pages.map(page => page.users)) as ModlogResponseBody['users']
-  const posts = Object.assign({}, ...pages.map(page => page.posts)) as ModlogResponseBody['posts']
+  const users = Object.assign(
+    {},
+    ...pages.map(page => page.users),
+  ) as CommunityModlogResponseBody['users']
+  const posts = Object.assign(
+    {},
+    ...pages.map(page => page.posts),
+  ) as CommunityModlogResponseBody['posts']
   const automodRules = Object.assign(
     {},
     ...pages.map(page => page.automod_rules),
-  ) as ModlogResponseBody['automod_rules']
+  ) as CommunityModlogResponseBody['automod_rules']
   const { reinstating, reinstate } = useModlogReinstate(community.slug, () =>
     refreshLoadedPages(() => fetchCommunityModlog(community.slug)),
   )
+  const { listFocus, runAction } = useActionFocus()
 
   return (
     <Card>
@@ -65,7 +77,10 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className='space-y-3'>
+      <CardContent
+        ref={listFocus}
+        className='space-y-3'
+      >
         <InfiniteScroll
           hasNextPage={hasNextPage}
           endCursor={endCursor}
@@ -87,10 +102,14 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
           {actions.map(action => {
             const actor = action.actor_user_id ? users[action.actor_user_id] : null
             const post = action.post_id ? posts[action.post_id] : undefined
+            const offersReinstate =
+              action.action_type === 'remove' || action.action_type === 'reject'
             return (
               <div
                 key={action.id}
-                id={`modlog-action-${action.id}`}
+                data-focus-row={action.id}
+                // A row whose button has gone takes the focus itself.
+                data-focus-return={offersReinstate && post?.reinstate_source_key ? undefined : true}
                 tabIndex={-1}
                 className='rounded-md border p-3 text-sm'
                 data-pw='community-modlog-row'
@@ -106,7 +125,7 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
                   <span className='text-muted-foreground'>
                     {t('extracted.communities.communityModlogPanel.text_a137f17a')}
                   </span>
-                  <span>{moderatorActionLabel(action.action_type, t)}</span>
+                  <span>{moderatorActionEntryLabel(action, t)}</span>
                   {action.reason && (
                     <>
                       <span className='text-muted-foreground'>
@@ -126,14 +145,10 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
                   <CommunityModlogPost
                     post={post}
                     automodRule={automodRules[action.id]}
-                    offersReinstate={
-                      action.action_type === 'remove' || action.action_type === 'reject'
-                    }
+                    offersReinstate={offersReinstate}
                     reinstating={reinstating}
                     onReinstate={sourceKey => {
-                      // The button is disabled, then removed, so the row takes its focus first.
-                      document.getElementById(`modlog-action-${action.id}`)?.focus()
-                      void reinstate(sourceKey)
+                      void runAction(action.id, 'reinstate', () => reinstate(sourceKey))
                     }}
                   />
                 )}

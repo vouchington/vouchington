@@ -108,7 +108,8 @@ classified again.
 
 A removed waiting post was never public. Its author finds it under My Removed Posts; a reinstate from
 Automod review or an accepted appeal returns it to the queue, and platform staff restore publishes
-it.
+it. A reinstatement that leaves a post waiting says so (`returned_to_queue`), and moderation history
+records a hold marked `returned_to_queue`, not an approval.
 
 ### Classifier slots
 

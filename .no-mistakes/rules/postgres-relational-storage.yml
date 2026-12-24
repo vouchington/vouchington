@@ -451,6 +451,8 @@
         reason: Worker lease ownership token, rotated on each claim.
       - object: column:copyright_dsa_statement_submissions.lease_token
         reason: Worker lease ownership token, rotated on each claim.
+      - object: column:copyright_notice_cache_purge_work_items.lease_token
+        reason: Worker lease ownership token, rotated on each claim.
       - object: column:copyright_notice_action_work_items.lease_token
         reason: Worker lease ownership token, rotated on each claim.
       - object: column:copyright_notice_delivery_work_items.lease_token

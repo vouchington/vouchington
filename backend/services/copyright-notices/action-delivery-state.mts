@@ -15,6 +15,10 @@ export {
   liftCopyrightRestrictionInTransaction,
 } from './action-delivery-locking.mts'
 export { failCopyrightActionIntent } from './action-delivery-completion.mts'
+export {
+  runCopyrightCachePurge,
+  searchDueCopyrightCachePurgeIds,
+} from './action-delivery-cache-purge.mts'
 
 export {
   claimCopyrightActionIntent,

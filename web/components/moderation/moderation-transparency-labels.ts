@@ -125,6 +125,17 @@ export function moderatorActionLabel(actionType: ModeratorActionType, t: Transla
   return t(key ?? FALLBACK_LABEL_KEY)
 }
 
+/** A history entry's label, which for a post returned to the queue says that and not "Hold". */
+export function moderatorActionEntryLabel(
+  action: { action_type: ModeratorActionType; metadata: Record<string, unknown> },
+  t: Translate,
+) {
+  if (action.action_type === 'hold' && action.metadata.returned_to_queue === true) {
+    return t('moderation.modlog.returnedToQueue')
+  }
+  return moderatorActionLabel(action.action_type, t)
+}
+
 export function moderationTransparencyCategoryLabel(category: string, t: Translate) {
   return t(CATEGORY_LABEL_KEYS[category] ?? FALLBACK_LABEL_KEY)
 }

@@ -51,7 +51,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
             currentUser,
             loadedPost,
             loadedPost.root_post_id ? root : null,
-            { includeOwnUnapprovedCommunityPost: true },
+            { includeOwnUnapprovedCommunityPost: true, includeModeratedRemovedPost: true },
           ),
         }
       })()
@@ -170,7 +170,7 @@ app.route('/api/v1/posts/:idOrSlug').get(async (ctx: Context) => {
       .then(election => maybeSanitizeElection(currentUser, election)),
     communities: getPostCommunitiesRecord([post]),
     post_hacker_news_references: getPostHackerNewsDetails([post.id]),
-    ...reviewExperienceSidecars(currentUser, post, canUpdatePost),
+    ...reviewExperienceSidecars(currentUser, post, canUpdatePost, communityReview.state),
     users: usersPromise.then(users => users.reviewers),
   }
   if (communityReview.state) output.community_review_state = communityReview.state

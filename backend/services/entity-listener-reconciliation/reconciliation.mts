@@ -3,7 +3,7 @@ import { readEntityReconciliationPage } from './candidates-query.mts'
 import { readKeysetPages } from '@data-stores/psql'
 
 import { getEntityReconciliationLimits, getEntityReconciliationLookback } from './work-limits.mts'
-import type { CursorRunResult } from '@data-stores/psql/bounded-cursor-api'
+import type { CursorRunResult } from '@data-stores/psql/types'
 export type { EntityReconciliationCandidate, EntityReconciliationWindow } from './types.mts'
 
 export function getEntityReconciliationWindow(now = new Date()): EntityReconciliationWindow {

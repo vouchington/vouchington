@@ -28,6 +28,7 @@ export const RECOVERY_SCENARIO_IDS: readonly string[] = [
   'copyright-delivery-claim-erased-sources',
   'copyright-action-intent-recovery-first',
   'copyright-action-intent-recovery-continuation',
+  'copyright-cache-purge-recovery-due',
   'copyright-pending-enforcement-first',
   'copyright-pending-enforcement-continuation',
   'copyright-statutory-restoration-first',

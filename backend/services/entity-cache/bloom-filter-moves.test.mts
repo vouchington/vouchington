@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { bloomValkeyClient, ValkeyBloomFilter } from '@data-stores/valkey'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { updateCommunityAndSetArchiveState } from '../communities/archive.mts'
@@ -12,8 +12,9 @@ import {
   runAfterPostgresWriteForTest,
   runBeforePostgresStatementForTest,
 } from '@voucha/test-helpers/injected-failures'
+import { useOwnBloomKeys } from '@voucha/test-helpers/own-bloom-keys'
 import { backfillUsersBloomFilter } from './backfill-entity-filters.mts'
-import { entityBloomReadyKey, type EntityBloomFilterType } from './bloom-filter-repair.mts'
+import type { EntityBloomFilterType } from './bloom-filter-repair.mts'
 import { entityCacheBloomFilters } from './bloom-filter-instances.mts'
 import { entityCacheWorkConfig } from './work-limits.mts'
 
@@ -61,7 +62,10 @@ describe('entity Bloom keys that move between rows', () => {
   })
 
   it('keeps a username that moves to an already read page during a rebuild', async () => {
-    const pageSize = await readBloomTestPageSize('users')
+    // Small enough that the filler users below stay within a test's row limit.
+    const pageSize = Math.min(await readBloomTestPageSize('users'), 50)
+    // The rebuild marks the shared entity filter ready; keep that and its own filter to itself.
+    useOwnBloomKeys()
     const taker = await createTestUser()
     // A page of users between the two, so no page holds both.
     for (let index = 0; index < pageSize; index++) await createTestUser()
@@ -72,13 +76,6 @@ describe('entity Bloom keys that move between rows', () => {
         bloom_backfill_batch_size: pageSize,
       }),
     )
-    // The rebuild marks the shared entity filter ready; this test rebuilds only its own.
-    const set = bloomValkeyClient.set
-    const setSpy = vi.spyOn(bloomValkeyClient, 'set').mockImplementation(async (key, ...rest) => {
-      if (key === entityBloomReadyKey('users')) return 'OK'
-      return Reflect.apply(set, bloomValkeyClient, [key, ...rest])
-    })
-    onTestFinished(() => setSpy.mockRestore())
     let moved = false
     onTestFinished(
       runAfterPostgresWriteForTest(async (statement, _values, { rows }) => {

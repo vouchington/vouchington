@@ -35,7 +35,6 @@
     "@services/entity-relations": "workspace:^",
     "@services/users": "workspace:^",
     "@ts-shared/utils": "workspace:^",
-    "@valkey/valkey-glide": "^2.7.0",
     "@voucha/types": "workspace:^",
     "http-assert": "^1.5.0",
     "valkyries": "^0.18.0"
