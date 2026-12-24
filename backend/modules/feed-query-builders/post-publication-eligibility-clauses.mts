@@ -1,4 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
+import { buildActiveCommunityMemberClause } from './active-community-member.mts'
 import { itemHasDiscoverableSourceSql } from './discoverability-sql.mts'
 
 export { buildNonDeletedClause } from './post-publication-live-author-clause.mts'
@@ -38,22 +39,17 @@ export function buildCommunityAccessClause(
     statement.append(sql`
         AND publication_community.archived_at IS NULL`)
   }
-  return statement.append(sql`
+  return statement
+    .append(sql`
         AND (
           publication_community.visibility = 'public'
           OR EXISTS (
             SELECT 1
-            FROM community_members publication_member
-            WHERE publication_member.community_id = publication_community.id
-              AND publication_member.user_id = ${currentUserId}
-              AND publication_member.removed_at IS NULL
-              AND NOT EXISTS (
-                SELECT 1 FROM community_bans publication_ban
-                WHERE publication_ban.community_id = publication_member.community_id
-                  AND publication_ban.user_id = publication_member.user_id
-                  AND publication_ban.lifted_at IS NULL
-                  AND COALESCE(publication_ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-              )
+            FROM community_members member
+            WHERE member.community_id = publication_community.id
+              AND member.user_id = ${currentUserId}
+              AND `)
+    .append(buildActiveCommunityMemberClause()).append(sql`
           )
         )
     )

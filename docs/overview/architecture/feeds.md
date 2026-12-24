@@ -48,6 +48,11 @@ Following (`any`) lists the same community posts among everything else the viewe
 
 Membership can reject long runs of posts, so newest-first reads capped post keys from the joined communities and checks eligibility only until the page fills. Checking eligibility first read every joined community's posts in the window for each page. Hot ranks across the whole site under the same cap, so a viewer in quiet communities can get a short or empty page with a continuation.
 
+## Accepted visibility limits
+
+- **User:** post readers check community bans on the replica: direct links, search and feeds. A newly banned member can read a private community's posts until the replica catches up. They could read the same posts just before the ban, so a primary read for every page of private posts is not worth its cost. The community page and profile collections check the ban on the primary.
+- **User:** a page that stops at its inspected-row cap continues from the last row it inspected, which can be a post the viewer may not see. The cursor is encoded, not encrypted, so that row's id and its time or score are readable, but never its content. The same applies to RSS items. Encrypting cursors would add a key and its rotation to hide those values.
+
 ## Share Actions
 
 Users can share posts or RSS feed items with their followers. Share requests persist a bounded follower-distribution intent and workers fan it out in chunks to `post_feed_shares` and `rss_feed_item_feed_shares`. Only public, broadly-visible posts can be shared, users cannot share their own posts, and shared post deliveries still respect the post's current broadcast audience if the creator later tightens visibility.
