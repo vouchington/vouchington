@@ -11,74 +11,98 @@ import {
 import { approveTestPost } from '@voucha/test-helpers/entities/post-clearance'
 import { updateTestCommunityPostReviewState } from '@voucha/test-helpers/entities/community-post-reviews'
 import { getPostFeedIds } from '@services/feeds'
+import { seedExperienceSeries } from '@voucha/test-helpers/experience-series-members'
+
+const management = '/api/v1/my/experience-series'
+
+/** Each test builds only the series it needs: every report is a full post creation. */
+async function createSeriesActors() {
+  const [author, follower] = await Promise.all([
+    createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+    createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+  ])
+  const communityOptions = {
+    createdById: author.id,
+    should_allow_experience_posts: true,
+    post_approval_required_at: new Date(),
+  }
+  const [publicCommunity, topic] = await Promise.all([
+    insertTestCommunity(communityOptions),
+    insertTestTopic({
+      name: `Series community topic ${author.id}`,
+      slug: `series-community-topic-${author.id}`,
+      createdById: author.id,
+    }),
+    createTestMembership({ user_id: author.id, plan: 'plus' }),
+  ])
+  const authorRequest = createRequest()
+  const followerRequest = createRequest()
+  await Promise.all([
+    insertTestCommunityMember({ communityId: publicCommunity.id, userId: author.id }),
+    authorRequest.authenticateAs(author),
+    followerRequest.authenticateAs(follower),
+  ])
+  async function createExperience(
+    title: string,
+    target?: { community: typeof publicCommunity; anchor: string },
+  ) {
+    const path = target ? `/api/v1/communities/${target.community.slug}/posts` : '/api/v1/posts'
+    const { body, status } = await authorRequest.post(path).send({
+      post_type: 'experience',
+      title,
+      markdown: `${title}. I received an update about my application.`,
+      declared_language: 'fr',
+      experience_template_key: null,
+      is_anonymous: true,
+      follow_up_to_post_id: target?.anchor,
+      ...(target?.community.visibility === 'private' && {
+        privacy: 'private',
+        broadcast: 'users',
+      }),
+      structured_data: {
+        topic_ids: [topic],
+        outcome_text: 'Received an update',
+        application_date: '2026-11-02',
+      },
+    })
+    expect(status).toBe(201)
+    const id = body.post.id as string
+    await approveTestPost(id)
+    if (target) {
+      await updateTestCommunityPostReviewState({
+        communityId: target.community.id,
+        postId: id,
+        approvedAt: new Date(),
+      })
+    }
+    return id
+  }
+  return {
+    author,
+    follower,
+    authorRequest,
+    followerRequest,
+    communityOptions,
+    publicCommunity,
+    createExperience,
+  }
+}
 
 describe('experience series community feeds', () => {
   it('delivers followed community updates only when the reader can discover them', async () => {
-    const [author, follower] = await Promise.all([
-      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
-      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
-    ])
-    const communityOptions = {
-      createdById: author.id,
-      should_allow_experience_posts: true,
-      post_approval_required_at: new Date(),
-    }
-    const [publicCommunity, privateCommunity, topic] = await Promise.all([
-      insertTestCommunity(communityOptions),
-      insertTestCommunity({ ...communityOptions, visibility: 'private' }),
-      insertTestTopic({
-        name: `Series community topic ${author.id}`,
-        slug: `series-community-topic-${author.id}`,
-        createdById: author.id,
-      }),
-      createTestMembership({ user_id: author.id, plan: 'plus' }),
-    ])
-    const authorRequest = createRequest()
-    const followerRequest = createRequest()
-    await Promise.all([
-      insertTestCommunityMember({ communityId: publicCommunity.id, userId: author.id }),
-      insertTestCommunityMember({ communityId: privateCommunity.id, userId: author.id }),
-      authorRequest.authenticateAs(author),
-      followerRequest.authenticateAs(follower),
-    ])
-    async function createExperience(
-      title: string,
-      target?: {
-        community: typeof publicCommunity
-        anchor: string
-      },
-    ) {
-      const path = target ? `/api/v1/communities/${target.community.slug}/posts` : '/api/v1/posts'
-      const { body, status } = await authorRequest.post(path).send({
-        post_type: 'experience',
-        title,
-        markdown: `${title}. I received an update about my application.`,
-        declared_language: 'fr',
-        experience_template_key: null,
-        is_anonymous: true,
-        follow_up_to_post_id: target?.anchor,
-        ...(target?.community.visibility === 'private' && {
-          privacy: 'private',
-          broadcast: 'users',
-        }),
-        structured_data: {
-          topic_ids: [topic],
-          outcome_text: 'Received an update',
-          application_date: '2026-11-02',
-        },
-      })
-      expect(status).toBe(201)
-      const id = body.post.id as string
-      await approveTestPost(id)
-      if (target) {
-        await updateTestCommunityPostReviewState({
-          communityId: target.community.id,
-          postId: id,
-          approvedAt: new Date(),
-        })
-      }
-      return id
-    }
+    const {
+      author,
+      follower,
+      followerRequest,
+      communityOptions,
+      publicCommunity,
+      createExperience,
+    } = await createSeriesActors()
+    const privateCommunity = await insertTestCommunity({
+      ...communityOptions,
+      visibility: 'private',
+    })
+    await insertTestCommunityMember({ communityId: privateCommunity.id, userId: author.id })
     const anchor = await createExperience('Earlier application experience')
     const publicId = await createExperience('Public community update', {
       community: publicCommunity,
@@ -105,8 +129,17 @@ describe('experience series community feeds', () => {
     await followerRequest.delete(seriesPath).expect(204)
     const unfollowed = await getPostFeedIds(follower, { feed_type: 'any', sort: 'new' })
     expect(unfollowed.results.map(row => row.entity_id)).not.toContain(publicId)
-    await followerRequest.put(seriesPath).expect(200)
-    const management = '/api/v1/my/experience-series'
+  })
+
+  it('keeps a followed series manageable after its reports are deleted', async () => {
+    const { authorRequest, followerRequest, publicCommunity, createExperience } =
+      await createSeriesActors()
+    const anchor = await createExperience('Earlier application experience')
+    const publicId = await createExperience('Public community update', {
+      community: publicCommunity,
+      anchor,
+    })
+    await followerRequest.put(`/api/v1/bookmarks/experience_series/${anchor}/follow`).expect(200)
     await followerRequest.put(`/api/v1/bookmarks/experience_series/${anchor}/subscribe`).expect(200)
     await authorRequest.delete(`/api/v1/posts/${anchor}`).expect(204)
     const visible = await followerRequest.get(management).expect(200)
@@ -133,10 +166,19 @@ describe('experience series community feeds', () => {
     expect((await followerRequest.get(management).expect(200)).body.results).toEqual([
       { ...hidden.body.results[0], followed_at: null },
     ])
-    const other = await createExperience('Another application')
-    await createExperience('Another update', { community: publicCommunity, anchor: other })
-    await followerRequest.put(`/api/v1/bookmarks/experience_series/${other}/subscribe`).expect(200)
-    await followerRequest.put(`/api/v1/bookmarks/experience_series/${other}/follow`).expect(200)
+  })
+
+  it('paginates followed series, including one whose reports are deleted', async () => {
+    const { author, authorRequest, followerRequest } = await createSeriesActors()
+    const series = '/api/v1/bookmarks/experience_series'
+    const deleted = await seedExperienceSeries(author.id, 'Earlier application experience')
+    await followerRequest.put(`${series}/${deleted}/subscribe`).expect(200)
+    await authorRequest.delete(`/api/v1/posts/${deleted}`).expect(204)
+    const hidden = await followerRequest.get(management).expect(200)
+    const id = hidden.body.results[0].id as string
+    const other = await seedExperienceSeries(author.id, 'Another application')
+    await followerRequest.put(`${series}/${other}/subscribe`).expect(200)
+    await followerRequest.put(`${series}/${other}/follow`).expect(200)
     const first = await followerRequest.get(management).query({ limit: 1 }).expect(200)
     const second = await followerRequest
       .get(management)
@@ -149,7 +191,7 @@ describe('experience series community feeds', () => {
         subscribed_at: expect.any(String),
       }),
     ])
-    expect(second.body.results).toEqual([{ ...hidden.body.results[0], followed_at: null }])
+    expect(second.body.results).toEqual([hidden.body.results[0]])
     expect(second.body.page_info.has_next_page).toBe(false)
     await followerRequest.delete(`${management}/${id}/subscribe`).expect(204)
     expect((await followerRequest.get(management).expect(200)).body.results).toEqual([
