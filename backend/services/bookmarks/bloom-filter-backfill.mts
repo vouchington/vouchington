@@ -38,39 +38,22 @@ export async function* bookmarkBloomBatchesFromDb(
     batchSize,
     // A backfill is complete: a row cap would mark a partial filter ready.
     maxRows: Number.POSITIVE_INFINITY,
-    readPage: (after, limit) =>
-      readUserBookmarkBloomKeyPage(
-        target.table,
-        userId,
-        after?.object_id ?? BEFORE_FIRST_ID,
-        limit,
-      ),
+    // The primary: a lagging replica could miss a bookmark whose add already failed.
+    readPage: async (after, limit) => {
+      const { rows } = await write<{ object_id: string }>(
+        `/* bookmarkBloomBatchesFromDb */
+          SELECT object_id
+          FROM ${target.table}
+          WHERE subject_id = $1
+            AND object_id > $2::uuid
+            AND deleted_at IS NULL
+          ORDER BY object_id
+          LIMIT $3
+        `,
+        [userId, after?.object_id ?? BEFORE_FIRST_ID, limit],
+      )
+      return rows
+    },
   })
   for await (const page of pages) yield page.map(row => prefix + normalizeKey(row.object_id))
-}
-
-/**
- * One page of a user's bookmarked IDs in `object_id` order, read through the `(subject_id,
- * object_id)` primary key. Read from the primary: a lagging replica could miss a bookmark whose add
- * already failed.
- */
-async function readUserBookmarkBloomKeyPage(
-  table: (typeof USER_BOOKMARK_TABLES)[number]['table'],
-  userId: string,
-  afterId: string,
-  limit: number,
-) {
-  const { rows } = await write<{ object_id: string }>(
-    `/* readUserBookmarkBloomKeyPage */
-      SELECT object_id
-      FROM ${table}
-      WHERE subject_id = $1
-        AND object_id > $2::uuid
-        AND deleted_at IS NULL
-      ORDER BY object_id
-      LIMIT $3
-    `,
-    [userId, afterId, limit],
-  )
-  return rows
 }

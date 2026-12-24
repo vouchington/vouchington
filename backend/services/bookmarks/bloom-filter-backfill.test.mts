@@ -19,7 +19,7 @@ describe('bookmarkBloomBatchesFromDb', () => {
     )!
 
     const { result, pools } = await observeTestPostgresQueryPools(
-      '/* readUserBookmarkBloomKeyPage */',
+      '/* bookmarkBloomBatchesFromDb */',
       async () => {
         const batches: string[][] = []
         for await (const batch of bookmarkBloomBatchesFromDb(user.id, relation, 1))
