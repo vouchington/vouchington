@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { beginTransaction } from '@data-stores/psql'
 import {
   createTestMembership,
   createTestRetentionWindow,
   createTestUser,
   softDeleteUserAt,
 } from '@voucha/test-helpers'
-import { isEligibleSoftDeletedUserForFinalPurge } from '../../data-retention/cleanup-soft-deleted-user.mts'
 import { getMembershipHistory } from '../history.mts'
 import * as stripeRefunds from '@modules/stripe/refunds'
-import { getRefundOperationRetryStateForTest } from '../../../test-helpers/entities/membership-refund-reconciliation-state.mts'
+import {
+  getRefundOperationRetryStateForTest,
+  isFinalPurgeEligibleForTest,
+} from '../../../test-helpers/entities/membership-refund-reconciliation-state.mts'
 import {
   claimAdministratorRefundRequest,
   closeAdministratorRefundOperation,
@@ -49,14 +50,7 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
     const window = createTestRetentionWindow()
     const { operation, administratorId, membershipUserId } = await claim()
     await softDeleteUserAt(membershipUserId, window.firstEligibleDate)
-    const eligible = async () => {
-      await using transaction = await beginTransaction()
-      return await isEligibleSoftDeletedUserForFinalPurge(
-        transaction,
-        membershipUserId,
-        window.upperBoundDate,
-      )
-    }
+    const eligible = () => isFinalPurgeEligibleForTest(membershipUserId, window.upperBoundDate)
     await expect(eligible()).resolves.toBe(false)
 
     await closeAdministratorRefundOperation({

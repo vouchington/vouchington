@@ -28,6 +28,18 @@ Stripe refunds follow the subscription binding at the time of the charge. Refund
 - Immediate subscription cancellation is convergence-based rather than provider-idempotent because Stripe's DELETE endpoint accepts no idempotency option. After any DELETE failure, the Stripe boundary retrieves that exact subscription; only an observed terminal `canceled` state permits local membership cancellation and refund access revocation without waiting for an event. Any other status or retrieval failure preserves the original DELETE error and leaves cancellation pending.
 - Receiptless replays use the durable operation's original membership context. They never select a newer membership, issue a second Stripe refund, or repeat a terminal subscription DELETE/audit change.
 
+### Refunds that keep failing
+
+A pending administrator refund is retried until it succeeds, and while it is pending the member's
+account cannot be purged. An operator is alerted once one operation has failed more often than
+`membershipWorkConfig.refund_reconciliation_alert_attempts`
+(CloudWatch metric `Voucha/Memberships` `StuckAdministratorRefunds`, with the operation id).
+
+When the money has been settled some other way, an administrator who can refund closes the
+operation with `POST /api/v1/memberships/refund-operations/:operationId/resolution` and a reason:
+`refunded_outside_app`, `lost_dispute` or `paid_by_other_means`. Closing stops the retries, calls no
+provider, lifts the purge block and records the administrator and reason in the membership history.
+
 ### Partial refunds and multiple refunds of the same charge
 
 Each `membership_refunds` row represents one Stripe `Refund` object and stores that refund's own
