@@ -9,9 +9,13 @@ import type { CommunityAgentPrompt } from './types.mts'
 
 /**
  * Deactivates and frees all allocated prompt slots for a user in a community.
- * Called when a moderator is removed or demoted.
- * @param actorUserId - The user performing the removal/demotion (attributed in audit log).
- * @param userId - The moderator whose prompts are being deactivated.
+ * Called when a moderator is removed or demoted, and after a ban whenever cleanup is owed, even if
+ * that reconciliation run removed nobody.
+ * @param actorUserId - Attributed in the audit log: whoever removed or demoted the user. After a
+ *   ban's cleanup, the active ban's issuer, or the user themself when there is no active ban with a
+ *   known issuer.
+ * @param userId - The user whose prompts are deactivated. Need not be a current or just-removed
+ *   moderator.
  */
 export async function deactivateCommunityPromptsForUser(
   actorUserId: string,
