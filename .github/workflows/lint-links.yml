@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   lint-links:
-    uses: vouchington/vouchington-tooling/.github/workflows/lint-links.yml@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
+    uses: vouchington/vouchington-tooling/.github/workflows/lint-links.yml@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
     with:
       lychee-version: '0.24.2'
       excluded-urls: |

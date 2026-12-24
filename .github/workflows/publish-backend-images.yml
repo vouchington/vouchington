@@ -81,7 +81,7 @@ jobs:
         with:
           container: ${{ job.services.valkey.id }}
           port: ${{ job.services.valkey.ports['6379'] }}
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@7fe60226c588f08d822f1975bd3c11914871744f # v8.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@b4f631f6bf14143805de37f544da077faf9a0935 # v9.0.0
         timeout-minutes: 2
         with:
           role-arn: ${{ secrets.AWS_TEST_ROLE_ARN }}
