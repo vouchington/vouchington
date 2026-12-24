@@ -13,8 +13,8 @@ import {
 import type { PrivateUser } from '@services/users/types'
 import { userImportExportConfig } from '@services/user-import-export/config'
 import { SYNC_EXPORT_TOO_LARGE } from '@modules/on-error/error-codes'
-import { streamUserRssFeeds } from '@services/user-import-export/export-rss-feeds'
-import { streamUserTopics } from '@services/user-import-export/export-topics'
+import { readUserRssFeedsForExport } from '@services/user-import-export/export-rss-feeds'
+import { readUserTopicsForExport } from '@services/user-import-export/export-topics'
 
 describe('GET /api/v1/my/export/rss-feeds synchronous cap', () => {
   afterEach(() => {
@@ -52,12 +52,12 @@ describe('GET /api/v1/my/export/rss-feeds synchronous cap', () => {
     expect(response.body.code).toBe(SYNC_EXPORT_TOO_LARGE)
   })
 
-  it('applies the configured cap to the RSS cursor query itself', async () => {
+  it('applies the configured cap to the RSS export query itself', async () => {
     const cappedUser = await createTestUser()
     await createFollowedRssFeed(cappedUser, 'Cursor Cap Feed A')
     await createFollowedRssFeed(cappedUser, 'Cursor Cap Feed B')
 
-    await expect(collect(streamUserRssFeeds(cappedUser.id, 1))).resolves.toHaveLength(1)
+    await expect(readUserRssFeedsForExport(cappedUser.id, 1)).resolves.toHaveLength(1)
   })
 })
 
@@ -109,12 +109,12 @@ describe('GET /api/v1/my/export/topics synchronous cap', () => {
     expect(response.body.code).toBe(SYNC_EXPORT_TOO_LARGE)
   })
 
-  it('applies the configured cap to the topic cursor query itself', async () => {
+  it('applies the configured cap to the topic export query itself', async () => {
     const cappedUser = await createTestUser()
     await createFollowedTopic(cappedUser, 'Cursor Cap Topic A')
     await createFollowedTopic(cappedUser, 'Cursor Cap Topic B')
 
-    await expect(collect(streamUserTopics(cappedUser.id, 1))).resolves.toHaveLength(1)
+    await expect(readUserTopicsForExport(cappedUser.id, 1)).resolves.toHaveLength(1)
   })
 })
 
@@ -129,12 +129,6 @@ async function createFollowedTopic(user: PrivateUser, name: string): Promise<str
   })
   await insertEntityRelation('relation__user__follow__topic', user.id, topicId)
   return topicId
-}
-
-async function collect<T>(values: AsyncIterable<T>): Promise<T[]> {
-  const result: T[] = []
-  for await (const value of values) result.push(value)
-  return result
 }
 
 async function createFollowedRssFeed(user: PrivateUser, title: string): Promise<string> {

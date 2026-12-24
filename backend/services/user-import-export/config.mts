@@ -16,7 +16,6 @@ export type UserImportExportConfig = {
   import_status_page_size: number
   /** Time one imported feed gets, from Web Risk through both protocol attempts. */
   rss_feed_import_budget_ms: number
-  export_cursor_batch_size: number
   topic_import_attempt_prune_batch_size: number
 }
 
@@ -31,7 +30,6 @@ const DEFAULT_USER_IMPORT_EXPORT_CONFIG: UserImportExportConfig = {
   import_recovery_batch_size: 100,
   import_status_page_size: 100,
   rss_feed_import_budget_ms: 15_000,
-  export_cursor_batch_size: 1_000,
   topic_import_attempt_prune_batch_size: 100,
 }
 
@@ -44,7 +42,6 @@ export const USER_IMPORT_EXPORT_MIN_VALUES: UserImportExportConfig = {
   import_recovery_batch_size: 1,
   import_status_page_size: 1,
   rss_feed_import_budget_ms: 1_000,
-  export_cursor_batch_size: 1,
   topic_import_attempt_prune_batch_size: 1,
 }
 
@@ -59,7 +56,6 @@ export const USER_IMPORT_EXPORT_MAX_VALUES = {
   import_recovery_batch_size: 1_000,
   import_status_page_size: 1_000,
   rss_feed_import_budget_ms: 25_000,
-  export_cursor_batch_size: 10_000,
   topic_import_attempt_prune_batch_size: 1_000,
 } as const satisfies UserImportExportConfig
 
@@ -72,7 +68,6 @@ const fieldTypes: Record<keyof UserImportExportConfig, 'number'> = {
   import_recovery_batch_size: 'number',
   import_status_page_size: 'number',
   rss_feed_import_budget_ms: 'number',
-  export_cursor_batch_size: 'number',
   topic_import_attempt_prune_batch_size: 'number',
 }
 

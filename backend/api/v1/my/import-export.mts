@@ -2,7 +2,7 @@ import app from '../../app.mts'
 import { Readable } from 'node:stream'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import {
-  streamUserRssFeeds,
+  readUserRssFeedsForExport,
   streamUserRssFeedsAsCsv,
   streamUserRssFeedsAsOpml,
   type ExportRssFeed,
@@ -10,7 +10,7 @@ import {
 } from '@services/user-import-export/export-rss-feeds'
 import { getUserImportExportConfig } from '@services/user-import-export/config'
 import {
-  streamUserTopics,
+  readUserTopicsForExport,
   streamUserTopicsAsJsonArray as streamTopicsJson,
   type ExportTopic,
   userTopicExportExceedsLimit,
@@ -69,12 +69,13 @@ app.route('/api/v1/my/export/rss-feeds').get(async (ctx: Context) => {
   )
   assertSyncExportWithinLimit(ctx, exceedsMaxItems)
   if (finishExportPreflight(ctx)) return
-  const streamFeeds = () => streamUserRssFeeds(currentUser.id, sync_export_max_items, feedType)
+  // Read before the headers: a failed read still answers with an error response.
+  const feeds = await readUserRssFeedsForExport(currentUser.id, sync_export_max_items, feedType)
 
   if (format === 'json') {
     ctx.set('Content-Type', 'application/json; charset=utf-8')
     ctx.set('Content-Disposition', 'attachment; filename="rss-feeds.json"')
-    const streamedResults = Readable.from(streamFeeds()) as unknown as ExportRssFeed[]
+    const streamedResults = Readable.from(feeds) as unknown as ExportRssFeed[]
     await ctx.pipeline(streamJsonObject({ results: streamedResults }))
     return
   }
@@ -82,13 +83,13 @@ app.route('/api/v1/my/export/rss-feeds').get(async (ctx: Context) => {
   if (format === 'csv') {
     ctx.set('Content-Type', 'text/csv; charset=utf-8')
     ctx.set('Content-Disposition', 'attachment; filename="rss-feeds.csv"')
-    await ctx.pipeline(Readable.from(streamUserRssFeedsAsCsv(streamFeeds())))
+    await ctx.pipeline(Readable.from(streamUserRssFeedsAsCsv(feeds)))
     return
   }
 
   ctx.set('Content-Type', 'application/xml; charset=utf-8')
   ctx.set('Content-Disposition', 'attachment; filename="rss-feeds.opml"')
-  await ctx.pipeline(Readable.from(streamUserRssFeedsAsOpml(streamFeeds())))
+  await ctx.pipeline(Readable.from(streamUserRssFeedsAsOpml(feeds)))
 })
 
 app.route('/api/v1/my/export/topics').get(async (ctx: Context) => {
@@ -99,20 +100,17 @@ app.route('/api/v1/my/export/topics').get(async (ctx: Context) => {
   const exceedsMaxItems = await userTopicExportExceedsLimit(currentUser.id, sync_export_max_items)
   assertSyncExportWithinLimit(ctx, exceedsMaxItems)
   if (finishExportPreflight(ctx)) return
+  const topics = await readUserTopicsForExport(currentUser.id, sync_export_max_items)
   ctx.set('Content-Type', 'application/json; charset=utf-8')
   ctx.set('Content-Disposition', 'attachment; filename="topics.json"')
   if (ctx.query.download === '1') {
-    const download = Readable.from(
-      streamTopicsJson(currentUser.id, sync_export_max_items),
-    ) as unknown as ExportTopic[]
+    const download = Readable.from(streamTopicsJson(topics)) as unknown as ExportTopic[]
     await ctx.pipeline(
       apiResponse('GET:/api/v1/my/export/topics#download', download) as unknown as Readable,
     )
     return
   }
-  const results = Readable.from(
-    streamUserTopics(currentUser.id, sync_export_max_items),
-  ) as unknown as ExportTopic[]
+  const results = Readable.from(topics) as unknown as ExportTopic[]
   await ctx.pipeline(
     streamJsonObject(apiResponse('GET:/api/v1/my/export/topics#default', { results })),
   )
