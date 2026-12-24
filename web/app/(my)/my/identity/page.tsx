@@ -87,7 +87,13 @@ export default async function IdentityPage() {
 
         <BlueskyConnection initialAccount={identity.bluesky_account ?? null} />
 
-        <FediverseFollowing user={identity} />
+        <FediverseFollowing
+          user={{
+            id: identity.id,
+            username: identity.username,
+            is_fediverse_federation_enabled: identity.is_fediverse_federation_enabled,
+          }}
+        />
 
         <Separator />
 

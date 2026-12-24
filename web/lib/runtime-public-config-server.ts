@@ -2,6 +2,7 @@ import 'server-only'
 
 import { getSentryRuntimeDsn } from '@ts-shared/utils/sentry-deployment-gate'
 import { featureFlagCookieMaxLengthFromEnv } from './feature-flags/cookie-max-length'
+import { SITE_ORIGIN } from './seo/constants'
 import { TURNSTILE_TEST_SITE_KEY, TURNSTILE_TEST_SITE_KEYS } from './turnstile-config'
 import { escapeInlineScriptJson } from './utils/inline-script-json'
 import {
@@ -49,6 +50,10 @@ export function getServerRuntimePublicConfig(
       env.GOOGLE_RECAPTCHA_SITE_KEY,
     ),
     sentryDsn: getSentryRuntimeDsn(env.SENTRY_WEB_DSN, env.ENVIRONMENT),
+    // The same variables, in the same order, as the backend's `getSiteOrigin`, which WebFinger uses.
+    siteHostname: URL.parse(
+      firstClean(env.SITE_ORIGIN, env.NEXT_PUBLIC_SITE_ORIGIN, env.SITEMAP_BASE_URL) ?? SITE_ORIGIN,
+    )?.hostname,
     // Local/dev may expose the bare server-side Turnstile secret, but the browser site key must
     // come from the explicit runtime-public variable; otherwise the server secret could leak.
     turnstileSiteKey:
