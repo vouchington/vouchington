@@ -6,9 +6,15 @@ import {
   createCounterNoticeRestoreIntent,
 } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
-import { readTestCopyrightCachePurges } from '@voucha/test-helpers/copyright-cache-purges'
+import {
+  backdateTestCopyrightCachePurge,
+  readTestCopyrightCachePurges,
+} from '@voucha/test-helpers/copyright-cache-purges'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
-import { processCopyrightActionIntent } from '@services/copyright-notices'
+import {
+  processCopyrightActionIntent,
+  searchDueCopyrightCachePurgeIds,
+} from '@services/copyright-notices'
 import { acceptCopyrightNoticeAndImposeRestriction } from '@services/copyright-notices/restrictions'
 import { copyrightActionReconcileProcessors } from './copyright-action-reconcile.mts'
 
@@ -59,6 +65,57 @@ describe('copyright withhold with a failing cache purge', () => {
     expect(purge).toHaveBeenCalledTimes(8)
     await expect(processCopyrightActionIntent(withhold.id, new Date())).resolves.toBe('not_claimed')
     await expect(readTestCopyrightCachePurges(withhold.id)).resolves.toHaveLength(1)
+  })
+
+  it('gives a claim made late in a long sweep a full lease and keeps it out of the due set', async () => {
+    const withhold = await restrictedWithhold()
+    const purge = failCdnPurges(1)
+    await expect(processCopyrightActionIntent(withhold.id, new Date())).resolves.toBe('applied')
+    const [owed] = await readTestCopyrightCachePurges(withhold.id)
+    const sweepStartedAt = new Date(Date.now() - 30 * 60_000)
+    await backdateTestCopyrightCachePurge(owed!.id, new Date(sweepStartedAt.getTime() - 1000))
+    let during: Awaited<ReturnType<typeof readTestCopyrightCachePurges>> = []
+    let dueDuring: readonly string[] = []
+    purge.mockImplementationOnce(async () => {
+      during = await readTestCopyrightCachePurges(withhold.id)
+      // Past the first retry delay, but inside the lease.
+      const due = await searchDueCopyrightCachePurgeIds({
+        now: new Date(Date.now() + 2 * 60_000),
+        ids: [owed!.id],
+      })
+      dueDuring = due.results
+    })
+
+    const claimedAt = Date.now()
+    await copyrightActionReconcileProcessors.purges({ evaluatedAt: sweepStartedAt.toISOString() }, [
+      owed!.id,
+    ])
+
+    expect(during[0]!.lease_expires_at!.getTime()).toBeGreaterThan(claimedAt + 4 * 60_000)
+    expect(during[0]!.available_at.getTime()).toBeGreaterThan(claimedAt + 60_000)
+    expect(dueDuring).toEqual([])
+  })
+
+  it('ignores the result of an attempt that reports after another has claimed the purge', async () => {
+    const withhold = await restrictedWithhold()
+    const attempted = Promise.withResolvers<void>()
+    const released = Promise.withResolvers<void>()
+    failCdnPurges(1).mockImplementationOnce(() => {
+      attempted.resolve()
+      return released.promise
+    })
+    const first = processCopyrightActionIntent(withhold.id, new Date())
+    await attempted.promise
+    const [owed] = await readTestCopyrightCachePurges(withhold.id)
+    await expect(sweepAfterDelay(owed!.id, 1)).rejects.toThrow(
+      'Copyright purges reconciliation failed',
+    )
+
+    released.resolve()
+    await expect(first).resolves.toBe('applied')
+
+    const [after] = await readTestCopyrightCachePurges(withhold.id)
+    expect(after).toMatchObject({ completed_at: null, last_error_message: 'CDN outage' })
   })
 
   it('restores a withheld image while its purge is still owed, and both purges converge', async () => {

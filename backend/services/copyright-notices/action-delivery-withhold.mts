@@ -27,7 +27,7 @@ export async function prepublishWithholdIfNeeded(input: {
 
 /**
  * Completes a blocked intent. A placement this restore already made public is denied again
- * with a receipted legal-removal eviction; otherwise the outcome commits directly.
+ * and its legal-removal purge recorded as owed; otherwise the outcome commits directly.
  */
 export async function completeBlockedCopyrightAction(input: {
   intentId: string

@@ -31,6 +31,9 @@ export async function insertCopyrightCachePurgeInTransaction(
 /**
  * Runs one owed purge if it is due and unleased. Starting an attempt moves the next one back, so a
  * failure or a crash leaves the purge owed until its delay passes. A repeat is harmless.
+ *
+ * `now` is only the cutoff for what counts as due, such as the start of a long sweep. The lease and
+ * the next delay run from the database clock at the claim.
  */
 export async function runCopyrightCachePurge(purgeId: string, now?: Date): Promise<boolean> {
   const { rows } = await write<{
@@ -41,9 +44,8 @@ export async function runCopyrightCachePurge(purgeId: string, now?: Date): Promi
     UPDATE copyright_notice_cache_purge_work_items purge
     SET attempt_count = purge.attempt_count + 1,
       lease_token = uuidv7(),
-      lease_expires_at = COALESCE(${now ?? null}::timestamptz, clock_timestamp())
-        + make_interval(secs => ${LEASE_SECONDS}),
-      available_at = COALESCE(${now ?? null}::timestamptz, clock_timestamp()) + make_interval(
+      lease_expires_at = clock_timestamp() + make_interval(secs => ${LEASE_SECONDS}),
+      available_at = clock_timestamp() + make_interval(
         secs => LEAST(
           ${RETRY_MAX_SECONDS}::double precision,
           ${RETRY_BASE_SECONDS} * power(2, LEAST(purge.attempt_count, 30))
@@ -106,8 +108,9 @@ export async function attemptCopyrightCachePurges(intentId: string): Promise<voi
 }
 
 /**
- * The oldest purges due at `now`. An attempt takes its row out of this set, so every page starts at
- * the front and needs no cursor; the returned one only marks that more remain.
+ * The oldest unleased purges due at `now`. An attempt takes its row out of this set, by its lease
+ * while it runs or after it stops, and by its later next time after it fails, so every page starts
+ * at the front and needs no cursor; the returned one only marks that more remain.
  */
 export async function searchDueCopyrightCachePurgeIds(
   options: { now: Date; limit?: number; ids?: readonly string[] } & QueryOptions,
@@ -119,7 +122,8 @@ export async function searchDueCopyrightCachePurgeIds(
   const statement = sql`/* searchDueCopyrightCachePurgeIds */
     SELECT id
     FROM copyright_notice_cache_purge_work_items
-    WHERE completed_at IS NULL AND available_at <= ${options.now}`
+    WHERE completed_at IS NULL AND available_at <= ${options.now}
+      AND (lease_expires_at IS NULL OR lease_expires_at <= ${options.now})`
   if (options.ids) statement.append(sql` AND id = ANY(${options.ids}::uuid[])`)
   statement.append(sql`
     ORDER BY available_at, id LIMIT ${limit + 1}`)
