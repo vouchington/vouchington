@@ -97,7 +97,7 @@
     "cold": 8,
     "warm": 6,
     "isolation": {
-      "global": "Seed an approval and check profile consistency for any ranking, including omitted deleted actors"
+      "owned": "Fixture moderators outrank every other row and fill the leaderboard"
     }
   },
   "GET /api/v1/admin/modlog": {
