@@ -83,7 +83,7 @@ COMMENT ON COLUMN user_sessions.device_token_encrypted IS 'Current device creden
 COMMENT ON COLUMN user_sessions.device_token_issued_at IS 'Original authenticated device credential issuance time. Ordinary rotation preserves this revocation epoch.';
 COMMENT ON COLUMN user_sessions.device_token_binding IS 'Original client family and optional browser User-Agent/JA4 hashes. The completed MFA time is stored only in mfa_verified_at and reconstructed for signed credential replay.';
 COMMENT ON COLUMN user_sessions.mfa_verified_at IS 'Typed original completed MFA time from the signed device binding, used for durable session assurance checks.';
-COMMENT ON COLUMN user_sessions.device_bound_session_binding IS 'Chrome device-bound session public key, canonical origin and binding time; durable structured proof state, never joined to another row. Valkey retains only single-use challenges.';
+COMMENT ON COLUMN user_sessions.device_bound_session_binding IS 'Chrome device-bound session public key, canonical origin and binding time; durable structured proof state, never joined to another row. Single-use proof challenges live in authentication_challenges.';
 
 -- The token creator precedes user_sessions; install the canonical cross-file relation here.
 ALTER TABLE email_address_login_tokens
