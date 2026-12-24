@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { onGracefulShutdown } from '../index.mts'
-import { readSchemaCatalog } from '../schema-snapshot/catalog-queries.mts'
+import { readSchemaCatalog } from '../../../test-helpers/data-stores/psql/catalog-queries.mts'
 
 // node-postgres forwards PGOPTIONS to every new connection, so each pooled session starts in Los
 // Angeles time, like a Homebrew server configured with TimeZone = America/Los_Angeles.

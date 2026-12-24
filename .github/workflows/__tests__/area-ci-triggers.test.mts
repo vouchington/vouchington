@@ -91,7 +91,6 @@ describe('Area CI triggers', () => {
       'ci/check-topic-merge-foreign-keys.mts',
       'static-code-analysis/repo-file-policy/check-migrated-schema.mts',
       'ci/validate-generated-ddl-inserts.mts',
-      'ci/generated-ddl-inserts/generated-ddl-insert-invariants.mts',
       'ci/generated-ddl-inserts/load-generated-config-driven-sql.mts',
     ])
   })

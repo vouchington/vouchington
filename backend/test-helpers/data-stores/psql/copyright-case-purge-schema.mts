@@ -1,5 +1,5 @@
-import { buildSchemaSnapshot } from '../../../data-stores/psql/schema-snapshot/build-snapshot.mts'
-import { readSchemaCatalog } from '../../../data-stores/psql/schema-snapshot/catalog-queries.mts'
+import { buildSchemaSnapshot } from './build-snapshot.mts'
+import { readSchemaCatalog } from './catalog-queries.mts'
 
 /** Expected fixed tail cuts and post-root order; the schema closure test checks their FK consequences. */
 export const COPYRIGHT_CASE_FINAL_POINTER_CUT = [

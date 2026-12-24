@@ -7,12 +7,8 @@ message: >-
 ignores:
   # Checks over SQL that TypeScript generates, which no-mistakes cannot read as source.
   - 'backend/data-stores/psql/config-driven/__tests__/0000-00-01b-entity-relation-indexes.test.mts'
-  - 'backend/data-stores/psql/config-driven/__tests__/generated-ddl-insert-invariants-trigger-safety.test.mts'
-  - 'backend/data-stores/psql/config-driven/__tests__/on-conflict-excluded-provenance.test.mts'
   - 'backend/test-helpers/data-stores/psql/config-driven/generated-ddl-schema-invariants.mts'
   - 'backend/test-helpers/post-search-query-syntax.test.mts'
-  - 'ci/generated-ddl-inserts/generated-ddl-insert-invariants.mts'
-  - 'ci/generated-ddl-inserts/schema-snapshot-facts.mts'
   # Policy checks that read typed SQL facts from an upstream parser.
   - 'static-code-analysis/explain-coverage.mts'
   - 'static-code-analysis/repo-file-policy/explain-coverage-incomplete.test.mts'
