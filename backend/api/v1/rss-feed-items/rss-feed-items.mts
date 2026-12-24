@@ -49,7 +49,9 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     query: preparedSearchParams.validationQuery,
   })
   if (!currentUser) setPublicCacheHeaders(ctx)
-  const parsedSearchParams = await resolveRssFeedItemsSearchParams(preparedSearchParams)
+  const parsedSearchParams = await resolveRssFeedItemsSearchParams(preparedSearchParams, {
+    anonymous: !currentUser,
+  })
   const { shouldReturnEmpty, searchOptions } = parsedSearchParams
   if (!currentUser) searchOptions.limit = clampAnonLimit(searchOptions.limit)
 

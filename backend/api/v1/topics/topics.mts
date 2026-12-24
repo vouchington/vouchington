@@ -54,7 +54,9 @@ app
       query: preparedSearchParams.validationQuery,
     })
 
-    const parsedSearchParams = await resolveTopicsSearchParams(preparedSearchParams)
+    const parsedSearchParams = await resolveTopicsSearchParams(preparedSearchParams, {
+      anonymous: !currentUser,
+    })
     const { shouldReturnEmpty, searchOptions } = parsedSearchParams
     if (!currentUser) {
       searchOptions.limit = clampAnonLimit(searchOptions.limit)

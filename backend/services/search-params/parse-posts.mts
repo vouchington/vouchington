@@ -60,6 +60,7 @@ export function preparePostsSearchParams(
 }
 export async function resolvePostsSearchParams(
   prepared: ReturnType<typeof preparePostsSearchParams>,
+  { anonymous }: { anonymous?: boolean } = {},
 ) {
   const {
     paginationOptions,
@@ -86,7 +87,7 @@ export async function resolvePostsSearchParams(
   } = prepared
   const hashtagSearch = await resolveHashtagTopicSearch(
     isRecommendationOnly(postTypes) ? undefined : q,
-    { maxMentions: searchParamsMaxValues.max_topic_search_terms, limitStatus: 400 },
+    { maxMentions: searchParamsMaxValues.max_topic_search_terms, limitStatus: 400, anonymous },
   )
   const [
     [creatorId],
