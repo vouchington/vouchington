@@ -262,6 +262,7 @@
     "backend/services/rss-feed-items/backfill-categories-for-topic-aliases.mts:95#2",
     "backend/services/rss-feeds/search-trending.mts:23#1",
     "backend/services/topics/merge-aliases-snapshot.mts:27#1",
+    "backend/services/topics/merge-classifier-pages.mts:32#1",
     "backend/services/topics/merge-cleanup-page.mts:16#1",
     "backend/services/topics/merge-cleanup-page.mts:28#2",
     "backend/services/topics/merge-cleanup-page.mts:40#3",
