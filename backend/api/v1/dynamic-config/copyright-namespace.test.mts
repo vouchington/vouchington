@@ -90,6 +90,7 @@ describe('copyright dynamic-config namespace', () => {
       staydownMatching: false,
       trustedFlaggerPriority: false,
       dsaTransparencyReports: false,
+      euRedress: false,
       dsaSorDatabase: false,
       dsaSorDatabaseFrom: '',
       automaticWithholdingMinTrustTier: -1,

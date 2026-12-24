@@ -23,6 +23,7 @@ import {
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import { beforeEach, beforeAll, onTestFinished, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import {
@@ -70,6 +71,8 @@ describe.each([
   { persona: 'moderator, developer and investor', admin: false, inventory: staff },
   { persona: 'administrator with MFA', admin: true, inventory: administrator },
 ])('$persona GET statement budgets', ({ admin, inventory }) => {
+  // Budgets measure every copyright route with its launch switch on.
+  useCopyrightSwitches('euRedress', 'staydownMatching', 'trustedFlaggerPriority')
   const report = staffReportPage()
   const agent = createRequest()
   let penaltyId: string

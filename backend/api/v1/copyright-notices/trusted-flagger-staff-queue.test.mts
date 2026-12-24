@@ -21,6 +21,7 @@ import {
   seedPendingTerritorialNotice,
 } from '@voucha/test-helpers/services/copyright-notices/territorial-routes'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { encodeScopedTierPreciseUuidCursor } from '@modules/pagination'
 
 const priorQueueCursorScope = 'copyright-notices:staff-queue:urgency-asc-waiting-since-asc-id-asc'
@@ -30,6 +31,7 @@ if (!Number.isFinite(decisionNow.getTime())) throw new Error('Invalid VOUCH_PROO
 
 describe('trusted-flagger staff queue priority', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('trustedFlaggerPriority')
 
   let restoreConfig: (() => void) | undefined
 

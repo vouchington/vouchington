@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { approveJurisdictionPolicy } from '@voucha/test-helpers/services/copyright-notices/territorial-routes'
 import { readTestCopyrightTrustedFlaggerMatch } from '@voucha/test-helpers/copyright-trusted-flaggers'
 
@@ -22,6 +23,7 @@ function entryBody(userId: string) {
 
 describe('copyright trusted-flagger registry routes', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('trustedFlaggerPriority')
 
   it('allows moderator reads and administrator writes without enabling priority', async () => {
     const [administrator, moderator, member, linked] = await Promise.all([

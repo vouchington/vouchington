@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import {
   TERRITORIAL_SURFACES,
   approveJurisdictionPolicy,
@@ -20,6 +21,7 @@ const MALFORMED_FIELDS = [
 
 describe.each(TERRITORIAL_SURFACES)('$label claimant request contracts', surface => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   it('keeps the caller boundary ahead of the schema diagnostic on notice and redress routes', async () => {
     const anonymous = createRequest()
@@ -103,6 +105,7 @@ describe.each(TERRITORIAL_SURFACES)('$label claimant request contracts', surface
 
 describe('EU redress request contracts', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
   // UK redress is staff-only: its request contract is covered with the staff routes.
   const surface = TERRITORIAL_SURFACES.find(candidate => candidate.jurisdiction === 'eu_dsa')!
 
@@ -192,6 +195,7 @@ describe('EU redress request contracts', () => {
 
 describe('EU supervised complaint request contract', () => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
   const [eu] = TERRITORIAL_SURFACES
 
   async function complaintFixture() {

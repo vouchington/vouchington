@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readCopyrightTerritorialContractShape } from '@voucha/test-helpers/data-stores/psql/copyright-eu-uk-contracts'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { useCopyrightSwitches } from '@voucha/test-helpers/services/copyright-notices/launch-switches'
 import { seedTerritorialRedress } from '@voucha/test-helpers/copyright-territorial-redress-seed'
 import {
   TERRITORIAL_SURFACES,
@@ -15,6 +16,7 @@ const SCHEMA_DIAGNOSTIC = /schema|must be|required|invalid/i
 
 describe.each(TERRITORIAL_SURFACES)('$label staff request contracts', surface => {
   useCopyrightIntakeEnvironment()
+  useCopyrightSwitches('euRedress')
 
   describe('acknowledgment failures', () => {
     it('keeps 401 and 403 ahead of the path check', async () => {

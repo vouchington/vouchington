@@ -507,8 +507,8 @@
     "isolation": { "owned": "Fixture claimantUserId path parameter" }
   },
   "GET /api/v1/copyright-notices/review-queue": {
-    "cold": 17,
-    "warm": 16,
+    "cold": 18,
+    "warm": 17,
     "isolation": { "global": "One-row page immediately after the fixture predecessor cursor" }
   },
   "GET /api/v1/copyright-trusted-flaggers": {
