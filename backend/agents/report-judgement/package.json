@@ -30,7 +30,7 @@
     "@services/moderation": "workspace:^",
     "@services/moderation-ai-config": "workspace:^",
     "@services/moderation-reports": "workspace:^",
-    "@vouchington/ai": "^0.5.0",
+    "@vouchington/ai": "^0.6.0",
     "openai": "^7.76.0"
   },
   "devDependencies": {
