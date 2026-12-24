@@ -85,10 +85,11 @@ reporting; every matched notice still needs human review. Priority also requires
 ## EU complaints and dispute settlement
 
 `copyright.euRedress` is off by default: new complaints, out-of-court dispute settlement referrals
-and supervised complaints answer 404, and the complaint page is not offered. Turn it on before
-approving EU intake, and leave it on while any EU case is open, because its parties keep these DSA
-rights. Decisions, outcomes, implementations and resolutions of filings already on record still work
-while it is off.
+and supervised complaints answer 404, and the complaint page is not offered. Admitting an emailed
+reply as `complaint` answers `409`: the email stays in the staff queue with its receipt time, which the
+complaint window uses, so turn the switch on and admit it. Turn it on before approving EU intake, and
+leave it on while any EU case is open, because its parties keep these DSA rights. Decisions, outcomes,
+implementations and resolutions of filings already on record still work while it is off.
 
 ## Queue triage
 

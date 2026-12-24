@@ -160,7 +160,8 @@ the poster as an infringer.
 
 EU complaints and out-of-court dispute settlement follow DSA Articles 20 and 21; each party has one
 complaint per decision, and the six-month window starts at that party's earliest sent decision
-notice. UK has no participant redress route. Transparency reporting and the Article 24(5) statement
+notice. New complaints and settlement referrals are switched off at launch (`copyright.euRedress`,
+[runbook](../../runbooks/copyright-notices.md#eu-complaints-and-dispute-settlement)). UK has no participant redress route. Transparency reporting and the Article 24(5) statement
 database are independently switchable and carry no personal data or statement text.
 
 An EU transparency report is stored once, a full day after its period closes, and never changes.

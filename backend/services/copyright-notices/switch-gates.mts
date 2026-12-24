@@ -5,7 +5,7 @@ import {
   isCopyrightTrustedFlaggerPriorityEnabled,
 } from './config.mts'
 
-/** Each route of a switched-off copyright feature answers as if it did not exist. */
+/** Gated routes answer 404 while their switch is off. EU redress follow-through routes are not gated. */
 export async function assertCopyrightEuRedressEnabled(): Promise<void> {
   assert(await isCopyrightEuRedressEnabled(), 404, 'Not found')
 }

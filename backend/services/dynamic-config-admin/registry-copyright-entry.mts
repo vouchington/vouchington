@@ -64,7 +64,7 @@ export const copyrightRegistryEntry = defineDynamicConfigNamespace({
     },
     euRedress: {
       description:
-        'Accept new DSA complaints, out-of-court dispute settlement referrals and supervised complaints. Off by default; filings already on record can still be decided. Turn on before approving EU intake, and leave on while an EU case is open.',
+        'Accept new DSA complaints, out-of-court dispute settlement referrals and supervised complaints, including emailed guest complaints. Off by default; filings already on record can still be decided. Turn on before approving EU intake, and leave on while an EU case is open.',
     },
     dsaTransparencyReports: {
       description:

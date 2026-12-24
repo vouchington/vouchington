@@ -1,5 +1,7 @@
 import { afterEach, beforeEach } from 'vitest'
+import { beginTransaction } from '@data-stores/psql'
 import { copyrightConfig } from '../../../services/copyright-notices/config.mts'
+import { getPendingCopyrightStaffCases } from '../../../services/copyright-notices/read-models-staff-case.mts'
 import { overrideDynamicConfigFieldsForTest } from '../../dynamic-config.mts'
 
 type CopyrightLaunchSwitch = 'euRedress' | 'staydownMatching' | 'trustedFlaggerPriority'
@@ -25,4 +27,12 @@ export function useCopyrightSwitches(...switches: CopyrightLaunchSwitch[]): void
     restore?.()
     restore = undefined
   })
+}
+
+/** The staff view of one case, as the queue builds it. */
+export async function readTestCopyrightStaffCase(noticeId: string) {
+  await using transaction = await beginTransaction()
+  const cases = await getPendingCopyrightStaffCases([noticeId], transaction)
+  await transaction.commit()
+  return cases.get(noticeId)
 }
