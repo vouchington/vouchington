@@ -11,6 +11,7 @@ import { assertCutoffPage } from './plan-cutoff-page.mts'
 import { getScenarioContract, type PlanExpectation } from './plan-expectations.mts'
 import { constrainsBound } from './plan-index-condition.mts'
 import { baseRelationName } from './plan-nodes.mts'
+import { seeksOnly } from './plan-uuid-page-scan.mts'
 
 export function assertRequiredQueryNames(
   scenario: string,
@@ -79,9 +80,7 @@ export function assertUuidPageDelete(
     !namedDelete ||
     !isUuidPage(init, result.query_text.trimEnd(), name) ||
     keys.length !== 1 ||
-    scan?.['Node Type'] !== 'Index Scan' ||
-    !planNodeUsesIndex(scan, index) ||
-    scan['Index Cond'] !== `(${keys[0]} = ANY ((InitPlan 1).col1))`
+    !seeksOnly(scan, index, `(${keys[0]} = ANY ((InitPlan 1).col1))`)
   )
     throw new Error(`${result.name} needs a bounded UUID page delete through ${index}`)
 }
