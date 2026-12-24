@@ -62,7 +62,8 @@ marker until the run has no children and can be deleted. Queue loss delays clean
 
 Community ban reconciliation uses a [singleton lane on `background`](../../../backend/workers/community-ban-reconciliation/README.md).
 The PostgreSQL outbox survives a missed delivery and the scheduled sweep drains it. The worker
-acknowledges each event in the same statement as its conditional membership removal.
+acknowledges each event in the same statement as its conditional membership removal. An event that
+also owes agent prompt cleanup is acknowledged only after that job is admitted.
 
 AI agent jobs set `removeOnFail` to `true`. For report-judgement reruns, appeal and dispute
 resolution, and copyright recommendation runs, the worker records the failure in PostgreSQL on its
