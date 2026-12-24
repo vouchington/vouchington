@@ -1,4 +1,4 @@
-import type { PostActivityType } from './post-publications.mts'
+export type PostActivityType = 'Create' | 'Update' | 'Delete'
 
 type Activity<Type extends string> = Type extends string
   ? {

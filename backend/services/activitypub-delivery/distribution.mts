@@ -7,7 +7,6 @@ import {
   listPublishedPostPage,
   listStalledPostPublications,
   markPostPublicationDistributed,
-  type PostActivityType,
 } from './post-publications.mts'
 import {
   listDepartedMembers,
@@ -17,6 +16,7 @@ import {
   type DepartedMember,
   type RecipientInbox,
 } from './recipient-inboxes.mts'
+import type { PostActivityType } from './types.mts'
 
 /** `cursor` is that of the last row read, and `hasMore` says whether another page is due. */
 type DistributionPage<TRow> = { rows: TRow[]; hasMore: boolean; cursor?: string }

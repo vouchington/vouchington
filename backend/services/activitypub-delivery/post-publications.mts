@@ -2,6 +2,7 @@ import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { isMemberFederated } from './eligibility.mts'
 import { getPublishablePost, PUBLISHABLE_POST_TYPES } from './publishable-post.mts'
+import type { PostActivityType } from './types.mts'
 
 export type PostPublication = {
   post_id: string
@@ -12,7 +13,6 @@ export type PostPublication = {
   withdrawn_at: Date | null
   distributed_at: Date | null
 }
-export type PostActivityType = 'Create' | 'Update' | 'Delete'
 
 const MAX_SYNC_ATTEMPTS = 3
 const STALLED_AFTER_MINUTES = 15
