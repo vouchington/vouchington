@@ -68,7 +68,8 @@ describe('admin embedding calibration', () => {
     await apply(0).expect(409)
     const entry = dynamicConfigRegistry.get('embedding-thresholds')!
     await withIsolatedDynamicConfigForTest(entry, async () => {
-      await apply(threshold).expect(200)
+      const applied = await apply(threshold).expect(200)
+      expect(applied.body.current).toBe(threshold)
       const history = await request
         .get('/api/v1/dynamic-config/namespaces/embedding-thresholds/history')
         .expect(200)
@@ -84,12 +85,10 @@ describe('admin embedding calibration', () => {
         }),
       )
     })
-    // Exercise idempotent apply locally. Playwright verifies a persisted change.
+    // Applying here would save the threshold for every other test, so only the read is checked.
     onTestFinished(
       overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { topic_distance: threshold }),
     )
-    const result = await apply(threshold).expect(200)
-    expect(result.body.current).toBe(threshold)
     const refreshed = await request.get(path).query({ field }).expect(200)
     expect(refreshed.body.current).toBe(threshold)
   })
