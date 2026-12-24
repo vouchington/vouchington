@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as onError from '@modules/on-error'
 import * as stripeClient from '@modules/stripe/client'
 import * as stripeCustomers from '@modules/stripe/customers'
 import * as stripeSubscriptions from '@modules/stripe/subscriptions'
@@ -86,21 +87,56 @@ describe('a second Stripe Checkout for one member', () => {
     ).resolves.toHaveLength(0)
   })
 
-  it.each(['past_due', 'created outside the product'])(
-    'moves no money when the kept subscription is %s',
-    async situation => {
+  it.each([
+    ['past_due', 'past_due', 'kept-subscription-not-current'],
+    ['unpaid', 'unpaid', 'kept-subscription-not-current'],
+    ['paused', 'paused', 'kept-subscription-not-current'],
+    ['created outside the product', 'active', 'not-bought-through-checkout'],
+  ] as const)(
+    'moves no money and tells an operator once when the case is %s',
+    async (situation, keptStatus, reason) => {
+      const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
       const { kept, duplicate } = await payTwoCheckouts()
       await kept.deliver()
-      if (situation === 'past_due') kept.subscription.status = 'past_due'
-      else duplicate.subscription.metadata = {}
+      kept.subscription.status = keptStatus
+      if (situation === 'created outside the product') duplicate.subscription.metadata = {}
 
       await duplicate.deliver()
+      await duplicate.deliver()
 
+      expect(signal).toHaveBeenCalledExactlyOnceWith({
+        subscriptionId: duplicate.id,
+        keptSubscriptionId: kept.id,
+        keptSubscriptionStatus: keptStatus,
+        reason,
+      })
       await expect(
         readTestStripePurchaseCollisionWorkForSubscription(duplicate.id),
       ).resolves.toHaveLength(0)
     },
   )
+
+  it('tells no operator about a member with one subscription', async () => {
+    const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
+    const { kept } = await payTwoCheckouts()
+
+    await kept.deliver()
+    await kept.deliver()
+
+    expect(signal).not.toHaveBeenCalled()
+  })
+
+  it('tells no operator when the kept subscription has ended', async () => {
+    const signal = vi.spyOn(onError, 'recordStripeSubscriptionLeftBilling')
+    const { kept, duplicate } = await payTwoCheckouts()
+    await kept.deliver()
+    kept.subscription.status = 'canceled'
+    duplicate.subscription.metadata = {}
+
+    await duplicate.deliver()
+
+    expect(signal).not.toHaveBeenCalled()
+  })
 })
 
 /** Two sessions stay payable after the first intent's window, so a member can pay both. */

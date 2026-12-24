@@ -41,8 +41,13 @@ A member holds one Stripe subscription. Purchase starts are limited to one unfai
 member in each launch window, but a Checkout session stays payable after its window ends, so a
 member can still pay twice. The second subscription is cancelled and its payments refunded in full
 through the same reversal cases as an overlapping purchase, while Stripe reports the kept one as
-active or trialing. A Stripe subscription created outside a Vouchington Checkout is left unchanged
-for an operator to handle.
+active or trialing.
+
+Two second subscriptions are left billing: one beside a kept subscription that is `past_due`,
+`unpaid`, `paused` or otherwise not current, and one created outside a Vouchington Checkout. Each
+raises its own `stripe_subscription_left_billing` issue in Sentry, once, with both subscription ids
+and the reason. It carries no member data. An operator finds the member in Stripe from either id and
+decides which subscription to cancel or refund there.
 
 ## Contents
 

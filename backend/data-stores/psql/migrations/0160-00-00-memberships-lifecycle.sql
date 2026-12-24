@@ -282,6 +282,7 @@ WHERE verified_at IS NULL AND conflicted_at IS NULL AND rejected_at IS NULL;
 CREATE TABLE IF NOT EXISTS membership_sources (
   id UUID PRIMARY KEY DEFAULT uuidv7(), user_id UUID REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   source_kind membership_source_kinds NOT NULL, membership_provider_lineage_id UUID REFERENCES membership_provider_lineages(id) ON DELETE RESTRICT,
+  reported_left_billing_stripe_subscription_ids TEXT[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CHECK ((source_kind = 'admin_grant') = (membership_provider_lineage_id IS NULL))
 );
@@ -1216,6 +1217,7 @@ COMMENT ON TABLE membership_sources IS 'Stable entitlement sources that project 
 COMMENT ON COLUMN membership_sources.user_id IS 'Retained user identity of the current recipient; provider sources detach it during final account purge.';
 COMMENT ON COLUMN membership_sources.source_kind IS 'Origin category of the entitlement source.';
 COMMENT ON COLUMN membership_sources.membership_provider_lineage_id IS 'Provider lineage for non-admin sources.';
+COMMENT ON COLUMN membership_sources.reported_left_billing_stripe_subscription_ids IS 'Second Stripe subscriptions left billing beside this kept one and already reported to operators, so redelivered events stay quiet. Retained with the source.';
 
 COMMENT ON TABLE membership_source_states IS 'Current mutable state projected from one membership source.';
 COMMENT ON COLUMN membership_source_states.membership_source_id IS 'Source whose current entitlement state is projected.';
