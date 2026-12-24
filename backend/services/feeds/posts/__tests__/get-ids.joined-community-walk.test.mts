@@ -15,8 +15,8 @@ async function createCommunity(owner: PrivateUser) {
   return insertTestCommunity({ createdById: owner.id, visibility: 'public' })
 }
 
-async function createCommunityPost(owner: PrivateUser, communityId: string) {
-  const post = await createTestPost({ user: owner, community_id: communityId })
+async function createCommunityPost(owner: PrivateUser, communityId: string, post_type?: 'article') {
+  const post = await createTestPost({ user: owner, community_id: communityId, post_type })
   await insertTestCommunityPostReview({ communityId, postId: post.id, submittedById: owner.id })
   return post
 }
@@ -60,6 +60,37 @@ describe('getPostFeedIds (joined community walk)', () => {
       }
 
       expect(seen).toEqual(created.toReversed())
+    } finally {
+      restore()
+    }
+  })
+
+  it('gives a busy community the rows that quiet communities leave', async () => {
+    const viewer = await createTestUser()
+    const communities = await Promise.all(Array.from({ length: 5 }, () => createCommunity(owner)))
+    await Promise.all(
+      communities.map(community =>
+        insertTestCommunityMember({ communityId: community.id, userId: viewer.id }),
+      ),
+    )
+    const busy = communities[0]!
+    const article = await createCommunityPost(owner, busy.id, 'article')
+    for (const community of communities.slice(1)) await createCommunityPost(owner, community.id)
+    for (let index = 0; index < 7; index += 1) await createCommunityPost(owner, busy.id)
+
+    const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
+      feed_inspected_row_cap: 20,
+    })
+    try {
+      const { results, page_info } = await getPostFeedIds(viewer, {
+        feed_type: 'follow_communities',
+        time_range: 'all',
+        post_types: ['article'],
+        limit: 1,
+      })
+
+      expect(results.map(result => result.entity_id)).toEqual([article.id])
+      expect(page_info.has_next_page).toBe(false)
     } finally {
       restore()
     }
