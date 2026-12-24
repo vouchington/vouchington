@@ -9,6 +9,12 @@
         reason: Vector extension type for embeddings.
     checkJson: false
     checkSharedPrimaryKeys: true
+    checkCompositePrimaryKeys: true
+    compositePrimaryKeys:
+      - object: column:user_data_request_attempts.processing_attempt_id
+        reason: The worker allocates the attempt token; no row owns it.
+      - pattern: ^retained_relation__[a-z_]+\.id$
+        reason: Keeps the id of a deleted relation, so no live row can back it.
     encodedIdNamePatterns:
       - pattern: ^(work|entity|relation|target)_key$
         reason: Entity references require concrete foreign keys.

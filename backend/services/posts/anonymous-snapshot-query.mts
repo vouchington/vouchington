@@ -171,7 +171,7 @@ export async function getAnonymousCommunityPostsByIds(ids: string[]): Promise<Ar
     FROM view_posts vp
     JOIN community_post_reviews review
       ON review.post_id = vp.id AND review.community_id = vp.community_id
-    -- no-mistakes-disable-next-line postgres-bounded-statements: one anonymous page plus three pins, each matching at most one root by primary key (jongleberry/no-mistakes#8040).
+    -- no-mistakes-disable-next-line postgres-bounded-statements: one anonymous page plus three pins, each matching at most one root by primary key (jongleberry/no-mistakes#8885).
     JOIN posts root_post ON root_post.id = COALESCE(vp.root_post_id, vp.id)
     WHERE vp.id = ANY(${ids}::uuid[])
       AND review.approved_at IS NOT NULL

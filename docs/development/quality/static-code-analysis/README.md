@@ -108,7 +108,7 @@ Numeric constants named `*BATCH_SIZE`, `*PAGE_SIZE`, `*CHUNK_SIZE`, `MAX_BATCHES
 
 The [postgres-relational-storage rule](../../../../.no-mistakes/rules/postgres-relational-storage.yml) reads the migration-prepared PostgreSQL catalog. Every UUID array, UUID reference without a target foreign key, and scoped encoded key fails unless an exact entry in the reviewed catalog covers it. Structured documents, experiences, change history, and reviewed opaque or provider JSON stay JSON; a JSON column is not a defect. A stale catalog entry fails. See [psql AGENTS.md](../../../../backend/data-stores/psql/AGENTS.md#relational-storage).
 
-The canonical URL terminal-root key is a generated copy of its own row's primary key, rather than a separate relationship. The native rule checks alias structure and foreign keys. It accepts supported equivalent shapes without pinning the exact SQL text. The migrated schema check separately requires foreign keys on UUID reference columns in composite primary keys, except for the worker-generated processing attempt token.
+The canonical URL terminal-root key is a generated copy of its own row's primary key, rather than a separate relationship. The native rule checks alias structure and foreign keys. It accepts supported equivalent shapes without pinning the exact SQL text. The same rule's `checkCompositePrimaryKeys` option requires foreign keys on UUID reference columns in composite primary keys; its reviewed exceptions are listed under `compositePrimaryKeys`.
 
 Schema test allowlists are checked against the current snapshot from their evaluated exports. This catches removed tables and columns even when an exception is composed through a spread; newly tracked allowlist modules must join the freshness check before they can pass policy.
 
@@ -116,15 +116,11 @@ Schema test allowlists are checked against the current snapshot from their evalu
 
 `postgres-conflict-ordering` and `postgres-lock-ordering` (catalog-backed `no-mistakes` rules over the generated [catalog](../../dependency-updates.md#no-mistakes-releases)) require a multi-row UPSERT's conflict target and source `ORDER BY` to begin with the same unique-index key sequence, and multi-row row locks to follow the same prefix, so concurrent writers acquire locks in one order and cannot deadlock. Dynamic SQL that reaches the parser fails closed. Tests, fixtures, migrations, views, and manual scripts are outside the production paths.
 
-`postgres-lock-inventory` tracks detected locks across backend services. It also caps unresolved
-executor SQL with one count per file, so adding a lock or raising a file's unresolved count fails CI.
-The baseline keeps per-file counts, not per-line entries, so edits that only move lines still pass.
-The cap is shared within a file: the reason is informational, and a decrease is not reported. After
-removing a lock, run `pnpm exec no-mistakes postgres lock-inventory --write-baseline` and review the
-diff. It rewrites unresolved entries per source line, so restore the per-file `unanalyzed` counts
-before committing. After resolving previously opaque SQL, lower that file's count by hand, so the
-leftover allowance cannot cover a new gap. Any newly detected lock requires review before its
-fingerprint enters the inventory.
+`postgres-lock-inventory` tracks detected locks across backend services, and each executor call whose
+SQL it cannot read. A new entry of either kind fails CI, and so does a stale one. Entries are keyed by
+content, so edits that only move lines still pass. After removing a lock or making SQL readable, run
+`pnpm exec no-mistakes postgres lock-inventory --write-baseline`. It only removes entries: review
+each new one in the command's `added` and `unanalyzedAdded` output before copying it into the file.
 
 ## PostgreSQL machinery baselines
 
