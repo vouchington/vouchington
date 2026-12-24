@@ -1,6 +1,7 @@
 import {
   beginTransaction,
   createTestUser,
+  expireTestCommunityBans,
   getTestCommunityClassifierSlotHolder,
   insertTestCommunity,
   insertTestCommunityAgentPrompt,
@@ -13,6 +14,7 @@ import { holdQueueAdmission } from '@voucha/test-helpers/queue-admission-hold'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
 import { background } from '../../queues/background/queues.mts'
 import { banUserFromCommunity } from '@services/communities/bans/create'
+import { liftAllCommunityBans } from '@services/communities/bans/lift'
 import { loadCommunityWithViewer } from '@services/communities/load-with-viewer'
 import {
   processCommunityBanReconciliation,
@@ -90,6 +92,19 @@ async function runUntilPromptAdmission(eventId: string, userId: string) {
   ])
   expect(reached).toBe('admitting prompt cleanup')
   return { gate, run }
+}
+
+/** Runs the cleanup with the prompt job admission failing. */
+async function failPromptAdmission(eventId: string, userId: string) {
+  const add = background.add
+  const failing = vi.spyOn(background, 'add').mockImplementation((name, data, options) => {
+    if (name === PROMPT_JOB && isFor(userId)(data))
+      return Promise.reject(new Error('queue unavailable'))
+    return add.call(background, name, data, options)
+  })
+  onTestFinished(() => failing.mockRestore())
+  await expect(processCommunityBanReconciliation(eventId)).rejects.toThrow('queue unavailable')
+  failing.mockRestore()
 }
 
 /** Admits the held job, applies its effect, and returns its data. */
@@ -171,15 +186,7 @@ describe('prompt cleanup after ban reconciliation', () => {
 
   it('admits the cleanup on a later run after a failed admission', async () => {
     const { target, community, pair, prompt, eventId } = await createBannedModerator()
-    const add = background.add
-    const failing = vi.spyOn(background, 'add').mockImplementation((name, data, options) => {
-      if (name === PROMPT_JOB && isFor(target.id)(data))
-        return Promise.reject(new Error('queue unavailable'))
-      return add.call(background, name, data, options)
-    })
-    onTestFinished(() => failing.mockRestore())
-    await expect(processCommunityBanReconciliation(eventId)).rejects.toThrow('queue unavailable')
-    failing.mockRestore()
+    await failPromptAdmission(eventId, target.id)
     expect(await readRole(community.id, target.id)).toBeNull()
     expect(await listEvents(pair)).toEqual([eventId])
     expect(await isAllocated(prompt.id)).toBe(true)
@@ -190,6 +197,52 @@ describe('prompt cleanup after ban reconciliation', () => {
     expect(await isAllocated(prompt.id)).toBe(false)
     expect(await listEvents(pair)).toEqual([])
   })
+
+  it.each(['lifted', 'expired'] as const)(
+    'still cleans up after a failed admission when the ban is then %s',
+    async ended => {
+      const { owner, target, community, pair, prompt, eventId } = await createBannedModerator()
+      await failPromptAdmission(eventId, target.id)
+      if (ended === 'lifted') await liftAllCommunityBans(owner, community.id, target.id)
+      else await expireTestCommunityBans(community.id, target.id)
+
+      await admitPromptCleanup(await runUntilPromptAdmission(eventId, target.id))
+
+      expect(await isAllocated(prompt.id)).toBe(false)
+      expect(await listEvents(pair)).toEqual([])
+    },
+  )
+
+  it('keeps the prompts of a lifted-ban user who is a moderator again', async () => {
+    const { owner, target, community, pair, prompt, eventId } = await createBannedModerator()
+    await failPromptAdmission(eventId, target.id)
+    await liftAllCommunityBans(owner, community.id, target.id)
+    await joinCommunity(target.id, community)
+    await updateMemberRole(owner.id, community, target.id, 'moderator')
+
+    for (const id of await listEvents(pair)) await processCommunityBanReconciliation(id)
+
+    expect(await readRole(community.id, target.id)).toBe('moderator')
+    expect(await isAllocated(prompt.id)).toBe(true)
+    expect(await listEvents(pair)).toEqual([])
+  })
+
+  it.each(['joins', 'is banned'] as const)(
+    'keeps the prompts of an administrator with no moderator role who %s',
+    async change => {
+      const { owner, community } = await createCommunityWithOwner()
+      const admin = await createTestUser({ administrator: true })
+      const pair = { communityId: community.id, userId: admin.id }
+      const prompt = await insertSlotAndActivePrompt(pair)
+
+      if (change === 'joins') await joinCommunity(admin.id, community)
+      else await banUserFromCommunity(owner, community.id, admin.id)
+      for (const id of await listEvents(pair)) await processCommunityBanReconciliation(id)
+
+      expect(await isAllocated(prompt.id)).toBe(true)
+      expect(await listEvents(pair)).toEqual([])
+    },
+  )
 
   it('never removes an owner or their slot and prompts', async () => {
     const { owner, community, pair } = await createCommunityWithOwner()

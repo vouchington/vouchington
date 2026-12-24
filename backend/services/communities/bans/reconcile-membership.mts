@@ -2,6 +2,8 @@ import { beginTransaction, write } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { enqueueRequiredOnCommunityAgentPromptsDeactivated } from '@queues/entity-listeners/enqueues'
+import { isAdminUser } from '@services/users/authorization'
+import { getPrivateUserByAny } from '@services/users/get'
 import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import type { CommunityMemberRole } from '../types.mts'
 import { writeCommunityMembershipMutation } from '../members/write-membership.mts'
@@ -24,7 +26,8 @@ export async function recordCommunityBanReconciliation(
 /**
  * Removes the membership a ban missed, then consumes the event. An event that owes agent prompt
  * cleanup is kept until that job is admitted, so a crash or a failed enqueue leaves it for the
- * sweep, which recognizes the debt from the allocated prompts that remain.
+ * sweep, which recognizes the debt from allocated prompts held without a moderator or owner role,
+ * whether or not the ban is still active.
  */
 export async function processCommunityBanReconciliation(id?: string): Promise<boolean> {
   const selectWork = id
@@ -37,15 +40,23 @@ export async function processCommunityBanReconciliation(id?: string): Promise<bo
   if (work.removed_role) await invalidateCommunityMemberUserMetrics(work.user_id)
   if (!work.owes_prompt_cleanup) return true
 
-  await enqueueRequiredOnCommunityAgentPromptsDeactivated(
-    work.banned_by_id ?? work.user_id,
-    work.user_id,
-    work.community_id,
-  )
+  // Administrators may create and allocate prompts without a community role, so only the removal
+  // of a moderator role takes theirs.
+  if (work.removed_role === 'moderator' || !(await isSiteAdministrator(work.user_id)))
+    await enqueueRequiredOnCommunityAgentPromptsDeactivated(
+      work.banned_by_id ?? work.user_id,
+      work.user_id,
+      work.community_id,
+    )
   await write(sql`/* processCommunityBanReconciliation:consume */
     DELETE FROM community_ban_reconciliations WHERE id = ${work.id}
   `)
   return true
+}
+
+/** Read the way the prompt routes read the caller's roles. */
+async function isSiteAdministrator(userId: string): Promise<boolean> {
+  return isAdminUser(await getPrivateUserByAny(userId, { readOnly: false }))
 }
 
 type ReconciliationWork = {
@@ -90,19 +101,17 @@ async function applyCommunityBanReconciliation(
     ), outcome AS (
       SELECT work.id, work.community_id, work.user_id, ban.banned_by_id,
         (SELECT role FROM removed) AS removed_role,
-        ban.user_id IS NOT NULL AND (
-          EXISTS (SELECT 1 FROM removed WHERE role = 'moderator')
-          OR (
-            EXISTS (
-              SELECT 1 FROM community_agent_prompts prompt
-              WHERE prompt.community_id = work.community_id AND prompt.created_by_id = work.user_id
-                AND prompt.is_slot_allocated AND prompt.deleted_at IS NULL
-            )
-            AND NOT EXISTS (
-              SELECT 1 FROM community_members owner
-              WHERE owner.community_id = work.community_id AND owner.user_id = work.user_id
-                AND owner.removed_at IS NULL AND owner.role = 'owner'
-            )
+        EXISTS (SELECT 1 FROM removed WHERE role = 'moderator')
+        OR (
+          EXISTS (
+            SELECT 1 FROM community_agent_prompts prompt
+            WHERE prompt.community_id = work.community_id AND prompt.created_by_id = work.user_id
+              AND prompt.is_slot_allocated AND prompt.deleted_at IS NULL
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM community_members privileged
+            WHERE privileged.community_id = work.community_id AND privileged.user_id = work.user_id
+              AND privileged.removed_at IS NULL AND privileged.role IN ('moderator', 'owner')
           )
         ) AS owes_prompt_cleanup
       FROM work

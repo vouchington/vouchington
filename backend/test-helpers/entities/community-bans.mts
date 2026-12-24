@@ -141,3 +141,10 @@ export async function getTestActiveCommunityBan(
   )
   return rows[0] ?? null
 }
+
+/** Moves a ban's expiry into the past, which no product path does. */
+export async function expireTestCommunityBans(communityId: string, userId: string): Promise<void> {
+  await write(sql`/* expireTestCommunityBans */
+    UPDATE community_bans SET expires_at = CURRENT_TIMESTAMP
+    WHERE community_id = ${communityId} AND user_id = ${userId}`)
+}

@@ -75,7 +75,9 @@ export async function updateMemberRole(
       { userIds: [targetUserId], communityIds: [communityId] },
       options,
     )
-    // The ban's cleanup removes a banned moderator, so a promotion could not last. Demotion stays.
+    // The ban's cleanup removes a moderator but never an owner, so both promotions are refused: one
+    // would not last and the other would never be removed. Demotion stays. Ownership transfer does
+    // not check bans.
     assert(role === 'member' || !rows[0]!.banned, 422, "Lift this user's ban before promoting them")
 
     const transition = rows[0]!.updated_at
