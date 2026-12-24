@@ -21,6 +21,28 @@
         }
       - { module: '@data-stores/psql/cleanup-page', export: runCleanupPage, callbackArgument: 0 }
 
+- name: EXPLAIN ANALYZE of a write always rolls back
+  rule: postgres-explain-write-rollback
+  scope: repository
+  severity: error
+  options:
+    sqlInclude: ['backend/**/*.sql', 'ci/**/*.sql']
+    include: ['backend/**/*.{mts,ts}', 'ci/**/*.{mts,ts}']
+    importSpecifier: '@data-stores/psql'
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+    extraExecutorNames: [readPool, writePool]
+    transactionFactories:
+      - { module: '@data-stores/psql', export: beginTransaction, rollbackOnDispose: true }
+      - { module: '@data-stores/psql', export: beginBoundedTransaction, rollbackOnDispose: true }
+      - { module: '@data-stores/psql/setup', export: beginTransaction, rollbackOnDispose: true }
+      - {
+          module: '@data-stores/psql/setup',
+          export: beginBoundedTransaction,
+          rollbackOnDispose: true,
+        }
+
 - name: inventory PostgreSQL locks across backend services
   rule: postgres-lock-inventory
   scope: repository
