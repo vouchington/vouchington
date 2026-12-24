@@ -1,6 +1,9 @@
 import type { NativeConsumerManifestEntry } from './types.mts'
 
-/** Rule action and automod review copy on both native moderator surfaces. */
+/**
+ * Rule action, automod review and rejection copy on the native moderator surfaces. .NET has no
+ * reinstate action, so it does not claim the copy for one.
+ */
 export const NATIVE_CONSUMER_MANIFEST_CLAIMS_30_COMMUNITY_AUTOMOD = [
   {
     key: 'extracted.communities.communityAutomodActionForm.automodAction_83211784',
@@ -93,6 +96,11 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_30_COMMUNITY_AUTOMOD = [
   },
   {
     key: 'extracted.communities.communityAutomodReviewAction.correctApproval_e5a90c26',
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  },
+  {
+    key: 'extracted.moderation.staffPrivateNote.privateNoteTheAuthorDoesNot_c5d20bca',
     consumers: ['dotnet', 'swift'],
     pending: true,
   },

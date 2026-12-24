@@ -3481,9 +3481,13 @@
         }
       },
       "gap": {
-        "summary": "Swift and .NET choose an action for each rule, including hold, show which waiting posts automod holds, and run a rule simulation that lists the posts it would flag. Both send the reviewed post version with an approval and show a waiting link post's destination. Swift says when a reinstate applied nothing; .NET has no reinstate action. The approve rule action and showing posts automod approved are pending on both clients: they accept the new values but show them raw, and neither offers Approve in its rule picker. Saying that a post was already decided is also pending on both (vouchington-clients#1057).",
+        "summary": "Swift and .NET choose an action for each rule, including hold, show which waiting posts automod holds, and run a rule simulation that lists the posts it would flag. Both send the reviewed post version with an approval and show a waiting link post's destination. Swift says when a reinstate applied nothing; .NET has no reinstate action. The approve rule action and showing posts automod approved are pending on both clients: they accept the new values but show them raw, and neither offers Approve in its rule picker. Saying that a post was already decided is also pending on both (vouchington-clients#1057), as are labelling the staff rejection note as private (vouchington-clients#1064) and reading a waiting post's link from the moderation queue (vouchington-clients#1055).",
         "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/1060",
-        "relatedIssues": ["vouchington/vouchington-clients#1057"]
+        "relatedIssues": [
+          "vouchington/vouchington-clients#1055",
+          "vouchington/vouchington-clients#1057",
+          "vouchington/vouchington-clients#1064"
+        ]
       }
     },
     {
