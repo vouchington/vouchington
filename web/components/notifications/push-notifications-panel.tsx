@@ -62,7 +62,9 @@ export function PushNotificationsPanel({
         className='px-4 py-3 text-sm text-muted-foreground'
         data-pw='push-notifications-status'
       >
-        {pushEnabled ? 'Push notifications are enabled.' : 'Push notifications are disabled.'}
+        {pushEnabled
+          ? t('settings.notificationSettings.pushOn')
+          : t('settings.notificationSettings.pushOff')}
       </div>
     </div>
   )

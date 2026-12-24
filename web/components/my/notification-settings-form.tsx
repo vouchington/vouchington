@@ -62,7 +62,9 @@ export function NotificationSettingsForm({
         </Alert>
       ) : null}
       <section className='space-y-4'>
-        <h2 className='text-lg font-semibold'>Engagement Emails</h2>
+        <h2 className='text-lg font-semibold'>
+          {t('settings.notificationSettings.engagementTitle')}
+        </h2>
         <EngagementEmailsSwitchRow
           checked={settings.is_engagement_emails_enabled}
           disabled={pending.has('is_engagement_emails_enabled')}
@@ -73,11 +75,11 @@ export function NotificationSettingsForm({
       </section>
 
       <section className='space-y-4'>
-        <h2 className='text-lg font-semibold'>Digests</h2>
+        <h2 className='text-lg font-semibold'>{t('settings.notificationSettings.digests')}</h2>
         <div className='grid gap-4 md:grid-cols-2'>
           <DigestFrequencyField
             id='news_digest_frequency'
-            label='News digest'
+            label={t('settings.notificationSettings.newsDigest')}
             value={settings.news_digest_frequency}
             disabled={pending.has('news_digest_frequency')}
             onChange={value => {
@@ -86,7 +88,7 @@ export function NotificationSettingsForm({
           />
           <DigestFrequencyField
             id='community_digest_frequency'
-            label='Community digest'
+            label={t('settings.notificationSettings.communityDigest')}
             value={settings.community_digest_frequency}
             disabled={pending.has('community_digest_frequency')}
             onChange={value => {
@@ -97,7 +99,9 @@ export function NotificationSettingsForm({
       </section>
 
       <section className='space-y-4'>
-        <h2 className='text-lg font-semibold'>Moderation Emails</h2>
+        <h2 className='text-lg font-semibold'>
+          {t('settings.notificationSettings.moderationTitle')}
+        </h2>
         <ModerationEmailsSwitchRow
           checked={settings.is_moderation_emails_enabled}
           disabled={pending.has('is_moderation_emails_enabled')}

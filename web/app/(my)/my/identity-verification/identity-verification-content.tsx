@@ -1,21 +1,11 @@
 'use client'
 
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { useLoadingIds } from '@/hooks/use-loading-ids'
-import onError from '@/lib/on-error/on-error'
-import {
-  startMyIdentityVerificationCheckout,
-  getMyIdentityVerificationSessionUrl,
-} from '@/lib/api/client/identity-verification'
 import type { IdentityVerificationStatus, PublicVerifiedNameDisplay } from '@/types/user'
+import { useVerificationRedirect } from './use-verification-redirect'
 import { VerifiedDisplayPreferencesCard } from './verified-display-preferences-card'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import {
-  isEmailVerificationRequired,
-  useEmailVerificationRecovery,
-} from '@/lib/email-verification-recovery-context'
 import { TextLink } from '@/components/ui/text-link'
 
 interface IdentityVerificationContentProps {
@@ -32,26 +22,8 @@ export function IdentityVerificationContent({
   verificationFee = '$5.00',
 }: IdentityVerificationContentProps) {
   const t = useTranslations()
-  const { runWithLoadingId, loadingIds } = useLoadingIds()
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const emailRecovery = useEmailVerificationRecovery()
-
-  function showVerificationError(err: unknown, fallback: string) {
-    setErrorMessage(onError(err, { fallback, display: 'inline' }))
-  }
-
-  async function handleStartVerification() {
-    setErrorMessage(null)
-    await runWithLoadingId('start-verification', async () => {
-      try {
-        const { url } = await startMyIdentityVerificationCheckout()
-        window.location.href = url
-      } catch (err) {
-        if (isEmailVerificationRequired(err)) emailRecovery?.openEmailVerificationRecovery()
-        else showVerificationError(err, t('shared.requestError.startVerification'))
-      }
-    })
-  }
+  const { errorMessage, loadingIds, handleStartVerification, handleContinueVerification } =
+    useVerificationRedirect()
 
   if (verificationStatus === 'unverified') {
     return (
@@ -72,7 +44,9 @@ export function IdentityVerificationContent({
           loading={loadingIds.has('start-verification')}
           disabled={loadingIds.has('start-verification')}
         >
-          {loadingIds.has('start-verification') ? 'Redirecting…' : 'Verify My Identity'}
+          {loadingIds.has('start-verification')
+            ? t('settings.identityVerification.redirecting')
+            : t('settings.identityVerification.start')}
         </Button>
       </Card>
     )
@@ -95,18 +69,6 @@ export function IdentityVerificationContent({
     )
   }
 
-  async function handleContinueVerification() {
-    setErrorMessage(null)
-    await runWithLoadingId('continue-verification', async () => {
-      try {
-        const { url } = await getMyIdentityVerificationSessionUrl()
-        window.location.href = url
-      } catch (err) {
-        showVerificationError(err, t('shared.requestError.retrieveVerification'))
-      }
-    })
-  }
-
   if (verificationStatus === 'identity_pending') {
     return (
       <Card className='p-4 space-y-3'>
@@ -127,7 +89,9 @@ export function IdentityVerificationContent({
           loading={loadingIds.has('continue-verification')}
           disabled={loadingIds.has('continue-verification')}
         >
-          {loadingIds.has('continue-verification') ? 'Redirecting…' : 'Continue Verification'}
+          {loadingIds.has('continue-verification')
+            ? t('settings.identityVerification.redirecting')
+            : t('settings.identityVerification.continue')}
         </Button>
       </Card>
     )
@@ -162,7 +126,9 @@ export function IdentityVerificationContent({
           loading={loadingIds.has('start-verification')}
           disabled={loadingIds.has('start-verification')}
         >
-          {loadingIds.has('start-verification') ? 'Redirecting…' : 'Try Again'}
+          {loadingIds.has('start-verification')
+            ? t('settings.identityVerification.redirecting')
+            : t('extracted.app.error.tryAgain_d8b8392e')}
         </Button>
       </Card>
     )

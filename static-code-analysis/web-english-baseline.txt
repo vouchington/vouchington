@@ -23,12 +23,6 @@ web/app/(messages)/messages/new/new-message-client.tsx 'New Message'
 web/app/(messages)/messages/page.tsx 'Messages'
 web/app/(my)/my/appeals/page.tsx 'My Appeals'
 web/app/(my)/my/disputes/page.tsx 'My Disputes'
-web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Continue Verification'
-web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Redirecting…'
-web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Redirecting…'
-web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Redirecting…'
-web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Try Again'
-web/app/(my)/my/identity-verification/identity-verification-content.tsx 'Verify My Identity'
 web/app/(my)/my/notifications/page.tsx 'Notifications'
 web/app/(my)/my/reports/page.tsx 'My Reports'
 web/app/(podcasts)/podcast-episodes/page.tsx 'Latest podcast episodes from the sources you follow.'
@@ -257,65 +251,8 @@ web/components/memberships/checkout-button.tsx 'Loading...'
 web/components/memberships/checkout-button.tsx `Subscribe to ${planName}`
 web/components/moderation/exposure-cooldown-modal.tsx 'I understand, continue'
 web/components/moderation/exposure-cooldown-modal.tsx 'Please wait…'
-web/components/my/bluesky-connection.tsx 'Connect'
-web/components/my/bluesky-connection.tsx 'Connecting...'
-web/components/my/bluesky-connection.tsx 'Disconnect'
-web/components/my/bluesky-connection.tsx 'Disconnecting...'
-web/components/my/bluesky-connection.tsx Bluesky handle
 web/components/my/email-verification-recovery-dialog.tsx Add and verify an email address, then try your action again.
 web/components/my/email-verification-recovery-dialog.tsx Verify your email
-web/components/my/notification-settings-days-field.tsx 'Fri'
-web/components/my/notification-settings-days-field.tsx 'Mon'
-web/components/my/notification-settings-days-field.tsx 'Sat'
-web/components/my/notification-settings-days-field.tsx 'Sun'
-web/components/my/notification-settings-days-field.tsx 'Thu'
-web/components/my/notification-settings-days-field.tsx 'Tue'
-web/components/my/notification-settings-days-field.tsx 'Wed'
-web/components/my/notification-settings-days-field.tsx Days
-web/components/my/notification-settings-fields.tsx A table of moderation queue counts for communities you moderate.
-web/components/my/notification-settings-fields.tsx Community moderation summary
-web/components/my/notification-settings-fields.tsx Daily
-web/components/my/notification-settings-fields.tsx Engagement emails
-web/components/my/notification-settings-fields.tsx Off
-web/components/my/notification-settings-fields.tsx Topic, referral link, and news source recommendations.
-web/components/my/notification-settings-fields.tsx Weekly
-web/components/my/notification-settings-form.tsx 'Community digest'
-web/components/my/notification-settings-form.tsx 'News digest'
-web/components/my/notification-settings-form.tsx Digests
-web/components/my/notification-settings-form.tsx Engagement Emails
-web/components/my/notification-settings-form.tsx Moderation Emails
-web/components/my/notification-settings-moderation-fields.tsx 'Cadence'
-web/components/my/notification-settings-moderation-fields.tsx 'Timezone'
-web/components/my/notification-settings-moderation-fields.tsx Cadence
-web/components/my/notification-settings-moderation-fields.tsx Daily
-web/components/my/notification-settings-moderation-fields.tsx Selected days
-web/components/my/notification-settings-moderation-fields.tsx Time
-web/components/my/notification-settings-moderation-fields.tsx Timezone
-web/components/my/notification-settings-moderation-fields.tsx Weekly
-web/components/my/oauth-connection.tsx 'Disconnect'
-web/components/my/oauth-connection.tsx 'Disconnecting...'
-web/components/my/privacy-form/post-defaults-section.tsx 'Default post audience'
-web/components/my/privacy-form/post-defaults-section.tsx 'Default post privacy'
-web/components/my/privacy-form/post-defaults-section.tsx 'Everyone'
-web/components/my/privacy-form/post-defaults-section.tsx 'Followers'
-web/components/my/privacy-form/post-defaults-section.tsx 'Logged-in Users'
-web/components/my/privacy-form/post-defaults-section.tsx 'Mutual Followers'
-web/components/my/privacy-form/post-defaults-section.tsx 'Private'
-web/components/my/privacy-form/post-defaults-section.tsx 'Public'
-web/components/my/privacy-form/privacy-toggles.tsx Allow us to share your information with trusted partners for marketing purposes.
-web/components/my/privacy-form/privacy-toggles.tsx Restrict Processing
-web/components/my/privacy-form/privacy-toggles.tsx Third-Party Marketing
-web/components/my/privacy-form/privacy-toggles.tsx When enabled, your data will be preserved but hidden from search and recommendations.
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your cards'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your community memberships'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your followed feeds'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your followed topics'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your followed users'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your followers'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your reward statuses'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your spending'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can see your trust choices'
-web/components/my/privacy-form/visibility-sections.tsx 'Who can send you direct messages'
 web/components/my/rss-bookmark-type-filter.tsx 'News'
 web/components/my/rss-bookmark-type-filter.tsx 'Podcasts'
 web/components/my/rss-bookmark-type-filter.tsx 'Videos'
@@ -323,8 +260,6 @@ web/components/news/news-community-discussion-helpers.ts 'Community discussion'
 web/components/news/news-community-discussion-helpers.ts `Discuss: ${options.itemTitle}`
 web/components/news/news-item-cluster-story-card.tsx 'Creating...'
 web/components/news/news-item-cluster-story-card.tsx 'Discuss the full story'
-web/components/notifications/push-notifications-panel.tsx 'Push notifications are disabled.'
-web/components/notifications/push-notifications-panel.tsx 'Push notifications are enabled.'
 web/components/posts/unpublish-from-community-menu-item.tsx 'Unpublish'
 web/components/posts/unpublish-from-community-menu-item.tsx 'Unpublishing...'
 web/components/tags/manage-post-tags.tsx 'Tags'

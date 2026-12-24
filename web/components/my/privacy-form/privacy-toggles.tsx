@@ -35,10 +35,10 @@ export function PrivacyToggles({
             data-pw='third-party-marketing-toggle'
           />
           <div className='space-y-1'>
-            <Label htmlFor='should_receive_third_party_marketing'>Third-Party Marketing</Label>
-            <p className='text-sm text-muted-foreground'>
-              Allow us to share your information with trusted partners for marketing purposes.
-            </p>
+            <Label htmlFor='should_receive_third_party_marketing'>
+              {t('settings.privacy.marketing')}
+            </Label>
+            <p className='text-sm text-muted-foreground'>{t('settings.privacy.marketingHint')}</p>
           </div>
         </div>
       </section>
@@ -55,10 +55,8 @@ export function PrivacyToggles({
             data-pw='processing-restricted-toggle'
           />
           <div className='space-y-1'>
-            <Label htmlFor='processing_restricted_at'>Restrict Processing</Label>
-            <p className='text-sm text-muted-foreground'>
-              When enabled, your data will be preserved but hidden from search and recommendations.
-            </p>
+            <Label htmlFor='processing_restricted_at'>{t('settings.privacy.restrict')}</Label>
+            <p className='text-sm text-muted-foreground'>{t('settings.privacy.restrictHint')}</p>
           </div>
         </div>
       </section>

@@ -150,7 +150,9 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
             disabled={disconnecting}
             data-pw='bluesky-connection-disconnect-button'
           >
-            {disconnecting ? 'Disconnecting...' : 'Disconnect'}
+            {disconnecting
+              ? t('settings.connections.disconnecting')
+              : t('settings.connections.disconnect')}
           </Button>
         </div>
       ) : (
@@ -159,7 +161,7 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
           className='space-y-3'
         >
           <div className='space-y-1'>
-            <Label htmlFor='bluesky-handle'>Bluesky handle</Label>
+            <Label htmlFor='bluesky-handle'>{t('settings.connections.blueskyHandle')}</Label>
             <Input
               id='bluesky-handle'
               name='bluesky-handle'
@@ -179,7 +181,7 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
             disabled={linking || !handle.trim()}
             data-pw='bluesky-connection-connect-button'
           >
-            {linking ? 'Connecting...' : 'Connect'}
+            {linking ? t('settings.connections.connecting') : t('settings.connections.connect')}
           </Button>
         </form>
       )}
