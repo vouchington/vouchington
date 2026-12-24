@@ -34,6 +34,7 @@
     "@services/entity-cache": "workspace:^",
     "@services/localization": "workspace:^",
     "@services/users": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/localization-compiler": "^0.3.1",
     "@vouchington/postgres": "^0.10.0",

@@ -35,18 +35,3 @@ export function assertDistributablePost(
     throw createError(400, `Only broadly visible posts can be ${pastTense}`)
   }
 }
-
-export function getPostRouteSlug(postType: string): string {
-  switch (postType) {
-    case 'experience':
-      return 'experiences'
-    case 'review':
-      return 'reviews'
-    case 'discussion':
-      return 'posts'
-    case 'link':
-      return 'link'
-    default:
-      return `${postType}s`
-  }
-}

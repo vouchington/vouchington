@@ -1,6 +1,7 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
+import { getPostPagePath } from '@ts-shared/utils/post-paths'
 import sql from 'sql-template-strings'
-import { assertDistributablePost, getPostRouteSlug, type DistributionPost } from './shared.mts'
+import { assertDistributablePost, type DistributionPost } from './shared.mts'
 import type { DistributionRow, ProcessTargetRowsResult } from './process-types.mts'
 import {
   ensureDeliveryRows,
@@ -74,7 +75,7 @@ export async function insertPostManualSendNotifications(
     return { failed: true, notificationsToDeliver: [] }
   }
 
-  const routePath = `/${getPostRouteSlug(post.post_type)}/${post.slug ?? post.id}`
+  const routePath = getPostPagePath(post.post_type, post.slug ?? post.id)
 
   await ensureDeliveryRows(distribution.id, recipientIds, query)
   await query(sql`/* insertPostManualSendNotifications */

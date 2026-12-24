@@ -2,20 +2,15 @@ import { createHash } from 'node:crypto'
 import { write } from '@data-stores/psql'
 import { buildOtherwisePublicPostEligibilityFilter } from '@modules/feed-query-builders'
 import { getSiteUrl } from '@modules/utils/site-origin'
+import { getPostPagePath } from '@ts-shared/utils/post-paths'
 import { generateExcerpt } from '@vouchington/utils/format'
 import sql from 'sql-template-strings'
 import type { PublishedNote } from './types.mts'
 
 const EXCERPT_LENGTH = 300
 
-/** Member-written posts with a page of their own, and the path of that page. */
-const POST_PATHS: Readonly<Record<string, string>> = {
-  discussion: 'discussion',
-  experience: 'experience',
-  link: 'link',
-  review: 'review',
-}
-export const PUBLISHABLE_POST_TYPES = Object.keys(POST_PATHS)
+/** Member-written posts with a page of their own. */
+export const PUBLISHABLE_POST_TYPES = ['discussion', 'experience', 'link', 'review']
 
 type PostRow = {
   id: string
@@ -94,7 +89,7 @@ export async function getPublishablePost(postId: string): Promise<PublishablePos
   if (!post.is_visible) return post.is_public_once_approved ? { state: 'held' } : { state: 'gone' }
   const note = {
     postId: post.id,
-    url: getSiteUrl(`/${POST_PATHS[post.post_type]}/${post.slug ?? post.id}`),
+    url: getSiteUrl(getPostPagePath(post.post_type, post.slug ?? post.id)),
     title: post.title,
     excerpt: buildExcerpt(post.markdown),
     publishedAt: post.created_at,

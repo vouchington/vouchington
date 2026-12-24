@@ -28,7 +28,7 @@ import {
 
 import { processFollowerDistributionChunk } from '../process.mts'
 
-import { assertDistributablePost, getPostRouteSlug, type DistributionPost } from '../shared.mts'
+import { assertDistributablePost, type DistributionPost } from '../shared.mts'
 
 describe('processFollowerDistributionChunk', () => {
   it('handles post distribution helper branches', () => {
@@ -56,10 +56,6 @@ describe('processFollowerDistributionChunk', () => {
     expect(() =>
       assertDistributablePost({ ...post, broadcast: 'followers' }, 'user-1', 'send'),
     ).toThrow('Only broadly visible posts can be sent')
-    expect(getPostRouteSlug('experience')).toBe('experiences')
-    expect(getPostRouteSlug('review')).toBe('reviews')
-    expect(getPostRouteSlug('link')).toBe('link')
-    expect(getPostRouteSlug('article')).toBe('articles')
   })
 
   it('processes all followers across queued chunks without including later followers', async () => {
@@ -154,7 +150,13 @@ describe('processFollowerDistributionChunk', () => {
       postId: post.id,
     })
 
-    expect(notificationRows).toEqual([{ user_id: selectedFollower.id, kind: 'post_manual_send' }])
+    expect(notificationRows).toEqual([
+      {
+        user_id: selectedFollower.id,
+        kind: 'post_manual_send',
+        target_path: `/discussion/${post.slug ?? post.id}`,
+      },
+    ])
     expect(notificationRows.map(row => row.user_id)).not.toContain(deletedSelectedFollower.id)
     expect(notificationRows.map(row => row.user_id)).not.toContain(unselectedFollower.id)
     expect(notificationRows.map(row => row.user_id)).not.toContain(nonFollower.id)
@@ -209,7 +211,7 @@ describe('processFollowerDistributionChunk', () => {
     ])
 
     expect(shareRecipientIds).toEqual([shareFollower.id, sendFollower.id].toSorted())
-    expect(notificationRows).toEqual([{ user_id: sendFollower.id, kind: 'rss_item_manual_send' }])
+    expect(notificationRows).toMatchObject([{ user_id: sendFollower.id, kind: 'rss_item_manual_send' }])
   })
 
   it('marks RSS feed item distributions failed when the item is deleted before processing', async () => {

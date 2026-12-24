@@ -93,6 +93,12 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — link destinatio
       ]),
     )
     expect(linkUrls).toEqual({ [linkPostId]: destination, [textPostId]: null, [reportId]: null })
+    expect(queue.entries).toContainEqual(
+      expect.objectContaining({
+        id: linkPostId,
+        target_path: expect.stringMatching(/^\/link\/mod-queue-link-/),
+      }),
+    )
     expect(pending.post_link_embeds[linkPostId].source_url).toBe(destination)
     expect(memberQueue.entries).toEqual([expect.objectContaining({ id: reportId, link_url: null })])
     expect(JSON.stringify(memberQueue)).not.toContain(destination)
