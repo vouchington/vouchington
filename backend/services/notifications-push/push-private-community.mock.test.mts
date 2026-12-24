@@ -59,7 +59,7 @@ describe('push link to a private community', () => {
     )
     await upsertWebPushSubscription({
       userId: recipient.id,
-      endpoint: 'https://push.example.com/private-community',
+      endpoint: `https://push.example.com/private-community-${crypto.randomUUID()}`,
       p256dh: 'private-community-p256dh-secret',
       auth: 'private-community-auth-secret',
       expirationTimeMs: null,
