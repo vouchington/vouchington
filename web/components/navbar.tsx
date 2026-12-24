@@ -107,10 +107,13 @@ export function Navbar({
             prefetch={false}
             href='/'
             data-pw='navbar-logo'
-            className='inline-flex min-h-11 shrink-0 items-center'
+            className='inline-flex min-h-11 shrink-0 items-center max-[374px]:min-w-11'
             aria-label={t('extracted.components.navbar.vouchaHome_ba04a93b')}
           >
-            <VouchaLogo className='h-4.5 w-auto lg:h-6' />
+            {/* Narrow phones show only the V, the first 24 of the logo's 126 units, so the buttons fit. */}
+            <span className='overflow-hidden max-[374px]:w-4.5'>
+              <VouchaLogo className='h-4.5 w-auto max-w-none lg:h-6' />
+            </span>
           </Link>
           <IntentSwitcher variant='navbar' />
           {/* The row is right-aligned, so search moves as each later item is parsed. A streamed chunk
