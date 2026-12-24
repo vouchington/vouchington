@@ -33,7 +33,10 @@ export interface PostDetailViewProps {
   pinState?: Promise<PinState>
   linkEmbed?: PostResponseBody['link_embed']
   hideProofControls?: boolean
-  /** Set while the author's post is unpublished: voting, saving and subscribing are refused. */
+  /**
+   * Set for the author while their post is unpublished, and for a community moderator reading a
+   * removed post: voting, saving and subscribing are refused.
+   */
   communityReviewState?: PostResponseBody['community_review_state']
 }
 

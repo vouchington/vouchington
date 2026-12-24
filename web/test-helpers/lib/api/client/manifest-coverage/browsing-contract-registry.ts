@@ -28,6 +28,10 @@ export const browsingContractEndpointRegistry = {
     method: 'GET',
     path: '/api/v1/posts/waiting-community-post',
   },
+  'native.posts.moderator-removed-community-post': {
+    method: 'GET',
+    path: '/api/v1/posts/removed-community-post',
+  },
   'native.posts.hacker-news.detail': { method: 'GET', path: '/api/v1/posts/comment-root' },
   'native.rss-feed-items.hacker-news.list': {
     method: 'GET',

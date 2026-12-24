@@ -745,7 +745,10 @@ through `GET /api/v1/posts/:idOrSlug` and the MCP `read_posts` details, and mode
 reports it as openable. The REST read carries `community_review_state: "community_removed"` for
 that reader; the MCP read does not report `community_review_state`. Every write stays refused. Web
 says why the page is read-only and hides voting, saving, subscribing, sharing, reporting, tagging
-and comments. Swift and .NET do not handle the value yet (`pending: true` for both).
+and comments. Swift and .NET do not handle the value yet
+([vouchington-clients#1103](https://github.com/vouchington/vouchington-clients/issues/1103)). The
+notice texts and the fixture `native.posts.moderator-removed-community-post` are published as
+pending (`pending: true`).
 
 ## Moderation history retention
 
