@@ -30,12 +30,14 @@ export async function removeMember(
     CONFLICT_MESSAGE,
   )
 
-  await recordModeratorAction(currentUserId, {
-    actionType: 'remove_member',
-    communityId,
-    targetUserId,
-  })
-  await invalidateCommunityMemberUserMetrics(targetUserId)
+  await Promise.all([
+    recordModeratorAction(currentUserId, {
+      actionType: 'remove_member',
+      communityId,
+      targetUserId,
+    }),
+    invalidateCommunityMemberUserMetrics(targetUserId),
+  ])
 
   // Free any agent prompt slots when removing an owner or moderator
   if (removedRole !== 'member') {
