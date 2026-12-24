@@ -72,11 +72,6 @@
       "max": 31
     },
     {
-      "file": "backend/services/notifications/render-notification-text.mts",
-      "symbol": "renderNotificationText",
-      "max": 52
-    },
-    {
       "file": "backend/services/posts/content.mts",
       "symbol": "createTopicRecommendationEmbeddingContent",
       "max": 34
@@ -279,10 +274,6 @@
     {
       "file": "backend/services/memberships/microsoft/authoritative-record-candidates.mts",
       "max": 52
-    },
-    {
-      "file": "backend/services/notifications/render-notification-text.mts",
-      "max": 64
     },
     {
       "file": "backend/services/posts/authorization.mts",

@@ -1,4 +1,4 @@
-import { roleOf, simpleBody } from './render-notification-body.mts'
+import { communityName, planLabel, roleOf, simpleBody } from './render-notification-body.mts'
 import { digestBody } from './render-notification-digest.mts'
 import { referralSignupText } from './render-notification-referral.mts'
 import type {
@@ -13,6 +13,35 @@ export type { NotificationText, NotificationTranslate }
 const PREFIX = 'notifications.kind.'
 const POST_TYPES = new Set(['review', 'discussion', 'experience', 'link'])
 
+/** Kinds with a fixed title, whose body `simpleBody` picks. */
+const FIXED_COPY_KINDS = [
+  'post_removed',
+  'post_proof_requested',
+  'referral_click',
+  'report_reviewed',
+  'critical_moderation_alert',
+  'review_dispute_resolved',
+  'review_actioned_removed',
+  'review_actioned_note',
+  'user_warning',
+  'moderation_appeal_resolved',
+  'community_ban',
+  'direct_message',
+  'modmail',
+  'household_invitation',
+  'copyright_claimant_receipt',
+  'copyright_status_update',
+  'copyright_poster_restriction_notice',
+  'copyright_poster_review_notice',
+  'copyright_poster_restoration_notice',
+  'copyright_owner_information_notice',
+  'copyright_claimant_decision_notice',
+  'copyright_redress_decision_notice',
+] as const satisfies readonly Source['kind'][]
+type FixedCopyKind = (typeof FIXED_COPY_KINDS)[number]
+const FIXED_COPY = new Set<string>(FIXED_COPY_KINDS)
+const hasFixedCopy = (kind: Source['kind']): kind is FixedCopyKind => FIXED_COPY.has(kind)
+
 /** Renders a notification's localized title and body from its kind, params and hydrated facts. */
 export function renderNotificationText(
   t: NotificationTranslate,
@@ -26,15 +55,16 @@ export function renderNotificationText(
   const feedItem = notification.rss_feed_item_id
     ? hydration.rss_feed_items[notification.rss_feed_item_id]
     : undefined
-  const community =
-    (notification.community_id ? hydration.communities[notification.community_id]?.name : null) ??
-    t(`${PREFIX}fallbackCommunity`)
+  const community = communityName(t, notification, hydration)
   const owned = (id: string | null) => (id ? (hydration.public_texts[id] ?? '') : '')
   const withUser = (base: string, name: string | null) =>
     name ? t(`${base}.byUser`, { username: name }) : t(`${base}.anonymous`)
   const postType = POST_TYPES.has(post?.post_type ?? '') ? post!.post_type : 'other'
   const tk = (suffix: string, parameters?: Record<string, string | number>) =>
     t(`${PREFIX}${suffix}`, parameters)
+
+  if (hasFixedCopy(kind))
+    return { title: tk(`${kind}.title`), body: simpleBody(t, notification, hydration, owned) }
 
   switch (kind) {
     case 'post_new':
@@ -99,33 +129,7 @@ export function renderNotificationText(
     case 'membership_duplicate_cancelled':
       return {
         title: tk(`${kind}.title`),
-        body: tk(`${kind}.body`, { plan: notification.params.plan === 'pro' ? 'Pro' : 'Plus' }),
-      }
-    case 'post_removed':
-    case 'post_proof_requested':
-    case 'referral_click':
-    case 'report_reviewed':
-    case 'critical_moderation_alert':
-    case 'review_dispute_resolved':
-    case 'review_actioned_removed':
-    case 'review_actioned_note':
-    case 'user_warning':
-    case 'moderation_appeal_resolved':
-    case 'community_ban':
-    case 'direct_message':
-    case 'modmail':
-    case 'household_invitation':
-    case 'copyright_claimant_receipt':
-    case 'copyright_status_update':
-    case 'copyright_poster_restriction_notice':
-    case 'copyright_poster_review_notice':
-    case 'copyright_poster_restoration_notice':
-    case 'copyright_owner_information_notice':
-    case 'copyright_claimant_decision_notice':
-    case 'copyright_redress_decision_notice':
-      return {
-        title: tk(`${kind}.title`),
-        body: simpleBody(t, notification, hydration, owned),
+        body: tk(`${kind}.body`, { plan: planLabel(notification.params.plan) }),
       }
   }
 }
