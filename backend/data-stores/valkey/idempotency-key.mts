@@ -1,5 +1,1 @@
-export {
-  getAndDelete,
-  releaseIdempotencyKey,
-  reserveIdempotencyKey,
-} from 'valkyries/idempotency-key'
+export { releaseIdempotencyKey, reserveIdempotencyKey } from 'valkyries/idempotency-key'
