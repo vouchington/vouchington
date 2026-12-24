@@ -127,6 +127,16 @@ describe('automod feedback source keys in the request body', () => {
     expect((await post.reinstate(moderator)).status).toBe(404)
   })
 
+  it.each(SOURCES)('lets an administrator act on a %s key', async source => {
+    const post = await withdrawnPost(source)
+
+    expect(await post.reinstate(post.admin)).toMatchObject({
+      status: 201,
+      body: { applied_action: true },
+    })
+    expect(await listWithdrawals(post)).toEqual([])
+  })
+
   it.each([undefined, null, 7, ['agent_moderation'], '', 'agent_moderation'])(
     'rejects the source key %j',
     async sourceKey => {
