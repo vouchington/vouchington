@@ -99,6 +99,6 @@ function decimalString(amount: number | string, scale: number, trimFraction: boo
   const split = digits.length - scale
   const whole = digits.slice(0, split)
   const rawFraction = digits.slice(split)
-  const fraction = trimFraction ? rawFraction.replace(/0+$/, '') : rawFraction
+  const fraction = trimFraction ? rawFraction.replace(/(?<!0)0+$/, '') : rawFraction
   return fraction ? `${whole}.${fraction}` : whole
 }

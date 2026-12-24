@@ -24,7 +24,7 @@ import {
 import onError from '@modules/on-error'
 
 function isLocalOrPrivateHostname(hostname: string): boolean {
-  const cleaned = hostname.replace(/\.+$/, '').replace(/^\[(.+)\]$/, '$1')
+  const cleaned = hostname.replace(/(?<!\.)\.+$/, '').replace(/^\[(.+)\]$/, '$1')
   return (
     cleaned === 'localhost' ||
     cleaned.endsWith('.local') ||

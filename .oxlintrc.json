@@ -1586,8 +1586,19 @@
       }
     },
     {
+      // Code that ships can meet hostile text. To trim the end of a string, match the run from its
+      // start: /(?<!-)-+$/, not /-+$/.
       "files": [
-        "**/backend/{modules,services}/**/{opml*,mask-markdown*,media-classify*,rss-text*,feed-markup*,replace-html-tags*,spam-signals*,podcast-extractors*,mastodon-mappers*,xml-builder*}.mts"
+        "**/backend/**/*.mts",
+        "**/cloudflare-worker/src/**/*.mts",
+        "**/lambdas/**/*.mts",
+        "**/ts-shared/**/*.mts",
+        "**/web/**/*.{ts,tsx,mts}"
+      ],
+      "excludeFiles": [
+        "**/*.{test,spec}.{ts,tsx,mts}",
+        "**/{__tests__,test-helpers,storybook}/**",
+        "**/backend/scripts/**"
       ],
       "rules": {
         "regexp/no-super-linear-backtracking": "error",

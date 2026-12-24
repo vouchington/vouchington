@@ -65,7 +65,8 @@ function extractMarkdownDestination(raw: string): string {
   return bareWithTitle ? bareWithTitle[1]! : trimmed
 }
 
-const MD_LINK_RE = /!?\[[^\]]*\]\(([^)\r\n]*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')?[^)\r\n]*)\)/g
+const MD_LINK_RE =
+  /!?\[[^\][]*\]\(([^)\r\n"']*(?:(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')[^)\r\n]*|["'][^)\r\n]*)?)\)/g
 const AUTOLINK_RE = /<([a-zA-Z][a-zA-Z0-9+.-]*:[^>\s]*)>/g
 const BARE_URL_RE =
   /(?:https?:\/\/[^\s<>()[\]]+|(?:www\.|(?:javascript|data|vbscript|mailto):)\S+)/gi
@@ -76,7 +77,7 @@ function extractUrls(text: string): string[] {
   const autoUrls = [...noMarkdown.matchAll(AUTOLINK_RE)].map(m => m[1]!.trim())
   const noAutolinks = noMarkdown.replace(AUTOLINK_RE, ' ')
   const bareUrls = [...noAutolinks.matchAll(BARE_URL_RE)].map(m =>
-    m[0].replace(/[.,;:!?'")\]}]+$/u, ''),
+    m[0].replace(/(?<![.,;:!?'")\]}])[.,;:!?'")\]}]+$/u, ''),
   )
   return [...mdUrls, ...autoUrls, ...bareUrls]
 }

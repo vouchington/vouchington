@@ -8,7 +8,7 @@ export function getRequestPath(url: string): string {
   // Collapse every run of consecutive slashes (not just leading/trailing) so the guards match
   // exempt paths the same way the router normalizes them — no `//`-based mismatches.
   const routePath = rawPath.replace(/\/+/g, '/') || '/'
-  return routePath.replace(/\/+$/, '') || '/'
+  return routePath.replace(/(?<!\/)\/+$/, '') || '/'
 }
 
 function absoluteRequestTargetPath(url: string): string | null {

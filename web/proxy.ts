@@ -43,7 +43,7 @@ async function proxy(request: NextRequest) {
     typeof stPayload.exp !== 'number' ||
     Math.floor(Date.now() / 1000) >= stPayload.exp
   const isRenewalOrLogin = [SESSION_RENEWAL_PATH, '/login'].includes(
-    request.nextUrl.pathname.replace(/\/+$/u, ''),
+    request.nextUrl.pathname.replace(/(?<!\/)\/+$/u, ''),
   )
   if (
     isAuthenticated &&

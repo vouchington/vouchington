@@ -19,6 +19,15 @@
   ],
   "overrides": [
     {
+      // Repeats the root override (nested configs lose it).
+      "files": ["**/src/**/*.mts"],
+      "excludeFiles": ["**/*.{test,spec}.{ts,tsx,mts}", "**/{__tests__,test-helpers}/**"],
+      "rules": {
+        "regexp/no-super-linear-backtracking": "error",
+        "regexp/no-super-linear-move": "error"
+      }
+    },
+    {
       "files": ["**/*.ts"],
       "rules": {
         "no-mistakes/restricted-api-usage": [

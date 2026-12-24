@@ -120,9 +120,9 @@ interface BreadcrumbsProps {
 
 function breadcrumbPathSlug(path: string): string {
   const slug = path
-    .replace(/^\/+|\/+$/g, '')
+    .replace(/^\/+|(?<!\/)\/+$/g, '')
     .replace(/[^A-Za-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/^-+|(?<!-)-+$/g, '')
     .toLowerCase()
   return slug || 'home'
 }

@@ -7,7 +7,7 @@ const ARTICLE_ROUTE = '/article'
  * articles keep this form so the links also work when the files are browsed on GitHub.
  */
 const RELATIVE_ARTICLE_LINK =
-  /(?<=\]\([ \t]*<?|^ {0,3}\[[^\]\n]+\]:[ \t]*<?)(?:\.\/)?([a-z0-9]+(?:-[a-z0-9]+)*)\.md(?=[#?)>\s]|$)/gm
+  /(?<=\]\([ \t]{0,8}<?|^ {0,3}\[[^\]\n]+\]:[ \t]{0,8}<?)(?:\.\/)?([a-z0-9]+(?:-[a-z0-9]+)*)\.md(?=[#?)>\s]|$)/gm
 
 /**
  * Rewrites authored `./slug.md` and `slug.md` article links to `/article/slug` so every consumer
