@@ -15,11 +15,7 @@ export async function unlinkBlueskyAccount(userId: string, query: TransactionQue
     WHERE id = (SELECT link_authorization_id FROM bluesky_linked_accounts WHERE user_id = ${userId})
       AND status = 'attached'
     RETURNING id`)
-  if (!authorization) {
-    // An earlier unlink may have committed and then failed to evict, so a repeat repairs the profile.
-    await invalidate.users(userId)
-    throw createHttpError(404, 'No Bluesky account linked')
-  }
+  if (!authorization) throw createHttpError(404, 'No Bluesky account linked')
   await query(sql`/* unlinkBlueskyAccount:account */
     DELETE FROM bluesky_linked_accounts
     WHERE link_authorization_id = ${authorization.id}`)
