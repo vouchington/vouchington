@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { formatNumber } from '@ts-shared/utils/format'
 import { FollowContextUserList } from '@/components/social/follow-context-card'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
 import { fetchTopicFollowContext } from '@/lib/api/client/topics'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -78,7 +79,7 @@ export function TopicFollowerSection({
           {t('extracted.topics.topicFollowerSection.noMatchesYet')}
         </p>
       )}
-      {canContinue && (
+      <ListContinuation isShown={canContinue}>
         <Button
           variant='outline'
           size='sm'
@@ -91,7 +92,7 @@ export function TopicFollowerSection({
               ? t('extracted.shared.paginatedListFooter.retry_942087cc')
               : t('extracted.topics.topicFollowerSection.keepLooking')}
         </Button>
-      )}
+      </ListContinuation>
     </section>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
 import type {
   CopyrightGuestCapabilityRow,
@@ -85,7 +86,7 @@ export function CopyrightGuestCapabilityRows({
           </li>
         ))}
       </ul>
-      {list.hasNextPage && (
+      <ListContinuation isShown={list.hasNextPage}>
         <Button
           data-pw='copyright-staff-guest-capability-rows-load-older'
           type='button'
@@ -96,7 +97,7 @@ export function CopyrightGuestCapabilityRows({
         >
           Load older guest access
         </Button>
-      )}
+      </ListContinuation>
     </div>
   )
 }

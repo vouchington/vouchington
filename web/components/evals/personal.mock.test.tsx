@@ -1,6 +1,6 @@
 import { get, post, put, remove } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import ModeratorEvalsPage, {
   generateMetadata,
 } from '@/app/(communities)/communities/[slug]/settings/moderation/evals/page'
@@ -130,8 +130,11 @@ describe('moderator evaluations', () => {
     await waitFor(() => expect(screen.getAllByRole('option', { name: /Version/ })).toHaveLength(2))
     await ready()
     get.mockResolvedValueOnce(older)
-    fireEvent.click(screen.getByText('More versions'))
+    const moreVersions = screen.getByText('More versions')
+    act(() => moreVersions.focus())
+    fireEvent.click(moreVersions)
     await waitFor(() => expect(screen.queryByText('More versions')).toBeNull())
+    expect(screen.getByText('End of list')).toHaveFocus()
     await ready()
     expect(get).toHaveBeenCalledWith('/api/v1/evals', {
       searchParams: { setId: 's', versionBefore: 'recent', communityId: 'c' },

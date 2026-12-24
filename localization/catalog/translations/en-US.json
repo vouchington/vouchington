@@ -7720,6 +7720,7 @@
 {"id":"copy.shared.relationLimit.importResult","value":"Done. {completed} imported, {failed} failed, {skipped} skipped."},
 {"id":"copy.shared.relationLimit.importSkipped","value":"{count} skipped because the follow limit was reached."},
 {"id":"copy.shared.relationLimit.subscribe","value":"Subscription limit reached. Unsubscribe from another item of this type to continue."},
+{"id":"copy.shared.repliesStart","value":"No earlier replies"},
 {"id":"copy.shared.reports.judgementFailed","value":"AI judgement could not be completed. You can re-run it."},
 {"id":"copy.shared.reports.judgementSlow","value":"AI judgement is taking longer than expected. Refresh this page to check again."},
 {"id":"copy.shared.reports.noReasons","value":"No reasons"},

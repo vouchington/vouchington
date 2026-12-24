@@ -7714,6 +7714,7 @@
 {"id":"copy.shared.relationLimit.importResult","value":"Terminé. {completed} importés, {failed} en échec, {skipped} ignorés."},
 {"id":"copy.shared.relationLimit.importSkipped","value":"{count} ignorés car la limite de suivis a été atteinte."},
 {"id":"copy.shared.relationLimit.subscribe","value":"Limite d’abonnements atteinte. Désabonnez-vous d’un autre élément de ce type pour continuer."},
+{"id":"copy.shared.repliesStart","value":"Aucune réponse précédente"},
 {"id":"copy.shared.reports.judgementFailed","value":"L’évaluation par l’IA n’a pas pu aboutir. Vous pouvez la relancer."},
 {"id":"copy.shared.reports.judgementSlow","value":"L’évaluation par l’IA prend plus de temps que prévu. Actualisez cette page pour vérifier à nouveau."},
 {"id":"copy.shared.reports.noReasons","value":"Aucun motif"},

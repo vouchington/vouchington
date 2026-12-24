@@ -2,6 +2,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { servesPrompt } from '@/lib/api/client/personal-evals'
 import type { Model } from './use-eval-workspace'
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
@@ -68,7 +69,7 @@ export function RunControls({
           </NativeSelect>
         </Label>
       )}
-      {suite.versions_next_cursor && (
+      <ListContinuation isShown={Boolean(suite.versions_next_cursor)}>
         <Button
           variant='outline'
           type='button'
@@ -76,7 +77,7 @@ export function RunControls({
         >
           {t('evals.moreVersions')}
         </Button>
-      )}
+      </ListContinuation>
       {prompt && !platformEligible && <p>{t('evals.platformRunsAndPilotsAreUnavailableFor')}</p>}
       {!blocked && platformEligible && suite.has_cases && prompt && (
         <form

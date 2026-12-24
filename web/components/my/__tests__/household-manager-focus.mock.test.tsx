@@ -58,6 +58,20 @@ describe('HouseholdManager keyboard focus', () => {
     expect(screen.getByRole('heading', { name: 'Your household' })).not.toHaveFocus()
   })
 
+  it('leaves the focus alone after a click elsewhere during Retry', async () => {
+    const loaded = Promise.withResolvers<Awaited<ReturnType<typeof getHouseholdsClient>>>()
+    vi.mocked(getHouseholdsClient).mockReturnValue(loaded.promise)
+    vi.mocked(sharedSections).mockReturnValue({ results: [], page_info: pageInfo })
+    renderManager(true)
+
+    await press('Retry')
+    fireEvent.pointerDown(document.body)
+    await act(async () => loaded.resolve({ results: [], page_info: pageInfo } as never))
+
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+    expect(document.body).toHaveFocus()
+  })
+
   it.each([
     ['the first shared household', ['shared-1', 'shared-2'], 'Shared household 1'],
     ['the end of the list without any', [], 'End of list'],

@@ -1,5 +1,5 @@
 /* oxlint-disable jest/no-untyped-mock-factory, vitest/prefer-import-in-mock -- web tests may use partial internal-module mocks */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommentAncestorTrail } from '../comment-ancestor-trail'
@@ -16,6 +16,7 @@ vi.mock(import('@/lib/api/client/posts'), () => ({
 vi.mock(import('@/lib/i18n/use-translations'), () => ({
   useTranslations: () => (key: string) => {
     if (key.includes('showEarlierReplies')) return 'Show earlier replies'
+    if (key.includes('repliesStart')) return 'No earlier replies'
     if (key.includes('loading')) return 'Loading…'
     if (key.includes('retry')) return 'Retry'
     if (key.includes('failedToLoad')) return 'Failed to load earlier replies.'
@@ -75,7 +76,9 @@ describe('CommentAncestorTrail', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show earlier replies' }))
+    const button = screen.getByRole('button', { name: 'Show earlier replies' })
+    act(() => button.focus())
+    fireEvent.click(button)
 
     await waitFor(() =>
       expect(mockFetchPostAncestors).toHaveBeenCalledWith('target', {
@@ -90,6 +93,7 @@ describe('CommentAncestorTrail', () => {
       ]),
     )
     expect(screen.queryByRole('button', { name: 'Show earlier replies' })).not.toBeInTheDocument()
+    expect(screen.getByText('No earlier replies')).toHaveFocus()
   })
 
   it('keeps visible ancestors and retries the same cursor after failure', async () => {

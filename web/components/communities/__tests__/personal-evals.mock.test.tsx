@@ -1,6 +1,6 @@
 import { ApiError } from '@vouchington/api-client'
 import { captureException } from '@sentry/nextjs'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PersonalEvals } from '../personal-evals'
 
@@ -110,6 +110,17 @@ describe('Personal evals', () => {
     await click('Run suite community moderation · 2026-12-15 12:30:00.000Z · #bbbbbbbb')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
     expect(post).toHaveBeenCalledWith('suite-bbbbbbbbbbbb', 'credential')
+  })
+  it('keeps the focus in the list when "Older suites" reaches the last page', async () => {
+    render(<PersonalEvals slug='books' />)
+    await click('Personal eval keys')
+    get.mockResolvedValue({ ...options, next_cursor: null })
+    const older = await screen.findByRole('button', { name: 'Older suites' })
+    await waitFor(() => expect(older).toBeEnabled())
+    act(() => older.focus())
+    fireEvent.click(older)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Older suites' })).toBeNull())
+    expect(screen.getByText('End of list')).toHaveFocus()
   })
   it('clears credentials, creates a custom case and revokes the selected key', async () => {
     render(<PersonalEvals slug='books' />)

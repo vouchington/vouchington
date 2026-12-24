@@ -1,6 +1,6 @@
 import { get, post, patch, remove } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import AdminEvalsPage from '@/app/admin/evals/page'
 import { evals } from '@/lib/api/client/evals'
 
@@ -220,11 +220,32 @@ describe('admin evaluations', () => {
       expect.objectContaining({ promptVersionIds: ['active'] }),
     )
   })
+  it.each([
+    ['Older cases', async () => tab('Cases')],
+    ['Older runs', async () => tab('Runs')],
+    ['Older sets', () => click(/All sets/)],
+  ])('keeps the focus in the list when "%s" reaches the last page', async (name, show) => {
+    await open()
+    get.mockImplementation(async (path: string, options?: { searchParams?: { before?: string } }) =>
+      options?.searchParams?.before
+        ? { ...(responses[path] as object), page_info: { ...page_info, end_cursor: null } }
+        : responses[path],
+    )
+    await show()
+    const older = await screen.findByRole('button', { name })
+    act(() => older.focus())
+    fireEvent.click(older)
+    await waitFor(() => expect(screen.queryByRole('button', { name })).toBeNull())
+    expect(screen.getByText('End of list')).toHaveFocus()
+  })
   it('pages sets and explains failed writes', async () => {
     await open()
     await click(/All sets/)
     await click(/Older sets/)
-    await click(/Newest sets/)
+    const newest = await screen.findByRole('button', { name: 'Newest sets' })
+    act(() => newest.focus())
+    fireEvent.click(newest)
+    expect(await screen.findByText('Newest sets', { selector: 'p' })).toHaveFocus()
     fill(/Classifier slug/, 'news')
     await click(/Create set/)
     expect(post).toHaveBeenCalledWith(root, expect.objectContaining({ classifier: 'news' }))

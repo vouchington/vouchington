@@ -1,5 +1,6 @@
 'use client'
 
+import { ListContinuation } from '@/components/shared/list-continuation'
 import { Button } from '@/components/ui/button'
 import type { personalLabels } from './personal-eval-labels'
 import type { PersonalOptions } from '@/lib/api/client/personal-evals'
@@ -95,15 +96,15 @@ export function SuitePages({
   const t = useTranslations()
   return (
     <div className='flex gap-2'>
-      {cursor && (
+      <ListContinuation isShown={cursor !== null}>
         <Button
           disabled={busy}
           variant='outline'
-          onClick={() => load(cursor)}
+          onClick={() => load(cursor ?? undefined)}
         >
           {t('extracted.communities.personalEvals.older')}
         </Button>
-      )}
+      </ListContinuation>
       <Button
         disabled={busy}
         variant='outline'
