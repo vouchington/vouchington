@@ -1,7 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/lib/auth/auth-provider'
-import { RateLimitMessages } from '@/lib/i18n/rate-limit-messages'
+import { ErrorMessages } from '@/lib/i18n/error-messages'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import type { User } from '@/types/user'
 import { RootAppShell } from './root-app-shell'
@@ -76,7 +76,7 @@ describe('RootAppShell auth boundary', () => {
     })
 
     expect(
-      findElementByType(findElementByType(tree, UiLocaleProvider), RateLimitMessages),
+      findElementByType(findElementByType(tree, UiLocaleProvider), ErrorMessages),
     ).not.toBeNull()
   })
 })

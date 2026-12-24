@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
-import { setRateLimitTranslator } from '@/lib/api/rate-limit-error'
+import { setErrorTranslator } from '@/lib/api/error-translator'
 import onError from '../on-error'
 
 type SonnerModule = typeof import('sonner')
@@ -27,10 +27,10 @@ const mockedCapture = vi.mocked(Sentry.captureException)
 
 describe('onError', () => {
   beforeEach(() => {
-    setRateLimitTranslator(createTranslator('en', enMessages))
+    setErrorTranslator(createTranslator('en', enMessages))
   })
   afterEach(() => {
-    setRateLimitTranslator(null)
+    setErrorTranslator(null)
     vi.clearAllMocks()
   })
 
@@ -40,6 +40,14 @@ describe('onError', () => {
     expect(msg).toBe('Validation failed')
     expect(mockedToast.error).toHaveBeenCalledWith('Validation failed')
     expect(mockedCapture).not.toHaveBeenCalled()
+  })
+
+  it('keeps the server text of a signed-out error when no translator is set', () => {
+    setErrorTranslator(null)
+    const err = new ApiError('Unauthorized', 401, { code: 'AUTH_REQUIRED' })
+
+    expect(onError(err, { fallback: 'Failed to save', display: 'inline' })).toBe('Unauthorized')
+    expect(mockedToast.error).not.toHaveBeenCalled()
   })
 
   it('uses a localized override for a matching API error code without changing expected-error handling', () => {

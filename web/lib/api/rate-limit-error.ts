@@ -1,12 +1,5 @@
 import { type ApiError, isRateLimitError } from '@vouchington/api-client'
-import type { Translator } from '@ts-shared/ui-messages'
-
-let translate: Translator | null = null
-
-/** Error handlers run outside React, so the page shell hands them its translator. */
-export function setRateLimitTranslator(translator: Translator | null): void {
-  translate = translator
-}
+import { getErrorTranslator } from './error-translator'
 
 function readWaitSeconds(error: ApiError): number | null {
   const data = error.data as Record<string, unknown> | null | undefined
@@ -18,6 +11,7 @@ function readWaitSeconds(error: ApiError): number | null {
 }
 
 export function getRateLimitMessage(error: ApiError): string {
+  const translate = getErrorTranslator()
   if (translate === null) return error.message
   const seconds = readWaitSeconds(error)
   return seconds === null
@@ -31,6 +25,7 @@ export function getRateLimitMessage(error: ApiError): string {
  */
 export function getCodedRateLimitMessage(error: ApiError): string | null {
   if (error.code === undefined || error.message.length === 0) return null
+  const translate = getErrorTranslator()
   const seconds = readWaitSeconds(error)
   return seconds === null || translate === null
     ? error.message

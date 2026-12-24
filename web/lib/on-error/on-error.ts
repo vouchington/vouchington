@@ -4,6 +4,8 @@ import { captureError } from '@vouchington/sentry/browser'
 import { toast } from 'sonner'
 import { ApiError, isExpectedApiError, isRateLimitError } from '@vouchington/api-client'
 import { getCodedRateLimitMessage, getRateLimitMessage } from '@/lib/api/rate-limit-error'
+import { isSignedOutError } from '@/lib/api/signed-out-error'
+import { toastSignedOut } from './toast-signed-out'
 
 interface OnErrorOptions {
   fallback: string
@@ -28,7 +30,10 @@ export default function onError(err: unknown, options: OnErrorOptions): string {
   } else {
     message = apiErrorText(err, fallback)
   }
-  if (options.display !== 'inline') toast.error(message)
+  if (options.display !== 'inline') {
+    if (isSignedOutError(err)) toastSignedOut(message)
+    else toast.error(message)
+  }
   if (!skipSentry) {
     captureError({ captureException }, err, {
       fallbackMessage: fallback,

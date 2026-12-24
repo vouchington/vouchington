@@ -24,7 +24,7 @@ import { ListStyleProvider } from '@/lib/preferences/list-style-context'
 import { SettingsSync } from '@/lib/preferences/settings-sync'
 import { ThemeProvider } from '@/lib/preferences/theme-context'
 import { RuntimePublicConfigProvider } from '@/lib/runtime-public-config-provider'
-import { RateLimitMessages } from '@/lib/i18n/rate-limit-messages'
+import { ErrorMessages } from '@/lib/i18n/error-messages'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import { VoteStoreProvider } from '@/lib/votes/vote-store-provider'
 import { FeatureFlagsProvider } from '@/lib/feature-flags/context'
@@ -87,7 +87,7 @@ export function RootAppShell({
                   <ListStyleProvider>
                     <FeedStyleProvider>
                       <UiLocaleProvider uiLocale={uiLocale}>
-                        <RateLimitMessages />
+                        <ErrorMessages />
                         <FeatureFlagsProvider globalFlags={globalFeatureFlags}>
                           <AuthProvider initialUser={clientAuthUser}>
                             <SettingsSync />
