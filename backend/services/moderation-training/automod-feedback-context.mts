@@ -1,6 +1,13 @@
 import sql from 'sql-template-strings'
 import type { QueryExecutor } from '@data-stores/psql/types'
-import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
+import {
+  classifierSignalSql,
+  currentAgentFlagSql,
+  currentModerationVersionSql,
+  platformAgentSignalSql,
+  ruleDecisionSql,
+  ruleRemovalStandsSql,
+} from './automod-signal-conditions.mts'
 
 export async function getAutomodFeedbackContext(
   communityId: string,
@@ -16,43 +23,45 @@ export async function getAutomodFeedbackContext(
   is_label_only?: boolean
 } | null> {
   if (sourceType === 'agent_moderation' || sourceType === 'community_prompt') {
-    const { rows } = await query(sql`/* getAutomodFeedbackContext:agent */
+    const statement = sql`/* getAutomodFeedbackContext:agent */
       SELECT am.post_id, am.id AS agent_moderation_id, am.input_sha256,
-        (${sourceType} = 'community_prompt' AND cpr.automod_action IN ('hold', 'approve'))
+        (${sourceType} = 'community_prompt' AND review.automod_action IN ('hold', 'approve'))
           IS TRUE AS is_label_only
       FROM agent_moderations am
-      JOIN posts p ON p.id = am.post_id
+      JOIN posts post ON post.id = am.post_id
       LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
-      LEFT JOIN community_post_reviews cpr ON cpr.post_id = p.id AND cpr.community_id = ${communityId}
+      LEFT JOIN community_post_reviews review
+        ON review.post_id = post.id AND review.community_id = ${communityId}
       WHERE am.id = ${id}
-        AND p.deleted_at IS NULL
-        AND am.is_flagged IS TRUE
-        AND am.deleted_at IS NULL
-        AND am.input_sha256 IS NOT DISTINCT FROM p.llm_moderation_content_sha256
+        AND post.deleted_at IS NULL
+        AND `
+      .append(currentAgentFlagSql())
+      .append(sql`
         AND (
           (
             ${sourceType} = 'community_prompt'
-            AND cap.community_id = ${communityId}
             AND (
-              (cpr.automod_action = 'unpublish' AND cpr.unpublished_at = cpr.automod_flagged_at)
-              OR (cpr.automod_action = 'hold' AND cpr.approved_at IS NULL
-                AND cpr.rejected_at IS NULL AND cpr.unpublished_at IS NULL)
-              OR (cpr.automod_action = 'approve' AND cpr.approved_at = cpr.automod_flagged_at
-                AND cpr.unpublished_at IS NULL)
+              (`)
+      .append(ruleRemovalStandsSql())
+      .append(sql`)
+              OR (review.automod_action = 'hold' AND review.approved_at IS NULL
+                AND review.rejected_at IS NULL AND review.unpublished_at IS NULL)
+              OR (review.automod_action = 'approve' AND review.approved_at = review.automod_flagged_at
+                AND review.unpublished_at IS NULL)
             )
-            AND cpr.automod_flagged_content_sha256 = p.llm_moderation_content_sha256
-            AND am.prompt_id = cpr.automod_community_agent_prompt_id
-            AND am.input_sha256 = cpr.automod_flagged_content_sha256
+            AND `)
+      .append(ruleDecisionSql(communityId))
+      .append(sql`
           )
           OR (
             ${sourceType} = 'agent_moderation'
-            AND cap.id IS NULL
-            AND p.community_id = ${communityId}
-            AND (p.in_review_at IS NOT NULL OR p.rejected_at IS NOT NULL)
+            AND `)
+      .append(platformAgentSignalSql(communityId)).append(sql`
           )
         )
       LIMIT 1
     `)
+    const { rows } = await query(statement)
     return (
       (rows[0] as
         | {
@@ -65,34 +74,25 @@ export async function getAutomodFeedbackContext(
     )
   }
 
-  const { rows } = await query(sql`/* getAutomodFeedbackContext:post */
+  const statement = sql`/* getAutomodFeedbackContext:post */
     SELECT
-      p.id AS post_id,
+      post.id AS post_id,
       NULL::uuid AS agent_moderation_id,
       version.content_sha256 AS input_sha256
-    FROM posts p
-    JOIN post_moderation_versions version
-      ON version.post_id = p.id
-     AND version.content_sha256 = p.llm_moderation_content_sha256
-     AND version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
-    JOIN LATERAL (
-      SELECT 1
-      FROM (
-        SELECT disposition
-        FROM post_moderation_dispositions
-        WHERE version_id = version.id AND source::text = ${sourceType}
-        ORDER BY id DESC LIMIT 1
-      ) latest
-      WHERE latest.disposition IN ('review', 'reject')
-    ) disposition ON true
-    WHERE p.id = ${id}
-      AND p.community_id = ${communityId}
-      AND p.deleted_at IS NULL
-      AND p.rejected_at IS NOT NULL
+    FROM posts post
+    CROSS JOIN (SELECT ${sourceType}::post_moderation_sources AS source) classifier
+    JOIN post_moderation_versions version ON version.post_id = post.id AND `
+    .append(currentModerationVersionSql())
+    .append(sql`
+    WHERE post.id = ${id}
+      AND post.deleted_at IS NULL
+      AND `)
+    .append(classifierSignalSql(communityId)).append(sql`
       AND ${sourceType} IN ('openai_omni', 'spam_detection')
       AND version.content_sha256 IS NOT DISTINCT FROM ${expectedInputSha256}
     LIMIT 1
   `)
+  const { rows } = await query(statement)
   return (
     (rows[0] as
       | { post_id: string; agent_moderation_id: null; input_sha256: Buffer | null }

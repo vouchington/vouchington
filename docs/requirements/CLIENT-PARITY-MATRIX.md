@@ -731,6 +731,12 @@ do not show the post, the rule or Reinstate in moderation history
 texts and two fixtures are published as pending (`pending: true`): `native.communities.modlog.posts`
 and `native.communities.automod-feedback.create.not-applied`.
 
+`POST /api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback` returns
+`returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
+`hold` with `metadata.returned_to_queue`, which the web labels as returned to the approval queue.
+Swift and .NET show neither the message nor that label (`pending: true`,
+[vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).
+
 ## Moderation history retention
 
 The producer applies the approved moderation history access window to member appeal reads and

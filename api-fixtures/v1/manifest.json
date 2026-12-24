@@ -89524,7 +89524,7 @@
     },
     "POST:/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback": {
       "bodyKind": "content",
-      "hash": "303d9e3e68e6df4535536400c0c114a2946e80380e57b1b89aacc715a67be306",
+      "hash": "804a8739c8918d07abd3cf227a4e11bf48c4766e5ee36403d95001d2032c1170",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -89995,6 +89995,12 @@
                         "schema": {
                           "type": "boolean"
                         }
+                      },
+                      "returned_to_queue": {
+                        "required": true,
+                        "schema": {
+                          "type": "boolean"
+                        }
                       }
                     },
                     "type": "object"
@@ -90004,6 +90010,12 @@
                     "type": "ref"
                   }
                 ]
+              }
+            },
+            "returned_to_queue": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
               }
             }
           },
@@ -108400,7 +108412,7 @@
         "reason_code": "correct"
       },
       "responseSchema": {
-        "hash": "7e32c1f7fe4ccd5c8efb5b8c37bd25a4648a5c37d4ded545bfda544f5581d314",
+        "hash": "1b496dcc13ab53341912a544993eeaa14e7ef24def01111bbd04f1bfc47ca361",
         "key": "web.communities.automod-feedback.create.default"
       },
       "route": {

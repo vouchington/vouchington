@@ -124,6 +124,10 @@ export interface ModlogResponseBody {
   page_info: PageInfo
   moderator_actions: Record<string, ModeratorActionView>
   users: Record<string, PublicUser>
+}
+
+/** A community's history also says which posts its entries are about and what automod acted on. */
+export interface CommunityModlogResponseBody extends ModlogResponseBody {
   posts: Record<string, ModlogPostView>
   automod_rules: Record<string, { rule_text: string | null }>
 }

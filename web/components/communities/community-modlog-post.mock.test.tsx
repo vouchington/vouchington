@@ -1,10 +1,21 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommunityModlogPanel } from './community-modlog-panel'
-import type { Community, ModlogPostView, ModlogResponseBody } from '@/types/api-responses'
+import type { Community, ModlogPostView, CommunityModlogResponseBody } from '@/types/api-responses'
 
 const fetchModlogMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const feedbackMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
+const onSuccessMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
+const pushMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
+
+vi.mock(import('next/navigation'), () => ({
+  useRouter: () => ({ push: pushMock }) as never,
+}))
+
+vi.mock(import('@/lib/on-error'), () => ({
+  default: vi.fn<VitestLooseMock>(),
+  onSuccess: onSuccessMock,
+}))
 
 vi.mock(import('@/lib/api/client'), () => ({
   fetchCommunityModlog: fetchModlogMock,
@@ -33,8 +44,8 @@ const post: ModlogPostView = {
 function modlog(
   view: Partial<ModlogPostView>,
   rule?: { rule_text: string | null },
-  actionType: 'remove' | 'approve' = 'remove',
-): ModlogResponseBody {
+  actionType: 'remove' | 'approve' | 'hold' = 'remove',
+): CommunityModlogResponseBody {
   return {
     results: [{ __entity_type: 'moderator_action', id: 'a-1' }],
     page_info: { has_next_page: false, end_cursor: null, start_cursor: 'a-1' },
@@ -60,7 +71,7 @@ function modlog(
   }
 }
 
-function renderPanel(data: ModlogResponseBody) {
+function renderPanel(data: CommunityModlogResponseBody) {
   return render(
     <CommunityModlogPanel
       community={community}
@@ -73,6 +84,8 @@ describe('CommunityModlogPanel post rows', () => {
   beforeEach(() => {
     fetchModlogMock.mockReset()
     feedbackMock.mockReset()
+    onSuccessMock.mockReset()
+    pushMock.mockReset()
   })
 
   it('links the title of a post the viewer can open and names the rule', () => {
@@ -150,7 +163,7 @@ describe('CommunityModlogPanel post rows', () => {
   })
 
   it('moves focus to the row when a keyboard reinstate removes its button', async () => {
-    feedbackMock.mockResolvedValue({ applied_action: true })
+    feedbackMock.mockResolvedValue({ applied_action: true, returned_to_queue: false })
     fetchModlogMock.mockResolvedValue(modlog({ reinstate_source_key: null }))
     renderPanel(modlog({}))
     const button = screen.getByRole('button', { name: 'Reinstate' })
@@ -158,13 +171,68 @@ describe('CommunityModlogPanel post rows', () => {
 
     button.focus()
     // Enter on a focused button reaches the page as a click with no pointer detail.
-    fireEvent.keyDown(button, { key: 'Enter' })
     fireEvent.click(button, { detail: 0 })
 
     await waitFor(() => {
       expect(button).not.toBeInTheDocument()
     })
-    expect(row).toHaveFocus()
+    await waitFor(() => {
+      expect(row).toHaveFocus()
+    })
+  })
+
+  it('keeps focus on the button when a keyboard reinstate fails', async () => {
+    const request = Promise.withResolvers<never>()
+    feedbackMock.mockReturnValue(request.promise)
+    renderPanel(modlog({}))
+    const button = screen.getByRole('button', { name: 'Reinstate' })
+
+    button.focus()
+    fireEvent.click(button, { detail: 0 })
+    await waitFor(() => {
+      expect(button).toBeDisabled()
+    })
+    // A browser drops the focus of a button that becomes disabled; jsdom does not.
+    button.blur()
+    request.reject(new Error('Network error'))
+
+    await waitFor(() => {
+      expect(button).toHaveFocus()
+    })
+    expect(fetchModlogMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [false, 'Post reinstated', undefined],
+    [true, 'Returned to the approval queue', 'Approve it to publish it.'],
+  ])(
+    'says where a reinstated post went when returned_to_queue is %s',
+    async (returned_to_queue, message, description) => {
+      feedbackMock.mockResolvedValue({ applied_action: true, returned_to_queue })
+      fetchModlogMock.mockResolvedValue(modlog({ reinstate_source_key: null }))
+      renderPanel(modlog({}))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reinstate' }))
+
+      await waitFor(() => {
+        expect(onSuccessMock).toHaveBeenCalled()
+      })
+      const [shown, options] = onSuccessMock.mock.calls[0]!
+      expect(shown).toBe(message)
+      expect(options?.description).toBe(description)
+      options?.action?.onClick()
+      expect(pushMock.mock.calls).toEqual(
+        returned_to_queue ? [['/communities/test-community/settings/moderation?tab=posts']] : [],
+      )
+    },
+  )
+
+  it('labels the entry of a post returned to the queue', () => {
+    const data = modlog({ reinstate_source_key: null }, undefined, 'hold')
+    data.moderator_actions['a-1']!.metadata = { returned_to_queue: true }
+    renderPanel(data)
+
+    expect(screen.getByText('Returned to the approval queue')).toBeVisible()
   })
 
   it('offers no Reinstate on an approval entry', () => {
@@ -190,17 +258,5 @@ describe('CommunityModlogPanel post rows', () => {
       note: null,
     })
     expect(fetchModlogMock).toHaveBeenCalledWith('test-community')
-  })
-
-  it('keeps the button when the reinstate request fails', async () => {
-    feedbackMock.mockRejectedValue(new Error('Network error'))
-    renderPanel(modlog({}))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reinstate' }))
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Reinstate' })).toBeEnabled()
-    })
-    expect(fetchModlogMock).not.toHaveBeenCalled()
   })
 })
