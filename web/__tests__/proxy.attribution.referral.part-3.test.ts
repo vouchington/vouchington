@@ -2,6 +2,7 @@ import {
   AUTH_ST_PAYLOAD,
   installProxyTestDoubles,
   makeRequest,
+  mockAfter,
   mockDecodeSessionJwt,
   mockNextResponseNext,
   resetProxyTestDoubles,
@@ -64,8 +65,8 @@ describe('proxy attribution', () => {
     )
 
     expect(mockNextResponseNext).toHaveBeenCalledTimes(1)
-    await vi.waitFor(() =>
-      expect(logged).toHaveBeenCalledWith('Attribution request failed:', failure),
-    )
+    // The mocked `after` returns the callback's promise.
+    await mockAfter.mock.results[0]!.value
+    expect(logged).toHaveBeenCalledWith('Attribution request failed:', failure)
   })
 })
