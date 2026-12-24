@@ -2,6 +2,7 @@
 
 import { AdminTableShell } from '@/components/admin/admin-table-shell'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
+import { useActionFocus } from '@/hooks/use-action-focus'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type {
   IntegrityPenaltiesState,
@@ -28,6 +29,7 @@ export function IntegrityPenaltiesTable<P extends IntegrityPenaltyRecord>(
   props: IntegrityPenaltiesTableProps<P>,
 ) {
   const t = useTranslations()
+  const { listFocus, runAction } = useActionFocus()
   const handleLoadMore = props.state.loadMore
   const list = (
     <AdminTableShell
@@ -55,6 +57,7 @@ export function IntegrityPenaltiesTable<P extends IntegrityPenaltyRecord>(
               key={penalty.id}
               initialStatus={props.initialStatus}
               penalty={penalty}
+              runAction={runAction}
               state={props.state}
             />
           ))}
@@ -64,20 +67,22 @@ export function IntegrityPenaltiesTable<P extends IntegrityPenaltyRecord>(
   )
 
   return (
-    <InfiniteScroll
-      hasNextPage={
-        props.state.scopeAvailable &&
-        !props.state.isPending &&
-        !props.state.fetchError &&
-        props.state.hasNextPage
-      }
-      endCursor={props.state.endCursor}
-      onLoadMore={handleLoadMore}
-      resetKey={props.state.pages[0]}
-      itemCount={props.state.penalties.length}
-      emptyState={list}
-    >
-      {list}
-    </InfiniteScroll>
+    <div ref={listFocus}>
+      <InfiniteScroll
+        hasNextPage={
+          props.state.scopeAvailable &&
+          !props.state.isPending &&
+          !props.state.fetchError &&
+          props.state.hasNextPage
+        }
+        endCursor={props.state.endCursor}
+        onLoadMore={handleLoadMore}
+        resetKey={props.state.pages[0]}
+        itemCount={props.state.penalties.length}
+        emptyState={list}
+      >
+        {list}
+      </InfiniteScroll>
+    </div>
   )
 }

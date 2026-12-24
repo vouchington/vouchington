@@ -38,6 +38,7 @@ export function useReportIntegrityFlags(
   const paginated = usePaginatedList(initialData, endpoint, paginationParams)
   const [resolutions, setResolutions] = useState<Record<string, FlagResolution>>({})
   const [penaltyResults, setPenaltyResults] = useState<Record<string, number>>({})
+  // ast-grep-ignore: web-row-swap-needs-focus -- PenalizeReportersButton stays for both presses, and ReportIntegrityFlagsTable moves the focus when it goes
   const [penaltyConfirm, setPenaltyConfirm] = useState<Record<string, boolean>>({})
   const [flagOverrides, setFlagOverrides] = useState<Record<string, ReportIntegrityFlag>>({})
   const { remove: removeFlag, removedIds } = useQueryScopedRemovals(
@@ -126,10 +127,10 @@ export function useReportIntegrityFlags(
     setResolutions(prev => ({ ...prev, [flagId]: resolution }))
   }
 
-  function applyPenaltyWithConfirmation(flagId: string) {
+  async function applyPenaltyWithConfirmation(flagId: string) {
     if (penaltyConfirm[flagId]) {
       setPenaltyConfirm(prev => ({ ...prev, [flagId]: false }))
-      void handleApplyPenalty(flagId)
+      await handleApplyPenalty(flagId)
     } else {
       setPenaltyConfirm(prev => ({ ...prev, [flagId]: true }))
     }

@@ -146,6 +146,9 @@ describe('annual review reconciliation with the active table', () => {
                   key={row.id}
                   initialStatus='active'
                   penalty={row}
+                  runAction={async (_rowId, _button, action) => {
+                    await action()
+                  }}
                   state={state}
                 />
               ))}

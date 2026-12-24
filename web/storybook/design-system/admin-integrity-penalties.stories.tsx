@@ -93,6 +93,9 @@ function PenaltyTable({ state }: { state: IntegrityPenaltiesState<IntegrityPenal
           <IntegrityPenaltyRow
             initialStatus='active'
             penalty={penalty}
+            runAction={async (_rowId, _button, action) => {
+              await action()
+            }}
             state={state}
           />
         </tbody>

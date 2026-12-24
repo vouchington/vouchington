@@ -96,6 +96,9 @@ function renderRow(nextFlag: ReportIntegrityFlag, nextState = state()) {
       <tbody>
         <ReportIntegrityFlagRow
           flag={nextFlag}
+          runAction={async (_rowId, _button, action) => {
+            await action()
+          }}
           state={nextState}
         />
       </tbody>

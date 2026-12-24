@@ -71,6 +71,7 @@ export function IntegrityFlagUnresolvedActions({
   const resolutionPlaceholder = t('extracted.flags.reportIntegrityFlagsTable.resolution_3da993e6')
   const reconcileButton = (
     <Button
+      data-focus-action='reconcile'
       data-pw='integrity-flag-action-row-reconcile'
       size='touchSm'
       variant='outline'

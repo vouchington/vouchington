@@ -1,12 +1,14 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import type { useActionFocus } from '@/hooks/use-action-focus'
 import type { ReportIntegrityFlag } from '@/types/report-integrity'
 import type { ReportIntegrityFlagsState } from './use-report-integrity-flags'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ReportIntegrityFlagActionProps {
   flag: ReportIntegrityFlag
+  runAction: ReturnType<typeof useActionFocus>['runAction']
   state: Pick<
     ReportIntegrityFlagsState,
     | 'actionLoading'
@@ -18,7 +20,11 @@ interface ReportIntegrityFlagActionProps {
   >
 }
 
-export function ResolveReportIntegrityFlagButton({ flag, state }: ReportIntegrityFlagActionProps) {
+export function ResolveReportIntegrityFlagButton({
+  flag,
+  runAction,
+  state,
+}: ReportIntegrityFlagActionProps) {
   const t = useTranslations()
   return (
     <Button
@@ -26,7 +32,8 @@ export function ResolveReportIntegrityFlagButton({ flag, state }: ReportIntegrit
       variant='outline'
       loading={state.actionLoading[flag.id]}
       disabled={!state.resolutions[flag.id] || state.actionLoading[flag.id]}
-      onClick={() => state.handleResolve(flag.id)}
+      onClick={() => runAction(flag.id, 'resolve', () => state.handleResolve(flag.id))}
+      data-focus-action='resolve'
       data-pw='report-integrity-resolve'
     >
       {t('extracted.flags.reportIntegrityFlagActions.resolve_c8f193b3')}
@@ -34,7 +41,11 @@ export function ResolveReportIntegrityFlagButton({ flag, state }: ReportIntegrit
   )
 }
 
-export function PenalizeReportersButton({ flag, state }: ReportIntegrityFlagActionProps) {
+export function PenalizeReportersButton({
+  flag,
+  runAction,
+  state,
+}: ReportIntegrityFlagActionProps) {
   const t = useTranslations()
   return (
     <Button
@@ -42,7 +53,10 @@ export function PenalizeReportersButton({ flag, state }: ReportIntegrityFlagActi
       variant='outline'
       loading={state.actionLoading[flag.id]}
       disabled={state.actionLoading[flag.id] || state.penaltyResults[flag.id] !== undefined}
-      onClick={() => state.applyPenaltyWithConfirmation(flag.id)}
+      onClick={() =>
+        runAction(flag.id, 'penalize', () => state.applyPenaltyWithConfirmation(flag.id))
+      }
+      data-focus-action='penalize'
       title={t(
         'extracted.flags.reportIntegrityFlagActions.applyPenaltiesToReportersAbusingThe_70fe36bb',
       )}
