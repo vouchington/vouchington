@@ -63,8 +63,9 @@ export async function listInboxesReachedEarlier(
   cursorRemoteActorId: string,
   activityId: string,
 ): Promise<Set<string>> {
-  // Each LIMIT keeps the planner from reading all of the member's followers again for every inbox,
-  // as it does when statistics are out of date.
+  // The planner must not read all actors or followers again for every inbox, as it does when statistics
+  // are out of date. So each step has a LIMIT, and the cursor is compared outside the actor lookup:
+  // inside, it lets the planner walk the primary key.
   const { rows } = await read<{ url: string }>(sql`/* listInboxesReachedEarlier */
     SELECT inbox.url
     FROM unnest(${inboxUrls}::text[]) AS inbox(url)
@@ -75,14 +76,13 @@ export async function listInboxesReachedEarlier(
         FROM remote_actors ra
         WHERE COALESCE(ra.shared_inbox_url, ra.inbox_url) = inbox.url
           AND ra.deleted_at IS NULL
-          AND ra.id <= ${cursorRemoteActorId}
-        ORDER BY ra.id DESC
         LIMIT ${EARLIER_ACTORS_PER_INBOX}
       ) actor
       CROSS JOIN LATERAL (
         SELECT 1
         FROM relation__remote_actor__follow__user rel
         WHERE rel.subject_id = actor.id
+          AND actor.id <= ${cursorRemoteActorId}
           AND rel.object_id = ${userId}
           AND rel.deleted_at IS NULL
           AND rel.inbound_follow_activity_row_id

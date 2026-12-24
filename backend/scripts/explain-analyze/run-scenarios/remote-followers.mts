@@ -2,6 +2,7 @@ import { getRemoteActorsWorkLimit } from '@services/remote-actors/work-limits'
 import { read } from '@data-stores/psql'
 import { v7 as uuidv7 } from 'uuid'
 import {
+  REMOTE_FOLLOWER_RECORDED_INDEXES,
   REMOTE_FOLLOWER_SEED_COUNT,
   REMOTE_FOLLOWER_TABLE_TAG,
   REMOTE_FOLLOWER_TARGET_SPREAD_COUNT,
@@ -32,8 +33,8 @@ export async function runRemoteFollowerScenarios(): Promise<void> {
     }
     return page
   })
-  // The seeded followers have an inbox each and no follow activity, so every probe reads its one
-  // actor and none matches.
+  // These followers have an inbox each and a recorded follow, so every probe reads one
+  // actor and one follow, and finds it.
   registerScenarioContract('remote-follower-inboxes-reached-earlier', {
     expectations: [
       {
@@ -48,19 +49,24 @@ export async function runRemoteFollowerScenarios(): Promise<void> {
         max: REMOTE_FOLLOWER_PAGE_LIMIT,
       },
     ],
-    allowEmptyResult: true,
   })
-  await runAndCapture('remote-follower-inboxes-reached-earlier', () =>
-    listInboxesReachedEarlier(
+  await runAndCapture('remote-follower-inboxes-reached-earlier', async () => {
+    const inboxUrls = REMOTE_FOLLOWER_RECORDED_INDEXES.map(
+      index => `https://remote-follower-${index}.example/users/actor/inbox`,
+    )
+    const reached = await listInboxesReachedEarlier(
       seedUser.id,
-      Array.from(
-        { length: REMOTE_FOLLOWER_PAGE_LIMIT },
-        (_, index) => `https://remote-follower-${index}.example/users/actor/inbox`,
-      ),
+      inboxUrls,
       seedUuid(LATE_CURSOR_INDEX, REMOTE_FOLLOWER_TABLE_TAG),
       uuidv7(),
-    ),
-  )
+    )
+    if (reached.size !== inboxUrls.length) {
+      throw new Error(
+        `Expected ${inboxUrls.length} inboxes reached earlier, received ${reached.size}`,
+      )
+    }
+    return reached
+  })
 }
 
 async function assertRemoteFollowerSeed(): Promise<void> {
