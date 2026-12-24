@@ -6,18 +6,24 @@ import {
   insertTestModerationReport,
   insertTestPost,
 } from '@voucha/test-helpers'
+import { getTestModerationReportCaseId } from '@voucha/test-helpers/entities/moderation-reports'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import { callStructuredMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 
 type McpCaller = Awaited<ReturnType<typeof createTestPlusMcpCaller>>
-type Action = { action_type: string; report_id: string | null; target_user_id: string | null }
+type Action = {
+  action_type: string
+  reason: string | null
+  report_id: string | null
+  target_user_id: string | null
+}
 
-describe('community modlog: target of a warning', () => {
+describe('community modlog: what a warning entry names', () => {
   let admin: McpCaller
   let moderator: McpCaller
   let authorId: string
   let communityId: string
-  let reportIds: string[]
+  let warned: { reason: string; reportId: string; links: string[] }[]
 
   beforeAll(async () => {
     const [adminUser, moderatorUser, author, reporter, owner] = await Promise.all([
@@ -33,7 +39,7 @@ describe('community modlog: target of a warning', () => {
     communityId = (await insertTestCommunity({ createdById: owner.id })).id
     const request = createRequest()
     await request.authenticateAs(moderator)
-    reportIds = await Promise.all(
+    warned = await Promise.all(
       [true, false].map(async isAnonymous => {
         const postId = await insertTestPost({
           createdById: authorId,
@@ -48,21 +54,24 @@ describe('community modlog: target of a warning', () => {
           entityType: 'post',
           entityId: postId,
         })
-        await request
+        const reason = `Broke a rule ${crypto.randomUUID()}`
+        const issued = await request
           .post(`/api/v1/communities/${communityId}/warnings`)
-          .send({ reportId, reason: 'Broke a rule', userId: reporter.id })
+          .send({ reportId, reason })
           .expect(201)
-        return reportId
+        const caseId = await getTestModerationReportCaseId(reportId)
+        return { reason, reportId, links: [reportId, caseId, issued.body.warning.id as string] }
       }),
     )
   })
 
-  function warnTargets(actions: Record<string, Action>) {
-    return reportIds.map(
-      reportId =>
-        Object.values(actions).find(
-          action => action.action_type === 'warn' && action.report_id === reportId,
-        )?.target_user_id,
+  /** The two warn entries, found by reason: the report ID is not there for everyone. */
+  function warnEntries(actions: Record<string, Action>) {
+    return warned.map(({ reason }) =>
+      Object.values(actions).find(
+        // The agent tool wraps free text as untrusted, so the reason is matched within it.
+        action => action.action_type === 'warn' && action.reason?.includes(reason),
+      )!,
     )
   }
 
@@ -70,7 +79,7 @@ describe('community modlog: target of a warning', () => {
     const request = createRequest()
     await request.authenticateAs(user)
     const response = await request.get(`/api/v1/communities/${communityId}/modlog`).expect(200)
-    return warnTargets(response.body.moderator_actions)
+    return warnEntries(response.body.moderator_actions)
   }
 
   async function readTool(user: McpCaller) {
@@ -80,19 +89,26 @@ describe('community modlog: target of a warning', () => {
       optionArgs('read_modlog', { community: communityId }),
       ['community-moderation:read'],
     )
-    return warnTargets(page.moderator_actions as Record<string, Action>)
+    return warnEntries(page.moderator_actions as Record<string, Action>)
   }
 
   describe.each([
     ['REST', readRest],
     ['MCP', readTool],
   ])('over %s', (_surface, read) => {
-    it('hides warning targets from platform moderators', async () => {
-      expect(await read(moderator)).toEqual([null, null])
+    it('hides whom and which report a warning was about from platform moderators', async () => {
+      const entries = await read(moderator)
+      for (const [index, entry] of entries.entries()) {
+        expect(entry).toMatchObject({ target_user_id: null, report_id: null })
+        for (const link of [authorId, ...warned[index]!.links])
+          expect(JSON.stringify(entry)).not.toContain(link)
+      }
     })
 
-    it('shows warning targets to administrators', async () => {
-      expect(await read(admin)).toEqual([authorId, authorId])
+    it('shows warning targets and reports to administrators', async () => {
+      expect(await read(admin)).toMatchObject(
+        warned.map(({ reportId }) => ({ target_user_id: authorId, report_id: reportId })),
+      )
     })
   })
 })

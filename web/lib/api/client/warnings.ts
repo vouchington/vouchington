@@ -25,30 +25,22 @@ export interface UserWarningsResponse {
   }
 }
 
-export interface IssueUserWarningBody {
-  userId: string
+/** Names the user, or a report whose target the server resolves. Never both. */
+export type IssueUserWarningBody = {
   reason: string
   publicMessage?: string | null
-  reportId?: string | null
   resolveReport?: boolean
-}
+} & ({ userId: string; reportId?: never } | { reportId: string; userId?: never })
 
-export interface AdminIssueUserWarningResponse {
+export interface IssueUserWarningResponse {
   warning: CreatedUserWarning
 }
 
-export interface CommunityIssueUserWarningResponse {
-  warning: Omit<CreatedUserWarning, 'case_id' | 'user_id'>
-}
-
-export type IssueUserWarningResponse =
-  | AdminIssueUserWarningResponse
-  | CommunityIssueUserWarningResponse
-
 interface CreatedUserWarning {
   id: string
-  case_id: string
-  user_id: string
+  /** Null, with `user_id` and `report_id`, where only an administrator sees them. */
+  case_id: string | null
+  user_id: string | null
   community_id: string | null
   issued_by_id: string | null
   reason: string
@@ -61,24 +53,21 @@ interface CreatedUserWarning {
 
 export async function issueAdminUserWarning(
   body: IssueUserWarningBody,
-): Promise<AdminIssueUserWarningResponse> {
+): Promise<IssueUserWarningResponse> {
   assertWarningTextLimits(body)
-  const requestBody = {
-    userId: body.userId,
-    reason: body.reason,
-    publicMessage: body.publicMessage,
-    reportId: body.reportId,
-    ...(body.reportId ? { resolveReport: true } : {}),
-  }
-  return clientApi.post<AdminIssueUserWarningResponse>('/api/v1/admin/warnings', requestBody)
+  const text = { reason: body.reason, publicMessage: body.publicMessage }
+  const requestBody = body.reportId
+    ? { ...text, reportId: body.reportId, resolveReport: true }
+    : { ...text, userId: body.userId }
+  return clientApi.post<IssueUserWarningResponse>('/api/v1/admin/warnings', requestBody)
 }
 
 export async function issueCommunityUserWarning(
   communitySlug: string,
   body: IssueUserWarningBody,
-): Promise<CommunityIssueUserWarningResponse> {
+): Promise<IssueUserWarningResponse> {
   assertWarningTextLimits(body)
-  return clientApi.post<CommunityIssueUserWarningResponse>(
+  return clientApi.post<IssueUserWarningResponse>(
     `/api/v1/communities/${encodeURIComponent(communitySlug)}/warnings`,
     body,
   )

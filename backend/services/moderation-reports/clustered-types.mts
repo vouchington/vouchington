@@ -40,7 +40,7 @@ export type ModerationReportEntityCluster = {
   target_user_id: string | null
   target_available: boolean | null
   target_is_restricted: boolean
-  /** The reported post or comment was written by the owner of its community. */
+  /** An owner or moderator of the community wrote the target. False if the viewer may not see its author. */
   about_community_moderator: boolean
   indicators: ModerationReportClusterIndicators
   reports: ClusteredPendingModerationReport[]

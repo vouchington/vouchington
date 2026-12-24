@@ -5,14 +5,21 @@ import {
   USER_WARNING_REASON_MAX_LENGTH,
 } from './config.mts'
 
-export interface CreateUserWarningInput {
-  userId: string
+type CreateUserWarningDetails = {
   reason: string
   publicMessage: string | null
   communityId: string | null
-  reportId: string | null
   resolveReport: boolean
 }
+
+export type CreateUserWarningInput = CreateUserWarningDetails & {
+  userId: string
+  reportId: string | null
+}
+
+/** A caller names the user, or a report whose target the server resolves. Never both. */
+export type CreateUserWarningRequest = CreateUserWarningDetails &
+  ({ userId: string; reportId: null } | { userId: null; reportId: string })
 
 export function parseCreateUserWarningInput(raw: {
   userId?: unknown
@@ -21,8 +28,15 @@ export function parseCreateUserWarningInput(raw: {
   communityId?: unknown
   reportId?: unknown
   resolveReport?: unknown
-}): CreateUserWarningInput {
-  assert(typeof raw.userId === 'string' && isUUID(raw.userId), 422, 'Invalid userId')
+}): CreateUserWarningRequest {
+  const hasUserId = raw.userId !== undefined && raw.userId !== null
+  const hasReportId = raw.reportId !== undefined && raw.reportId !== null
+  assert(hasUserId !== hasReportId, 422, 'Provide either userId or reportId')
+  assert(
+    !hasUserId || (typeof raw.userId === 'string' && isUUID(raw.userId)),
+    422,
+    'Invalid userId',
+  )
   assert(typeof raw.reason === 'string', 422, 'reason is required')
   const reason = raw.reason.trim()
   assert(reason.length > 0, 422, 'reason is required')
@@ -54,9 +68,7 @@ export function parseCreateUserWarningInput(raw: {
   )
 
   assert(
-    raw.reportId === undefined ||
-      raw.reportId === null ||
-      (typeof raw.reportId === 'string' && isUUID(raw.reportId)),
+    !hasReportId || (typeof raw.reportId === 'string' && isUUID(raw.reportId)),
     422,
     'Invalid reportId',
   )
@@ -67,12 +79,13 @@ export function parseCreateUserWarningInput(raw: {
     'Invalid resolveReport',
   )
 
-  return {
-    userId: raw.userId as string,
+  const details = {
     reason,
     publicMessage,
     communityId: typeof raw.communityId === 'string' ? raw.communityId : null,
-    reportId: typeof raw.reportId === 'string' ? raw.reportId : null,
     resolveReport: raw.resolveReport === true,
   }
+  return hasReportId
+    ? { ...details, userId: null, reportId: raw.reportId as string }
+    : { ...details, userId: raw.userId as string, reportId: null }
 }

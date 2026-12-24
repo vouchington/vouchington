@@ -31,6 +31,7 @@ export async function insertTestUserWarning(options: {
       public_message,
       community_id,
       report_id,
+      is_from_report,
       case_id
     )
     VALUES (
@@ -40,9 +41,11 @@ export async function insertTestUserWarning(options: {
       ${options.publicMessage === undefined ? null : options.publicMessage},
       ${options.communityId === undefined ? null : options.communityId}::uuid,
       ${options.reportId === undefined ? null : options.reportId}::uuid,
+      ${Boolean(options.reportId)},
       ${caseId}
     )
-    RETURNING *
+    RETURNING id, case_id, user_id, community_id, issued_by_id, reason, public_message, report_id,
+      revoked_at, revoked_by_id, created_at
   `)
   return rows[0]!
 }

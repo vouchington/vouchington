@@ -26,10 +26,8 @@ vi.mock(
   () =>
     ({
       ReportRowWarnButton: ({
-        userId,
         reportId,
       }: {
-        userId: string
         reportId: string
         disabled?: boolean
         onIssued?: () => void
@@ -37,7 +35,6 @@ vi.mock(
         <button
           type='button'
           data-pw='report-row-warn-button'
-          data-userid={userId}
           data-reportid={reportId}
         >
           Warn
@@ -95,8 +92,14 @@ describe('AdminReportRow', () => {
   afterEach(() => {
     vi.clearAllMocks()
   })
-  it('renders warn button when target_user_id is set', () => {
-    const report: AdminModerationReport = { ...baseReport, target_user_id: 'user-99' }
+  // The API withholds an anonymous post's author from anyone but an administrator.
+  it.each([
+    ['post', 'report-1'],
+    ['comment', 'report-1'],
+    ['user', 'report-1'],
+    ['url_hostname', undefined],
+  ] as const)('offers a warning on a %s report only if it has a person', (entity_type, warns) => {
+    const report: AdminModerationReport = { ...baseReport, entity_type, target_user_id: null }
     const { container } = render(
       <table>
         <tbody>
@@ -115,9 +118,7 @@ describe('AdminReportRow', () => {
       </table>,
     )
     const warnBtn = container.querySelector('[data-pw="report-row-warn-button"]')
-    expect(warnBtn).not.toBeNull()
-    expect(warnBtn).toHaveAttribute('data-userid', 'user-99')
-    expect(warnBtn).toHaveAttribute('data-reportid', 'report-1')
+    expect(warnBtn?.getAttribute('data-reportid')).toBe(warns)
   })
   it('does NOT render warn button for non-pending reports even if target_user_id is set', () => {
     const report: AdminModerationReport = {
@@ -164,7 +165,6 @@ describe('AdminReportRow', () => {
     )
     expect(screen.getByText('Test post')).toBeInTheDocument()
     expect(screen.getByText('spam')).toBeInTheDocument()
-    expect(document.querySelector('[data-pw="report-row-warn-button"]')).toBeNull()
   })
   const banEvasionReport: AdminModerationReport = {
     ...baseReport,

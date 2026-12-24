@@ -8,16 +8,13 @@ import { accessibleNameWithVisibleText } from '@/lib/a11y/accessible-name-with-v
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ModQueueWarnButtonProps {
-  /** User ID to warn. */
-  userId: string
   communitySlug: string
-  reportId?: string
+  reportId: string
   disabled?: boolean
   onIssued?: (result: IssueUserWarningResponse) => void
 }
 
 export function ModQueueWarnButton({
-  userId,
   communitySlug,
   reportId,
   disabled = false,
@@ -27,7 +24,6 @@ export function ModQueueWarnButton({
   const visibleLabel = t('extracted.communities.modQueueWarnButton.warn_8448814d')
   return (
     <IssueWarningDialog
-      userId={userId}
       communitySlug={communitySlug}
       reportId={reportId}
       onIssued={onIssued}

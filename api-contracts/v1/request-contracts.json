@@ -2268,7 +2268,14 @@
                   ]
                 },
                 "case_id": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 },
                 "community_ban_id": {
                   "anyOf": [
@@ -6473,7 +6480,14 @@
               ]
             },
             "case_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "community_ban_id": {
               "anyOf": [
@@ -7781,7 +7795,14 @@
               ]
             },
             "case_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "community_ban_id": {
               "anyOf": [
@@ -8383,7 +8404,14 @@
               ]
             },
             "case_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "community_ban_id": {
               "anyOf": [
@@ -8985,7 +9013,14 @@
               ]
             },
             "case_id": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
             },
             "community_ban_id": {
               "anyOf": [
@@ -18319,7 +18354,7 @@
           "type": "string"
         }
       },
-      "required": ["userId", "reason"],
+      "required": ["reason"],
       "type": "object"
     },
     "CreateConversationRequest": {
@@ -22968,7 +23003,7 @@
           "type": "string"
         }
       },
-      "required": ["reason", "userId"],
+      "required": ["reason"],
       "type": "object"
     },
     "IssuedOAuthApp": {
@@ -25131,7 +25166,14 @@
           ]
         },
         "case_id": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "community_ban_id": {
           "anyOf": [
@@ -39788,7 +39830,14 @@
       "additionalProperties": false,
       "properties": {
         "case_id": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "community_id": {
           "anyOf": [
@@ -39860,7 +39909,14 @@
           ]
         },
         "user_id": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ]
         }
       },
       "required": [

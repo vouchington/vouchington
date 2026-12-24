@@ -33,12 +33,13 @@ const ADMIN_ONLY_TARGET_ACTIONS: ReadonlySet<string> = new Set([
 /**
  * A warning can be issued through a report on an anonymous post, and the author of one can appeal
  * its removal. The log does not record whether a post was anonymous, so only administrators see
- * whom any of these actions in a community modlog targeted.
+ * whom any of these actions in a community modlog targeted, or which report a warning came from.
  */
 export function maskModlogAdminOnlyTarget<
-  T extends { action_type: string; target_user_id: string | null },
+  T extends { action_type: string; target_user_id: string | null; report_id: string | null },
 >(action: T, viewer: PrivateUser): T {
-  return ADMIN_ONLY_TARGET_ACTIONS.has(action.action_type) && !isAdminUser(viewer)
-    ? { ...action, target_user_id: null }
-    : action
+  if (!ADMIN_ONLY_TARGET_ACTIONS.has(action.action_type) || isAdminUser(viewer)) return action
+  return action.action_type === 'warn'
+    ? { ...action, target_user_id: null, report_id: null }
+    : { ...action, target_user_id: null }
 }

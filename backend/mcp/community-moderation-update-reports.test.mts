@@ -90,7 +90,6 @@ describe('community moderation MCP implicit decisions — real PostgreSQL and Va
       'add_community_moderation',
       optionArgs('issue_warning', {
         community: community.slug,
-        userId: target.id,
         reason: 'A fixture warning',
         reportId,
         resolveReport: true,
@@ -100,10 +99,10 @@ describe('community moderation MCP implicit decisions — real PostgreSQL and Va
     expect(result.warning).toMatchObject({
       community_id: community.id,
       issued_by_id: moderator.id,
-      report_id: reportId,
+      report_id: null,
+      user_id: null,
+      case_id: null,
     })
-    expect(result.warning).not.toHaveProperty('user_id')
-    expect(result.warning).not.toHaveProperty('case_id')
     expect(await readAdminWorkflowWarnings(target.id)).toEqual([
       expect.objectContaining({ issued_by_id: moderator.id }),
     ])

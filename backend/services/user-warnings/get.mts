@@ -1,7 +1,9 @@
 import { read } from '@data-stores/psql'
 import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/pagination'
 import sql from 'sql-template-strings'
+import type { PrivateUser } from '@services/users/types'
 import type { UserWarning } from './config.mts'
+import { isAdminUser } from '@services/users/authorization'
 
 const DEFAULT_LIMIT = 25
 const MAX_LIMIT = 100
@@ -84,8 +86,19 @@ export async function listReceivedUserWarnings(
   }
 }
 
+/**
+ * Only administrators are listed warnings that came from a report, on anonymous and named posts
+ * alike. The query leaves the others out, so paging does not count them. They are also left out when
+ * `viewer` is omitted.
+ */
 export async function listIssuedUserWarnings(
-  options: { userId?: string; communityId?: string; limit?: number; after?: string | null } = {},
+  options: {
+    userId?: string
+    communityId?: string
+    limit?: number
+    after?: string | null
+    viewer?: PrivateUser | null
+  } = {},
 ): Promise<UserWarningPage> {
   const limit = Math.floor(Math.max(1, Math.min(options.limit ?? DEFAULT_LIMIT, MAX_LIMIT)))
   const scope = getIssuedUserWarningsCursorScope(options)
@@ -101,6 +114,7 @@ export async function listIssuedUserWarnings(
       w.issued_by_id,
       w.reason,
       w.public_message,
+      w.case_id,
       w.report_id,
       w.revoked_at,
       w.revoked_by_id,
@@ -118,6 +132,9 @@ export async function listIssuedUserWarnings(
   }
   if (options.communityId) {
     query.append(sql` AND w.community_id = ${options.communityId}::uuid`)
+  }
+  if (!options.viewer || !isAdminUser(options.viewer)) {
+    query.append(sql` AND NOT w.is_from_report`)
   }
   if (cursor) {
     query.append(sql` AND w.id < ${cursor.id}::uuid`)

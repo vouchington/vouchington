@@ -662,7 +662,40 @@ Staff report clusters also return `about_community_moderator`, true when the rep
 written by a moderator (owner or moderator) of its community, and `GET /api/v1/reports?cluster=entity` accepts
 `about_community_moderator=true` to list only those clusters. Released native clients ignore the extra
 field and keep working; web shows an "About community moderator" badge and filter, and native adoption
-is dependent client work (`pending: true`).
+is dependent client work (`pending: true`). The anonymous author rule applies to both: over an
+anonymous post, only administrators and the author get `about_community_moderator: true` or find it
+with the filter.
+
+## Nullable moderation identity fields
+
+Only administrators and the author may see who wrote an anonymous post. Swift (`pending: true`) and
+.NET (`pending: true`) must accept null in the fields below and show an anonymous label where a
+person is missing. Both apps already claim `native.swift.moderationReports.reviewQueueAnonymous` for
+that label.
+
+Staff appeal responses, for an appeal over an anonymous post or over a warning that came from a
+report, when the viewer is neither an administrator nor the appellant:
+
+- `GET /api/v1/appeals`: `appellant_user_id` and `appellant`.
+- `GET` and `PATCH /api/v1/appeals/:id`, and `POST .../approval`, `.../delivery` and
+  `.../resolution`: `appellant_user_id` and `staff_context.appellant`.
+
+Those detail and write routes also return a null `case_id` on every warning appeal to anyone but an
+administrator.
+
+Warnings:
+
+- `POST /api/v1/admin/warnings`: `warning.user_id`, `warning.case_id` and `warning.report_id` are
+  null for a warning from a report unless the viewer is an administrator.
+- `POST /api/v1/communities/:idOrSlug/warnings`: `warning.user_id` and `warning.case_id` are always
+  present, and null unless the viewer is an administrator. `warning.report_id` is also null for a
+  warning from a report.
+- `GET /api/v1/admin/warnings`: warnings that came from a report are listed to administrators only.
+- `GET /api/v1/communities/:idOrSlug/modlog`: warning and appeal decision entries have a null
+  `target_user_id`, and warning entries a null `report_id`, unless the viewer is an administrator.
+
+Both warning `POST` routes take exactly one of `userId` or `reportId`, and answer 422 to both or
+neither. With `reportId`, the server takes the target from the report.
 
 ## Personalized feed story expansion
 

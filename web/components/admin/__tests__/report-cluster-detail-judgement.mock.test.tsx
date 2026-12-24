@@ -40,7 +40,7 @@ describe('ReportDetail judgement freshness', () => {
   afterEach(() => vi.clearAllMocks())
 
   it('shows Warn for an ordinary pending report', () => {
-    renderDetail(makeReport({ target_user_id: 'target-user' }))
+    renderDetail(makeReport({ entity_type: 'post', target_user_id: null }))
 
     expect(screen.getByRole('button', { name: 'Warn' })).toBeVisible()
   })

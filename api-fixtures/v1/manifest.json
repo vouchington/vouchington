@@ -6508,7 +6508,7 @@
     },
     "GET:/api/v1/appeals/:id#staff": {
       "bodyKind": "content",
-      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
+      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -6712,7 +6712,15 @@
               "case_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "community_ban_id": {
@@ -78629,7 +78637,7 @@
     },
     "PATCH:/api/v1/appeals/:id#staff": {
       "bodyKind": "content",
-      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
+      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PATCH",
@@ -78833,7 +78841,15 @@
               "case_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "community_ban_id": {
@@ -84686,7 +84702,7 @@
     },
     "POST:/api/v1/admin/warnings": {
       "bodyKind": "content",
-      "hash": "35609b1c22fa84fb7fd6a28d41e891169af9dd7a94617eda041b823a4c611331",
+      "hash": "d4d9c09fdedabddc1d35d6b589886af8b03c35989ae5fe13cf33b839e4ae417a",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -84699,7 +84715,15 @@
               "case_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "community_id": {
@@ -84807,7 +84831,15 @@
               "user_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               }
             },
@@ -85404,7 +85436,7 @@
     },
     "POST:/api/v1/appeals/:id/approval#staff": {
       "bodyKind": "content",
-      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
+      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -85608,7 +85640,15 @@
               "case_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "community_ban_id": {
@@ -86349,7 +86389,7 @@
     },
     "POST:/api/v1/appeals/:id/delivery#staff": {
       "bodyKind": "content",
-      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
+      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -86553,7 +86593,15 @@
               "case_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "community_ban_id": {
@@ -87294,7 +87342,7 @@
     },
     "POST:/api/v1/appeals/:id/resolution#staff": {
       "bodyKind": "content",
-      "hash": "7eb6b2e985cb9272afabb32d19311cbf6f7dcdf505bf3b31433885f8757c68ec",
+      "hash": "459335d779ab3664309fbc9b12b2e9716aa1e0d4438e9491ce915b82ca0b3139",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -87498,7 +87546,15 @@
               "case_id": {
                 "required": true,
                 "schema": {
-                  "type": "string"
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
                 }
               },
               "community_ban_id": {
@@ -90092,7 +90148,7 @@
     },
     "POST:/api/v1/communities/:communitySlug/warnings": {
       "bodyKind": "content",
-      "hash": "db3345b186d6eaa5bf8977553ac196016f1a78e1097a5a280039dba1fe4ed208",
+      "hash": "9a78dd31fe4536b40091765496c38478a9d7095cca1974c8fba7cc4b189d0a2d",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
@@ -90107,6 +90163,20 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "case_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
                   "community_id": {
                     "required": true,
                     "schema": {
@@ -90196,6 +90266,20 @@
                     }
                   },
                   "revoked_by_id": {
+                    "required": true,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "user_id": {
                     "required": true,
                     "schema": {
                       "type": "union",
@@ -108182,7 +108266,7 @@
         "userId": "user-1"
       },
       "responseSchema": {
-        "hash": "b038a2f206ce0215d4d59994436070776411fd7e26ec212e912a03af1ee89ef9",
+        "hash": "72c89ef322c95a6cd0a6b654da27b19032087de5612c9af35f91e27e407c8760",
         "key": "web.communities.warning.create.default"
       },
       "route": {
@@ -112293,8 +112377,7 @@
         "publicMessage": "Stop contacting this user.",
         "reason": "Repeated harassment",
         "reportId": "019f6559-6b31-7171-b5b1-ccd9d702c45e",
-        "resolveReport": true,
-        "userId": "user-2"
+        "resolveReport": true
       },
       "responseSchema": {
         "hash": "03b53ff95b9d13ee2d724322b00745421fe7848b41a6b6469af895f15ad8794b",

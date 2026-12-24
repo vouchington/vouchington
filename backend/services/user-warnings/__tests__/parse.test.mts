@@ -15,8 +15,16 @@ describe('parseCreateUserWarningInput', () => {
       expect(result.userId).toBe(VALID_UUID)
     })
 
-    it('throws 422 when userId is missing', () => {
-      expect(() => parseCreateUserWarningInput({ reason: 'test' })).toThrow('Invalid userId')
+    it('throws 422 when neither userId nor reportId is given', () => {
+      expect(() => parseCreateUserWarningInput({ reason: 'test' })).toThrow(
+        'Provide either userId or reportId',
+      )
+    })
+
+    it('throws 422 when both userId and reportId are given', () => {
+      expect(() =>
+        parseCreateUserWarningInput({ userId: VALID_UUID, reportId: VALID_UUID2, reason: 'test' }),
+      ).toThrow('Provide either userId or reportId')
     })
 
     it('throws 422 when userId is not a UUID', () => {
@@ -195,22 +203,14 @@ describe('parseCreateUserWarningInput', () => {
     })
 
     it('accepts a valid UUID reportId', () => {
-      const result = parseCreateUserWarningInput({
-        userId: VALID_UUID,
-        reason: 'test',
-        reportId: VALID_UUID2,
-      })
+      const result = parseCreateUserWarningInput({ reason: 'test', reportId: VALID_UUID2 })
       expect(result.reportId).toBe(VALID_UUID2)
     })
 
     it('throws 422 when reportId is not a UUID', () => {
-      expect(() =>
-        parseCreateUserWarningInput({
-          userId: VALID_UUID,
-          reason: 'test',
-          reportId: 'not-a-uuid',
-        }),
-      ).toThrow('Invalid reportId')
+      expect(() => parseCreateUserWarningInput({ reason: 'test', reportId: 'not-a-uuid' })).toThrow(
+        'Invalid reportId',
+      )
     })
   })
 

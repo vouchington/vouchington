@@ -35,13 +35,11 @@ describe('warnings client api helpers', () => {
       expect(mockPost).toHaveBeenCalledWith('/api/v1/admin/warnings', {
         ...body,
         publicMessage: undefined,
-        reportId: undefined,
       })
     })
 
     it('links and resolves a report without sending community scope', async () => {
       await issueAdminUserWarning({
-        userId: 'target-user',
         reason: 'Repeated harassment',
         publicMessage: 'Stop contacting this user.',
         reportId: 'report-1',
@@ -49,7 +47,6 @@ describe('warnings client api helpers', () => {
       })
 
       expect(mockPost).toHaveBeenCalledWith('/api/v1/admin/warnings', {
-        userId: 'target-user',
         reason: 'Repeated harassment',
         publicMessage: 'Stop contacting this user.',
         reportId: 'report-1',

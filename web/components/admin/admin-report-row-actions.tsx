@@ -4,7 +4,7 @@ import { Check, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { accessibleNameWithVisibleText } from '@/lib/a11y/accessible-name-with-visible-text'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { isOrdinaryPendingReport } from './report-action-eligibility'
+import { isOrdinaryPendingReport, isWarnableReportTarget } from './report-action-eligibility'
 import { ReportProofRequest } from './report-proof-request'
 import { ReportBanEvasionActions } from './report-ban-evasion-actions'
 import { ReportRowWarnButton } from './report-row-warn-button'
@@ -81,9 +81,8 @@ export function AdminReportRowActions({
                 </Button>
               </>
             ) : null}
-            {ordinaryPending && report.target_user_id ? (
+            {ordinaryPending && isWarnableReportTarget(report) ? (
               <ReportRowWarnButton
-                userId={report.target_user_id}
                 reportId={report.id}
                 disabled={disabled}
                 onIssued={() => onWarn?.(report.id)}

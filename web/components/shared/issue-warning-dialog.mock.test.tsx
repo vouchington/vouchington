@@ -88,7 +88,6 @@ describe('IssueWarningDialog', () => {
     const onIssued = vi.fn<VitestLooseMock>()
     render(
       <IssueWarningDialog
-        userId='user-1'
         reportId='report-1'
         onIssued={onIssued}
       />,
@@ -102,7 +101,6 @@ describe('IssueWarningDialog', () => {
     })
 
     expect(mockIssueAdminUserWarning).toHaveBeenCalledWith({
-      userId: 'user-1',
       reason: 'Posting spam',
       publicMessage: null,
       reportId: 'report-1',
@@ -116,7 +114,6 @@ describe('IssueWarningDialog', () => {
     mockIssueCommunityUserWarning.mockResolvedValueOnce(fakeWarning)
     render(
       <IssueWarningDialog
-        userId='user-1'
         communitySlug='credit-cards'
         reportId='report-42'
       />,
@@ -130,7 +127,6 @@ describe('IssueWarningDialog', () => {
     })
 
     expect(mockIssueCommunityUserWarning).toHaveBeenCalledWith('credit-cards', {
-      userId: 'user-1',
       reason: 'Harassment',
       publicMessage: null,
       reportId: 'report-42',

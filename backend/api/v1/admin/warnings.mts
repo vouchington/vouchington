@@ -21,7 +21,8 @@ import { defineQueryContract, queryUuid } from '@vouchington/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 type IssueUserWarningRequest = {
-  userId: ApiUuidContract
+  /** Send `userId` or `reportId`, never both. */
+  userId?: ApiUuidContract
   reason: string
   publicMessage?: string | null
   communityId?: ApiUuidContract | null
@@ -49,7 +50,7 @@ app.route('/api/v1/admin/warnings').post(async (ctx: Context) => {
     resolveReport: body.resolveReport,
   })
 
-  const warning = await issueUserWarning(currentUser.id, input, 'staff_or_user')
+  const warning = await issueUserWarning(currentUser, input, 'staff_or_user')
 
   ctx.setStatus(201)
   ctx.json({ warning })
@@ -58,7 +59,11 @@ app.route('/api/v1/admin/warnings').post(async (ctx: Context) => {
 // GET /api/v1/admin/warnings — list warnings for a user (mod staff)
 app.route('/api/v1/admin/warnings').get(async (ctx: Context) => {
   apiQuery('GET:/api/v1/admin/warnings', warningsQuery, userWarningsPagination)
-  await requireAuthAndRateLimit(ctx, currentUserCanViewUserWarnings, 'GET:/api/v1/admin/warnings')
+  const currentUser = await requireAuthAndRateLimit(
+    ctx,
+    currentUserCanViewUserWarnings,
+    'GET:/api/v1/admin/warnings',
+  )
 
   const userId = ctx.query.userId
   ctx.assert(
@@ -79,6 +84,7 @@ app.route('/api/v1/admin/warnings').get(async (ctx: Context) => {
     userId,
     limit: pagination.limit,
     after: pagination.after,
+    viewer: currentUser,
   })
 
   ctx.json({

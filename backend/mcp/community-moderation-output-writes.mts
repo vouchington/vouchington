@@ -56,8 +56,6 @@ const report = () => {
   }
 }
 
-const warning = () => changeComponent('UserWarning', {}, ['user_id', 'case_id'])
-
 export function communityModerationWriteOutput(option: string): ToolOutputSchema | null {
   switch (option) {
     case 'create_mod_note':
@@ -80,7 +78,7 @@ export function communityModerationWriteOutput(option: string): ToolOutputSchema
     case 'create_saved_reply':
       return object({ reply: component('CommunitySavedReply') })
     case 'issue_warning':
-      return object({ warning: warning() })
+      return object({ warning: component('UserWarning') })
     case 'update_community_settings':
     case 'update_post_type_settings':
       return object({ community: changeComponent('Community', {}, ['__entity_type']) })

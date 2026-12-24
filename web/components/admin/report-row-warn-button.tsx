@@ -8,15 +8,12 @@ import { accessibleNameWithVisibleText } from '@/lib/a11y/accessible-name-with-v
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface ReportRowWarnButtonProps {
-  /** User ID to warn — typically the owner of the reported entity. */
-  userId: string
   reportId: string
   disabled?: boolean
   onIssued?: (result: IssueUserWarningResponse) => void
 }
 
 export function ReportRowWarnButton({
-  userId,
   reportId,
   disabled = false,
   onIssued,
@@ -25,7 +22,6 @@ export function ReportRowWarnButton({
   const visibleLabel = t('extracted.admin.reportRowWarnButton.warn_8448814d')
   return (
     <IssueWarningDialog
-      userId={userId}
       reportId={reportId}
       onIssued={onIssued}
     >

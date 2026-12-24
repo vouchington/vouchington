@@ -113,7 +113,6 @@ export const nativeModerationReportApiFixtureCases = [
     method: 'POST',
     path: '/api/v1/admin/warnings',
     requestBody: {
-      userId: 'user-2',
       reason: 'Repeated harassment',
       publicMessage: 'Stop contacting this user.',
       reportId: 'report-1',

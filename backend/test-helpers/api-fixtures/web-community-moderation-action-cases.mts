@@ -39,6 +39,8 @@ export const webCommunityModerationActionApiFixtureCases: ApiFixtureCase[] = [
     body: {
       warning: {
         id: 'warning-1',
+        case_id: null,
+        user_id: null,
         issued_by_id: user.id,
         community_id: community.id,
         reason: 'Spam in community',

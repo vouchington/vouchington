@@ -28,13 +28,15 @@ import {
 import { clearMyCommunityVacation } from '@services/community-member-vacations'
 import { createSavedReply, deleteSavedReply } from '@services/modmail'
 import { assertActorNotModeratorOfReport } from '@services/moderation-reports/resolution-context'
-import {
-  getModerationReportTargetUserId,
-  isModerationReportInCommunityScope,
-} from '@services/moderation-reports'
+import { isModerationReportInCommunityScope } from '@services/moderation-reports'
 import { resolveModerationReport } from '@services/moderation-reports/resolve'
 import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
-import { createUserWarning, parseCreateUserWarningInput } from '@services/user-warnings'
+import {
+  createUserWarning,
+  maskCommunityIssuedUserWarning,
+  parseCreateUserWarningInput,
+  resolveWarningTarget,
+} from '@services/user-warnings'
 import {
   communityModerationNoContent,
   type CommunityModerationHandler,
@@ -160,7 +162,7 @@ export const communityModerationOtherWrites: Record<string, CommunityModerationH
   async issue_warning(user, args) {
     const { community } = await staffOrModeratorCommunity(user, args.community)
     const restrictedActorId = communityModeratorRestrictedActorId(user)
-    const input = parseCreateUserWarningInput({
+    const request = parseCreateUserWarningInput({
       userId: args.userId,
       reason: args.reason,
       publicMessage: args.publicMessage,
@@ -168,15 +170,13 @@ export const communityModerationOtherWrites: Record<string, CommunityModerationH
       reportId: args.reportId,
       resolveReport: args.resolveReport,
     })
+    const input = await resolveWarningTarget(request)
     if (input.reportId) {
-      const targetId = await getModerationReportTargetUserId(input.reportId)
-      assert(targetId !== null, 404, 'Report not found')
       assert(
         await isModerationReportInCommunityScope(input.reportId, community.id),
         403,
         'Report is not within this community',
       )
-      input.userId = targetId
       await assertActorNotModeratorOfReport(input.reportId, community.id, restrictedActorId)
     }
     const warning = await createUserWarning(user.id, input, { returnExistingForReport: true })
@@ -188,7 +188,6 @@ export const communityModerationOtherWrites: Record<string, CommunityModerationH
         status: 'actioned',
         resolvedById: user.id,
       })
-    const { user_id: _uid, case_id: _cid, ...safeWarning } = warning
-    return { warning: safeWarning }
+    return { warning: maskCommunityIssuedUserWarning(warning, user) }
   },
 }

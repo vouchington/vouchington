@@ -22,18 +22,20 @@ import {
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-interface IssueWarningDialogProps {
-  /** ID of the user to be warned. */
-  userId: string
+type IssueWarningDialogProps = WarningTarget & {
   /** When set, the warning is issued via the community route. */
   communitySlug?: string
-  /** When set, the warning resolves this report ID automatically. */
-  reportId?: string
   /** Called after a warning is successfully issued. */
   onIssued?: (result: IssueUserWarningResponse) => void
   /** Custom trigger element. Defaults to a labelled button. */
   children?: React.ReactNode
 }
+
+type WarningTarget =
+  /** ID of the user to be warned. */
+  | { userId: string; reportId?: never }
+  /** The server warns this report's target and resolves the report. */
+  | { reportId: string; userId?: never }
 
 export function IssueWarningDialog({
   userId,
@@ -62,13 +64,10 @@ export function IssueWarningDialog({
 
     startTransition(async () => {
       try {
-        const body = {
-          userId,
-          reason: trimmedReason,
-          publicMessage: publicMessage.trim() || null,
-          reportId: reportId ?? null,
-          resolveReport: Boolean(reportId),
-        }
+        const text = { reason: trimmedReason, publicMessage: publicMessage.trim() || null }
+        const body = reportId
+          ? { ...text, reportId, resolveReport: true }
+          : { ...text, userId: userId! }
         const result = communitySlug
           ? await issueCommunityUserWarning(communitySlug, body)
           : await issueAdminUserWarning(body)

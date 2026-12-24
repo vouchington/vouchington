@@ -1,36 +1,34 @@
 import assert from 'http-assert'
 import {
-  getModerationReportTargetUserId,
   isModerationReportInCommunityScope,
   resolveModerationReport,
 } from '@services/moderation-reports'
 import type { ModerationTrainingEvidence } from '@services/moderation-training'
 import { createUserWarning } from './create.mts'
-import type { CreateUserWarningInput } from './parse.mts'
+import { maskIssuedUserWarning } from './mask.mts'
+import type { CreateUserWarningRequest } from './parse.mts'
+import { resolveWarningTarget } from './target.mts'
+import type { PrivateUser } from '@services/users/types'
 
 export async function issueUserWarning(
-  staffUserId: string,
-  input: CreateUserWarningInput,
+  staffUser: PrivateUser,
+  request: CreateUserWarningRequest,
   trainingEvidence: ModerationTrainingEvidence,
 ) {
-  if (input.reportId) {
-    const targetUserId = await getModerationReportTargetUserId(input.reportId)
-    assert(targetUserId !== null, 404, 'Report not found')
-    assert(targetUserId === input.userId, 422, 'Report does not target the warned user')
-    if (input.communityId)
-      assert(
-        await isModerationReportInCommunityScope(input.reportId, input.communityId),
-        422,
-        'Report does not belong to the specified community',
-      )
-  }
-  const warning = await createUserWarning(staffUserId, input, { returnExistingForReport: true })
+  const input = await resolveWarningTarget(request)
+  if (input.reportId && input.communityId)
+    assert(
+      await isModerationReportInCommunityScope(input.reportId, input.communityId),
+      422,
+      'Report does not belong to the specified community',
+    )
+  const warning = await createUserWarning(staffUser.id, input, { returnExistingForReport: true })
   if (input.reportId && input.resolveReport)
     await resolveModerationReport(input.reportId, {
       status: 'actioned',
-      resolvedById: staffUserId,
+      resolvedById: staffUser.id,
       communityId: input.communityId ?? undefined,
       trainingEvidence,
     })
-  return warning
+  return maskIssuedUserWarning(warning, staffUser)
 }
