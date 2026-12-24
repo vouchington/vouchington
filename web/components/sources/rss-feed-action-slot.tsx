@@ -39,6 +39,7 @@ export function RssFeedActionSlot({
   if (action.kind === 'relation') {
     const handleRemoved = action.onRemoved
     return (
+      // ast-grep-ignore: web-relation-action-needs-row -- PaginatedUserRssFeedList, which passes this action, puts the feed in a RelationRow
       <RelationManagementAction
         entityId={feed.id}
         config={action.config}

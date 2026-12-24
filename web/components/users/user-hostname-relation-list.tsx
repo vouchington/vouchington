@@ -3,6 +3,7 @@
 import { RelationPages, type RelationListProps } from './relation-pages'
 import type { HostnamesListResponseBody } from '@/types/api-responses'
 import { RelationManagementAction } from './relation-management-action'
+import { RelationRow } from './relation-row'
 import { HostnameListItem } from '@/components/domains/hostname-list-item'
 
 export function UserHostnameRelationList({
@@ -14,7 +15,10 @@ export function UserHostnameRelationList({
       {(hostnames, remove) => (
         <div className='space-y-4'>
           {hostnames.map(hostname => (
-            <div key={hostname.id}>
+            <RelationRow
+              key={hostname.id}
+              id={hostname.id}
+            >
               <HostnameListItem hostname={hostname} />
               {relationAction ? (
                 <div className='mt-2'>
@@ -25,7 +29,7 @@ export function UserHostnameRelationList({
                   />
                 </div>
               ) : null}
-            </div>
+            </RelationRow>
           ))}
         </div>
       )}

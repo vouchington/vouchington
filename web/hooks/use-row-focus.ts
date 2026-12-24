@@ -82,7 +82,10 @@ export function useRowFocus<Container extends HTMLElement = HTMLDivElement>({
       wanted.current = acting
     if (!wanted.current) return
     if (!rows.includes(wanted.current.rowId)) {
-      const neighbor = findNeighbor(wanted.current.rowId, rowsBefore, rows)
+      const gone = wanted.current.rowId
+      // When the only loaded row went, the next page brings rows that nothing was next to.
+      const wasLast = rowsBefore.every(id => id === gone)
+      const neighbor = wasLast ? rows[0] : findNeighbor(gone, rowsBefore, rows)
       if (neighbor) wanted.current = { rowId: neighbor, selector: BUTTON }
     }
     const { rowId, selector } = wanted.current

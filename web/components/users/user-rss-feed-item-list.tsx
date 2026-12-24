@@ -10,6 +10,7 @@ import {
   RelationManagementAction,
   type RelationManagementActionConfig,
 } from './relation-management-action'
+import { RelationRow } from './relation-row'
 
 export function UserRssFeedItemList({
   items,
@@ -50,8 +51,9 @@ export function UserRssFeedItemList({
       <RssItemNavProvider orderedItemIds={orderedItemIds}>
         <div className='space-y-4'>
           {items.map(item => (
-            <div
+            <RelationRow
               key={item.id}
+              id={item.id}
               className='space-y-2'
             >
               <NewsItemCard
@@ -66,7 +68,7 @@ export function UserRssFeedItemList({
                   onRemoved={onRemoved}
                 />
               ) : null}
-            </div>
+            </RelationRow>
           ))}
         </div>
         {children}

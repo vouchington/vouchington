@@ -95,7 +95,11 @@ export function ReportClusterList({
       className='space-y-3'
     >
       {clusters.length === 0 ? (
-        <div className='rounded-md border bg-card p-6 text-sm text-muted-foreground'>
+        <div
+          className='rounded-md border bg-card p-6 text-sm text-muted-foreground'
+          data-moderation-queue-end
+          tabIndex={-1}
+        >
           {t('extracted.admin.reportsClusteredList.noPendingReports_36379210')}
         </div>
       ) : (

@@ -5,6 +5,7 @@ import {
   RelationManagementAction,
   type RelationManagementActionConfig,
 } from './relation-management-action'
+import { RelationRow } from './relation-row'
 
 export function UserTopicList({
   topics,
@@ -31,8 +32,9 @@ export function UserTopicList({
   return (
     <div className='space-y-4'>
       {topics.map(topic => (
-        <div
+        <RelationRow
           key={topic.id}
+          id={topic.id}
           className='space-y-2'
         >
           <TopicCard
@@ -46,7 +48,7 @@ export function UserTopicList({
               onRemoved={onRemoved}
             />
           ) : null}
-        </div>
+        </RelationRow>
       ))}
     </div>
   )

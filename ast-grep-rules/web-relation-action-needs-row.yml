@@ -1,0 +1,26 @@
+id: web-relation-action-needs-row
+language: Tsx
+severity: error
+message: 'Render a RelationManagementAction inside a RelationRow. The action removes its own row, and RelationPages can move the keyboard focus only to a RelationRow. Otherwise the focus drops to the page and the next Tab starts at the top.'
+files:
+  - '**/web/{app,components}/**/*.tsx'
+ignores:
+  - '**/*.{test,spec,stories,story}.tsx'
+  - '**/{__tests__,test-helpers,storybook}/**'
+rule:
+  kind: jsx_self_closing_element
+  has: { field: name, regex: '^RelationManagementAction$' }
+  not:
+    inside:
+      stopBy: end
+      kind: jsx_element
+      has:
+        field: open_tag
+        has: { field: name, regex: '^RelationRow$' }
+examples:
+  - file: web/components/example.tsx
+    code: '<div key={topic.id}><RelationManagementAction entityId={topic.id} config={config} /></div>'
+    isValid: false
+  - file: web/components/example.tsx
+    code: '<RelationRow id={topic.id}>{config ? <div><RelationManagementAction entityId={topic.id} config={config} /></div> : null}</RelationRow>'
+    isValid: true

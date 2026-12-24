@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactNode } from 'react'
+import { useState, useMemo, type FocusEvent, type ReactNode } from 'react'
 import {
   getPaginatedQueryKey,
   useQueryScopedRemovals,
@@ -6,6 +6,7 @@ import {
 import { mergePageResultsById } from '@ts-shared/utils/collections'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
+import { useRemovalFocus } from '@/hooks/use-removal-focus'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
 import { getPaginatedPage } from '@/lib/api/client'
 import type { ListResponse } from '@/types/api-responses/shared'
@@ -22,6 +23,10 @@ export interface RelationListProps<Page> {
   relationAction?: RelationManagementActionConfig
 }
 
+/**
+ * Pages of rows that a button in the row, or the refresh after it, can remove. Each row is a
+ * `RelationRow`, so that the keyboard focus moves to the next one.
+ */
 export function RelationPages<Page extends ListResponse<{ id: string }>>({
   initialData,
   endpoint,
@@ -43,6 +48,9 @@ export function RelationPages<Page extends ListResponse<{ id: string }>>({
     () => (boundary && removedIds.size ? { ...initialData, page_info: boundary } : initialData),
     [initialData, boundary, removedIds.size],
   )
+  // The row that last had the focus is the one whose button was pressed.
+  const [focusedRow, setFocusedRow] = useState<string | null>(null)
+  const listFocus = useRemovalFocus(focusedRow)
   const state = usePaginatedList(firstPage, endpoint, params)
 
   function handleLoadMore() {
@@ -51,6 +59,11 @@ export function RelationPages<Page extends ListResponse<{ id: string }>>({
       return state.refreshLoadedPages(() => getPaginatedPage<Page>(endpoint, params))
     }
     return state.loadMore()
+  }
+
+  function rememberFocusedRow(event: FocusEvent<HTMLElement>) {
+    const row = event.target.closest<HTMLElement>('[data-focus-row]')
+    if (row?.dataset.focusRow) setFocusedRow(row.dataset.focusRow)
   }
 
   function handleRemoved(id: string) {
@@ -62,24 +75,36 @@ export function RelationPages<Page extends ListResponse<{ id: string }>>({
     row => !removedIds.has(row.id),
   )
   return (
-    <InfiniteScroll
-      hasNextPage={state.hasNextPage && !!endpoint}
-      endCursor={state.endCursor}
-      onLoadMore={handleLoadMore}
-      loadingMore={state.loadingMore}
-      fetchError={state.fetchError}
-      clearError={state.clearError}
-      resetKey={state.resetKey}
-      itemCount={rows.length}
-      emptyState={
-        <EmptyState
-          icon={emptyIcon}
-          title={emptyTitle}
-          description={emptyDescription}
-        />
-      }
+    <div
+      ref={listFocus}
+      className='space-y-6'
+      onFocus={rememberFocusedRow}
     >
-      {children(rows, handleRemoved, state.pages)}
-    </InfiniteScroll>
+      <InfiniteScroll
+        hasNextPage={state.hasNextPage && !!endpoint}
+        endCursor={state.endCursor}
+        onLoadMore={handleLoadMore}
+        loadingMore={state.loadingMore}
+        fetchError={state.fetchError}
+        clearError={state.clearError}
+        resetKey={state.resetKey}
+        itemCount={rows.length}
+        emptyState={
+          <div
+            data-focus-fallback
+            tabIndex={-1}
+            className='rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring'
+          >
+            <EmptyState
+              icon={emptyIcon}
+              title={emptyTitle}
+              description={emptyDescription}
+            />
+          </div>
+        }
+      >
+        {children(rows, handleRemoved, state.pages)}
+      </InfiniteScroll>
+    </div>
   )
 }

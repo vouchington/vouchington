@@ -5,6 +5,7 @@ import {
   RelationManagementAction,
   type RelationManagementActionConfig,
 } from './relation-management-action'
+import { RelationRow } from './relation-row'
 
 export function UserPostRelationList({
   posts,
@@ -31,11 +32,10 @@ export function UserPostRelationList({
   return (
     <div className='space-y-4'>
       {posts.map(post => (
-        <div
+        <RelationRow
           key={post.id}
+          id={post.id}
           className='space-y-2'
-          data-pw='post-relation-row'
-          data-post-id={post.id}
         >
           <PostCard
             post={post}
@@ -48,7 +48,7 @@ export function UserPostRelationList({
               onRemoved={onRemoved}
             />
           ) : null}
-        </div>
+        </RelationRow>
       ))}
     </div>
   )
