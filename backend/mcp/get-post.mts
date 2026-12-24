@@ -68,9 +68,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
       if (!thread) return { success: false, error: 'Post not found' }
       const [posts, linkedExperiences] = await Promise.all([
         toMcpPosts([thread.post], { details: true, viewer: thread.viewer }),
-        getReviewLinkedExperiences(thread.viewer ?? null, thread.post, {
-          includeOwnUnapprovedCommunityPost: true,
-        }).then(
+        getReviewLinkedExperiences(thread.viewer ?? null, thread.post).then(
           experiences => experiences && Promise.all(experiences.map(sanitizeLinkedExperience)),
         ),
       ])

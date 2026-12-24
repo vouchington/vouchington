@@ -1,8 +1,5 @@
 import { write } from '@data-stores/psql'
-import {
-  buildDirectPostEligibilityFilter,
-  buildOwnPostEligibilityFilter,
-} from '@modules/feed-query-builders'
+import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { POST_CONTENT_LIMITS_MAX_VALUES } from '@services/post-content-limits'
 import { isModerationStaff, type PrivateUser } from '@services/users'
 import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
@@ -13,8 +10,6 @@ import type { Post } from './types.mts'
 const STORED_LINK_LIMIT = POST_CONTENT_LIMITS_MAX_VALUES.review_experience_links_max_items
 
 type ReviewLinkPost = Pick<Post, 'id' | 'post_type' | 'clearance_status' | 'created_by_id'>
-
-type LinkReadOptions = { includeOwnUnapprovedCommunityPost?: boolean }
 
 export function reviewExperienceSidecars(
   currentUser: PrivateUser | null,
@@ -53,30 +48,28 @@ async function countSavedReviewExperienceLinks(reviewPostId: string): Promise<nu
 export async function getReviewLinkedExperiences(
   currentUser: PrivateUser | null,
   post: ReviewLinkPost,
-  options: LinkReadOptions = {},
 ): Promise<ReviewLinkedExperience[] | undefined> {
-  return (await readReviewLinkedExperiences(currentUser, post, false, options))?.linkedExperiences
+  return (await readReviewLinkedExperiences(currentUser, post, false))?.linkedExperiences
 }
 
 async function readReviewLinkedExperiences(
   currentUser: PrivateUser | null,
   post: ReviewLinkPost,
   includeEditableLinks: boolean,
-  { includeOwnUnapprovedCommunityPost }: LinkReadOptions = {},
 ) {
   if (
     post.post_type !== 'review' ||
     (!includeEditableLinks && post.clearance_status === 'rejected')
   )
     return undefined
+  // Every caller admits the post first, so an author is not re-checked on their own review: it may
+  // be one their community has not published. Linked experiences keep the direct filter.
+  const skipReviewFilter =
+    includeEditableLinks || (currentUser != null && currentUser.id === post.created_by_id)
   const viewer = {
     currentUserId: currentUser?.id ?? null,
     isModerationStaff: isModerationStaff(currentUser),
   }
-  // Only the review may be the viewer's own unpublished post, never a linked experience.
-  const reviewEligibility = includeOwnUnapprovedCommunityPost
-    ? buildOwnPostEligibilityFilter('review', 'review_access', viewer)
-    : buildDirectPostEligibilityFilter('review', 'review_access', viewer)
   const { rows } = await write<
     ReviewLinkedExperience & { other_anonymity: boolean; archived: boolean }
   >(
@@ -94,8 +87,8 @@ async function readReviewLinkedExperiences(
         AND (review.rejected_at IS NULL OR ${includeEditableLinks})
         AND candidate_post.created_by_id = review.created_by_id
         AND (candidate_post.is_anonymous = review.is_anonymous OR ${includeEditableLinks})
-        AND (${includeEditableLinks} OR `
-      .append(reviewEligibility)
+        AND (${skipReviewFilter} OR `
+      .append(buildDirectPostEligibilityFilter('review', 'review_access', viewer))
       .append(sql`) AND `)
       .append(buildDirectPostEligibilityFilter('candidate_post', 'access_post', viewer))
       .append(sql` ORDER BY link.experience_post_id DESC LIMIT ${STORED_LINK_LIMIT}`),
