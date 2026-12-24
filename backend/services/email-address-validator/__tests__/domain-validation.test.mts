@@ -49,7 +49,7 @@ describe('domain-validation', () => {
       await expect(outcome).resolves.toBeInstanceOf(EmailDomainInvalidError)
       await expect(outcome).resolves.toMatchObject({
         domain,
-        reason: 'DNS error: DNS MX lookup timed out',
+        reason: `DNS error: ${new DnsMxTimeoutError().message}`,
       })
       expect(vi.isFakeTimers()).toBe(false)
       expect(mockResolveMx).toHaveBeenCalledTimes(expectedCalls)
