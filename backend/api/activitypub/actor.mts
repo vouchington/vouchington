@@ -21,6 +21,7 @@ import {
 // servers join it to our hostname to show the @name@domain address, and Mastodon rejects an actor
 // without it.
 app.route('/ap/users/:userId').get(async (ctx: Context) => {
+  await ctx.applyRouteRateLimit('GET:/ap/users/:userId', { identityMode: 'ip-only' })
   const userId = validateUUIDParam(ctx, 'userId')
 
   const user = await getUserPublicByAnyCached(userId)

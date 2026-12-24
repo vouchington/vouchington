@@ -28,6 +28,7 @@ app.route('/.well-known/nodeinfo').get((ctx: Context) => {
 })
 
 app.route('/nodeinfo/2.0').get(async (ctx: Context) => {
+  await ctx.applyRouteRateLimit('GET:/nodeinfo/2.0', { identityMode: 'ip-only' })
   const totalUsers = await getTotalUserCount()
 
   setAnonymousPublicCacheHeaders(ctx, null)

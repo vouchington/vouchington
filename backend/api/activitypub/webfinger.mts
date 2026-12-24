@@ -10,6 +10,7 @@ import { getSiteOrigin } from '@modules/utils'
 // is no Vouchington session to authenticate, so this route intentionally skips response-helpers.mts's
 // session-auth preamble (requireAuth / getOptionalAuthAndRateLimit) rather than hand-rolling it.
 app.route('/.well-known/webfinger').get(async (ctx: Context) => {
+  await ctx.applyRouteRateLimit('GET:/.well-known/webfinger', { identityMode: 'ip-only' })
   const resource = firstQueryValue(ctx.query.resource)
   ctx.assert(resource, 400, 'resource query parameter is required')
 
