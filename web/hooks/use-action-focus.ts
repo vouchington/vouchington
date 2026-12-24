@@ -11,8 +11,9 @@ interface ActionFocus<Container extends HTMLElement> {
 
 /**
  * Keeps the keyboard focus in a list whose rows have buttons that a request disables or removes.
- * After the request the focus goes to the pressed button, else to the row's Reconcile button, else to
- * the row, or to the next row when the row is gone.
+ * After the request the focus goes to the row if it has `data-focus-return`, else to the pressed
+ * button or the row's Reconcile button, else to another enabled button of the row. When the row is
+ * gone, it goes to the next row.
  *
  * Buttons carry `data-focus-action`: the name passed to `runAction`, or `reconcile`. A row without
  * buttons needs `data-focus-return` and a `tabIndex` of -1. See `useRowFocus` for the other attributes.

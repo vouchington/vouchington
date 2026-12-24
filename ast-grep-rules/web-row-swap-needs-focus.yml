@@ -25,7 +25,7 @@ rule:
             - has:
                 field: name
                 kind: array_pattern
-                regex: '^\[\s*([a-z]+Edit|(is|show)?[Ee]dit[A-Za-z]*)\s*,'
+                regex: '^\[\s*([a-z][A-Za-z]*Edit|(is|show)?[Ee]dit[A-Za-z]*)\s*,'
             - not:
                 inside:
                   stopBy: end
@@ -38,7 +38,7 @@ rule:
             - has:
                 field: name
                 kind: array_pattern
-                regex: '^\[\s*([a-z]+Confirm|(is|show)?[Cc]onfirm[A-Za-z]*)\s*,'
+                regex: '^\[\s*([a-z][A-Za-z]*Confirm|(is|show)?[Cc]onfirm[A-Za-z]*)\s*,'
             - not:
                 inside:
                   stopBy: end
@@ -79,6 +79,14 @@ examples:
       export function useFlags() { const [penaltyConfirm, setPenaltyConfirm] = useState<Record<string, boolean>>({}); return { penaltyConfirm, setPenaltyConfirm } }
     isValid: false
     file: 'web/components/use-flags.ts'
+  - code: |
+      export function useBulk() { const [bulkRemoveConfirm, setBulkRemoveConfirm] = useState(false); return { bulkRemoveConfirm, setBulkRemoveConfirm } }
+    isValid: false
+    file: 'web/components/use-bulk.ts'
+  - code: |
+      function Links() { const [profileLinkEdit, setProfileLinkEdit] = useState(false); return <ul /> }
+    isValid: false
+    file: 'web/components/a.tsx'
   # Typed values per field, not toggles.
   - code: |
       export function useEdits() { const [edits, setEdits] = useState<Record<string, string>>({}); return { edits, setEdits } }
