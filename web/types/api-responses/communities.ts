@@ -100,7 +100,7 @@ export type {
 
 interface CommunityAiAgentEntitlement {
   allowed: boolean
-  reason: string | null
+  reason: 'administrators_only' | 'moderators_only' | null
 }
 
 export interface CommunityAiAgent {

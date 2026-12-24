@@ -5,7 +5,8 @@ import { isAdminUser } from '@services/users/authorization'
 
 export type CommunityAiAgentEntitlement = {
   allowed: boolean
-  reason: string | null
+  /** Clients show a sentence for it in the language of the member. */
+  reason: 'administrators_only' | 'moderators_only' | null
 }
 
 export function currentUserCanManageCommunityAiAgents(
@@ -24,14 +25,11 @@ export function getCommunityAiAgentEntitlement(
   isBaseline = false,
 ): CommunityAiAgentEntitlement {
   if (isBaseline && !isAdminUser(currentUser)) {
-    return {
-      allowed: false,
-      reason: 'Baseline moderators can only be changed by platform administrators.',
-    }
+    return { allowed: false, reason: 'administrators_only' }
   }
 
   if (!currentUserCanManageCommunityAiAgents(currentUser, community, membership)) {
-    return { allowed: false, reason: 'Community moderator access is required.' }
+    return { allowed: false, reason: 'moderators_only' }
   }
 
   return { allowed: true, reason: null }

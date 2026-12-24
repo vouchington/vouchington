@@ -14113,6 +14113,7 @@
               "type": "null"
             },
             {
+              "enum": ["administrators_only", "moderators_only"],
               "type": "string"
             }
           ]

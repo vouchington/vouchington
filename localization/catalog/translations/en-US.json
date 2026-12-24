@@ -7353,6 +7353,8 @@
 {"id":"copy.shared.chat.mcpResultNotSaved","value":"This tool result is temporary and is not saved in conversation history."},
 {"id":"copy.shared.chat.mcpResultReceived","value":"Tool result received."},
 {"id":"copy.shared.chat.mcpToolErrorReceived","value":"The tool returned an error."},
+{"id":"copy.shared.communityAgents.administratorsOnly","value":"Only administrators of the site can change this agent."},
+{"id":"copy.shared.communityAgents.moderatorsOnly","value":"Only moderators of the community can change this agent."},
 {"id":"copy.shared.communityArchive.archive","value":"Archive Community"},
 {"id":"copy.shared.communityArchive.archiveHelp","value":"Archiving a community makes it read-only."},
 {"id":"copy.shared.communityArchive.archiving","value":"Archiving..."},

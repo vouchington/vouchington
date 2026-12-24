@@ -7347,6 +7347,8 @@
 {"id":"copy.shared.chat.mcpResultNotSaved","value":"Este resultado da ferramenta é temporário e não é salvo no histórico da conversa."},
 {"id":"copy.shared.chat.mcpResultReceived","value":"Resultado da ferramenta recebido."},
 {"id":"copy.shared.chat.mcpToolErrorReceived","value":"A ferramenta retornou um erro."},
+{"id":"copy.shared.communityAgents.administratorsOnly","value":"Somente os administradores do site podem alterar este agente."},
+{"id":"copy.shared.communityAgents.moderatorsOnly","value":"Somente os moderadores da comunidade podem alterar este agente."},
 {"id":"copy.shared.communityArchive.archive","value":"Arquivar comunidade"},
 {"id":"copy.shared.communityArchive.archiveHelp","value":"Uma comunidade arquivada fica em modo de somente leitura."},
 {"id":"copy.shared.communityArchive.archiving","value":"Arquivando..."},

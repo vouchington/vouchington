@@ -1,5 +1,8 @@
-import { fireEvent, render, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { makeCommunityAiAgentResponse } from '@/test-helpers/api-responses'
 import { CommunityAiAgentsPanel } from '../community-ai-agents-panel'
@@ -126,27 +129,21 @@ describe('CommunityAiAgentsPanel', () => {
     expect(mockNav.refresh).toHaveBeenCalled()
   })
 
-  it('disables toggles when the entitlement denies access', () => {
+  it.each([
+    ['administrators_only', 'Solo los administradores del sitio pueden cambiar este agente.'],
+    ['moderators_only', 'Solo los moderadores de la comunidad pueden cambiar este agente.'],
+  ] as const)('locks the switch and explains %s in Spanish', (reason, sentence) => {
+    mergeMessages('es', esMessages)
     render(
-      <CommunityAiAgentsPanel
-        agents={[
-          agent({
-            entitlement: {
-              allowed: false,
-              reason: 'Community moderator access is required.',
-            },
-          }),
-        ]}
-        communitySlug={COMMUNITY_SLUG}
-      />,
+      <UiLocaleProvider uiLocale='es'>
+        <CommunityAiAgentsPanel
+          agents={[agent({ entitlement: { allowed: false, reason } })]}
+          communitySlug={COMMUNITY_SLUG}
+        />
+      </UiLocaleProvider>,
     )
 
-    const toggle = document.querySelector(
-      '[data-pw="community-ai-agent-toggle"][data-agent-slug="self-promotion"]',
-    )
-    expect(toggle).toHaveProperty('disabled', true)
-    expect(
-      document.querySelector('[data-pw="community-ai-agent-entitlement-reason"]'),
-    ).not.toBeNull()
+    expect(screen.getByRole('switch')).toBeDisabled()
+    expect(screen.getByText(sentence)).toBeVisible()
   })
 })

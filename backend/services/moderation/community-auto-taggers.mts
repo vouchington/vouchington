@@ -1,6 +1,6 @@
 import { write } from '@data-stores/psql'
 import type { LoadedCommunity } from '@services/communities/load-with-viewer'
-import type { Community, CommunityMember } from '@services/communities/types'
+import type { Community } from '@services/communities/types'
 import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -42,18 +42,11 @@ export async function enableCommunityAutoTaggerAgent(
   loaded: LoadedViewer,
   moderatorSlug: string,
 ): Promise<CommunityAutoTaggerAgent> {
-  const { community, membership, agentId } = await loadManagementTarget(
+  const { community, agentId, entitlement } = await loadManagementTarget(
     currentUser,
     loaded,
     moderatorSlug,
   )
-  const entitlement = getCommunityAiAgentEntitlement(
-    currentUser,
-    community,
-    membership,
-    isBaselineModeratorSlug(moderatorSlug),
-  )
-  assert(entitlement.allowed, 403, entitlement.reason ?? 'Community AI agent access is unavailable')
 
   await write(sql`/* enableCommunityAutoTaggerAgent */
     INSERT INTO community_auto_tagger_agents (
@@ -81,18 +74,11 @@ export async function disableCommunityAutoTaggerAgent(
   loaded: LoadedViewer,
   moderatorSlug: string,
 ): Promise<CommunityAutoTaggerAgent> {
-  const { community, membership, agentId } = await loadManagementTarget(
+  const { community, agentId, entitlement } = await loadManagementTarget(
     currentUser,
     loaded,
     moderatorSlug,
   )
-  const entitlement = getCommunityAiAgentEntitlement(
-    currentUser,
-    community,
-    membership,
-    isBaselineModeratorSlug(moderatorSlug),
-  )
-  assert(entitlement.allowed, 403, entitlement.reason ?? 'Community AI agent access is unavailable')
 
   // A first-time disable creates a disabled row for idempotence; no user enabled it yet.
   await write(sql`/* disableCommunityAutoTaggerAgent */
@@ -117,7 +103,7 @@ async function loadManagementTarget(
   currentUser: PrivateUser,
   { community, membership }: LoadedViewer,
   moderatorSlug: string,
-): Promise<{ community: Community; membership: CommunityMember | null; agentId: string }> {
+): Promise<{ community: Community; agentId: string; entitlement: CommunityAiAgentEntitlement }> {
   assert(isCommunityAutoTaggerAgentSlug(moderatorSlug), 404, 'AI agent not found')
 
   assert(!community.archived_at, 403, 'Community is archived')
@@ -127,12 +113,12 @@ async function loadManagementTarget(
     membership,
     isBaselineModeratorSlug(moderatorSlug),
   )
-  assert(entitlement.allowed, 403, entitlement.reason ?? 'Forbidden')
+  assert(entitlement.allowed, 403, 'Community AI agent access is unavailable')
 
   const agentId = await getAgentIdByModeratorSlug(moderatorSlug)
   assert(agentId, 404, 'AI agent not found')
 
-  return { community, membership, agentId }
+  return { community, agentId, entitlement }
 }
 
 async function getCommunityAutoTaggerAgentOrThrow(

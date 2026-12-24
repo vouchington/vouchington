@@ -7353,6 +7353,8 @@
 {"descriptor":null,"id":"copy.shared.chat.mcpResultNotSaved"},
 {"descriptor":null,"id":"copy.shared.chat.mcpResultReceived"},
 {"descriptor":null,"id":"copy.shared.chat.mcpToolErrorReceived"},
+{"descriptor":null,"id":"copy.shared.communityAgents.administratorsOnly"},
+{"descriptor":null,"id":"copy.shared.communityAgents.moderatorsOnly"},
 {"descriptor":null,"id":"copy.shared.communityArchive.archive"},
 {"descriptor":null,"id":"copy.shared.communityArchive.archiveHelp"},
 {"descriptor":null,"id":"copy.shared.communityArchive.archiving"},

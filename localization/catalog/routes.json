@@ -17777,6 +17777,8 @@
 {"alias":"shared.automodReview.prompt","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"shared.automodReview.tooStrict","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"shared.automodReview.wrongPolicy","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
+{"alias":"shared.communityAgents.administratorsOnly","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
+{"alias":"shared.communityAgents.moderatorsOnly","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"shared.countLabel.format","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"shared.counts.confirmDismissal","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"shared.counts.confirmRemoval","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},

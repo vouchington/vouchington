@@ -9578,7 +9578,7 @@
     },
     "GET:/api/v1/communities/:communitySlug/ai-agents": {
       "bodyKind": "content",
-      "hash": "adcc137a8b23111972289d00b324ccc332ffaec1b50de2e13ab44e5a88ee1cb8",
+      "hash": "e86f0d0bbb6019b84d38e5ff0bbffca27d1390dbbc54e75f9d55a39cdaa55b70",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -9603,7 +9603,12 @@
                       "type": "null"
                     },
                     {
-                      "type": "string"
+                      "type": "literal",
+                      "value": "administrators_only"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "moderators_only"
                     }
                   ]
                 }
@@ -100405,7 +100410,7 @@
     },
     "PUT:/api/v1/communities/:communitySlug/ai-agents/:agentSlug": {
       "bodyKind": "content",
-      "hash": "874fe50d1a0390a29de33d122cfebcf0ba8bbf0f117906d77ffdb6edf79835e4",
+      "hash": "897ba29f5713a80e1c631e78594102235005cbd1514d705d2c99da2848aa4b46",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "PUT",
@@ -100430,7 +100435,12 @@
                       "type": "null"
                     },
                     {
-                      "type": "string"
+                      "type": "literal",
+                      "value": "administrators_only"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "moderators_only"
                     }
                   ]
                 }
