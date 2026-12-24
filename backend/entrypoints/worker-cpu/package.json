@@ -30,7 +30,7 @@
     "@modules/utils": "workspace:^",
     "@modules/worker-queue-inventory": "workspace:^",
     "@opentelemetry/api": "^1.10.0",
-    "@opentelemetry/core": "^3.1.2",
+    "@opentelemetry/core": "^3.2.0",
     "@queues/ai-agents": "workspace:^",
     "@queues/background-cpu": "workspace:^",
     "@queues/content-analysis": "workspace:^",
