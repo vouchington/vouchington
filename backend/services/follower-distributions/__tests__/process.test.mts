@@ -211,7 +211,9 @@ describe('processFollowerDistributionChunk', () => {
     ])
 
     expect(shareRecipientIds).toEqual([shareFollower.id, sendFollower.id].toSorted())
-    expect(notificationRows).toMatchObject([{ user_id: sendFollower.id, kind: 'rss_item_manual_send' }])
+    expect(notificationRows).toMatchObject([
+      { user_id: sendFollower.id, kind: 'rss_item_manual_send' },
+    ])
   })
 
   it('marks RSS feed item distributions failed when the item is deleted before processing', async () => {
