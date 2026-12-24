@@ -102,6 +102,20 @@ describe('LandingPageEditor', () => {
     )
   })
 
+  it("links to the page's analytics", () => {
+    const { container } = render(
+      <LandingPageEditor
+        initialPage={makePage()}
+        candidatesData={candidatesData}
+        username='tester'
+      />,
+    )
+    expect(pw(container, 'landing-page-editor')).toBeDefined()
+    expect(pw(container, 'landing-page-editor-analytics').getAttribute('href')).toBe(
+      '/my/landing-page/my-page/analytics',
+    )
+  })
+
   it('uses the bare username path for the default page preview', () => {
     const { container } = render(
       <LandingPageEditor

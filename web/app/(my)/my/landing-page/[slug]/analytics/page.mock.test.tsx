@@ -7,6 +7,7 @@ const {
   mockGetMyLandingPages,
   mockGetMyLandingPage,
   mockGetMyLandingPageAnalytics,
+  mockGetMembership,
   mockReturnNullForMissingEntity,
   mockNotFound,
 } = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ const {
   mockGetMyLandingPages: vi.fn<VitestLooseMock>(),
   mockGetMyLandingPage: vi.fn<VitestLooseMock>(),
   mockGetMyLandingPageAnalytics: vi.fn<VitestLooseMock>(),
+  mockGetMembership: vi.fn<VitestLooseMock>(),
   mockReturnNullForMissingEntity: vi.fn<VitestLooseMock>((p: Promise<unknown>) => p),
   mockNotFound: vi.fn<VitestLooseMock>(() => {
     throw new Error('not-found')
@@ -28,7 +30,17 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetC
 vi.mock(import('@/lib/api/server'), () => ({
   getMyLandingPages: mockGetMyLandingPages,
   getMyLandingPage: mockGetMyLandingPage,
+  getMembership: mockGetMembership,
 }))
+vi.mock(
+  import('@/components/my/landing-page-analytics-membership-required'),
+  () =>
+    ({
+      LandingPageAnalyticsMembershipRequired: () => (
+        <div data-testid='membership-required'>plans</div>
+      ),
+    }) as unknown as typeof import('@/components/my/landing-page-analytics-membership-required'),
+)
 vi.mock(import('@/lib/api/server/landing-page-analytics'), () => ({
   getMyLandingPageAnalytics: mockGetMyLandingPageAnalytics,
 }))
@@ -53,6 +65,15 @@ describe('LandingPageAnalyticsPage', () => {
     mockGetMyLandingPages.mockResolvedValue({ results: [pageRow] })
     mockGetMyLandingPage.mockResolvedValue({ landing_page: { ...pageRow, items: [] } })
     mockGetMyLandingPageAnalytics.mockResolvedValue({ total_visits: 0 })
+    mockGetMembership.mockResolvedValue({ membership: { plan: 'plus', status: 'active' } })
+  })
+
+  it('asks an owner without a paid membership to get one instead of reading analytics', async () => {
+    mockGetCurrentUser.mockResolvedValue({ username: 'tester' })
+    mockGetMembership.mockResolvedValue({ membership: null })
+    render(await LandingPageAnalyticsPage({ params: Promise.resolve({ slug: 'my-page' }) }))
+    expect(screen.getByTestId('membership-required')).toBeInTheDocument()
+    expect(mockGetMyLandingPageAnalytics).not.toHaveBeenCalled()
   })
 
   it('renders the analytics dashboard for a resolved slug', async () => {

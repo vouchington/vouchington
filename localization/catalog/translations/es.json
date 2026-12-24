@@ -3256,6 +3256,7 @@
 {"id":"copy.extracted.my.identityProfileImageSection.removeImage_da7acac1","value":"Eliminar imagen"},
 {"id":"copy.extracted.my.identityUsernameSection.saveUsername_00cb8573","value":"Guardar nombre de usuario"},
 {"id":"copy.extracted.my.landingPageAnalyticsDashboard.analytics_94c116ee","value":"Analítica"},
+{"id":"copy.extracted.my.landingPageAnalyticsMembershipRequired.landingPageAnalyticsNeedsAPlusOrProMembership_a255d401","value":"Las analíticas de las páginas de destino requieren una membresía Plus o Pro."},
 {"id":"copy.extracted.my.landingPageEditor.allPages_90354212","value":"Todas las páginas"},
 {"id":"copy.extracted.my.landingPagesIndex.createPublicLandingPagesForUsername_b00cca00","value":"Crear páginas de inicio público para @{username}"},
 {"id":"copy.extracted.my.landingPagesIndex.failedToCreateLandingPage_d83f2483","value":"No se pudo crear la página de inicio"},

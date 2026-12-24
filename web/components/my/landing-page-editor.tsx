@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLinkIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LandingPageItemEditor } from '@/components/my/landing-pages-manager/item-picker'
 import { PageDetailsForm } from '@/components/my/landing-pages-manager/page-forms'
-import { landingPageHref, landingPageNamedHref } from '@/lib/links/entity-href'
+import { landingPageHref, landingPageNamedHref, myLandingPageHref } from '@/lib/links/entity-href'
 import { useLandingPageEditorController } from './landing-page-editor-controller'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { LandingPageWithItems } from '@/types/landing-pages'
@@ -44,21 +44,36 @@ export function LandingPageEditor({ initialPage, candidatesData, username }: Pro
             {t('extracted.my.landingPageEditor.allPages_90354212')}
           </Link>
         </Button>
-        <Button
-          asChild
-          variant='outline'
-          size='sm'
-        >
-          <a
-            href={publicUrl}
-            target='_blank'
-            rel='noopener noreferrer'
-            data-pw='landing-page-editor-preview'
+        <div className='flex flex-wrap justify-end gap-2'>
+          <Button
+            asChild
+            variant='outline'
+            size='sm'
           >
-            <ExternalLinkIcon className='mr-1 size-4' />
-            {t('extracted.my.landingPageEditor.preview_324b134f')}
-          </a>
-        </Button>
+            <Link
+              href={myLandingPageHref(ctrl.page, '/analytics')}
+              prefetch={false}
+              data-pw='landing-page-editor-analytics'
+            >
+              {t('extracted.my.landingPageEditor.analytics_94c116ee')}
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant='outline'
+            size='sm'
+          >
+            <a
+              href={publicUrl}
+              target='_blank'
+              rel='noopener noreferrer'
+              data-pw='landing-page-editor-preview'
+            >
+              <ExternalLinkIcon className='mr-1 size-4' />
+              {t('extracted.my.landingPageEditor.preview_324b134f')}
+            </a>
+          </Button>
+        </div>
       </div>
 
       <h1 className='text-2xl font-bold'>{t('shared.pageTitle.editLandingPage')}</h1>
