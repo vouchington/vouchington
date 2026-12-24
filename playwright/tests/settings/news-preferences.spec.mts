@@ -33,7 +33,7 @@ test.describe('News Preferences Page', () => {
   test('unauthenticated user is redirected to login', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/my/news-preferences')
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Fmy%2Fnews-preferences')
   })
 
   test('renders the Muted Publisher Types section', async ({ page }) => {

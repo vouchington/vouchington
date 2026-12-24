@@ -1,5 +1,4 @@
-import { redirect } from 'next/navigation'
-import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getMyBans } from '@/lib/api/server'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
@@ -10,8 +9,7 @@ export const dynamic = 'force-dynamic'
 export const generateMetadata = translatedNoIndexMetadata('extracted.bans.page.myBans_7f1d40d7')
 
 export default async function MyBansPage() {
-  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
-  if (!currentUser) redirect('/login')
+  const [t] = await Promise.all([getTranslations(), requireCurrentUser()])
 
   const data = await getMyBans()
 

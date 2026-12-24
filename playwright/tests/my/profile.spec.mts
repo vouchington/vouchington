@@ -20,7 +20,7 @@ test.describe('My Profile', () => {
   test('unauthenticated user is redirected to login', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/my/profile')
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Fmy%2Fprofile')
   })
 
   test('shows error toast when profile markdown contains a blocked domain', async ({ page }) => {

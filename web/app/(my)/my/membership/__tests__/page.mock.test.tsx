@@ -27,6 +27,14 @@ vi.mock(import('@/lib/api/server'), async importOriginal => ({
   getMembership: mockGetMembership,
 }))
 
+vi.mock(
+  import('next/headers'),
+  () =>
+    ({
+      headers: async () => new Headers({ 'x-pathname': '/my/membership' }),
+    }) as unknown as typeof import('next/headers'),
+)
+
 vi.mock(import('next/navigation'), async importOriginal => ({
   ...(await importOriginal()),
   redirect: mockRedirect as unknown as typeof import('next/navigation').redirect,
@@ -105,10 +113,8 @@ describe('MembershipPage', () => {
     mockGetMembership.mockRejectedValueOnce(new ApiError('Unauthorized', 401))
 
     await expect(MembershipPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
-      'NEXT_REDIRECT:/login',
+      'NEXT_REDIRECT:/login?next=%2Fmy%2Fmembership',
     )
-
-    expect(mockRedirect).toHaveBeenCalledWith('/login')
   })
 
   it.each([
@@ -133,7 +139,7 @@ describe('MembershipPage', () => {
       MembershipPage({
         searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_expired' }),
       }),
-    ).rejects.toThrow('NEXT_REDIRECT:/login')
+    ).rejects.toThrow('NEXT_REDIRECT:/login?next=%2Fmy%2Fmembership')
     expect(mockGetMembership).not.toHaveBeenCalled()
     expect(captureException).not.toHaveBeenCalled()
   })

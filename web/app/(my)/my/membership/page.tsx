@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { ApiError } from '@vouchington/api-client'
 import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getMembership } from '@/lib/api/server'
+import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { MembershipStatus } from '@/components/memberships/membership-status'
 import { Button } from '@/components/ui/button'
@@ -25,8 +26,8 @@ export default async function MembershipPage({ searchParams }: CheckoutPageProps
   const [t, membershipData] = await Promise.all([
     getTranslations(),
     confirmation?.overview ??
-      getMembership().catch((err: unknown) => {
-        if (err instanceof ApiError && err.status === 401) redirect('/login')
+      getMembership().catch(async (err: unknown) => {
+        if (err instanceof ApiError && err.status === 401) redirect(await requestLoginHref())
         throw err
       }),
   ])

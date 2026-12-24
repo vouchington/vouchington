@@ -94,7 +94,7 @@ test.describe('Preferences Page', () => {
     // New page with no auth cookies
     await page.context().clearCookies()
     await navigateTo(page, '/my/preferences')
-    await expect(page).toHaveURL('/login')
+    await expect(page).toHaveURL('/login?next=%2Fmy%2Fpreferences')
   })
 
   test('theme select changes to light and removes .dark class from html', async ({ page }) => {
