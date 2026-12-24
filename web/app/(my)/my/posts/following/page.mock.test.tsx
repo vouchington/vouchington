@@ -177,6 +177,30 @@ describe('MyPostsFollowingPage', () => {
     await waitFor(() => expect(screen.getByText('End of list')).toHaveFocus())
   })
 
+  it('moves the focus to the heading when the only loaded row goes and more pages remain', async () => {
+    remove.mockResolvedValue(undefined)
+    render(
+      <SeriesRelationships
+        initialData={{
+          results: [
+            {
+              id: 'first',
+              title: null,
+              declared_language: null,
+              lingua_rs_detected_language: null,
+              followed_at: '2026-10-01T00:00:00Z',
+              subscribed_at: null,
+            },
+          ],
+          page_info: { has_next_page: true, start_cursor: 'first', end_cursor: 'next-page' },
+        }}
+      />,
+    )
+    pressByKeyboard(screen.getByRole('button', { name: 'Unfollow' }))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2 })).toHaveFocus())
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeVisible()
+  })
+
   it('shows the heading while the list is pending', async () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
     const { container } = await act(async () => render(await MyPostsFollowingPage()))

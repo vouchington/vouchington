@@ -62,7 +62,13 @@ export function SeriesRelationships({
       ref={listFocus}
       className='space-y-3'
     >
-      <h2 className='text-lg font-semibold'>{t('shared.experienceSeries.management')}</h2>
+      <h2
+        className='text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        data-focus-fallback
+        tabIndex={-1}
+      >
+        {t('shared.experienceSeries.management')}
+      </h2>
       {rows.map((row, index) => (
         <article
           key={row.id}
