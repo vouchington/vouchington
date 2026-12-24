@@ -14,5 +14,5 @@ export function createTopicRootPage(slug: string) {
     redirect(`/${slug}/${topic.slug}/${defaultSubpage}`)
   }
 
-  return { generateMetadata: createNoIndexMetadata, default: TopicRootPage }
+  return { generateMetadata: () => createNoIndexMetadata(), default: TopicRootPage }
 }
