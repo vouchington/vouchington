@@ -83,6 +83,7 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ['mcp_call_audit_events', rowRetentionRange('id')],
   ['community_post_review_changes', rowRetentionRange('id')],
   ['community_ban_reconciliations', defaultRange('id')],
+  ['activitypub_post_publications', defaultRange('post_id')],
   ['review_dispute_lifecycle_changes', rowRetentionRange('id')],
   [
     'user_sessions',

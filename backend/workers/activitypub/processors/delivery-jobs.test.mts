@@ -1,0 +1,119 @@
+import { DelayedError } from 'glide-mq'
+import { UnrecoverableError } from '@vouchington/queue-errors'
+import { describe, expect, it, vi } from 'vitest'
+import { syncPostPublication } from '@services/activitypub-delivery'
+import { stubActivityPubSocketForTest } from '@voucha/test-helpers/activitypub-outbound-fixtures'
+import {
+  createPublishingMember,
+  followFromRemoteServer,
+  insertPublishablePost,
+  setTestPostReview,
+} from '@voucha/test-helpers/activitypub-publishing-fixtures'
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
+import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
+import {
+  processDeliverActivityJob,
+  processHeldDeliveryJob,
+  processRetryDeliveryJob,
+} from './delivery-jobs.mts'
+
+const HOUR_MS = 60 * 60 * 1000
+
+async function createDelivery() {
+  const member = await createPublishingMember()
+  const follower = await followFromRemoteServer(member.id)
+  const postId = await insertPublishablePost(member.id)
+  const publication = (await syncPostPublication(postId))!
+  return {
+    activityId: publication.activity_id,
+    activityType: 'Create' as const,
+    sourceUserId: member.id,
+    inboxUrl: follower.inbox_url,
+    postId,
+  }
+}
+
+async function queued(name: string, postId: string) {
+  const jobs = await readAllQueueJobs(backgroundQueue)
+  return jobs.filter(
+    job =>
+      job.name === `activitypub.${name}` && (job.data as { postId?: string }).postId === postId,
+  )
+}
+
+describe('ActivityPub delivery jobs', () => {
+  it('keeps the delivery of a post that went to review, then sends it once approved', async () => {
+    const captured = stubActivityPubSocketForTest()
+    const data = await createDelivery()
+    await setTestPostReview(data.postId, 'in_review')
+
+    await expect(processDeliverActivityJob({ data })).resolves.toMatchObject({ delivered: false })
+    const [held] = await queued('heldDelivery', data.postId)
+    expect(held?.data).toEqual(data)
+    expect(held?.opts.ordering?.key).toBe(`activitypub:held:${data.postId}`)
+
+    const recheck = (timestamp: number) => {
+      const moveToDelayed = vi.fn<(at: number) => Promise<never>>(async at => {
+        throw new DelayedError(at)
+      })
+      return processHeldDeliveryJob({ data, timestamp, moveToDelayed })
+    }
+    await expect(recheck(Date.now())).rejects.toBeInstanceOf(DelayedError)
+    await expect(recheck(Date.now() - 31 * 24 * HOUR_MS)).resolves.toMatchObject({
+      delivered: false,
+    })
+    expect(captured).toEqual([])
+
+    await setTestPostReview(data.postId, 'approved')
+    await expect(recheck(Date.now())).resolves.toEqual({ delivered: true })
+    expect(captured).toHaveLength(1)
+  })
+
+  it.each([
+    [503, {}, 60_000],
+    [429, { 'Retry-After': '120' }, 120_000],
+  ])('hands a %i answer to the lane of that server', async (status, headers, delay) => {
+    stubActivityPubSocketForTest(() => new Response(null, { status, headers }))
+    const data = await createDelivery()
+
+    await expect(processDeliverActivityJob({ data })).resolves.toEqual({
+      delivered: false,
+      reason: 'retry-queued',
+    })
+
+    const [retry] = await queued('retryDelivery', data.postId)
+    expect(retry?.data).toEqual(data)
+    expect(retry?.opts.delay).toBe(delay)
+    expect(retry?.opts.ordering?.key).toMatch(/^activitypub:retry:[0-9a-f]{32}$/)
+  })
+
+  it('leaves the retry of a goodbye to the hourly recovery', async () => {
+    stubActivityPubSocketForTest(() => new Response(null, { status: 503 }))
+    const { activityId, inboxUrl } = await createDelivery()
+    const leaver = await createPublishingMember()
+
+    await expect(
+      processDeliverActivityJob({
+        data: { activityId, activityType: 'Leave', sourceUserId: leaver.id, inboxUrl },
+      }),
+    ).resolves.toMatchObject({ delivered: false })
+    const jobs = await readAllQueueJobs(backgroundQueue)
+    expect(
+      jobs.filter(
+        job =>
+          job.name === 'activitypub.retryDelivery' &&
+          (job.data as { sourceUserId?: string }).sourceUserId === leaver.id,
+      ),
+    ).toEqual([])
+  })
+
+  it('tries once more, then gives up, when a retry waited behind a dead server', async () => {
+    stubActivityPubSocketForTest(() => new Response(null, { status: 503 }))
+    const data = await createDelivery()
+
+    const fresh = processRetryDeliveryJob({ data, timestamp: Date.now() })
+    await expect(fresh).rejects.toMatchObject({ status: 503 })
+    const late = processRetryDeliveryJob({ data, timestamp: Date.now() - 18 * HOUR_MS })
+    await expect(late).rejects.toBeInstanceOf(UnrecoverableError)
+  })
+})

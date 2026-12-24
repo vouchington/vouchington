@@ -1765,6 +1765,82 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Resume sending posts, edits and deletions to ActivityPub servers",
+        "id": "activitypub-posts-recovery",
+        "kind": "scheduled-jobs",
+        "schedule": "every 1h",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "every": 3600000,
+    },
+    "schedulerId": "activitypub-posts-recovery",
+    "template": {
+      "data": {
+        "source": "posts",
+      },
+      "name": "activitypub.recoverDistributions",
+      "opts": {
+        "attempts": 2147483647,
+        "backoff": {
+          "delay": 1000,
+          "type": "paged-dispatch-activitypub",
+        },
+        "ordering": {
+          "concurrency": 2,
+          "key": "activitypub:publishing",
+        },
+        "priority": 100,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
+        "description": "Tell ActivityPub servers again about members who left",
+        "id": "activitypub-departures-recovery",
+        "kind": "scheduled-jobs",
+        "schedule": "every 1h",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "every": 3600000,
+    },
+    "schedulerId": "activitypub-departures-recovery",
+    "template": {
+      "data": {
+        "source": "departures",
+      },
+      "name": "activitypub.recoverDistributions",
+      "opts": {
+        "attempts": 2147483647,
+        "backoff": {
+          "delay": 1000,
+          "type": "paged-dispatch-activitypub",
+        },
+        "ordering": {
+          "concurrency": 2,
+          "key": "activitypub:publishing",
+        },
+        "priority": 100,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Dispatch RSS feed fetching",
         "id": "dispatchRssFeeds",
         "kind": "scheduled-jobs",
@@ -5296,6 +5372,22 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "queue_name": "background",
     "schedule": "0 7 1 * *",
     "triggerName": "[anonymous]",
+  },
+  {
+    "description": "Resume sending posts, edits and deletions to ActivityPub servers",
+    "id": "activitypub-posts-recovery",
+    "job_name": "activitypub.recoverDistributions",
+    "queue_name": "background",
+    "schedule": "every 1h",
+    "triggerName": "trigger",
+  },
+  {
+    "description": "Tell ActivityPub servers again about members who left",
+    "id": "activitypub-departures-recovery",
+    "job_name": "activitypub.recoverDistributions",
+    "queue_name": "background",
+    "schedule": "every 1h",
+    "triggerName": "trigger",
   },
   {
     "description": "Publish class-aggregated GlideMQ depth and staleness to CloudWatch",

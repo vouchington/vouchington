@@ -7,15 +7,35 @@ export const ACTIVITYPUB_DOMAIN = defineBackgroundDomain({
   workerConcurrency: 10,
 })
 
-// An inbound Follow's Accept always targets exactly one already-known inbox (the sender's).
-export type DeliverActivityData = {
-  activityId: string
-  activityType: 'Accept'
-  sourceUserId: string
-  inboxUrl: string
-  followActivityId: string
-  followActorUri: string
-}
+type Delivery<Type extends string> = Type extends string
+  ? {
+      activityId: string
+      activityType: Type
+      sourceUserId: string
+      inboxUrl: string
+    }
+  : never
+
+/** One activity for one inbox. Post text is read when the job runs, never carried here. */
+export type DeliverActivityData =
+  | (Delivery<'Accept'> & { followActivityId: string; followActorUri: string })
+  | (Delivery<'Create' | 'Update'> & { postId: string })
+  | (Delivery<'Delete'> & { postId: string })
+  | Delivery<'Leave'>
+
+export type SyncPostData = { postId: string }
+
+/**
+ * Fans one activity out, a page of servers per job. `farewell` tells them a member left. `return`
+ * pages through the posts of a member who came back, to withdraw what was removed meanwhile.
+ */
+export type DistributeActivityData = { cursor?: string; page?: number } & (
+  | { kind: 'post'; postId: string; activityId: string }
+  | { kind: 'farewell'; userId: string }
+  | { kind: 'return'; userId: string; returnId: string }
+)
+
+export type RecoverDistributionsData = { source: 'posts' | 'departures'; cursor?: string }
 
 export type ActivityPubInboxDeliveryJob = {
   requestMethod: string

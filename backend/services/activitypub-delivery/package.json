@@ -25,11 +25,15 @@
   "dependencies": {
     "@data-stores/psql": "workspace:^",
     "@modules/activitypub-uris": "workspace:^",
+    "@modules/feed-query-builders": "workspace:^",
     "@modules/http-signatures": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/ap-actor-keys": "workspace:^",
     "@services/users": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
+    "@vouchington/utils": "^0.16.0",
     "http-errors": "^2.0.1",
+    "sql-template-strings": "^2.2.2",
     "ssrf-guard": "^2.3.0"
   },
   "devDependencies": {

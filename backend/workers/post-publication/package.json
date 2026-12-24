@@ -16,6 +16,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey-glide-mq": "workspace:^",
+    "@queues/activitypub": "workspace:^",
     "@queues/background": "workspace:^",
     "@queues/notifications": "workspace:^",
     "@queues/post-publication": "workspace:^",
@@ -23,6 +24,7 @@
     "@queues/rss-feed-maintenance": "workspace:^",
     "@queues/sitemaps": "workspace:^",
     "@queues/vote-aggregation": "workspace:^",
+    "@services/activitypub-delivery": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/post-publication": "workspace:^",
     "@services/posts": "workspace:^",

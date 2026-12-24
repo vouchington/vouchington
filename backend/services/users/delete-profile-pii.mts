@@ -25,6 +25,9 @@ export async function softDeleteAndScrubUserProfile(
         deleted_by_id = ${requestedById},
         username = NULL,
         markdown = '',
+        fediverse_federation_changed_at = CASE WHEN is_fediverse_federation_enabled
+          THEN CURRENT_TIMESTAMP ELSE fediverse_federation_changed_at END,
+        is_fediverse_federation_enabled = FALSE,
         verification_status = DEFAULT,
         verification_provider = NULL,
         verification_completed_at = NULL,

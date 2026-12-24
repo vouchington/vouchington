@@ -113,6 +113,8 @@ const SCHEDULED_JOB_API_ORDER = [
   'sitemaps-backfill-processNightlyBackfillWeekDispatcher',
   'sitemaps-backfill-processWeeklyBackfillMonthDispatcher',
   'sitemaps-backfill-processMonthlyBackfillArchiveDispatcher',
+  'activitypub-posts-recovery',
+  'activitypub-departures-recovery',
   'publish-glidemq-stats',
 ] as const
 

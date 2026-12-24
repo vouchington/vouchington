@@ -38,7 +38,11 @@ export function appendBooleanPreference(
       ? sql`is_engagement_emails_enabled = ${value}`
       : field === 'is_moderation_emails_enabled'
         ? sql`is_moderation_emails_enabled = ${value}`
-        : sql`is_fediverse_federation_enabled = ${value}`
+        : sql`is_fediverse_federation_enabled = ${value},
+            fediverse_federation_changed_at = CASE
+              WHEN is_fediverse_federation_enabled = ${value} THEN fediverse_federation_changed_at
+              ELSE clock_timestamp()
+            END`
   return appendSet(query, hasSet, set)
 }
 

@@ -162,6 +162,10 @@ export function buildUnboundedUnpartitionedTables(
         'activitypub_remote_follow_activities',
         'Active Follow cycles track live domain edges; replaced and undone cycles expire in bounded indexed pages from their terminal timestamp beyond the supported replay age.',
       ],
+      [
+        'activitypub_recipient_inboxes',
+        'One row per member and remote server. Rows go once the server knows that the member left, or 30 days after; account purge cascades.',
+      ],
       ...AI_USAGE_GROWTH_POLICIES,
       ...CLASSIFIER_GROWTH_POLICIES,
       [

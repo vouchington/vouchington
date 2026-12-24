@@ -9,7 +9,7 @@ export type { DeliverActivityData }
 const enqueueDeliverActivityJob = createBackgroundEnqueue(ACTIVITYPUB_DELIVER_ACTIVITY_JOB)
 
 type DeliverAcceptActivityInput = Pick<
-  DeliverActivityData,
+  Extract<DeliverActivityData, { activityType: 'Accept' }>,
   'sourceUserId' | 'inboxUrl' | 'followActivityId' | 'followActorUri'
 >
 

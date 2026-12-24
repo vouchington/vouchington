@@ -26,6 +26,8 @@ flowchart LR
 - The [find-your-friends domain](../../../../backend/workers/find-your-friends/README.md)
   shares `background`. Its dispatchers share a single lane. Each provider has its own sync lane
   so one provider's rate window cannot stall another provider or the account sweeps.
+- The [ActivityPub domain](../../../../backend/workers/activitypub/README.md) shares `background`. Its
+  README lists what happens at each point a job can fail.
 - When a permanent RSS redirect hides a source topic, the entity listener evicts its cache keys
   after commit. Feed publication looks up live slugs, so it can miss the deleted topic’s slug
   and name. Both paths request the same debounced top-hashtag refresh.
@@ -56,6 +58,10 @@ in [worker performance](../../../development/worker-performance.md).
   accepted Valkey job is accepted because remote senders do not retry after acceptance. Sensitive
   envelopes are removed after terminal failure as well as completion, so retry exhaustion can
   discard a delivery that was already acknowledged.
+- **ActivityPub publishing.** A lost check of one changed post is accepted: servers keep the older text
+  until its next change. A server that is down for longer than the delivery retries (about 18 hours)
+  misses that one edit or deletion. Hourly jobs restart a fan-out that stopped halfway and every
+  unfinished goodbye of a person who left, for 30 days.
 - **Mark-all-read continuation.** If its retries exhaust or Valkey loses the job, remaining unread
   PostgreSQL rows persist; another mark-all request resumes bounded work from those rows. There is
   no durable request intent or automatic recovery for this user mutation.

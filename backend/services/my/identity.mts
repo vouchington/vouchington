@@ -19,7 +19,7 @@ export async function updateUsername(userId: string, username: string): Promise<
   const input = sql`UPDATE users SET username = ${validated}`
   input.append(sql` WHERE id = ${userId} AND deleted_at IS NULL`)
   input.append(sql` RETURNING WITH (OLD AS prior) prior.username AS previous_username`)
-  const previousUsername = await commitUserUpdateOperation(userId, 'identity', input, validated)
+  const replaced = await commitUserUpdateOperation(userId, 'identity', input, validated)
   clearRequestCurrentUser(userId)
   // Cover both committed writes before the response reloads the user, even if setup fails.
   try {
@@ -27,7 +27,7 @@ export async function updateUsername(userId: string, username: string): Promise<
   } catch (err) {
     onError(err as Error)
   } finally {
-    await invalidate.users(userId, previousUsername, validated)
+    await invalidate.users(userId, replaced?.previous_username, validated)
   }
   void enqueueOnUserUpdated(userId)
 }

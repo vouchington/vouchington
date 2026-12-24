@@ -1,5 +1,6 @@
 {
   "lateral": [
+    "backend/services/activitypub-delivery/publishable-post.mts:51#1",
     "backend/services/classifier-runs/usage-report-runs.mts:78#1",
     "backend/services/comments/descendant-probe.mts:95#1",
     "backend/services/communities/ban-evasion/history-page.mts:42#1",

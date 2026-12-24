@@ -1,3 +1,7 @@
+import {
+  enqueueFarewellBestEffort,
+  enqueueReturnBestEffort,
+} from '@queues/activitypub/enqueues/publishing'
 import { enqueueOnUserUpdatedBestEffort } from '@queues/entity-listeners/enqueues'
 import { getRequestCurrentUser, setRequestCurrentUser } from '@modules/utils/request-context'
 import { getPrivateUserByAny } from './get.mts'
@@ -131,10 +135,13 @@ export async function updateUserFields(
   update.append(query)
   update.append(sql`
     WHERE id = ${userId} AND deleted_at IS NULL
-    RETURNING WITH (OLD AS prior) prior.username AS previous_username, id
+    RETURNING WITH (OLD AS prior) prior.username AS previous_username,
+      prior.is_fediverse_federation_enabled AS was_federation_enabled, id
   `)
   // An authenticated row can predate another rename; invalidate the version this UPDATE replaced.
-  const previousUsername = await commitUsernameAwareUpdate(userId, update, validatedUsername)
+  const replaced = await commitUsernameAwareUpdate(userId, update, validatedUsername)
+  const previousUsername =
+    typeof validatedUsername === 'string' ? replaced?.previous_username : undefined
   const updatedUser = await getPrivateUserByAny(userId, { readOnly: false })
   assert(updatedUser, 404, 'User not found')
   if ((getRequestCurrentUser() as PrivateUser | null | undefined)?.id === updatedUser.id)
@@ -145,23 +152,35 @@ export async function updateUserFields(
   const invalidateUser = invalidatesUserMetrics ? invalidate.usersWithMetrics : invalidate.users
   await invalidateUser(userId, previousUsername, validatedUsername)
 
-  await Promise.all([bloomUpdate, enqueueOnUserUpdatedBestEffort(userId)])
+  await Promise.all([
+    bloomUpdate,
+    enqueueOnUserUpdatedBestEffort(userId),
+    enqueueFederationChange(
+      userId,
+      replaced?.was_federation_enabled,
+      is_fediverse_federation_enabled,
+    ),
+  ])
   return updatedUser
+}
+
+async function enqueueFederationChange(
+  userId: string,
+  wasEnabled: boolean | undefined,
+  isEnabled: boolean | undefined,
+) {
+  if (wasEnabled === isEnabled) return
+  if (isEnabled === true) await enqueueReturnBestEffort(userId)
+  if (isEnabled === false) await enqueueFarewellBestEffort(userId)
 }
 
 async function commitUsernameAwareUpdate(
   userId: string,
   statement: ReturnType<typeof sql>,
   validatedUsername: string | undefined,
-): Promise<string | null | undefined> {
+) {
   try {
-    const previousUsername = await commitUserUpdateOperation(
-      userId,
-      'fields',
-      statement,
-      validatedUsername,
-    )
-    return typeof validatedUsername === 'string' ? previousUsername : undefined
+    return await commitUserUpdateOperation(userId, 'fields', statement, validatedUsername)
   } catch (err) {
     const pgError = err as { code?: string; constraint?: string }
     if (pgError.code === '23505' && pgError.constraint === 'idx_users__username') {

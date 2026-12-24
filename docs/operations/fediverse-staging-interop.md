@@ -1,13 +1,12 @@
 # Fediverse Staging Interoperability - Runbook
 
 Validate Vouchington's public ActivityPub discovery, inbound follow lifecycle, Accept delivery, and
-outbound transport against controlled Mastodon, Lemmy, and PeerTube instances on staging only.
+publishing against controlled Mastodon, Lemmy, and PeerTube instances on staging only.
 Architecture is in [federation architecture](../overview/architecture/fediverse-federation.md). Staging keeps
 [Basic Auth](cloudflare-worker-staging-auth.md) enabled; only the machine routes under test are exempt.
 
 Needs a staging user, a Vouchington admin, deployment and log access, and admin access to each controlled
-remote instance. Out of scope: provisioning remote servers, production, Bluesky, and publishing Vouchington
-posts remotely.
+remote instance. Out of scope: provisioning remote servers, production, and Bluesky.
 
 ## Before you start
 
@@ -24,7 +23,7 @@ posts remotely.
 ## Contract under test
 
 Supported: discovery (NodeInfo, WebFinger, actor), remote Follow of a Vouchington `Person`, signed `Accept`,
-remote `Undo(Follow)`, deletion of a remote account, and signed delivery to an existing follower's inbox (transport only). Unsupported,
+remote `Undo(Follow)`, deletion of a remote account, and new public posts with their edits and deletions. Unsupported,
 and recorded as `unsupported` rather than a pass or failure: remote likes of Vouchington posts (posts are not
 dereferenceable AP objects), a Vouchington user following a remote actor, and a Vouchington user liking a remote
 object. Do not synthesize missing product workflows or add WebView fallbacks.
@@ -56,10 +55,15 @@ Reversible staging steps; no production flag changes.
    signed `Accept` whose object is the original Follow.
 5. Unfollow from the remote. The signed `Undo(Follow)` must deactivate the relation without a mirrored
    outbound Follow.
-6. Re-follow and confirm the remote inbox accepts the new signed `Accept`. Vouchington sends no other
-   activity.
-7. After each implementation, check the queue and Sentry for delivery failures. Investigate any new
-   terminal failure before calling the row a pass.
+6. Re-follow and confirm the remote inbox accepts the new signed `Accept`.
+7. As the Vouchington user, publish a public discussion. After approval it must appear on the remote with its
+   title, excerpt and "Reply on Vouchington" link. A comment and a followers-only post must not appear.
+8. Edit the post. The remote must show the new text, marked as edited, once the edit is approved.
+9. Unfollow from the remote, then delete the post. The remote copy must disappear.
+10. Follow again, publish once more, then turn the setting off. The remote must drop the profile and its
+    posts. Turn it on again and confirm the profile can be found and followed.
+11. After each implementation, check the queue and Sentry for delivery failures. Investigate any new
+    terminal failure before calling the row a pass.
 
 ## Evidence
 

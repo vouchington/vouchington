@@ -45,6 +45,8 @@
       - object: column:topic_alias_category_mapping_reconciliations.topic_alias_id
         reason: Alias id at transition time; the pending work is keyed by it and outlives the alias.
     opaqueIds:
+      - object: column:activitypub_post_publications.activity_id
+        reason: Protocol id of the latest activity sent about the post. Remote servers hold it; no local row owns it.
       - object: column:membership_entitlement_effects.membership_change_id
         reason: Reviewed protocol or replay identifier with no durable foreign reference.
       - object: column:membership_refund_attributions.latest_change_id
