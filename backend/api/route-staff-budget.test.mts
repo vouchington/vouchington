@@ -50,6 +50,7 @@ function expectModeratorWorkload(
 ) {
   expect(moderators.map(moderator => moderator.actor_user_id)).toEqual(rankedIds)
   expect(Object.keys(users).toSorted()).toEqual(rankedIds)
+  for (const [id, user] of Object.entries(users)) expect(user).toMatchObject({ id })
 }
 
 type ModlogFixture = { id: string; actorId: string }
