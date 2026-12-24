@@ -62,11 +62,19 @@ export function CommunityModlogPost({
 
 function CommunityModlogPostTitle({ post }: { post: ModlogPostView }) {
   const t = useTranslations()
-  if (post.state !== 'available') {
+  const isComment = post.post_type === 'comment'
+  if (post.state === 'deleted') {
     return (
       <p className='text-muted-foreground'>
-        {post.state === 'deleted'
-          ? t('moderation.modlog.postDeleted')
+        {isComment ? t('moderation.modlog.commentDeleted') : t('moderation.modlog.postDeleted')}
+      </p>
+    )
+  }
+  if (post.state === 'unavailable') {
+    return (
+      <p className='text-muted-foreground'>
+        {isComment
+          ? t('moderation.modlog.commentUnavailable')
           : t('moderation.modlog.postUnavailable')}
       </p>
     )
@@ -79,7 +87,11 @@ function CommunityModlogPostTitle({ post }: { post: ModlogPostView }) {
         declared_language: post.declared_language,
         lingua_rs_detected_language: post.lingua_rs_detected_language,
       }}
-      fallback={t('extracted.communities.communityAutomodReviewAction.untitledPost_45419482')}
+      fallback={
+        isComment
+          ? t('moderation.modlog.comment')
+          : t('extracted.communities.communityAutomodReviewAction.untitledPost_45419482')
+      }
     />
   )
   const href = post.can_open ? modlogPostPath(post) : null

@@ -25,10 +25,13 @@ export type ModlogPostFacts = {
 /**
  * The posts named by one page of a community's moderation history, in one read.
  *
- * `reinstate_source_key` mirrors what `recordAutomodActionFeedback` would apply: an unreviewed
- * automod signal on the current content that passes the shared reinstate guards. It is withheld
- * when the write could only record a label: a signal someone already kept, or a community removal
- * together with a platform one, which no single reinstatement lifts.
+ * `reinstate_source_key` names an unreviewed automod signal on the current content that passes the
+ * shared reinstate guards, offered only when nothing else would keep the post withdrawn after it.
+ * It is withheld after someone kept a signal, for a community removal together with a platform one,
+ * for a rule removal while the platform holds the post, and for a platform signal while the
+ * community has the post removed or rejected. A post removed or held before its approval returns to
+ * the approval queue. With several platform agent flags it is still offered, and each use before
+ * the last only records a label.
  *
  * An `openai_omni` or `spam_detection` flag also withholds it. Their source keys are longer than
  * the router's path parameter limit, so the feedback endpoint answers 404 for them.
@@ -102,10 +105,13 @@ export async function listModlogPostFacts(
           AND CASE WHEN (facts.signals->>'has_community')::boolean
             THEN review.platform_override_at IS NULL
               AND post.rejected_at IS NULL
+              AND post.in_review_at IS NULL
               AND NOT `)
     .append(blockedAsSexualMinorsSql())
     .append(sql`
-            ELSE EXISTS (SELECT 1 WHERE TRUE `)
+            ELSE review.unpublished_at IS NULL
+              AND review.rejected_at IS NULL
+              AND EXISTS (SELECT 1 WHERE TRUE `)
     .append(reversibleClearanceSql()).append(sql`)
           END
         THEN facts.signals->>'source_key' END AS reinstate_source_key

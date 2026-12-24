@@ -90,6 +90,8 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
             return (
               <div
                 key={action.id}
+                id={`modlog-action-${action.id}`}
+                tabIndex={-1}
                 className='rounded-md border p-3 text-sm'
                 data-pw='community-modlog-row'
               >
@@ -128,7 +130,11 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
                       action.action_type === 'remove' || action.action_type === 'reject'
                     }
                     reinstating={reinstating}
-                    onReinstate={reinstate}
+                    onReinstate={sourceKey => {
+                      // The button is disabled, then removed, so the row takes its focus first.
+                      document.getElementById(`modlog-action-${action.id}`)?.focus()
+                      void reinstate(sourceKey)
+                    }}
                   />
                 )}
               </div>

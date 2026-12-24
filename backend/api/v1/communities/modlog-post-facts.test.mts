@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { unpublishPost } from '@services/communities/publications/moderate'
+import { removeCommentAsAgent } from '@services/posts/agent-moderate'
 import { updateCommunityAgentPrompt } from '@services/community-agent-prompts'
 import { setPostClearanceStatus } from '@services/post-clearance'
 import {
   createTestUser,
   deleteTestPost,
+  insertTestPost,
   recordTestPostModerationDisposition,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -144,6 +146,30 @@ describe('GET modlog post facts', () => {
     expect((await readModlog(post, staffModerator)).posts[post.postId]).toMatchObject({
       reinstate_source_key: null,
     })
+  })
+
+  it('says a removed comment is a comment, without its text', async () => {
+    const post = await createPublishedPost()
+    const commentId = await insertTestPost({
+      postType: 'comment',
+      parentId: post.postId,
+      rootId: post.postId,
+      communityId: post.community.id,
+      createdById: post.author.id,
+      title: '',
+      slug: `modlog-comment-${post.postId}`,
+      markdown: 'Removed comment text.',
+    })
+    await expect(removeCommentAsAgent(commentId)).resolves.toBe('removed')
+
+    const body = await readModlog(post)
+    expect(body.posts[commentId]).toMatchObject({
+      post_type: 'comment',
+      state: 'deleted',
+      title: null,
+      reinstate_source_key: null,
+    })
+    expect(JSON.stringify(body.posts)).not.toContain('Removed comment text.')
   })
 
   it('shows a deleted post as deleted, without its text', async () => {

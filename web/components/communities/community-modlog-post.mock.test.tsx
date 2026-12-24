@@ -97,7 +97,7 @@ describe('CommunityModlogPanel post rows', () => {
       }),
     )
 
-    expect(screen.getByRole('link', { name: 'Untitled post' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Comment' })).toHaveAttribute(
       'href',
       '/discussion/root/comment/p-1',
     )
@@ -127,6 +127,44 @@ describe('CommunityModlogPanel post rows', () => {
     expect(screen.getByText(message)).toBeVisible()
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reinstate' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['available', 'Comment'],
+    ['deleted', 'This comment was deleted.'],
+    ['unavailable', 'This comment is unavailable.'],
+  ] as const)('words a row about a comment that is %s as a comment', (state, message) => {
+    renderPanel(
+      modlog({
+        post_type: 'comment',
+        state,
+        title: null,
+        can_open: false,
+        slug: null,
+        reinstate_source_key: null,
+      }),
+    )
+
+    expect(screen.getByText(message)).toBeVisible()
+    expect(screen.queryByText(/post/i)).not.toBeInTheDocument()
+  })
+
+  it('moves focus to the row when a keyboard reinstate removes its button', async () => {
+    feedbackMock.mockResolvedValue({ applied_action: true })
+    fetchModlogMock.mockResolvedValue(modlog({ reinstate_source_key: null }))
+    renderPanel(modlog({}))
+    const button = screen.getByRole('button', { name: 'Reinstate' })
+    const row = button.closest<HTMLElement>('[data-pw="community-modlog-row"]')
+
+    button.focus()
+    // Enter on a focused button reaches the page as a click with no pointer detail.
+    fireEvent.keyDown(button, { key: 'Enter' })
+    fireEvent.click(button, { detail: 0 })
+
+    await waitFor(() => {
+      expect(button).not.toBeInTheDocument()
+    })
+    expect(row).toHaveFocus()
   })
 
   it('offers no Reinstate on an approval entry', () => {

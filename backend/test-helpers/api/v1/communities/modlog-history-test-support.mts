@@ -1,4 +1,5 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, read } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import { unpublishPostForAutomodFlag } from '../../../../services/communities/publications/agent-moderate.mts'
 import { setPostClearanceStatus } from '../../../../services/post-clearance/index.mts'
 import { getModerationSystemUserId } from '../../../../services/users/system-users.mts'
@@ -136,6 +137,23 @@ export async function recordRemoval(post: PublishedPost) {
     actionType: 'remove',
     postId: post.postId,
   })
+}
+
+/** What still keeps the post out of its community, by the column that says so. */
+export async function listWithdrawals(post: PublishedPost): Promise<string[]> {
+  const { rows } = await read<{ withdrawals: string[] }>(sql`/* listTestModlogWithdrawals */
+    SELECT array_remove(ARRAY[
+      CASE WHEN review.approved_at IS NULL THEN 'waiting' END,
+      CASE WHEN review.unpublished_at IS NOT NULL THEN 'review.unpublished' END,
+      CASE WHEN review.rejected_at IS NOT NULL THEN 'review.rejected' END,
+      CASE WHEN post.rejected_at IS NOT NULL THEN 'post.rejected' END,
+      CASE WHEN post.in_review_at IS NOT NULL THEN 'post.in_review' END
+    ], NULL) AS withdrawals
+    FROM posts post
+    JOIN community_post_reviews review ON review.post_id = post.id
+    WHERE post.id = ${post.postId} AND review.community_id = ${post.community.id}
+  `)
+  return rows[0]!.withdrawals
 }
 
 export const openAiKey = (post: PublishedPost) =>
