@@ -1,7 +1,8 @@
 import { DelayedError } from 'glide-mq'
 import { UnrecoverableError } from '@vouchington/queue-errors'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { syncPostPublication } from '@services/activitypub-delivery'
+import { updateUserFields } from '@services/users'
 import { stubActivityPubSocketForTest } from '@voucha/test-helpers/activitypub-outbound-fixtures'
 import {
   createPublishingMember,
@@ -87,24 +88,45 @@ describe('ActivityPub delivery jobs', () => {
     expect(retry?.opts.ordering?.key).toMatch(/^activitypub:retry:[0-9a-f]{32}$/)
   })
 
-  it('leaves the retry of a goodbye to the hourly recovery', async () => {
-    stubActivityPubSocketForTest(() => new Response(null, { status: 503 }))
-    const { activityId, inboxUrl } = await createDelivery()
-    const leaver = await createPublishingMember()
+  it('logs a goodbye the server refused and leaves its retry to the hourly recovery', async () => {
+    const captured = stubActivityPubSocketForTest(() => new Response(null, { status: 503 }))
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {})
+    onTestFinished(() => log.mockRestore())
+    const { activityId, inboxUrl, sourceUserId } = await createDelivery()
+    await updateUserFields(sourceUserId, { is_fediverse_federation_enabled: false })
 
     await expect(
       processDeliverActivityJob({
-        data: { activityId, activityType: 'Leave', sourceUserId: leaver.id, inboxUrl },
+        data: { activityId, activityType: 'Leave', sourceUserId, inboxUrl },
       }),
-    ).resolves.toMatchObject({ delivered: false })
+    ).resolves.toEqual({ delivered: false, reason: 'server-failed' })
+
+    expect(captured).toHaveLength(1)
+    expect(log).toHaveBeenCalledWith(
+      JSON.stringify({
+        event: 'activitypub_goodbye_failed',
+        host: new URL(inboxUrl).host,
+        failure: 503,
+      }),
+    )
     const jobs = await readAllQueueJobs(backgroundQueue)
     expect(
       jobs.filter(
         job =>
           job.name === 'activitypub.retryDelivery' &&
-          (job.data as { sourceUserId?: string }).sourceUserId === leaver.id,
+          (job.data as { sourceUserId?: string }).sourceUserId === sourceUserId,
       ),
     ).toEqual([])
+  })
+
+  it("fails a goodbye job for a fault that is not its server's", async () => {
+    const { activityId, sourceUserId } = await createDelivery()
+
+    await expect(
+      processDeliverActivityJob({
+        data: { activityId, activityType: 'Leave', sourceUserId, inboxUrl: 'not a url' },
+      }),
+    ).rejects.toThrow('Invalid URL')
   })
 
   it('tries once more, then gives up, when a retry waited behind a dead server', async () => {
@@ -115,5 +137,6 @@ describe('ActivityPub delivery jobs', () => {
     await expect(fresh).rejects.toMatchObject({ status: 503 })
     const late = processRetryDeliveryJob({ data, timestamp: Date.now() - 18 * HOUR_MS })
     await expect(late).rejects.toBeInstanceOf(UnrecoverableError)
+    await expect(late).rejects.toMatchObject({ cause: { status: 503 } })
   })
 })

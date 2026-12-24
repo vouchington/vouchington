@@ -144,3 +144,23 @@ describe('buildViewerPostDiscoveryEligibilityFilter', () => {
     expect(statement.text).toContain('candidate_post.archived_at IS NULL')
   })
 })
+
+describe('buildOtherwisePublicPostEligibilityFilter awaiting approval', () => {
+  it('drops only the approvals and keeps every other condition', () => {
+    const conditions = (includeAwaitingApproval: boolean) =>
+      buildOtherwisePublicPostEligibilityFilter('candidate_post', 'access_post', {
+        includeAwaitingApproval,
+      }).text
+
+    expect(conditions(true)).not.toContain('approved_at')
+    expect(conditions(true)).toContain('access_post.rejected_at IS NULL')
+    expect(
+      conditions(true)
+        .replace(
+          'candidate_post.rejected_at IS NULL AND access_post.rejected_at IS NULL',
+          'candidate_post.approved_at IS NOT NULL AND access_post.approved_at IS NOT NULL',
+        )
+        .replace('AND TRUE', 'AND publication_review.approved_at IS NOT NULL'),
+    ).toBe(conditions(false))
+  })
+})

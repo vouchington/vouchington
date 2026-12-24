@@ -1,5 +1,6 @@
 import { getActorKeyId } from '@modules/activitypub-uris'
 import { wrapHttpForRetry } from '@modules/queue-errors'
+import { UnrecoverableError } from '@vouchington/queue-errors'
 import {
   buildActivityJson,
   deliverActivityToInbox,
@@ -37,15 +38,33 @@ export async function deliverActivity(data: DeliverActivityData) {
   const activity = await resolveActivity(data)
   if (typeof activity === 'string') return { delivered: false, reason: activity }
 
-  await deliverActivityToInbox({
-    inboxUrl: data.inboxUrl,
-    activity: buildActivityJson(activity),
-    keyId: getActorKeyId(data.sourceUserId),
-    privateKeyPem: credentials.privateKeyPem,
-  }).catch(wrapHttpForRetry)
+  try {
+    await deliverActivityToInbox({
+      inboxUrl: data.inboxUrl,
+      activity: buildActivityJson(activity),
+      keyId: getActorKeyId(data.sourceUserId),
+      privateKeyPem: credentials.privateKeyPem,
+    }).catch(wrapHttpForRetry)
+  } catch (err) {
+    if (data.activityType !== 'Leave' || err instanceof UnrecoverableError) throw err
+    logFailedGoodbye(data.inboxUrl, err)
+    return { delivered: false, reason: 'server-failed' }
+  }
   if (data.activityType === 'Leave') await removeRecipientInbox(data.sourceUserId, data.inboxUrl)
 
   return { delivered: true }
+}
+
+/** Not an error to act on: the server stays recorded, and the hourly recovery says goodbye again. */
+function logFailedGoodbye(inboxUrl: string, err: unknown): void {
+  const { status, name } = err as { status?: number; name?: string }
+  console.info(
+    JSON.stringify({
+      event: 'activitypub_goodbye_failed',
+      host: new URL(inboxUrl).host,
+      failure: status ?? name,
+    }),
+  )
 }
 
 /**

@@ -18,7 +18,7 @@ const REVIEW_RECHECK_MS = 60 * 60 * 1000
 // A review nobody finishes must not keep its jobs forever.
 const REVIEW_WAIT_LIMIT_MS = 30 * 24 * REVIEW_RECHECK_MS
 
-/** The first try. It never waits here: every server and member shares these few slots. */
+/** The first try. A failed one moves to the lane of its server: these few slots are shared by all. */
 export async function processDeliverActivityJob(job: Pick<Job<DeliverActivityData>, 'data'>) {
   return keepHeld(job.data, await deliverOrRetryLater(job.data))
 }
@@ -37,7 +37,9 @@ export async function processRetryDeliveryJob(
     return await keepHeld(job.data, outcome)
   } catch (err) {
     if (Date.now() - job.timestamp < RETRY_WINDOW_MS) throw err
-    throw new UnrecoverableError(err instanceof Error ? err.message : String(err))
+    const final = new UnrecoverableError(err instanceof Error ? err.message : String(err))
+    final.cause = err
+    throw final
   }
 }
 
@@ -58,9 +60,8 @@ async function deliverOrRetryLater(
   try {
     return await deliverActivity(data)
   } catch (err) {
-    if (err instanceof UnrecoverableError) throw err
-    // The hourly recovery says goodbye again for as long as the server is recorded.
-    if (data.activityType === 'Leave') return { delivered: false, reason: 'server-failed' }
+    // A goodbye throws only for a fault of ours: its server's failures wait for the hourly recovery.
+    if (err instanceof UnrecoverableError || data.activityType === 'Leave') throw err
     await enqueueDeliveryRetry(data, getRequestedDelayMs(err) ?? FIRST_RETRY_MS)
     return { delivered: false, reason: 'retry-queued' }
   }

@@ -36,6 +36,30 @@ export async function followFromRemoteServer(memberId: string) {
   return actor
 }
 
+/** A follower on a server with a shared inbox, who followed `minutesAgo`. */
+export async function followFromSharedInbox(
+  memberId: string,
+  sharedInboxUrl: string,
+  minutesAgo: number,
+) {
+  const actor = await createRemoteActorFixture()
+  await write(sql`/* followFromSharedInbox:actor */
+    UPDATE remote_actors SET shared_inbox_url = ${sharedInboxUrl} WHERE id = ${actor.id}
+  `)
+  await write(sql`/* followFromSharedInbox:follow */
+    WITH cycle AS (
+      INSERT INTO activitypub_remote_follow_activities
+        (id, activity_id, remote_actor_identity_id, target_user_id)
+      VALUES (uuidv7(make_interval(mins => ${-minutesAgo})), ${`${actor.actor_uri}/follow`}, ${actor.id}, ${memberId})
+      RETURNING id
+    )
+    INSERT INTO relation__remote_actor__follow__user
+      (subject_id, object_id, inbound_follow_activity_row_id)
+    SELECT ${actor.id}, ${memberId}, cycle.id FROM cycle
+  `)
+  return actor
+}
+
 export async function editTestPostText(postId: string, markdown: string): Promise<void> {
   await write(sql`/* editTestPostText */
     UPDATE posts SET markdown = ${markdown} WHERE id = ${postId}

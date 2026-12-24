@@ -46,3 +46,34 @@ export async function listRemoteFollowerInboxPage(
   const { rows } = await select(query)
   return rows.map(row => ({ remoteActorId: row.remote_actor_id, inboxUrl: row.inbox_url }))
 }
+
+/**
+ * Of these inboxes, the ones an earlier page of the same activity already reached through another
+ * follower. Counts only follows from a minute before the activity: a newer one may have landed behind
+ * the cursor, or be missing from the replica, so its page may never have sent anything.
+ */
+export async function listInboxesReachedEarlier(
+  userId: string,
+  inboxUrls: readonly string[],
+  cursorRemoteActorId: string,
+  activityId: string,
+): Promise<Set<string>> {
+  const { rows } = await read<{ url: string }>(sql`/* listInboxesReachedEarlier */
+    SELECT inbox.url
+    FROM unnest(${inboxUrls}::text[]) AS inbox(url)
+    CROSS JOIN LATERAL (
+      SELECT ra.id
+      FROM remote_actors ra
+      JOIN relation__remote_actor__follow__user rel
+        ON rel.subject_id = ra.id AND rel.object_id = ${userId}
+      WHERE COALESCE(ra.shared_inbox_url, ra.inbox_url) = inbox.url
+        AND ra.deleted_at IS NULL
+        AND ra.id <= ${cursorRemoteActorId}
+        AND rel.deleted_at IS NULL
+        AND rel.inbound_follow_activity_row_id
+          < fn_min_uuidv7(uuid_extract_timestamp(${activityId}::uuid) - INTERVAL '1 minute')
+      ORDER BY ra.id
+      LIMIT 1
+    ) follower`)
+  return new Set(rows.map(row => row.url))
+}

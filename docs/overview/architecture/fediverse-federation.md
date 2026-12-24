@@ -66,8 +66,10 @@ goes to current followers. An edit or a deletion goes to every recorded server, 
 its copy after its last follower leaves.
 
 Turning the setting off, or deleting the account, ends the remote follows and sends each recorded server
-a `Delete` of the actor, which removes the account and its posts there. Turning it on again starts
-without followers, and posts from before the return get no more edits. A server that never got the
+a `Delete` of the actor, which removes the account and its posts there. Turning it on again normally starts
+without followers. Someone who changes their mind within moments keeps the follows that had not ended here
+yet, because no further goodbye goes out once they are back. Posts from before the return get no more
+edits. A server that never got the
 goodbye still holds those posts, so a return checks each of them and withdraws the ones removed
 meanwhile. A server that does not answer is retried for 30 days and then given up.
 

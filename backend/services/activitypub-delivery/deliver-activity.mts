@@ -32,9 +32,8 @@ export async function deliverActivityToInbox(input: DeliverActivityToInboxInput)
     if (err instanceof UnsafeUrlError) {
       throw createHttpError(422, `Unsafe delivery inbox URL: ${err.reason}`)
     }
-    // A DNS/SSRF resolution timeout must stay status-less so the worker's wrapHttpForRetry
-    // (processors.mts) keeps this delivery job retryable rather than treating it as a permanent
-    // failure — mirrors the same contract for a non-2xx delivery response below.
+    // A DNS/SSRF resolution timeout must stay status-less so the worker's wrapHttpForRetry does not
+    // treat it as permanent. The worker then queues a separate retry job in that server's lane.
     throw err
   }
 
@@ -63,7 +62,7 @@ export async function deliverActivityToInbox(input: DeliverActivityToInboxInput)
 
   // Throws typed, retry-classified errors for 429/5xx (matches @modules/queue-errors's
   // wrapHttpForRetry semantics, which the worker processor wraps this call with). A 429 carries the
-  // remote's `Retry-After` as `retryAfterMs`, which wrapHttpForRetry turns into a delayed requeue.
+  // remote's `Retry-After` as `retryAfterMs`, which becomes the delay of the retry job.
   handleHttpErrors({ response, url: input.inboxUrl })
   if (!response.ok) {
     cancelResponseBody(response)
