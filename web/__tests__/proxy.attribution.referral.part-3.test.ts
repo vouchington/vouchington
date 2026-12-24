@@ -1,11 +1,13 @@
 import {
+  AUTH_ST_PAYLOAD,
   installProxyTestDoubles,
   makeRequest,
   mockDecodeSessionJwt,
+  mockNextResponseNext,
   resetProxyTestDoubles,
 } from '@/test-helpers/proxy-session.mock-support'
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import proxy from '../proxy'
 
@@ -44,6 +46,26 @@ describe('proxy attribution', () => {
           landing_url: 'http://localhost/?referrer=src123',
         }),
       }),
+    )
+  })
+
+  it('still serves the page when the attribution request fails', async () => {
+    mockDecodeSessionJwt.mockReturnValue(AUTH_ST_PAYLOAD)
+    const failure = new Error('connection refused')
+    fetchMock.mockRejectedValue(failure)
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => logged.mockRestore())
+
+    await proxy(
+      makeRequest({
+        cookies: { dt: 'my-dt', st: 'my-st' },
+        searchParams: { referrer: 'src123' },
+      }) as any,
+    )
+
+    expect(mockNextResponseNext).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() =>
+      expect(logged).toHaveBeenCalledWith('Attribution request failed:', failure),
     )
   })
 })

@@ -41,7 +41,6 @@ function recordReferral(
       session,
       getProxyClientHeaders(request),
     ).catch((err: unknown) => {
-      /* c8 ignore next -- attribution error handler; injecting network failure requires mocking */
       console.error('Attribution request failed:', err)
     }),
   )
