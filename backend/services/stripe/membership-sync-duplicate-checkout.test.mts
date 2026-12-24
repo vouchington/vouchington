@@ -6,7 +6,7 @@ import { getIneligiblePurchaseReversalCase } from '@services/memberships/ineligi
 import { processStripePurchaseCollisionWork } from '@services/memberships/ineligible-stripe-purchase-reversal/process-collision-work'
 import { readTestStripePurchaseCollisionWorkForSubscription } from '@voucha/test-helpers/stripe-purchase-collision-work'
 import { createStripeRefundSdkMock } from '@voucha/test-helpers/stripe-refund-sdk-mock'
-import { payTwoCheckouts, startedAt } from './__tests__/two-checkouts.mts'
+import { payTwoCheckouts, startedAt } from '@voucha/test-helpers/services/stripe/two-checkouts'
 
 describe('a second Stripe Checkout for one member', () => {
   beforeEach(() => vi.restoreAllMocks())

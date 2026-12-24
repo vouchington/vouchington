@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { vi } from 'vitest'
-import * as stripeCustomers from '@modules/stripe/customers'
-import * as stripeSubscriptions from '@modules/stripe/subscriptions'
+import * as stripeCustomers from '../../../modules/stripe/customers.mts'
+import * as stripeSubscriptions from '../../../modules/stripe/subscriptions.mts'
 import { createTestSku, createTestUser } from '@voucha/test-helpers'
-import { makeStripeSubscriptionEvent } from '@voucha/test-helpers/services/stripe/membership-sync-event'
+import { makeStripeSubscriptionEvent } from './membership-sync-event.mts'
 import { seedMembershipPurchaseIntentForRetention } from '@voucha/test-helpers/payment-operation-retention'
-import { insertStripeEvent } from '../insert-event.mts'
+import { insertStripeEvent } from '../../../services/stripe/insert-event.mts'
 import {
   confirmMembershipCheckout,
   ensureMembershipFromStripeSubscription,
-} from '../membership-sync.mts'
+} from '../../../services/stripe/membership-sync.mts'
 
 export const livemode = false
 export const startedAt = Math.floor(Date.now() / 1000) - 60
