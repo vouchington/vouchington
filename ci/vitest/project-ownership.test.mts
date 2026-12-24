@@ -67,7 +67,7 @@ describe('project-ownership-registry derivations', () => {
         reportPrefix: 'web-shard',
       },
       'test-web-api': {
-        filesPerShard: 64,
+        filesPerShard: 16,
         mode: 'file-count',
         reportPrefix: 'web-api-shard',
       },
