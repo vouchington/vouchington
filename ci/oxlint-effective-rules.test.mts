@@ -67,10 +67,23 @@ export async function run() {
 const heldSource = heldClientSource('await query(sql)')
 const committedSource = heldClientSource('await query.commit()')
 
+const enqueueFakeSource = `import { vi } from 'vitest'
+export const fakes = [vi.fn<Deps['enqueueNext']>(), vi.fn<typeof queues.enqueueEmail>()]
+export const allowed = [vi.fn(), vi.fn<Deps['sendEmail']>()]
+`
+const voidedLocatorSource = `import { test } from '../helpers/test.mts'
+
+test('opens', async ({ page }) => {
+  void page.getByRole('button', { name: 'Go' })
+})
+`
+
 const chat = 'forbidden-member-chains: chat.completions'
 const exit = 'forbidden-member-chains: process.exit'
 const read = 'restricted-member-reads'
 const fanout = 'no-eager-promise-fanout'
+const enqueueFake = 'test-no-typed-enqueue-fake'
+const voidedLocator = 'playwright-no-voided-locator'
 const env = 'forbidden-member-chains: process.env.ENVIRONMENT'
 const held = 'postgres-no-external-call-while-holding-client'
 const paginate = 'restricted-api-usage: paginate'
@@ -124,6 +137,10 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
   ['backend/test-helpers/entities/imports.mts', importSource, [paginate, dynamicConfig]],
   ['backend/agents/imports.test.mts', importSource, [paginate, dynamicConfig]],
   ['backend/test-helpers/entities/imports.test.mts', importSource, [paginate, dynamicConfig]],
+  ['backend/workers/probe/fake.test.mts', enqueueFakeSource, [enqueueFake, enqueueFake]],
+  ['backend/services/crawler-rss/fake.test.mts', enqueueFakeSource, [enqueueFake, enqueueFake]],
+  ['backend/services/probe/fake.mts', enqueueFakeSource, []],
+  ['playwright/tests/voided.spec.mts', voidedLocatorSource, [voidedLocator]],
   ['backend/services/probe/env.test.mts', envSource, [env]],
   ['backend/services/crawler-rss/env.test.mts', envSource, [env]],
   ['backend/agents/env.test.mts', envSource, [env]],
@@ -156,7 +173,7 @@ describe('effective Oxlint rules', () => {
           .filter(diagnostic => diagnostic.filename === path)
           .flatMap(({ code, message }) => {
             const rule = code.slice(code.indexOf('(') + 1, -1)
-            if (rule === read || rule === fanout || rule === held) return [rule]
+            if ([read, fanout, held, enqueueFake, voidedLocator].includes(rule)) return [rule]
             if (rule === 'restricted-api-usage') {
               return apiBans.filter(([, text]) => message.includes(text)).map(([name]) => name)
             }
