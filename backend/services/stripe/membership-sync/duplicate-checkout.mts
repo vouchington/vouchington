@@ -2,6 +2,7 @@ import type { QueryExecutor } from '@data-stores/psql'
 import { recordStripeSubscriptionLeftBilling } from '@modules/on-error'
 import sql from 'sql-template-strings'
 import type Stripe from 'stripe'
+import { getUnendedStripeMembership } from '@services/memberships'
 import { recordIneligibleStripePurchaseCollisionWork } from '@services/memberships/ineligible-stripe-purchase-reversal/collision-work'
 import type { StripeMembershipSourceIdentity } from '@services/memberships/create-types'
 import type { Membership } from '@services/memberships/types'
@@ -34,8 +35,8 @@ export async function recordDuplicateStripeCheckoutWork(
   const boughtThroughCheckout = !!subscription.metadata?.membership_purchase_intent_id
   if (keptSubscription?.id !== keptSubscriptionId) return keptSubscriptionId
   if (keptSubscription.status === 'canceled' || keptSubscription.status === 'incomplete_expired') {
-    // The new subscription replaces the kept one once its cancellation is recorded, so a webhook
-    // is retried until then. A Checkout return leaves that to the webhook.
+    // The new subscription replaces the kept one once its cancellation is recorded, so a Checkout
+    // purchase's webhook is retried until then. A Checkout return leaves that to the webhook.
     if (options.fromCheckoutReturn || !boughtThroughCheckout) return null
     throw new Error(
       `Stripe subscription ${subscription.id} awaits the cancellation of ${keptSubscriptionId}`,
@@ -64,6 +65,45 @@ export async function recordDuplicateStripeCheckoutWork(
       winningPlan: membership.plan,
       // The new subscription's start refunds every period it billed, and keeps redeliveries equal.
       collisionAt: new Date(subscription.start_date * 1_000),
+    },
+    query,
+  )
+  return null
+}
+
+/**
+ * A recorded `unpaid` status, or an ended paused period, drops the earlier subscription from the
+ * member's current access, so the new one replaces it while Stripe can still collect on it. That is
+ * reported to operators once. Returns the earlier subscription's id when the caller has yet to read
+ * it from Stripe.
+ */
+export async function reportReplacedStripeSubscription(
+  options: {
+    userId: string
+    subscription: Stripe.Subscription
+    currentMembership: Membership | null
+    keptSubscription?: KeptStripeSubscription
+  },
+  query: QueryExecutor,
+): Promise<string | null> {
+  const { subscription, keptSubscription } = options
+  if (subscription.status === 'canceled' || subscription.status === 'incomplete_expired')
+    return null
+  const replaced =
+    options.currentMembership ?? (await getUnendedStripeMembership(options.userId, { query }))
+  const replacedSubscriptionId = replaced?.stripe_subscription_id
+  if (!replacedSubscriptionId || replacedSubscriptionId === subscription.id) return null
+  if (keptSubscription?.id !== replacedSubscriptionId) return replacedSubscriptionId
+  // An `incomplete` one has collected nothing and Stripe expires it within a day.
+  if (['canceled', 'incomplete_expired', 'incomplete'].includes(keptSubscription.status))
+    return null
+  await reportSubscriptionLeftBilling(
+    {
+      membershipId: replaced.id,
+      subscriptionId: subscription.id,
+      keptSubscriptionId: replacedSubscriptionId,
+      keptSubscriptionStatus: keptSubscription.status,
+      reason: 'kept-subscription-replaced',
     },
     query,
   )

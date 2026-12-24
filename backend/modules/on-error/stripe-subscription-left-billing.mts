@@ -3,12 +3,18 @@ import { shouldLogToConsole } from './should-log-to-console.mts'
 import { consoleContext } from './console-format.mts'
 
 export type StripeSubscriptionLeftBillingContext = {
-  /** The second subscription, still billing the member. */
+  /** The second subscription. */
   subscriptionId: string
-  /** The subscription the member's membership is on. */
+  /**
+   * The subscription the member held first. The membership stays on it, except for
+   * `kept-subscription-replaced`, where it moved to the second one.
+   */
   keptSubscriptionId: string
   keptSubscriptionStatus: string
-  reason: 'kept-subscription-not-current' | 'not-bought-through-checkout'
+  reason:
+    | 'kept-subscription-not-current'
+    | 'kept-subscription-replaced'
+    | 'not-bought-through-checkout'
 }
 
 /**

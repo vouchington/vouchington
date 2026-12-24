@@ -67,6 +67,28 @@ export async function getMembershipByUserId(
   return (rows[0] as Membership) ?? null
 }
 
+/** The Stripe subscription on the member's unended projection, whatever its status. */
+export async function getUnendedStripeMembership(
+  userId: string,
+  options?: QueryOptions,
+): Promise<{ id: string; stripe_subscription_id: string } | null> {
+  const { rows } = await read(
+    sql`/* getUnendedStripeMembership */
+    WITH selected AS MATERIALIZED (
+      SELECT id FROM memberships
+      WHERE user_id = ${userId} AND projection_ended_at IS NULL
+    )
+    SELECT membership.id, membership.stripe_subscription_id
+    FROM selected
+    JOIN view_memberships membership ON membership.id = selected.id
+    WHERE membership.stripe_subscription_id IS NOT NULL
+    LIMIT 1
+  `,
+    options,
+  )
+  return (rows[0] as { id: string; stripe_subscription_id: string }) ?? null
+}
+
 export async function getMembershipByStripeSubscriptionId(
   sourceIdentity: StripeMembershipSourceIdentity,
   options?: QueryOptions,

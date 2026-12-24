@@ -17,6 +17,7 @@ import { recordStripeMembershipProviderFactsInTransaction } from '../membership-
 import { createStripeMembershipSource } from './create-source.mts'
 import {
   recordDuplicateStripeCheckoutWork,
+  reportReplacedStripeSubscription,
   type KeptStripeSubscription,
 } from './duplicate-checkout.mts'
 import {
@@ -149,6 +150,16 @@ export async function syncOrCreateStripeMembershipInTransaction(
     }
     if (!isHigherMembershipPlan(values.plan, existingUserMembership.plan)) return
   }
+  const unreadReplacedId = await reportReplacedStripeSubscription(
+    {
+      userId,
+      subscription,
+      currentMembership: existingUserMembership,
+      keptSubscription: options.keptSubscription,
+    },
+    query,
+  )
+  if (unreadReplacedId) return unreadReplacedId
   await createStripeMembershipSource(
     eventId,
     userId,

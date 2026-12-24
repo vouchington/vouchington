@@ -75,20 +75,23 @@ describe('paused Stripe membership coexistence', () => {
     await insertStripeEvent(makeStripeSubscriptionEvent(eventId, subscriptionId))
 
     mockGetStripeCustomer.mockResolvedValue({ metadata: { userId: member.id } } as never)
-    mockGetStripeSubscription.mockResolvedValue({
-      id: subscriptionId,
-      livemode: true,
-      status: 'active',
-      cancel_at_period_end: false,
-      items: {
-        data: [
-          {
-            price: { id: stripeSku.stripe_price_id, unit_amount: 1_000, currency: 'usd' },
-            current_period_end: 1_893_456_000,
+    mockGetStripeSubscription.mockImplementation(
+      async (id: string) =>
+        ({
+          id,
+          livemode: true,
+          status: 'active',
+          cancel_at_period_end: false,
+          items: {
+            data: [
+              {
+                price: { id: stripeSku.stripe_price_id, unit_amount: 1_000, currency: 'usd' },
+                current_period_end: 1_893_456_000,
+              },
+            ],
           },
-        ],
-      },
-    } as never)
+        }) as never,
+    )
 
     await expect(getMembershipByUserId(member.id)).resolves.toMatchObject({
       id: elapsedMembership.id,

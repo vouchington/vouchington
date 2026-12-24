@@ -1230,7 +1230,7 @@ COMMENT ON TABLE membership_sources IS 'Stable entitlement sources that project 
 COMMENT ON COLUMN membership_sources.user_id IS 'Retained user identity of the current recipient; provider sources detach it during final account purge.';
 COMMENT ON COLUMN membership_sources.source_kind IS 'Origin category of the entitlement source.';
 COMMENT ON COLUMN membership_sources.membership_provider_lineage_id IS 'Provider lineage for non-admin sources.';
-COMMENT ON TABLE membership_source_left_billing_subscriptions IS 'Second Stripe subscriptions left billing beside a kept source and already reported to operators, so redelivered events stay quiet. Retained and deleted with the source.';
+COMMENT ON TABLE membership_source_left_billing_subscriptions IS 'Second Stripe subscriptions left billing beside a kept source and already reported to operators, so redelivered events stay quiet. Cascades with its source. Account purge detaches direct sources and does not delete them, so nothing deletes these rows yet; issue 10043 sets the retention window.';
 COMMENT ON COLUMN membership_source_left_billing_subscriptions.id IS 'UUIDv7 identity of this record.';
 COMMENT ON COLUMN membership_source_left_billing_subscriptions.membership_source_id IS 'Direct source of the Stripe subscription the member keeps.';
 COMMENT ON COLUMN membership_source_left_billing_subscriptions.stripe_subscription_id IS 'Provider id of the second subscription that was reported.';
