@@ -1,0 +1,84 @@
+import { getPostElectionByIdCachedBatch, getTopicByAnyCachedBatch } from '@services/entity-fetch'
+import { searchRssFeedsCached } from '@services/entity-fetch/rss-feeds'
+import {
+  getPostIdsCached,
+  getTopicIdsCached,
+  searchCommunitiesCached,
+} from '@services/entity-fetch/search-caches'
+import { getPaginationLimits } from '@services/pagination'
+import { getAnonymousPostRowsByIdsCached } from '@services/posts/anonymous-snapshot'
+import { parsePostsSearchParams } from '@services/search-params'
+import {
+  ARTICLE_LANDING_CARD_LIMIT,
+  landingPostsQuery,
+  type ArticleLandingCardSource,
+} from '@ts-shared/route-classification/article-landing-cards'
+import { getTopicTypeSlug } from '@voucha/types/entities/topic'
+import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
+
+const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
+
+/** Links what `/md/posts` would list: a new post without a positive score stays out. */
+export async function listPostLinks(postIds: string[]): Promise<string[]> {
+  if (postIds.length === 0) return []
+  const [rows, elections] = await Promise.all([
+    getAnonymousPostRowsByIdsCached(postIds, 'discovery'),
+    getPostElectionByIdCachedBatch(postIds),
+  ])
+  const votes = new Map(elections.flatMap(vote => (vote ? [[vote.id, vote] as const] : [])))
+  return rows.flatMap(({ post }) =>
+    post && canIndexMarkdownPost(post, votes.get(post.id))
+      ? [`- [${post.title}](${getPostUrl(post)})`]
+      : [],
+  )
+}
+
+/** The signed-out version of the cards on the matching web page. */
+export async function listLandingCardLinks(source: ArticleLandingCardSource): Promise<string[]> {
+  switch (source.kind) {
+    case 'reviews':
+    case 'experiences': {
+      const { shouldReturnEmpty, searchOptions } = await parsePostsSearchParams(
+        { ...landingPostsQuery(source), sort: 'new', limit: String(ARTICLE_LANDING_CARD_LIMIT) },
+        getPaginationLimits(ARTICLE_LANDING_CARD_LIMIT),
+      )
+      if (shouldReturnEmpty) return []
+      const { results } = await getPostIdsCached(searchOptions)
+      return listPostLinks(results.map(({ id }) => id))
+    }
+    case 'podcasts':
+    case 'channels': {
+      const feeds = await searchRssFeedsCached({
+        sort: 'trending',
+        time_range: 'week',
+        feed_type: source.kind === 'podcasts' ? 'podcast' : 'video',
+        limit: ARTICLE_LANDING_CARD_LIMIT,
+      })
+      return feeds.map(
+        ({ title, topic }) =>
+          `- [${title}](${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/latest)`,
+      )
+    }
+    case 'communities': {
+      const { results } = await searchCommunitiesCached({
+        sort: 'members',
+        limit: ARTICLE_LANDING_CARD_LIMIT,
+      })
+      return results.map(({ name, slug }) => `- [${name}](${siteOrigin}/communities/${slug})`)
+    }
+    case 'referral_programs': {
+      const { results } = await getTopicIdsCached({
+        sort: 'link_count',
+        limit: ARTICLE_LANDING_CARD_LIMIT,
+      })
+      const topics = await getTopicByAnyCachedBatch(results.map(({ id }) => id))
+      return topics.flatMap(topic =>
+        topic
+          ? [
+              `- [${topic.name}](${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/referral-links)`,
+            ]
+          : [],
+      )
+    }
+  }
+}

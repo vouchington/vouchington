@@ -6,6 +6,7 @@ import { encodeCursor } from '@modules/pagination'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
 import { getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
 import { updateRssFeedById } from '@services/rss-feeds/update'
+import { listLandingCardLinks } from '../../md/landing-cards.mts'
 import app, { createApiRequestGuardedListener } from '../../api/app.mts'
 import '../../api/index.mts'
 import { withOwnedApiServer } from '../../test-helpers/api-query-options-server.mts'
@@ -151,6 +152,12 @@ export async function checkTrendingHttpContracts(): Promise<void> {
       const podcastIds = podcasts.body.results.map(row => row.id)
       assert.ok(podcastIds.includes(secondaryId))
       assert.ok(!podcastIds.includes(trendingId))
+
+      const podcastLinks = await listLandingCardLinks({ kind: 'podcasts' })
+      assert.ok(podcastLinks.length > 0 && podcastLinks.length <= 3)
+      for (const link of podcastLinks) assert.match(link, /^- \[.+\]\(https?:.+\/latest\)$/)
+      const channelLinks = await listLandingCardLinks({ kind: 'channels' })
+      assert.ok(!channelLinks.some(link => podcastLinks.includes(link)))
 
       const ownedBoundary = boundaryAfter(trendingId)
       const large = await getTrending({ limit: 25, after: ownedBoundary }, true)

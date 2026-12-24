@@ -5,9 +5,7 @@ import { headerValue } from '@services/localization'
 import { resolvePublicLocalizationBatch } from '@services/localization/resolve'
 import { bestAcceptLanguageMatch } from '@ts-shared/languages/accept-language'
 import { DEFAULT_UI_LOCALE } from '@ts-shared/languages/ui-locales'
-import { getPostElectionByIdCachedBatch } from '@services/entity-fetch'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
-import { getAnonymousPostRowsByIdsCached } from '@services/posts/anonymous-snapshot'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import {
   articleLandingPath,
@@ -33,7 +31,7 @@ import {
 } from '@ts-shared/route-classification/experience-links'
 import { latestExperiencesCopy } from '@ts-shared/route-classification/latest-experiences'
 import app from '@voucha/api/app'
-import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
+import { listLandingCardLinks, listPostLinks } from './landing-cards.mts'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 
@@ -115,7 +113,6 @@ function renderIndex(t: Translate): LandingDocument {
   }
 }
 
-/** Lists what `/md/posts` would list: a new post without a positive score stays out. */
 async function renderLatestExperiences(template: string, t: Translate): Promise<string[]> {
   const copy = latestExperiencesCopy(t)
   const { results } = await getPostIdsCached({
@@ -129,22 +126,23 @@ async function renderLatestExperiences(template: string, t: Translate): Promise<
     const share = markdownLink({ href: experienceCreateHref(template), label: copy.shareFirst })
     return [heading, copy.empty, share]
   }
-  const ids = results.map(({ id }) => id)
-  const [rows, elections] = await Promise.all([
-    getAnonymousPostRowsByIdsCached(ids, 'discovery'),
-    getPostElectionByIdCachedBatch(ids),
-  ])
-  const votes = new Map(elections.flatMap(vote => (vote ? [[vote.id, vote] as const] : [])))
-  const links = rows.flatMap(({ post }) =>
-    post && canIndexMarkdownPost(post, votes.get(post.id))
-      ? [`- [${post.title}](${getPostUrl(post)})`]
-      : [],
-  )
+  const links = await listPostLinks(results.map(({ id }) => id))
   return [
     heading,
     ...(links.length > 0 ? [links.join('\n')] : []),
     markdownLink({ href: experienceListHref(template), label: copy.viewAll }),
   ]
+}
+
+/** Like the web page, a document with no cards to show leaves the section out. */
+async function renderCards(
+  landing: ArticleLandingDefinition,
+  copy: ReturnType<typeof articleLandingCopy>,
+): Promise<string[]> {
+  if (!landing.cards || !copy.cards) return []
+  const links = await listLandingCardLinks(landing.cards.source)
+  if (links.length === 0) return []
+  return [`## ${copy.cards.heading}`, links.join('\n'), markdownLink(copy.cards.viewAll)]
 }
 
 async function renderArticleLanding(landing: ArticleLandingDefinition, t: Translate) {
@@ -161,6 +159,7 @@ async function renderArticleLanding(landing: ArticleLandingDefinition, t: Transl
       ...(landing.experienceTemplate
         ? await renderLatestExperiences(landing.experienceTemplate, t)
         : []),
+      ...(await renderCards(landing, copy)),
       `## ${copy.relatedHeading}`,
       copy.related.map(link => `- ${markdownLink(link)}`).join('\n'),
     ].join('\n\n'),

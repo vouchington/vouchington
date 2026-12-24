@@ -5,6 +5,8 @@ import {
   type ArticleLandingDefinition,
 } from '@ts-shared/route-classification/article-landing-copy'
 import { articleLandingPath } from '@ts-shared/route-classification'
+import { LandingCards } from '@/components/explore/landing-cards'
+import { readLandingCards } from '@/components/explore/read-landing-cards'
 import { PageWithAside } from '@/components/page-with-aside'
 import { LatestExperiences } from '@/components/posts/latest-experiences'
 import { readLatestExperiences } from '@/components/posts/read-latest-experiences'
@@ -33,10 +35,12 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
 
   async function Page() {
     const template = landing.experienceTemplate
-    const [t, user, latest] = await Promise.all([
-      getTranslations(),
+    const translations = getTranslations()
+    const [t, user, latest, cards] = await Promise.all([
+      translations,
       getCurrentUser(),
       template ? readLatestExperiences(template) : null,
+      landing.cards ? readLandingCards(landing.cards.source, translations) : null,
     ])
     const copy = articleLandingCopy(landing, t)
     const { primary, secondary } = copy
@@ -105,6 +109,14 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
               template={template}
               isAuthenticated={!!user}
               t={t}
+            />
+          )}
+
+          {copy.cards && cards && (
+            <LandingCards
+              heading={copy.cards.heading}
+              viewAll={copy.cards.viewAll}
+              items={cards}
             />
           )}
 

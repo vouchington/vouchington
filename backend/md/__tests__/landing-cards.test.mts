@@ -1,0 +1,92 @@
+import * as anonymousCacheGeneration from '@services/entity-cache/anonymous-cache-generation'
+import {
+  createTestUser,
+  insertScoredPostTopicCategoryRelation,
+  insertTestCommunity,
+  insertTestReview,
+  insertTestTopic,
+  setMarkdownPostVotesForTest,
+} from '@voucha/test-helpers'
+import { createReferralProgramFixture } from '@voucha/test-helpers/entities/referral-programs'
+import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { listLandingCardLinks } from '../landing-cards.mts'
+
+describe('tagged reviews on a topic page', () => {
+  it('links the voted reviews with the tag and no others', async () => {
+    const user = await createTestUser()
+    const tag = `cards-${crypto.randomUUID()}`
+    const [topicId, otherTopicId] = await Promise.all(
+      [tag, `other-${tag}`].map(slug =>
+        insertTestTopic({ name: slug, slug, createdById: user.id }),
+      ),
+    )
+    const seed = async (title: string, topic: string, votes: number) => {
+      const postId = await insertTestReview({
+        userId: user.id,
+        title: `${title} ${tag}`,
+        topicRatings: [{ topicId: topic, rating: 4 }],
+      })
+      await insertScoredPostTopicCategoryRelation(postId, topic, user.id)
+      if (votes > 0) await setMarkdownPostVotesForTest({ postId, countUp: votes })
+      return postId
+    }
+    const listed = await seed('listed', topicId!, 1)
+    await seed('unvoted', topicId!, 0)
+    await seed('elsewhere', otherTopicId!, 1)
+
+    expect(await listLandingCardLinks({ kind: 'reviews', tag })).toEqual([
+      `- [listed ${tag}](https://voucha.ai/review/${listed})`,
+    ])
+  })
+
+  it('lists nothing for a tag that has no topic yet', async () => {
+    expect(
+      await listLandingCardLinks({ kind: 'reviews', tag: `missing-${crypto.randomUUID()}` }),
+    ).toEqual([])
+  })
+})
+
+// These rankings cover every row in the shared database, so the tests check what each list links to
+// and how long it is, not which rows win. `native-mv-contracts` covers the trending feeds.
+describe('ranked cards on a topic page', () => {
+  beforeEach(() => {
+    vi.spyOn(anonymousCacheGeneration, 'getAnonymousCacheGeneration').mockResolvedValue(
+      crypto.randomUUID(),
+    )
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('links at most three communities', async () => {
+    const user = await createTestUser()
+    const suffix = crypto.randomUUID()
+    await insertTestCommunity({
+      name: `Cards ${suffix}`,
+      slug: `cards-${suffix}`,
+      createdById: user.id,
+    })
+
+    const links = await listLandingCardLinks({ kind: 'communities' })
+    expect(links.length).toBeGreaterThan(0)
+    expect(links.length).toBeLessThanOrEqual(3)
+    for (const link of links) {
+      expect(link).toMatch(/^- \[.+\]\(https:\/\/voucha\.ai\/communities\/[^/)]+\)$/)
+    }
+  })
+
+  it('links at most three referral programs, each to its referral links', async () => {
+    const user = await createTestUser()
+    await createReferralProgramFixture({ createdById: user.id })
+    await refreshMaterializedViewForTest('mv_referral_program_link_counts')
+
+    const links = await listLandingCardLinks({ kind: 'referral_programs' })
+    expect(links.length).toBeGreaterThan(0)
+    expect(links.length).toBeLessThanOrEqual(3)
+    for (const link of links) {
+      expect(link).toMatch(/\]\(https:\/\/voucha\.ai\/[^/]+\/[^/]+\/referral-links\)$/)
+    }
+  })
+})

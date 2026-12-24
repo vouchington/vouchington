@@ -28,6 +28,11 @@ export const referralLinksLanding = {
     label: 'shared.articleLanding.shared.createLandingPage',
   },
   secondary: { href: '/referral-programs', label: 'shared.articleLanding.shared.referralPrograms' },
+  cards: {
+    source: { kind: 'referral_programs' },
+    heading: 'shared.articleLanding.cards.topReferralPrograms',
+    viewAll: { href: '/referral-programs', label: 'shared.articleLanding.shared.referralPrograms' },
+  },
   related: [
     { href: '/explore/communities', label: 'shared.articleLanding.communities.title' },
     { href: '/explore/credit-cards', label: 'shared.experienceLanding.creditCards.title' },
