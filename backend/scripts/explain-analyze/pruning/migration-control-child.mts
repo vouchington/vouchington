@@ -47,7 +47,14 @@ try {
     connectionString: process.env.DATABASE_URL ?? '',
     readConnectionString: process.env.READ_DATABASE_URL,
     databaseName: 'voucha',
-    migrationExtensions: ['vector', 'pgcrypto', 'pg_trgm', 'pg_stat_statements', 'unaccent'],
+    migrationExtensions: [
+      'vector',
+      'pgcrypto',
+      'pg_trgm',
+      'pg_stat_statements',
+      'unaccent',
+      'btree_gist',
+    ],
     errorHandler: error => {
       errors.push(error)
     },

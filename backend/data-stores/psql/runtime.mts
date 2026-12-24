@@ -35,6 +35,7 @@ const vouchaMigrationExtensions = [
   'pg_trgm',
   'pg_stat_statements',
   'unaccent',
+  'btree_gist',
 ] as const
 
 export const psql: Omit<Psql, 'query' | 'read' | 'write'> & {

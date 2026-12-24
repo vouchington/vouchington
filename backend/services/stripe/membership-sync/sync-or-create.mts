@@ -16,6 +16,10 @@ import type { Membership } from '@services/memberships/types'
 import { recordStripeMembershipProviderFactsInTransaction } from '../membership-provider-facts.mts'
 import { createStripeMembershipSource } from './create-source.mts'
 import {
+  recordDuplicateStripeCheckoutWork,
+  type KeptStripeSubscription,
+} from './duplicate-checkout.mts'
+import {
   getLockedStripeMembershipSource,
   type StripeMembershipSourceRoute,
 } from './locked-source.mts'
@@ -34,9 +38,10 @@ export async function syncOrCreateStripeMembershipInTransaction(
     values: Awaited<ReturnType<typeof getStripeSubscriptionMembershipValues>>
     subscription: Stripe.Subscription
     observedAt: Date
+    keptSubscription?: KeptStripeSubscription
   },
   query: QueryExecutor,
-): Promise<void> {
+): Promise<string | void> {
   const {
     eventId,
     userId,
@@ -127,11 +132,22 @@ export async function syncOrCreateStripeMembershipInTransaction(
       )
       return
     }
-    if (
-      existingUserMembership.stripe_subscription_id ||
-      !isHigherMembershipPlan(values.plan, existingUserMembership.plan)
-    )
-      return
+    if (existingUserMembership.stripe_subscription_id) {
+      const unreadSubscriptionId = await recordDuplicateStripeCheckoutWork(
+        {
+          userId,
+          customerId,
+          sourceIdentity,
+          subscription,
+          membership: existingUserMembership,
+          keptSubscription: options.keptSubscription,
+          fromCheckoutReturn: !!options.checkoutReturn,
+        },
+        query,
+      )
+      return unreadSubscriptionId ?? undefined
+    }
+    if (!isHigherMembershipPlan(values.plan, existingUserMembership.plan)) return
   }
   await createStripeMembershipSource(
     eventId,

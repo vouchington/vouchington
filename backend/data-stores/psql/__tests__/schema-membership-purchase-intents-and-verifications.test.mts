@@ -21,6 +21,7 @@ import {
   getMembershipAuditOwnership,
   setUnstableMembershipVerificationResult,
 } from '../../../test-helpers/data-stores/psql/membership-verifications.mts'
+import { lapseTestMembershipPurchaseIntent } from '../../../test-helpers/entities/memberships/purchase-intents.mts'
 import { onGracefulShutdown } from '../index.mts'
 
 describe('membership purchase intent and verification schema constraints', () => {
@@ -37,9 +38,11 @@ describe('membership purchase intent and verification schema constraints', () =>
   it('enforces owner-scoped idempotency and launch lifecycle constraints', async () => {
     const fixture = await createMembershipPurchaseIntentFixture('intent')
     const idempotencyKey = randomUUID()
-    await expect(createMembershipPurchaseIntent(fixture, idempotencyKey)).resolves.toEqual(
-      expect.any(String),
-    )
+    const intentId = await createMembershipPurchaseIntent(fixture, idempotencyKey)
+    await expect(createMembershipPurchaseIntent(fixture, randomUUID())).rejects.toMatchObject({
+      code: '23P01',
+    })
+    await lapseTestMembershipPurchaseIntent(intentId)
     await expect(createMembershipPurchaseIntent(fixture, idempotencyKey)).rejects.toMatchObject({
       code: '23505',
     })

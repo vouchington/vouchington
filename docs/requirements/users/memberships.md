@@ -35,6 +35,15 @@ an unavailable payment provider cannot roll back native or family access. Bounde
 re-admits pending work after a lost queue admission or exhausted retry. Captured source and binding
 identities remain valid financial references after account deletion; they do not authorize access.
 
+## Duplicate Stripe checkouts
+
+A member holds one Stripe subscription. Purchase starts are limited to one unfailed intent per
+member in each launch window, but a Checkout session stays payable after its window ends, so a
+member can still pay twice. The second subscription is cancelled and its payments refunded in full
+through the same reversal cases as an overlapping purchase, while Stripe reports the kept one as
+active or trialing. A Stripe subscription created outside a Vouchington Checkout is left unchanged
+for an operator to handle.
+
 ## Contents
 
 - <a id="refunds-renewal-notifications-admin-grants-feature-flag-and-agent-prompt-slots"></a>[Refunds, Renewal Notifications, Admin Grants, Feature Flag, and Agent Prompt Slots](reference-memberships-refunds.md)

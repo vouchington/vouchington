@@ -110,15 +110,21 @@ describe('payment operational retention', () => {
       expiresAt,
       'failed',
     )
+    // A user has one unfailed launch window at a time, so each further live state has its own user.
+    const otherUsers = await Promise.all(
+      ['launched', 'expired-checkout', 'live'].map(name =>
+        createMembershipPurchaseIntentFixture(name),
+      ),
+    )
     const launchedId = await seedMembershipPurchaseIntentForRetention(
-      fixture,
+      { ...fixture, userId: otherUsers[0]!.userId },
       window.createdAt,
       expiresAt,
       'launched',
     )
     const expiredCheckoutId = `cs_expired_${randomUUID()}`
     const expiredCheckoutIntentId = await seedMembershipPurchaseIntentForRetention(
-      fixture,
+      { ...fixture, userId: otherUsers[1]!.userId },
       window.createdAt,
       expiresAt,
       'launched',
@@ -140,7 +146,7 @@ describe('payment operational retention', () => {
       { ownerless: true, checkoutId: `cs_ownerless_${randomUUID()}` },
     )
     const notYetExpiredId = await seedMembershipPurchaseIntentForRetention(
-      fixture,
+      { ...fixture, userId: otherUsers[2]!.userId },
       window.createdAt,
       new Date(now.getTime() + DAY_MS),
       'unlaunched',

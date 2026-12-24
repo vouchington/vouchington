@@ -60,3 +60,21 @@ export async function readTestStripePurchaseCollisionReview(
   `)
   return rows[0] ?? null
 }
+
+/** Pending work for one test-owned subscription. */
+export async function readTestStripePurchaseCollisionWorkForSubscription(
+  subscriptionId: string,
+): Promise<TestStripePurchaseCollisionWork[]> {
+  const { rows } = await read<TestStripePurchaseCollisionWork>(sql`
+    /* readTestStripePurchaseCollisionWorkForSubscription */
+    SELECT work.id, work.membership_source_id AS source_id,
+      work.membership_provider_lineage_id, work.membership_lineage_binding_id,
+      work.winning_source_kind, work.winning_plan, work.collision_at
+    FROM membership_stripe_purchase_collision_work_items work
+    INNER JOIN membership_provider_lineages lineage
+      ON lineage.id = work.membership_provider_lineage_id
+    WHERE lineage.provider_lineage_id = ${subscriptionId}
+    ORDER BY work.id LIMIT 10
+  `)
+  return rows
+}

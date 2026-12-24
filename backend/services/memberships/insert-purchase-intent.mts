@@ -35,7 +35,7 @@ export async function insertPurchaseIntent(
         AND mapping.retired_at IS NULL
       ORDER BY user_id ASC NULLS LAST, idempotency_key ASC NULLS LAST, mapping.id DESC
       LIMIT 1
-      ON CONFLICT (user_id, idempotency_key) DO NOTHING
+      ON CONFLICT DO NOTHING
       RETURNING id, user_id, request_fingerprint, membership_product_id,
         membership_provider_product_id, membership_provider_context_id, provider_checkout_url,
         launched_at, failed_at, failure_code, expires_at
