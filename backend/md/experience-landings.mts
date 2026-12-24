@@ -32,14 +32,12 @@ import {
 import { latestExperiencesCopy } from '@ts-shared/route-classification/latest-experiences'
 import app from '@voucha/api/app'
 import { listLandingCardLinks, listPostLinks } from './landing-cards.mts'
+import { markdownLink } from './markdown-link.mts'
+import { optionalSection } from './optional-section.mts'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 
 type Translate = (key: string) => string
-
-function markdownLink({ href, label }: { href: string; label: string }): string {
-  return `[${label}](${new URL(href, siteOrigin).href})`
-}
 
 app.route('/md/explore').get((ctx: Context) => sendLanding(ctx, renderIndex))
 
@@ -166,9 +164,9 @@ async function renderArticleLanding(landing: ArticleLandingDefinition, t: Transl
       ...(copy.primary.audience === 'member' ? [markdownLink(copy.primary)] : []),
       markdownLink(copy.secondary),
       ...(landing.experienceTemplate
-        ? await renderLatestExperiences(landing.experienceTemplate, t)
+        ? await optionalSection(renderLatestExperiences(landing.experienceTemplate, t))
         : []),
-      ...(await renderCards(landing, copy, t)),
+      ...(await optionalSection(renderCards(landing, copy, t))),
       `## ${copy.relatedHeading}`,
       copy.related.map(link => `- ${markdownLink(link)}`).join('\n'),
     ].join('\n\n'),
@@ -194,7 +192,7 @@ async function renderExperienceLanding(slug: ExperienceLandingSlug, t: Translate
       ...(template
         ? [markdownLink({ href: experienceCreateHref(template), label: copy.share })]
         : []),
-      ...(template ? await renderLatestExperiences(template, t) : []),
+      ...(template ? await optionalSection(renderLatestExperiences(template, t)) : []),
     ].join('\n\n'),
   }
 }

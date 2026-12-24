@@ -87,9 +87,11 @@ export async function listLandingCardLinks(
         sort: 'link_count',
         limit: ARTICLE_LANDING_CARD_LIMIT,
       })
-      const topics = await getTopicByAnyCachedBatch(results.map(({ id }) => id))
+      const ids = results.map(({ id }) => id)
+      const topics = await getTopicByAnyCachedBatch(ids)
       return topics.flatMap(topic =>
-        topic
+        // A topic merged since the ranking was made comes back as another, unranked topic.
+        topic && ids.includes(topic.id)
           ? [
               `- ${linkUserText(topic.name, `${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/referral-links`)}`,
             ]
