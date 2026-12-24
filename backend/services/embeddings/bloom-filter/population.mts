@@ -5,7 +5,7 @@ import { bloomValkeyClient } from '@data-stores/valkey'
 import { EMBEDDING_BLOOM_READY_KEY, embeddingBloomFilter } from './bloom-filter.mts'
 
 /** One page of content hashes in primary key order. */
-export async function readEmbeddingHashBloomPage(afterHashHex: string, limit: number) {
+async function readEmbeddingHashBloomPage(afterHashHex: string, limit: number) {
   const { rows } = await read<{ content_sha256_hex: string }>(
     `/* readEmbeddingHashBloomPage */
     SELECT encode(content_sha256, 'hex') AS content_sha256_hex

@@ -61,7 +61,7 @@ export async function addKeyHashToBloomFilter(keyHash: Buffer): Promise<void> {
 }
 
 /** One page of active key hashes in hash order, read through `idx_api_keys__key_hash`. */
-export async function readApiKeyHashBloomPage(afterHashHex: string, limit: number) {
+async function readApiKeyHashBloomPage(afterHashHex: string, limit: number) {
   const { rows } = await read<{ key_hash_hex: string }>(sql`/* readApiKeyHashBloomPage */
     SELECT encode(key_hash, 'hex') AS key_hash_hex
     FROM api_keys
