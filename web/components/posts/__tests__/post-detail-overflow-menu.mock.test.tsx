@@ -245,7 +245,7 @@ describe('PostDetailOverflowMenu', () => {
   it.each([
     ['the post waits for approval', { fediverse: true }, 'pending_approval'],
     ['automod holds the post', { fediverse: true }, 'automod_held'],
-    ['the fediverse flag is off', {}, undefined],
+    ['the fediverse flag is off', { fediverse: false }, undefined],
   ] as const)('offers no Bluesky share while %s', (_, flags, state) => {
     mockCurrentUser = { account_type: null, id: 'author-1', roles: [] } as User
     mockFlags = flags

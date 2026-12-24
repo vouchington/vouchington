@@ -9,6 +9,7 @@ import {
   suspendTestUser,
 } from '@voucha/test-helpers'
 import {
+  ensureTestBlueskyLinkAuthorization,
   getTestBlueskyCompletionProofVerifier,
   getTestBlueskyLinkAuthorizationRow,
   getTestBlueskyLinkedAccountRow,
@@ -25,6 +26,8 @@ import {
 import { createNativeBlueskyLinkCompletion } from '@voucha/test-helpers/bluesky-native-completion-fixtures'
 import { createTestAccountChangeActor } from '@voucha/test-helpers/account-change'
 import { finalizeNativeBlueskyAccountLink } from '@services/bluesky-accounts'
+import { claimBlueskyIdentity } from '@services/bluesky-accounts/claim-identity'
+import { getBlueskyLinkAuthorizationForCallbackFromPrimary } from '@services/bluesky-accounts/link-authorization'
 import { v7 } from 'uuid'
 import {
   deleteUserAndDrainForTest,
@@ -191,6 +194,37 @@ describe('deleteUser Bluesky cleanup', () => {
     expect(await getTestBlueskyLinkedAccountRow(linked.bluesky_did)).toBeNull()
     expect(await getTestBlueskyLinkedAccountRow(pending.bluesky_did)).toBeNull()
     expect(await testBlueskyLinkCompletionExists(flowId)).toBe(false)
+  })
+
+  it('keeps a sign-in that replaced an expired one while the deletion ran', async () => {
+    const [deletingUser, otherUser] = await Promise.all([createTestUser(), createTestUser()])
+    const expired = await insertTestBlueskyLinkedAccount({
+      userId: null,
+      linkingUserId: deletingUser.id,
+      authorizationExpiresAt: new Date(Date.now() - 1000),
+    })
+    const authorizationId = v7()
+    await ensureTestBlueskyLinkAuthorization({ authorizationId, userId: otherUser.id })
+    const authorization = await getBlueskyLinkAuthorizationForCallbackFromPrimary(authorizationId)
+    let replaced = false
+    const restore = afterPostgresTransactionQueryForTest(
+      '/* deleteBlueskyDataForUserBatch:accounts */',
+      values => !replaced && values.includes(deletingUser.id),
+      async () => {
+        replaced = true
+        await claimBlueskyIdentity(authorization, { did: expired.bluesky_did, handle: null })
+      },
+    )
+    try {
+      await deleteUserAndDrainForTest(deletingUser, deletingUser)
+    } finally {
+      restore()
+    }
+
+    expect(replaced).toBe(true)
+    expect(await getTestBlueskyLinkedAccountRow(expired.bluesky_did)).toMatchObject({
+      link_authorization_id: authorizationId,
+    })
   })
 
   it('rejects native completion after the user deletion commits', async () => {

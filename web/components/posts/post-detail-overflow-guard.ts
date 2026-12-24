@@ -57,8 +57,8 @@ export interface PostOverflowVisibility {
  * Used both to gate rendering the menu trigger (hasPostOverflowActions) and to compute per-item
  * visibility inside PostDetailOverflowMenu — eliminating the risk of the two drifting apart.
  * The menu also hides the Bluesky item while the `fediverse` flag is off. That never empties it: an
- * author can delete the post, and everyone else signed in can share it with followers, except a
- * moderator reading a removed post, who gets no menu at all.
+ * author can delete the post, and everyone else signed in can report it, except a moderator reading
+ * a removed post, who gets no menu at all.
  */
 export function getPostOverflowVisibility(
   post: PostOverflowViewModel,

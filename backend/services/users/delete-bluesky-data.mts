@@ -21,19 +21,20 @@ export async function deleteBlueskyDataForUserBatch(
     return true
   }
 
-  const { rows: accounts } = await query<{ bluesky_did: string }>(
+  const { rows: accounts } = await query<{ link_authorization_id: string }>(
     sql`/* deleteBlueskyDataForUserBatch:accounts */
-      SELECT account.bluesky_did
+      SELECT account.link_authorization_id
       FROM bluesky_linked_accounts account
       JOIN bluesky_link_authorizations link_auth
         ON link_auth.id = account.link_authorization_id
       WHERE account.user_id = ${userId} OR link_auth.user_id = ${userId}
-      ORDER BY account.bluesky_did LIMIT ${batchSize}`,
+      ORDER BY account.link_authorization_id LIMIT ${batchSize}`,
   )
   if (accounts.length > 0) {
-    const dids = accounts.map(row => row.bluesky_did)
+    // Not by DID: another member's sign-in may have replaced an expired row since the read above.
     await query(sql`/* deleteBlueskyDataForUserBatch:deleteAccounts */
-      DELETE FROM bluesky_linked_accounts WHERE bluesky_did = ANY(${dids}::text[])`)
+      DELETE FROM bluesky_linked_accounts
+      WHERE link_authorization_id = ANY(${accounts.map(row => row.link_authorization_id)}::uuid[])`)
     return true
   }
 
