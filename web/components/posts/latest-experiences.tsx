@@ -3,31 +3,13 @@ import type { Translator } from '@ts-shared/ui-messages'
 import {
   experienceCreateHref,
   experienceListHref,
-  LATEST_EXPERIENCES_LIMIT,
 } from '@ts-shared/route-classification/experience-links'
 import { latestExperiencesCopy } from '@ts-shared/route-classification/latest-experiences'
 import { PostContentText } from '@/components/posts/post-content-text'
-import { readOptionalSection } from '@/components/shared/read-optional-section'
 import { TimeAgo } from '@/components/shared/time-ago'
-import { getPosts } from '@/lib/api/server/posts'
 import { buildLoginHref } from '@/lib/auth/login-url'
 import { getPostPath } from '@/lib/post-helpers'
 import type { PostsResponseBody } from '@/types/api-responses'
-
-/** The newest public experiences for one template, or `null` when the read fails. */
-export function readLatestExperiences(template: string) {
-  return readOptionalSection(
-    getPosts({
-      searchParams: {
-        post_types: 'experience',
-        experience_template_key: template,
-        sort: 'new',
-        limit: LATEST_EXPERIENCES_LIMIT,
-      },
-    }),
-    'explore/latest-experiences',
-  )
-}
 
 export function LatestExperiences({
   data,
