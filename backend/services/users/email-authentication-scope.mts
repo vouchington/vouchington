@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
+import { hashToken } from '@modules/token-secrets'
 import { lockOAuthAccountConnectionUser } from '@services/oauth-accounts'
 import {
   lockSessionDeviceAuthority,
@@ -11,6 +12,16 @@ import {
 export type EmailAuthenticationScope =
   | { purpose: 'login' }
   | { purpose: 're_auth'; currentUserId: string; session: { sid: string; did: string } }
+
+/** The stored form of an emailed code. A re-authentication code is keyed to its session. */
+export function hashEmailLoginToken(token: string, scope: EmailAuthenticationScope): string {
+  return hashToken(
+    scope.purpose === 'login'
+      ? 'email-address-login-token'
+      : `email-address-re-auth-token:${scope.session.sid}`,
+    token,
+  )
+}
 
 async function readLockedSessionDeviceAuthority(
   query: TransactionQuery,

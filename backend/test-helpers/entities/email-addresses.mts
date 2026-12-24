@@ -1,11 +1,14 @@
-import type { EmailAuthenticationScope } from '../../services/users/email-authentication-scope.mts'
 /**
  * Email address entity helpers
  */
 
 import { read, write, beginTransaction } from '@data-stores/psql'
-import { hashToken } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
+import { bindReAuthEmailCodeRequestSlot } from '../../services/users/email-auth-rate-limits.mts'
+import {
+  hashEmailLoginToken,
+  type EmailAuthenticationScope,
+} from '../../services/users/email-authentication-scope.mts'
 import { upsertTestEmailDomainHostnameId, upsertTestHostnameId } from './email-domain-hostname.mts'
 
 /**
@@ -141,6 +144,8 @@ export async function addDisposableDomain(domain: string): Promise<void> {
 /**
  * Insert email address login token directly into database (for testing).
  * The raw token is normalized and hashed before storage, matching production verification.
+ * A pending re-authentication code also takes over the session's resend slot, as a sent code does,
+ * so using it lets the next confirmation send at once.
  */
 export async function insertEmailAddressLoginToken(
   emailAddress: string,
@@ -150,12 +155,7 @@ export async function insertEmailAddressLoginToken(
 ): Promise<void> {
   const sessionId = scope.purpose === 're_auth' ? scope.session.sid : null
   const currentUserId = scope.purpose === 're_auth' ? scope.currentUserId : null
-  const hashed = hashToken(
-    scope.purpose === 'login'
-      ? 'email-address-login-token'
-      : `email-address-re-auth-token:${sessionId}`,
-    token.toUpperCase(),
-  )
+  const hashed = hashEmailLoginToken(token.toUpperCase(), scope)
   // A pending login or reauthentication code is unique. Invalidate the previous one in
   // the same statement, matching createEmailAddressLoginToken, so a retry can issue
   // a replacement. A consumed row does not take that slot and leaves a pending code.
@@ -177,6 +177,9 @@ export async function insertEmailAddressLoginToken(
     FROM (SELECT COUNT(*) FROM invalidated_tokens) AS completed_invalidation
   `,
   )
+  if (scope.purpose === 're_auth' && !consumed) {
+    await bindReAuthEmailCodeRequestSlot(scope.session.sid, hashed)
+  }
 }
 
 export async function getLatestEmailAddressLoginTokenHash(
