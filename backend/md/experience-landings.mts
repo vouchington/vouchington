@@ -69,7 +69,12 @@ async function sendLanding(
   const batch = resolvePublicLocalizationBatch({
     consumer: 'web',
     locales: [locale],
-    selectors: ['shared.articleLanding.*', 'shared.experienceLanding.*'],
+    selectors: [
+      'shared.articleLanding.*',
+      'shared.experienceLanding.*',
+      'shared.sourceKind.untitled',
+      'shared.untitledPost.*',
+    ],
   })
   const t: Translate = key => {
     const message = batch.messages[key]
@@ -126,7 +131,10 @@ export async function renderLatestExperiences(template: string, t: Translate): P
     const share = markdownLink({ href: experienceCreateHref(template), label: copy.shareFirst })
     return [heading, copy.empty, share]
   }
-  const links = await listPostLinks(results.map(({ id }) => id))
+  const links = await listPostLinks(
+    results.map(({ id }) => id),
+    t('shared.untitledPost.experience'),
+  )
   return [
     heading,
     ...(links.length > 0 ? [links.join('\n')] : []),
@@ -138,9 +146,10 @@ export async function renderLatestExperiences(template: string, t: Translate): P
 async function renderCards(
   landing: ArticleLandingDefinition,
   copy: ReturnType<typeof articleLandingCopy>,
+  t: Translate,
 ): Promise<string[]> {
   if (!landing.cards || !copy.cards) return []
-  const links = await listLandingCardLinks(landing.cards.source)
+  const links = await listLandingCardLinks(landing.cards.source, t)
   if (links.length === 0) return []
   return [`## ${copy.cards.heading}`, links.join('\n'), markdownLink(copy.cards.viewAll)]
 }
@@ -159,7 +168,7 @@ async function renderArticleLanding(landing: ArticleLandingDefinition, t: Transl
       ...(landing.experienceTemplate
         ? await renderLatestExperiences(landing.experienceTemplate, t)
         : []),
-      ...(await renderCards(landing, copy)),
+      ...(await renderCards(landing, copy, t)),
       `## ${copy.relatedHeading}`,
       copy.related.map(link => `- ${markdownLink(link)}`).join('\n'),
     ].join('\n\n'),

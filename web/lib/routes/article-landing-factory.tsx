@@ -100,10 +100,6 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
             ))}
           </div>
 
-          {latest && (await streamLandingSection(!!user, latest))}
-
-          {cards && (await streamLandingSection(!!user, cards))}
-
           <section className='space-y-2'>
             <h2 className='font-semibold'>{copy.relatedHeading}</h2>
             <ul className='flex flex-wrap gap-x-4 gap-y-2 text-sm'>
@@ -120,6 +116,11 @@ export function createArticleLandingPage(landing: ArticleLandingDefinition) {
               ))}
             </ul>
           </section>
+
+          {/* Last, so nothing already painted moves when a member's section arrives. */}
+          {latest && (await streamLandingSection(!!user, latest))}
+
+          {cards && (await streamLandingSection(!!user, cards))}
         </div>
       </PageWithAside>
     )

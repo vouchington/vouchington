@@ -13,14 +13,17 @@ import {
   landingPostsQuery,
   type ArticleLandingCardSource,
 } from '@ts-shared/route-classification/article-landing-cards'
+import { getSourceTitle } from '@ts-shared/utils/source-topic-name'
 import { getTopicTypeSlug } from '@voucha/types/entities/topic'
 import { linkUserText } from './markdown-link.mts'
 import { canIndexMarkdownPost, getPostUrl } from './post-markdown.mts'
 
 const siteOrigin = process.env.SITE_ORIGIN ?? 'https://voucha.ai'
 
+type Translate = (key: string) => string
+
 /** Links what `/md/posts` would list: a new post without a positive score stays out. */
-export async function listPostLinks(postIds: string[]): Promise<string[]> {
+export async function listPostLinks(postIds: string[], untitled: string): Promise<string[]> {
   if (postIds.length === 0) return []
   const [rows, elections] = await Promise.all([
     getAnonymousPostRowsByIdsCached(postIds, 'discovery'),
@@ -29,13 +32,16 @@ export async function listPostLinks(postIds: string[]): Promise<string[]> {
   const votes = new Map(elections.flatMap(vote => (vote ? [[vote.id, vote] as const] : [])))
   return rows.flatMap(({ post }) =>
     post && canIndexMarkdownPost(post, votes.get(post.id))
-      ? [`- ${linkUserText(post.title ?? '', getPostUrl(post))}`]
+      ? [`- ${linkUserText(post.title?.trim() || untitled, getPostUrl(post))}`]
       : [],
   )
 }
 
 /** The signed-out version of the cards on the matching web page. */
-export async function listLandingCardLinks(source: ArticleLandingCardSource): Promise<string[]> {
+export async function listLandingCardLinks(
+  source: ArticleLandingCardSource,
+  t: Translate,
+): Promise<string[]> {
   switch (source.kind) {
     case 'reviews':
     case 'experiences': {
@@ -45,7 +51,14 @@ export async function listLandingCardLinks(source: ArticleLandingCardSource): Pr
       )
       if (shouldReturnEmpty) return []
       const { results } = await getPostIdsCached(searchOptions)
-      return listPostLinks(results.map(({ id }) => id))
+      return listPostLinks(
+        results.map(({ id }) => id),
+        t(
+          source.kind === 'reviews'
+            ? 'shared.untitledPost.review'
+            : 'shared.untitledPost.experience',
+        ),
+      )
     }
     case 'podcasts':
     case 'channels': {
@@ -57,7 +70,7 @@ export async function listLandingCardLinks(source: ArticleLandingCardSource): Pr
       })
       return feeds.map(
         ({ title, topic }) =>
-          `- ${linkUserText(title, `${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/latest`)}`,
+          `- ${linkUserText(getSourceTitle(title, topic.name) || t('shared.sourceKind.untitled'), `${siteOrigin}/${getTopicTypeSlug(topic.topic_type)}/${topic.slug}/latest`)}`,
       )
     }
     case 'communities': {

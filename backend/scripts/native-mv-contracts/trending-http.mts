@@ -87,7 +87,7 @@ export async function checkTrendingHttpContracts(): Promise<void> {
   await verifyOrdinaryReadProfileThreshold(trendingId, requestFetch)
   await Promise.all([
     updateRssFeedById(hiddenId, { discoverable: false }),
-    updateRssFeedById(secondaryId, { feed_type: 'podcast' }),
+    updateRssFeedById(secondaryId, { feed_type: 'podcast', title: null }),
   ])
   for (const feedId of [trendingId, hiddenId, secondaryId]) {
     await insertEntityRelation('relation__user__follow__rss_feed', admin.id, feedId)
@@ -153,10 +153,12 @@ export async function checkTrendingHttpContracts(): Promise<void> {
       assert.ok(podcastIds.includes(secondaryId))
       assert.ok(!podcastIds.includes(trendingId))
 
-      const podcastLinks = await listLandingCardLinks({ kind: 'podcasts' })
+      const podcastLinks = await listLandingCardLinks({ kind: 'podcasts' }, key => key)
       assert.ok(podcastLinks.length > 0 && podcastLinks.length <= 3)
       for (const link of podcastLinks) assert.match(link, /^- \[.+\]\(https?:.+\/latest\)$/)
-      const channelLinks = await listLandingCardLinks({ kind: 'channels' })
+      // A feed can have no title. Its link then uses the name of its topic.
+      assert.ok(podcastLinks.some(link => link.startsWith('- [Native Trending Feed Topic ')))
+      const channelLinks = await listLandingCardLinks({ kind: 'channels' }, key => key)
       assert.ok(!channelLinks.some(link => podcastLinks.includes(link)))
 
       const ownedBoundary = boundaryAfter(trendingId)

@@ -20,9 +20,9 @@ const TRENDING_EXCLUSIVE_FILTERS = [
 
 /**
  * Trending reads the day, week or month ranking of mv_trending_rss_feeds, which holds only
- * enabled, discoverable feeds. It ranks each feed_type through its own index and carries no topic
- * or text columns. Combining it with another filter would filter after the ranking scan instead of before the limit, so it refuses
- * them. time_range belongs to the trending sort alone.
+ * enabled, discoverable feeds. One index on (window_name, feed_type) ranks a single feed type. The
+ * view has no topic or text columns, so any other filter would apply after the ranking scan instead
+ * of before the limit, and trending refuses it. time_range belongs to the trending sort alone.
  */
 export function resolveTrendingOptions(prepared: {
   sort: unknown

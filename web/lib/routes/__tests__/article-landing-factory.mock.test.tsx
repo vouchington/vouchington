@@ -74,6 +74,12 @@ describe('article landing page', () => {
       'href',
       '/experience/moving-day',
     )
+    // The section streams in for a member, so nothing may sit below it and move.
+    expect(
+      screen
+        .getByRole('heading', { name: 'Related pages' })
+        .compareDocumentPosition(screen.getByRole('link', { name: 'Moving day' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('gives a member the guide before the cards are read', async () => {

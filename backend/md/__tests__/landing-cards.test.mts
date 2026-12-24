@@ -37,14 +37,35 @@ describe('tagged reviews on a topic page', () => {
     await seed('unvoted', topicId!, 0)
     await seed('elsewhere', otherTopicId!, 1)
 
-    expect(await listLandingCardLinks({ kind: 'reviews', tag })).toEqual([
+    expect(await listLandingCardLinks({ kind: 'reviews', tag }, key => key)).toEqual([
       `- [listed ${tag}](https://voucha.ai/review/${listed})`,
     ])
   })
 
-  it('lists nothing for a tag that has no topic yet', async () => {
+  it('gives a review without a title a visible link', async () => {
+    const user = await createTestUser()
+    const tag = `cards-${crypto.randomUUID()}`
+    const topicId = await insertTestTopic({ name: tag, slug: tag, createdById: user.id })
+    const postId = await insertTestReview({
+      userId: user.id,
+      title: '',
+      markdown: 'A review with a body and no title.',
+      topicRatings: [{ topicId, rating: 4 }],
+    })
+    await insertScoredPostTopicCategoryRelation(postId, topicId, user.id)
+    await setMarkdownPostVotesForTest({ postId, countUp: 1 })
+
+    expect(await listLandingCardLinks({ kind: 'reviews', tag }, key => key)).toEqual([
+      `- [shared.untitledPost.review](https://voucha.ai/review/${postId})`,
+    ])
+  })
+
+  it('lists nothing for a tag that nothing uses', async () => {
     expect(
-      await listLandingCardLinks({ kind: 'reviews', tag: `missing-${crypto.randomUUID()}` }),
+      await listLandingCardLinks(
+        { kind: 'reviews', tag: `missing-${crypto.randomUUID()}` },
+        key => key,
+      ),
     ).toEqual([])
   })
 })
@@ -71,7 +92,7 @@ describe('ranked cards on a topic page', () => {
       createdById: user.id,
     })
 
-    const links = await listLandingCardLinks({ kind: 'communities' })
+    const links = await listLandingCardLinks({ kind: 'communities' }, key => key)
     expect(links.length).toBeGreaterThan(0)
     expect(links.length).toBeLessThanOrEqual(3)
     for (const link of links) {
@@ -89,7 +110,7 @@ describe('ranked cards on a topic page', () => {
     await insertTestUserReferralProgramLink({ userId: user.id, referralProgramId, urlId })
     await refreshMaterializedViewForTest('mv_referral_program_link_counts')
 
-    const links = await listLandingCardLinks({ kind: 'referral_programs' })
+    const links = await listLandingCardLinks({ kind: 'referral_programs' }, key => key)
     expect(links.length).toBeGreaterThan(0)
     expect(links.length).toBeLessThanOrEqual(3)
     for (const link of links) {

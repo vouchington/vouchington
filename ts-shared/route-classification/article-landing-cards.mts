@@ -1,4 +1,4 @@
-/** What the cards below a topic page's guide show. A tag with no topic behind it shows no cards. */
+/** What the cards below a topic page's guide show. A tag that no topic or post has used shows no cards. */
 export type ArticleLandingCardSource =
   | { kind: 'reviews'; tag: string }
   | { kind: 'experiences' }

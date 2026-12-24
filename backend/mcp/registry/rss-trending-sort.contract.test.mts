@@ -64,7 +64,7 @@ describe('discover_rss_feeds.search sort trending — REST and MCP parity', () =
     }
   })
 
-  it('ranks one feed type with the same page size as REST', async () => {
+  it('accepts a feed type with the same page size as REST', async () => {
     const args = { sort: 'trending', feed_type: 'podcast', limit: 1 }
     const response = await rest(args)
     expect(response.status).toBe(200)
