@@ -81,7 +81,9 @@ describe('a warning from a report that was later deleted', () => {
       entityId: postId,
       communityId,
     })
-    const issued = await (await as(moderator))
+    const issued = await (
+      await as(moderator)
+    )
       .post('/api/v1/admin/warnings')
       .send({ reportId, communityId, reason: 'Broke a rule' })
       .expect(201)
@@ -113,9 +115,7 @@ describe('a warning from a report that was later deleted', () => {
     await deleteReport(reportId, reporter)
 
     const asAdmin = await staffReads(admin, author.id, appealId)
-    expect(asAdmin.warnings).toMatchObject([
-      { id: warningId, user_id: author.id, report_id: null },
-    ])
+    expect(asAdmin.warnings).toMatchObject([{ id: warningId, user_id: author.id, report_id: null }])
     expect(asAdmin.row.appellant_user_id).toBe(author.id)
     expect(asAdmin.detail.appellant_user_id).toBe(author.id)
 
