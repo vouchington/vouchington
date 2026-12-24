@@ -55,7 +55,7 @@
   "overrides": [
     {
       // Repeats the root override (nested configs lose it).
-      "files": ["**/*.{ts,tsx,mts}"],
+      "files": ["**/*.{ts,tsx,mts}", "**/public/*.js"],
       "excludeFiles": ["**/*.{test,spec}.{ts,tsx,mts}", "**/{__tests__,test-helpers,storybook}/**"],
       "rules": {
         "regexp/no-super-linear-backtracking": "error",

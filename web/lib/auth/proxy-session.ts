@@ -21,7 +21,7 @@ export function readSession(request: NextRequest) {
   return { needsRenewal, dt, st }
 }
 
-/** Sends a page request to the renewal page, or returns null for a request that must not go there. */
+/** Redirects a page request to renewal, answers a prefetch with a 204, or returns null to carry on. */
 export function renewSession(request: NextRequest): NextResponse | null {
   const isRenewalOrLogin = [SESSION_RENEWAL_PATH, '/login'].includes(
     request.nextUrl.pathname.replace(/(?<!\/)\/+$/u, ''),

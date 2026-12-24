@@ -19,6 +19,7 @@ const configs = [
   'backend/services/crawler-rss/.oxlintrc.json',
   'backend/test-helpers/entities/.oxlintrc.json',
   'cloudflare-worker/.oxlintrc.json',
+  'email-templates/.oxlintrc.json',
   'playwright/.oxlintrc.json',
   'web/.oxlintrc.json',
 ]
@@ -159,7 +160,9 @@ const probes: Array<[path: string, source: string, expected: string[]]> = [
   ['cloudflare-worker/src/regex.mts', regexSource, slowRegexes],
   ['lambdas/shared/regex.mts', regexSource, slowRegexes],
   ['ts-shared/utils/regex.mts', regexSource, slowRegexes],
+  ['email-templates/regex.tsx', regexSource, slowRegexes],
   ['web/lib/regex.ts', regexSource, slowRegexes],
+  ['web/public/regex.js', regexSource, slowRegexes],
   ['web/components/regex.tsx', regexSource, slowRegexes],
   ['backend/services/probe/regex.test.mts', regexSource, []],
   ['backend/scripts/regex.mts', regexSource, []],

@@ -1587,7 +1587,7 @@
     },
     {
       // Code that ships can meet hostile text. To trim the end of a string, match the run from its
-      // start: /(?<!-)-+$/, not /-+$/. The web, Worker and two excluded backend configs repeat this.
+      // start: /(?<!-)-+$/, not /-+$/. The web, Worker, email and two backend configs repeat this.
       "files": ["**/backend/**/*.mts", "**/lambdas/**/*.mts", "**/ts-shared/**/*.mts"],
       "excludeFiles": [
         "**/*.{test,spec}.{ts,tsx,mts}",

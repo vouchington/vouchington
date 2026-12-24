@@ -55,7 +55,7 @@ async function proxy(request: NextRequest) {
   }
   const isBotRequest = isbot(request.headers.get('user-agent'))
 
-  // Check for referrer param early so we can create a session for anonymous visitors
+  // A landing page credits its owner; any other page credits its `referrer` param.
   const routeLandingUsername = request.nextUrl.pathname.match(LANDING_PAGE_HANDLE_RE)?.[1] ?? null
   const routeLandingSlug = routeLandingUsername
     ? (request.nextUrl.pathname.split('/').filter(Boolean)[1] ?? null)

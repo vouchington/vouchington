@@ -66,7 +66,7 @@ function extractMarkdownDestination(raw: string): string {
 }
 
 const MD_LINK_RE =
-  /!?(?<!\\)\[(?:\\[\s\S]|[^\][\\])*\]\(([^)\r\n"']*(?:(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')[^)\r\n]*|["'][^)\r\n]*)?)\)/g
+  /!?(?<!\\)\[(?:\\[\s\S]|[^\][\\])*\]\(([^)\r\n"']*(?:(?<!\s)["'][^)\r\n"']*)*(?:(?<=\s)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|["'])[^)\r\n]*)?)\)/g
 const AUTOLINK_RE = /<([a-zA-Z][a-zA-Z0-9+.-]*:[^>\s]*)>/g
 const BARE_URL_RE =
   /(?:https?:\/\/[^\s<>()[\]]+|(?:www\.|(?:javascript|data|vbscript|mailto):)\S+)/gi
