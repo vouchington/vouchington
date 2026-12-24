@@ -58,3 +58,15 @@ export type OmnisearchOptions = {
   /** Opaque post-search continuation cursor; other verticals remain on their first page. */
   postAfter?: string
 }
+
+export type OmnisearchDomain = {
+  id: string
+  hostname: string
+}
+
+export type OmnisearchCommunity = {
+  id: string
+  name: string
+  slug: string
+  bookmarked: boolean
+}

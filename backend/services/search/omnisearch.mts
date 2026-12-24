@@ -1,16 +1,10 @@
 import { clampLimit, getPaginationLimits } from '@services/pagination'
 import { getTopicIds } from '@services/topics/search/get-ids'
+import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
 import {
-  searchUrlHostnames,
-  currentUserCanFilterHostnameModeration,
-} from '@services/urls-hostnames'
-import { searchCommunities } from '@services/communities'
-import {
-  getTopicIdsCached,
-  searchUrlHostnamesCached,
-  searchCommunitiesCached,
-} from '@services/entity-fetch/search-caches'
-import { getBookmarksForEntities } from '@services/bookmarks/get'
+  searchCommunitiesVertical,
+  searchDomainsVertical,
+} from './omnisearch-domains-communities.mts'
 import {
   searchListsVertical,
   searchPeopleVertical,
@@ -18,6 +12,8 @@ import {
 } from './omnisearch-people-sources.mts'
 import { searchNewsVertical, searchPostsVertical } from './omnisearch-content-verticals.mts'
 import type {
+  OmnisearchCommunity,
+  OmnisearchDomain,
   OmnisearchPost,
   OmnisearchList,
   OmnisearchNewsItem,
@@ -35,18 +31,6 @@ export type OmnisearchTopic = {
   topic_type: string
 }
 
-export type OmnisearchDomain = {
-  id: string
-  hostname: string
-}
-
-export type OmnisearchCommunity = {
-  id: string
-  name: string
-  slug: string
-  bookmarked: boolean
-}
-
 export type OmnisearchResult = {
   topics: OmnisearchTopic[]
   posts: OmnisearchPost[]
@@ -57,10 +41,6 @@ export type OmnisearchResult = {
   people: OmnisearchPerson[]
   sources: OmnisearchSource[]
   lists: OmnisearchList[]
-}
-
-function hasPositiveBookmark(p: Record<string, boolean> | undefined): boolean {
-  return Boolean(p?.['follow'] || p?.['save'] || p?.['proxy_follow'])
 }
 
 async function searchTopicsVertical(options: OmnisearchOptions): Promise<OmnisearchTopic[]> {
@@ -80,65 +60,6 @@ async function searchTopicsVertical(options: OmnisearchOptions): Promise<Omnisea
   }
   const { results } = currentUser ? await getTopicIds(params) : await getTopicIdsCached(params)
   return results.map(r => ({ id: r.id, name: r.name, slug: r.slug, topic_type: r.topic_type }))
-}
-
-async function searchDomainsVertical(options: OmnisearchOptions): Promise<OmnisearchDomain[]> {
-  const {
-    currentUser,
-    textSearchQuery,
-    hashtagTopicIds,
-    hashtagAliasIds,
-    hasUnknownHashtag,
-    limit = getPaginationLimits(3).default,
-  } = options
-  if (hasUnknownHashtag || hashtagAliasIds?.length || hashtagTopicIds?.length) return []
-  if (!textSearchQuery) return []
-  const blocked = currentUserCanFilterHostnameModeration(currentUser) ? undefined : (false as const)
-  const params = {
-    query: textSearchQuery,
-    limit,
-    is_blocked: blocked,
-    includePrivate: currentUserCanFilterHostnameModeration(currentUser),
-  }
-  const { results } = currentUser
-    ? await searchUrlHostnames(params)
-    : await searchUrlHostnamesCached(params)
-  return results.map(h => ({ id: h.id, hostname: h.hostname }))
-}
-
-async function searchCommunitiesVertical(
-  options: OmnisearchOptions,
-): Promise<OmnisearchCommunity[]> {
-  const {
-    currentUser,
-    textSearchQuery,
-    hashtagTopicIds,
-    hashtagAliasIds,
-    hasUnknownHashtag,
-    limit = getPaginationLimits(3).default,
-  } = options
-  if (hasUnknownHashtag || hashtagAliasIds?.length) return []
-  const params = {
-    search: textSearchQuery,
-    topicIds: hashtagTopicIds?.length ? hashtagTopicIds : undefined,
-    limit,
-  }
-  const { results } = currentUser
-    ? await searchCommunities({ currentUser, ...params })
-    : await searchCommunitiesCached(params)
-  if (results.length === 0) return []
-  const communityIds = results.map(c => c.id)
-  const bookmarksMap = currentUser
-    ? await getBookmarksForEntities(currentUser, 'community', communityIds)
-    : {}
-  return results.map(c => ({
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    bookmarked: hasPositiveBookmark(
-      (bookmarksMap as Record<string, Record<string, boolean>>)[c.id],
-    ),
-  }))
 }
 
 const EMPTY_POSTS: Awaited<ReturnType<typeof searchPostsVertical>> = {
