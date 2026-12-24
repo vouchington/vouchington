@@ -124,14 +124,16 @@ async function changeRole(change: RoleChange) {
     options,
   )
   const { banned, updated_at: transition, previous_role: replacedRole } = rows[0]!
-  // Nothing changed: name the change that stopped the update, if one refuses the caller.
-  const current = transition ? null : await assertMayChangeRole(change, options)
   // The ban's cleanup removes a moderator but never an owner, so both promotions are refused: one
   // would not last and the other would never be removed. Demotion stays. Ownership transfer does
   // not check bans.
   assert(role === 'member' || !banned, 422, "Lift this user's ban before promoting them")
-  if (current && current.role !== role) {
-    throw createHttpError(409, 'Conflicting community change, please retry.')
+  if (!transition && targetMembership.role !== role) {
+    // Name the change that stopped the update. If none refuses the caller, they can try again.
+    const current = await assertMayChangeRole(change, options)
+    if (current.role !== role) {
+      throw createHttpError(409, 'Conflicting community change, please retry.')
+    }
   }
 
   const changed = transition !== null
