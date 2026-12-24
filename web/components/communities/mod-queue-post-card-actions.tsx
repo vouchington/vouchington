@@ -50,6 +50,8 @@ export function ModQueuePostCardActions({
   const isEscalated = Boolean(post.escalated_at)
 
   if (activeAction?.postId === post.id && activeAction.type === 'reject') {
+    const maxLength = isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH
+    const limitId = `rejection-limit-${post.id}`
     return (
       <div className='mt-4 space-y-3'>
         {isStaff ? (
@@ -66,7 +68,8 @@ export function ModQueuePostCardActions({
           data-focus-confirm
           value={rejectionReason}
           onChange={event => onRejectionReasonChange(event.target.value)}
-          maxLength={isStaff ? STAFF_PRIVATE_NOTE_MAX_LENGTH : MODERATOR_REASON_MAX_LENGTH}
+          maxLength={maxLength}
+          aria-describedby={limitId}
           placeholder={
             isStaff
               ? undefined
@@ -74,6 +77,12 @@ export function ModQueuePostCardActions({
           }
           rows={2}
         />
+        <p
+          id={limitId}
+          className='text-sm text-muted-foreground'
+        >
+          {t('shared.characterLimit', { max: maxLength })}
+        </p>
         <div className='flex gap-2'>
           <Button
             size='sm'

@@ -21,6 +21,8 @@ interface BulkActionToolbarProps {
   reasonMaxLength?: number
   /** Set when the selection holds comments, whose removal drops the private note. */
   commentsDropPrivateNote?: boolean
+  /** Set when the selection holds published posts or comments, whose removal saves no reason. */
+  publishedContentDropsReason?: boolean
   selectedCount: number
   showRemoveReason?: boolean
   onActionChange: (action: ModerationBulkAction | null) => void
@@ -36,6 +38,7 @@ export function BulkActionToolbar({
   disabled = false,
   message,
   privateNoteMaxLength,
+  publishedContentDropsReason = false,
   reasonMaxLength,
   removeReason,
   selectedCount,
@@ -47,8 +50,18 @@ export function BulkActionToolbar({
 }: BulkActionToolbarProps) {
   const t = useTranslations()
   const reasonId = useId()
-  const commentNoticeId = useId()
+  const limitId = useId()
+  const noticeId = useId()
   if (selectedCount === 0) return null
+  const maxLength = privateNoteMaxLength ?? reasonMaxLength
+  const notice = commentsDropPrivateNote
+    ? t('extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf')
+    : publishedContentDropsReason
+      ? t('moderation.bulkActionToolbar.reasonNotSavedForPublished')
+      : null
+  const describedBy = [maxLength ? limitId : null, notice ? noticeId : null]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <div className='rounded-md border bg-card p-3 shadow-sm'>
@@ -141,10 +154,10 @@ export function BulkActionToolbar({
                     ? undefined
                     : t('extracted.moderation.bulkActionToolbar.bulkRemovalReason_63dd0b05')
                 }
-                aria-describedby={commentsDropPrivateNote ? commentNoticeId : undefined}
+                aria-describedby={describedBy || undefined}
                 value={removeReason}
                 onChange={event => onRemoveReasonChange?.(event.target.value)}
-                maxLength={privateNoteMaxLength ?? reasonMaxLength}
+                maxLength={maxLength}
                 placeholder={
                   privateNoteMaxLength
                     ? undefined
@@ -152,14 +165,20 @@ export function BulkActionToolbar({
                 }
                 rows={2}
               />
-              {commentsDropPrivateNote ? (
+              {maxLength ? (
                 <p
-                  id={commentNoticeId}
+                  id={limitId}
                   className='text-sm text-muted-foreground'
                 >
-                  {t(
-                    'extracted.moderation.staffPrivateNote.selectedCommentsWillNotKeepThis_d24918cf',
-                  )}
+                  {t('shared.characterLimit', { max: maxLength })}
+                </p>
+              ) : null}
+              {notice ? (
+                <p
+                  id={noticeId}
+                  className='text-sm text-muted-foreground'
+                >
+                  {notice}
                 </p>
               ) : null}
             </>
