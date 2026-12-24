@@ -79,11 +79,26 @@ export function assertUuidPageDelete(
     !namedDelete ||
     !isUuidPage(init, result.query_text.trimEnd(), name) ||
     keys.length !== 1 ||
-    scan?.['Node Type'] !== 'Index Scan' ||
-    !planNodeUsesIndex(scan, index) ||
-    scan['Index Cond'] !== `(${keys[0]} = ANY ((InitPlan 1).col1))`
+    !seeksOnly(scan, index, `(${keys[0]} = ANY ((InitPlan 1).col1))`)
   )
     throw new Error(`${result.name} needs a bounded UUID page delete through ${index}`)
+}
+
+/**
+ * An unfiltered read bounded by `condition` on `index`: an index scan, or a bitmap heap scan fed
+ * by one bitmap index scan. Which one costs less depends on the fixture's physical row order.
+ */
+function seeksOnly(scan: PlanNode | undefined, index: string, condition: string): boolean {
+  if (!scan || scan.Filter !== undefined) return false
+  let probe: PlanNode | undefined = scan
+  if (scan['Node Type'] === 'Bitmap Heap Scan') {
+    const plans = scan.Plans
+    if (scan['Recheck Cond'] !== condition || !Array.isArray(plans) || plans.length !== 1)
+      return false
+    probe = plans[0] as PlanNode
+    if (probe['Node Type'] !== 'Bitmap Index Scan') return false
+  } else if (scan['Node Type'] !== 'Index Scan') return false
+  return planNodeUsesIndex(probe, index) && probe['Index Cond'] === condition
 }
 
 /** Require an ordered index scan directly under Limit bounded by both > and < on `keys[0]`. */
