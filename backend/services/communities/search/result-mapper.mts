@@ -19,6 +19,39 @@ type CommunitySearchRow = Community & {
   trending_score?: number
 }
 
+/** The public fields of one community search result. */
+export function toSearchCommunity(community: Community): Community {
+  return {
+    __entity_type: 'community',
+    id: community.id,
+    name: community.name,
+    slug: community.slug,
+    markdown: community.markdown,
+    visibility: community.visibility,
+    member_roster_visibility: community.member_roster_visibility,
+    list_type: community.list_type,
+    member_invites_allowed_at: community.member_invites_allowed_at,
+    post_approval_required_at: community.post_approval_required_at,
+    should_allow_review_posts: community.should_allow_review_posts,
+    should_allow_experience_posts: community.should_allow_experience_posts,
+    trusted_at: community.trusted_at,
+    profile_image_id: community.profile_image_id,
+    banner_image_id: community.banner_image_id,
+    profile_image_placement: community.profile_image_placement,
+    banner_image_placement: community.banner_image_placement,
+    created_by_id: community.created_by_id,
+    created_at: community.created_at,
+    updated_at: community.updated_at,
+    deleted_at: community.deleted_at,
+    deleted_by_id: community.deleted_by_id,
+    archived_at: community.archived_at,
+    archived_by_id: community.archived_by_id,
+    default_language: community.default_language ?? null,
+    lingua_rs_detected_language: community.lingua_rs_detected_language ?? null,
+    rules_markdown: community.rules_markdown,
+  }
+}
+
 export function mapCommunitySearchResult(
   rows: unknown[],
   options: {
@@ -35,35 +68,7 @@ export function mapCommunitySearchResult(
 
   for (let i = 0; i < Math.min(rows.length, options.limit); i++) {
     const row = rows[i]! as CommunitySearchRow
-    results.push({
-      __entity_type: 'community',
-      id: row.id,
-      name: row.name,
-      slug: row.slug,
-      markdown: row.markdown,
-      visibility: row.visibility,
-      member_roster_visibility: row.member_roster_visibility,
-      list_type: row.list_type,
-      member_invites_allowed_at: row.member_invites_allowed_at,
-      post_approval_required_at: row.post_approval_required_at,
-      should_allow_review_posts: row.should_allow_review_posts,
-      should_allow_experience_posts: row.should_allow_experience_posts,
-      trusted_at: row.trusted_at,
-      profile_image_id: row.profile_image_id,
-      banner_image_id: row.banner_image_id,
-      profile_image_placement: row.profile_image_placement,
-      banner_image_placement: row.banner_image_placement,
-      created_by_id: row.created_by_id,
-      created_at: row.created_at,
-      updated_at: row.updated_at,
-      deleted_at: row.deleted_at,
-      deleted_by_id: row.deleted_by_id,
-      archived_at: row.archived_at,
-      archived_by_id: row.archived_by_id,
-      default_language: row.default_language ?? null,
-      lingua_rs_detected_language: row.lingua_rs_detected_language ?? null,
-      rules_markdown: row.rules_markdown,
-    })
+    results.push(toSearchCommunity(row))
 
     if (row.trending_score !== undefined) trendingScores[row.id] = row.trending_score
 

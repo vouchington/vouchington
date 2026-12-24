@@ -85,6 +85,7 @@ export function prepareRssFeedItemsSearchParams(
 
 export async function resolveRssFeedItemsSearchParams(
   prepared: ReturnType<typeof prepareRssFeedItemsSearchParams>,
+  { anonymous }: { anonymous?: boolean } = {},
 ) {
   const {
     paginationOptions,
@@ -110,7 +111,7 @@ export async function resolveRssFeedItemsSearchParams(
         textSearchQuery: undefined as string | undefined,
         topicIds: [] as string[],
       }
-    : await resolveHashtagTopicSearch(q)
+    : await resolveHashtagTopicSearch(q, { anonymous })
 
   const [topicIdsByIdentifier, categoryTopicIdsByIdentifier, rssFeedIdsByIdentifier] =
     await resolveFilterIds([

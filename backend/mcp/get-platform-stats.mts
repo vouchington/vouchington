@@ -1,5 +1,5 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
-import { getPlatformStatsCached } from '@services/entity-fetch/search-caches'
+import { getPlatformStats } from '@services/platform-stats/get-platform-stats'
 import type { BasicUser } from '@services/users/types'
 import { successSchema } from '@vouchington/mcp-server/schema'
 import { pickProperties } from './read-tool-output-schema.mts'
@@ -17,7 +17,7 @@ type ToolResult = {
 const tool: MergedToolSource<Record<string, never>, ToolResult> = {
   schema: {
     description:
-      'Get Vouchington-wide counts: topics, enabled RSS feeds, public posts, reviews, experiences and trusted hostnames. The counts are cached for a short time, so they can trail the database slightly.',
+      'Get Vouchington-wide counts: topics, enabled RSS feeds, public posts, reviews, experiences and trusted hostnames. The counts are a periodic snapshot, so they can trail the database slightly.',
     parameters: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
   meta: {
@@ -38,7 +38,7 @@ const tool: MergedToolSource<Record<string, never>, ToolResult> = {
     ),
   },
   function: (_currentUser: BasicUser) => async (): Promise<ToolResult> => {
-    const stats = await getPlatformStatsCached({})
+    const stats = await getPlatformStats()
     return {
       success: true,
       topic_count: stats.topic_count,

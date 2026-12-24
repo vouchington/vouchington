@@ -6,21 +6,20 @@ import type { PostSearchOptions } from '@services/posts/search/types'
 import { getTopicIds } from '@services/topics/search/get-ids'
 import type { TopicSearchOptions } from '@services/topics/search/types'
 import { searchRssFeedItems, type SearchRssFeedItemsOptions } from '@services/rss-feed-items/search'
-import { searchCommunities } from '@services/communities/search'
 import { getTrendingTopics } from '@services/trending-topics/get-trending-topics'
 import type { TrendingTopicsOptions } from '@services/trending-topics/types'
-import { searchUrlHostnames, type SearchUrlHostnamesOptions } from '@services/urls-hostnames/search'
 import { getPlatformStats } from '@services/platform-stats/get-platform-stats'
 import {
-  COMMUNITIES_ANON_CACHE,
   PLATFORM_STATS_ANON_CACHE,
   POST_IDS_ANON_CACHE,
   RSS_FEED_ITEMS_ANON_CACHE,
   TOPIC_IDS_ANON_CACHE,
   TRENDING_TOPICS_ANON_CACHE,
-  URL_HOSTNAMES_ANON_CACHE,
 } from '@services/entity-cache/anonymous-search-prefixes'
 import { createSearchCache } from '@services/entity-cache/search-cache'
+
+export { searchCommunitiesCached } from './community-search-cache.mts'
+export { searchUrlHostnamesCached } from './hostname-search-cache.mts'
 
 export const getPostIdsCached = createSearchCache(
   POST_IDS_ANON_CACHE,
@@ -37,23 +36,9 @@ export const searchRssFeedItemsCached = createSearchCache(
   (options: SearchRssFeedItemsOptions) => searchRssFeedItems(options),
 )
 
-export const searchCommunitiesCached = createSearchCache(
-  COMMUNITIES_ANON_CACHE,
-  (
-    options: Omit<NonNullable<Parameters<typeof searchCommunities>[0]>, 'currentUser'> & {
-      currentUser?: null | undefined
-    },
-  ) => searchCommunities(options),
-)
-
 export const getTrendingTopicsCached = createSearchCache(
   TRENDING_TOPICS_ANON_CACHE,
   (options: TrendingTopicsOptions) => getTrendingTopics(options),
-)
-
-export const searchUrlHostnamesCached = createSearchCache(
-  URL_HOSTNAMES_ANON_CACHE,
-  (options: SearchUrlHostnamesOptions) => searchUrlHostnames(options),
 )
 
 export const getPlatformStatsCached = createSearchCache(
