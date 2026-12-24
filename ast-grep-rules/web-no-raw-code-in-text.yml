@@ -3,7 +3,7 @@ message: |
   This shows a code from the API, such as "past_due", in English to everyone.
   Translate it: t(SOME_LABEL_KEYS[value.status]). Shared tables are in web/lib/i18n/code-labels/.
 severity: error
-language: tsx
+language: Tsx
 files:
   - web/app/**/*.tsx
   - web/components/**/*.tsx
