@@ -50180,14 +50180,15 @@
         "type": "object"
       }
     },
-    "POST:/api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback": {
+    "POST:/api/v1/communities/:idOrSlug/automod/recent-actions/feedback": {
       "body": {
         "additionalProperties": false,
         "properties": {
           "action": {},
           "note": {},
           "outcome": {},
-          "reason_code": {}
+          "reason_code": {},
+          "source_key": {}
         },
         "type": "object"
       },
@@ -50195,12 +50196,9 @@
         "properties": {
           "idOrSlug": {
             "type": "string"
-          },
-          "sourceKey": {
-            "type": "string"
           }
         },
-        "required": ["idOrSlug", "sourceKey"],
+        "required": ["idOrSlug"],
         "type": "object"
       }
     },

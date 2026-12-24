@@ -153,10 +153,8 @@ export async function reinstate(post: PublishedPost, sourceKey: string) {
   const request = createRequest()
   await request.authenticateAs(post.owner)
   const { status, body } = await request
-    .post(
-      `/api/v1/communities/${post.community.slug}/automod/recent-actions/${encodeURIComponent(sourceKey)}/feedback`,
-    )
-    .send({ outcome: 'false_positive', action: 'reinstate' })
+    .post(`/api/v1/communities/${post.community.slug}/automod/recent-actions/feedback`)
+    .send({ source_key: sourceKey, outcome: 'false_positive', action: 'reinstate' })
   return { status, body: body as { applied_action?: boolean; returned_to_queue?: boolean } }
 }
 

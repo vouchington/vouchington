@@ -744,8 +744,15 @@ do not show the post, the rule or Reinstate in moderation history
 texts and two fixtures are published as pending (`pending: true`): `native.communities.modlog.posts`
 and `native.communities.automod-feedback.create.not-applied`.
 
-`POST /api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback` returns
-`returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
+`POST /api/v1/communities/:idOrSlug/automod/recent-actions/feedback` takes the action's
+`source_key` in its body, beside `outcome`, `action`, `reason_code` and `note`. A key in the path
+could not hold the `openai_omni` and `spam_detection` keys, which are longer than the router allows
+a path parameter to be. Swift and .NET send the key in the path, so their feedback requests answer
+404 until they send `source_key` in the body (`pending: true`). The fixtures
+`web.communities.automod-feedback.create.default` and
+`native.communities.automod-feedback.create.not-applied` carry this request and are pending.
+
+The response carries `returned_to_queue`: true when a reinstated post still waits for approval. Its history entry is a
 `hold` with `metadata.returned_to_queue`, which the web labels as returned to the approval queue.
 Swift and .NET show neither the message nor that label (`pending: true`,
 [vouchington-clients#1072](https://github.com/vouchington/vouchington-clients/issues/1072)).

@@ -89528,13 +89528,13 @@
       "statusCodes": [200],
       "statusKnowledge": "explicit"
     },
-    "POST:/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback": {
+    "POST:/api/v1/communities/:communitySlug/automod/recent-actions/feedback": {
       "bodyKind": "content",
       "hash": "804a8739c8918d07abd3cf227a4e11bf48c4766e5ee36403d95001d2032c1170",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "POST",
-      "routeTemplate": "/api/v1/communities/:idOrSlug/automod/recent-actions/:sourceKey/feedback",
+      "routeTemplate": "/api/v1/communities/:idOrSlug/automod/recent-actions/feedback",
       "schema": {
         "definitions": {
           "ModerationTrainingFeedback": {
@@ -108404,18 +108404,20 @@
     },
     {
       "auth": "fixture-user",
-      "backendResponseContractKey": "POST:/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback",
+      "backendResponseContractKey": "POST:/api/v1/communities/:communitySlug/automod/recent-actions/feedback",
       "bodyFile": "responses/web.communities.automod-feedback.create.default.json",
       "consumers": ["web", "swift-core", "swift-ui", "dotnet-core"],
       "id": "web.communities.automod-feedback.create.default",
       "method": "POST",
       "migratedFrom": ["backend/api/v1/communities/automod-recent-actions.mts"],
-      "path": "/api/v1/communities/test-community/automod/recent-actions/agent_moderation%3Apost-1/feedback",
+      "path": "/api/v1/communities/test-community/automod/recent-actions/feedback",
+      "pending": true,
       "requestBody": {
         "action": "keep_removed",
         "note": "Matches the community rules.",
         "outcome": "true_positive",
-        "reason_code": "correct"
+        "reason_code": "correct",
+        "source_key": "agent_moderation:post-1"
       },
       "responseSchema": {
         "hash": "1b496dcc13ab53341912a544993eeaa14e7ef24def01111bbd04f1bfc47ca361",
@@ -108423,10 +108425,9 @@
       },
       "route": {
         "pathParams": {
-          "communitySlug": "test-community",
-          "sourceKey": "agent_moderation:post-1"
+          "communitySlug": "test-community"
         },
-        "routeTemplate": "/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback"
+        "routeTemplate": "/api/v1/communities/:communitySlug/automod/recent-actions/feedback"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
@@ -108435,17 +108436,18 @@
     },
     {
       "auth": "fixture-user",
-      "backendResponseContractKey": "POST:/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback",
+      "backendResponseContractKey": "POST:/api/v1/communities/:communitySlug/automod/recent-actions/feedback",
       "bodyFile": "responses/native.communities.automod-feedback.create.not-applied.json",
       "consumers": ["swift-core", "swift-ui", "dotnet-core"],
       "id": "native.communities.automod-feedback.create.not-applied",
       "method": "POST",
       "migratedFrom": ["backend/api/v1/communities/automod-recent-actions.mts"],
-      "path": "/api/v1/communities/test-community/automod/recent-actions/agent_moderation%3A70000000-0000-7000-8000-000000009845/feedback",
+      "path": "/api/v1/communities/test-community/automod/recent-actions/feedback",
       "pending": true,
       "requestBody": {
         "action": "reinstate",
-        "outcome": "false_positive"
+        "outcome": "false_positive",
+        "source_key": "agent_moderation:70000000-0000-7000-8000-000000009845"
       },
       "responseSchema": {
         "hash": "8c2831fd35907c8fb1d3946649e0b54e7db0cbff2601b9a7a13a9e3c742548b6",
@@ -108453,10 +108455,9 @@
       },
       "route": {
         "pathParams": {
-          "communitySlug": "test-community",
-          "sourceKey": "agent_moderation:70000000-0000-7000-8000-000000009845"
+          "communitySlug": "test-community"
         },
-        "routeTemplate": "/api/v1/communities/:communitySlug/automod/recent-actions/:sourceKey/feedback"
+        "routeTemplate": "/api/v1/communities/:communitySlug/automod/recent-actions/feedback"
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/web-cases.mts"
