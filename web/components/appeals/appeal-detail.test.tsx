@@ -70,6 +70,12 @@ describe('AppealDetail', () => {
       }),
     })
     expect(screen.getByText('AI generated draft response.')).toBeInTheDocument()
+    expect(screen.getByText('AI: Deny')).toBeInTheDocument()
+  })
+
+  it('names the decision of a resolved appeal without a response', () => {
+    renderDetail({ appeal: appealWith({ status: 'resolved', resolution_action: 'reduce' }) })
+    expect(screen.getByText('Reduce')).toBeInTheDocument()
   })
 
   it('calls onApprove when Approve is clicked', () => {

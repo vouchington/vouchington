@@ -12,6 +12,7 @@ import {
   adminRevokeTopicClaim,
 } from '@/lib/api/client/topic-claims'
 import { getTopicClaimState, type TopicClaim } from '@/types/topic-claims'
+import { TOPIC_CLAIM_STATE_LABEL_KEYS } from '@/lib/i18n/code-labels/topic-claim-state'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
 
@@ -118,7 +119,7 @@ export function TopicClaimReview({ claim }: TopicClaimReviewProps) {
           </p>
         </div>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {state}
+          {t(TOPIC_CLAIM_STATE_LABEL_KEYS[state])}
         </span>
       </div>
       {claim.evidence ? (

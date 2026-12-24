@@ -69,7 +69,7 @@ describe('DisputeRow', () => {
 
   it('flags whether an AI draft exists without loading it', () => {
     renderRow({ dispute: makeSummary({ has_ai_draft: true, recommended_action: 'remove' }) })
-    expect(screen.getByText(/remove/)).toBeInTheDocument()
+    expect(screen.getByText('AI: Remove')).toBeInTheDocument()
   })
 
   it('shows a response only when the summary carries one', () => {

@@ -15,14 +15,28 @@ ignores:
   # Its status is translated where the list is built.
   - web/components/copyright/copyright-staff-submission-guidance.tsx
 rule:
-  kind: jsx_expression
-  inside: { kind: jsx_element }
-  has:
+  any:
+    - kind: jsx_expression
+      inside: { kind: jsx_element }
+      has: { matches: raw-code }
+    - kind: jsx_expression
+      inside: { kind: jsx_element }
+      has: { kind: identifier, regex: '^(state|role|kind)$' }
+    # A code put into a translated sentence.
+    - kind: pair
+      has: { field: value, matches: raw-code }
+      inside:
+        kind: object
+        inside:
+          kind: arguments
+          inside: { kind: call_expression, has: { field: function, regex: '^t$' } }
+utils:
+  raw-code:
     kind: member_expression
     all:
       - has:
           field: property
-          regex: '^(status|state|role|action|kind|(crawler|link|post|result|entity|report|item)_type)$'
+          regex: '^(status|state|role|kind|((recommended|resolution)_)?action|(crawler|link|post|result|entity|report|item)_type)$'
       # Tables of translated headings use the same property names.
       - not: { has: { field: object, regex: '^(labels|copy)$' } }
 examples:
@@ -33,6 +47,9 @@ examples:
     code: '<p>{props.member.role}</p>'
     isValid: false
   - file: web/components/row.tsx
+    code: '<Badge>{state}</Badge>'
+    isValid: false
+  - file: web/components/row.tsx
     code: '<Badge>{t(STATUS_LABEL_KEYS[membership.status])}</Badge>'
     isValid: true
   - file: web/components/row.tsx
@@ -40,4 +57,10 @@ examples:
     isValid: true
   - file: web/components/row.tsx
     code: '<th>{labels.status}</th>'
+    isValid: true
+  - file: web/components/row.tsx
+    code: "<p>{t('row.ai', { action: appeal.recommended_action })}</p>"
+    isValid: false
+  - file: web/components/row.tsx
+    code: "<p>{t('row.ai', { action: t(ACTION_LABEL_KEYS[appeal.recommended_action]) })}</p>"
     isValid: true
