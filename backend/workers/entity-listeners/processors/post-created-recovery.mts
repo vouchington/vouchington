@@ -1,7 +1,7 @@
 import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
 import { requestCommunityModerationRunForPost } from '@services/communities/publications/moderation-run'
 import { getOrCreateCrawlersForHostnames } from '@services/crawlers'
-import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
+import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { invalidate } from '@services/entity-cache/invalidate'
 import {
   getPostRecoverySourceUrlIds,
@@ -25,7 +25,7 @@ type CreatedPost = {
 export async function recoverPostCreatedEffects(post: CreatedPost): Promise<void> {
   const bloomKeys = [normalizeKey(post.id)]
   if (post.slug) bloomKeys.push(normalizeKey(post.slug))
-  void entityCacheBloomFilters.posts.add(bloomKeys)
+  void addEntityBloomKeys('posts', bloomKeys)
 
   await Promise.all([
     recoverPostUrlEffects(post),

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  blocklistBloomRebuildFollowUpJobId,
+  bloomFilterRebuildFollowUpJobId,
   bloomFilterRebuildJobId,
 } from '@queues/bloom-filters/config'
 import * as bloomEnqueues from '@queues/bloom-filters/enqueues'
@@ -12,9 +12,9 @@ import { rebuildBloomForSource } from './sync-bloom.mts'
 
 const blocklistRebuildJobIds = [
   bloomFilterRebuildJobId('url-blocklist'),
-  blocklistBloomRebuildFollowUpJobId('url-blocklist'),
+  bloomFilterRebuildFollowUpJobId(bloomFilterRebuildJobId('url-blocklist')),
   bloomFilterRebuildJobId('email-blocklist'),
-  blocklistBloomRebuildFollowUpJobId('email-blocklist'),
+  bloomFilterRebuildFollowUpJobId(bloomFilterRebuildJobId('email-blocklist')),
 ]
 
 async function removeQueuedBlocklistRebuilds(): Promise<void> {

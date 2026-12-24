@@ -42,7 +42,7 @@ export async function expireOrphanedBloomFilterBuildingKeys(
 
 /**
  * Attach a defensive TTL to any `bloom-filter:user-bookmarks:*` live key left behind by a backfill
- * that died between `rebuildFromStream()`'s atomic RENAME and the separate `Batch` that sets the
+ * that died between `rebuildFromStream()`'s atomic RENAME and the separate `EXPIRE` that sets the
  * live key's own TTL (`backend/services/bookmarks/bloom-filter.mts`). Without this, such a key
  * would sit with no TTL forever on a shared `noeviction` instance rather than self-expiring within
  * `ttlSeconds`.

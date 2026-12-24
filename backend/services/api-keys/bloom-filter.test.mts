@@ -7,7 +7,7 @@ import {
   withRecordedBloomRebuild,
 } from '@voucha/test-helpers/bloom-rebuild-recording'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { rejectPostgresReadForTest } from '@voucha/test-helpers/injected-failures'
+import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { rebuildApiKeyBloomFilter } from './bloom-filter.mts'
 import { hashApiKey } from './generate.mts'
 import { revokeApiKey } from './revoke.mts'
@@ -61,10 +61,9 @@ describe('API-key Bloom rebuild pages', () => {
   it('discards the build when a later page fails', async () => {
     usePageSize(1)
     onTestFinished(
-      rejectPostgresReadForTest(
+      rejectPostgresWriteForTest(
         'readApiKeyHashBloomPage',
         new Error('later page failed'),
-        undefined,
         values => values[0] !== '',
       ),
     )

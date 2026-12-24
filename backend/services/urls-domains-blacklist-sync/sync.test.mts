@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import undici from 'undici'
 import { getExternalRequestDispatcher } from '@modules/utils/http'
 import {
-  blocklistBloomRebuildFollowUpJobId,
+  bloomFilterRebuildFollowUpJobId,
   bloomFilterRebuildJobId,
 } from '@queues/bloom-filters/config'
 import * as bloomEnqueues from '@queues/bloom-filters/enqueues'
@@ -80,9 +80,9 @@ function respondValidated(domain: string) {
 
 const blocklistRebuildJobIds = [
   bloomFilterRebuildJobId('url-blocklist'),
-  blocklistBloomRebuildFollowUpJobId('url-blocklist'),
+  bloomFilterRebuildFollowUpJobId(bloomFilterRebuildJobId('url-blocklist')),
   bloomFilterRebuildJobId('email-blocklist'),
-  blocklistBloomRebuildFollowUpJobId('email-blocklist'),
+  bloomFilterRebuildFollowUpJobId(bloomFilterRebuildJobId('email-blocklist')),
 ]
 
 async function removeQueuedBlocklistRebuilds(): Promise<void> {

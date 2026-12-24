@@ -1,12 +1,19 @@
 import { getEmbeddingBloomPopulationBatchSize } from '../batch/config.mts'
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import { readKeysetPages } from '@data-stores/psql/keyset-pages'
-import { bloomValkeyClient } from '@data-stores/valkey'
+import {
+  bloomRebuildTokenKey,
+  publishBloomReadyAfterRebuild,
+} from '@data-stores/valkey/bloom-ready-guard'
+import { enqueueCoveringBloomRebuild } from '@queues/bloom-filters/enqueues'
 import { EMBEDDING_BLOOM_READY_KEY, embeddingBloomFilter } from './bloom-filter.mts'
 
-/** One page of content hashes in primary key order. */
+/**
+ * One page of content hashes in primary key order. Read from the primary: a hash added just before
+ * the rebuild reserved its building filter is only in the pages.
+ */
 async function readEmbeddingHashBloomPage(afterHashHex: string, limit: number) {
-  const { rows } = await read<{ content_sha256_hex: string }>(
+  const { rows } = await write<{ content_sha256_hex: string }>(
     `/* readEmbeddingHashBloomPage */
     SELECT encode(content_sha256, 'hex') AS content_sha256_hex
     FROM gemini_embedding_2_embeddings
@@ -42,6 +49,11 @@ export async function rebuildEmbeddingBloomFilter(): Promise<void> {
   )
   const count: number = rows[0]?.count ?? 0
   const capacity = Math.max(embeddingBloomFilter.getConfig().capacity, 2 * count)
-  await embeddingBloomFilter.rebuildFromStream(hashBatchesFromDb(), capacity)
-  await bloomValkeyClient.set(EMBEDDING_BLOOM_READY_KEY, '1')
+  await publishBloomReadyAfterRebuild({
+    tokenKey: bloomRebuildTokenKey(EMBEDDING_BLOOM_READY_KEY),
+    readyKeys: [EMBEDDING_BLOOM_READY_KEY],
+    value: '1',
+    rebuild: () => embeddingBloomFilter.rebuildFromStream(hashBatchesFromDb(), capacity),
+    enqueueCoveringRebuild: () => enqueueCoveringBloomRebuild({ filter: 'embedding' }),
+  })
 }

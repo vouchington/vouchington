@@ -1,6 +1,10 @@
 import { getBookmarksWorkLimit } from './work-limits.mts'
 import { bloomValkeyClient } from '@data-stores/valkey'
-import { Batch, TimeUnit } from '@valkey/valkey-glide'
+import {
+  invalidateBloomReadyAfterFailedAdd,
+  publishBloomReadyAfterRebuild,
+} from '@data-stores/valkey/bloom-ready-guard'
+import { enqueueCoveringBookmarkBloomBackfill } from '@queues/bloom-filters/enqueues'
 import {
   entityRelationMetadatum,
   type EntityRelationMetadata,
@@ -20,6 +24,7 @@ import {
   BOOKMARK_BLOOM_READY_TTL_SECONDS,
   getBookmarkBloomFilter,
   getBookmarkBloomReadyKey,
+  getBookmarkBloomRebuildTokenKey,
   getUserBookmarkRelationByTableNameOrThrow,
 } from './bloom-filter-utils.mts'
 export { checkBookmarkBloomCandidatesByRelations } from './bloom-filter-candidates.mts'
@@ -54,13 +59,23 @@ export async function addBookmarkBloomEntries(
   })
   if (items.length === 0) return
 
-  // filter.add() absorbs all errors internally via .catch(onError); it never throws.
-  // If the filter key doesn't exist, add() is a no-op (bloom-filter-add.lua guards both
+  // If the filter key doesn't exist, the add is a no-op (bloom-filter-add.lua guards both
   // live and building keys with EXISTS checks). The ready-marker check in
   // checkBookmarkBloomCandidatesByRelations gates read-side usage until backfill completes
   // and sets the marker; any items missed during the cold window are recovered by the next rebuild.
   const filter = getBookmarkBloomFilter(userId)
-  await filter.add(items)
+  try {
+    await filter.addOrThrow(items)
+  } catch (err) {
+    onError(err instanceof Error ? err : new Error(String(err)))
+    // A ready marker left up would show the bookmarked item as not bookmarked.
+    await invalidateBloomReadyAfterFailedAdd({
+      readyKey: getBookmarkBloomReadyKey(userId, relationTableName),
+      tokenKey: getBookmarkBloomRebuildTokenKey(userId),
+      enqueueCoveringRebuild: () => enqueueCoveringBookmarkBloomBackfill({ userId }),
+      onError,
+    })
+  }
 }
 
 // Idempotent: rebuildFromStream deletes any pre-existing `:building` key before streaming a fresh
@@ -97,37 +112,36 @@ export async function backfillUserBookmarkBloomFilter(userId: string): Promise<v
   }
 
   const filter = getBookmarkBloomFilter(userId)
-  await filter.rebuildFromStream(allRelationsStream(), capacity)
-
   // After a successful rebuild, mark each relation ready via deterministic separate keys.
   // Using separate Valkey keys avoids the bloom filter false-positive risk for the ready signal.
-  // Batch pipeline: 1 roundtrip instead of N independent SET + EXPIRE calls.
   const readyKeys = allRelations.map(relation =>
     getBookmarkBloomReadyKey(userId, relation.table_name),
   )
-  const batch = new Batch(false)
-  for (const readyKey of readyKeys) {
-    batch.set(readyKey, '1', {
-      expiry: { type: TimeUnit.Seconds, count: BOOKMARK_BLOOM_READY_TTL_SECONDS },
-    })
-  }
-  // Refresh the live filter key's TTL on every successful backfill so an actively-maintained
-  // filter never expires; a filter that stops being backfilled (e.g. its user was deleted)
-  // self-expires within BOOKMARK_BLOOM_FILTER_TTL_SECONDS instead of leaking Valkey memory
-  // forever. See the constant's comment in bloom-filter-utils.mts for the safety rationale.
-  batch.expire(filter.getKey(), BOOKMARK_BLOOM_FILTER_TTL_SECONDS)
-  try {
-    await bloomValkeyClient.exec(batch, true)
-  } catch (err) {
-    // rebuildFromStream already atomically RENAMEd the live filter key into place; if this
-    // Batch fails, that key is left with no ready markers and no TTL -- reverting to the
-    // pre-PR unbounded-memory state until the next backfill. Delete it so reads degrade to the
-    // normal "filter absent" fallback (PostgreSQL + re-enqueued backfill) instead.
-    /* v8 ignore start -- Valkey remains real in tests; forced client failures would destabilize shared test state. */
-    await filter.deleteWithAdditionalKeys(readyKeys).catch(onError)
-    throw err
-    /* v8 ignore stop */
-  }
+  await publishBloomReadyAfterRebuild({
+    tokenKey: getBookmarkBloomRebuildTokenKey(userId),
+    readyKeys,
+    value: '1',
+    ttlSeconds: BOOKMARK_BLOOM_READY_TTL_SECONDS,
+    enqueueCoveringRebuild: () => enqueueCoveringBookmarkBloomBackfill({ userId }),
+    rebuild: async () => {
+      await filter.rebuildFromStream(allRelationsStream(), capacity)
+      // Refresh the live filter key's TTL on every successful backfill so an actively-maintained
+      // filter never expires; a filter that stops being backfilled (e.g. its user was deleted)
+      // self-expires within BOOKMARK_BLOOM_FILTER_TTL_SECONDS instead of leaking Valkey memory
+      // forever. See the constant's comment in bloom-filter-utils.mts for the safety rationale.
+      try {
+        await bloomValkeyClient.expire(filter.getKey(), BOOKMARK_BLOOM_FILTER_TTL_SECONDS)
+      } catch (err) {
+        // rebuildFromStream already atomically RENAMEd the live filter key into place; if this
+        // fails, that key is left with no TTL. Delete it so reads degrade to the normal
+        // "filter absent" fallback (PostgreSQL + re-enqueued backfill) instead.
+        /* v8 ignore start -- Valkey remains real in tests; forced client failures would destabilize shared test state. */
+        await filter.deleteWithAdditionalKeys(readyKeys).catch(onError)
+        throw err
+        /* v8 ignore stop */
+      }
+    },
+  })
 }
 
 // Idempotent: UNLINK on an already-absent key is a no-op, so calling this multiple times
@@ -138,6 +152,6 @@ export async function deleteUserBookmarkBloomFilter(userId: string): Promise<voi
   )
   const readyKeys = allRelations.map(r => getBookmarkBloomReadyKey(userId, r.table_name))
   const filter = getBookmarkBloomFilter(userId)
-  // Delete filter + ready keys in a single UNLINK call (1 roundtrip).
-  await filter.deleteWithAdditionalKeys(readyKeys)
+  // Delete filter, ready keys and rebuild token in a single UNLINK call (1 roundtrip).
+  await filter.deleteWithAdditionalKeys([...readyKeys, getBookmarkBloomRebuildTokenKey(userId)])
 }

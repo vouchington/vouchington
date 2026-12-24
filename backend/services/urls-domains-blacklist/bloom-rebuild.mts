@@ -1,5 +1,6 @@
 import { bloomValkeyClient } from '@data-stores/valkey/clients'
 import { loadScript, registerScript } from '@data-stores/valkey/scripts'
+import { publishBloomReadyMarkersIfUnchanged } from '@data-stores/valkey/bloom-ready-guard'
 import { beginTransaction, readPool, type PoolClient, type QueryExecutor } from '@data-stores/psql'
 import { enqueueRebuildBloomFilter } from '@queues/bloom-filters/enqueues'
 import onError from '@modules/on-error'
@@ -16,9 +17,6 @@ import {
 import { newBloomReadyMarkerValue } from './ready-marker.mts'
 import { getUrlsDomainsBlacklistWorkLimit } from './work-limits.mts'
 
-const publishBlocklistReadyMarkerIfGenerationScript = registerScript(
-  loadScript('publish-blocklist-ready-marker-if-generation.lua', import.meta.url),
-)
 const incrementBlocklistVisibilityRetriesScript = registerScript(
   loadScript('increment-blocklist-visibility-retries.lua', import.meta.url),
 )
@@ -58,10 +56,10 @@ export async function rebuildCurrentBlocklistBloomFilter(input: {
     return
   }
   await bloomValkeyClient.unlink([blocklistBloomVisibilityRetriesKey(input.filter)])
-  const published = await publishBlocklistReadyMarkerIfGeneration({
-    filter: input.filter,
-    readyKey: input.readyKey,
-    generation,
+  const published = await publishBloomReadyMarkersIfUnchanged({
+    guardKey: blocklistBloomGenerationKey(input.filter),
+    expected: generation,
+    readyKeys: [input.readyKey],
     value: newBloomReadyMarkerValue(),
   })
   if (!published) await enqueueRebuildBloomFilter({ filter: input.filter })
@@ -129,20 +127,4 @@ async function streamVisibleBlocklist(
 ): Promise<void> {
   await stream(transaction.client)
   await transaction.commit()
-}
-
-async function publishBlocklistReadyMarkerIfGeneration(input: {
-  filter: BlocklistBloomFilterName
-  readyKey: string
-  generation: string
-  value: string
-}): Promise<boolean> {
-  const published = await bloomValkeyClient.invokeScript(
-    publishBlocklistReadyMarkerIfGenerationScript,
-    {
-      keys: [blocklistBloomGenerationKey(input.filter), input.readyKey],
-      args: [input.generation, input.value],
-    },
-  )
-  return Number(published) === 1
 }

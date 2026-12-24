@@ -10,7 +10,7 @@ import { it, expect, beforeAll, describe, onTestFinished, vi } from 'vitest'
 
 import type { PrivateUser } from '@services/users/types'
 
-import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
+import { entityCacheBloomFilters } from '@services/entity-cache/bloom-filter-instances'
 
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 

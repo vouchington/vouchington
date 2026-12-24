@@ -15,7 +15,7 @@ import {
 } from '@voucha/test-helpers'
 import { addUrl } from '@services/urls'
 import type { PrivateUser } from '@services/users/types'
-import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
+import { entityCacheBloomFilters } from '@services/entity-cache/bloom-filter-instances'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { OFFICIAL_ACCOUNT_TRUST_SIGNAL_FORBIDDEN } from '@modules/on-error/error-codes'
 
