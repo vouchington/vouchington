@@ -140,8 +140,10 @@ and RSS feed follows and unfollows also evict the shared entry by ID. A user fol
 both profiles. The same rule applies to bulk unfollows, topic merge conflicts and relation
 purges during account deletion. Saves, hides, mutes and blocks leave shared entries intact.
 
-Post writes (including suspension through the `identity_author` publication key), membership
-changes and account deletion evict both entries. The debounced metrics job refreshes shared
+Post writes, membership changes and account deletion evict both entries. A post publication change
+names its author with the `identity_author` key (suspension included). When a post-scoped change
+names none, such as a moderator's removal or clearance decision, commit looks up the post's author
+from the primary. The debounced metrics job refreshes shared
 counts and evicts private totals. Each eviction leaves a 60-second marker during which the
 affected entry is computed live without storing the result. When a root post becomes followers-only
 or is deleted, the publication worker walks replies in pages, including nested replies. Each page

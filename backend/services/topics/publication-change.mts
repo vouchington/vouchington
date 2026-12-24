@@ -1,5 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import { recordPostPublicationChange } from '@services/post-publication'
+import { recordPostPublicationChangeBatch } from '@services/post-publication'
 
 type TopicAliasOwnershipChange = {
   aliasId: string
@@ -29,14 +29,16 @@ export async function recordTopicAliasPublicationChanges(
 
   const aliasIds = [...changesByAliasId.keys()].toSorted()
   if (aliasIds.length === 0) return
-  for (const aliasId of aliasIds) {
-    const retained = changesByAliasId.get(aliasId)!
-    // oxlint-disable-next-line no-await-in-loop -- one captured alias scope per mutation.
-    await recordPostPublicationChange(query, {
-      scope: { type: 'topic_alias', topicAliasId: aliasId },
-      reason: 'post_topics_changed',
-      impactedTopicIds: [...retained.topicIds].toSorted(),
-      topicAliasText: retained.alias,
-    })
-  }
+  await recordPostPublicationChangeBatch(
+    query,
+    aliasIds.map(aliasId => {
+      const retained = changesByAliasId.get(aliasId)!
+      return {
+        scope: { type: 'topic_alias', topicAliasId: aliasId },
+        reason: 'post_topics_changed',
+        impactedTopicIds: [...retained.topicIds].toSorted(),
+        topicAliasText: retained.alias,
+      }
+    }),
+  )
 }

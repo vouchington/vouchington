@@ -1,5 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import { recordPostPublicationChange } from '@services/post-publication'
+import { recordPostPublicationChangeBatch } from '@services/post-publication'
 
 export async function recordStoryPostPublicationChanges(
   query: TransactionQuery,
@@ -11,13 +11,12 @@ export async function recordStoryPostPublicationChanges(
     SELECT post_id FROM story_posts WHERE story_id = $1`,
     [storyId],
   )
-  await Promise.all(
-    posts.map(post =>
-      recordPostPublicationChange(query, {
-        scope: { type: 'post', postId: post.post_id },
-        reason: 'post_updated',
-        impactedTopicIds,
-      }),
-    ),
+  await recordPostPublicationChangeBatch(
+    query,
+    posts.map(post => ({
+      scope: { type: 'post', postId: post.post_id },
+      reason: 'post_updated',
+      impactedTopicIds,
+    })),
   )
 }

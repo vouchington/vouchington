@@ -54,6 +54,8 @@
     "@services/currencies": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@services/fediverse-instances": "workspace:^",
+    "@services/moderation-training": "workspace:^",
+    "@services/post-clearance": "workspace:^",
     "@services/referral-program-link-validations": "workspace:^",
     "@types/http-errors": "^2.0.5",
     "@voucha/test-helpers": "workspace:^",

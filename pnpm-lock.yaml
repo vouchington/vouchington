@@ -7056,6 +7056,12 @@ importers:
       '@services/fediverse-instances':
         specifier: workspace:^
         version: link:../fediverse-instances
+      '@services/moderation-training':
+        specifier: workspace:^
+        version: link:../moderation-training
+      '@services/post-clearance':
+        specifier: workspace:^
+        version: link:../post-clearance
       '@services/referral-program-link-validations':
         specifier: workspace:^
         version: link:../referral-program-link-validations
