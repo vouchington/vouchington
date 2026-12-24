@@ -151,6 +151,10 @@ describe('extractTitleFromMarkdown', () => {
     expect(extractTitleFromMarkdown('# \u00a0Title')).toBe('Title')
   })
 
+  it('skips a heading that holds only a non-breaking space', () => {
+    expect(extractTitleFromMarkdown('# \u00a0\n# Title')).toBe('Title')
+  })
+
   it('trims whitespace from title', () => {
     expect(extractTitleFromMarkdown('#   Spaced Title   \n')).toBe('Spaced Title')
   })

@@ -15,6 +15,7 @@ describe('source topic titles', () => {
     ['Title (https://en.wikipedia.org/wiki/Foo_(bar))', 'Title'],
     ['Title\n (https://example.com)', 'Title'],
     ['Two\nlines (https://example.com', 'Two\nlines'],
+    ['A (https://a.example/1)\nB (https://b.example/f)', 'A (https://a.example/1)\nB'],
     ['Just a name', 'Just a name'],
   ])('renders the public title for %s', (name, expected) => {
     expect(getTopicDisplayTitle({ name, topic_type: 'rss_feed' })).toBe(expected)
