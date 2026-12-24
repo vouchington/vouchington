@@ -71,4 +71,17 @@ describe('payment ledger fiscal retention', () => {
       )
     }
   })
+
+  it.each(['without_receipt', 'with_cancellation_undone'] as const)(
+    'deletes an expired administrator refund closed %s',
+    async closed => {
+      const operationId = await createCompletedFiscalAdministratorRefund(expiredAt, closed)
+
+      await cleanupPaymentLedgers({ batchSize: 10, maxBatches: 1 }, [operationId])
+
+      await expect(paymentLedgerRecordExists('membership_operation', operationId)).resolves.toBe(
+        false,
+      )
+    },
+  )
 })

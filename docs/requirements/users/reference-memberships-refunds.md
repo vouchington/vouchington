@@ -47,6 +47,9 @@ provider, lifts the purge block and records the administrator and reason in the 
   confirmed, so cancel the subscription in Stripe first.
 - Replaying the original refund request afterwards answers `409` `MEMBERSHIP_REFUND_CLOSED`, whether
   the refund itself or its cancellation was left undone.
+- A closed operation is deleted by fiscal retention on the same schedule as a settled one.
+- A run starts a Stripe refund only while its lease outlasts the longest that call can take, retries
+  included, so the refund request has ended before the operation can be closed.
 
 ### Partial refunds and multiple refunds of the same charge
 

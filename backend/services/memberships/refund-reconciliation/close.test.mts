@@ -23,6 +23,7 @@ import {
   reconcileMembershipRefundOperation,
   scheduleRefundReconciliationRetry,
 } from './index.mts'
+import { membershipOperationClosedByAdministrator } from '@voucha/test-helpers/payment-ledger-retention'
 import { handleRefundProviderOutcome } from './retry-policy.mts'
 
 describe('closing an administrator refund that was resolved elsewhere', () => {
@@ -43,6 +44,8 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
 
     await expect(leaseDueRefundReconciliation(operation.id)).resolves.toBeNull()
     expect(create).not.toHaveBeenCalled()
+    // Fiscal retention reads this marker; a closed refund has no receipt to prove it settled.
+    await expect(membershipOperationClosedByAdministrator(operation.id)).resolves.toBe(true)
     const { results } = await getMembershipHistory(membershipUserId)
     expect(results).toContainEqual(
       expect.objectContaining({
@@ -150,6 +153,27 @@ describe('closing an administrator refund that was resolved elsewhere', () => {
       expect(create).toHaveBeenCalledTimes(call === 'createStripeRefund' ? 0 : 1)
     },
   )
+
+  it('does not start a refund call that could outlast the lease', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] })
+    const { operation } = await claim()
+    const lease = await leaseDueRefundReconciliation(operation.id)
+    if (!lease) throw new Error('Expected administrator reconciliation lease')
+    const create = vi.spyOn(stripeRefunds, 'createStripeRefund')
+    const record = ledger.recordRefundReconciliationAttempt
+    vi.spyOn(ledger, 'recordRefundReconciliationAttempt').mockImplementationOnce(
+      async (...args) => {
+        const attempt = await record(...args)
+        // Under the five-minute lease, but with less left than the longest create call.
+        vi.advanceTimersByTime(5 * 60 * 1000 - stripeRefunds.STRIPE_REFUND_CREATE_MAX_MS + 1000)
+        return attempt
+      },
+    )
+
+    await reconcileMembershipRefundOperation(lease)
+
+    expect(create).not.toHaveBeenCalled()
+  })
 
   it('lets a run finish quietly when the operation was closed while it read the provider', async () => {
     const { operation, administratorId } = await claim()

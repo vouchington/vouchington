@@ -66,7 +66,7 @@ async function convergeAdministratorRefundCancellation(
   context: RefundContext,
 ): Promise<'completed' | 'pending'> {
   // A run that outlived its lease may have been closed; it must not call the provider after that.
-  if (lease.hasOutlivedLease()) return 'pending'
+  if (!lease.hasLeaseTimeLeft(0)) return 'pending'
   try {
     await stripeSubscriptions.cancelStripeSubscriptionImmediately(
       context.providerSubscriptionReference!,

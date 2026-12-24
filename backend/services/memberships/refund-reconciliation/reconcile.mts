@@ -109,8 +109,8 @@ async function reconcileLeasedRefundOperationProviderWork<Context>(
     attempt = await recordRefundReconciliationAttempt(lease, attempt.providerIdempotencyKey)
   }
   if (!refund) {
-    // A run that outlived its lease may have been closed; it must not move money after that.
-    if (lease.hasOutlivedLease()) return
+    // The call must end while the lease still blocks a close, or a closed refund could be paid.
+    if (!lease.hasLeaseTimeLeft(stripeRefunds.STRIPE_REFUND_CREATE_MAX_MS)) return
     refund = await callRefundProvider('create', async () => {
       try {
         return await stripeRefunds.createStripeRefund({

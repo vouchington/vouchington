@@ -43,8 +43,15 @@ export async function createCompletedFiscalCancellation(completedAt: Date): Prom
   return id
 }
 
-/** Settled administrator refund with real request and receipt FK edges for cap-one drain tests. */
-export async function createCompletedFiscalAdministratorRefund(completedAt: Date) {
+/**
+ * Terminal administrator refund with real request and receipt FK edges for cap-one drain tests.
+ * The closed variants write what an administrator's close writes, aged to `completedAt`.
+ */
+export async function createCompletedFiscalAdministratorRefund(
+  completedAt: Date,
+  closed?: 'without_receipt' | 'with_cancellation_undone',
+) {
+  const cancel = closed === 'with_cancellation_undone'
   const user = await createLocalTestUser()
   const membership = await createTestMembership({
     user_id: user.id,
@@ -58,14 +65,14 @@ export async function createCompletedFiscalAdministratorRefund(completedAt: Date
     paymentIntentId: null,
     invoiceId: `in_${randomUUID()}`,
     reason: 'requested',
-    cancel: false,
+    cancel,
     amount: { amount: 100, currency: 'usd' },
     note: 'Private refund note',
     idempotencyToken: randomUUID(),
   }
   const request: AdministratorRefundRequest = {
     amount: { amount: 100, currency: 'usd' },
-    cancelRequested: false,
+    cancelRequested: cancel,
     idempotencyKey: createStripeRefundIdempotencyKey(user.id, intent.idempotencyToken),
     issuedById: user.id,
     membershipId: membership.id,
@@ -73,7 +80,7 @@ export async function createCompletedFiscalAdministratorRefund(completedAt: Date
     periodStartedAt: null,
     periodEndsAt: null,
     providerPaymentReference: intent.chargeId!,
-    providerSubscriptionReference: null,
+    providerSubscriptionReference: cancel ? `sub_${randomUUID()}` : null,
     reason: 'requested',
     requestFingerprint: createRefundRequestFingerprint(membership.id, intent),
   }
@@ -92,17 +99,28 @@ export async function createCompletedFiscalAdministratorRefund(completedAt: Date
       AND binding.user_id = ${user.id} AND binding.released_at IS NULL RETURNING id`)
   const operationId = rows[0]!.id
   await claimAdministratorRefundRequest(request)
-  await write(sql`/* createFiscalAdministratorRefundReceipt */
+  if (closed !== 'without_receipt') {
+    await write(sql`/* createFiscalAdministratorRefundReceipt */
     INSERT INTO membership_refunds (membership_operation_id, membership_id, membership_source_id,
       user_id, stripe_refund_id, stripe_charge_id, stripe_idempotency_key,
       admin_request_fingerprint, amount_minor_units, currency_code, reason, issued_by_id, source, note)
     VALUES (${operationId}, ${membership.id}, ${membership.membership_source_id}, ${user.id},
       ${`re_${randomUUID()}`}, ${request.providerPaymentReference}, ${request.idempotencyKey},
       ${request.requestFingerprint}, 100, 'usd', 'requested', ${user.id}, 'admin', ${request.note})`)
+  }
   await claimTestMembershipOperation(operationId)
   await write(sql`/* completeFiscalAdministratorRefund */
-    UPDATE membership_operations SET completed_at = ${completedAt} WHERE id = ${operationId}`)
+    UPDATE membership_operations
+    SET completed_at = ${completedAt}, administrator_closed_at = ${closed ? completedAt : null}
+    WHERE id = ${operationId}`)
   return operationId
+}
+
+export async function membershipOperationClosedByAdministrator(id: string): Promise<boolean> {
+  const { rows } = await write<{ closed: boolean }>(sql`/* readClosedMembershipOperation */
+    SELECT administrator_closed_at IS NOT NULL AS closed FROM membership_operations
+    WHERE id = ${id}`)
+  return rows[0]?.closed ?? false
 }
 
 export async function removeTerminalStripeWorkForRetention(eventId: string): Promise<void> {

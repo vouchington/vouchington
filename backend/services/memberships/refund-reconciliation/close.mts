@@ -48,7 +48,8 @@ export async function closeAdministratorRefundOperation(options: {
     userId: string
   }>(sql`/* closeAdministratorRefundOperation */
     UPDATE membership_operations operation
-    SET completed_at = clock_timestamp(), failed_at = NULL, failure_message = NULL
+    SET completed_at = clock_timestamp(), administrator_closed_at = clock_timestamp(),
+      failed_at = NULL, failure_message = NULL
     FROM membership_administrator_refund_operation_requests request
     INNER JOIN memberships membership ON membership.id = request.membership_id
     WHERE operation.id = ${options.operationId}

@@ -4,11 +4,17 @@ import { mapLease, type ReconciliationLeaseRow } from './ledger-mappers.mts'
 import type { RefundReconciliationDispatch, RefundReconciliationLease } from './types.mts'
 
 export type ClaimedRefundReconciliationLease = RefundReconciliationLease & {
-  /** True once the lease has run out. Only then can an administrator close the operation. */
-  hasOutlivedLease: () => boolean
+  /**
+   * True while more than `ms` of the lease is left. An administrator can close the operation only
+   * after it runs out.
+   */
+  hasLeaseTimeLeft: (ms: number) => boolean
 }
 
-/** Reads the active primary-backed lease immediately before a provider side effect. */
+/**
+ * Reads the active primary-backed lease once, when a run starts. Check `hasLeaseTimeLeft` before
+ * each provider side effect.
+ */
 export async function getClaimedRefundReconciliationLease(
   dispatch: RefundReconciliationDispatch,
 ): Promise<ClaimedRefundReconciliationLease | null> {
@@ -29,5 +35,5 @@ export async function getClaimedRefundReconciliationLease(
   if (!row) return null
   // Measured from before the read, so this never reports time the database no longer grants.
   const deadline = readAt + row.remainingMs
-  return { ...mapLease(row), hasOutlivedLease: () => performance.now() >= deadline }
+  return { ...mapLease(row), hasLeaseTimeLeft: ms => performance.now() + ms < deadline }
 }
