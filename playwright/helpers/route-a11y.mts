@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 import { DESKTOP_VIEWPORT } from '@vouchington/playwright'
 import { navigateTo } from './hydration.mts'
-import { assertPopupsAccessible } from './route-a11y-popups.mts'
+import { assertPhoneSidebarAccessible, assertPopupsAccessible } from './route-a11y-popups.mts'
 import {
   discoverAppRoutePatterns,
   ROUTE_SWEEP_MOBILE_VIEWPORT,
@@ -85,12 +85,12 @@ export async function assertNoA11yViolations(
   await expect(html).not.toHaveClass(/\bdark\b/)
   const light = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
   expectNoViolations(light.violations, `${path} (light theme)`)
-  await assertPopupsAccessible(page, {
-    path,
-    tags: AXE_TAGS,
-    includeShell: route.pattern === SHELL_PATTERNS[viewer],
-    expectNoViolations,
-  })
+  const includeShell = route.pattern === SHELL_PATTERNS[viewer]
+  const popupOptions = { path, tags: AXE_TAGS, includeShell, expectNoViolations }
+  await assertPopupsAccessible(page, popupOptions)
+  if (includeShell && viewer === 'administrator') {
+    await assertPhoneSidebarAccessible(page, popupOptions)
+  }
 
   await html.evaluate(element => element.classList.add('dark'))
   const dark = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
