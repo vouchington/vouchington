@@ -27,24 +27,26 @@ app.route('/api/v1/urls/:id').get(async ctx => {
   validateRequestContract(ctx, 'GET:/api/v1/urls/:id', { path: ctx.params })
 
   const canSeeModeration = currentUserCanFilterHostnameModeration(currentUser)
-  const url = await getUrlByAnyCached(ctx.params.id!)
+  const canTriggerCrawl = currentUserCanTriggerCrawl(currentUser)
+  const [url, membership] = await Promise.all([
+    getUrlByAnyCached(ctx.params.id!),
+    canTriggerCrawl ? null : getMembershipByUserId(currentUser.id),
+  ])
   if (!url) return ctx.throw(404, 'URL not found')
   if (url.hostname?.is_blocked && !canSeeModeration) return ctx.throw(404, 'URL not found')
 
-  const canTriggerCrawl = currentUserCanTriggerCrawl(currentUser)
-  const [membership, rssFeed, isReferralLink] = await Promise.all([
-    canTriggerCrawl ? null : getMembershipByUserId(currentUser.id),
-    getRssFeedByUrlId(url.id),
-    isReferralLinkUrlId(url.id),
-  ])
   const canViewLatestCrawl = currentUserCanViewLatestCrawl(currentUser, membership)
   const canViewCrawlHistory = currentUserCanViewCrawlHistory(currentUser, membership)
 
-  const latestCrawl = canViewLatestCrawl
-    ? canTriggerCrawl
-      ? await getLatestSuccessfulCrawl(url.id)
-      : await getLatestSuccessfulPublicUrlCrawlSummary(url.id)
-    : null
+  const [rssFeed, isReferralLink, latestCrawl] = await Promise.all([
+    getRssFeedByUrlId(url.id),
+    isReferralLinkUrlId(url.id),
+    canViewLatestCrawl
+      ? canTriggerCrawl
+        ? getLatestSuccessfulCrawl(url.id)
+        : getLatestSuccessfulPublicUrlCrawlSummary(url.id)
+      : null,
+  ])
 
   const publicUrl = {
     ...url,
@@ -55,15 +57,11 @@ app.route('/api/v1/urls/:id').get(async ctx => {
       : null,
   }
 
-  let publicCrawl = null
-  if (latestCrawl) {
-    publicCrawl = latestCrawl
-  }
   const urlType = rssFeed ? 'rss_feed' : isReferralLink ? 'referral_link' : 'url'
 
   const response = {
     url: publicUrl,
-    latest_crawl: publicCrawl,
+    latest_crawl: latestCrawl,
     can_view_latest_crawl: canViewLatestCrawl,
     can_view_crawl_history: canViewCrawlHistory,
     can_trigger_crawl: canTriggerCrawl,
