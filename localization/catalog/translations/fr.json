@@ -4508,7 +4508,6 @@
 {"id":"copy.moderation.communityBans.lifting","value":"Levée en cours…"},
 {"id":"copy.moderation.exposureCooldownModal.reviewedCount","value":"Contenus sensibles révélés cette heure : {count}"},
 {"id":"copy.moderation.exposureCooldownModal.reviewedCountCapped","value":"Contenus sensibles révélés cette heure : {count}+"},
-{"id":"copy.moderation.modlog.automodActed","value":"La modération automatique a agi. La formulation de la règle à ce moment-là n'est pas disponible."},
 {"id":"copy.moderation.modlog.comment","value":"Commentaire"},
 {"id":"copy.moderation.modlog.commentDeleted","value":"Ce commentaire a été supprimé."},
 {"id":"copy.moderation.modlog.commentUnavailable","value":"Ce commentaire n'est pas disponible."},

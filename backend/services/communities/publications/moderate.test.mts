@@ -58,7 +58,14 @@ async function heldPost() {
   const { communityId, postId, contentSha256, author, owner } = post
   await insertTestCommunityPostReview({ communityId, postId, submittedById: author.id })
   const rule = await insertTestCommunityAgentPrompt({ communityId, createdById: owner.id })
-  const hold = () => holdTestCommunityPost({ communityId, postId, contentSha256, ruleId: rule.id })
+  const hold = () =>
+    holdTestCommunityPost({
+      communityId,
+      postId,
+      contentSha256,
+      ruleId: rule.id,
+      ruleText: rule.prompt,
+    })
   await expect(hold()).resolves.toBe(true)
   return { ...post, hold }
 }
@@ -174,7 +181,7 @@ describe('removing a community post', () => {
     await insertTestCommunityPostReview({ communityId, postId, submittedById: author.id })
     const rule = await insertTestCommunityAgentPrompt({ communityId, createdById: owner.id })
     const refused = await holdTestCommunityPostUnder(
-      { communityId, postId, contentSha256, ruleId: rule.id },
+      { communityId, postId, contentSha256, ruleId: rule.id, ruleText: rule.prompt },
       '/* unpublishPost */',
       () => unpublishPost(owner, communityId, postId),
     )

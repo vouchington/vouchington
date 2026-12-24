@@ -4514,7 +4514,6 @@
 {"id":"copy.moderation.communityBans.lifting","value":"Lifting…"},
 {"id":"copy.moderation.exposureCooldownModal.reviewedCount","value":"Sensitive items revealed this hour: {count}"},
 {"id":"copy.moderation.exposureCooldownModal.reviewedCountCapped","value":"Sensitive items revealed this hour: {count}+"},
-{"id":"copy.moderation.modlog.automodActed","value":"Automod acted. The rule's wording at that time is not available."},
 {"id":"copy.moderation.modlog.comment","value":"Comment"},
 {"id":"copy.moderation.modlog.commentDeleted","value":"This comment was deleted."},
 {"id":"copy.moderation.modlog.commentUnavailable","value":"This comment is unavailable."},

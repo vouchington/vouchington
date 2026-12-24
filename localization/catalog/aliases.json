@@ -10144,7 +10144,6 @@
 {"alias":"moderation.communityBans.lifting","consumer":"web","copyId":"copy.moderation.communityBans.lifting"},
 {"alias":"moderation.exposureCooldownModal.reviewedCount","consumer":"web","copyId":"copy.moderation.exposureCooldownModal.reviewedCount"},
 {"alias":"moderation.exposureCooldownModal.reviewedCountCapped","consumer":"web","copyId":"copy.moderation.exposureCooldownModal.reviewedCountCapped"},
-{"alias":"moderation.modlog.automodActed","consumer":"web","copyId":"copy.moderation.modlog.automodActed"},
 {"alias":"moderation.modlog.comment","consumer":"web","copyId":"copy.moderation.modlog.comment"},
 {"alias":"moderation.modlog.commentDeleted","consumer":"web","copyId":"copy.moderation.modlog.commentDeleted"},
 {"alias":"moderation.modlog.commentUnavailable","consumer":"web","copyId":"copy.moderation.modlog.commentUnavailable"},

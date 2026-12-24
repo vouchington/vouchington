@@ -16,9 +16,18 @@ export interface SearchModeratorActionsOptions extends QueryOptions {
   after?: string
 }
 
-export async function searchModeratorActions(
-  options?: SearchModeratorActionsOptions,
-): Promise<{ results: ModeratorAction[]; page_info: PageInfo }> {
+type ModeratorActionRow = ModeratorAction & { automod_rule_text: string | null }
+
+export async function searchModeratorActions(options?: SearchModeratorActionsOptions): Promise<{
+  results: ModeratorAction[]
+  page_info: PageInfo
+  /**
+   * By action id, the rule wording that made each automod entry. Kept off `results`, which staff
+   * views serialize whole: only community moderation history, open to the community's moderators
+   * and platform staff, may return it.
+   */
+  automod_rules: Record<string, { rule_text: string }>
+}> {
   const limit = options?.limit ?? 25
   assert(Number.isInteger(limit), 422, 'limit must be an integer')
   assert(limit > 0 && limit <= 100, 422, 'limit must be between 1 and 100')
@@ -59,6 +68,7 @@ export async function searchModeratorActions(
       ma.rss_category_text,
       ma.admin_import_batch_id,
       ma.reason,
+      ma.automod_rule_text,
       ma.metadata || CASE ma.action_type
         WHEN 'activate_restriction' THEN jsonb_build_object('restriction_ids', COALESCE((
           SELECT jsonb_agg(restriction.id ORDER BY restriction.restriction_type, restriction.id)
@@ -113,16 +123,20 @@ export async function searchModeratorActions(
   )
   query.append(sql` LIMIT ${limit + 1}`)
 
-  const { rows } = await read<ModeratorAction>(query, options)
+  const { rows } = await read<ModeratorActionRow>(query, options)
 
   const hasNextPage = rows.length > limit
   const results: ModeratorAction[] = []
+  const automodRules: Record<string, { rule_text: string }> = {}
   for (let i = 0; i < Math.min(rows.length, limit); i++) {
-    results.push(rows[i]!)
+    const { automod_rule_text, ...action } = rows[i]!
+    results.push(action)
+    if (automod_rule_text !== null) automodRules[action.id] = { rule_text: automod_rule_text }
   }
 
   return {
     results,
+    automod_rules: automodRules,
     page_info: {
       has_next_page: hasNextPage,
       end_cursor:
