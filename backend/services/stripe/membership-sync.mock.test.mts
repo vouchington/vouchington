@@ -69,18 +69,22 @@ describe('ensureMembershipFromStripeSubscription', () => {
     const incomingCustomerId = `cus_incoming_${member.id}`
 
     mockGetStripeCustomer.mockResolvedValue({ metadata: { userId: member.id } } as never)
-    mockGetStripeSubscription.mockResolvedValue({
-      status: 'active',
-      cancel_at_period_end: false,
-      items: {
-        data: [
-          {
-            price: { id: incomingSku.stripe_price_id },
-            current_period_end: 1_893_456_000,
+    mockGetStripeSubscription.mockImplementation(
+      async (id: string) =>
+        ({
+          id,
+          status: 'active',
+          cancel_at_period_end: false,
+          items: {
+            data: [
+              {
+                price: { id: incomingSku.stripe_price_id },
+                current_period_end: 1_893_456_000,
+              },
+            ],
           },
-        ],
-      },
-    } as never)
+        }) as never,
+    )
 
     await ensureMembershipFromStripeSubscription(
       `evt_non_elapsed_existing_${member.id}`,

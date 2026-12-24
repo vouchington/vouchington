@@ -151,18 +151,22 @@ describe('paused Stripe membership coexistence', () => {
     const replacementSubscriptionId = `sub_unpaused_replacement_${member.id}`
 
     mockGetStripeCustomer.mockResolvedValue({ metadata: { userId: member.id } } as never)
-    mockGetStripeSubscription.mockResolvedValue({
-      status: 'active',
-      cancel_at_period_end: false,
-      items: {
-        data: [
-          {
-            price: { id: replacementSku.stripe_price_id },
-            current_period_end: 1_893_456_000,
+    mockGetStripeSubscription.mockImplementation(
+      async (id: string) =>
+        ({
+          id,
+          status: 'active',
+          cancel_at_period_end: false,
+          items: {
+            data: [
+              {
+                price: { id: replacementSku.stripe_price_id },
+                current_period_end: 1_893_456_000,
+              },
+            ],
           },
-        ],
-      },
-    } as never)
+        }) as never,
+    )
 
     await ensureMembershipFromStripeSubscription(
       `evt_elapsed_unpaused_${member.id}`,
