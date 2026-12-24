@@ -103,18 +103,22 @@ export function buildWebSearchQuery(params: WebSearchQueryParams) {
     FROM merged
     CROSS JOIN q
     /* Takes the Markdown marks off before the headline is cut, so that link addresses do not use up
-       its words. In order: images, links, table rules and rows, line marks, code, emphasis, escapes. */
+       its words. In order: images, links, table and divider rules, table rows, line marks, code, bold and
+       strikethrough, *italic*, _italic_, escapes. An asterisk may open inside a word, as CJK text has no
+       spaces; the ASCII guard keeps sums like 2**3 whole. An underscore inside a word is never a mark. */
     CROSS JOIN LATERAL (
       SELECT regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
-        regexp_replace(regexp_replace(regexp_replace(
+        regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(
           merged.chunk_markdown,
           '!\\[(\\\\.|[^][\\\\])*\\]\\(([^()]|\\([^()]*\\))*\\)', ' ', 'g'),
           '\\[((?:\\\\.|[^][\\\\])*)\\]\\(([^()]|\\([^()]*\\))*\\)', '\\1', 'g'),
-          '^[ \\t|:-]{3,}$', '', 'gn'),
+          '^[ \\t|:*_-]{3,}$', '', 'gn'),
           '(^|[ \\t])\\|([ \\t]|$)', '\\1\\2', 'gn'),
-          '^[ \\t]*(#{1,6}|>|[-*+])[ \\t]+', '', 'gn'),
+          '^[ \\t]*((#{1,6}|>|[-*+])[ \\t]+)+', '', 'gn'),
           '\`+([^\`]+)\`+', '\\1', 'g'),
-          '(?<![\\w\\\\])(\\*{1,3}|_{2}|~~)(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)\\1', '\\2', 'g'),
+          '(?<![A-Za-z0-9_\\\\])(\\*{2,3}|__|~~)(?!\\s)((?:\\\\[^\\n]|[^*~_\\n\\\\]|\\*(?!\\*)|~(?!~)|_(?!_))+)\\1', '\\2', 'g'),
+          '(?<![A-Za-z0-9_\\\\])\\*(?!\\s)((?:\\\\[^\\n]|[^*\\n\\\\])+)\\*', '\\1', 'g'),
+          '(?<![\\w\\\\])_(?![\\s_])((?:\\\\[^\\n]|[^_\\n\\\\]|(?<=[[:alnum:]])_(?=[[:alnum:]]))+)(?<!\\s)_(?!\\w)', '\\1', 'g'),
           '\\\\([][!-/:-@\\\\^_\`{|}~])', '\\1', 'g'
       ) AS plain_text
     ) snippet_source
