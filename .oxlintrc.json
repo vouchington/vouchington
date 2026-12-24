@@ -1537,6 +1537,19 @@
   },
   "overrides": [
     {
+      // A fake typed from an enqueue hides continuation bugs, such as a job that re-adds itself under
+      // its own dedup id and is dropped. Use the real queue; see the voucha-queue-authoring skill.
+      "files": ["**/backend/{workers,services,queues}/**/*.test.mts"],
+      // The nested config repeats this rule in its own override.
+      "excludeFiles": ["**/backend/services/crawler-rss/**"],
+      "rules": {
+        "no-mistakes/test-no-typed-enqueue-fake": [
+          "error",
+          { "singleExportPattern": "^enqueue[A-Z]" }
+        ]
+      }
+    },
+    {
       // Cache invalidation: tests and seeds call an explicit helper instead of reading the live member.
       "files": [
         "**/backend/**/*.test.mts",
