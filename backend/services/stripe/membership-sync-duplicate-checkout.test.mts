@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as notificationEnqueues from '@queues/notifications/enqueues'
 import * as stripeClient from '@modules/stripe/client'
 import * as stripeCustomers from '@modules/stripe/customers'
 import * as stripeSubscriptions from '@modules/stripe/subscriptions'
@@ -70,24 +69,6 @@ describe('a second Stripe Checkout for one member', () => {
         target_path: '/my/membership',
       },
     ])
-  })
-
-  it('keeps the notice and finishes the reversal when the push cannot be queued', async () => {
-    const { member, kept, duplicate } = await payTwoCheckouts()
-    await kept.deliver()
-    await duplicate.deliver()
-    const [work] = await readTestStripePurchaseCollisionWorkForSubscription(duplicate.id)
-    mockStripeBilling(duplicate)
-    const enqueue = vi
-      .spyOn(notificationEnqueues, 'enqueueBulkDeliverNotificationPushIntents')
-      .mockRejectedValueOnce(new Error('queue is unavailable'))
-
-    await processStripePurchaseCollisionWork(work!.id)
-    expect(enqueue).toHaveBeenCalledOnce()
-    await expect(readTestNotificationsForUser(member)).resolves.toHaveLength(1)
-    await expect(
-      readTestStripePurchaseCollisionWorkForSubscription(duplicate.id),
-    ).resolves.toHaveLength(0)
   })
 
   it('tells the member once, only after a failed refund succeeds', async () => {

@@ -13,3 +13,13 @@ export async function readTestNotificationsForUser(userId: string) {
   `)
   return rows
 }
+
+export async function readTestMembershipBindingId(userId: string): Promise<string> {
+  const { rows } = await read<{ id: string }>(sql`/* readTestMembershipBindingId */
+    SELECT id FROM membership_lineage_bindings
+    WHERE user_id = ${userId}
+    ORDER BY id DESC
+    LIMIT 1
+  `)
+  return rows[0]!.id
+}
