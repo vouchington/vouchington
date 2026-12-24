@@ -7,6 +7,7 @@ import {
   insertTestFediverseInstanceIntegrationChange,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
 import {
   createTopic,
@@ -80,6 +81,19 @@ describe('a blocked fediverse server', () => {
       await block.commit()
     }
     expect(await edit).toMatchObject(expected)
+  })
+
+  it('reports a failed lock as it is, not as a server being updated', async () => {
+    const { topic } = await createServer()
+    const failure = new Error('connection lost')
+    const restore = runBeforePostgresStatementForTest('/* lockServerTopic */', async () => {
+      throw failure
+    })
+    try {
+      await expect(updateTopic(admin, topic, { hostname: uniqueHostname() })).rejects.toBe(failure)
+    } finally {
+      restore()
+    }
   })
 
   it('can be renamed, with its hostname and type sent unchanged', async () => {
