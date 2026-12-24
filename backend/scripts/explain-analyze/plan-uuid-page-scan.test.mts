@@ -1,10 +1,11 @@
-import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
+import { captureCommentRetentionDelete } from '@voucha/test-helpers/retention-delete-plan'
+import { collectPlanNodes } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
 import { assertBoundedIndexRead } from './plan-max-processed-rows.mts'
 
 describe('UUID page delete scans', () => {
-  const table = 'url_hacker_news_stories'
-  const primary = 'url_hacker_news_stories_pkey'
+  const table = 'url_hacker_news_comments'
+  const primary = 'url_hacker_news_comments_pkey'
   const condition = '(url_id = ANY ((InitPlan 1).col1))'
   const init = { 'Node Type': 'Result', 'Subplan Name': 'InitPlan 1' }
   const probe = {
@@ -27,28 +28,13 @@ describe('UUID page delete scans', () => {
   }
 
   function check(...children: Record<string, unknown>[]) {
-    const result: ExplainResult = {
-      name: 'deleteExpiredHackerNewsStories:force_custom_plan',
-      query_text:
-        '/* deleteExpiredHackerNewsStories */ DELETE FROM url_hacker_news_stories WHERE url_id = ANY((SELECT $1::uuid[])::uuid[])',
-      plan: {
-        Plan: {
-          'Node Type': 'ModifyTable',
-          Operation: 'Delete',
-          'Relation Name': table,
-          Plans: children,
-        },
-      },
-      execution_time_ms: 1,
-      planning_time_ms: 1,
-      timestamp: '2026-01-01T00:00:00.000Z',
-    }
+    const result = captureCommentRetentionDelete(...children)
     assertBoundedIndexRead(result, collectPlanNodes(result.plan), {
       kind: 'boundedIndexRead',
       relation: table,
       index: primary,
       keys: ['url_id'],
-      deleteByUuidPage: 'deleteExpiredHackerNewsStories',
+      deleteByUuidPage: 'deleteExpiredHackerNewsComments',
     })
   }
 
