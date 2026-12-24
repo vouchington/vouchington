@@ -3,6 +3,8 @@ import {
   resolveTestCopyrightImagePlacements,
   resolveTestCopyrightPostImagePlacements,
 } from '@voucha/test-helpers/copyright-placement-batches'
+import { insertTestCommunityBan } from '@voucha/test-helpers/entities/community-bans'
+import { insertTestCommunityMember } from '@voucha/test-helpers/entities/community-members'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { insertTestPostSlugsInOneMillisecond } from '@voucha/test-helpers/entities/posts'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
@@ -132,6 +134,25 @@ describe('copyright image placement resolution', () => {
     const claimant = await createTestUserDirect()
     await expect(resolveCopyrightImagePlacement(fixture.selector)).resolves.toMatchObject({
       placementId: fixture.placementId,
+    })
+    await expect(testClaimantCanViewCopyrightImage(fixture.selector, claimant)).resolves.toBe(false)
+  })
+
+  it('shows a private community banner to a member until a ban', async () => {
+    const fixture = await createTestCopyrightImageFixture('community-banner-image', {
+      communityVisibility: 'private',
+    })
+    if (!('communityId' in fixture.selector)) throw new Error('Expected a community selector')
+    const { communityId } = fixture.selector
+    const claimant = await createTestUserDirect()
+    const moderator = await createTestUserDirect()
+    await insertTestCommunityMember({ communityId, userId: claimant.id })
+    await expect(testClaimantCanViewCopyrightImage(fixture.selector, claimant)).resolves.toBe(true)
+
+    await insertTestCommunityBan({
+      communityId,
+      userId: claimant.id,
+      bannedById: moderator.id,
     })
     await expect(testClaimantCanViewCopyrightImage(fixture.selector, claimant)).resolves.toBe(false)
   })

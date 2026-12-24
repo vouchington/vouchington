@@ -36,7 +36,19 @@ describe('getPostFeedIds (joined communities for an administrator)', () => {
         posts.push(post.id)
       }
       const [cleared, uncleared, ownUncleared] = posts
+      const comments: string[] = []
       try {
+        for (const rootId of [cleared!, uncleared!]) {
+          const comment = await createTestPost({
+            user: author,
+            community_id: community.id,
+            post_type: 'comment',
+            parent_post_id: rootId,
+            root_post_id: rootId,
+          })
+          comments.push(comment.id)
+          await setPostVotesScoreUp(comment.id, 1_000_000)
+        }
         for (const postId of [uncleared!, ownUncleared!])
           await setTestPostClearanceStatus(postId, 'pending')
 
@@ -46,8 +58,17 @@ describe('getPostFeedIds (joined communities for an administrator)', () => {
 
           expect(listed.toSorted()).toEqual([cleared, ownUncleared].toSorted())
         }
+
+        // Both comments are cleared. Only the one under the cleared post may appear.
+        const { results } = await getPostFeedIds(administrator, {
+          feed_type: 'any',
+          post_types: ['comment'],
+          sort,
+          limit: 100,
+        })
+        expect(results.map(result => result.entity_id)).toEqual([comments[0]])
       } finally {
-        await hardDeleteTestPosts(posts)
+        await hardDeleteTestPosts([...comments, ...posts])
       }
     },
   )
