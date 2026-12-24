@@ -4,6 +4,7 @@ import { loginAsUser } from '../../helpers/auth.mts'
 
 import {
   CONTRIBUTING_USER_AGE_MS,
+  createTestPost,
   createTestUserWithAge,
   insertTestTopic,
   insertTestBankAccount,
@@ -21,6 +22,12 @@ test.beforeAll(async () => {
   if (!contributor) throw new Error('Failed to create experience contributor')
   contributorId = contributor.id
   await Promise.all([
+    // The explore page links to the filtered list only when there is an experience to list.
+    createTestPost({
+      user: contributor,
+      post_type: 'experience',
+      experience_template_key: 'credit_card',
+    }),
     insertTestCard({ createdById: contributorId, name: creditCardName }),
     insertTestBankAccount({ createdById: contributorId, name: bankAccountName }),
     insertTestTopic({
@@ -56,16 +63,23 @@ test.describe('Experiences Page', () => {
     await expect(page.getByText('Credit card', { exact: true })).toBeVisible()
   })
 
-  test('returns from one kind of experience to the full list', async ({ page }) => {
-    await navigateTo(page, '/experiences?template=credit_card')
-    const main = page.getByRole('main')
+  test('lists one kind of experience from its explore page, then all of them', async ({ page }) => {
+    await loginAsUser(page, contributorId)
+    await navigateTo(page, '/explore/credit-card-data-points')
+    await page
+      .getByTestId('latest-experiences')
+      .getByRole('link', { name: 'See all matching experiences' })
+      .click()
+
+    await expect(page).toHaveURL('/experiences?template=credit_card')
+    const filter = page.getByTestId('experience-template-filter')
     await expect(
-      main.getByRole('heading', { name: 'Credit card experiences', level: 2 }),
+      filter.getByRole('heading', { name: 'Credit card experiences', level: 2 }),
     ).toBeVisible()
 
-    await main.getByRole('link', { name: 'Show all experiences' }).click()
+    await filter.getByRole('link', { name: 'Show all experiences' }).click()
     await expect(page).toHaveURL('/experiences')
-    await expect(main.getByRole('heading', { name: 'Credit card experiences' })).toHaveCount(0)
+    await expect(filter).toHaveCount(0)
   })
 
   test('should display experiences list page', async ({ page }) => {
