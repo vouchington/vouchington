@@ -1,4 +1,8 @@
-import { beginTransaction, withTransactionOptions } from '@data-stores/psql'
+import {
+  beginTransaction,
+  registerPostCommitAction,
+  withTransactionOptions,
+} from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -72,7 +76,12 @@ export async function updateCommunity(
   const updated = outcome.updated
   const priorCommunity = outcome.prior
   assert(updated, 404, 'Community not found after update')
-  void addEntityBloomKeys('communities', [normalizeKey(updated.id), normalizeKey(updated.slug)])
+  // A slug can come from another community, so it is added once the change is committed.
+  const addBloomKeys = async () => {
+    void addEntityBloomKeys('communities', [normalizeKey(updated.id), normalizeKey(updated.slug)])
+  }
+  if (options?.query) registerPostCommitAction(options.query, addBloomKeys)
+  else await addBloomKeys()
   if (!options?.query && !options?.client) {
     if (invalidatesMemberMetrics)
       await enqueueCommunityMemberMetricInvalidationBestEffort(communityId)

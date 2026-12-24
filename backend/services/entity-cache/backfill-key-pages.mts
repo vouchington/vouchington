@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import { readKeysetPages } from '@data-stores/psql/keyset-pages'
 import sql from 'sql-template-strings'
 
@@ -8,6 +8,10 @@ const BEFORE_FIRST_ID = '00000000-0000-0000-0000-000000000000'
 /**
  * Every row of one entity filter source, ordered by an immutable unique id. Each page's query
  * finishes before the page is yielded, so no connection is held while its keys are written.
+ *
+ * Sources whose unique values can move to another row (topics, users, communities) are read from
+ * the primary: a lagging replica's later page can miss a moved value under both its old and new
+ * owner, while the add that followed the move went only to the filters that then existed.
  */
 export function readAllBloomKeyPages<Row extends { id: string }>(
   batchSize: number,
@@ -40,7 +44,7 @@ export async function readPostSlugBloomKeyPage(afterId: string, limit: number) {
 }
 
 export async function readTopicBloomKeyPage(afterId: string, limit: number) {
-  const { rows } = await read<{ id: string; slug: string; name: string }>(
+  const { rows } = await write<{ id: string; slug: string; name: string }>(
     sql`/* readTopicBloomKeyPage */
       SELECT id, slug, name FROM topics
       WHERE deleted_at IS NULL AND merged_into_topic_id IS NULL AND id > ${afterId}::uuid
@@ -78,7 +82,7 @@ export async function readMergedTopicBloomKeyPage(
   afterId: string,
   limit: number,
 ) {
-  const { rows } = await read<MergedTopicKeys>(sql`/* readMergedTopicBloomKeyPage */
+  const { rows } = await write<MergedTopicKeys>(sql`/* readMergedTopicBloomKeyPage */
     SELECT source_topic.id, source_topic.name, source_topic.merged_into_topic_id
     -- no-mistakes-disable-next-line postgres-required-predicates: Read merged sources to resolve merged-topic redirects to active destinations.
     FROM topics source_topic
@@ -95,7 +99,7 @@ export async function readMergedTopicBloomKeyPage(
 }
 
 export async function readTopicAliasBloomKeyPage(afterId: string, limit: number) {
-  const { rows } = await read<{ id: string; alias: string }>(sql`/* readTopicAliasBloomKeyPage */
+  const { rows } = await write<{ id: string; alias: string }>(sql`/* readTopicAliasBloomKeyPage */
     SELECT id, alias FROM topic_aliases
     WHERE id > ${afterId}::uuid
     ORDER BY id LIMIT ${limit}
@@ -104,7 +108,7 @@ export async function readTopicAliasBloomKeyPage(afterId: string, limit: number)
 }
 
 export async function readUserBloomKeyPage(afterId: string, limit: number) {
-  const { rows } = await read<{ id: string; username: string | null }>(
+  const { rows } = await write<{ id: string; username: string | null }>(
     sql`/* readUserBloomKeyPage */
       SELECT id, username FROM users
       WHERE deleted_at IS NULL AND id > ${afterId}::uuid
@@ -115,7 +119,7 @@ export async function readUserBloomKeyPage(afterId: string, limit: number) {
 }
 
 export async function readCommunityBloomKeyPage(afterId: string, limit: number) {
-  const { rows } = await read<{ id: string; slug: string }>(sql`/* readCommunityBloomKeyPage */
+  const { rows } = await write<{ id: string; slug: string }>(sql`/* readCommunityBloomKeyPage */
     SELECT id, slug FROM communities
     WHERE deleted_at IS NULL AND id > ${afterId}::uuid
     ORDER BY id LIMIT ${limit}
