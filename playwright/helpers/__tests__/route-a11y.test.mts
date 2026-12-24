@@ -47,6 +47,10 @@ describe('routeA11yCoverage', () => {
       kind: 'same-as',
       pattern: '/curated-asides/topics',
     })
+    expect(routeA11yCoverage('/topic/[id]/discussions')).toStrictEqual({
+      kind: 'same-as',
+      pattern: '/card/[id]/posts',
+    })
   })
 
   it('opens the settings of one topic type, and the behavior form of each', () => {
@@ -71,6 +75,10 @@ describe('routesWithoutA11yCheck', () => {
   it('names a new page of a topic type, even when the card has the same page', () => {
     const patterns = ['/card/[id]/settings/new', '/topic/[id]/settings/new']
     expect(routesWithoutA11yCheck(patterns)).toStrictEqual(['/topic/[id]/settings/new'])
+  })
+
+  it('leaves out a page with a written reason', () => {
+    expect(routesWithoutA11yCheck(['/healthz'])).toStrictEqual([])
   })
 
   it('names an entry whose page was removed', () => {

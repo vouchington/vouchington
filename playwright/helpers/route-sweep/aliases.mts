@@ -62,6 +62,21 @@ export const TOPIC_FAMILY_PREFIXES = [
   '/topic/[id]',
 ] as const
 
+const SEEDED_TOPIC_FAMILIES = TOPIC_FAMILY_PREFIXES.filter(family => family !== '/instance/[id]')
+
+/** Pages that always redirect, with the page they lead to. A topic root opens its first tab with posts. */
+export const REDIRECT_PATTERNS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(SEEDED_TOPIC_FAMILIES.map(family => [family, '/card/[id]/experiences'])),
+  ...Object.fromEntries(
+    SEEDED_TOPIC_FAMILIES.map(family => [`${family}/discussions`, '/card/[id]/posts']),
+  ),
+  '/admin': '/urls',
+  '/admin/dashboard': '/urls',
+  '/communities/[slug]/lists': '/communities/[slug]/lists/[itemType]',
+  '/communities/[slug]/posts/create': '/discussions/create',
+  '/curated-asides': '/curated-asides/topics',
+}
+
 export const COMMUNITY_OWNER_SETTINGS_PATTERNS = new Set([
   '/communities/[slug]/settings',
   '/communities/[slug]/settings/applications',

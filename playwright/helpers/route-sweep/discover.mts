@@ -13,7 +13,11 @@ import {
   type RouteSweepPersona,
 } from './catalog.mts'
 import { DYNAMIC_SWEEP_RESOLVERS } from './dynamic-routes.mts'
-import { DYNAMIC_ALIAS_OR_FEATURE_SCOPED_PATTERNS, TOPIC_FAMILY_PREFIXES } from './aliases.mts'
+import {
+  DYNAMIC_ALIAS_OR_FEATURE_SCOPED_PATTERNS,
+  REDIRECT_PATTERNS,
+  TOPIC_FAMILY_PREFIXES,
+} from './aliases.mts'
 
 type ClassifiedAppRoute =
   | { kind: 'excluded'; pattern: string; reason: string }
@@ -32,8 +36,13 @@ function webAppDirectory(repoRoot = resolve(import.meta.dirname, '../../..')): s
   return resolve(repoRoot, 'web/app')
 }
 
+/** Next.js serves a page from either extension. */
+export function isPageFile(path: string): boolean {
+  return /(?:^|\/)page\.tsx?$/.test(path)
+}
+
 export function pageFileToRoutePattern(relativePageFile: string): string {
-  const normalized = relativePageFile.replaceAll('\\', '/').replace(/(?:^|\/)page\.tsx$/, '')
+  const normalized = relativePageFile.replaceAll('\\', '/').replace(/(?:^|\/)page\.tsx?$/, '')
   const segments = normalized
     .split('/')
     .filter(segment => segment.length > 0 && !(segment.startsWith('(') && segment.endsWith(')')))
@@ -41,7 +50,7 @@ export function pageFileToRoutePattern(relativePageFile: string): string {
 }
 
 export function discoverAppRoutePatterns(appDir = webAppDirectory()): string[] {
-  const files = globSync('**/page.tsx', { cwd: appDir })
+  const files = globSync('**/page.{ts,tsx}', { cwd: appDir })
   const patterns = new Set(files.map(pageFileToRoutePattern))
   return [...patterns].toSorted()
 }
@@ -96,7 +105,8 @@ export function classifyAppRoutePattern(pattern: string): ClassifiedAppRoute {
     return { kind: 'sweep', pattern, ...dynamicEntry }
   }
 
-  const aliasTarget = DYNAMIC_ALIAS_OR_FEATURE_SCOPED_PATTERNS[pattern]
+  const aliasTarget =
+    DYNAMIC_ALIAS_OR_FEATURE_SCOPED_PATTERNS[pattern] ?? REDIRECT_PATTERNS[pattern]
   if (aliasTarget) {
     return { kind: 'alias', pattern, canonical: aliasTarget }
   }

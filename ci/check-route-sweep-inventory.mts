@@ -8,6 +8,7 @@ import {
 } from '../playwright/helpers/route-sweep/a11y-coverage.mts'
 import {
   classifyAppRoutePattern,
+  isPageFile,
   pageFileToRoutePattern,
 } from '../playwright/helpers/route-sweep/discover.mts'
 import { nestedLinksWithoutParent } from '../playwright/helpers/route-sweep/nested-links.mts'
@@ -18,7 +19,7 @@ export function checkRouteSweepInventory(root: string): string[] {
   const appRoot = 'web/app/'
   const patterns = new Set<string>()
   for (const path of trackedFiles(root, [appRoot])) {
-    if (path.endsWith('/page.tsx')) {
+    if (isPageFile(path)) {
       patterns.add(pageFileToRoutePattern(path.slice(appRoot.length)))
     }
   }
