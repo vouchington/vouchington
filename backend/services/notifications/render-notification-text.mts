@@ -1,5 +1,6 @@
 import { simpleBody } from './render-notification-body.mts'
 import { digestBody } from './render-notification-digest.mts'
+import { referralSignupText } from './render-notification-referral.mts'
 import type {
   NotificationText,
   NotificationTranslate,
@@ -66,13 +67,10 @@ export function renderNotificationText(
     case 'follow':
     case 'follow_referral_signup':
       return { title: withUser(`${PREFIX}${kind}`, username(notification.actor_user_id)), body: '' }
-    case 'referral_signup': {
-      const count = Number(notification.params.referral_count ?? 0)
-      return {
-        title: withUser(`${PREFIX}referral_signup`, username(notification.actor_user_id)),
-        body: tk(`referral_signup.body.${count === 1 ? 'one' : 'other'}`, { count }),
-      }
-    }
+    case 'referral_signup':
+      return referralSignupText(t, notification, base =>
+        withUser(base, username(notification.actor_user_id)),
+      )
     case 'community_application_approved':
       return {
         title: tk(`${kind}.title`, { community }),
