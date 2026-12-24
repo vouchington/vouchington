@@ -6,7 +6,7 @@ import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/me
 import { getTopicByAny } from '@services/topics/get'
 import { getTopicAliasRecords } from '@services/topics/get-topic-aliases'
 import { getRssFeedByTopicId } from '@services/rss-feeds/get'
-import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
+import { entityCacheBloomFilters } from '@services/entity-cache/bloom-filter-instances'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { findExistingFeedByUrlId, findExistingFeedByUrl } from '../find-existing-feed.mts'
