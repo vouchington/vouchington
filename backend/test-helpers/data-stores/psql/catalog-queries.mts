@@ -1,6 +1,5 @@
-/* v8 ignore start -- the live reader runs in schema tests and CI preparation */
 import { readSchemaCatalog as readSchemaCatalogFromPostgres } from '@vouchington/postgres/pg-schema-snapshot'
-import { beginTransaction } from '../transactions.mts'
+import { beginTransaction } from '../../../data-stores/psql/transactions.mts'
 
 /**
  * `pg_get_indexdef` and `pg_get_expr` print timestamptz constants in the session TimeZone, so the
@@ -13,4 +12,3 @@ export async function readSchemaCatalog() {
   await transaction.commit()
   return catalog
 }
-/* v8 ignore stop */
