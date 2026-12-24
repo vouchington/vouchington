@@ -31,7 +31,7 @@ export async function insertTestUserWarning(options: {
       public_message,
       community_id,
       report_id,
-      from_report,
+      is_from_report,
       case_id
     )
     VALUES (

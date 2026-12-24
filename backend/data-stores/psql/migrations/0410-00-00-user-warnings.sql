@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS user_warnings (
   public_message text CHECK (public_message IS NULL OR char_length(public_message) <= 2000),
   -- guardrails-disable-next-line uuid-must-be-key
   report_id uuid REFERENCES moderation_reports (id) ON DELETE SET NULL,
-  from_report boolean NOT NULL DEFAULT false,
+  is_from_report boolean NOT NULL DEFAULT false,
   -- guardrails-disable-next-line uuid-must-be-key
   case_id uuid NOT NULL REFERENCES moderation_cases (id) ON DELETE CASCADE,
   revoked_at timestamptz,
@@ -43,7 +43,7 @@ COMMENT ON COLUMN user_warnings.issued_by_id IS 'The moderator or admin who issu
 COMMENT ON COLUMN user_warnings.reason IS 'Internal reason for the warning (staff-visible only).';
 COMMENT ON COLUMN user_warnings.public_message IS 'Optional public message shown to the warned user.';
 COMMENT ON COLUMN user_warnings.report_id IS 'The moderation report that triggered this warning. NULL if none, or once the report is deleted.';
-COMMENT ON COLUMN user_warnings.from_report IS 'Whether the warning was issued from a report. Set at insert and kept after the report is deleted.';
+COMMENT ON COLUMN user_warnings.is_from_report IS 'Whether the warning was issued from a report. Set at insert and kept after the report is deleted.';
 COMMENT ON COLUMN user_warnings.case_id IS 'The moderation case this warning belongs to.';
 
 -- Add the FK from notifications.user_warning_id to user_warnings. The column was declared in

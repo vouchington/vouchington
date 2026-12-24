@@ -26,7 +26,7 @@ export async function createUserWarning(
         const { rows: existingRows } = await read<CreatedUserWarning>(
           sql`/* createUserWarning:existingForReport */
             SELECT id, case_id, user_id, community_id, issued_by_id, reason, public_message, report_id,
-              from_report, revoked_at, revoked_by_id, created_at
+              is_from_report, revoked_at, revoked_by_id, created_at
             FROM user_warnings
             WHERE report_id = ${input.reportId}::uuid
             AND user_id = ${input.userId}::uuid
@@ -81,7 +81,7 @@ async function createWarningInTransaction(
             reason,
             public_message,
             report_id,
-            from_report,
+            is_from_report,
             case_id
           )
           SELECT
@@ -95,7 +95,7 @@ async function createWarningInTransaction(
             ${caseId}
           FROM target_check
           RETURNING id, case_id, user_id, community_id, issued_by_id, reason, public_message, report_id,
-            from_report, revoked_at, revoked_by_id, created_at
+            is_from_report, revoked_at, revoked_by_id, created_at
         `,
     { query },
   )

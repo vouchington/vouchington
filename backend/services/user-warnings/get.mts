@@ -134,7 +134,7 @@ export async function listIssuedUserWarnings(
     query.append(sql` AND w.community_id = ${options.communityId}::uuid`)
   }
   if (!options.viewer || !isAdminUser(options.viewer)) {
-    query.append(sql` AND NOT w.from_report`)
+    query.append(sql` AND NOT w.is_from_report`)
   }
   if (cursor) {
     query.append(sql` AND w.id < ${cursor.id}::uuid`)

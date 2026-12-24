@@ -15,8 +15,8 @@ export function maskIssuedUserWarning(
   warning: CreatedUserWarning,
   viewer: PrivateUser,
 ): IssuedUserWarning {
-  const { from_report, ...issued } = warning
-  if (!from_report || isAdminUser(viewer)) return issued
+  const { is_from_report, ...issued } = warning
+  if (!is_from_report || isAdminUser(viewer)) return issued
   return { ...issued, user_id: null, case_id: null, report_id: null }
 }
 
