@@ -1,6 +1,7 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
+import { POST_PAGE_SEGMENTS } from '@ts-shared/utils/post-paths'
 import type { CopyrightNoticeTargetInput } from './types.mts'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
 import type { ImageSurfaceReference } from '@services/media-delivery-safety/surface-reference'
@@ -14,13 +15,7 @@ export type CopyrightImageSelector =
   | (ImageSurfaceReference & { imageId: string; hostedUseUrl: string })
 
 const POST_TYPE_PATHS = {
-  article: 'article',
-  blog_post: 'blog-post',
-  experience: 'experience',
-  discussion: 'discussion',
-  link: 'link',
-  review: 'review',
-  story: 'story',
+  ...POST_PAGE_SEGMENTS,
   topic_recommendation: 'topic-recommendations',
 } as const
 

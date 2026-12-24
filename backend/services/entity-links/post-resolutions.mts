@@ -1,4 +1,5 @@
-import { getPostRouteSegment } from './routes.mts'
+import { getPostPagePath } from '@ts-shared/utils/post-paths'
+import { POST_DETAIL_SEGMENTS } from './canonical-post-url.mts'
 import type { PostMention, ResolvedPostMention } from './types.mts'
 
 export function buildResolvedPostMention(
@@ -20,9 +21,9 @@ export function buildResolvedPostMention(
       | null
       | undefined
     const rootPathId = rootPost?.slug || rootPost?.id || post.root_post_id || post.id
-    const rootRouteType = rootPost
-      ? getPostRouteSegment(rootPost.post_type)
-      : extractRouteSegmentFromRaw(mention) || getPostRouteSegment('discussion')
+    const rootPath = rootPost
+      ? getPostPagePath(rootPost.post_type, rootPathId)
+      : `/${extractRouteSegmentFromRaw(mention) ?? 'discussion'}/${rootPathId}`
     const displayTitle = rootPost?.title?.trim() ? `Comment on ${rootPost.title}` : mention.raw
 
     return {
@@ -32,7 +33,7 @@ export function buildResolvedPostMention(
       slug: post.slug || post.id,
       title: post.title?.trim() || displayTitle,
       postType: post.post_type,
-      url: `/${rootRouteType}/${rootPathId}/comment/${post.id}`,
+      url: `${rootPath}/comment/${post.id}`,
       displayText: mention.raw,
       displayTitle,
     }
@@ -48,7 +49,7 @@ export function buildResolvedPostMention(
     slug,
     title,
     postType: post.post_type,
-    url: `/${getPostRouteSegment(post.post_type)}/${slug}`,
+    url: getPostPagePath(post.post_type, slug),
     displayText: title,
     displayTitle: title,
   }
@@ -58,15 +59,6 @@ export function isCommentPostEntity(entity: unknown): entity is { post_type: str
   if (!entity || typeof entity !== 'object') return false
   return (entity as { post_type?: string }).post_type === 'comment'
 }
-
-const POST_DETAIL_SEGMENTS = new Set([
-  'discussion',
-  'review',
-  'experience',
-  'link',
-  'article',
-  'blog-post',
-])
 
 function extractRouteSegmentFromRaw(mention: PostMention): string | null {
   if (mention.source !== 'comment_url') return null

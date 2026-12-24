@@ -1,7 +1,7 @@
 import { getPublicRssPostSnapshotsCached } from '@services/posts/public-rss-snapshots'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
 import { getTopicByAnyCachedBatch, getUserPublicByAnyCached } from '@services/entity-fetch'
-import { getPostRouteSegment } from '@services/entity-links/routes'
+import { getPostPagePath } from '@ts-shared/utils/post-paths'
 import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
 import { renderPostDescriptions } from './posts-feed-descriptions.mts'
@@ -22,7 +22,7 @@ export interface PostsFeedOptions {
 }
 
 function buildPostLink(post: Post, baseUrl: string): string {
-  return `${baseUrl}/${getPostRouteSegment(post.post_type)}/${post.slug ?? post.id}`
+  return baseUrl + getPostPagePath(post.post_type, post.slug ?? post.id)
 }
 
 function buildChannelTitle(options: PostsFeedOptions, topicNames: string[]): string {

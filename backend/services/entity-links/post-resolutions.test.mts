@@ -32,4 +32,20 @@ describe('buildResolvedPostMention', () => {
       displayTitle: raw,
     })
   })
+  it('links a blog post and a comment under it to the blog post page', () => {
+    const [mention] = parseEntityMentions('!my-post')
+    if (mention?.type !== 'post') throw new Error('Expected a parsed post mention')
+    const root = { id: 'root-id', slug: 'my-post', title: 'My post', post_type: 'blog_post' }
+
+    expect(buildResolvedPostMention(mention, root, new Map())).toMatchObject({
+      url: '/blog-post/my-post',
+    })
+    expect(
+      buildResolvedPostMention(
+        mention,
+        { id: 'comment-id', post_type: 'comment', root_post_id: root.id },
+        new Map([['comment-id', root]]),
+      ),
+    ).toMatchObject({ url: '/blog-post/my-post/comment/comment-id' })
+  })
 })

@@ -11566,9 +11566,6 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../entity-fetch
-      '@services/entity-links':
-        specifier: workspace:^
-        version: link:../entity-links
       '@services/markdown':
         specifier: workspace:^
         version: link:../markdown
