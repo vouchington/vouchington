@@ -157,7 +157,7 @@ Cached wrappers for list/search queries, used for logged-out users only. Config:
 Signed-in requests never read or fill them, so an editor always reads live results.
 
 Feed, community, hostname, hostname URL and web search entries hold result ids and the values that
-belong to the search (cursor score, snippet). Their rows are read by id from the entity caches in
+belong to the search (cursor score, snippet, community counts). Their rows are read by id from the entity caches in
 one batch, which writes evict, so a saved edit shows to logged-out readers too. Which rows a search
 returns, and their order, can trail a write until the entry expires. A community made private drops
 out on the next read.

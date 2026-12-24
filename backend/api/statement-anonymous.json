@@ -326,7 +326,7 @@
     "reason": "Uncached reads via getRssFeedItemEmbedsByItems",
     "isolation": { "owned": "Fixture id path parameter" }
   },
-  "GET /api/v1/rss-feeds": { "cold": 4, "warm": 0, "isolation": { "owned": "Fixture topic ID" } },
+  "GET /api/v1/rss-feeds": { "cold": 5, "warm": 0, "isolation": { "owned": "Fixture topic ID" } },
   "GET /api/v1/rss-feeds/:id": {
     "cold": 2,
     "warm": 0,
@@ -338,7 +338,7 @@
     "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
   },
   "GET /api/v1/search": {
-    "cold": 7,
+    "cold": 9,
     "warm": 0,
     "isolation": { "global": "Unique fixture search term across all verticals" }
   },
