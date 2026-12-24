@@ -15,6 +15,22 @@ export async function closeAdministratorRefundOperation(options: {
   reason: RefundClosureReason
 }): Promise<void> {
   await using transaction = await beginTransaction()
+  // The ledger only lets a leased operation complete. A live lease belongs to an attempt in flight
+  // and cannot be replaced, so the close completes under it and that attempt then stops.
+  // lock-reason: prevents: taking the work row before its operation; writer: completeRefundReconciliation
+  await transaction(sql`/* closeAdministratorRefundOperation.takeLease */
+    WITH candidate AS (
+      SELECT id FROM membership_operations
+      WHERE id = ${options.operationId} AND operation_kind = 'administrator_refund'
+        AND completed_at IS NULL
+      FOR UPDATE
+    )
+    UPDATE membership_operation_execution_work_items work
+    SET lease_token = uuidv7(), leased_at = clock_timestamp(),
+      lease_expires_at = clock_timestamp() + INTERVAL '5 minutes'
+    FROM candidate WHERE work.membership_operation_id = candidate.id
+      AND (work.lease_token IS NULL OR work.lease_expires_at <= clock_timestamp())
+  `)
   const { rows } = await transaction<{
     membershipId: string
     membershipSourceId: string
