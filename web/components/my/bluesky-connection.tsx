@@ -129,7 +129,7 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
       </h2>
       {account ? (
         <div className='flex items-center gap-3 rounded-md border p-4'>
-          <div className='flex-1'>
+          <div className='min-w-0 flex-1 wrap-anywhere'>
             <p
               className='text-sm font-medium'
               data-pw='bluesky-connection-handle'
