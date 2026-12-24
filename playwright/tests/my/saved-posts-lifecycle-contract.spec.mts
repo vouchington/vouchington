@@ -65,17 +65,22 @@ async function runPrivatePostCollectionScenario(
     throw new Error(`Missing fixture row for ${claim.scenario.input.action.itemId}`)
   const removeRow = postRelationRow(page, removedPostId)
   await expect(removeRow).toBeVisible()
-  await removeRow.getByTestId('relation-management-action').click()
+  const idsBefore = await rowIds(page.getByTestId('relation-row'))
+  const index = idsBefore.indexOf(removedPostId)
+  const neighborId = idsBefore[index + 1] ?? idsBefore[index - 1]!
+  await removeRow.getByTestId('relation-management-action').press('Enter')
   await expect(removeRow).not.toBeAttached()
+  // Otherwise the next Tab starts at the top of the page.
+  await expect(postRelationRow(page, neighborId)).toBeFocused()
   return normalizeRemovalObservation(
     claim,
-    await rowIds(page.getByTestId('post-relation-row')),
+    await rowIds(page.getByTestId('relation-row')),
     actualIdsByScenarioId,
   )
 }
 
 async function loadAllRows(page: Page, pageSize?: number): Promise<string[]> {
-  const rows = page.getByTestId('post-relation-row')
+  const rows = page.getByTestId('relation-row')
   if (pageSize) await expect(rows).toHaveCount(pageSize)
   const continuation = page.getByTestId('paginated-list-continuation')
   await expect(continuation).toBeVisible()
@@ -87,7 +92,7 @@ async function loadAllRows(page: Page, pageSize?: number): Promise<string[]> {
 async function rowIds(rows: ReturnType<Page['getByTestId']>): Promise<string[]> {
   return rows.evaluateAll(elements =>
     elements.flatMap(element => {
-      const postId = element.getAttribute('data-post-id')
+      const postId = element.getAttribute('data-focus-row')
       return postId ? [postId] : []
     }),
   )
@@ -152,7 +157,7 @@ function scenarioItemActualIds(
 }
 
 function postRelationRow(page: Page, postId: string) {
-  return page.locator(`[data-pw="post-relation-row"][data-post-id="${postId}"]`)
+  return page.locator(`[data-pw="relation-row"][data-focus-row="${postId}"]`)
 }
 
 function isContinuationClaim(

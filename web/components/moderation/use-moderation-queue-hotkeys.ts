@@ -1,9 +1,8 @@
 'use client'
 
-/* oxlint-disable react-you-might-not-need-an-effect/no-event-handler -- active queue state is derived during render from current items plus a keyboard-managed index; the rule false-positives on this lookup */
-
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { isSingleKeyPress } from '@/lib/single-key-shortcuts'
+import { useModerationQueueFocus } from './use-moderation-queue-focus'
 
 interface ModerationQueueHotkeyItem {
   key: string
@@ -130,20 +129,7 @@ export function useModerationQueueHotkeys({
     action()
   })
 
-  const previousKey = useRef<string | null>(null)
-  useEffect(() => {
-    const hadItem = previousKey.current !== null
-    previousKey.current = activeKey
-    if ((!activeKey && !hadItem) || document.activeElement !== document.body) return
-
-    // After the last item, the focus goes to the part of the page that says the queue is empty.
-    const target = document.querySelector<HTMLElement>(
-      activeKey
-        ? `[data-moderation-queue-key="${activeKey}"]`
-        : '[data-moderation-queue-end]:not([hidden])',
-    )
-    target?.focus({ preventScroll: true })
-  }, [activeKey])
+  useModerationQueueFocus(activeKey)
 
   useEffect(() => {
     // ast-grep-ignore: web-page-wide-keydown-uses-shared-check -- single keys go through isSingleKeyPress
