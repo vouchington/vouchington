@@ -1,4 +1,4 @@
-import { TOPIC_FAMILY_PREFIXES } from './aliases.mts'
+import { REDIRECT_PATTERNS, TOPIC_FAMILY_PREFIXES } from './aliases.mts'
 import { SEEDED_ROUTE_SWEEP_DEFAULTS as SEEDED, SIGNED_OUT_REDIRECT_PATTERNS } from './catalog.mts'
 import { classifyAppRoutePattern, type SweepRouteEntry } from './discover.mts'
 import { DYNAMIC_SWEEP_RESOLVERS } from './dynamic-routes.mts'
@@ -72,18 +72,6 @@ const NOT_OPEN_SIGNED_OUT: ReadonlySet<string> = new Set([
 /** These send a signed-in viewer to the feed. */
 const SIGNED_OUT_ONLY: ReadonlySet<string> = new Set(['/', '/login'])
 
-/** Pages that always redirect, with the page they lead to. A topic root opens its first tab with posts. */
-const REDIRECTS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(
-    TOPIC_FAMILY_PREFIXES.filter(family => family !== '/instance/[id]').map(family => [
-      family,
-      '/card/[id]/experiences',
-    ]),
-  ),
-  '/communities/[slug]/posts/create': '/discussions/create',
-  '/curated-asides': '/curated-asides/topics',
-}
-
 const UNCHECKED_REASONS: Readonly<Record<string, string>> = {
   '/communities/[slug]/settings/moderation/evals':
     'Needs a paid moderator and an active eval classifier',
@@ -145,7 +133,7 @@ export function routeA11yCoverage(pattern: string): RouteA11yCoverage {
     return { kind: 'unchecked', reason: 'The fediverse flag is off by default' }
   }
   if (SEEDED_PATTERNS.has(pattern)) return { kind: 'seeded' }
-  const target = REDIRECTS[pattern]
+  const target = REDIRECT_PATTERNS[pattern]
   if (target) return { kind: 'same-as', pattern: target }
   const administratorPath = ADMINISTRATOR_PATHS[pattern]
   if (administratorPath)
@@ -175,7 +163,10 @@ export function routeA11yCoverage(pattern: string): RouteA11yCoverage {
   }
 }
 
-/** Pages that no axe check opens, directly or through a page with the same component. */
+/**
+ * Pages that no axe check opens, directly or through a page with the same component. A page with a
+ * written reason is not returned.
+ */
 export function routesWithoutA11yCheck(patterns: readonly string[]): string[] {
   const existing = new Set(patterns)
   return patterns.filter(pattern => {
@@ -194,7 +185,7 @@ export function staleA11yEntries(patterns: readonly string[]): string[] {
     ...SEEDED_A11Y_PATTERNS,
     ...NOT_OPEN_SIGNED_OUT,
     ...SIGNED_OUT_ONLY,
-    ...Object.keys(REDIRECTS),
+    ...Object.keys(REDIRECT_PATTERNS),
     ...Object.keys(UNCHECKED_REASONS),
   ].filter(pattern => !existing.has(pattern))
 }

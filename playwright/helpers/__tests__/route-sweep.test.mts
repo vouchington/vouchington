@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { isPageFile } from '../route-sweep/discover.mts'
 import {
   buildPersonaSweepPlan,
   chunkItems,
   COMMUNITY_OWNER_SETTINGS_PATTERNS,
+  discoverAppRoutePatterns,
   isAllowedLocalNoiseConsoleError,
   isPageSpecificTitle,
   pageFileToRoutePattern,
@@ -24,6 +26,14 @@ describe('route-sweep helper', () => {
     expect(pageFileToRoutePattern('(communities)/communities/[slug]/settings/page.tsx')).toBe(
       '/communities/[slug]/settings',
     )
+  })
+
+  it('finds pages with either file extension', () => {
+    expect(isPageFile('web/app/admin/page.ts')).toBe(true)
+    expect(isPageFile('web/app/page.tsx')).toBe(true)
+    expect(isPageFile('web/app/homepage.ts')).toBe(false)
+    expect(pageFileToRoutePattern('admin/dashboard/page.ts')).toBe('/admin/dashboard')
+    expect(discoverAppRoutePatterns()).toContain('/admin/dashboard')
   })
 
   it('resolves concrete URLs without dynamic placeholders for all five personas', () => {
