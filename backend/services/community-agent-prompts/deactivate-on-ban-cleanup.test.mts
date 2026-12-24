@@ -13,12 +13,14 @@ import { holdQueueAdmission } from '@voucha/test-helpers/queue-admission-hold'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
 import { background } from '../../queues/background/queues.mts'
 import { banUserFromCommunity } from '@services/communities/bans/create'
+import { loadCommunityWithViewer } from '@services/communities/load-with-viewer'
 import {
   processCommunityBanReconciliation,
   recordCommunityBanReconciliation,
 } from '@services/communities/bans/reconcile-membership'
 import { getCommunityMember } from '@services/communities/members/get'
 import { joinCommunity } from '@services/communities/members/join'
+import { leaveCommunity } from '@services/communities/members/leave'
 import { updateMemberRole } from '@services/communities/members/update-role'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { deactivateCommunityPromptsForUser } from './deactivate-for-user.mts'
@@ -106,15 +108,32 @@ async function admitPromptCleanup({
 }
 
 describe('prompt cleanup after ban reconciliation', () => {
-  it('removes a non-member who joined and was promoted beside the ban', async () => {
+  it.each([
+    ['a non-member who joined', false],
+    ['a member who left, rejoined', true],
+  ])('removes %s and was promoted beside the ban', async (_, startsAsMember) => {
     const { owner, target, community, pair } = await createCommunityWithOwner()
+    if (startsAsMember) await insertTestCommunityMember({ ...pair, role: 'member' })
+    const loaded = await loadCommunityWithViewer(community.id, target.id)
+    let statement = ''
     let promptId = ''
     const restore = interceptPostgresTransactionQueriesForTest(
-      (statement, values) =>
-        statement.includes('/* recordCommunityBanReconciliation */') && values.includes(target.id),
+      (text, values) => {
+        statement = text
+        return (
+          (text.includes('/* banUserFromCommunity:kick */') ||
+            text.includes('/* recordModeratorAction')) &&
+          // The moderator action passes its row as one JSON parameter.
+          JSON.stringify(values).includes(target.id)
+        )
+      },
       async () => {
+        // Leaving before the kick makes it miss. The ban is still open, so no write sees it.
+        if (statement.includes('/* banUserFromCommunity:kick */')) {
+          await leaveCommunity(target.id, loaded)
+          return
+        }
         restore()
-        // The ban is still open, so neither write can see it.
         await joinCommunity(target.id, community)
         await updateMemberRole(owner.id, community, target.id, 'moderator')
         promptId = (await insertSlotAndActivePrompt(pair)).id
@@ -124,7 +143,7 @@ describe('prompt cleanup after ban reconciliation', () => {
     await banUserFromCommunity(owner, community.id, target.id)
     expect(await readRole(community.id, target.id)).toBe('moderator')
     const events = await listEvents(pair)
-    // The join's event and the ban's event.
+    // The ban's event and the join's event.
     expect(events).toHaveLength(2)
 
     await admitPromptCleanup(await runUntilPromptAdmission(events[0]!, target.id))

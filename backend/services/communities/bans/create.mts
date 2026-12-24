@@ -40,7 +40,7 @@ export async function banUserFromCommunity(
   const entity = { entityType: 'user', entityId: targetUserId } as const
   const openCase = await findOpenCaseForEntity(entity, { query: write })
 
-  // READ COMMITTED: ban rows are append-only, and each write guards itself. A removal or demotion
+  // READ COMMITTED: bans only insert ban rows, and each write guards itself. A removal or demotion
   // of the caller that commits before the insert statement refuses the ban; one in flight may not.
   // A classifier slot the target claims at the same moment may likewise outlive the kick.
   await using query = await beginTransaction()
