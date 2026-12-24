@@ -41,6 +41,10 @@ exemption: the classifier requires the exact method and path, and the backend ch
 source-IP attempt bucket before expensive work, then charges the hostname delivery bucket only
 after signature verification succeeds.
 
+The public federation reads (WebFinger, actor documents and NodeInfo 2.0) have no session, so they
+charge the anonymous read quota by source IP alone. A remote server that resolves many handles
+shares one bucket per route.
+
 ### MCP usage quota
 
 The two MCP routes add an outcome-based quota on top of the attempt-based limit above. The
