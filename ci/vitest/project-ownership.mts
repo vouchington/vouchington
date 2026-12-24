@@ -140,7 +140,7 @@ export const VITEST_OWNERSHIP: readonly VitestJobOwnership[] = [
     sharding: {
       mode: 'file-count',
       reportPrefix: 'web-api-shard',
-      filesPerShard: 16,
+      filesPerShard: 64,
     },
     invocation: 'literal',
     projects: noCredential(['web-api']),

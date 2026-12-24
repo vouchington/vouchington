@@ -81,7 +81,7 @@ jobs:
     # Native ARM64 matches the production image architecture and draws from a separate hosted pool.
     # The Postgres and Valkey service images are digest-pinned multi-arch indexes that include linux/arm64.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 3
+    timeout-minutes: 8
     env:
       LINGUA_RS_SKIP_DOWNLOAD: '1'
     permissions:
@@ -175,7 +175,7 @@ jobs:
         run: |
           source ci/test-plan/vitest-args.sh
           run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-api
-        timeout-minutes: 3
+        timeout-minutes: 5
       - name: Upload web API JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
