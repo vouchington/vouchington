@@ -34,26 +34,7 @@ export async function checkMigratedSchema({
       declaredConfig,
     )),
   )
-  errors.push(...checkCompositeReferences(schema.tables))
   errors.push(...checkMonetarySnapshot(schema))
   errors.push(...checkSchemaAllowlistFreshness(existingFiles, schema, schemaAllowlistModules))
-  return errors
-}
-
-// postgres-relational-storage exempts composite keys (jongleberry/no-mistakes#8653).
-export function checkCompositeReferences(tables: PostgresCompleteCatalog['tables']): string[] {
-  const errors: string[] = []
-  for (const [table, facts] of Object.entries(tables)) {
-    const key = facts.primaryKey?.columns
-    if (!key || key.length < 2) continue
-    for (const name of key) {
-      if (facts.columns[name]?.dataType !== 'uuid') continue
-      if (!name.endsWith('_id') && !name.endsWith('_uuid')) continue
-      // The attempt token is allocated by the worker and has no owning row.
-      if (table === 'user_data_request_attempts' && name === 'processing_attempt_id') continue
-      if (Object.values(facts.foreignKeys).some(fk => fk.columns.includes(name))) continue
-      errors.push(`::error::${table}.${name} needs a foreign key in the composite primary key`)
-    }
-  }
   return errors
 }

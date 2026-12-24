@@ -30,9 +30,9 @@
         events: [update]
         forEachRow: true
         allowColumnList: true
-    allow:
-      - object: table:user_referral_program_links
-        reason: 'WHEN excludes program status cascades. The edit and cascade test checks the clock until jongleberry/no-mistakes#8353 can verify conditional triggers.'
+        # A program status cascade must not move the link's edit time.
+        whenByTable:
+          user_referral_program_links: OLD.is_program_enabled = NEW.is_program_enabled OR OLD.referral_program_topic_id <> NEW.referral_program_topic_id
 
 - name: reject text primary and foreign keys
   rule: postgres-key-column-types

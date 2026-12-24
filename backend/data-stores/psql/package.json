@@ -38,7 +38,7 @@
     "sql-template-strings": "^2.2.2"
   },
   "devDependencies": {
-    "no-mistakes": "^0.116.0",
+    "no-mistakes": "^0.117.0",
     "oxfmt": "^0.83.0",
     "vouchington-tooling": "^8.0.0"
   }
