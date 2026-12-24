@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildSchemaSnapshot } from '../../../test-helpers/data-stores/psql/build-snapshot.mts'
+import { buildSchemaSnapshot } from './build-snapshot.mts'
 import type { SchemaCatalog } from '@vouchington/postgres/pg-schema-snapshot'
 
 describe('buildSchemaSnapshot', () => {
