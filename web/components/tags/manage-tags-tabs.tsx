@@ -11,9 +11,6 @@ import { ManageTagsContent } from './manage-tags-content'
 import { ManageTagsCard } from './manage-tags-card'
 import type { TagRelationTab } from './tag-relation-configs'
 
-const tagsErrorFallback = <div className='text-sm text-destructive'>Error loading tags</div>
-const tagsLoadingFallback = <div className='text-sm text-muted-foreground'>Loading...</div>
-
 interface ManageTagsTabsProps {
   entityType: string
   entityId: string
@@ -52,8 +49,20 @@ export async function ManageTagsTabs({
   return (
     <div className='space-y-4'>
       <ManageTagsCard heading={t(activeTabConfig.label)}>
-        <ErrorBoundary fallback={tagsErrorFallback}>
-          <Suspense fallback={tagsLoadingFallback}>
+        <ErrorBoundary
+          fallback={
+            <div className='text-sm text-destructive'>
+              {t('extracted.tags.manageTagsDialog.errorLoadingTags_8c1f5154')}
+            </div>
+          }
+        >
+          <Suspense
+            fallback={
+              <div className='text-sm text-muted-foreground'>
+                {t('extracted.feed.manageCategoriesMenuItem.loading_47d2a515')}
+              </div>
+            }
+          >
             <ManageTagsContent
               entityType={entityType}
               entityId={entityId}

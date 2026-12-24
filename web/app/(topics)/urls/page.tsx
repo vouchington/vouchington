@@ -35,7 +35,7 @@ export default async function UrlsPage({
   const breadcrumbItems = buildBreadcrumbsForPath('/urls', {
     isAuthenticated: true,
     userRoles: ['administrator'],
-    tail: [{ name: 'URLs', path: '/urls' }],
+    tail: [{ name: t('extracted.communities.communityNav.urls_1240054e'), path: '/urls' }],
   })
 
   return (

@@ -4,14 +4,19 @@ import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Button } from '@/components/ui/button'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 const TABS = [
-  { label: 'News', hrefBase: '/my/news-items' },
-  { label: 'Podcasts', hrefBase: '/my/podcast-episodes' },
-  { label: 'Videos', hrefBase: '/my/videos' },
+  {
+    labelKey: 'extracted.commandSearch.resultGroupsExtra.news_69752f23',
+    hrefBase: '/my/news-items',
+  },
+  { labelKey: 'extracted.category.page.podcasts_e7f8091a', hrefBase: '/my/podcast-episodes' },
+  { labelKey: 'extracted.intents.productMediaVideos.videos_c9a96394', hrefBase: '/my/videos' },
 ] as const
 
 export function RssBookmarkTypeFilter({ listType }: { listType: 'saved' | 'hidden' | 'viewed' }) {
+  const t = useTranslations()
   const pathname = usePathname()
 
   return (
@@ -31,7 +36,7 @@ export function RssBookmarkTypeFilter({ listType }: { listType: 'saved' | 'hidde
               href={href}
               prefetch={false}
             >
-              {tab.label}
+              {t(tab.labelKey)}
             </Link>
           </Button>
         )

@@ -53,7 +53,7 @@ export default async function MyReportsPage({ searchParams }: PageProps) {
       <Breadcrumbs
         items={buildBreadcrumbsForPath('/my/reports', {
           isAuthenticated: !!currentUser,
-          tail: [{ name: 'My Reports', path: '/my/reports' }],
+          tail: [{ name: t('extracted.intents.admin.myReports_cc6e3f45'), path: '/my/reports' }],
         })}
       />
       <div className='mt-4 space-y-4'>

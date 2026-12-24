@@ -32,7 +32,7 @@ export default async function UsersPage({ searchParams }: PageProps) {
   const breadcrumbItems = buildBreadcrumbsForPath('/users', {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: 'Users', path: '/users' }],
+    tail: [{ name: t('extracted.intents.productSocial.users_6b0cc904'), path: '/users' }],
   })
 
   return (

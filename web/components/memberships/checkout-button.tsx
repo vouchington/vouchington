@@ -60,7 +60,9 @@ export function CheckoutButton({ planSlug, productId, planName, onCheckout }: Ch
         onClick={startCheckout}
         data-pw={`subscribe-to-${planSlug}-button`}
       >
-        {loading ? 'Loading...' : `Subscribe to ${planName}`}
+        {loading
+          ? t('extracted.feed.manageCategoriesMenuItem.loading_47d2a515')
+          : t('shared.checkout.subscribeTo', { plan: planName })}
       </Button>
       {error && (
         <p

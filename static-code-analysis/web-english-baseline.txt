@@ -1,7 +1,3 @@
-web/app/(communities)/communities/[slug]/page.tsx Your application is pending review. You
-web/app/(communities)/communities/[slug]/page.tsx ll be able to view posts once approved.
-web/app/(communities)/communities/[slug]/settings/moderation/community-moderation-panels.tsx Classifier evaluations
-web/app/(communities)/communities/create/page.tsx 'Create'
 web/app/(communities)/communities/page.tsx 'Communities'
 web/app/(communities)/communities/page.tsx 'Communities'
 web/app/(fediverse)/fediverse/page.tsx 'All'
@@ -17,14 +13,6 @@ web/app/(fediverse)/fediverse/page.tsx No Fediverse results found.
 web/app/(fediverse)/fediverse/page.tsx Search
 web/app/(fediverse)/fediverse/page.tsx Search PeerTube, Mastodon, Lemmy, and Bluesky.
 web/app/(fediverse)/fediverse/provider-bucket.tsx No results from this provider.
-web/app/(messages)/messages/[conversationId]/conversation-page-client.tsx 'Messages'
-web/app/(messages)/messages/new/new-message-client.tsx 'Messages'
-web/app/(messages)/messages/new/new-message-client.tsx 'New Message'
-web/app/(messages)/messages/page.tsx 'Messages'
-web/app/(my)/my/appeals/page.tsx 'My Appeals'
-web/app/(my)/my/disputes/page.tsx 'My Disputes'
-web/app/(my)/my/notifications/page.tsx 'Notifications'
-web/app/(my)/my/reports/page.tsx 'My Reports'
 web/app/(podcasts)/podcast-episodes/page.tsx 'Latest podcast episodes from the sources you follow.'
 web/app/(podcasts)/podcast-episodes/page.tsx 'Latest podcast episodes from the sources you follow.'
 web/app/(podcasts)/podcast-episodes/page.tsx 'Podcast Episodes'
@@ -85,31 +73,14 @@ web/app/(public)/copyright/repeat-infringer-policy/page.tsx copyright policy
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx s post, including on appeal.
 web/app/(public)/copyright/repeat-infringer-policy/page.tsx s second counting incident opens a staff review. Opening that review does not suspend the account.
 web/app/(public)/plans/page.tsx 'Plans'
-web/app/(reports)/appeals/page.tsx 'Moderation Appeals'
-web/app/(reports)/appeals/page.tsx 'Moderation Appeals'
-web/app/(reports)/disputes/page.tsx 'Review Disputes'
-web/app/(reports)/disputes/page.tsx 'Review Disputes'
-web/app/(reports)/topic-claims/[slug]/page.tsx 'Claim topic'
-web/app/(topics)/domain/[id]/page.tsx 'Domains'
 web/app/(topics)/domain/[id]/page.tsx `Authority and source details for ${data.hostname.hostname}.`
 web/app/(topics)/domains/(list)/page.tsx 'Domains'
 web/app/(topics)/domains/(list)/page.tsx 'Domains'
-web/app/(topics)/domains/(list)/page.tsx 'Domains'
 web/app/(topics)/sources/page.tsx 'Sources'
 web/app/(topics)/sources/page.tsx 'Sources'
-web/app/(topics)/sources/page.tsx 'Sources'
-web/app/(topics)/urls/page.tsx 'URLs'
 web/app/(topics)/web-search/page.tsx 'Web Search'
 web/app/(topics)/web-search/page.tsx 'Web Search'
-web/app/(topics)/web-search/page.tsx 'Web Search'
-web/app/(urls)/url/[urlValue]/crawls/[crawlId]/page.tsx 'Crawl'
-web/app/(urls)/url/[urlValue]/crawls/[crawlId]/page.tsx 'Domains'
-web/app/(urls)/url/[urlValue]/crawls/[crawlId]/page.tsx 'N/A'
-web/app/(urls)/url/[urlValue]/crawls/[crawlId]/page.tsx 'URL'
-web/app/(urls)/url/[urlValue]/page.tsx 'Domains'
-web/app/(urls)/url/[urlValue]/page.tsx 'URL'
 web/app/(user)/user/[idOrUsername]/page.tsx `Profile of ${displayName}`
-web/app/(user)/users/page.tsx 'Users'
 web/app/(videos)/videos/page.tsx 'Latest videos from the channels you follow.'
 web/app/(videos)/videos/page.tsx 'Latest videos from the channels you follow.'
 web/app/(videos)/videos/page.tsx 'Videos'
@@ -119,7 +90,6 @@ web/app/channels/page.tsx 'Channels'
 web/app/compare/[slugPair]/page.tsx `${topicA.name} vs ${topicB.name}`
 web/app/compare/[slugPair]/page.tsx `${topicA.name} vs ${topicB.name}`
 web/app/compare/[slugPair]/page.tsx `Side-by-side comparison of ${topicA.name} and ${topicB.name}. Community reviews, ratings, experiences, and voting scores from real users.`
-web/app/email/unsubscribe/page.tsx Stop receiving this email category.
 web/app/manifest.ts 'Community-sourced reviews and recommendations from real people.'
 web/app/news-sources/page.tsx 'News Sources'
 web/app/news-sources/page.tsx 'News Sources'
@@ -127,22 +97,11 @@ web/app/news/page.tsx 'Latest news from across the web on the topics you follow.
 web/app/news/page.tsx 'Latest news from across the web on the topics you follow.'
 web/app/news/page.tsx 'News'
 web/app/page.tsx 'The Social Trust Network'
-web/app/topic-recommendations/page.tsx 'New Topic Recommendations'
 web/components/appeals/appeal-reasons.ts 'Important context was not considered'
 web/components/appeals/appeal-reasons.ts 'Other'
 web/components/appeals/appeal-reasons.ts 'The facts cited are incorrect'
 web/components/appeals/appeal-reasons.ts 'The penalty is disproportionate'
 web/components/appeals/appeal-reasons.ts 'The rule applied does not cover my content'
-web/components/auth/login-code-step.tsx 'Log in'
-web/components/auth/login-code-step.tsx 'Verifying...'
-web/components/communities/community-agent-prompt-item-actions.tsx 'Allocate'
-web/components/communities/community-agent-prompt-item-actions.tsx 'Deallocate'
-web/components/communities/community-agent-prompt-test-results.tsx 'Flags'
-web/components/communities/community-agent-prompt-test-results.tsx 'Historical FP'
-web/components/communities/community-agent-prompt-test-results.tsx 'Sample'
-web/components/communities/community-agent-prompt-test-results.tsx Flag
-web/components/communities/community-bans-panel.tsx 'Permanent'
-web/components/communities/community-bans-panel.tsx `Expires: ${ban.expires_at.split('T')[0]}`
 web/components/communities/community-nav-tabs.ts 'apply'
 web/components/communities/community-nav-tabs.ts 'lists'
 web/components/communities/community-nav-tabs.ts 'lists-domains'
@@ -160,20 +119,6 @@ web/components/communities/community-nav-tabs.ts 'news'
 web/components/communities/community-nav-tabs.ts 'pinned-posts'
 web/components/communities/community-nav-tabs.ts 'posts'
 web/components/communities/community-nav-tabs.ts 'settings'
-web/components/communities/community-onboarding-checklist.tsx 'Configure automod'
-web/components/communities/community-onboarding-checklist.tsx 'Let the queue work for you. Automod handles the routine stuff.'
-web/components/communities/community-onboarding-checklist.tsx 'Review queue orientation'
-web/components/communities/community-onboarding-checklist.tsx 'Set the tone. Let members know what makes your community worth joining.'
-web/components/communities/community-onboarding-checklist.tsx 'Set up community rules'
-web/components/communities/community-onboarding-checklist.tsx 'Take a quick look at the moderation queue so nothing catches you off guard.'
-web/components/communities/community-settings-form.tsx 'Save Settings'
-web/components/communities/community-settings-form.tsx 'Saving...'
-web/components/communities/invite-redemption.tsx 'Accept Invite'
-web/components/communities/invite-redemption.tsx 'Joining...'
-web/components/communities/join-button.tsx 'Join'
-web/components/communities/join-button.tsx 'Joining...'
-web/components/communities/join-button.tsx 'Leave'
-web/components/communities/join-button.tsx 'Leaving...'
 web/components/copyright/copyright-eu-dispute-settlements.tsx Decided
 web/components/copyright/copyright-eu-dispute-settlements.tsx Dispute settlements
 web/components/copyright/copyright-eu-dispute-settlements.tsx Implemented
@@ -247,27 +192,6 @@ web/components/evals/curve.tsx · precision
 web/components/evals/curve.tsx · precision
 web/components/evals/curve.tsx · recall
 web/components/evals/curve.tsx · recall
-web/components/memberships/checkout-button.tsx 'Loading...'
-web/components/memberships/checkout-button.tsx `Subscribe to ${planName}`
-web/components/moderation/exposure-cooldown-modal.tsx 'I understand, continue'
-web/components/moderation/exposure-cooldown-modal.tsx 'Please wait…'
-web/components/my/email-verification-recovery-dialog.tsx Add and verify an email address, then try your action again.
-web/components/my/email-verification-recovery-dialog.tsx Verify your email
-web/components/my/rss-bookmark-type-filter.tsx 'News'
-web/components/my/rss-bookmark-type-filter.tsx 'Podcasts'
-web/components/my/rss-bookmark-type-filter.tsx 'Videos'
-web/components/news/news-community-discussion-helpers.ts 'Community discussion'
-web/components/news/news-community-discussion-helpers.ts `Discuss: ${options.itemTitle}`
-web/components/news/news-item-cluster-story-card.tsx 'Creating...'
-web/components/news/news-item-cluster-story-card.tsx 'Discuss the full story'
-web/components/posts/unpublish-from-community-menu-item.tsx 'Unpublish'
-web/components/posts/unpublish-from-community-menu-item.tsx 'Unpublishing...'
-web/components/tags/manage-post-tags.tsx 'Tags'
-web/components/tags/manage-tags-tabs.tsx Error loading tags
-web/components/tags/manage-tags-tabs.tsx Loading...
-web/components/tags/render-auth-gated-streaming.tsx Error loading tags
-web/components/tags/render-auth-gated-streaming.tsx Loading...
-web/components/topics/topic-card-fediverse-row.tsx Unrated
 web/components/topics/topic-detail-tabs.tsx 'crawls'
 web/components/topics/topic-detail-tabs.tsx 'experiences'
 web/components/topics/topic-detail-tabs.tsx 'latest'
@@ -276,14 +200,3 @@ web/components/topics/topic-detail-tabs.tsx 'news'
 web/components/topics/topic-detail-tabs.tsx 'posts'
 web/components/topics/topic-detail-tabs.tsx 'referral-links'
 web/components/topics/topic-detail-tabs.tsx 'reviews'
-web/components/topics/topic-post-sort.ts 'Following'
-web/components/topics/topic-post-sort.ts 'Hot'
-web/components/topics/topic-post-sort.ts 'New'
-web/components/topics/topic-post-sort.ts 'Prioritize followed people'
-web/components/topics/topic-post-sort.ts 'Sort by most recent'
-web/components/topics/topic-post-sort.ts 'Sort by trending score'
-web/components/ui/command.tsx Search
-web/components/ui/command.tsx Search across topics, posts, news, and domains
-web/components/ui/spinner.tsx 'Loading'
-web/components/urls/url-crawls-page.tsx 'No'
-web/components/urls/url-crawls-page.tsx 'Yes'

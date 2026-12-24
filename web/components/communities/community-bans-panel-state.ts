@@ -1,7 +1,15 @@
+import type { Translator } from '@ts-shared/ui-messages'
 import type { CommunityBanSummary, CommunityBansResponseBody } from '@/types/api-responses'
 
 export function isBanActive(ban: CommunityBanSummary): boolean {
   return !ban.lifted_at && (!ban.expires_at || new Date(ban.expires_at) > new Date())
+}
+
+export function banEndLabel(ban: CommunityBanSummary, t: Translator): string {
+  if (!ban.expires_at) return t('extracted.communities.communityBanDialog.permanent_455a9549')
+  return t('extracted.memberships.membershipStatus.expiresDate_5c6d7e8f', {
+    date: ban.expires_at.split('T')[0]!,
+  })
 }
 
 export function uniqueBans(bans: CommunityBanSummary[]): CommunityBanSummary[] {

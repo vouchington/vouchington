@@ -72,7 +72,12 @@ export default async function TopicRecommendationsPage({
   const breadcrumbItems = buildBreadcrumbsForPath('/topic-recommendations', {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: 'New Topic Recommendations', path: '/topic-recommendations' }],
+    tail: [
+      {
+        name: t('extracted.topicRecommendations.page.newTopicRecommendations_a28b10d9'),
+        path: '/topic-recommendations',
+      },
+    ],
   })
 
   return (

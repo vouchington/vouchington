@@ -10,7 +10,11 @@ vi.mock(
     }) as unknown as typeof import('next/navigation'),
 )
 
+import { ModQueueReportDetails } from '../mod-queue-report-details'
 import { ModQueueReports } from '../mod-queue-reports'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 
 function makeReport(overrides?: Partial<CommunityModerationReport>): CommunityModerationReport {
   return {
@@ -28,6 +32,35 @@ function makeReport(overrides?: Partial<CommunityModerationReport>): CommunityMo
 }
 
 describe('ModQueueReports judgement', () => {
+  it('shows the reason and the verdict in the language of the interface', () => {
+    mergeMessages('es', esMessages)
+    render(
+      <UiLocaleProvider uiLocale='es'>
+        <ModQueueReportDetails
+          isBanEvasion={false}
+          isStaff={false}
+          report={makeReport({
+            reason: 'harassment',
+            judgement: {
+              id: '00000000-0000-7000-8000-000000000303',
+              recommended_action: 'no_action',
+              public_response: 'Sin problema.',
+              internal_response: '',
+              is_stale: false,
+              judged_report_count: 1,
+              judged_report_count_capped: false,
+              current_report_count: 1,
+              current_report_count_capped: false,
+            },
+          })}
+        />
+      </UiLocaleProvider>,
+    )
+
+    expect(screen.getByText(/Acoso/)).toBeInTheDocument()
+    expect(screen.getByText('Sin acción')).toBeInTheDocument()
+  })
+
   it('renders stale judgement state on community report cards', () => {
     render(
       <ModQueueReports
@@ -54,7 +87,7 @@ describe('ModQueueReports judgement', () => {
       />,
     )
 
-    expect(screen.getByText('warn')).toBeInTheDocument()
+    expect(screen.getByText('Warn', { selector: 'div' })).toBeInTheDocument()
     expect(screen.getByText('Outdated')).toBeInTheDocument()
     expect(screen.getByText('At judgement: 1K+ reports')).toBeInTheDocument()
     expect(screen.getByText('Current reports: 2K+ reports')).toBeInTheDocument()

@@ -73,7 +73,9 @@ export function CommunityAgentPromptItemActions({
         onClick={onToggleAllocation}
         disabled={disabled}
       >
-        {prompt.is_slot_allocated ? 'Deallocate' : 'Allocate'}
+        {prompt.is_slot_allocated
+          ? t('shared.automodPrompt.deallocate')
+          : t('shared.automodPrompt.allocate')}
       </Button>
       <Button
         data-pw='community-agent-prompt-item-actions-test'

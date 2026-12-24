@@ -67,6 +67,7 @@ export async function createLinkedCommunityDiscussion(
   const response = await createCommunityPost(community.slug, {
     community_id: community.id,
     post_type: 'discussion',
+    // ast-grep-ignore: web-english -- saved as the title of the post, which everyone reads in one language
     title: options.itemTitle ? `Discuss: ${options.itemTitle}` : 'Community discussion',
     markdown: buildDiscussionMarkdown(relatedUrls),
     broadcast: options.isPrivateCommunity ? 'users' : 'everyone',

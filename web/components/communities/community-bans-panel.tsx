@@ -10,7 +10,7 @@ import { liftBan, liftAllBans, fetchCommunityBan, fetchCommunityBans } from '@/l
 import { LiftAllBansDialog } from './lift-all-bans-dialog'
 import { ApiError } from '@vouchington/api-client'
 import type { Community, CommunityBan, CommunityBansResponseBody } from '@/types/api-responses'
-import { collectBanUsers, isBanActive, uniqueBans } from './community-bans-panel-state'
+import { banEndLabel, collectBanUsers, isBanActive, uniqueBans } from './community-bans-panel-state'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
 interface Props {
@@ -157,7 +157,7 @@ export function CommunityBansPanel({ community, initialData }: Props) {
                     className='text-muted-foreground'
                     suppressHydrationWarning
                   >
-                    {ban.expires_at ? `Expires: ${ban.expires_at.split('T')[0]}` : 'Permanent'}
+                    {banEndLabel(ban, t)}
                   </p>
                   {ban.lifted_at && (
                     <p

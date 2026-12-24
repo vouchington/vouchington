@@ -31,7 +31,7 @@ export default async function MessagesPage() {
 
   const breadcrumbs = buildBreadcrumbsForPath('/messages', {
     isAuthenticated: !!currentUser,
-    tail: [{ name: 'Messages', path: '/messages' }],
+    tail: [{ name: t('extracted.components.navbar.messages_04d7b483'), path: '/messages' }],
   })
 
   return (

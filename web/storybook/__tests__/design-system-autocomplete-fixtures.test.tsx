@@ -87,13 +87,14 @@ describe('design system autocomplete fixtures', () => {
   it('renders fixture-backed autocomplete stories and handles selections', async () => {
     render(<AutocompleteShowcase />)
 
-    const [topicInput, tagTopicInput] = screen.getAllByLabelText('Search topics')
-    fireEvent.change(topicInput!, { target: { value: 'card' } })
+    const topicInput = screen.getByLabelText('Search topics')
+    const tagTopicInput = screen.getByLabelText('Search topics...')
+    fireEvent.change(topicInput, { target: { value: 'card' } })
     fireEvent.click(await screen.findByText('Chase Sapphire Reserve'))
 
     expect(screen.getByText('Selected: Chase Sapphire Reserve (topic-1)')).toBeInTheDocument()
 
-    fireEvent.change(tagTopicInput!, { target: { value: 'lounge' } })
+    fireEvent.change(tagTopicInput, { target: { value: 'lounge' } })
     fireEvent.click(await screen.findByText('Airport Lounges'))
 
     expect(screen.getByText('Selected tags: topic-2')).toBeInTheDocument()
@@ -103,15 +104,15 @@ describe('design system autocomplete fixtures', () => {
 
     expect(screen.getByText('Selected: alice (user-1)')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Search posts'), { target: { value: 'first' } })
+    fireEvent.change(screen.getByLabelText('Search posts...'), { target: { value: 'first' } })
     fireEvent.click(await screen.findByText('My First Post'))
 
     expect(screen.getByText('Selected tags: topic-2, post-1')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Search urls'), { target: { value: 'ex' } })
+    fireEvent.change(screen.getByLabelText('Search URLs...'), { target: { value: 'ex' } })
     expect(await screen.findByText('Type at least 3 characters to search.')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Search urls'), { target: { value: 'example' } })
+    fireEvent.change(screen.getByLabelText('Search URLs...'), { target: { value: 'example' } })
     fireEvent.click(await screen.findByText('example.com/card-guide'))
 
     await waitFor(() =>

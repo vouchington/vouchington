@@ -24,7 +24,7 @@ export default async function MyAppealsPage() {
       <Breadcrumbs
         items={buildBreadcrumbsForPath('/my/appeals', {
           isAuthenticated: !!currentUser,
-          tail: [{ name: 'My Appeals', path: '/my/appeals' }],
+          tail: [{ name: t('extracted.appeals.page.myAppeals_1e44b863'), path: '/my/appeals' }],
         })}
       />
       <div className='mt-4 space-y-4'>

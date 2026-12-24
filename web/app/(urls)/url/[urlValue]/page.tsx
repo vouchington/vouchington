@@ -45,8 +45,15 @@ export default async function UrlDetailPage({ params }: { params: Promise<{ urlV
   const breadcrumbs = buildBreadcrumbsForPath(urlPath, {
     isAuthenticated: true,
     tail: [
-      ...(url.hostname ? [{ name: 'Domains', path: domainHref(url.hostname) }] : []),
-      { name: 'URL', path: urlPath },
+      ...(url.hostname
+        ? [
+            {
+              name: t('extracted.commandSearch.resultGroupsExtra.domains_ced67718'),
+              path: domainHref(url.hostname),
+            },
+          ]
+        : []),
+      { name: t('extracted.landingPagesManager.itemPickerAddType.url_e7a241de'), path: urlPath },
     ],
   })
 

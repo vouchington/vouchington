@@ -1,5 +1,7 @@
+import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import { createTranslator } from '@ts-shared/ui-messages'
 import { describe, expect, it } from 'vitest'
-import { isBanActive } from '../community-bans-panel-state'
+import { banEndLabel, isBanActive } from '../community-bans-panel-state'
 import type { CommunityBan } from '@/types/api-responses'
 
 function makeBan(overrides: Partial<CommunityBan> = {}): CommunityBan {
@@ -34,5 +36,16 @@ describe('isBanActive', () => {
 
   it('is active when expiry is in the future', () => {
     expect(isBanActive(makeBan({ expires_at: '2999-01-01T00:00:00.000Z' }))).toBe(true)
+  })
+})
+
+describe('banEndLabel', () => {
+  it('says in Spanish when a ban ends', () => {
+    const t = createTranslator('es', esMessages)
+
+    expect(banEndLabel(makeBan(), t)).toBe('Permanente')
+    expect(banEndLabel(makeBan({ expires_at: '2026-03-01T00:00:00.000Z' }), t)).toBe(
+      'Vence: 2026-03-01',
+    )
   })
 })

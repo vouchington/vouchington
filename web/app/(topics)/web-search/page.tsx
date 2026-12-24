@@ -53,7 +53,7 @@ export default async function WebSearchPage({ searchParams }: PageProps) {
   const breadcrumbItems = buildBreadcrumbsForPath('/web-search', {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: 'Web Search', path: '/web-search' }],
+    tail: [{ name: t('extracted.webSearch.page.webSearch_d04fc7d7'), path: '/web-search' }],
   })
 
   return (

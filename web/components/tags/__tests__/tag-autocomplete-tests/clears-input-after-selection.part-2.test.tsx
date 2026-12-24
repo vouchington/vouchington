@@ -40,7 +40,7 @@ describe('TagAutocomplete', () => {
       />,
     )
     await settleInitialQuery()
-    fireEvent.change(screen.getByPlaceholderText('Search urls...'), {
+    fireEvent.change(screen.getByPlaceholderText('Search URLs...'), {
       target: { value: 'example' },
     })
 

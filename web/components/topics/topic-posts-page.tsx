@@ -8,7 +8,7 @@ import { ListSearchError } from '@/components/shared/list-search-error'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { postTimeRangeParams } from '@/lib/posts/time-range'
-import { getTopicPostSort, TOPIC_POST_SORT_OPTIONS } from './topic-post-sort'
+import { getTopicPostSort, topicPostSortOptions } from './topic-post-sort'
 
 interface TopicPostsPageProps {
   stream?: boolean
@@ -38,7 +38,7 @@ export async function renderTopicPostsPage({ stream, id, searchParams }: TopicPo
   const filtersNode = (
     <div className='min-h-11'>
       <PostFilters
-        sortOptions={TOPIC_POST_SORT_OPTIONS}
+        sortOptions={topicPostSortOptions(t)}
         defaultSort={sort}
         showTimeRange
       />

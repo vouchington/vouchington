@@ -146,7 +146,7 @@ export default function JoinButton({
         disabled={loading}
         onClick={handleLeave}
       >
-        {loading ? 'Leaving...' : 'Leave'}
+        {loading ? t('shared.membership.leaving') : t('shared.membership.leave')}
       </Button>
     )
   }
@@ -159,7 +159,9 @@ export default function JoinButton({
       onClick={handleJoin}
       data-pw='community-join-button'
     >
-      {loading ? 'Joining...' : 'Join'}
+      {loading
+        ? t('shared.membership.joining')
+        : t('extracted.communities.joinButton.join_fd30fe68')}
     </Button>
   )
 }

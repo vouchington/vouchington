@@ -16,7 +16,7 @@ export default async function UnsubscribePage({
     <div className='flex max-w-xl flex-col gap-6'>
       <div className='space-y-2'>
         <h1 className='text-2xl font-semibold'>{t('shared.unsubscribeEmail.action')}</h1>
-        <p className='text-muted-foreground'>Stop receiving this email category.</p>
+        <p className='text-muted-foreground'>{t('shared.unsubscribeEmail.body')}</p>
       </div>
       <UnsubscribeForm token={token} />
     </div>

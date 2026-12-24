@@ -6,14 +6,3 @@ export function getTrustTier(scoreNet: number, countUp: number, countDown: numbe
   if (scoreNet <= -3) return 'distrusted'
   return 'neutral'
 }
-
-const trustLabels: Record<TrustTier, string> = {
-  trusted: 'Trusted',
-  neutral: 'Neutral',
-  distrusted: 'Distrusted',
-  unrated: 'Unrated',
-}
-
-export function getTrustLabel(tier: TrustTier): string {
-  return trustLabels[tier]
-}

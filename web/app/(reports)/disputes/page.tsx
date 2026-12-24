@@ -3,8 +3,7 @@ import { DisputesListRows } from '@/components/disputes/disputes-list-skeleton'
 import { requestLoginHref } from '@/lib/auth/request-login-href'
 import { redirect } from 'next/navigation'
 import { isModerationStaff } from '@/lib/auth/account-type'
-import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { translatedNoIndexMetadata } from '@/lib/seo/translated-metadata'
 import { getReviewDisputes } from '@/lib/api/server/disputes'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
@@ -14,7 +13,9 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Review Disputes')
+export const generateMetadata = translatedNoIndexMetadata(
+  'extracted.disputes.page.reviewDisputes_25c25858',
+)
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -42,7 +43,7 @@ export default async function ReviewDisputesPage({ searchParams }: PageProps) {
   const breadcrumbItems = buildBreadcrumbsForPath('/disputes', {
     isAuthenticated: true,
     userRoles: currentUser.roles,
-    tail: [{ name: 'Review Disputes', path: '/disputes' }],
+    tail: [{ name: t('extracted.disputes.page.reviewDisputes_25c25858'), path: '/disputes' }],
   })
 
   return (

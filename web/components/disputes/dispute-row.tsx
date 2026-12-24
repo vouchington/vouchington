@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { TimeAgo } from '@/components/shared/time-ago'
 import type { ReviewDisputeSummary } from '@/types/review-disputes'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { DISPUTE_REASON_LABEL_KEYS } from './dispute-reasons'
 import { DisputeContext } from './dispute-context'
 
 interface DisputeRowProps {
@@ -24,7 +25,7 @@ export function DisputeRow({ dispute, disabled, onOpen }: DisputeRowProps) {
         <DisputeContext dispute={dispute} />
       </td>
       <td className='px-4 py-3 text-sm'>
-        <span className='text-xs'>{dispute.reason.replace(/_/g, ' ')}</span>
+        <span className='text-xs'>{t(DISPUTE_REASON_LABEL_KEYS[dispute.reason])}</span>
       </td>
       <td className='px-4 py-3 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>

@@ -40,7 +40,7 @@ export default async function ClaimTopicPage({ params }: Props) {
       <Breadcrumbs
         items={buildBreadcrumbsForPath(topicClaimHref(slug), {
           isAuthenticated: true,
-          tail: [{ name: 'Claim topic', path: topicClaimHref(slug) }],
+          tail: [{ name: t('shared.crumb.claimTopic'), path: topicClaimHref(slug) }],
         })}
       />
       <div className='mt-4 max-w-lg space-y-6'>

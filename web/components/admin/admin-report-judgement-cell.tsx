@@ -13,7 +13,7 @@ export function AdminReportJudgementCell({ report }: { report: AdminModerationRe
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const judgementAction = report.judgement
-    ? judgementLabel(report.judgement.recommended_action)
+    ? judgementLabel(report.judgement.recommended_action, t)
     : null
   const judgementOutdated = report.judgement?.is_stale
     ? t('extracted.admin.adminReportRow.outdated_c759f42e')

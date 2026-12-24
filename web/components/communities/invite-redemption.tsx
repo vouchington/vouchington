@@ -56,7 +56,7 @@ export function InviteRedemption({ code }: InviteRedemptionProps) {
         disabled={loading}
         size='lg'
       >
-        {loading ? 'Joining...' : 'Accept Invite'}
+        {loading ? t('shared.membership.joining') : t('shared.membership.acceptInvite')}
       </Button>
     </div>
   )

@@ -23,7 +23,12 @@ export default async function CreateCommunityPage() {
   const breadcrumbItems = buildBreadcrumbsForPath('/communities/create', {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: 'Create', path: '/communities/create' }],
+    tail: [
+      {
+        name: t('extracted.apiKeysManager.createApiKeyForm.create_4759498a'),
+        path: '/communities/create',
+      },
+    ],
   })
 
   return (

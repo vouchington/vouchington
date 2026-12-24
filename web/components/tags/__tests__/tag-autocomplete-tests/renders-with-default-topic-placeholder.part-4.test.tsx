@@ -24,8 +24,8 @@ describe('TagAutocomplete', () => {
             onSelect={vi.fn<VitestLooseMock>()}
           />,
         ),
-      placeholder: 'Search urls...',
-      clearedEmptyText: 'No urls found.',
+      placeholder: 'Search URLs...',
+      clearedEmptyText: 'No results found.',
       mockFetch: mockFetchUrls,
       waitTimeout: AUTOCOMPLETE_WAIT_TIMEOUT,
     })

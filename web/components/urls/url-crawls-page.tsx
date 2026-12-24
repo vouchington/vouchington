@@ -82,7 +82,9 @@ export function UrlCrawlsPage({ data, urlId, url }: UrlCrawlsPageProps) {
                   {crawl.response_status_code}
                 </td>
                 <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
-                  {crawl.completed_at ? 'Yes' : 'No'}
+                  {crawl.completed_at
+                    ? t('extracted.communities.applicationForm.yes_85a39ab3')
+                    : t('shared.experienceTemplate.form.no')}
                 </td>
                 <td className='whitespace-nowrap px-6 py-4 text-sm text-muted-foreground'>
                   <Link

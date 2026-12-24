@@ -103,7 +103,7 @@ export function ReportDetail({
           <div className='space-y-1'>
             <div className='flex flex-wrap items-center gap-2'>
               <Badge variant={judgementVariant(report.judgement.recommended_action)}>
-                {judgementLabel(report.judgement.recommended_action)}
+                {judgementLabel(report.judgement.recommended_action, t)}
               </Badge>
               {report.judgement.is_stale ? (
                 <Badge variant='outline'>

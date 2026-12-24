@@ -111,7 +111,9 @@ utils:
           - kind: template_string
             regex: "^.[A-Z][A-Za-z'’-]*[,:.!?…]? [A-Za-z0-9(“‘#@$]"
       - not: { matches: for-developers }
-  # `count === 1 ? 'reply' : 'replies'` and `count === 1 ? '' : 's'` only work in English.
+  # `count === 1 ? 'reply' : 'replies'` and `count === 1 ? '' : 's'` only work in English. This
+  # reports every string picked by a comparison with 1, so a stored value or a class name that is
+  # picked that way needs an ignore with its reason.
   plural:
     all:
       - any:

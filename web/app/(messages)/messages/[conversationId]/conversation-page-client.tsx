@@ -43,7 +43,7 @@ export function DirectMessagePageClient({
 
   const breadcrumbItems = useResolvedBreadcrumbs({
     tail: [
-      { name: 'Messages', path: '/messages' },
+      { name: t('extracted.components.navbar.messages_04d7b483'), path: '/messages' },
       { name: conversationName, path: `#` },
     ],
   })

@@ -74,7 +74,7 @@ describe('ReportsClient judgement controls', () => {
       />,
     )
 
-    expect(screen.getByText('remove')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'View AI judgement details: Remove' })).toBeVisible()
   })
 
   it('renders an outdated badge when the judgement is stale', () => {

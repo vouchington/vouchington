@@ -26,8 +26,11 @@ export function NewMessageClient({ currentUserId }: Props) {
   const sidebar = useOptionalMessagesSidebar()
   const breadcrumbItems = useResolvedBreadcrumbs({
     tail: [
-      { name: 'Messages', path: '/messages' },
-      { name: 'New Message', path: '/messages/new' },
+      { name: t('extracted.components.navbar.messages_04d7b483'), path: '/messages' },
+      {
+        name: t('extracted.navigation.derivePageShortcuts.newMessage_8e51a80a'),
+        path: '/messages/new',
+      },
     ],
   })
   const [recipients, setRecipients] = useState<UserSearchResult[]>([])

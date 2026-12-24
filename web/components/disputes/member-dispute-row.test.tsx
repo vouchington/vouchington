@@ -46,7 +46,7 @@ describe('MemberDisputeRow', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('translates the redacted review fallback', async () => {
+  it('translates the redacted review fallback and the reason', async () => {
     mergeMessages('es', esMessages)
     render(
       <UiLocaleProvider uiLocale='es'>
@@ -58,6 +58,7 @@ describe('MemberDisputeRow', () => {
       </UiLocaleProvider>,
     )
     expect(await screen.findByText('Revisión')).toBeInTheDocument()
+    expect(screen.getByText('Factualmente inexacto')).toBeInTheDocument()
     expect(screen.queryByText('review')).not.toBeInTheDocument()
     expect(screen.queryByText('post-1')).not.toBeInTheDocument()
   })

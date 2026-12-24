@@ -9,7 +9,7 @@ import { moderationTransparencyCategoryLabel } from '@/components/moderation/mod
 import type { MemberModerationReport } from '@/lib/api/client/reports'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-const STATUS_LABEL_KEYS: Partial<Record<string, MessageKey>> = {
+const STATUS_LABEL_KEYS: Record<MemberModerationReport['status'], MessageKey> = {
   pending: 'extracted.admin.reportsClient.statusPending',
   reviewed: 'extracted.admin.reportsClient.statusReviewed',
   actioned: 'extracted.admin.reportsClient.statusActioned',
@@ -22,7 +22,6 @@ interface MemberReportRowProps {
 
 export function MemberReportRow({ report }: MemberReportRowProps) {
   const t = useTranslations()
-  const statusLabelKey = STATUS_LABEL_KEYS[report.status]
   const targetLabelFor = useModerationTargetLabel()
   const targetLabel = targetLabelFor(report.target_label)
   return (
@@ -64,7 +63,7 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
       </td>
       <td className='px-6 py-4 text-sm'>
         <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
-          {statusLabelKey ? t(statusLabelKey) : report.status}
+          {t(STATUS_LABEL_KEYS[report.status])}
         </span>
       </td>
     </tr>

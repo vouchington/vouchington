@@ -103,7 +103,9 @@ export function LoginCodeStep({
           disabled={loading || !LOGIN_CODE_PATTERN.test(code)}
           data-pw='login-code-submit-button'
         >
-          {loading ? 'Verifying...' : 'Log in'}
+          {loading
+            ? t('extracted.admin.topicClaimReview.verifying_2ec1ac7d')
+            : t('shared.checkout.logIn')}
         </Button>
         <Button
           type='button'

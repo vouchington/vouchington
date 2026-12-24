@@ -48,7 +48,7 @@ export function TopicCardFediverseRow({
           prefetch={false}
           className='hover:underline'
         >
-          Unrated
+          {t('extracted.sources.sourceListItemMeta.unrated_c29bb93b')}
         </Link>
       )}
     </div>

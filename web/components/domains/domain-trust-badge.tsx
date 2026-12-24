@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { domainHref } from '@/lib/links/entity-href'
-import { type TrustTier, getTrustTier, getTrustLabel } from '@ts-shared/utils/trust-tier'
+import { type TrustTier, getTrustTier } from '@ts-shared/utils/trust-tier'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const trustColors: Record<TrustTier, string> = {
@@ -16,6 +16,23 @@ const trustColors: Record<TrustTier, string> = {
 
 function getTrustColor(tier: TrustTier): string {
   return trustColors[tier]
+}
+
+function getTrustLabel(tier: TrustTier, t: ReturnType<typeof useTranslations>): string {
+  switch (tier) {
+    case 'trusted': {
+      return t('shared.trustTier.trusted')
+    }
+    case 'neutral': {
+      return t('extracted.votes.semanticVote.neutral')
+    }
+    case 'distrusted': {
+      return t('shared.trustTier.distrusted')
+    }
+    case 'unrated': {
+      return t('extracted.sources.sourceListItemMeta.unrated_c29bb93b')
+    }
+  }
 }
 
 function getTrustTooltip(tier: TrustTier, t: ReturnType<typeof useTranslations>): string {
@@ -69,7 +86,7 @@ export function DomainTrustBadge({
   const tier = getTrustTier(scoreNet, countUp, countDown)
   const color = getTrustColor(tier)
   const bgColor = getTrustBgColor(tier)
-  const label = getTrustLabel(tier)
+  const label = getTrustLabel(tier, t)
   const dotSize = size === 'xs' ? 'h-1.5 w-1.5' : 'h-2 w-2'
   const textSize = size === 'xs' ? 'text-xs' : 'text-sm'
   const dotColorMap = {
