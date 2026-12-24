@@ -14,7 +14,7 @@ import { xamlMessageKeys } from './native-xaml-message-keys.mts'
 export type { NativeProductSource }
 
 const SWIFT_IDENTIFIER_PREFIX =
-  '(?:common|extracted|moderation(?:CommunityBans|PenaltyReviews)|native|nav|notificationsKind|settings|shared)'
+  '(?:common|extracted|moderation(?:CommunityBans|Modlog|Notices|PenaltyReviews)|native|nav|notificationsKind|settings|shared)'
 const INTERNAL_VARIANT_SUFFIX = /\.(?:__plural\.(?:one|other)|__select\.[^.]+\.(?:one|other))$/
 
 function canonicalNativeKey(key: string): string {
