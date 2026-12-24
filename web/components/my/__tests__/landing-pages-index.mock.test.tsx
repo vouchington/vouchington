@@ -103,6 +103,20 @@ describe('LandingPagesIndex', () => {
     expect(live[1]!.getAttribute('href')).toBe('/@tester/bonus')
   })
 
+  it("links each page to the owner's analytics", () => {
+    const { container } = render(
+      <LandingPagesIndex
+        username='tester'
+        initialPages={[makeRow(), makeRow({ id: 'page-2', slug: 'bonus', is_default: false })]}
+      />,
+    )
+    const links = container.querySelectorAll('[data-pw="landing-pages-analytics-link"]')
+    expect([...links].map(link => link.getAttribute('href'))).toEqual([
+      '/my/landing-page/default-page/analytics',
+      '/my/landing-page/bonus/analytics',
+    ])
+  })
+
   it('creates a page and navigates to the editor', async () => {
     const { container } = render(
       <LandingPagesIndex

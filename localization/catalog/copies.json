@@ -3262,6 +3262,7 @@
 {"descriptor":null,"id":"copy.extracted.my.identityProfileImageSection.removeImage_da7acac1"},
 {"descriptor":null,"id":"copy.extracted.my.identityUsernameSection.saveUsername_00cb8573"},
 {"descriptor":null,"id":"copy.extracted.my.landingPageAnalyticsDashboard.analytics_94c116ee"},
+{"descriptor":null,"id":"copy.extracted.my.landingPageAnalyticsMembershipRequired.landingPageAnalyticsNeedsAPlusOrProMembership_a255d401"},
 {"descriptor":null,"id":"copy.extracted.my.landingPageEditor.allPages_90354212"},
 {"descriptor":null,"id":"copy.extracted.my.landingPagesIndex.createPublicLandingPagesForUsername_b00cca00"},
 {"descriptor":null,"id":"copy.extracted.my.landingPagesIndex.failedToCreateLandingPage_d83f2483"},
