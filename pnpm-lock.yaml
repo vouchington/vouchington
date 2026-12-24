@@ -20,8 +20,8 @@ importers:
         specifier: ^21.3.0
         version: 21.3.0
       '@jongleberry/vurst-runtime':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
@@ -239,8 +239,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -359,8 +359,8 @@ importers:
   backend/agents/classifiers:
     dependencies:
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../../modules/structured-decisions
@@ -423,8 +423,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -442,8 +442,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -460,8 +460,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -482,8 +482,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -507,8 +507,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -587,8 +587,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -658,8 +658,8 @@ importers:
         specifier: workspace:^
         version: link:../_shared
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -1590,8 +1590,8 @@ importers:
         specifier: ^0.4.3
         version: 0.4.3(express@5.3.0(supports-color@10.2.2))(glide-mq@0.20.0(@opentelemetry/api@1.10.0)(express@5.3.0(supports-color@10.2.2)))
       '@jongleberry/vurst-runtime':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/api-egress-proxy':
         specifier: workspace:^
         version: link:../../modules/api-egress-proxy
@@ -1681,8 +1681,8 @@ importers:
         specifier: workspace:^
         version: link:../worker-io
       '@jongleberry/vurst-runtime':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -1895,8 +1895,8 @@ importers:
   backend/mcp:
     dependencies:
       '@jongleberry/vurst-prompt':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../modules/on-error
@@ -2411,8 +2411,8 @@ importers:
   backend/modules/markdown-extraction:
     dependencies:
       '@jongleberry/vurst-markdown':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
 
   backend/modules/membership-helpers:
     dependencies:
@@ -4823,8 +4823,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@jongleberry/vurst-html':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -5594,8 +5594,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@jongleberry/vurst-markdown':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@services/embeddings':
         specifier: workspace:^
         version: link:../embeddings
@@ -5820,8 +5820,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-html':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
@@ -8266,8 +8266,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/psql
       '@jongleberry/vurst-markdown':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -8294,8 +8294,8 @@ importers:
         version: 2.2.2
     devDependencies:
       '@jongleberry/vurst-html':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -10269,8 +10269,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-markdown':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
@@ -11211,8 +11211,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-html':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../../modules/feed-query-builders
@@ -11504,8 +11504,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-rate-limiter
       '@jongleberry/vurst-html':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -13289,11 +13289,11 @@ importers:
         specifier: workspace:^
         version: link:../data-stores/valkey-rate-limiter
       '@jongleberry/vurst-ai':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@jongleberry/vurst-markdown':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/eval-goldens':
         specifier: workspace:^
         version: link:../modules/eval-goldens
@@ -13716,8 +13716,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
       '@jongleberry/vurst-ai':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -14280,8 +14280,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
       '@jongleberry/vurst-html':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -14335,8 +14335,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
       '@jongleberry/vurst-html':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../../queues/background-cpu
@@ -14800,8 +14800,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-ai':
-        specifier: ^0.7.0
-        version: 0.7.0
+        specifier: ^0.8.0
+        version: 0.8.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -17579,34 +17579,34 @@ packages:
     resolution: {integrity: sha512-A8zG+3X4rSiwoC5ijWzYQLDA7StLUk6jx9ti65cQLCtMPw/9SO9NPS77L/2wFxi6VSPGSeZshxktItna0UM/6Q==}
     engines: {node: '>=24.0.0'}
 
-  '@jongleberry/vurst-ai-darwin-arm64@0.7.0':
-    resolution: {integrity: sha512-SyQ9A0gccnfSVF7Z93VRGyFNcDRZ3kd4gEffBkRgKWleRaQwkw5pxKVqxesJ4RuWEC6Q5gkka2fAUHaXkyvxwQ==}
+  '@jongleberry/vurst-ai-darwin-arm64@0.8.0':
+    resolution: {integrity: sha512-j/MIaF2XG9KxS6uSiAkhKSsCavFEvMRiXxW5o5sHEqiPbe6Z8G/e+rgC+4Hk+VpJmm4MaEh/lBQxqsfm5TGjaQ==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@jongleberry/vurst-ai-darwin-x64@0.7.0':
-    resolution: {integrity: sha512-yVKHw6UcGFJDhQRaJSScoB9i4cqUiMvCVPF24Pa6HTIYtDYgFY4dBUsQk+btENJWxVj7C99yDDknRTtmArt98A==}
+  '@jongleberry/vurst-ai-darwin-x64@0.8.0':
+    resolution: {integrity: sha512-sNGK8ztg0unNTaarWgS/Ft6QA8LSJQ452o04RJzwPowoRCvG9bpIlypSgWaTIE3SdeYuwZALobSNDixcpuXNGw==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
 
-  '@jongleberry/vurst-ai-linux-arm64-gnu@0.7.0':
-    resolution: {integrity: sha512-SydQj+ekxdLI8wdGAbDNkMfeZGu5XW6xD6H20lbHU0yBQjsB9WobCbly+SKc4/7hHgEoEFeSY/mGBdmYTbVzow==}
+  '@jongleberry/vurst-ai-linux-arm64-gnu@0.8.0':
+    resolution: {integrity: sha512-9hYJlmxt6fmTFDC7e89QqksVDQF4bgKAY/KA+nZhdnQNGCoroRqomJfAlX5huccCqkrsVWrzpvLpc/Bf+Y8hrg==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-ai-linux-x64-gnu@0.7.0':
-    resolution: {integrity: sha512-rFGpBKa0pK2nLooNV9QdeDl8tf/mPo0Jxd6KqXdU5PDulJohYcq/gnOuAOog98M3ADcmzO3ExEIsdTrYZUU2Gg==}
+  '@jongleberry/vurst-ai-linux-x64-gnu@0.8.0':
+    resolution: {integrity: sha512-iaG2tlSlJ7BZ4mHVjlq4cVd8cv1DG0pY4ONP9XZuZVkNSHoXzEsquoqrIFzBocaHXLuPzqWZLENvqpUrpmAp7A==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-ai@0.7.0':
-    resolution: {integrity: sha512-hgPUv5kh4A7ZqwkKtOei96zE5LS7JJX0uCqf+6IcxHcNtN7i8hwAvEqRNqZuDWTlyAE0NYa/ioXvqIXDeq+5OA==}
+  '@jongleberry/vurst-ai@0.8.0':
+    resolution: {integrity: sha512-kkkF+yRoq2tYFyqSETDWQua66d8aprrb5CrM82d89vmSy09CGV8bHAu8EXRYJB0htW52wJTsSoLDsMmNfrHzyw==}
     engines: {node: '>= 18'}
 
   '@jongleberry/vurst-html-darwin-arm64@0.4.4':
@@ -17621,8 +17621,8 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
-  '@jongleberry/vurst-html-darwin-arm64@0.7.0':
-    resolution: {integrity: sha512-TNLgBTFL2yqiR1Muu3sSfMidqS53X/v1QSBmZpeguMl7bX8L2xnHiOAlYzD8vu5AOTi8817rtivF1BUPV96DQA==}
+  '@jongleberry/vurst-html-darwin-arm64@0.8.0':
+    resolution: {integrity: sha512-W1lY+mtLItY63AuQFFQpj5qbdRWQfAkPFijiVOoAn1Qecd/EkEBEvOwFVqoa2NR1R4vsAsjLclHhRYv5zQCRiQ==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
@@ -17639,8 +17639,8 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@jongleberry/vurst-html-darwin-x64@0.7.0':
-    resolution: {integrity: sha512-Ae+b48tJIZfAzNk/BSVsqp17MTBgH//RFP1WObKMExGjdJ4cy/CzzeZZHOB7rVnDmhTAuojW4NDJaMbCIWU25g==}
+  '@jongleberry/vurst-html-darwin-x64@0.8.0':
+    resolution: {integrity: sha512-hyBCbf6CqlvOz0PBv+YgMcsaztpke0dgPTCWx2gmKegPZpQupDi18j2Qw5EgXAXLpLHl5whKEP90u2o0fitkqQ==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
@@ -17659,8 +17659,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-html-linux-arm64-gnu@0.7.0':
-    resolution: {integrity: sha512-+LeLw59Zg6CL0VQZqJHUkaqc5v40c4cchDPigUJ7KHw8KrNFNFB5k8+P94jQtMQuWLO4g9ThTVlVObtVoEXJzQ==}
+  '@jongleberry/vurst-html-linux-arm64-gnu@0.8.0':
+    resolution: {integrity: sha512-uOTg1rTYf+W+jTj7a/E33fRL7Oue/LhSbgNlcQ+klxoH0zAZeYzyFrJ0Ral6i7sQ4wTF4Vviuo3c35asC9yquQ==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
@@ -17680,8 +17680,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-html-linux-x64-gnu@0.7.0':
-    resolution: {integrity: sha512-GoCc12p4B/OohOWsI4JEnMMR7V4u9qjafoFF986IuQStDPxRkaE+cZjCDqFZSiF8GbA2CTYiwNKQySdf7mi6SQ==}
+  '@jongleberry/vurst-html-linux-x64-gnu@0.8.0':
+    resolution: {integrity: sha512-42iUAFbir0wiua1vu61Pfx/gF8F79rMHYt3aQEycTW/FivL6oKtipaeEB20rupbYL/PXzqra+V0ssDwMpJP7yg==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
@@ -17695,50 +17695,50 @@ packages:
     resolution: {integrity: sha512-RYkiqXTP7bWWAC20Kb4gKBiZWjhUk1bQp4t6Xk4VuBC3gkvcecJns7dbauy7rDuhKRjXfSekCVFX4NmZO86PRg==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-html@0.7.0':
-    resolution: {integrity: sha512-tKN9Qv2QWs9ykXhcPbir4SR7ZlkD66cPUzteHNyZpVFdfgyV5X18DxbWeLqLXc6abHG+jDy2uUxvH0WLUPtZZA==}
+  '@jongleberry/vurst-html@0.8.0':
+    resolution: {integrity: sha512-xhe2Yxx+lNPW5hgVpxlZR7MVoBrA3LMgWL5ekX5sabaCjNKXalOKqoN2alvpL4VEP2/jOhgzJtqTua7MV9pr0w==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-markdown-darwin-arm64@0.7.0':
-    resolution: {integrity: sha512-1BWdmhS3Zg5W7gHfIaYKARIwaAmMgIOFiBTL550BTHCSLVuBQLDjxyurYSRFF8nOnHprRqR64+hAvpjUhIDxdw==}
+  '@jongleberry/vurst-markdown-darwin-arm64@0.8.0':
+    resolution: {integrity: sha512-sh6wAjpjEzjSWfFi3b+z1O2XAy8snkRydw6087IUHi8DsJ5RpOUTlyPCtOkg4d7n4V+kQwRXR7aYA4t/SVISnQ==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@jongleberry/vurst-markdown-darwin-x64@0.7.0':
-    resolution: {integrity: sha512-zLXPvIc0tSc2iWIAmdfkjqr6hHHa3FRm58N+RdluOVvUOVkOjO23Cu5Zb2n6v/KcUp1eGV0HP5c842ODAyAKmQ==}
+  '@jongleberry/vurst-markdown-darwin-x64@0.8.0':
+    resolution: {integrity: sha512-ztT145/9fH+JVg2p/k8JvGV1PRqwR3vO/ruQ5p1lPr3YEdRxWimf1TbvCD82iBL2sV8odfCl3F8A2v7Xkicw5g==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
 
-  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.7.0':
-    resolution: {integrity: sha512-wrmyDrBmRG6Xg/dOL0srCgy9vD17TGYQlvnQMhjxmLBt1rr4U/L/2SApGndmxsoUu4fUCIMDNRUZSmVGcazzZQ==}
+  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.8.0':
+    resolution: {integrity: sha512-oT9Vpm8Fs9qFjlD+U/94ZBKZ2JwICQPfOwsqF7URN1N0GV2PrPGrCy8yXqAx3TX0QpxnnTHZ31uedAKUHv618Q==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-markdown-linux-x64-gnu@0.7.0':
-    resolution: {integrity: sha512-cLtw21uO07A9wdRL3Cxw42r73b0h99AHlHW9q5tzCaFme44Lgv5Gwal1ulp38yB6t7NHJvOaKOlX2rJuxQb99w==}
+  '@jongleberry/vurst-markdown-linux-x64-gnu@0.8.0':
+    resolution: {integrity: sha512-UHN6Ewyx0H81xVlXWdcmF8bGwZbI1mjzI1JjlKvpMM5YwxohefUDDmq2uu8Z8QCzSp4U5Ys7pbQ1qrZiE37UzQ==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-markdown@0.7.0':
-    resolution: {integrity: sha512-4C6M+g+ZM2FhONxgr7vwBAq/ivZudMFdDNv+Vs+1BQhIHMztLklrRt/EaYUUrCfVgUayYUCWqOpb2GQwC5/26Q==}
+  '@jongleberry/vurst-markdown@0.8.0':
+    resolution: {integrity: sha512-DoFamEqNc3hd/n5bgNHTxC4ipRixpfNE1IoidJMgqosB1bWd/mxwws9nFl4h1FSwKcUYmpoyOdEK+6wfK+KODw==}
     engines: {node: '>= 18'}
 
   '@jongleberry/vurst-prompt@0.5.1':
     resolution: {integrity: sha512-5a75vEUSW0wO/dLT7PZ+yDlLZWpczHjAV52zrUKjqfuoli/QFzDwehp4oGBXTQlJTFsJAXeT4VuOT7hfnFTydw==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-prompt@0.7.0':
-    resolution: {integrity: sha512-2kwNyzo+h05b9vM/eBhDMz7v6AVJZb7qcv8BD7hC5qSPcuRpQXYiCif3wBXmqFtwSRtqLjJTM4VCPTSuWKBLFQ==}
+  '@jongleberry/vurst-prompt@0.8.0':
+    resolution: {integrity: sha512-DcySXlpqU4mOgiFE+h7TYUOG9qWu9RcloDR/Oob89BWbRTIR2yuUZaxyupfyuyg6SePl07Z/VdlKh5qQnMyRpQ==}
     engines: {node: '>= 18'}
 
-  '@jongleberry/vurst-runtime@0.7.0':
-    resolution: {integrity: sha512-i+D0Tfie3FZhe4/wfP1BBSRlz81NawMqUlXrJK2hghFDHp9VidYIlgvET62gD+Fic+zqB7xTJDQtUkw9cp9HCA==}
+  '@jongleberry/vurst-runtime@0.8.0':
+    resolution: {integrity: sha512-TsSCPNH6QhqpovY9wjOFGL1705VdpwA4j4tWSz9iHFBTPqt7Pe9fUdhVVQTEo8DEohixJ6nRLjVTx2DnLtxDiw==}
     engines: {node: '>= 18'}
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -26608,24 +26608,24 @@ snapshots:
       negotiator: 1.1.0
       type-is: 3.0.0
 
-  '@jongleberry/vurst-ai-darwin-arm64@0.7.0':
+  '@jongleberry/vurst-ai-darwin-arm64@0.8.0':
     optional: true
 
-  '@jongleberry/vurst-ai-darwin-x64@0.7.0':
+  '@jongleberry/vurst-ai-darwin-x64@0.8.0':
     optional: true
 
-  '@jongleberry/vurst-ai-linux-arm64-gnu@0.7.0':
+  '@jongleberry/vurst-ai-linux-arm64-gnu@0.8.0':
     optional: true
 
-  '@jongleberry/vurst-ai-linux-x64-gnu@0.7.0':
+  '@jongleberry/vurst-ai-linux-x64-gnu@0.8.0':
     optional: true
 
-  '@jongleberry/vurst-ai@0.7.0':
+  '@jongleberry/vurst-ai@0.8.0':
     optionalDependencies:
-      '@jongleberry/vurst-ai-darwin-arm64': 0.7.0
-      '@jongleberry/vurst-ai-darwin-x64': 0.7.0
-      '@jongleberry/vurst-ai-linux-arm64-gnu': 0.7.0
-      '@jongleberry/vurst-ai-linux-x64-gnu': 0.7.0
+      '@jongleberry/vurst-ai-darwin-arm64': 0.8.0
+      '@jongleberry/vurst-ai-darwin-x64': 0.8.0
+      '@jongleberry/vurst-ai-linux-arm64-gnu': 0.8.0
+      '@jongleberry/vurst-ai-linux-x64-gnu': 0.8.0
 
   '@jongleberry/vurst-html-darwin-arm64@0.4.4':
     optional: true
@@ -26633,7 +26633,7 @@ snapshots:
   '@jongleberry/vurst-html-darwin-arm64@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-html-darwin-arm64@0.7.0':
+  '@jongleberry/vurst-html-darwin-arm64@0.8.0':
     optional: true
 
   '@jongleberry/vurst-html-darwin-x64@0.4.4':
@@ -26642,7 +26642,7 @@ snapshots:
   '@jongleberry/vurst-html-darwin-x64@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-html-darwin-x64@0.7.0':
+  '@jongleberry/vurst-html-darwin-x64@0.8.0':
     optional: true
 
   '@jongleberry/vurst-html-linux-arm64-gnu@0.4.4':
@@ -26651,7 +26651,7 @@ snapshots:
   '@jongleberry/vurst-html-linux-arm64-gnu@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-html-linux-arm64-gnu@0.7.0':
+  '@jongleberry/vurst-html-linux-arm64-gnu@0.8.0':
     optional: true
 
   '@jongleberry/vurst-html-linux-x64-gnu@0.4.4':
@@ -26660,7 +26660,7 @@ snapshots:
   '@jongleberry/vurst-html-linux-x64-gnu@0.5.1':
     optional: true
 
-  '@jongleberry/vurst-html-linux-x64-gnu@0.7.0':
+  '@jongleberry/vurst-html-linux-x64-gnu@0.8.0':
     optional: true
 
   '@jongleberry/vurst-html@0.4.4':
@@ -26677,41 +26677,41 @@ snapshots:
       '@jongleberry/vurst-html-linux-arm64-gnu': 0.5.1
       '@jongleberry/vurst-html-linux-x64-gnu': 0.5.1
 
-  '@jongleberry/vurst-html@0.7.0':
+  '@jongleberry/vurst-html@0.8.0':
     optionalDependencies:
-      '@jongleberry/vurst-html-darwin-arm64': 0.7.0
-      '@jongleberry/vurst-html-darwin-x64': 0.7.0
-      '@jongleberry/vurst-html-linux-arm64-gnu': 0.7.0
-      '@jongleberry/vurst-html-linux-x64-gnu': 0.7.0
+      '@jongleberry/vurst-html-darwin-arm64': 0.8.0
+      '@jongleberry/vurst-html-darwin-x64': 0.8.0
+      '@jongleberry/vurst-html-linux-arm64-gnu': 0.8.0
+      '@jongleberry/vurst-html-linux-x64-gnu': 0.8.0
 
-  '@jongleberry/vurst-markdown-darwin-arm64@0.7.0':
+  '@jongleberry/vurst-markdown-darwin-arm64@0.8.0':
     optional: true
 
-  '@jongleberry/vurst-markdown-darwin-x64@0.7.0':
+  '@jongleberry/vurst-markdown-darwin-x64@0.8.0':
     optional: true
 
-  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.7.0':
+  '@jongleberry/vurst-markdown-linux-arm64-gnu@0.8.0':
     optional: true
 
-  '@jongleberry/vurst-markdown-linux-x64-gnu@0.7.0':
+  '@jongleberry/vurst-markdown-linux-x64-gnu@0.8.0':
     optional: true
 
-  '@jongleberry/vurst-markdown@0.7.0':
+  '@jongleberry/vurst-markdown@0.8.0':
     optionalDependencies:
-      '@jongleberry/vurst-markdown-darwin-arm64': 0.7.0
-      '@jongleberry/vurst-markdown-darwin-x64': 0.7.0
-      '@jongleberry/vurst-markdown-linux-arm64-gnu': 0.7.0
-      '@jongleberry/vurst-markdown-linux-x64-gnu': 0.7.0
+      '@jongleberry/vurst-markdown-darwin-arm64': 0.8.0
+      '@jongleberry/vurst-markdown-darwin-x64': 0.8.0
+      '@jongleberry/vurst-markdown-linux-arm64-gnu': 0.8.0
+      '@jongleberry/vurst-markdown-linux-x64-gnu': 0.8.0
 
   '@jongleberry/vurst-prompt@0.5.1':
     dependencies:
       '@jongleberry/vurst-html': 0.5.1
 
-  '@jongleberry/vurst-prompt@0.7.0':
+  '@jongleberry/vurst-prompt@0.8.0':
     dependencies:
-      '@jongleberry/vurst-html': 0.7.0
+      '@jongleberry/vurst-html': 0.8.0
 
-  '@jongleberry/vurst-runtime@0.7.0': {}
+  '@jongleberry/vurst-runtime@0.8.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
