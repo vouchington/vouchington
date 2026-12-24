@@ -4,7 +4,7 @@ import { rssItemText, visibleRssText } from './rss-text-fields.mts'
 describe('rssItemText', () => {
   it.each([
     ['[a](https://e.com/x_(y)) b', 'a b'],
-    ['[![alt](https://e.com/i.png)](https://e.com)', 'alt'],
+    ['[![alt](https://e.com/i.png)](https://e.com) b', 'alt b'],
     [String.raw`\[INST\] 5 \* 3 \<b>`, '[INST] 5 * 3 <b>'],
     [String.raw`\[a\](b) [c\]d](<https://e.com/a b>)`, '[a](b) c]d'],
   ])('reads %s as text', (markdown, expected) => {
@@ -14,6 +14,29 @@ describe('rssItemText', () => {
     const count = 500_000
     expect(rssItemText({ markdown: String.raw`\[`.repeat(count) })).toBe('['.repeat(count))
     expect(rssItemText({ markdown: '[a](('.repeat(count) })).toBe('[a](('.repeat(count))
+  })
+  it.each([
+    ['`x[i](y)` and `a\\.b`', '`x[i](y)` and `a\\.b`'],
+    ['```\nx[i](y)\n`\\.`\n```\n[a](https://e.com)', '```\nx[i](y)\n`\\.`\n```\na'],
+    ['[`x[i](y)`](https://e.com)', '`x[i](y)`'],
+    ['\\`[a](https://e.com)\\`', '`a`'],
+    ['``a [b](https://e.com) `c`', '``a b `c`'],
+  ])('leaves the code in %s unchanged', (markdown, expected) => {
+    expect(rssItemText({ markdown })).toBe(expected)
+  })
+  it('reads many backtick runs of different lengths', () => {
+    const markdown = Array.from({ length: 2000 }, (_, index) => '`'.repeat(index + 1)).join(' ')
+    expect(rssItemText({ markdown })).toBe(markdown)
+  })
+  it.each([
+    '![](https://e.com/i.png)',
+    '![alt text](https://e.com/i.png)',
+    '[![alt text](https://e.com/i.png)](https://e.com)\n\n---',
+  ])('prefers the description to the image-only body %s', markdown => {
+    expect(rssItemText({ markdown, description: 'Words' })).toBe('Words')
+  })
+  it('reads an image description when there is no other text', () => {
+    expect(rssItemText({ markdown: '![alt text](https://e.com/i.png)' })).toBe('alt text')
   })
   it('falls back to the description', () => {
     expect(rssItemText({ description: 'a < b' })).toBe('a < b')

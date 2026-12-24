@@ -159,6 +159,24 @@ describe('fetchEntityContent', () => {
     expect(result!.text).toContain('Problematic YouTube description text')
   })
 
+  it.each([
+    ['Harmless body', 'Title: T\n\nDescription: Shown  on cards\n\nContent: Harmless body'],
+    ['Shown on\ncards, and more', 'Title: T\n\nContent: Shown on\ncards, and more'],
+    ['![](https://example.com/i.png)', 'Title: T\n\nContent: Shown  on cards'],
+  ])('moderates the description beside the body %j', async (markdown, expected) => {
+    const feed = await insertTestRssFeedDirect({})
+    const itemId = await insertTestRssFeedItem({
+      rssFeedId: feed.id,
+      urlId: feed.rss_feed_url_id,
+      guid: `test-guid-description-${crypto.randomUUID()}`,
+      itemData: { title: 'T', markdown, description: 'Shown  on cards' },
+      contentSha256: Buffer.alloc(32),
+    })
+
+    const result = await fetchEntityContent('rss_feed_item', itemId)
+    expect(result!.text).toBe(expected)
+  })
+
   it('returns (no content) for an rss_feed_item with no title or content', async () => {
     const feed = await insertTestRssFeedDirect({})
     const itemId = await insertTestRssFeedItem({

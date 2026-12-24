@@ -697,6 +697,13 @@ Warnings:
 Both warning `POST` routes take exactly one of `userId` or `reportId`, and answer 422 to both or
 neither. With `reportId`, the server takes the target from the report.
 
+## Feed item text
+
+Feed item `data` holds one body, `markdown`, and one plain-text `description`. The fields `content`,
+`content:encoded`, `content:encodedSnippet`, `contentSnippet`, `summary` and `media:description` are
+gone. Web renders both. Swift (`pending: true`) and .NET (`pending: true`) should render
+`data.markdown` as Markdown and `data.description` as plain text.
+
 ## Personalized feed story expansion
 
 `GET /api/v1/feeds/rss_feed_items/:feed_type` adds `story_expansions`, keyed by story id, with

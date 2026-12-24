@@ -80,10 +80,15 @@ export async function fetchEntityContent(
     `)
     const row = rows[0] as { title: string | null; data: Record<string, unknown> } | undefined
     if (!row) return null
-    const content = rssItemText(row.data)
+    const content = rssItemText(row.data).slice(0, 2000)
+    const description = rssItemText({ description: row.data.description }).slice(0, 2000)
     const parts: string[] = []
     if (row.title) parts.push(`Title: ${row.title}`)
-    if (content) parts.push(`Content: ${content.slice(0, 2000)}`)
+    // Cards show the description, so a harmless body must not hide it.
+    if (description && !collapseWhitespace(content).includes(collapseWhitespace(description))) {
+      parts.push(`Description: ${description}`)
+    }
+    if (content) parts.push(`Content: ${content}`)
     return {
       text: parts.join('\n\n') || '(no content)',
       communityRules: null,
@@ -110,4 +115,8 @@ export async function fetchEntityContent(
   }
 
   return null
+}
+
+function collapseWhitespace(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
 }

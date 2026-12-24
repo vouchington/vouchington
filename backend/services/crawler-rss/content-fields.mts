@@ -13,9 +13,9 @@ import { escapeHtml } from '@ts-shared/utils/html'
 export type RssFeedItemContentFields = Pick<CrawledRssFeedItem, 'body_html' | 'description'>
 
 /**
- * Picks the fullest field as the body and the shortest as the description. A field over
- * `maxBytes` is skipped, so the item falls back to its other text: half of an HTML document is not
- * valid HTML.
+ * Takes the body and the description each from the first field with something to show, in a fixed
+ * order. A field over `maxBytes` is skipped, so the item falls back to its other text: half of an
+ * HTML document is not valid HTML.
  */
 export function readContentFields(
   item: Record<string, unknown>,

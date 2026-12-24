@@ -443,10 +443,12 @@ RETURNS TRIGGER AS $$
 BEGIN
   NEW.search_vector :=
     setweight(to_tsvector('voucha_english', COALESCE(NEW.data->>'title', '')), 'A') ||
-    -- Without link and image URLs, which nobody searches for.
-    setweight(to_tsvector('voucha_english',
-      COALESCE(NULLIF(REGEXP_REPLACE(NEW.data->>'markdown', '\]\([^()[:space:]]*\)', '] ', 'g'), ''), NEW.data->>'description', '')
-    ), 'D');
+    -- Without link and image URLs, which nobody searches for. The description is always included:
+    -- a body can be only an image.
+    setweight(to_tsvector('voucha_english', CONCAT_WS(' ',
+      REGEXP_REPLACE(NEW.data->>'markdown', '\]\((?:<[^<>\n]*>|(?:[^()[:space:]]|\([^()[:space:]]*\))*)\)', '] ', 'g'),
+      NEW.data->>'description'
+    )), 'D');
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
