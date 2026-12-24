@@ -1,12 +1,8 @@
 import { getRssFeedItemHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import type { HackerNewsReferenceCounts } from '@services/urls/hacker-news-references-types'
 import { mcpHackerNewsReferenceSchema } from './mcp-hacker-news-output.mts'
-import {
-  sanitizePromptInjection,
-  sanitizeRssContent,
-  wrapExternalContent,
-} from '@jongleberry/vurst-prompt'
-import { firstVisibleRssTextField } from '@modules/utils'
+import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
+import { rssItemText } from '@modules/utils'
 import type { getRssFeedItemByIdCachedBatch } from '@services/entity-fetch'
 import type { getStoryById } from '@services/feeds/rss-feed-items/get-story-by-id'
 import { objectSchema } from '@vouchington/mcp-server/schema'
@@ -96,7 +92,7 @@ async function toMcpStoryItem(item: RssItem): Promise<McpStoryItem> {
   return {
     id: item.id,
     title: await sanitizePromptInjection(item.data.title || item.guid, { isTitle: true }),
-    markdown: wrapExternalContent(await sanitizeRssContent(rssItemContent(item.data)), {
+    markdown: wrapExternalContent(await sanitizePromptInjection(rssItemText(item.data)), {
       source: 'rss_feed',
       contentType: 'article',
     }),
@@ -106,18 +102,6 @@ async function toMcpStoryItem(item: RssItem): Promise<McpStoryItem> {
     rss_feed_id: item.rss_feed.id,
     rss_feed_title: await sanitizePromptInjection(item.rss_feed.title || '', { isTitle: true }),
   }
-}
-
-function rssItemContent(data: RssItem['data']): string {
-  return firstVisibleRssTextField([
-    data['content:encoded'],
-    data['content:encodedSnippet'],
-    data.content,
-    data.contentSnippet,
-    data.summary,
-    data.description,
-    data['media:description'],
-  ])
 }
 
 /** Story members share the RSS page's single batched reference read. */

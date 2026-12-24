@@ -66,8 +66,8 @@ describe('parseFeedDocument and buildBoundedRssFeedItemsFromFeed', () => {
       link: 'https://example.com/atom-item',
       guid: 'urn:uuid:entry-1',
       title: 'Atom Item',
-      summary: 'Atom <em>summary</em>',
-      content: 'Atom <p>content</p>',
+      body_html: 'Atom <p>content</p>',
+      description: 'Atom summary',
     })
   })
 
@@ -94,7 +94,8 @@ describe('parseFeedDocument and buildBoundedRssFeedItemsFromFeed', () => {
     expect(vid1.video_platform).toBe('youtube')
     expect(vid1.player_url).toBe('https://www.youtube-nocookie.com/embed/abc123def456')
     expect(vid1.thumbnail_url).toBe('https://i4.ytimg.com/vi/abc123def456/hqdefault.jpg')
-    expect(vid1['media:description']).toBe('A test YouTube video description.')
+    expect(vid1.body_html).toBe('A test YouTube video description.')
+    expect(vid1.description).toBe('A test YouTube video description.')
     expect(vid1['media:starRating']).toEqual({ average: 5, count: 100, min: 1, max: 5 })
     expect(vid1['media:statistics']).toEqual({ views: 1000 })
   })

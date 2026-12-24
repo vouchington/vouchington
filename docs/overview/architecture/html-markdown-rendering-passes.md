@@ -1,6 +1,6 @@
 # HTML And Markdown Rendering Passes
 
-This document records the pass budget for RSS HTML sanitization and Rust-backed
+This document records the pass budget for feed item HTML and Rust-backed
 markdown rendering. The goal is to keep parsing work proportional to the
 security or transformation boundary that requires a DOM/AST.
 
@@ -32,41 +32,32 @@ flowchart TD
   I --> F
 ```
 
-## RSS HTML Sanitization
+## Feed Item HTML
 
-RSS input is untrusted HTML, so Ammonia remains the first pass and owns the
-allowlist policy. The Ammonia attribute filter also captures the first external
-image URL and optionally rewrites image sources to an absolute `IMAGE_ORIGIN/sideload/v2/` URL.
+Feed HTML is untrusted. It is never served, and feed items do not store it; the crawl record keeps the
+parsed feed. When a crawl finds a new or changed item, its first text field with something to show, in
+a fixed order, is converted to Markdown once. The page renders that Markdown like a non-admin post: raw HTML shows as text, unsafe URLs are dropped, and images go through the proxy.
 
-Empty layout containers are a cleanup concern, not a security boundary. The
-Scraper cleanup pass now runs only when the sanitized HTML contains an empty
-container pattern that could be removed. Most fragments return directly after
-Ammonia.
+Security rests on the renderer, not on the conversion. The conversion escapes text that looks like
+Markdown, so a feed that writes `[a](b)` as text does not get a link.
+`backend/services/markdown/rss-feed-items.test.mts` runs both steps together, so a syntax that the
+renderer reads and the conversion does not escape fails there.
+`backend/services/rss-feed-items/content-markdown.test.mts` fails if the crawler stops escaping.
 
 ```mermaid
 flowchart TD
-  A[RSS HTML] --> B[Ammonia allowlist sanitizer]
-  B --> C[Capture first external image]
-  B --> D[Apply link and image attributes]
-  B --> E{Empty container candidate?}
-  E -- no --> F[Final sanitized HTML]
-  E -- yes --> G[Scraper cleanup parse]
-  G --> H[Bottom-up empty container removal]
-  H --> F
+  A[Crawled feed item] --> B{Same source hash and other fields as the saved row?}
+  B -- yes --> C[Skip]
+  B -- no --> D[Convert HTML to escaped Markdown]
+  D --> E[(data.markdown, data.description, source_sha256)]
+  E --> F[Render Markdown on read]
 ```
 
-## Options Considered
+Raise `CONVERSION_VERSION` in `backend/services/rss-feed-items/content-markdown.mts` when the
+conversion changes. Items still in their feed are then converted again when that feed next
+changes, because a crawl does not read the items of an unchanged feed. Older items keep their text.
 
-The selected implementation keeps Ammonia for RSS security and Comrak for
-markdown parsing, then removes or gates redundant downstream parsing.
-
-Other options were not selected:
-
-- Replacing Ammonia with a custom Scraper sanitizer would make RSS a single DOM
-  parse, but it would reimplement a security-sensitive allowlist.
-- Adding a streaming HTML rewriter after Ammonia would avoid a full DOM for some
-  cleanup, but nested empty-container removal still needs subtree state and
-  would add another HTML processing dependency.
+The outbound posts feed still sanitizes rendered post HTML with Ammonia.
 
 ## Related
 

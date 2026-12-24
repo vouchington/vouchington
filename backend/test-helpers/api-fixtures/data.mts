@@ -124,7 +124,7 @@ export const rssFeedItem = {
     link: 'https://example.com/article',
     guid: 'guid-1',
     title: 'Test Article',
-    contentSnippet: 'A short snippet',
+    description: 'A short snippet',
   },
   url: {
     id: 'url-1',

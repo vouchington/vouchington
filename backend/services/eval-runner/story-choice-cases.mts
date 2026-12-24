@@ -1,6 +1,5 @@
 import type { EvalActor } from '@services/evals/authorization'
 import { write } from '@data-stores/psql'
-import { firstVisibleRssTextField } from '@modules/utils'
 import { addEvalCase } from '@services/evals'
 import type { StoryChoiceCandidate, StoryChoiceCapture } from '@services/evals/freeze-candidates'
 import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
@@ -13,7 +12,7 @@ import {
 function rssItemTitleAndBody(item: ViewRssFeedItem) {
   return {
     title: item.data.title ?? '',
-    body: firstVisibleRssTextField([item.data.description, item.data['media:description']]),
+    body: item.data.description ?? '',
     feedTitle: item.rss_feed.title || null,
     publishedAt: item.published_at.toISOString(),
   }

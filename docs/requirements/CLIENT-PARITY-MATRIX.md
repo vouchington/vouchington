@@ -693,6 +693,14 @@ neither. With `reportId`, the server takes the target from the report. Swift and
 two. For a report row that has both, they send `reportId`
 ([vouchington-clients#1080](https://github.com/vouchington/vouchington-clients/pull/1080)).
 
+## Feed item text
+
+Feed item `data` holds one body, `markdown`, and one plain-text `description`. The fields `content`,
+`content:encoded`, `content:encodedSnippet`, `contentSnippet`, `summary` and `media:description` are
+gone. Web renders both. Swift (`pending: true`) and .NET (`pending: true`) should render
+`data.markdown` as Markdown and `data.description` as plain text
+([vouchington-clients#1090](https://github.com/vouchington/vouchington-clients/issues/1090)).
+
 ## Personalized feed story expansion
 
 `GET /api/v1/feeds/rss_feed_items/:feed_type` adds `story_expansions`, keyed by story id, with

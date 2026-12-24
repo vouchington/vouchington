@@ -23,7 +23,8 @@ export function mergeConfigs(
           output[key] = [...existingArray, ...(value as string[])] as typeof value
           break
         }
-        case 'useTextDensityFilter': {
+        case 'useTextDensityFilter':
+        case 'escapeText': {
           if (typeof value !== 'boolean') throw new TypeError(`config.${key} must be a boolean`)
           output[key] = value
           break

@@ -28,7 +28,7 @@
     "@data-stores/graceful-shutdown": "workspace:^",
     "@data-stores/psql": "workspace:^",
     "@glidemq/dashboard": "^0.4.3",
-    "@jongleberry/vurst-runtime": "^0.6.0",
+    "@jongleberry/vurst-runtime": "^0.7.0",
     "@modules/api-egress-proxy": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/sse-lifecycle": "workspace:^",

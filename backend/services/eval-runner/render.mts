@@ -62,7 +62,7 @@ export async function renderEvalClassifier(
   if (primitive === 'choice') {
     const incomingParts = [
       { content: subject.title, isTitle: true },
-      { content: subject.body, isRssHtml: Boolean(subject.rss_media_type) },
+      { content: subject.body },
       ...(communityPrompt ? extra : []),
     ].filter(part => part.content)
     const [incomingContent, ...candidateContents] = await Promise.all([
@@ -76,7 +76,7 @@ export async function renderEvalClassifier(
       ...candidates.map(({ title, body }) => {
         const parts: ClassifierExternalContentPart[] = [
           ...(title.trim() ? [{ content: title, isTitle: true }] : []),
-          ...(body.trim() ? [{ content: body, isRssHtml: Boolean(subject.rss_media_type) }] : []),
+          ...(body.trim() ? [{ content: body }] : []),
         ]
         return sanitizeClassifierExternalContentParts(
           parts,
@@ -108,7 +108,7 @@ export async function renderEvalClassifier(
       ? await sanitizeClassifierExternalContentParts(
           [
             { content: subject.title, isTitle: true },
-            { content: subject.body, isRssHtml: Boolean(subject.rss_media_type) },
+            { content: subject.body },
             ...(communityPrompt ? extra : []),
           ].filter(part => part.content),
           '\n\n',

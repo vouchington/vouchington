@@ -1,5 +1,5 @@
 import { getRssFeedItemsWorkLimit } from './work-limits.mts'
-import type { RssFeedItemWithHash } from './upsert-prepare.mts'
+import type { PreparedRssFeedItem } from './upsert-prepare.mts'
 import { upsertRssFeedItemIdentities } from './upsert-identities.mts'
 import { chunkArray } from './processing-limits.mts'
 import type { TransactionQuery } from '@data-stores/psql'
@@ -18,10 +18,10 @@ export type ResolvedRssFeedItemWrites = {
 export async function resolveRssFeedItemWrites(
   txQuery: TransactionQuery,
   urlHostnameId: string,
-  items: RssFeedItemWithHash[],
+  items: PreparedRssFeedItem[],
 ): Promise<ResolvedRssFeedItemWrites> {
   const RSS_FEED_ITEM_SQL_BATCH_SIZE = getRssFeedItemsWorkLimit('sql_batch_size')
-  const uniqueItems = new Map<string, RssFeedItemWithHash>()
+  const uniqueItems = new Map<string, PreparedRssFeedItem>()
   for (const item of items) uniqueItems.set(item.feedItem.guid, item)
   const orderedItems = [...uniqueItems.values()].toSorted(compareRssFeedItemGuids)
   const identityIdsByGuid = new Map<string, string>()
@@ -36,7 +36,7 @@ export async function resolveRssFeedItemWrites(
   return { identityIdsByGuid, currentUrlIdsById }
 }
 
-function compareRssFeedItemGuids(left: RssFeedItemWithHash, right: RssFeedItemWithHash): number {
+function compareRssFeedItemGuids(left: PreparedRssFeedItem, right: PreparedRssFeedItem): number {
   return left.feedItem.guid.localeCompare(right.feedItem.guid)
 }
 

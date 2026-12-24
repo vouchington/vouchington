@@ -29,10 +29,9 @@ export async function prepareTopicInput(prompt: string, snapshot: EvalSnapshot) 
   const maxOutputTokens = topicOutputBudget(candidates)
   if (!maxOutputTokens) throw new RangeError('Topic selection exceeds the response budget')
   const state = await sanitizeClassifierExternalContentParts(
-    [
-      { content: subject.title, isTitle: true },
-      { content: subject.body, isRssHtml: Boolean(subject.rss_media_type) },
-    ].filter(part => part.content),
+    [{ content: subject.title, isTitle: true }, { content: subject.body }].filter(
+      part => part.content,
+    ),
     '\n\n',
     subject.rss_media_type
       ? { source: 'rss_feed', contentType: subject.rss_media_type }

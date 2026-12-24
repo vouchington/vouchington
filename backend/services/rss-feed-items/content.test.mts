@@ -1,162 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import { createRssFeedItemEmbeddingContent } from './content.mts'
 
+const ids = { link: '', guid: '' }
+
 describe('createRssFeedItemEmbeddingContent', () => {
-  it('returns content and sha256 for a minimal item', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      title: 'Test Title',
-    })
-    expect(result.content).toContain('Test Title')
-    expect(Buffer.isBuffer(result.content_sha256)).toBe(true)
+  it('handles an empty item', () => {
+    const result = createRssFeedItemEmbeddingContent(ids)
+    expect(result.body).toBe('')
+    expect(result.content_sha256).toHaveLength(32)
   })
 
-  it('handles an empty item gracefully', async () => {
-    const result = createRssFeedItemEmbeddingContent({ link: '', guid: '' })
-    expect(typeof result.content).toBe('string')
-    expect(Buffer.isBuffer(result.content_sha256)).toBe(true)
-  })
-
-  it('strips HTML link URLs and keeps link text', async () => {
+  it('joins the title, body and categories without their markup', () => {
     const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      'content:encoded': '<p>Hello <a href="https://example.com">world</a></p>',
-    })
-    expect(result.content).toContain('world')
-    expect(result.content).not.toContain('https://example.com')
-  })
-
-  it('strips image URLs and keeps alt text', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      content: '<img src="https://example.com/img.jpg" alt="A photo">',
-    })
-    expect(result.content).toContain('A photo')
-    expect(result.content).not.toContain('https://example.com')
-  })
-
-  it('includes title and categories in the output', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      title: 'My Title',
-      content: '<p>Article body</p>',
-      categories: ['Tech', 'News'],
-    })
-    expect(result.content).toContain('My Title')
-    expect(result.content).toContain('Tech')
-    expect(result.content).toContain('News')
-    expect(result.title).toBe('My Title')
-    expect(result.body).toContain('Article body')
-    expect(result.body).toContain('Tech')
-    expect(result.body).not.toContain('My Title')
-  })
-
-  it('strips HTML content to lean text', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      content: '<p>word</p>',
-    })
-    expect(result.content).toContain('word')
-    expect(result.content).not.toContain('<p>')
-  })
-
-  it('strips HTML from title', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      title: '<b>Bold Title</b>',
-    })
-    expect(result.content).toContain('Bold Title')
-    expect(result.content).not.toContain('<b>')
-  })
-
-  it('strips HTML from categories', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
+      ...ids,
+      title: '<b>My</b> Title',
+      markdown: 'Hello [world](https://example.com/a_(b)) ![photo](<https://example.com/a b.jpg>)',
+      description: 'Unused description',
       categories: ['<em>Tech</em>', 'News'],
     })
-    expect(result.content).toContain('Tech')
-    expect(result.content).toContain('News')
-    expect(result.content).not.toContain('<em>')
+    expect(result.title).toBe('My Title')
+    expect(result.body).toBe('Hello world photo\nTech , News')
+    expect(result.content).toBe('My Title\nHello world photo\nTech , News')
   })
 
-  it('does not truncate short content', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      title: 'Short',
-      content: '<p>Brief article content.</p>',
-    })
-    expect(result.content).toContain('Short')
-    expect(result.content).toContain('Brief article content')
+  it('falls back to the description', () => {
+    expect(
+      createRssFeedItemEmbeddingContent({ ...ids, description: 'Use <T> when 1 < 2' }).body,
+    ).toBe('Use <T> when 1 < 2')
   })
 
-  it('sha256 differs when content differs', async () => {
-    const r1 = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      title: 'Title A',
-    })
-    const r2 = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      title: 'Title B',
-    })
-    expect(r1.content_sha256.equals(r2.content_sha256)).toBe(false)
-  })
-
-  it('prefers content:encodedSnippet over content:encoded when available', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      'content:encodedSnippet': 'snippet text',
-      'content:encoded': '<p>full HTML</p>',
-    })
-    expect(result.content).toContain('snippet text')
-  })
-
-  it('falls back to media:description for YouTube items', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      'media:description': 'YouTube video description text.',
-    })
-    expect(result.content).toContain('YouTube video description text.')
-  })
-
-  it('skips blank stripped content fields before media:description', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      description: '<p>&nbsp;</p>',
-      'media:description': 'Visible YouTube description.',
-    })
-    expect(result.content).toContain('Visible YouTube description.')
-  })
-
-  it('hashes standard and media descriptions together', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      summary: 'RSS summary text.',
-      'media:description': 'Visible YouTube media description.',
-    })
-    expect(result.content).toContain('Visible YouTube media description.')
-    expect(result.content).toContain('RSS summary text.')
-  })
-
-  it('preserves escaped angle-bracket text as visible text', async () => {
-    const result = createRssFeedItemEmbeddingContent({
-      link: '',
-      guid: '',
-      description: 'Use &lt;T&gt; when 1 &lt; 2 &gt; 0.',
-    })
-    expect(result.content).toContain('Use <T> when 1 < 2 > 0.')
+  it('changes its hash with the content', () => {
+    const [a, b] = ['A', 'B'].map(title => createRssFeedItemEmbeddingContent({ ...ids, title }))
+    expect(a!.content_sha256.equals(b!.content_sha256)).toBe(false)
   })
 })

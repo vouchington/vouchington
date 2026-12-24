@@ -1,5 +1,5 @@
 import { resolveEnclosureMediaTypes } from './enclosure-media-types.mts'
-import type { RssFeedItemWithHash } from './upsert-prepare.mts'
+import type { PreparedRssFeedItem, RssFeedItemWithHash } from './upsert-prepare.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { buildUpsertRssFeedItemsQuery } from './upsert-content-query.mts'
 import { buildRssFeedItemSourcesQuery, type RssFeedItemSourceInput } from './upsert-sources.mts'
@@ -8,7 +8,7 @@ export type ExistingRssFeedItemRow = {
   id: string
   guid: string
   url_id: string
-  gemini_embedding_2_content_sha256: Buffer | null
+  source_sha256: Buffer | null
   media_star_rating: unknown
   media_statistics: unknown
   chapters_url: string | null
@@ -47,12 +47,12 @@ export function buildExistingRssFeedItemsMap(rows: ExistingRssFeedItemRow[]) {
 }
 
 export function getRssFeedItemsToUpsert(
-  itemsWithHashes: RssFeedItemWithHash[],
+  itemsWithHashes: PreparedRssFeedItem[],
   existingMap: ReturnType<typeof buildExistingRssFeedItemsMap>,
-): RssFeedItemWithHash[] {
-  const uniqueItems = new Map<string, RssFeedItemWithHash>()
+): PreparedRssFeedItem[] {
+  const uniqueItems = new Map<string, PreparedRssFeedItem>()
   for (const item of itemsWithHashes) uniqueItems.set(item.feedItem.guid, item)
-  const itemsToUpsert: RssFeedItemWithHash[] = []
+  const itemsToUpsert: PreparedRssFeedItem[] = []
   for (const item of uniqueItems.values()) {
     if (rssFeedItemNeedsUpsert(item, existingMap)) itemsToUpsert.push(item)
   }
@@ -60,12 +60,12 @@ export function getRssFeedItemsToUpsert(
 }
 
 function rssFeedItemNeedsUpsert(
-  item: RssFeedItemWithHash,
+  item: PreparedRssFeedItem,
   existingMap: ReturnType<typeof buildExistingRssFeedItemsMap>,
 ): boolean {
   const existing = existingMap.get(item.feedItem.guid)
   if (!existing) return true
-  if (!existing.gemini_embedding_2_content_sha256) return true
+  if (!existing.source_sha256?.equals(item.source_sha256)) return true
   if (existing.url_id !== item.url_id) return true
   if (jsonValueChanged(existing.media_star_rating, item.feedItem['media:starRating'])) return true
   if (jsonValueChanged(existing.media_statistics, item.feedItem['media:statistics'])) return true
@@ -79,8 +79,7 @@ function rssFeedItemNeedsUpsert(
   if (nullableStringChanged(existing.enclosure_url, item.feedItem.enclosure_url)) return true
   if (nullableStringChanged(existing.enclosure_type, item.feedItem.enclosure_type)) return true
   if (nullableStringChanged(existing.video_id, item.feedItem.video_id)) return true
-  if (nullableStringChanged(existing.video_platform, item.feedItem.video_platform)) return true
-  return Buffer.compare(existing.gemini_embedding_2_content_sha256, item.content_sha256) !== 0
+  return nullableStringChanged(existing.video_platform, item.feedItem.video_platform)
 }
 
 function nullableStringChanged(previous: string | null, next: string | undefined) {

@@ -24,7 +24,7 @@ export async function createTestStoryMembers(
       INSERT INTO rss_feed_items (
         id, url_id, story_id, data, gemini_embedding_2_content_sha256
       )
-      SELECT id, ${urlId}, ${story.id}, '{"title":"Story member","description":"<p>Related article.</p>"}'::jsonb,
+      SELECT id, ${urlId}, ${story.id}, '{"title":"Story member","markdown":"Related article."}'::jsonb,
         decode(repeat('00', 32), 'hex') FROM identities
       RETURNING id, published_at
     )

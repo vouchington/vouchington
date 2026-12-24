@@ -1,53 +1,62 @@
-import type { RssFeedItemToUpsert } from '@services/rss-feed-items/types'
+import type { CrawledRssFeedItem } from '@services/rss-feed-items/types'
 import {
   feedTextValue,
   itemContentEncoded,
   itemJsonContentHtml,
   itemJsonContentText,
 } from '@services/rss-feed-items/clean-helpers'
+import { extractFirstImageSrc } from '@services/rss-feed-items/media-classify'
 import { extractMediaDescription } from '@services/rss-feed-items/media-community'
+import { hasVisibleRssText, visibleRssText } from '@modules/utils'
+import { escapeHtml } from '@ts-shared/utils/html'
 
-/** The fields that can hold an item's body, as HTML or as plain text. */
-export type RssFeedItemContentFields = Pick<
-  RssFeedItemToUpsert,
-  | 'content'
-  | 'content:encoded'
-  | 'description'
-  | 'summary'
-  | 'contentSnippet'
-  | 'content:encodedSnippet'
-  | 'media:description'
->
+export type RssFeedItemContentFields = Pick<CrawledRssFeedItem, 'body_html' | 'description'>
 
-export function readContentFields(item: Record<string, unknown>): RssFeedItemContentFields {
-  const contentEncoded = itemContentEncoded(item)
-  const mediaDescription = extractMediaDescription(item)
+/**
+ * Takes the body and the description each from the first field with something to show, in a fixed
+ * order. A field over `maxBytes` is skipped, so the item falls back to its other text: half of an
+ * HTML document is not valid HTML.
+ */
+export function readContentFields(
+  item: Record<string, unknown>,
+  { maxBytes, maxDescriptionCharacters }: { maxBytes: number; maxDescriptionCharacters: number },
+): RssFeedItemContentFields {
+  const allowed = (value: unknown) =>
+    typeof value === 'string' && Buffer.byteLength(value) <= maxBytes ? value : ''
+  const description = allowed(item.description)
+  const summary = allowed(feedTextValue(item.summary))
+  const contentText = allowed(itemJsonContentText(item))
+  const mediaDescription = allowed(extractMediaDescription(item))
+
+  const body = [
+    allowed(itemContentEncoded(item)),
+    allowed(feedTextValue(item.content)),
+    allowed(itemJsonContentHtml(item)),
+    textToHtml(contentText),
+    description,
+    summary,
+    textToHtml(mediaDescription),
+  ].find(html => hasVisibleRssText(html) || extractFirstImageSrc(html))
+  const preview =
+    [description, summary].map(visibleRssText).find(Boolean) ??
+    [mediaDescription, contentText].map(collapseWhitespace).find(Boolean)
+
   return {
-    content: feedTextValue(item.content) ?? contentEncoded ?? itemJsonContentHtml(item),
-    'content:encoded': contentEncoded,
-    description: stringValue(item.description) ?? itemJsonContentText(item),
-    summary: feedTextValue(item.summary),
-    contentSnippet: stringValue(item.contentSnippet),
-    'content:encodedSnippet': stringValue(item['content:encodedSnippet']),
-    ...(mediaDescription && { 'media:description': mediaDescription }),
+    ...(body && { body_html: body }),
+    ...(preview && { description: truncate(preview, maxDescriptionCharacters) }),
   }
 }
 
-/**
- * Leaves out each field over the limit, so readers fall back to the item's shorter fields, such as
- * its description. HTML is never cut short, because half a document is not valid HTML.
- */
-export function dropOversizedContent(
-  fields: RssFeedItemContentFields,
-  maxBytes: number,
-): RssFeedItemContentFields {
-  return Object.fromEntries(
-    Object.entries(fields).filter(
-      ([, value]) => value === undefined || Buffer.byteLength(value, 'utf8') <= maxBytes,
-    ),
-  )
+function textToHtml(text: string): string {
+  return escapeHtml(text).replace(/\r?\n/g, '<br>')
 }
 
-function stringValue(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined
+function collapseWhitespace(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+function truncate(text: string, maxCharacters: number): string {
+  if (text.length <= maxCharacters) return text
+  // By code point: PostgreSQL rejects half of a surrogate pair.
+  return Array.from(text).slice(0, maxCharacters).join('')
 }

@@ -13,7 +13,7 @@ import {
 } from '../../../test-helpers/rss-hard-delete-queries.mts'
 import { hardDeleteRssFeedSourcePage } from '../../rss-feeds/hard-delete-source-page.mts'
 import { upsertRssFeedItems } from '../upsert.mts'
-import { prepareRssFeedItemsForUpsert } from '../upsert-prepare.mts'
+import { convertPreparedRssFeedItems, prepareRssFeedItemsForUpsert } from '../upsert-prepare.mts'
 import { upsertRssFeedItemIdentities } from '../upsert-identities.mts'
 import { upsertRssFeedItemContent, upsertRssFeedItemSources } from '../upsert-queries.mts'
 
@@ -58,7 +58,9 @@ describe('RSS feed item upsert without advisory locks', () => {
       title: 'Previous URL',
     }
     const write = async (link: string) => {
-      const items = await prepareRssFeedItemsForUpsert([{ ...input, link }])
+      const items = await convertPreparedRssFeedItems(
+        await prepareRssFeedItemsForUpsert([{ ...input, link }]),
+      )
       await using transaction = await beginTransaction()
       const identities = await upsertRssFeedItemIdentities(transaction, urlHostnameId, items)
       const rows = await upsertRssFeedItemContent(transaction, identities, items)

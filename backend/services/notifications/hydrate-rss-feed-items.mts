@@ -1,6 +1,6 @@
 import { read, type QueryOptions } from '@data-stores/psql'
 import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
-import { firstVisibleRssTextField, visibleRssText } from '@modules/utils'
+import { visibleRssText } from '@modules/utils'
 import sql from 'sql-template-strings'
 import { truncateText } from './shared.mts'
 import type { NotificationRssFeedItem } from './types.mts'
@@ -26,17 +26,11 @@ export async function readRssFeedItems(ids: string[], options: QueryOptions) {
   }>(query, undefined, options)
   return rows.map((row): NotificationRssFeedItem => {
     const data = row.data ?? {}
-    const text = firstVisibleRssTextField([
-      data.title,
-      data.contentSnippet,
-      data.description,
-      data.summary,
-      data['media:description'],
-    ])
+    const text = visibleRssText(data.title ?? '') || (data.description ?? '')
     return {
       id: row.id,
       feed_name: truncateText(row.feed_name, 100),
-      snippet: truncateText(visibleRssText(text), 180),
+      snippet: truncateText(text, 180),
     }
   })
 }

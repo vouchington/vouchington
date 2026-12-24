@@ -44,6 +44,7 @@
     "@services/entity-relations": "workspace:^",
     "@services/feeds": "workspace:^",
     "@services/hostname-blocking": "workspace:^",
+    "@services/markdown": "workspace:^",
     "@services/moderator-actions": "workspace:^",
     "@services/post-publication": "workspace:^",
     "@services/posts": "workspace:^",

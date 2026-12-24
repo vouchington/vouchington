@@ -24,7 +24,8 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/psql": "workspace:^",
-    "@jongleberry/vurst-markdown": "^0.6.0",
+    "@jongleberry/vurst-markdown": "^0.7.0",
+    "@modules/on-error": "workspace:^",
     "@modules/utils": "workspace:^",
     "@services/entity-cache": "workspace:^",
     "@services/entity-links": "workspace:^",
@@ -34,6 +35,7 @@
     "sql-template-strings": "^2.2.2"
   },
   "devDependencies": {
+    "@jongleberry/vurst-html": "^0.7.0",
     "@voucha/test-helpers": "workspace:^"
   }
 }

@@ -47,7 +47,7 @@ test.describe('Hacker News references', () => {
         link: articleUrl,
         guid: `hn-refs-${suffix}`,
         isoDate: '2026-01-15T00:00:00.000Z',
-        contentSnippet: 'Article used to cover Hacker News reference Playwright selectors.',
+        description: 'Article used to cover Hacker News reference Playwright selectors.',
       },
       contentSha256: Buffer.from('03'.padStart(64, '0'), 'hex'),
     })

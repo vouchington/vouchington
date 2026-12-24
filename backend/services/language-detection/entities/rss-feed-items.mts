@@ -3,7 +3,7 @@ import sql from 'sql-template-strings'
 import { normalizeContentLanguageTag } from '@ts-shared/languages/content-languages'
 import { writeLanguageDetectionResults } from '../write-results.mts'
 import { computeDetectionKey, runDetection } from '../detect.mts'
-import { firstVisibleRssTextField } from '@modules/utils/rss-text-fields'
+import { rssItemText } from '@modules/utils/rss-text-fields'
 
 export async function detectRssFeedItemLanguage(itemId: string): Promise<void> {
   const { rows } = await read<{
@@ -62,15 +62,7 @@ export async function detectRssFeedItemLanguage(itemId: string): Promise<void> {
 
   const data = item.data
   const title = typeof data['title'] === 'string' ? data['title'] : ''
-  const content = firstVisibleRssTextField([
-    data['content:encodedSnippet'],
-    data['content:encoded'],
-    data['contentSnippet'],
-    data['content'],
-    data['summary'],
-    data['description'],
-    data['media:description'],
-  ])
+  const content = rssItemText(data)
 
   const text = [title, content].filter(Boolean).join('\n\n')
   // Include feed declared_language in key so changing it triggers re-detection

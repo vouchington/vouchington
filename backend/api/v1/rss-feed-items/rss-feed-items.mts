@@ -11,7 +11,7 @@ import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
 import { searchRssFeedItems, proxyThumbnailUrls } from '@services/rss-feed-items'
 import { proxyRssFeedItemCoverArt } from '@services/rss-feed-items/proxy-cover-art'
-import { sanitizeRssFeedItemContentHtmlBatch } from '@services/rss-feed-items/sanitize-content-html'
+import { renderRssFeedItemContentHtml } from '@services/markdown/rss-feed-items'
 import { searchRssFeedItemsCached } from '@services/entity-fetch/search-caches'
 import {
   getPostByAnyCachedBatch,
@@ -112,7 +112,7 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     ),
     rss_feed_item_elections: electionsPromise,
     rss_feed_item_content_html: itemsPromise.then(items =>
-      sanitizeRssFeedItemContentHtmlBatch(
+      renderRssFeedItemContentHtml(
         items.filter((item): item is NonNullable<typeof item> => item != null),
       ),
     ),
