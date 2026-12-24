@@ -10,6 +10,8 @@ export function createStagingRssFeedFixture(): StagingRssFeed {
   const suffix = randomUUID()
   const hostname = `staging-rss-${suffix}.example.com`
   const pathname = '/feed/'
+  // Like the real seed's ids, these sort before any change the database adds with its own clock.
+  const changesAt = Date.now() - 86_400_000
   return {
     url: `https://${hostname}${pathname}`,
     hostname,
@@ -22,8 +24,8 @@ export function createStagingRssFeedFixture(): StagingRssFeed {
       topic: v7(),
       alias: v7(),
       feed: v7(),
-      enablement: v7(),
-      discoverability: v7(),
+      enablement: v7({ msecs: changesAt }),
+      discoverability: v7({ msecs: changesAt }),
     },
   }
 }
