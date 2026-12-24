@@ -147,7 +147,7 @@ reloads the queue. The web queue card shows a link post's destination. A recent-
 that applied nothing (`applied_action: false`) says so. Swift and .NET send `review_version`, say when
 the post changed, read the list again after a 409 and show a waiting link post's destination
 ([vouchington-clients#1052](https://github.com/vouchington/vouchington-clients/pull/1052)). Swift also says
-when a reinstate applied nothing. .NET has no reinstate action, so it does not claim that copy.
+when a reinstate applied nothing. .NET has no reinstate action yet, so its claim on that copy is pending.
 A 409 on this route without `COMMUNITY_POST_CONTENT_CHANGED` means the post's status had already
 changed. Both apps then say that the status has already changed
 ([vouchington-clients#1063](https://github.com/vouchington/vouchington-clients/pull/1063)).
@@ -437,11 +437,10 @@ posts from the communities the viewer has joined, without shares. The `community
 as it is for `follow_users`. Pages may be short or empty while `has_next_page` is true. `any` lists the same community posts among
 everything else the viewer follows, in the requested order. Web shows the feed at
 `/feed/posts/communities` and labels the `follow_users` feeds "People" instead of "Friends". Referral
-links keep "Mutual Friends". Swift and .NET have not adopted the Communities feed. Neither app shows a
-"Friends" feed label, so there is nothing to rename. What they lack is a switcher between the post
-feeds ([vouchington-clients#1030](https://github.com/vouchington/vouchington-clients/issues/1030)).
-The text for the switcher, the Communities feed and its empty state is pending (`pending: true`),
-except where an app already claims the same copy under another key.
+links keep "Mutual Friends". Swift and .NET have both adopted the Communities feed
+([vouchington-clients#1084](https://github.com/vouchington/vouchington-clients/pull/1084)): a switcher
+offers Following, People, Topics and Communities, and `/feed/posts/communities` opens the feed. They
+follow `has_next_page` through at most five empty pages in a row, then offer "Load more".
 
 ## Feed nudge signals
 
@@ -1538,5 +1537,6 @@ optional `community_review_state` (`pending_approval` or `automod_held`), set on
 The author can also add and remove its hashtags, and the read omits `can_follow_experience_series`.
 The MCP read does not report it. Web shows the state, keeps tagging open, and hides voting on the
 post and on its tags, saving, subscribing, public sharing and comments. The API refuses the votes,
-saves and comments. Swift and .NET adoption is pending (`pending: true` for both,
-[vouchington-clients#1068](https://github.com/vouchington/vouchington-clients/issues/1068)).
+saves and comments. Swift and .NET say why the post is hidden, show it alone with
+Edit and Delete, and hide the actions the API refuses
+([vouchington-clients#1085](https://github.com/vouchington/vouchington-clients/pull/1085)).
