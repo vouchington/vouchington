@@ -6,6 +6,7 @@ import {
   currentModerationVersionSql,
   platformAgentSignalSql,
   ruleDecisionSql,
+  ruleLabelOnlyStandsSql,
   ruleRemovalStandsSql,
 } from './automod-signal-conditions.mts'
 
@@ -44,10 +45,9 @@ export async function getAutomodFeedbackContext(
               (`)
       .append(ruleRemovalStandsSql())
       .append(sql`)
-              OR (review.automod_action = 'hold' AND review.approved_at IS NULL
-                AND review.rejected_at IS NULL AND review.unpublished_at IS NULL)
-              OR (review.automod_action = 'approve' AND review.approved_at = review.automod_flagged_at
-                AND review.unpublished_at IS NULL)
+              OR `)
+      .append(ruleLabelOnlyStandsSql())
+      .append(sql`
             )
             AND `)
       .append(ruleDecisionSql(communityId))

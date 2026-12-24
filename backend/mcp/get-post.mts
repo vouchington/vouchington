@@ -1,7 +1,6 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
 import { postReferenceSchema } from './entity-reference-schema.mts'
 import type { BasicUser, PrivateUser } from '@services/users/types'
-import { canViewPost } from '@services/posts/check-privacy-access'
 import { resolveReadableThread } from './mcp-post-access.mts'
 import { mcpPostSchema, toMcpPosts, type McpPost } from './mcp-post-output.mts'
 import type { Post } from '@services/posts/types'
@@ -17,13 +16,13 @@ type ToolArgs = {
 }
 
 /**
- * The thread has already admitted the post. A community review the direct rule would refuse was
- * admitted as its author's own or as a removal its moderator may read, so is not checked again.
+ * The thread has already admitted the post with a live query, so a community review is not checked
+ * again: the direct rule admits it, or it is the viewer's own or a removal their moderator may read.
  */
-async function getAdmittedReviewLinkedExperiences(viewer: PrivateUser | null, post: Post) {
-  const isBeyondDirectRead =
-    post.post_type === 'review' && post.community_id != null && !(await canViewPost(viewer, post))
-  return getReviewLinkedExperiences(viewer, post, { isBeyondDirectRead })
+function getAdmittedReviewLinkedExperiences(viewer: PrivateUser | null, post: Post) {
+  return getReviewLinkedExperiences(viewer, post, {
+    isReviewAccessSettled: post.community_id != null,
+  })
 }
 
 type DetailedPost = McpPost & Pick<Post, 'experience_template_key' | 'structured_data'>
