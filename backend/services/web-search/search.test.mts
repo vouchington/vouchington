@@ -58,6 +58,7 @@ describe('searchWeb', () => {
     const markdown = [
       '## Grocery cards',
       `The **${token}** card pays [3% back](https://example.com/a_(b)?c=1) on \`food\`, 5 * 2 \\_net\\_.`,
+      'Back\\*. \\*Terms *of \\* use* apply [Guide \\[PDF\\]](https://example.com/guide).',
       '[![Photo](https://example.com/p.png)](https://example.com/p)',
       '| Card | Rate |\n| --- | :-: |\n| Gold | 4% |',
       '- *Paid* monthly',
@@ -71,7 +72,7 @@ describe('searchWeb', () => {
 
     const match = result.results.find(r => r.url.id === urlId)
     expect(match!.snippet!.split(/\s+/).join(' ')).toBe(
-      `Grocery cards The ⟦MARK⟧${token}⟦/MARK⟧ card pays 3% back on food, 5 * 2 _net_. Card Rate Gold 4% Paid monthly`,
+      `Grocery cards The ⟦MARK⟧${token}⟦/MARK⟧ card pays 3% back on food, 5 * 2 _net_. Back*. *Terms of * use apply Guide [PDF]. Card Rate Gold 4% Paid monthly`,
     )
   })
 
